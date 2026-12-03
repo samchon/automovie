@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineGravity,
   AutoMovieEngineMotionVehicle,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
@@ -18,6 +19,7 @@ import type {
   IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
+import { prepareVehicleSlides } from "./prepareVehicleSlides";
 import { vehicleAdmission } from "./vehicleAdmission";
 import { vehicleRide } from "./vehicleRide";
 import { vehicleWheels } from "./vehicleWheels";
@@ -40,36 +42,43 @@ export function driveAckermann<Link extends string>(
 ): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDriveFailure {
   const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
   const refused: IAutoMovieMotionVehicleDriveFailure | null =
-    vehicleAdmission.lock(vehicle, trajectory) ?? vehicleAdmission.steps(trajectory);
+    vehicleAdmission.lock(vehicle, trajectory) ??
+    vehicleAdmission.steps(trajectory);
   if (refused !== null) return refused;
+  const slides = props.slips?.length
+    ? prepareVehicleSlides(vehicle, trajectory, props.slips)
+    : undefined;
+  if (slides && "success" in slides) return slides;
+  const yaw =
+    slides && AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const wheels: vehicleWheels.IPrepared<Link> = vehicleWheels.prepare(
     props.entity,
     vehicle.wheels,
     vehicle.rear,
     trajectory,
+    slides,
   );
   const coupled: string[] = props.entity.rig.bones
-      .filter(
-        (bone: (typeof props.entity.rig.bones)[number]): boolean =>
-          (bone.joint.type === "revolute" ||
-            bone.joint.type === "continuous" ||
-            bone.joint.type === "prismatic") &&
-          bone.joint.coupling !== undefined,
-      )
-      .map(
-        (bone: (typeof props.entity.rig.bones)[number]): string => bone.bone,
-      );
+    .filter(
+      (bone: (typeof props.entity.rig.bones)[number]): boolean =>
+        (bone.joint.type === "revolute" ||
+          bone.joint.type === "continuous" ||
+          bone.joint.type === "prismatic") &&
+        bone.joint.coupling !== undefined,
+    )
+    .map((bone: (typeof props.entity.rig.bones)[number]): string => bone.bone);
   // Each wheel's place of contact at rest, found once by its spin link, the
   // knuckle the lock leaves to its own angle on the side of the vehicle it
   // sits, and its strut.
   const axles: IAxle<Link>[] = vehicle.wheels.map(
     (wheel: IAutoMovieVehicle.IWheel<Link>): IAxle<Link> => {
-      const centre: IAutoMovieVector3 = wheels.frames[
-        props.entity.rig.bones.findIndex(
-          (bone: (typeof props.entity.rig.bones)[number]): boolean =>
-            bone.bone === wheel.spin,
-        )
-      ]!.translation;
+      const centre: IAutoMovieVector3 =
+        wheels.frames[
+          props.entity.rig.bones.findIndex(
+            (bone: (typeof props.entity.rig.bones)[number]): boolean =>
+              bone.bone === wheel.spin,
+          )
+        ]!.translation;
       return {
         contact: { x: centre.x, y: centre.y - wheel.radius, z: centre.z },
         knuckle:
@@ -99,10 +108,7 @@ export function driveAckermann<Link extends string>(
     vehicle.brake === undefined
       ? null
       : { link: vehicle.brake.link, press: preparePress(vehicle.brake) };
-  const fit:
-    | vehicleRide.Fitted
-    | IAutoMovieMotionVehicleDriveFailure
-    | null =
+  const fit: vehicleRide.Fitted | IAutoMovieMotionVehicleDriveFailure | null =
     props.surface === undefined
       ? null
       : vehicleRide.fitted(
@@ -131,12 +137,18 @@ export function driveAckermann<Link extends string>(
       );
       const placement: IAutoMovieTransform =
         supported?.placement ?? state.placement;
+      const slide = slides?.frame(state.distance);
       const base: IAutoMovieRigidTransform = {
         position: placement.translation,
-        rotation: placement.rotation,
+        rotation:
+          slide && slide.angle !== 0 && yaw
+            ? AutoMovieEngineQuaternion.multiply(
+                placement.rotation,
+                yaw(slide.angle),
+              )
+            : placement.rotation,
       };
-      const offset: IAutoMovieTransform | undefined =
-        sprung?.sample(t).offset;
+      const offset: IAutoMovieTransform | undefined = sprung?.sample(t).offset;
       const root: IAutoMovieRigidTransform =
         offset === undefined
           ? base
@@ -154,12 +166,13 @@ export function driveAckermann<Link extends string>(
           reverse: state.reverse,
         }) as IAutoMovieMotionVehicle.ISuccess
       ).value;
-      travels[vehicle.column] = vehicle.ratio * steer.mean;
+      travels[vehicle.column] =
+        vehicle.ratio * (steer.mean + (slide?.mean ?? 0));
       for (const axle of axles)
         if (axle.knuckle !== undefined)
           travels[axle.knuckle.link] = axle.knuckle.left
-            ? steer.left
-            : steer.right;
+            ? steer.left + (slide?.left ?? 0)
+            : steer.right + (slide?.right ?? 0);
       // The fit's residuals follow the contacts, which are the axles' order.
       if (supported !== undefined)
         axles.forEach((axle: IAxle<Link>, i: number): void => {
@@ -175,7 +188,7 @@ export function driveAckermann<Link extends string>(
     },
     cycles: wheels.cycles,
     instants: [],
-    analytic: fit === null && sprung === null,
+    analytic: fit === null && sprung === null && slides === undefined,
     settles: sprung === null,
   };
 }

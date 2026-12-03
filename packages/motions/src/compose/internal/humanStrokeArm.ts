@@ -40,7 +40,7 @@ import { humanStrokeShared } from "./humanStrokeShared";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { prepareHumanStrokeSwing } from "./humanStrokeSwing";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
-import { humanTraceStops } from "./humanTraceSurfaces";
+import { humanTraceSurfaces } from "./humanTraceSurfaces";
 import {
   type IHumanStrokeTraceTimed,
   prepareHumanStrokeTraceTimed,
@@ -349,7 +349,7 @@ function prepareStrokeRead(
         );
         return moved(goal, delta);
       };
-      const rests: number[] = humanTraceStops(timed.surfaces, 0, timed.end)
+      const rests: number[] = humanTraceSurfaces.stops(timed.surfaces, 0, timed.end)
         .slice(1, -1)
         .map((time: number): number => time / timed.end);
       return { read, uses, rests };

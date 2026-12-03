@@ -41,7 +41,7 @@ const HINGE_CLIP: IAutoMovieClip = {
   id: "clip",
   name: null,
   duration: 1,
-  loop: false,
+  loop: "none",
   tracks: [
     {
       channel: { kind: "node", node: "actor/hinge", path: "rotation" },

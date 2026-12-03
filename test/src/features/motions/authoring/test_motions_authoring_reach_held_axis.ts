@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -15,8 +16,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanReachTrajectory } from "../../../../../packages/motions/src/compose/internal/motionHumanReachTrajectory";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { prepareHumanReachTrajectoryArm } from "../../../../../packages/motions/src/compose/internal/humanReachTrajectoryArm";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";
@@ -43,7 +43,7 @@ import { vclose } from "../../internal/vclose";
 export async function test_motions_authoring_reach_held_axis(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const plain: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const hand = poseBones(body, plain.entry.pose).get("rightHand")!;
+  const hand = body.poseResolution.prepareBones(["rightHand"]).map(plain.entry.pose)[AutoMovieEngineBoneIndex.rightHand]!;
   const saw: IAutoMovieRigidTransform = {
     position: hand.worldPosition,
     rotation: hand.worldRotation,
@@ -65,7 +65,7 @@ export async function test_motions_authoring_reach_held_axis(): Promise<void> {
     prop: (id: string): IAutoMovieMotionHumanPropReader => ({
       ...base.prop(id),
       frame: (): IAutoMovieRigidTransform => saw,
-      site: (site: string): IAutoMovieRigidTransform => ({
+      prepareSite: (site: string) => (): IAutoMovieRigidTransform => ({
         position: AutoMovieEngineVector3.add(
           saw.position,
           AutoMovieEngineQuaternion.rotateVector(saw.rotation, sites[site]!),
@@ -74,10 +74,7 @@ export async function test_motions_authoring_reach_held_axis(): Promise<void> {
       }),
     }),
   };
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    AutoMovieEngineVector3.normalize({ x: 1, y: 1, z: 0 }),
-    40,
-  );
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 1, z: 0 })(40);
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: { position: { x: -0.2, y: 1.1, z: 0.4 }, rotation: turn },
@@ -86,7 +83,7 @@ export async function test_motions_authoring_reach_held_axis(): Promise<void> {
     const effector: IAutoMovieMotionHumanEffectorGoal["effector"] = axis
       ? { type: "held", prop: "saw", axis: { from: "grip", to: "head" } }
       : { type: "held", prop: "saw" };
-    return motionHumanReachTrajectory.arm(context, {
+    return prepareHumanReachTrajectoryArm(context, {
       side: "right",
       goal: { effector, target, align: "frame" },
       shape: "relaxed",

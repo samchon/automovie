@@ -9,7 +9,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanContactWindowPersonSupport,
@@ -18,6 +17,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSupportFrame,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -27,6 +27,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../../law/internal/personContactSupport";
+import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
@@ -150,7 +151,7 @@ export namespace HumanSupportFrame {
     // Read as a floor, the rail made a bar stool a seat of chair height, and
     // getting up from it stood the body on the rail (measured: the hips
     // 0.34 m above the quiet stance's after getting off).
-    const rests: IAutoMovieMotionHumanBase.ISeat["footrests"] =
+    const rests: IAutoMovieMotionHumanSeated.ISeat["footrests"] =
       entry.base.kind === "seated" ? entry.base.seat?.footrests : undefined;
     const planted: AutoMovieHumanSide[] = [];
     if (entry.feet.left.planted && rests?.left === undefined)
@@ -216,14 +217,16 @@ export namespace HumanSupportFrame {
   ): (t: number) => IAutoMovieMotionHumanSupportFrame.IFrame {
     const support: IAutoMovieMotionHumanContactWindow.ISupport =
       named ?? HumanSupportFrame.entered(context);
-    if (support.kind === "ground")
+    if (support.kind === "ground") {
+      const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
       return (): IAutoMovieMotionHumanSupportFrame.IFrame => ({
         support,
-        position: { x: 0, y: support.height ?? 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        position: { ...frame.position },
+        rotation: { ...frame.rotation },
         velocity: { x: 0, y: 0, z: 0 },
         acceleration: { x: 0, y: 0, z: 0 },
       });
+    }
     const h: number =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
     const twice: number = 2 * h;
@@ -294,11 +297,13 @@ export namespace HumanSupportFrame {
   ): (t: number) => IAutoMovieRigidTransform {
     const support: IAutoMovieMotionHumanContactWindow.ISupport =
       entered(context);
-    if (support.kind === "ground")
+    if (support.kind === "ground") {
+      const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
       return (): IAutoMovieRigidTransform => ({
-        position: { x: 0, y: support.height ?? 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        position: { ...frame.position },
+        rotation: { ...frame.rotation },
       });
+    }
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareMovingFrame(
       context,
       support,

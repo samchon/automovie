@@ -162,6 +162,20 @@ export function test_engine_space_ground_imprint(): void {
       result.axis === "contacts[0].end"
     );
   });
+  TestValidator.predicate("crossed grid rectangle is refused", () => {
+    const corners = square(0);
+    const result = AutoMovieEngineGroundImprint.prepare({
+      ground,
+      material,
+      contacts: [
+        {
+          ...first,
+          outline: () => [corners[0]!, corners[2]!, corners[1]!, corners[3]!],
+        },
+      ],
+    });
+    return !result.success && result.axis === "contacts[0].outline";
+  });
   TestValidator.predicate("off-grid outline", () => {
     const result = AutoMovieEngineGroundImprint.prepare({
       ground,

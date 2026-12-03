@@ -31,8 +31,8 @@ export function test_archetypes_animals_ride_read_order(): void {
   const ride = AutoMovieArchetypeQuadruped.ride(
     horse,
     AutoMovieArchetypeTrajectory.timed("horse", [
-      { seconds: 0, x: 0, z: 0 },
-      { seconds: 6, x: 0, z: 21.6 },
+      { time: 0, x: 0, z: 0 },
+      { time: 6, x: 0, z: 21.6 },
     ]),
     "trot",
   );

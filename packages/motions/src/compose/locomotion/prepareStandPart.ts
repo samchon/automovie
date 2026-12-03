@@ -26,6 +26,7 @@ import type { IHumanLimbKey } from "../prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
+import type { IHumanStandFoot } from "./IHumanStandFoot";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { preparePoseStand, prepareSwayStand } from "./poseStand";
 import { prepareRequireStandFloor, settleStand } from "./settleStand";
@@ -96,13 +97,15 @@ export function prepareStandPart(
   };
   function plant(
     part: "leftFoot" | "rightFoot",
+    foot: IHumanStandFoot,
     support: IAutoMovieMotionHumanPreparedContact["support"],
   ): IAutoMovieMotionHumanPreparedContact {
     return {
       part,
       kind: "plant",
       start: 0,
-      end,
+      end: 1,
+      ...(foot.type === "planted" ? { socket: foot.pivot.socket } : {}),
       support:
         stand.on === undefined
           ? support
@@ -126,8 +129,8 @@ export function prepareStandPart(
             },
           ],
     contacts: [
-      plant("leftFoot", stand.supports.left),
-      plant("rightFoot", stand.supports.right),
+      plant("leftFoot", stand.feet.left, stand.supports.left),
+      plant("rightFoot", stand.feet.right, stand.supports.right),
     ],
     ends: { kind: "standing" },
   });

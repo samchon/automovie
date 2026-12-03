@@ -41,7 +41,7 @@ export function test_render_scene_select_inspection_split_coverage(): void {
   ): Diagnostics {
     return {
       scope: "shot",
-      time: { filmSeconds: frame / 24, outputFrame: frame },
+      time: { filmTime: frame / 24, outputFrame: frame },
       findings,
       coverage: [
         {
@@ -56,7 +56,7 @@ export function test_render_scene_select_inspection_split_coverage(): void {
   }
   const swept: Diagnostics.IFinding = {
     ...finding,
-    witness: { time: { filmSeconds: 5.5 / 24 } },
+    witness: { time: { filmTime: 5.5 / 24 } },
   };
   const audit: Diagnostics.IAudit =
     AutoMovieRenderInspectionMarks.reduceEpisodes([
@@ -70,7 +70,7 @@ export function test_render_scene_select_inspection_split_coverage(): void {
   TestValidator.equals(
     "episode frames",
     audit.episodes.map((episode: Diagnostics.IEpisode) => [
-      episode.first.time.filmSeconds * 24,
+      episode.first.time.filmTime * 24,
       episode.last.outputFrame,
       episode.samples,
     ]),

@@ -1,16 +1,16 @@
 import type {
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTraceCircle,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanFrame, AutoMovieMotionHumanPosture } from "@automovie/motions";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -89,10 +89,7 @@ export async function test_motions_authoring_trace_circle(): Promise<void> {
         type: "world",
         transform: {
           position: { x: root.x, y: centre.y, z: root.z - 0.4 },
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 0, y: 1, z: 0 },
-            90,
-          ),
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
         },
       },
     },
@@ -103,27 +100,30 @@ export async function test_motions_authoring_trace_circle(): Promise<void> {
       vclose(turned.transform.position, { x: -radius, y: 0, z: 0 }),
   );
 
-  const part: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanTrace.along(context, {
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrace.along(context, {
     phases,
     effector: { type: "hand", side: "right", surface: "palm" },
     path,
     frame,
-    from: "stir",
-    to: "after",
+    start: "stir",
+    end: "after",
   });
-  const primitive: IAutoMovieMotionHumanPrimitive = part.primitives[0]!;
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const before: IAutoMovieMotionHumanPrimitive.Reader = (): IAutoMovieMotionHumanPosture => entry;
-  primitive.prepare?.(before);
-  function palm(seconds: number): IAutoMovieVector3 {
-    const goal: IAutoMovieHumanLimbGoal = primitive.write(entry, seconds, before).limbs.rightArm!;
-    return AutoMovieEngineVector3.add(
-      goal.point,
-      AutoMovieEngineQuaternion.rotateVector(goal.rotation!, goal.contact!),
-    );
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases, base: preparedMotion.part(), parts: [part],
+  });
+  const inputs = motion.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(context, { target }));
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const hand = HumanHand.prepareFrameRead(body, "right", "palm", "relaxed");
+  const demand = body.poseResolution.prepareBones(hand.requiredBones());
+  function palm(time: number): IAutoMovieVector3 {
+    const pose = display(read(time, inputs.map((input) => input(time)), undefined, context.entry.posture));
+    return hand.read(demand.map(pose)).point;
   }
-  const from: number = phases.at("stir");
-  const to: number = phases.at("after");
+  const from: number = phases.time("stir");
+  const to: number = phases.time("after");
+  // The circle's last point is read just before the track releases the hand.
+  const lastSecond: number = to * (1 - Number.EPSILON);
   // The pass is drawn at its reported size about the circle's centre.
   const rim: number =
     radius * part.variations!.find((u) => u.key === "trace.amplitude")!.value;
@@ -131,7 +131,7 @@ export async function test_motions_authoring_trace_circle(): Promise<void> {
   let plane: number = 0;
   for (let k: number = 0; k <= 10; ++k) {
     const p: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      palm(from + ((to - from) * k) / 10),
+      palm(k === 10 ? lastSecond : from + ((to - from) * k) / 10),
       centre,
     );
     worst = Math.max(worst, Math.abs(Math.hypot(p.x, p.z) - rim));
@@ -141,5 +141,8 @@ export async function test_motions_authoring_trace_circle(): Promise<void> {
     "the palm stays on the drawn rim within the 24-point sagitta, in the frame's plane",
     worst <= 0.012 * rim && nclose(plane, 0),
   );
-  TestValidator.predicate("the circle closes where it began", vclose(palm(from), palm(to)));
+  TestValidator.predicate(
+    "the circle closes where it began",
+    vclose(palm(from), palm(lastSecond)),
+  );
 }

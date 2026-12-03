@@ -22,6 +22,7 @@ import {
 import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
@@ -52,7 +53,6 @@ export function compileEnvironmentExample(
     const stand: AutoMovieMotionHumanPerformance =
       new AutoMovieMotionHumanPerformance({
         seed: "environment-stance",
-        laws: [],
         performers: [
           {
             subject,
@@ -66,12 +66,13 @@ export function compileEnvironmentExample(
             proficiency: { type: "level", level: "trained" },
           },
         ],
-        composition: AutoMovieMotionHumanChain.subject(subject).stand({
-          hold: 1,
-          sway: 0,
+        composition: AutoMovieMotionHumanChain.subject(subject).play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 1, sway: 0 },
         }).node,
       });
-    restPose = { ...stand.pose(subject, 0), root: null };
+    restPose = { ...stand.pose(subject)(0), root: null };
     // The schematic gait supplies arm swing. Carry the standing pose's
     // abduction across those swings to keep the arms alongside the torso.
     for (const bone of ["leftUpperArm", "rightUpperArm"] as const)

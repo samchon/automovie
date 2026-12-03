@@ -1,4 +1,3 @@
-import { AutoMovieHumanF1RootRails } from "@automovie/human";
 import {
   AutoMovieEngineConstruction,
   AutoMovieEngineLoftPoint,
@@ -9,6 +8,7 @@ import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanF1,
   AutoMovieHumanF1Joints,
+  AutoMovieHumanF1RootRails,
 } from "@automovie/human";
 import type {
   IAutoMovieConstructionPortLoop,

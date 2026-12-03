@@ -85,9 +85,8 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
   const degrees: number = 180 / Math.PI;
   const turn: number = 0.02;
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.fromAxisAngle(axes.twist, turn),
-    AutoMovieEngineQuaternion.fromAxisAngle(axes.abduction, 0.277 * degrees),
-  );
+    AutoMovieEngineQuaternion.prepareAxisAngle(axes.twist)(turn),
+    AutoMovieEngineQuaternion.prepareAxisAngle(axes.abduction)(0.277 * degrees));
   const fit: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =
     AutoMovieEngineMotionKinematics.prepareSeededChainFit({
       skeleton,
@@ -106,6 +105,7 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
       effectorRotation: rotation,
       obstruction: (): number => 1,
     });
+  const solve = AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(fit);
   const target: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
   const placed: IAutoMovieSwivelNear = {
     swivel: 0,
@@ -120,9 +120,7 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
   }
 
   let reads: number = 0;
-  const continued: IAutoMovieSeededChainFit = AutoMovieEngineMotionKinematics.solveSeededChainFit(
-    fit,
-    target,
+  const continued: IAutoMovieSeededChainFit = solve(target,
     { ...placed, twist: 0 },
     undefined,
     (): void => {
@@ -135,7 +133,7 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
   );
 
   const cold: number | null | undefined = twist(
-    AutoMovieEngineMotionKinematics.solveSeededChainFit(fit, target, placed),
+    solve(target, placed),
   );
   const roundoff: number = 64 * Number.EPSILON * degrees;
   TestValidator.predicate(

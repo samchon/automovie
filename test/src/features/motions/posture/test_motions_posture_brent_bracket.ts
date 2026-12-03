@@ -1,6 +1,4 @@
-import {
-  minimizeHumanBrent
-} from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
 import { TestValidator } from "@nestia/e2e";
 import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
 
@@ -19,7 +17,7 @@ function tolerance(x: number, t: number): number {
 }
 
 /**
- * `minimizeHumanBrent` is Brent's `localmin` (Brent 1973, ch. 5): golden
+ * `prepareMinimizeHumanBrent` prepares Brent's `localmin` (Brent 1973, ch. 5): golden
  * section safeguarding parabolic interpolation inside a shrinking bracket, no
  * point evaluated within `tol = √ε |x| + t` of another, the result the minimum
  * within `3 tol` on a unimodal function and a local minimum on any other.
@@ -43,14 +41,13 @@ function tolerance(x: number, t: number): number {
 export function test_motions_posture_brent_bracket(): void {
   // 1. The parabola.
   const seen: number[] = [];
-  const vertex: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
+  const vertex: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(T)(
     (x: number): number => {
       seen.push(x);
       return (x - 0.3) * (x - 0.3);
     },
     0,
     1,
-    T,
   );
   TestValidator.predicate(
     "the vertex exactly, inside the bracket, the evaluations apart",
@@ -63,11 +60,10 @@ export function test_motions_posture_brent_bracket(): void {
 
   // 2. The relative tolerance.
   const c: number = 1e6 + 0.25;
-  const far: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
+  const far: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(1e-6)(
     (x: number): number => (x - c) ** 4,
     1e6,
     1e6 + 1,
-    1e-6,
   );
   TestValidator.predicate(
     "within three tolerances far from zero",
@@ -75,11 +71,10 @@ export function test_motions_posture_brent_bracket(): void {
   );
 
   // 3. The upper end.
-  const edge: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
+  const edge: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(T)(
     (x: number): number => -x,
     2,
     5,
-    T,
   );
   TestValidator.predicate(
     "the least end, not past it",
@@ -87,11 +82,10 @@ export function test_motions_posture_brent_bracket(): void {
   );
 
   // 4. Two minima.
-  const wave: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
+  const wave: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(T)(
     Math.sin,
     0,
     4 * Math.PI,
-    T,
   );
   TestValidator.predicate(
     "one of the local minima",

@@ -1,8 +1,13 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  type AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
+  IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -16,10 +21,12 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanSwim,
   IAutoMovieMotionManner,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -42,6 +49,7 @@ import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { carryHumanRootEntryVelocity } from "../compose/prepared/carryHumanRootEntryVelocity";
 import { prepareSurfaceStroke } from "../compose/swim/prepareSurfaceStroke";
 import { prepareBrace } from "../everyday/internal/brace";
 import { HumanPhysics } from "../law/internal/HumanPhysics";
@@ -51,24 +59,60 @@ import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { planSwimSurfacePaddle } from "../sport/internal/planSwimSurfacePaddle";
 import { SwimStroke } from "../sport/internal/SwimStroke";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { planHumanRoll } from "../compose/floor/motionHumanRoll";
-import { crabWalkClockCycles } from "../compose/floor/crabWalkClock";
-import { planHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
+import { prepareBaseAstrideRide } from "./internal/prepareBaseAstrideRide";
+import { prepareBaseBracePalms } from "./internal/prepareBaseBracePalms";
+import { prepareBaseKneelDown } from "./internal/prepareBaseKneelDown";
+import { measureBaseClimb, prepareBaseClimb } from "./internal/prepareBaseClimb";
+import { prepareBaseDip } from "./internal/prepareBaseDip";
+import { prepareBaseGlide } from "./internal/prepareBaseGlide";
+import { prepareBaseLower } from "./internal/prepareBaseLower";
+import { prepareBaseNestle } from "./internal/prepareBaseNestle";
+import { prepareBasePump, prepareBaseSeatRide } from "./internal/prepareBaseSeatedCarrier";
+import { prepareHumanBaseFly } from "./internal/prepareHumanBaseFly";
+import { prepareExternalHumanFrame } from "./internal/prepareHumanFrame";
+import {
+  planHumanRoll,
+  HUMAN_ROLL_TUCK,
+  HUMAN_ROLL_CROUCH,
+  HUMAN_ROLL_TURN,
+  HUMAN_ROLL_SAMPLES,
+} from "../compose/floor/motionHumanRoll";
+import {
+  crabWalkClockCycles,
+  CRAB_WALK_CLOCK_SETTLE,
+  CRAB_WALK_CLOCK_STRIDE,
+  CRAB_WALK_CLOCK_CYCLE,
+  CRAB_WALK_CLOCK_LIFT,
+} from "../compose/floor/crabWalkClock";
+import {
+  planHumanCrabWalk,
+  HUMAN_CRAB_WALK_SKIN,
+  HUMAN_CRAB_WALK_SHAPES,
+} from "../compose/floor/motionHumanCrabWalk";
 import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
+import { prepareHumanFootwork } from "../compose/locomotion/prepareHumanFootwork";
+import { prepareHumanKeyedSupport } from "../compose/locomotion/prepareHumanKeyedSupport";
 import { standEntry as readStandEntry } from "../compose/locomotion/prepareStand";
 import { planSupport } from "../compose/locomotion/support";
 import { supportBalance } from "../compose/locomotion/supportBalance";
-import { CRAB_WALK_CLOCK_SETTLE } from "../compose/floor/crabWalkClock";
-import { CRAB_WALK_CLOCK_STRIDE } from "../compose/floor/crabWalkClock";
-import { CRAB_WALK_CLOCK_CYCLE } from "../compose/floor/crabWalkClock";
-import { HUMAN_CRAB_WALK_SKIN } from "../compose/floor/motionHumanCrabWalk";
-import { CRAB_WALK_CLOCK_LIFT } from "../compose/floor/crabWalkClock";
-import { HUMAN_CRAB_WALK_SHAPES } from "../compose/floor/motionHumanCrabWalk";
-import { HUMAN_ROLL_TUCK } from "../compose/floor/motionHumanRoll";
-import { HUMAN_ROLL_CROUCH } from "../compose/floor/motionHumanRoll";
-import { HUMAN_ROLL_TURN } from "../compose/floor/motionHumanRoll";
-import { HUMAN_ROLL_SAMPLES } from "../compose/floor/motionHumanRoll";
+import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
+import { rise } from "../everyday/internal/rise";
+import { riseSeatOff } from "../everyday/internal/riseSeatOff";
+import { seatedTrajectory } from "../everyday/internal/seatedTrajectory";
+import { prepareBaseBodySlide } from "./internal/prepareBaseBodySlide";
+import { prepareBaseCrawlDescent } from "./internal/prepareBaseCrawlDescent";
+import { prepareBaseFreeCoast } from "./internal/prepareBaseFreeCoast";
+import { measureBaseHangingSwing, prepareBaseHangingSwing } from "./internal/prepareBaseHangingSwing";
+import { prepareBaseLap } from "./internal/prepareBaseLap";
+import { prepareBaseSwimPath } from "./internal/prepareBaseSwimPath";
+import { prepareBaseTumble } from "./internal/prepareBaseTumble";
+import { seated } from "../everyday/internal/seated";
+import { shift } from "../everyday/internal/shift";
+import {
+  admitSeatTransitionTimes,
+  admitStationarySeat,
+  prepareSeatTransitionPart,
+} from "./internal/prepareSeatTransitionPart";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
@@ -214,22 +258,35 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanPreparedPart {
     if (context.carrier !== undefined) return prepareHumanPart({});
-    const end: number = props.phases.end;
+    return prepareEnteredPose(context, props.phases.end);
+  }
+
+  /** Hold the displayed entry's joints, optionally carried by a material frame. */
+  function prepareEnteredPose(
+    context: IAutoMovieMotionHumanActionContext,
+    end: number,
+    carried?: prepareBaseAstrideRide.ICarriedEntry,
+  ): IAutoMovieMotionHumanPreparedPart {
     const pose: IAutoMoviePose = context.entry.pose;
     // A displayed pose with no root stands at the entry posture's root and
     // heading, the frame the evaluator places a posture in.
-    const root: IAutoMovieRigidTransform =
+    const world: IAutoMovieRigidTransform =
       pose.root === null
         ? {
             position: context.entry.posture.root,
             rotation: humanPostureHeading(context.entry.posture),
           }
         : { position: pose.root.translation, rotation: pose.root.rotation };
+    const root: IAutoMovieRigidTransform =
+      carried === undefined
+        ? world
+        : AutoMovieEngineRigidTransform.prepareRelative(carried.opening)(world);
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
           start: 0,
           end,
+          ...(carried === undefined ? {} : { input: carried.input.name }),
           position: [{ type: "stop", time: 0, value: root.position }],
           rotation: [{ type: "stop", time: 0, value: root.rotation }],
         }),
@@ -256,7 +313,8 @@ export namespace AutoMovieMotionHumanBase {
           }),
         ),
       ],
-      contacts: context.entry.supports.map(
+      ...(carried === undefined ? {} : { inputs: [carried.input] }),
+      contacts: carried?.contacts ?? context.entry.supports.map(
         (
           support: IAutoMovieMotionHumanEntryState.ISupport,
         ): IAutoMovieMotionHumanPreparedContact => ({
@@ -271,33 +329,28 @@ export namespace AutoMovieMotionHumanBase {
   /**
    * Sit down from standing onto a seat.
    *
-   * The body settles at `times.seated`. A low seat can name its contact or
-   * use the descent's contact clock. A high or astride seat fits the mount
-   * over the authored time to seated and reports the foot release and seat
-   * bearing it achieves. Explicit mount contact and commitment are assertions.
-   * With `legs: "crossed"` the low seat crosses the left ankle after settling.
+   * A low seat can name its contact or use the descent's fitted contact.
+   * Any working-foot approach precedes the descent. A high or astride seat
+   * fits the mount through `times.seated`, with explicit contact and
+   * commitment treated as assertions. A low seat's optional ankle cross
+   * follows `times.seated`.
    *
-   * The part declares the `seated` base and the bearing windows of the feet,
-   * seat, back and armrests that the transition uses.
-   *
-   * Modeled on Unity `Animator.MatchTarget`, which lands a body part (the seat bones) on a target at a normalized time.
-   *
-   * Skill and seed change nothing here.
+   * The part emits `commit`, `seatContact` and `seated` in action seconds.
+   * It declares the seated base and the supports the transition uses.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, seat, back and legs.
-   * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `back`) for a lean
-   *   on a seat without a backrest: sit `upright`; `base` (axis `seat`) for a
-   *   seat facing too far from the body: face it first; `parameter` (axis
-   *   `seat`) for a seat outside the sittable height range: use a seat in the
-   *   stated range; `reach` (axis `seat`) for a seat out of reach: approach it
-   *   first.
+   * @returns The seating transition part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for a nonstanding
+   *   entry or on `seat` outside 20 degrees of the seat heading. `affordance`
+   *   on `back` when leaning without a backrest. `reach` on `seat` for a
+   *   seat too low or too far. `parameter` for infeasible event or hold times.
    */
   export function sitDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISitDown<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
+    expect(context, "standing");
     const { commit, contact } = props.times;
     const timing: IAutoMovieMotionHumanBase.ISeatClock = {
       ...(commit === undefined ? {} : { commit: props.phases.time(commit) }),
@@ -340,8 +393,7 @@ export namespace AutoMovieMotionHumanBase {
     function eventTime(name: string): number {
       // Both seating routes declare these instants on the same body and clock.
       return (
-        motion.events.find((event): boolean => event.name === name)!.ratio *
-        motion.end
+        motion.events.find((event): boolean => event.name === name)!.time
       );
     }
     return {
@@ -381,42 +433,95 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Stand up from a seat.
+   * Stand up from a fixed seat over the feet, keeping the entry heading.
    *
-   * The feet draw back, the trunk leans over them, the hands push off and
-   * release, the seat bones leave at `at.seatOff` and the body stands by
-   * `at.standing`. Read the lengths from `measureRise`.
-   *
-   * Result: the base plan; contact windows on the seat bones until
-   * `at.seatOff`, the pushing palms, and the feet throughout; it declares the
-   * `standing` base.
-   *
-   * Modeled on Unity `Animator.MatchTarget`, releasing the seat bones at `at.seatOff`.
-   *
-   * Skill and seed change nothing here.
+   * The feet draw back as needed. The palms push on the thighs by default,
+   * or on both armrests with `push: "armrests"`. Seat bearing ends at
+   * `times.seatOff`. The pelvis reaches its standing place at
+   * `times.standing`, with the remaining time for upright stabilization.
+   * The part ends standing.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, push and facing.
-   * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when the body is
-   *   not entered seated: sit down first.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The standing transition part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for a nonseated
+   *   entry or a high seat with a foot off the floor. `affordance` on `seat`
+   *   for a moving support, or on `push` for missing armrests or `"none"`.
+   *   `parameter` on `to` for a turn, or on `at` unless
+   *   `0 < seatOff < standing < phases.end`.
    */
   export function standUp<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStandUp<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.standUp",
-      [context, props],
+    expect(context, "seated");
+    const { phases, times, push = "thighs", to = "front" } = props;
+    const seatOff: number = phases.time(times.seatOff);
+    const standing: number = phases.time(times.standing);
+    admitSeatTransitionTimes(seatOff, standing, phases.end);
+    AutoMovieMotionHumanRefusal.Bound.one("to", to, ["front"]);
+    const entry: IAutoMovieMotionHumanEntryState = context.entry;
+    const under: number = HumanSupportFrame.floor(context.body, entry);
+    const socket: IAutoMovieVector3 =
+      seated.prepareSocket(context.body)(entry.posture);
+    if (seated.preparePerched(context.body)(entry, socket, under))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "base",
+        value: "a high seat with a foot off the floor",
+        reason: "the grounded rise transfers weight onto planted feet",
+        fix: "use a dismount for this seat",
+      });
+    admitStationarySeat(context, phases.end);
+    const base: IAutoMovieMotionHumanBase = entry.base;
+    const seat: IAutoMovieMotionHumanSeated.ISeat | undefined =
+      base.kind === "seated" ? base.seat : undefined;
+    const rests: IAutoMovieMotionHumanSeated.ISeat["armrests"] = seat?.armrests;
+    const armrests: boolean =
+      rests?.left !== undefined && rests.right !== undefined;
+    if (push === "none" || (push === "armrests" && !armrests))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "push",
+        value: push,
+        feasible: {
+          kind: "alternatives",
+          values: armrests ? ["thighs", "armrests"] : ["thighs"],
+        },
+        reason:
+          push === "none"
+            ? "the grounded rise uses palm support"
+            : "an armrest push requires both armrests",
+        fix: "push off the thighs or provide both armrests and push off them",
+      });
+    const rising: IAutoMovieMotionHumanActionContext =
+      push === "thighs" && seat !== undefined && rests !== undefined
+        ? {
+            ...context,
+            entry: {
+              ...entry,
+              base: { kind: "seated", seat: { ...seat, armrests: {} } },
+            },
+          }
+        : context;
+    return prepareSeatTransitionPart(
+      rising,
+      rise.plan({ ...rising, params: {} }),
+      [
+        { name: "seatOff", time: seatOff },
+        { name: "standing", time: standing },
+      ],
+      phases.end,
     );
   }
 
   /**
    * Read how long standing up from a seat takes for this body.
    *
-   * The lengths scale with the body's size (Froude scaling, Alexander 1984).
-   * No refusal.
+   * Returns the nominal rise before any preparatory foot draws. For a seated
+   * entry, the height is measured above its supporting floor in units of the
+   * body's popliteal height. Other entries use a seat at popliteal height.
+   * The manner sets the tempo. Seat-off is a share of the rise.
    *
    * Modeled on Unity `Animator.MatchTarget`'s normalized times, given here in seconds.
    *
@@ -425,129 +530,142 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The manner.
    * @returns The lengths.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function measureRise(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureManner,
   ): IAutoMovieMotionHumanBase.IRiseMeasure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.measureRise",
-      [context, props],
-    );
+    const { body, entry } = context;
+    const ratio: number =
+      entry.base.kind === "seated"
+        ? (seated.prepareSocket(body)(entry.posture).y -
+            HumanSupportFrame.floor(body, entry)) /
+          seated.popliteal(body)
+        : 1;
+    const duration: number = seatedTrajectory.descent(Math.min(ratio, seated.RATIO[1]));
+    return {
+      rise: duration * motionManner(context, props.manner).tempo,
+      seatOff: riseSeatOff(1),
+    };
   }
 
   /**
-   * Kneel down from standing, or rise from kneeling with `rise: true`.
+   * Lower from standing onto one or both knees, or rise from a half kneel.
    *
-   * The leading knee touches at `at.contact`, the trailing one follows for
-   * `knees: "both"`, and the body settles by `at.settled`; a hand braces on the
-   * thigh or the floor when `hands` asks. Read the lengths from
-   * `measureKneel`. For a body already kneeling use `kneel`.
+   * The leading knee lands at `times.contact`. On both knees the trailing
+   * knee lands at `times.settled`. A half kneel holds from the first landing.
+   * `on`, when present, names the leading knee's horizontal place at contact.
+   * The hands stay free by default. `hands: "thigh"` places a palm on each
+   * reachable thigh. The kneeling keys follow Pollard, Porter and Redfern
+   * (2011, J Appl Biomech 27:233).
    *
-   * Result: the base plan; contact windows on the knees, feet and toes as they
-   * bear and on a bracing hand; it declares the `kneeling` base, or `standing`
-   * when rising.
+   * With `hands: "floor"`, give one free palm its own fixed, finite floor
+   * face and an arrival after both knees land. The trunk hinges over the
+   * retained knees and feet. The palm bears from `palmContact` to the end.
    *
-   * Modeled on Unity `Animator.MatchTarget` for the knee landing on its target.
-   *
-   * Skill and seed change nothing here.
+   * With `rise: true`, a free-handed half kneel on stationary ground can
+   * follow its matching prepared descent. The leading knee bears until
+   * `times.contact`, and both feet stand by `times.settled`.
    *
    * @param context The occurrence's context.
-   * @param props The phases, instants, knees, lead, hands and place.
-   * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when the body is
-   *   not entered standing (kneeling when rising): change what precedes it;
-   *   `parameter` (axis `at`) for instants out of order: order them.
-   * @todo Not implemented: the call throws until its body lands.
+   * @param props The phases, instants, knees, lead, hands, palm and knee site.
+   * @returns A kneeling or standing base with its contacts and events.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for unordered landings
+   *   or a missing approach or hold, `reach` for an infeasible site, `base`
+   *   for an incompatible entry or lost support, and `affordance` for an
+   *   unavailable floor face or a rise without a matching half-kneel descent.
+   * @todo Prepare rises from kneeling entries without a reusable half-kneel descent.
    */
   export function kneelDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IKneelDown<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.kneelDown",
-      [context, props],
-    );
+    expect(context, props.rise === true ? "kneeling" : "standing");
+    return prepareBaseKneelDown(context, props);
   }
 
   /**
    * Read how long kneeling down takes for this body.
    *
-   * The lengths scale with the body's size (Froude scaling, Alexander 1984).
-   * No refusal.
-   *
-   * Modeled on Unity `Animator.MatchTarget`'s normalized times, given here in seconds.
-   *
-   * Skill and seed change nothing here.
+   * The provisional phase lengths scale with the square root of hip height
+   * (Alexander 1984) and the resolved manner's tempo. Contact shares divide
+   * those same lengths and exclude the hold.
    *
    * @param context The occurrence's context.
    * @param props The knees and the manner.
-   * @returns The lengths.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The descent seconds and the leading and trailing contact shares.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for an inadmissible manner.
    */
   export function measureKneel(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureKneel,
   ): IAutoMovieMotionHumanBase.IKneelMeasure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.measureKneel",
-      [context, props],
-    );
+    return prepareBaseKneelDown.measure(context, props);
   }
 
   /**
-   * Shift a seated body along its seat.
+   * Slide along a fixed seat with both feet planted and the palms on the thighs.
    *
-   * The hands press, the seat bones lift at `at.seatOff`, move `by` metres
-   * toward `side` and set down at `at.seatContact`.
-   *
-   * Result: the base plan; contact windows on the seat bones except while
-   * lifted, and on the pressing palms.
-   *
-   * Modeled on Unity `Animator.MatchTarget` for the seat bones' new place on the seat.
-   *
-   * Skill and seed change nothing here.
+   * Positive `by` moves toward `side`, right by default. The pelvis
+   * unweights at `times.seatOff` and loads again at `times.seatContact`.
+   * The seat bears continuously. The slide completes at the phases' end,
+   * on the entered seat.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, distance and side.
-   * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not seated:
-   *   sit down first; `parameter` (axis `at`) for instants out of order: order
-   *   them; `parameter` (axis `by`) for a shift past the seat's edge, with the
-   *   feasible range: shift less.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The seated shift part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for a nonseated
+   *   entry or a high seat with a foot off the floor. `affordance` on `seat`
+   *   for a moving support. `reach` on `seat` outside named seat material.
+   *   `parameter` on `by` beyond 0.35 thigh lengths, or on `at` unless
+   *   `0 < seatOff < seatContact < phases.end`.
    */
   export function scoot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IScoot<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.scoot",
-      [context, props],
+    expect(context, "seated");
+    const { phases, times, side = "right" } = props;
+    const seatOff: number = phases.time(times.seatOff);
+    const seatContact: number = phases.time(times.seatContact);
+    admitSeatTransitionTimes(seatOff, seatContact, phases.end);
+    admitStationarySeat(context, phases.end);
+    const shifted: IAutoMovieMotionHumanActionPlan = shift.plan({
+      ...context,
+      params: { by: side === "left" ? props.by : -props.by, hold: 0 },
+    });
+    if (shifted.end > phases.end) admitStationarySeat(context, shifted.end);
+    return prepareSeatTransitionPart(
+      context,
+      shifted,
+      [
+        { name: "seatOff", time: seatOff },
+        { name: "seatContact", time: seatContact },
+      ],
+      phases.end,
     );
   }
 
   /**
-   * Brace in a widened, lowered stance at `time`, with the palms raised toward
-   * the incoming force.
+   * Step into a wide, lowered stance with the palms raised toward the force.
    *
-   * Use it before an impact, a push or catching another body.
-   *
-   * Result: the base plan and contact windows on the bearing feet.
-   *
-   * Modeled on Final IK `GrounderFBBIK`, which lowers the pelvis over planted feet.
-   *
-   * Skill and seed change nothing here.
+   * The rear foot lands at `time`, publishing `set` in action seconds. The
+   * stance holds through the phase end. The producer fits the mass centre
+   * over the widened sole hull at the set key, including both raised arms.
+   * The force is ahead by default or comes from `anticipation.target`.
+   * With `palms`, both hands reach their own finite pad on a stationary
+   * fixture at `time`. The pads bear the distal arm loads through the hold
+   * while the soles keep their plants. This hold needs an unmoving base and
+   * no active balance correction.
    *
    * @param context The occurrence's context.
-   * @param props The phases, set instant and kind of brace.
+   * @param props The phases, set instant, kind of brace and optional pads.
    * @param anticipation The force source and optional balance correction.
-   * @returns The base plan.
+   * @returns The stance with foot plants, any palm bearings and the `set` event.
    * @throws {AutoMovieMotionHumanRefusal} `base` on an entry other than standing
-   *   or `parameter` when the set instant does not follow the start or the brace
-   *   requests a palm support.
-   * @todo Fit two palm bearing sites when `props.target` names a support.
+   *   or an unsupported stance, `parameter` for an invalid set instant or
+   *   a shared pad, `affordance` for an unavailable hand or pad, and `reach`
+   *   when a displayed palm cannot bear within its pad.
    */
   export function brace<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -558,15 +676,6 @@ export namespace AutoMovieMotionHumanBase {
     > = {},
   ): IAutoMovieMotionHumanPreparedPart {
     expect(context, "standing");
-    if (props.target !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "target",
-        value: props.target,
-        reason:
-          "a supporting brace requires a separate bearing site for each palm",
-        fix: "author a bearing part for each palm or omit the palm support",
-      });
     const set: number = AutoMovieMotionHumanRefusal.Bound.above(
       "time",
       props.phases.time(props.time),
@@ -580,112 +689,94 @@ export namespace AutoMovieMotionHumanBase {
       props.phases,
       context.time,
     );
-    return prepareHumanPlan(
-      prepareBrace(context, {
-        end: props.phases.end,
-        set,
-        kind: props.kind,
-        toward: anticipation.target,
-        ...(anticipation.balance === undefined
-          ? {}
-          : { balanceWindow: window }),
-      }),
-    );
+    const palms: ReturnType<typeof prepareBaseBracePalms> | undefined =
+      props.palms === undefined
+        ? undefined
+        : prepareBaseBracePalms(context, props.phases, props.time, props.palms, set, window);
+    const stance: IHumanPlan = prepareBrace(context, {
+      end: props.phases.end,
+      set,
+      kind: props.kind,
+      toward: anticipation.target,
+      ...(anticipation.balance === undefined ? {} : { balanceWindow: window }),
+    });
+    const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
+      ...stance,
+      events: [{ name: "set", time: set }],
+    });
+    return palms === undefined ? base : palms(base);
   }
 
   /**
-   * Lower the body so a hand reaches a low target, by a stoop, a semi-squat or
-   * a squat, deepest at `at.deepest` and back up by `at.end`.
+   * Lower from standing so a palm reaches a low point, then stand upright.
    *
-   * `strategy: "auto"` chooses by reach (Burgess-Limerick 2003). A free hand
-   * braces on its thigh when `brace` names it. The hand's own goal is the
-   * act's `AutoMovieMotionHumanReach` part.
-   *
-   * Result: the base plan; contact windows on the feet and a bracing palm.
-   *
-   * Modeled on Final IK `FullBodyBipedIK` with a hand effector and a pelvis lowered to reach it.
-   *
-   * Skill and seed change nothing here.
+   * The goal's position is read at `times.deepest` and the palm approaches
+   * it from above. `auto` squats at floor height and otherwise uses the bend
+   * planner's reach-based choice of stoop, semi-squat or squat. A named free
+   * hand braces on its own thigh (Kingma, Faber and van Dieen 2016).
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, goal, hand, strategy and brace.
-   * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `goal`) when no
-   *   strategy brings the hand down to the goal, with the reachable height:
-   *   raise the goal.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The lowering and return with both feet bearing and the `deepest`
+   *   and `upright` events on the action clock.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding entry,
+   *   `parameter` for unordered times or a brace by the reaching hand, or
+   *   `reach` when the bend planner cannot place the palm at the goal.
    */
   export function lower<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILower<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.lower",
-      [context, props],
-    );
+    expect(context, "standing");
+    return prepareBaseLower(context, props);
   }
 
   /**
-   * Dip at the knees with both feet planted: the hips sink by `depth` metres
-   * and rise again, as a curtsy dips.
+   * Lower and return the pelvis over the two entry foot plants.
    *
-   * Result: the base plan; both feet planted.
+   * Use stationary supports and a positive depth in metres. The pelvis
+   * reaches the authored depth at `times.deepest` and returns at `times.end`.
+   * The `deepest` and `upright` events use action seconds.
    *
-   * Modeled on Final IK `GrounderFBBIK`'s pelvis offset over planted feet.
-   *
-   * Skill and seed change nothing here.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, instants and depth.
-   * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not entered
-   *   standing: stand first; `reach` (axis `depth`) for a depth the knees
-   *   cannot take, with the feasible range: dip less.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding or
+   *   unplanted entry, `affordance` for moving supports, `parameter` for
+   *   invalid instants or depth, or `reach` when the knees cannot take it.
    */
   export function dip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IDip<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.dip",
-      [context, props],
-    );
+    expect(context, "standing");
+    return prepareBaseDip(context, props, entered(context, props));
   }
 
   /**
    * Step the feet onto declared footfalls, in place or along a short trajectory.
    *
-   * Each foot bears on its last target until it leaves, swings clear of the
-   * floor and the other shank (or slides, with `slide`), and lands exactly on
-   * its next target at its instant. The hips follow the bearing feet at the
-   * height that keeps every leg within its length, lowered by `sink`; the
-   * trunk stays upright; the arms are left to the act. Use it for dance steps,
-   * ballet positions, tap, line dances, and beam or stilt walks.
+   * Each foot stays on its last target until it leaves. The command fits the
+   * ankle and pelvis at each departure, swing clearance key and landing.
+   * `slide` keeps a bearing window during travel. `sink` lowers the pelvis
+   * at its declared keys. With `on`, the tracks follow the prop's live frame.
+   * Each landing publishes `footfall1`, `footfall2`, and so on, in list order.
+   * The upper body stays in the entry posture.
    *
-   * Result: the base plan; a plant per foot between its footfalls; an event at
-   * each footfall instant.
-   *
-   * Modeled on Final IK `GrounderIK`, each foot planted on its footfall and the pelvis following.
-   *
-   * Skill and seed change nothing here.
+   * The motion uses DanceFootwork's swing clearance and pelvis reach kernels,
+   * with prepared key curves from Flash and Hogan (1985) and keyed two-bone
+   * fits as in ozz-animation 744eb9d (`ik_two_bone_job.h`).
    *
    * @param context The occurrence's context.
    * @param props The phases, window, footfalls, sink, lift and support.
-   * @returns The base plan.
+   * @returns Root and leg tracks, foot contacts and the landing events.
    * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `steps[i].target`) for a
-   *   footfall beyond the leg's reach from the hips: bring it nearer;
-   *   `parameter` (axis `steps[i].at`) for footfalls out of order: order them.
-   * @todo Not implemented: the call throws until its body lands.
+   *   footfall beyond the leg's reach. `base` when either entry foot is
+   *   unplanted. `parameter` for an invalid window, lift, sink key, footfall
+   *   order, or two overlapping swings.
    */
   export function footwork<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IFootwork<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.footwork",
-      [context, props],
-    );
+    return prepareHumanFootwork(context, props, entered(context, props));
   }
 
   /**
@@ -693,38 +784,38 @@ export namespace AutoMovieMotionHumanBase {
    *
    * The root follows the polyline by arc length on one minimum-jerk profile;
    * once the feet leave, the heading turns the short way onto the travel and
-   * the feet lift heel first. With `land`, both feet plant where the route ends
-   * at standing height.
+   * the feet lift heel first. With `land`, the root arrives at standing height
+   * before the window closes and both feet hold their landing.
    *
    * Result: the base plan; no support while flying, both feet planted after a
    * landing; it declares the `airborne` base, or `standing` after a landing.
    *
-   * Modeled on arc-length path following, as three.js `Curve.getPointAt` reads a curve by distance.
+   * The route and foot rocker come from the wire flight. The distance clock
+   * uses Flash and Hogan (1985); three.js `Curve.getPointAt` illustrates
+   * reading a path by distance rather than by segment index.
    *
    * Skill and seed change nothing here.
    *
    * @param context The occurrence's context.
    * @param props The phases, route, window and landing.
    * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `route`) for fewer
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `end`) for an empty
+   *   or reversed window; `parameter` (axis `route`) for fewer
    *   than two points: give at least two; `parameter` (axis `land`) for a
    *   landing whose end lies off standing height: end the route at it.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function fly<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IFly<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.fly",
-      [context, props],
-    );
+    return prepareHumanBaseFly(context, props, entered(context, props));
   }
 
   /**
    * Sit on a seated partner's lap: the seat bones lowered onto the partner's
    * thighs (the place `lap` on the partner), the feet planted beside the
-   * partner's, settled by `at.seated`.
+   * partner's, settled at `times.seated`. Place the named instants at the
+   * fitted seconds so the bilateral material fit stays on the partner's clock.
    *
    * Result: the base plan; contact windows on the seat bones on the partner's
    * thighs and on the feet; it declares the `seated` base.
@@ -736,52 +827,35 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, instants and partner.
    * @returns The base plan.
-   * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
-   *   absent partner: add it; `parameter` (axis `partner`) for a partner whose
-   *   thighs are not near level (not seated): seat the partner first.
+   *   absent partner; `base` for an incompatible entry or lap height;
+   *   `parameter` for a named instant off the fitted clock.
    */
   export function lap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILap<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.lap",
-      [context, props],
-    );
+    expect(context, "standing");
+    return prepareBaseLap(context, props);
   }
 
   /**
-   * Nestle a lying body against a partner.
+   * Slide a lying body to a partner's region and follow it from contact.
    *
-   * The body slides across its support until its `region` lies `gap` off the
-   * partner's `partnerRegion`, then rides the partner's bone under that region,
-   * so the contact holds as the partner breathes.
+   * Stage the regions at matching heights on a horizontal support. The slide
+   * holds the entry joint angles and closes along the receiver's outward
+   * normal. From `end` the root follows the bone under the receiving region.
    *
-   * Result: the base plan; the lying contacts kept, and a contact window on the
-   * partner's region from `to`.
-   *
-   * Modeled on three.js `Object3D.attach`, which re-parents the settled body to the partner's bone.
-   *
-   * Skill and seed change nothing here.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, partner, regions, gap and window.
-   * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not lying:
-   *   lie down first; `participant` (axis `partner`) for an absent partner:
-   *   add it; `reach` (axis `region`) when the slide cannot close the gap on
-   *   the support: lie nearer.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonlying entry,
+   *   `participant` for an unavailable partner, `parameter` for an invalid
+   *   window or gap, or `reach` when the slide requires a height change.
    */
   export function nestle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.INestle<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.nestle",
-      [context, props],
-    );
+    expect(context, "lying");
+    return prepareBaseNestle(context, props, entered(context, props));
   }
 
   /**
@@ -996,23 +1070,28 @@ export namespace AutoMovieMotionHumanBase {
    *   upright while the horse rears or the deck rolls);
    * - `average`: ride the site averaged over one stride of the carrier, so the
    *   body keeps level while the back rises and falls under it (absent: off);
-   * - `feet`: each foot on its own moving site, the body carried at their
-   *   midpoint, only with `stand`.
+   * - `feet`: the two carrying sites under a standing body, or two rigid pegs
+   *   on the astride seat's prop. An astride entry must already meet them.
    *
    * Result: the base plan for the act's whole duration. It writes the whole
    * posture: the entry posture at its starting offset from the site, turned
    * about the site's contact point by the lean and the attitude response. Its
    * contact windows, over the whole act, are the sitting bones (`seat`), the
    * sitting bones and both thighs (`astride`), both feet each on its site
-   * (`stand`), or none (`hang`). It reports no event, and the `ride.leanShare`
-   * default's use when `share` is absent.
+   * (`stand`), or none (`hang`). An astride ride with pegs also holds both soles
+   * and carries the displayed entry at a fixed seat-relative pose. Other rides
+   * report the `ride.leanShare` default when `share` is absent.
    *
    * Refusals:
    *
    * - `participant` (axis `average`): the carrier publishes no `stride` cycle;
    *   ride the site as it moves, or give the carrier a stride;
-   * - `parameter` (axis `feet`): foot sites with a posture other than `stand`;
-   *   use `stand`, or one site.
+   * - `parameter` (axis `feet`): foot sites with a posture other than `stand`
+   *   or `astride`. An astride ride with pegs needs rigid carry.
+   * - `affordance` (axis `site` or `feet.<side>`): the seat and pegs do not
+   *   belong to the same rigid prop frame.
+   * - `reach` (axis `feet.<side>`): a displayed sole misses its peg or lies
+   *   against the wrong normal.
    *
    * Variation: none; the base is a pure function of the carrier's movement.
    *
@@ -1032,7 +1111,14 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRide<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(planHumanRide(context, props));
+    if (props.posture === "astride" && props.feet !== undefined)
+      return prepareBaseAstrideRide(context, props, props.feet, (carried) =>
+        prepareEnteredPose(context, props.phases.end, carried),
+      );
+    const plan: IHumanPlan = planHumanRide(context, props);
+    return props.posture === "seat"
+      ? prepareBaseSeatRide(context, plan)
+      : prepareHumanPlan(plan);
   }
 
   /**
@@ -1056,25 +1142,26 @@ export namespace AutoMovieMotionHumanBase {
    *   so a site on a moving entity carries the body with it;
    * - `via`: points the root passes through on the way, in order (absent: a
    *   direct trajectory);
-   * - `from`: the instant the body leaves its entry;
-   * - `to`: the instant it holds the target posture, later than `from`.
+   * - `start`: the instant the body leaves its entry.
+   * - `end`: the instant it holds the target posture, later than `start`.
    *
-   * Result: the base, as data. Before `from` the entry held, as `entered`
-   * holds it (nothing under an overlay). From `from` the root rides `frame`,
-   * read live as the input `settle`: its keys are the entry's root at `from`,
-   * each via point at its own second and the target root at `to`, each read
-   * in the frame at its second, the via points evenly spaced in time, at rest
-   * at `from` and `to` and passed through between (minimum-jerk between two
-   * rests, Flash and Hogan 1985; the modified Akima tangent through a via
-   * point). The heading turns from the entry's to the target's on the same
+   * Before `start` the base holds the entry as `entered` does. The root
+   * then follows keys in `frame`, read live as the input `settle`. The keys
+   * are the entry root, any evenly spaced via points, and the target root.
+   * A window that opens at action time zero inherits the entry's world
+   * linear velocity. Preparation subtracts the frame's linear and angular
+   * contribution before expressing that velocity in the frame's axes. The
+   * inherited rate decays by the first via point or by the closing key.
+   * A later opening starts at rest in the frame. The root comes to rest
+   * relative to the frame at `end`. The heading turns on the same
    * window. Every joint the target sets is written over what lies beneath by
-   * a weight rising from 0 at `from` to 1 at `to` on the minimum-jerk
-   * profile, so the body leaves its entry without a jump. From `to` the body
+   * a weight rising from 0 at `start` to 1 at `end` on the minimum-jerk
+   * profile. From `end` the body
    * rides the frame in the target posture. No contact windows: the commands
    * that bear the body (a seat, a hold, a bearing) declare theirs. No event,
    * no defaults.
    *
-   * Refusals: `parameter` (axis `to`) when `to` does not fall after `from`;
+   * Refusals: `parameter` (axis `to`) when `end` does not follow `start`.
    * name a closing instant later than the opening one. A frame or via point
    * that cannot be read is refused as `AutoMovieMotionHumanFrame.prepareAt` refuses
    * it.
@@ -1115,15 +1202,38 @@ export namespace AutoMovieMotionHumanBase {
       });
     const last: number = props.phases.end;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    // The entry's root in the frame as the frame stands at `from`, and each
-    // via point in the frame as it stands at the via point's own second.
-    const frame: (t: number) => IAutoMovieRigidTransform =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.frame });
-    const rooted: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative(frame(start))({
-        position: entry.root,
-        rotation: humanPostureHeading(entry),
-      });
+    const frame = prepareExternalHumanFrame(context, props.frame);
+    const opening: IAutoMovieMotionFrameSample | undefined =
+      start === 0 ? frame.sample(start) : undefined;
+    const reference: IAutoMovieRigidTransform =
+      opening?.transform ?? frame.at(start);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      reference.rotation,
+    );
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      entry.root,
+      reference.position,
+    );
+    const position: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      offset,
+    );
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(inverse, humanPostureHeading(entry)),
+    );
+    const velocity: IAutoMovieVector3 | undefined =
+      opening === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.rotateVector(
+            inverse,
+            AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.subtract(
+                context.entry.velocity.linear,
+                opening.velocity,
+              ),
+              AutoMovieEngineVector3.cross(opening.angularVelocity, offset),
+            ),
+          );
     const via: readonly IAutoMovieMotionFrameTarget[] = props.via ?? [];
     const passes: AutoMovieEngineMotionKeyCurve.IVectorKey[] = via.map(
       (
@@ -1135,7 +1245,7 @@ export namespace AutoMovieMotionHumanBase {
         return {
           type: "pass",
           time,
-          value: AutoMovieEngineRigidTransform.prepareRelative(frame(time))(
+          value: AutoMovieEngineRigidTransform.prepareRelative(frame.at(time))(
             AutoMovieMotionHumanFrame.prepareAt(context, { target: point })(
               time,
             ),
@@ -1175,24 +1285,27 @@ export namespace AutoMovieMotionHumanBase {
     return prepareHumanPart({
       tracks: [
         ...entered(context, props).tracks,
-        prepareHumanRootTrack({
-          start,
-          end: last,
-          input: "settle",
-          position: [
-            { type: "stop", time: start, value: rooted.position },
-            ...passes,
-            { type: "stop", time: end, value: props.posture.root },
-          ],
-          rotation: [
-            { type: "stop", time: start, value: rooted.rotation },
-            {
-              type: "stop",
-              time: end,
-              value: humanPostureHeading(props.posture),
-            },
-          ],
-        }),
+        carryHumanRootEntryVelocity(
+          prepareHumanRootTrack({
+            start,
+            end: last,
+            input: "settle",
+            position: [
+              { type: "stop", time: start, value: position },
+              ...passes,
+              { type: "stop", time: end, value: props.posture.root },
+            ],
+            rotation: [
+              { type: "stop", time: start, value: rotation },
+              {
+                type: "stop",
+                time: end,
+                value: humanPostureHeading(props.posture),
+              },
+            ],
+          }),
+          velocity,
+        ),
         ...joints,
       ],
       inputs: [{ name: "settle", target: props.frame }],
@@ -1343,7 +1456,7 @@ export namespace AutoMovieMotionHumanBase {
     const footfall: number | undefined = last.events.find(
       (event: IAutoMovieMotionEvent): boolean =>
         event.name === "lastFootfall",
-    )?.ratio;
+    )?.time;
     return {
       duration: before + last.end,
       steps: walks.reduce(
@@ -1356,7 +1469,7 @@ export namespace AutoMovieMotionHumanBase {
           ).length,
         0,
       ),
-      lastFootfall: before + (footfall ?? 1) * last.end,
+      lastFootfall: before + (footfall ?? last.end),
       ...(walks.length > 1
         ? {
             legs: walks.map(
@@ -1723,20 +1836,24 @@ export namespace AutoMovieMotionHumanBase {
    * `AutoMovieMotionHumanStep.locomote`; for a held load add
    * `AutoMovieMotionHumanCustody.carry`.
    *
-   * Every contact stays on its target over its window, and a part that moves
-   * between two contacts lifts clear by `lift`. The postures are followed as
-   * closely as the contacts allow. With `balance: "static"`, the centre of mass
-   * stays over the supports at every key.
+   * Fits the active contacts together at each posture key and contact boundary.
+   * A fixed brace with no posture keys holds its fitted pose for the full window.
+   * Between two contacts on the same part, a swing key moves the point up by
+   * `lift` over the higher endpoint. Fitted keys are interpolated in joint space.
+   * A changing target or posture can drift between keys, so author suitable keys
+   * where precise placement matters. Static balance checks the projection of the
+   * centre of mass against the bearing contacts at each fitted key. Explicit
+   * friction coefficients are admitted for stationary horizontal supports.
    *
    * Cases: a lean on a wall, counter or rail (forearm or back contact, `ends:
    * "leaning"`); a vault, mantle or handspring (hand contacts, `balance:
    * "free"`); a plank, push-up or wall sit (one key per stop); work under a
    * car (back contact); a pommel or beam hold.
    *
-   * Result: every channel over the phases; a contact window per support; an event
-   * at each key and at each contact's `from` and `to`. It ends on `ends`, or the
-   * base the last supports make. It reports no defaults. Skill and seed change
-   * nothing.
+   * Result: a root and joint tracks over the phases; each support has its own
+   * contact window and action-local `supportN.start` and `supportN.end` events,
+   * numbered in declaration order from one. Posture keys publish their named
+   * instants. An authored `ends` is retained. Skill and seed change nothing.
    *
    * Modeled on towr `d6c6787`, `variables/nodes_variables_phase_based.h`:
    * phase-based contacts. Source: multi-contact stances (Bouyarmane and Kheddar
@@ -1745,12 +1862,12 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, contacts, postures and balance.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `contacts` when a second
-   *   has no support, or on `keys[i].at` out of order: order the instants and
-   *   overlap the supports; `reach` on `contacts[i].target` beyond the body: bring
-   *   it nearer; `base` on `balance` when the mass leaves the supports: widen them
-   *   or give `free`.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `contacts` when an
+   *   interval has no support, on `contacts[i].end` for a reversed or empty window,
+   *   or on `keys[i].time` for a repeated or out-of-order key. `reach` on
+   *   `contacts[i].target` when the contacts cannot be fit together. `base` on
+   *   `balance` when the mass leaves the supports, or on `contacts[i].friction`
+   *   when a coefficient cannot be applied in the stated balance mode.
    */
   export function support<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1776,27 +1893,20 @@ export namespace AutoMovieMotionHumanBase {
       const motion: IHumanPlan = planHumanAction(balanced, context);
       return { ...prepareHumanPlan(motion), end: motion.end };
     }
-    // Calls the support fit, AutoMovieEngineMotionKeyChannels.prepare and AutoMovieEnginePhysicalSupportFit.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.support",
-      [context, props],
-    );
+    return prepareHumanKeyedSupport(context, props);
   }
 
   /**
-   * Go down from standing onto the palms and knees, or on to lying face down.
+   * Go down from standing onto the hands and knees.
    *
    * Use it before `crawl`, `tumble` or a prone act. To lie on the back or a side
    * use `lieDown`; to kneel use `kneelDown`.
    *
-   * The body folds at the hips and knees, the palms land at `palms`, then the
-   * knees, then the chest for `prone`. The heading is kept.
+   * The feet roll onto their toes, the knees take weight, and the hands land
+   * at `palms`. The hips settle over the supports at `end` in the entry heading.
    *
-   * Cases: getting down for a crawl (`quadruped`); dropping prone to aim
-   * (`prone`).
-   *
-   * Result: every channel over the phases; plants on the feet, palms, knees and
-   * chest as each bears; events `palms` and `down`. It ends `crouched` or `lying`.
+   * The part publishes foot, palm and knee contacts and events `palms` and
+   * `down`. It ends `crouched`.
    * It reports no defaults. Skill and seed change nothing.
    *
    * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_RecoveryStand.cpp`: keyed
@@ -1807,39 +1917,23 @@ export namespace AutoMovieMotionHumanBase {
    * @returns The prepared part.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `base` when not entered
    *   standing: stand first; `parameter` on `palms` when the instants do not
-   *   increase: order them.
-   * @todo Not implemented: the call throws until its body lands.
+   *   increase: order them; `affordance` for a prone descent or a support other
+   *   than level ground.
    */
   export function crawlDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrawlDown<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls the crawl kernel over AutoMovieEngineMotionKeyChannels.prepare.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.crawlDown",
-      [context, props],
-    );
+    expect(context, "standing");
+    return prepareBaseCrawlDescent(context, props, standEntry(context));
   }
 
   /**
-   * Roll the body along the ground about one of its axes, to rest.
+   * Spin a lying body around a bearing point on level ground.
    *
-   * Use it for a log roll, turning over in bed, stop-drop-and-roll, a fall down
-   * stairs, a landing roll or a spin on the back or head. For a roll that starts
-   * and ends standing use `roll`.
-   *
-   * The body rolls without slipping: a `long` roll travels one girth a turn and a
-   * `transverse` one the length of the tucked back. A `vertical` spin stays on
-   * `on`. The rate falls to rest at `to`.
-   *
-   * Cases: a log roll (`long`, 1 turn); turning over in bed (`long`, 0.5);
-   * stop, drop and roll (`long`, 2 or more); a stair fall (`transverse` with
-   * `slope`); a parkour landing roll (`transverse`, 1); a backspin or headspin
-   * (`vertical`, with `on`).
-   *
-   * Result: every channel over `[from, to]`; a contact window on each part while
-   * the ground bears it; events `turn1`, `turn2` and on at each whole turn. It
-   * ends `lying`. It reports no defaults. Skill and seed change nothing.
+   * A vertical spin holds the entry shape and rotates on the named part,
+   * the back when no part is named. Its angular speed returns to zero at
+   * the authored end. Each whole turn publishes `turn1`, `turn2` and so on.
    *
    * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Ragdoll/Ragdoll.h`: a posed
    * body rolling on its contacts.
@@ -1847,21 +1941,15 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, axis, turns, window, shape and ground.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `turns` when 0: give a
-   *   turn; `base` on `base` for a `long` roll not entered lying: lie down first;
-   *   `parameter` on `to` when the window does not close after it opens: end it
-   *   later.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for invalid turns or
+   *   times, `base` for a nonlying entry, `reach` for an absent pivot, or
+   *   `affordance` for another axis, a different shape or an inclined plane.
    */
   export function tumble<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ITumble<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionKeyChannels.prepare and AutoMovieEnginePhysicalProp.roll.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.tumble",
-      [context, props],
-    );
+    return prepareBaseTumble(context, props);
   }
 
   /**
@@ -1872,14 +1960,15 @@ export namespace AutoMovieMotionHumanBase {
    * `glide`.
    *
    * The body travels `v² / (2 μ g)` along its velocity and stops after `v / (μ g)`
-   * seconds, then rests to `to`. The joints keep the entry posture unless a part
+   * seconds, then rests through `end`. The joints keep the entry posture unless a part
    * over it writes them.
    *
    * Cases: a feet-first base slide (`seat`); a head-first slide (`front`); a
    * slide tackle (a hip).
    *
-   * Result: the root and the bearing parts over `[from, to]`; a sliding contact
-   * window on `part`; events `slide` and `stopped`. It ends `seated` or `lying`.
+   * The displayed entry already bears on the selected part on level ground.
+   * The bearing remains on that part through the slide and subsequent rest.
+   * The events are `slide` and `stopped`. The seated or lying base is retained.
    * It reports no defaults. Skill and seed change nothing.
    *
    * Modeled on bullet3 `d3afe76`, `btSequentialImpulseConstraintSolver.h`: Coulomb
@@ -1888,149 +1977,104 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, part, window, velocity and friction.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `friction` when not
-   *   positive: give a positive one; `parameter` on `to` before the stop, with the
-   *   earliest second: end the window later.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `base` when the entry lacks the
+   *   requested ground bearing; `parameter` for nonpositive friction,
+   *   out-of-plane velocity, or a window shorter than the friction stop.
    */
   export function slide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISlide<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEnginePhysicalProp.slide.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.slide",
-      [context, props],
-    );
+    return prepareBaseBodySlide(context, props);
   }
 
   /**
-   * Glide on a moving deck, on worn runners or on their carved edges.
+   * Glide on moving deck sites or along a path on worn runners.
    *
-   * Use it for skateboards, surfboards, water skis, roller skates, ice skates and
-   * skis. For standing on a vehicle that only carries the body use `ride`.
+   * Deck feet follow their own sites. Runner travel passes through the path
+   * points in order, with `speed` as a cap over the authored window. A stop
+   * puts the feet back on plants. Each stroke publishes `push<n>` when it
+   * starts, and its foot releases during the return. Turns lean inward by
+   * the motorcycle balance law applied to the lateral acceleration.
    *
-   * The soles stay on their sites or runners. The body leans by `atan(v² κ / g)`
-   * into a turn of curvature κ, and against a tow's pull. A stroke's foot pushes
-   * out and back while the other carries the body.
-   *
-   * Cases: a skateboard, surfboard, snowboard or windsurf ride (`deck`); a
-   * water ski or kite (`deck` with `pull`); roller or ice skating (`runner`
-   * with `strokes`); a carved ski turn or skating edge (`edge`).
-   *
-   * Result: every channel over the phases, the arms left to the act; a plant per
-   * foot while it bears; events `push1`, `push2` and on at each stroke. It ends
-   * `standing`. It reports no defaults. Skill and seed change nothing.
-   *
-   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Vehicle/MotorcycleController.h`:
-   * lean against the turn.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, what the body glides on and the crouch.
-   * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `on.feet` for a site the
-   *   prop lacks: name its sites; `parameter` on `on.speed` when the lean passes
-   *   the edge's grip, with the feasible range: slow down or widen the turn;
-   *   `reach` on `on.feet` beyond the stance: bring them nearer.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding or
+   *   unplanted entry, `affordance` for a missing runner site, `reach` for
+   *   an infeasible crouch, or `parameter` for an invalid path or clock.
    */
   export function glide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IGlide<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionTrajectory and AutoMovieEngineMotionRide.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.glide",
-      [context, props],
-    );
+    expect(context, "standing");
+    return prepareBaseGlide(context, props);
   }
 
   /**
-   * Push off a surface, drift without weight and catch a hold.
+   * Continue weightless drift and optionally brake at a fixed rail.
    *
    * Use it in a spacecraft or under water at neutral buoyancy. For a flight
    * under gravity use `AutoMovieMotionHumanFlight`.
    *
-   * The limbs extend until `push.at`, and the centre of mass then drifts at a
-   * constant velocity. At the catch the hands or feet meet their holds and fold
-   * until the body stops.
+   * An airborne or immersed entry drifts with its entering translation rate.
+   * The joints hold the displayed shape, and a declared spin turns that shape
+   * uniformly over the phase clock. Free drift retains the entry medium.
    *
-   * Cases: a cabin glide (`push` and `catch`); drifting free (neither);
-   * pulling along handrails (one call per rail).
+   * For a catch, give one stationary prop site whose +X is the rail's hinge
+   * axis. At `catch.start` the airborne performer's displayed palm must meet
+   * the site in unspun drift, and the root's velocity must be tangent to the
+   * hinge arc within film resolution. The pose pivots around that grip with
+   * constant angular deceleration and stops at `catch.end`. The grip lasts
+   * through the act and ends on a hanging base. `catch` and `stopped` are
+   * emitted at the two instants. Skill and seed change nothing.
    *
-   * Result: every channel over the phases; a contact window per hold; events
-   * `pushed`, `caught` and `stopped`. It ends `airborne`, or `hanging` after a
-   * catch. It reports no defaults. Skill and seed change nothing.
-   *
-   * Source: Newton's first law. No open source models a weightless push-off and
-   * catch.
+   * Source references are Newton's first law and Godot's fixed hinge model
+   * (`8bcb7986`, `modules/godot_physics_3d/joints/godot_hinge_joint_3d.cpp`).
    *
    * @param context The occurrence's context.
    * @param props The phases, the push, the catch and the spin.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `push.holds` or `catch.holds`
-   *   beyond the limbs: bring them nearer; `parameter` on `catch.at` when the
-   *   drift does not meet the hold then, with the feasible range: move the instant.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for a supported entry or a
+   *   preceding independent track. `affordance` for a push, a spinning or
+   *   immersed catch, or a catch without an admissible stationary handhold.
+   *   `reach` when the palm misses the site. `parameter` for an empty clock,
+   *   unordered catch instants or a non-tangential approach.
    */
   export function coast<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICoast<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionBallistic with zero gravity and the support fit.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.coast",
-      [context, props],
-    );
+    return prepareBaseFreeCoast(context, props);
   }
 
   /**
-   * Pump a swing from its seat.
+   * Pump from a moving swing seat using its published turning instants.
    *
-   * The trunk leans back and the knees extend on the forward swing, and both
-   * reverse on the way back, locked to the swing's own cycle. Use
-   * `AutoMovieMotionHumanFlight.leap` to jump off, and `ride` to sit still on it.
+   * The trunk leans back and the knees extend on the forward half swing.
+   * They reverse on the backward half. Establish any named chain grips before
+   * the pump. The seat continues to carry the rider after pumping.
    *
-   * Result: every channel over the phases; contact windows on the seat and on each
-   * gripped site; an event `turn1`, `turn2` and on at each turning point. It ends
-   * `seated`. It reports no defaults. Skill and seed change nothing.
-   *
-   * Modeled on drake `a09e193`, `examples/pendulum/pendulum_plant.h`: a pendulum
-   * driven at its own phase. Source: Case and Swanson 1990 (seated pumping).
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, seat, grips, lean and window.
-   * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` on `seat` when its prop
-   *   publishes no `swing` cycle: author the swing first; `reach` on `hands`
-   *   beyond the arms: move the sites nearer; `parameter` on `lean` outside 0 to
-   *   45 degrees: give one inside.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonseated entry,
+   *   `participant` for a missing swing cycle, `reach` for an absent entry
+   *   grip, or `parameter` for an invalid lean or window.
    */
   export function pump<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IPump<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionRide and AutoMovieEngineMotionOscillator.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.pump",
-      [context, props],
-    );
+    expect(context, "seated");
+    return prepareBasePump(context, props, entered(context, props));
   }
 
   /**
-   * Swing from a bar, rings or a trapeze, part way or all the way round.
+   * Swing a fixed body shape about stationary horizontal grips.
    *
    * Read the period from `measureSwing` before timing the phases. For a swing on a
    * rope that lands on a spot use `AutoMovieMotionHumanFlight.swing`; for hanging
    * still use `hang`; for hand-over-hand travel use `climb`.
    *
-   * The body swings as a physical pendulum about its grips. `keys` shape it as it
-   * passes, such as a tap under the bar. With `release` the hands let go at `to`,
-   * ready for `AutoMovieMotionHumanFlight.rotate`.
-   *
-   * Cases: a trapeze or ring swing (an angle); a bar giant (`giant`); a
-   * fly-away dismount (`release`).
+   * The displayed entry sits at the requested turning angle. The rigid
+   * pendulum swings at its measured period. With `release` the hands let go
+   * at the final phase boundary.
    *
    * Result: every channel over `[from, to]`; a grip window per hand; events
    * `bottom1`, `bottom2` and on, and `release`. It ends `hanging`, or `airborne`
@@ -2042,20 +2086,15 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, grips, amplitude, window, release and shapes.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` when not hanging: hang
-   *   first; `parameter` on `amplitude` outside 0 to 180 degrees: give one inside;
-   *   `reach` on `holds` beyond the arms: move the grips nearer.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for an unsupported entry,
+   *   `parameter` for invalid amplitude or times, `reach` for an absent
+   *   hinge, or `affordance` for changing shape or a giant.
    */
   export function swing<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwing<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls the period of AutoMovieEngineMotionProfile.prepare and the hang fit.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.swing",
-      [context, props],
-    );
+    return prepareBaseHangingSwing(context, props);
   }
 
   /**
@@ -2063,97 +2102,56 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Use it to time the phases `swing` takes. The inputs are `swing`'s own.
    *
-   * The result gives seconds and metres per second, or the refusal `swing` would
-   * raise. Skill and seed change nothing.
+   * The result gives seconds and metres per second from the displayed
+   * body's mass distribution. Skill and seed change nothing.
    *
    * Modeled on drake `a09e193`, `examples/pendulum/pendulum_plant.h`. Source: the
    * physical pendulum's period (Landau and Lifshitz, Mechanics, §11).
    *
    * @param context The occurrence's context.
    * @param props The grips and the amplitude.
-   * @returns The measure, or why it cannot be taken: `parameter` on `amplitude`
-   *   outside its range, or `reach` on `holds` beyond the arms.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The measure or the refusal for the base, amplitude or hinge.
    */
   export function measureSwing(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwing,
   ): IAutoMovieMotionHumanBase.ISwingMeasure {
-    // Calls the period of AutoMovieEngineMotionProfile.prepare.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.measureSwing",
-      [context, props],
-    );
+    return measureBaseHangingSwing(context, props);
   }
 
   /**
-   * Climb a ladder, a tree, a rope, or a row of hand holds.
+   * Climb between ladder landings or between the ground and a tree branch.
    *
-   * Read the seconds from `measureClimb`. For a climbing wall's own stances use
-   * `hang`; for stairs use `AutoMovieMotionHumanStep.climb`; to push up onto a
-   * ledge use `support`.
+   * Give both hands to the course. Use `measureClimb` to size the window.
+   * A positive ladder rung count ascends. A negative one descends from the
+   * landing. The course uses the rungs and takes the rails at the access.
+   * A tree descent needs both entry feet on the same named branch. Each new
+   * hold publishes a `move<n>` event.
    *
-   * One limb moves at a time, so three bear on a ladder, tree or rope. A `hands`
-   * route hangs by the arms and, with `body: "swing"`, swings between holds. A
-   * ladder's `landing` adds the step onto or off it. A hand left out of `hands`
-   * keeps its load.
-   *
-   * Cases: a ladder (`ladder`, negative `rungs` down); a tree (`branches`,
-   * `ground` down); monkey bars or a rope traverse (`hands`); a ledge shimmy
-   * (`hands`, `still`); a rope, pole or silk (`rope`); a ladder with a load
-   * (one hand in `hands`).
-   *
-   * Result: every channel over `[from, to]`; a contact window per hold; events
-   * `move1`, `move2` and on at each limb's landing. It ends `hanging`, or
-   * `standing` on a landing or the ground. It reports the `ladder.*` and `rope.*`
-   * defaults it reads. Skill scales the pace; a seed changes nothing.
-   *
-   * Modeled on towr `d6c6787`, `nlp_formulation.h`: limbs moved over phases between
-   * holds.
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, route, climbing hands and window.
-   * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `route` for a ladder,
-   *   tree or rope without the sites: name a climbable prop; `reach` on
-   *   `route.holds[i]` beyond the limbs: space the holds nearer; `parameter` on
-   *   `to` shorter than the climb, with the earliest second: end it later.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` for an unsupported
+   *   course, `reach` for an unreachable hold, or `parameter` for an invalid
+   *   window or one shorter than the fitted course.
+   * @todo Support rung-only, rail-only, one-handed, hand-over-hand and rope
+   *   courses when their route producers bind those entries.
    */
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IClimb<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls the hang fit and AutoMovieEngineMotionBrachiation.prepare.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.climb",
-      [context, props],
-    );
+    return prepareBaseClimb(context, props);
   }
 
   /**
-   * Read how many moves a climb takes and its seconds for this body.
+   * Measure the fitted course's duration and number of changes of hold.
    *
-   * Use it to time the phases `climb` takes. The inputs are `climb`'s own. Skill
-   * scales the seconds; a seed changes nothing.
-   *
-   * Modeled on towr `d6c6787`, `parameters.h`: phase durations.
-   *
-   * @param context The occurrence's context.
-   * @param props The route and the climbing hands.
-   * @returns The measure, or why it cannot be taken: `affordance` on `route`, or
-   *   `reach` on `route.holds[i]`.
-   * @todo Not implemented: the call throws until its body lands.
+   * Use the returned seconds as the minimum window for `climb`.
+   * Returns the same course refusal as `climb` when it cannot be fitted.
    */
   export function measureClimb(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureClimb,
   ): IAutoMovieMotionHumanBase.IClimbMeasure {
-    // Calls the hang fit's stance clock.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.measureClimb",
-      [context, props],
-    );
+    return measureBaseClimb(context, props);
   }
 
   /**
@@ -2163,12 +2161,13 @@ export namespace AutoMovieMotionHumanBase {
    * `AutoMovieMotionHumanFlight.arc`; to float without a stroke use `coast`
    * without a push or a catch; to wade use `AutoMovieMotionHumanStep.locomote` with water.
    *
-   * The hips follow the path at the stroke's speed, the body pitched to the
-   * stroke, and each cycle's limbs sweep the water. A path point under the surface
-   * is swum submerged, with the stroke's underwater kick.
+   * A crawl or butterfly path uses the entered heading and the stroke's hip
+   * depth, and its natural distance per cycle. Waypoints advance along that
+   * straight line, with the last point at a whole stroke cycle.
    *
    * Cases: any stroke of `IAutoMovieMotionHumanSwim.Kind`; treading water
-   * (`treadWater`, no path); an underwater swim (a path under the surface).
+   * (`treadWater`, no path); straight surface travel with `frontCrawl` or
+   * `butterfly` and a path.
    * Butterfly uses a declared horizontal water plane and the fixed V50
    * cadence. It emits numbered `armEntry`, `armPull`, `armPush`,
    * `armRecovery`, `kickDown1_`, `kickUp1_`, `kickDown2_` and `kickUp2_`
@@ -2188,20 +2187,31 @@ export namespace AutoMovieMotionHumanBase {
    *   under the body: give its height; `parameter` on `to` shorter than the swim,
    *   with the earliest second: end it later; `parameter` on butterfly's
    *   effective `tempo` outside [1, 1].
-   * @todo Support authored paths and an implicit scene water surface.
+   *   Path requests require an immersed entry, an explicit water height, and
+   *   waypoints admitted by the surface crawl or butterfly stroke.
    */
   export function swim<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwim<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     const { stroke: kind } = props;
-    const { cycles, water } = admitSurfaceSwim(props);
+    let cycles: number;
+    let motion: IHumanPlan;
+    if (props.path === undefined) {
+      const admitted: ReturnType<typeof admitSurfaceSwim> = admitSurfaceSwim(props);
+      cycles = admitted.cycles;
+      motion = prepareSurfaceStroke(
+        { ...context, params: { kind, water: admitted.water } },
+        { cycles },
+      );
+    } else {
+      const prepared: ReturnType<typeof prepareBaseSwimPath> =
+        prepareBaseSwimPath(context, props, props.path);
+      cycles = prepared.measure.cycles;
+      motion = prepared.motion;
+    }
     const start: number = props.phases.time(props.start);
     const end: number = props.phases.time(props.end);
-    const motion: IHumanPlan = prepareSurfaceStroke(
-      { ...context, params: { kind, water } },
-      { cycles },
-    );
     const earliest: number = start + motion.end;
     if (end < earliest - 1e-9)
       throw new AutoMovieMotionHumanRefusal({
@@ -2224,7 +2234,7 @@ export namespace AutoMovieMotionHumanBase {
     const events: IAutoMovieMotionEvent[] = [...motion.events];
     for (let i: number = 0; i < cycles; i++) {
       const name: string = `stroke${i + 1}`;
-      if (!names.has(name)) events.push({ name, ratio: i / cycles });
+      if (!names.has(name)) events.push({ name, time: (i * motion.end) / cycles });
     }
     return prepareHumanPlan({
       ...motion,
@@ -2232,7 +2242,7 @@ export namespace AutoMovieMotionHumanBase {
       base: { kind: "immersed" },
       events: events.map((event) => ({
         ...event,
-        ratio: (start + event.ratio * motion.end) / duration,
+        time: start + event.time,
       })),
       posture: inWindow(motion.posture),
       ...(preparePosture === undefined
@@ -2263,13 +2273,16 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The stroke, path, cycles and water.
    * @returns The measure, or why it cannot be taken: `base` on `water` when no
    *   water lies under the body, or `parameter` on `cycles` below 1.
-   * @todo Support authored paths and an implicit scene water surface.
+   *   A path is measured against the immersed crawl or butterfly stroke's
+   *   distance, and every waypoint must follow the entered stroke heading.
    */
   export function measureSwim(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwim,
   ): IAutoMovieMotionHumanBase.ISwimMeasure {
     try {
+      if (props.path !== undefined)
+        return prepareBaseSwimPath(context, props, props.path).measure;
       const { cycles } = admitSurfaceSwim(props);
       const { tempo }: IAutoMovieMotionManner.IModifiers = motionManner(
         context,
@@ -2299,10 +2312,7 @@ function admitSurfaceSwim({
   stroke,
   cycles: requested,
   water,
-  path,
 }: IAutoMovieMotionHumanBase.IMeasureSwim): { cycles: number; water: number } {
-  if (path !== undefined)
-    return pendingAuthoringMember("AutoMovieMotionHumanBase.swim path", [path]);
   if (water === undefined || !Number.isFinite(water)) {
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",

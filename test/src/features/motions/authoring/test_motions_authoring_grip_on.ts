@@ -2,7 +2,7 @@ import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
@@ -10,6 +10,8 @@ import type {
   IAutoMovieMotionSlot,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -28,34 +30,35 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * `AutoMovieMotionHumanGrip.on` grips a site: it reaches it, closes the digits
  * on it, claims it, and either takes the prop into custody or lets it go.
  *
- * Scenarios, on an m-average performer before a carton with side handles, over
- * the phases approach 0.6 s, hold 0.5 s, release 0.4 s:
+ * An m-average performer stands before a carton with side handles. The phases
+ * are approach (0.6 s), hold (0.5 s) and release (0.4 s).
+ *
+ * Scenarios:
  *
  * 1. A grip of the carton's right handle at `contact`, released at `release`,
- *    gives the right arm's and the right hand's primitives, the preshape
- *    modifier on the right hand over the approach, the `grip` and `release`
- *    events at their instants' shares, a `grip` claim of the handle from
+ *    gives the right arm and hand tracks, including a right-hand preshape
+ *    over the approach, and the `grip` and `release`
+ *    events at their local seconds, a `grip` claim of the handle from
  *    `contact` to `release` held by the right hand, a grip contact window on
  *    the carton over the same shares that does not carry it (`carries: false`,
  *    nothing attaches it to the hand), no hold, and the defaults
  *    `grip.preshapePeak`, `grip.closure` and `grip.open`, and the one skill
  *    reading `grip.aperture`, the preshape's margin within the elite's 25 mm
- *    and the novice's 35 mm widened by their scatter. Composed through
- *    `AutoMovieMotionHumanAuthoring.act` with either hand on its own handle and
- *    sampled at `contact`, the arm's planner admits the grasp the grip chose,
- *    raising no refusal.
+ *    and the novice's 35 mm widened by their scatter. The prepared act
+ *    admits either hand's grasp of its own handle at `contact`.
  * 2. The same grip with no release takes the carton: one hold of the carton from
  *    the `contact` share, the claim carrying the carton (`custody: "entity"`)
  *    past the action, the window to the action's end carrying it.
  * 3. With the left hand already holding the carton, the right hand's grip supports
  *    it without carrying it: no hold and a window with `carries: false`, until
  *    `take: true` asks for the pass, whose window carries it.
- * 4. A grip of the performer's own left forearm takes nothing, reads no aperture
- *    margin, and its window bears on the performer's own region.
+ * 4. The performer bends the left elbow to 90 degrees so the right hand can
+ *    reach the left forearm. The grip takes nothing, reads no aperture margin,
+ *    and records contact with that body region.
  * 5. Gripped and set down in one act: a placement worn on the head gives the wear
  *    record from the `release` share, a window that carries the carton to the
- *    release, and reports `place.setback`. Gripped, lifted 5 cm by a stage
- *    whose effector is the carton and let go, the window carries it too.
+ *    release, and reports `place.setback`. A held-carton stage that raises the
+ *    right handle 5 cm in world Y also makes the grip window carry the carton.
  * 6. Refusals by kind and axis: a placement with no release (`parameter`,
  *    `place`), a take with a release (`parameter`, `take`), a take of a body
  *    site (`parameter`, `take`) and a return with no release (`parameter`,
@@ -66,19 +69,22 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names every field of the part the grip states, the take rule and each refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the parts through the public owner on a stored body and a stock carton.
- * @evidence contracts/development/testing.md#independent-expectations Event shares and claim windows are the phases' instants over the duration, copied exactly by the owner, so they compare with ===; the preshape peaks at the `grip.preshapePeak` default's share of the approach.
+ * @evidence contracts/development/testing.md#independent-expectations Event and claim times use the phases' seconds. Contact windows divide those seconds by the duration. The preshape peaks at the `grip.preshapePeak` default's share of the approach.
  */
 export async function test_motions_authoring_grip_on(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const height = 0.33;
   const carton: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "carton",
     AutoMovieArchetypeBox.create({
       width: 0.43,
-      height: 0.33,
+      height,
       depth: 0.36,
       sideHandles: true,
     }),
-    { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
+    // Both side handles are at half height. Keep them just below the
+    // shoulders and in front of the torso, with room for the 5 cm lift.
+    { at: { x: 0, y: body.measure.shoulderHeight - 0.15 - height / 2, z: 0.34 }, yaw: 0 },
   );
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
@@ -86,53 +92,46 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
     { props: [carton] },
   );
   const phases: IAutoMovieMotionHumanPhases = phasesOf(context);
-  const duration: number = phases.duration;
-  const contact: number = phases.at("contact");
-  const release: number = phases.at("release");
+  const duration: number = phases.end;
+  const contact: number = phases.time("contact");
+  const release: number = phases.time("release");
   const handle = { type: "site", entity: "carton", site: "right" } as const;
 
   // 1. A grip released within the action.
-  const released: IAutoMovieMotionHumanAuthoring.IPart =
+  const released: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanGrip.on(context, {
       phases,
       target: handle,
       side: "right",
-      at: "contact",
+      time: "contact",
       release: "release",
     });
-  const channels: string[] = released.primitives.flatMap(
-    (p): readonly string[] => p.channels,
-  );
   TestValidator.predicate(
-    "the arm and the hand are written",
-    channels.includes("rightArm") && channels.includes("rightHand"),
+    "the prepared grip reaches with its right arm and closes the right fingers",
+    released.tracks.some((track) => track.type === "limb" && track.limb === "rightArm") &&
+      released.tracks.some((track) => track.type === "joint" && track.bone.startsWith("rightIndex")),
   );
   const peak: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "grip.preshapePeak",
   }).value;
-  const preshape = released.modifiers.find(
-    (m) => m.name === "grip.preshape.right",
-  );
   TestValidator.predicate(
-    "the preshape opens the right hand over the approach, peaking at its default share",
-    preshape !== undefined &&
-      JSON.stringify(preshape.channels) === JSON.stringify(["rightHand"]) &&
-      preshape.influence.from === 0 &&
-      preshape.influence.to === contact &&
-      preshape.influence.rise === peak * contact &&
-      preshape.influence.peak === 1,
+    "the right fingers open over the approach and reach their aperture at the preshape peak",
+    released.tracks.some((track) =>
+      track.type === "joint" && track.bone.startsWith("rightIndex") &&
+      track.start === 0 && track.end === contact &&
+      track.weight?.times.some((time) => Math.abs(time - peak * contact) < 1e-9)),
   );
   TestValidator.equals(
-    "grip and release events at their instants' shares",
+    "grip and release events at their local seconds",
     released.events
       .filter(
         (e: IAutoMovieMotionEvent): boolean =>
           e.name === "grip" || e.name === "release",
       )
-      .map((e: IAutoMovieMotionEvent): [string, number] => [e.name, e.share]),
+      .map((e: IAutoMovieMotionEvent): [string, number] => [e.name, e.time]),
     [
-      ["grip", contact / duration],
-      ["release", release / duration],
+      ["grip", contact],
+      ["release", release],
     ],
   );
   TestValidator.equals(
@@ -142,8 +141,8 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
       c.site,
       c.role,
       c.holder.effector,
-      c.from,
-      c.to,
+      c.start,
+      c.end,
       c.custody ?? "holder",
     ]),
     [["carton", "right", "grip", "rightHand", contact, release, "holder"]],
@@ -153,8 +152,8 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
     (released.contacts ?? []).map((w) => [
       w.part,
       w.kind,
-      w.from,
-      w.to,
+      w.start,
+      w.end,
       w.support,
     ]),
     [
@@ -169,7 +168,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
   );
   TestValidator.equals(
     "a released grip holds nothing",
-    released.attachments,
+    released.holds,
     [],
   );
   TestValidator.predicate(
@@ -181,7 +180,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
         ),
     ),
   );
-  const margins = (part: IAutoMovieMotionHumanAuthoring.IPart) =>
+  const margins = (part: IAutoMovieMotionHumanPreparedPart) =>
     (part.variations ?? []).filter((use) => use.key === "grip.aperture");
   TestValidator.predicate(
     "a prop grip reports its preshape's aperture margin, between the elite's 25 mm and the novice's 35 mm widened by their scatter",
@@ -195,51 +194,46 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
   for (const side of ["left", "right"] as const)
     TestValidator.equals(
       `the ${side} hand's grip of its handle composes and plans through the closure`,
-      refusal(() =>
-        AutoMovieMotionHumanAuthoring.act(context, {
-          phases,
-          base: AutoMovieMotionHumanBase.entered(context, { phases }),
-          parts: [
-            AutoMovieMotionHumanGrip.on(context, {
-              phases,
-              target: { type: "site", entity: "carton", site: side },
-              side,
-              at: "contact",
-              release: "release",
-            }),
-          ],
-        }).posture(contact),
-      ),
+      refusal(() => {
+        const grip = AutoMovieMotionHumanGrip.on(context, {
+          phases, target: { type: "site", entity: "carton", site: side },
+          side, time: "contact", release: "release",
+        });
+        const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+          phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [grip],
+        });
+        const frames = motion.inputs.map(({ target, delay }) =>
+          AutoMovieMotionHumanFrame.prepareSample(context, { target, ...(delay === undefined ? {} : { delay }) })(contact));
+        AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(contact, frames, undefined, context.entry.posture);
+      }),
       null,
     );
 
   // 2. A take.
-  const taken: IAutoMovieMotionHumanAuthoring.IPart =
+  const taken: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanGrip.on(context, {
       phases,
       target: handle,
       side: "right",
-      at: "contact",
+      time: "contact",
     });
   TestValidator.equals(
     "a take holds the carton from the contact share",
-    taken.attachments.map((a) =>
-      a.type === "hold" ? [a.type, a.side, a.prop, a.from] : [a.type],
-    ),
-    [["hold", "right", "carton", contact / duration]],
+    taken.holds.map((hold) => [hold.side, hold.prop, hold.start]),
+    [["right", "carton", contact / duration]],
   );
   TestValidator.equals(
     "a take's claim carries the carton past the action",
     taken.claims.map((c: IAutoMovieMotionSlot.IClaim) => [
-      c.from,
-      c.to,
+      c.start,
+      c.end,
       c.custody,
     ]),
     [[contact, Infinity, "entity"]],
   );
   TestValidator.equals(
     "a take's window runs to the action's end and carries the carton",
-    (taken.contacts ?? []).map((w) => [w.from, w.to, w.support]),
+    (taken.contacts ?? []).map((w) => [w.start, w.end, w.support]),
     [[contact / duration, 1, { kind: "prop", subject: "carton" }]],
   );
 
@@ -249,25 +243,25 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
     {},
     { props: [carton], holds: { left: "carton" } },
   );
-  const support: IAutoMovieMotionHumanAuthoring.IPart =
+  const support: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanGrip.on(holding, {
       phases: phasesOf(holding),
       target: handle,
       side: "right",
-      at: "contact",
+      time: "contact",
     });
-  const pass: IAutoMovieMotionHumanAuthoring.IPart =
+  const pass: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanGrip.on(holding, {
       phases: phasesOf(holding),
       target: handle,
       side: "right",
-      at: "contact",
+      time: "contact",
       take: true,
     });
   TestValidator.predicate(
     "a second hand supports without carrying unless it takes the prop",
-    support.attachments.length === 0 &&
-      pass.attachments.length === 1 &&
+    support.holds.length === 0 &&
+      pass.holds.length === 1 &&
       (support.contacts ?? []).every(
         (w) => w.support.kind === "prop" && w.support.carries === false,
       ) &&
@@ -277,26 +271,35 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
   );
 
   // 4. One's own forearm.
-  const own: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanGrip.on(
-    context,
+  const entry = context.entry.posture;
+  const self: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
+    posture: {
+      ...entry,
+      joints: { ...entry.joints, leftLowerArm: [90, 0, 0] },
+    },
+  });
+  const selfPhases: IAutoMovieMotionHumanPhases = phasesOf(self);
+  const forearm = { type: "site", site: "forearmLeft" } as const;
+  const own: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
+    self,
     {
-      phases,
-      target: { type: "site", site: "forearmLeft" },
+      phases: selfPhases,
+      target: forearm,
       side: "right",
-      at: "contact",
+      time: "contact",
       release: "release",
     },
   );
   TestValidator.equals(
     "a grip of one's own forearm bears on the performer's own region, takes nothing and reads no aperture margin",
-    [own.attachments, margins(own), (own.contacts ?? []).map((w) => w.support)],
+    [own.holds, margins(own), (own.contacts ?? []).map((w) => w.support)],
     [
       [],
       [],
       [
         {
           kind: "person",
-          subject: context.subject,
+          subject: self.subject,
           type: "region",
           region: "forearmLeft",
         },
@@ -305,12 +308,12 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
   );
 
   // 4b. Gripped and set down in one act.
-  const worn: IAutoMovieMotionHumanAuthoring.IPart =
+  const worn: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanGrip.on(context, {
       phases,
       target: handle,
       side: "right",
-      at: "contact",
+      time: "contact",
       release: "release",
       place: {
         target: {
@@ -325,10 +328,8 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
     });
   TestValidator.equals(
     "a placement wears the carton on the head from the release",
-    worn.attachments.map((a) =>
-      a.type === "wear" ? [a.type, a.prop, a.bone, a.from] : [a.type],
-    ),
-    [["wear", "carton", "head", release / duration]],
+    worn.wears.map((wear) => [wear.prop, wear.bone, wear.start]),
+    [["carton", "head", release / duration]],
   );
   TestValidator.equals(
     "a placement's window carries the carton to the release",
@@ -336,12 +337,12 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
     [{ kind: "prop", subject: "carton" }],
   );
   // 4c. Gripped, lifted and let go in one act.
-  const lifted: IAutoMovieMotionHumanAuthoring.IPart =
+  const lifted: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanGrip.on(context, {
       phases,
       target: handle,
       side: "right",
-      at: "contact",
+      time: "contact",
       stages: [
         {
           type: "goal",
@@ -350,6 +351,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
             target: {
               type: "offset",
               of: handle,
+              axes: "world",
               transform: {
                 position: { x: 0, y: 0.05, z: 0 },
                 rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -357,7 +359,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
             },
             track: "frozen",
           },
-          at: "release",
+          start: "release",
         },
       ],
       release: "release",
@@ -384,7 +386,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
         phases,
         target: handle,
         side: "right",
-        at: "contact",
+        time: "contact",
         place: {
           target: {
             type: "rest",
@@ -408,7 +410,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
         phases,
         target: handle,
         side: "right",
-        at: "contact",
+        time: "contact",
         release: "release",
         take: true,
       }),
@@ -418,11 +420,11 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
   TestValidator.equals(
     "a take of a body site refuses on take",
     refusal(() =>
-      AutoMovieMotionHumanGrip.on(context, {
-        phases,
-        target: { type: "site", site: "forearmLeft" },
+      AutoMovieMotionHumanGrip.on(self, {
+        phases: selfPhases,
+        target: forearm,
         side: "right",
-        at: "contact",
+        time: "contact",
         take: true,
       }),
     ),
@@ -435,7 +437,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
         phases,
         target: handle,
         side: "right",
-        at: "contact",
+        time: "contact",
         back: "release",
       }),
     ),
@@ -453,7 +455,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
         phases: phasesOf(busy),
         target: handle,
         side: "right",
-        at: "contact",
+        time: "contact",
         release: "release",
       }),
     ),
@@ -468,7 +470,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
         phases,
         target: handle,
         side: "right",
-        at: "contact",
+        time: "contact",
       }),
     ),
     data(taken),
@@ -487,14 +489,14 @@ function phasesOf(
 }
 
 /* A part's plain data: its events, claims, windows, attachments and defaults. */
-function data(part: IAutoMovieMotionHumanAuthoring.IPart): string {
+function data(part: IAutoMovieMotionHumanPreparedPart): string {
   return JSON.stringify([
     part.events,
     part.claims,
     part.contacts,
-    part.attachments,
+    part.holds, part.wears, part.mounts,
     part.defaults,
-    part.primitives.map((p) => [p.channels, p.from, p.to]),
+    part.tracks,
   ]);
 }
 

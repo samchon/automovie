@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineKinematics,
   AutoMovieEngineMotionFrame,
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
@@ -18,14 +17,15 @@ import type {
   IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
+  IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
 import { driveAckermann } from "./internal/driveAckermann";
 import { driveDifferential } from "./internal/driveDifferential";
 import { driveHull } from "./internal/driveHull";
+import { driveTracked } from "./internal/driveTracked";
 import { driveTwoWheel } from "./internal/driveTwoWheel";
 import { vehicleAdmission } from "./internal/vehicleAdmission";
 import { vehicleRide } from "./internal/vehicleRide";
@@ -56,6 +56,42 @@ import { vehicleWheels } from "./internal/vehicleWheels";
  * behind a leader on any path its drawbar's tractrix has no closed form.
  */
 export namespace AutoMovieMotionVehicle {
+  /** A car and the path interval on which it slides. */
+  export interface ISlide<Link extends string>
+    extends Omit<IAutoMovieMotionVehicleDrive.IProps<Link>, "vehicle" | "slips"> {
+    /** The steered car and its wheel links. */
+    vehicle: IAutoMovieVehicleAckermann<Link>;
+    /** The entry and exit stations, chassis angle, ramps and tyre data. */
+    slide: Omit<IAutoMovieMotionVehicleDrive.ISlip, "handbrake">;
+  }
+
+  /** A straight skid with the chassis aligned to the course. */
+  export interface ISkid<Link extends string> extends Omit<ISlide<Link>, "slide"> {
+    /** The rear axle locks between these stations. */
+    slide: Omit<ISlide<Link>["slide"], "angle">;
+  }
+
+  /** Countersteer through a slide with the rear wheels rolling. */
+  export function drift<Link extends string>(
+    { slide, ...ride }: ISlide<Link>,
+  ): IAutoMovieMotionVehicleDrive.IResult<Link> {
+    return drive({ ...ride, slips: [{ ...slide, handbrake: false }] });
+  }
+
+  /** Lock the rear wheels on the specified stretch with the chassis aligned to the course. */
+  export function skid<Link extends string>(
+    { slide, ...ride }: ISkid<Link>,
+  ): IAutoMovieMotionVehicleDrive.IResult<Link> {
+    return drive({ ...ride, slips: [{ ...slide, angle: 0, handbrake: true }] });
+  }
+
+  /** Lock the rear wheels and yaw the chassis through the authored turn. */
+  export function handbrakeTurn<Link extends string>(
+    { slide, ...ride }: ISlide<Link>,
+  ): IAutoMovieMotionVehicleDrive.IResult<Link> {
+    return drive({ ...ride, slips: [{ ...slide, handbrake: true }] });
+  }
+
   /**
    * Plan a vehicle along a trajectory.
    *
@@ -69,6 +105,9 @@ export namespace AutoMovieMotionVehicle {
    *   links take their own wheel's Ackermann angle, and steer links coupled to
    *   the column are left to their coupling. A surface fits the body on its
    *   four tyre patches and gives each strut the ground's rise into its patch.
+   *   Authored slides prepare steering corrections and tyre roll at the wheel
+   *   integration grid and the ramp boundaries, interpolating by path distance.
+   *   Locking the rear wheels pauses both their joint travel and their cycles.
    *   A pose read samples the surface once for both results. A suspension
    *   pitches, rolls and heaves the body about that placement under the
    *   chassis's acceleration, exact on the trajectory's piecewise-smooth
@@ -80,6 +119,9 @@ export namespace AutoMovieMotionVehicle {
    *   each pedal takes its hold.
    * - `differential`: the wheels spin by their own paths about the driven axle's
    *   turn centre.
+   * - `tracked`: the trajectory carries the chassis. Each belt rolls by the
+   *   advance at its side of the turn. Its shoes follow the closed loop and
+   *   its wheels turn by that same belt travel divided by their radius.
    * - `two-wheel`: the root leans by the steady balance `atan(v² κ / g)` with the
    *   tyre's crown correction, toward the turn's inside; the fork turns `atan(L
    *   κ cos φ / cos ε)`, held at its stops, with `κ` the curvature of the
@@ -118,7 +160,8 @@ export namespace AutoMovieMotionVehicle {
    *   reversed stretch under a chain drive; a chain with no gear or a tooth
    *   count that is not a positive integer; a coast out of order or off the
    *   trajectory; a body the suspension's oscillator does not admit; or support
-   *   points no plane carries.
+   *   points no plane carries; or a tracked belt whose loop, shoe joints or
+   *   wheel axes cannot express the prepared belt motion.
    */
   export function drive<Link extends string>(
     props: IAutoMovieMotionVehicleDrive.IProps<Link>,
@@ -206,7 +249,7 @@ export namespace AutoMovieMotionVehicle {
     if (linked !== null) return linked;
     if (!(props.end > props.start))
       return refuse(
-        "to",
+        "end",
         props.end,
         "the tow ends before it begins",
         "end the tow after it begins",
@@ -286,10 +329,7 @@ export namespace AutoMovieMotionVehicle {
     }
 
     // The wheels' lateral offsets from their axle's centre, in the root's frame.
-    const frames: readonly (IAutoMovieTransform | undefined)[] =
-      AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig)
-        .demand()
-        .read();
+    const frames = vehicleWheels.restFrames(props.entity);
     const headings: number = front === undefined ? 1 : 2;
     const rear: readonly IWheelOffset<Link>[] = sheet.wheels.map(
       (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): IWheelOffset<Link> => {
@@ -474,7 +514,7 @@ function prepare<Link extends string>(
     case "two-wheel":
       return driveTwoWheel(props, props.vehicle);
     case "tracked":
-      throw new Error("A tracked vehicle is not implemented");
+      return driveTracked(props, props.vehicle);
     case "hull":
       return driveHull(props, props.vehicle);
   }

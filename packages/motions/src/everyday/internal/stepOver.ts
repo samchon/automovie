@@ -1,31 +1,36 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanStepOver,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { type HumanObstacle, prepareHumanObstacle } from "./HumanObstacle";
 import { stepOverPath } from "./stepOverPath";
+import { stepOverLeadClearance } from "./stepOverLeadClearance";
 import { stepOverSwing } from "./stepOverSwing";
+import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareReadPreparedScalar } from "../../perform/internal/readPreparedScalar";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { prepareHumanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
@@ -36,6 +41,7 @@ import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
+import { motionManner } from "../../compose/internal/motionManner";
 
 /*
  * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
@@ -97,6 +103,30 @@ import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
  * Events: `leadToeOff`, `leadContact`, `trailToeOff`, `trailContact`.
  */
 export namespace stepOver {
+  /** The crossing law and its native source, prepared only for fitted tracks. */
+  export interface IPrepared extends IAutoMovieMotionHumanActionPlan {
+    /** Bind a lead clearance fit for this instance of authored curve placement. */
+    prepareTrackSource(): ITrackSource;
+  }
+
+  /** Continuous raw postures and their lead clearance observations. */
+  export interface ITrackSource {
+    /** The only foot whose authored goals depend on clearance refinement. */
+    readonly lead: AutoMovieHumanSide;
+
+    /** Raw posture at an action second after the constraints observed so far. */
+    read: IAutoMovieMotionHumanActionPlan["posture"];
+
+    /** A preparation-local version of the lead shape at this exact second. */
+    revision(t: number): number;
+
+    /** Include a newly observed lead constraint before fitting a fresh curve. */
+    refine(error: unknown): boolean;
+
+    /** Prepare the lead toe's own clock if a coupled position fit is insufficient. */
+    stabilizeToes(side: AutoMovieHumanSide): readonly number[] | undefined;
+  }
+
   /*
    * The action's name.
    */
@@ -158,8 +188,17 @@ export namespace stepOver {
    * obstacle is too far, behind, too high or too deep to cross in one step.
    */
   export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStepOver.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanActionParams["stepOver"]
+    >,
+    clock: stepOverPath.IClock = stepOverPath.measure(
+      context.body.measure.hipHeight,
+      motionManner(context, context.params.manner).tempo,
+    ),
+    obstacle: HumanObstacle.IObstacle = prepareHumanObstacle(
+      context, context.params.obstacle,
+    )(context.entry.posture.root),
+  ): IPrepared {
     const {
       body,
       lead,
@@ -172,13 +211,14 @@ export namespace stepOver {
       duration,
       windows,
       heeled,
+      landingRocker,
       prepareSmooth,
       rising,
       rocker,
       footAt,
       needed,
       advance,
-    }: stepOverPath.IPlan = stepOverPath(context);
+    }: stepOverPath.IPlan = stepOverPath(context, clock, obstacle);
     // The pelvis: from over the start to over the end, lowered where a planted leg needs it.
     const framePoint: ReturnType<typeof prepareHumanFramePoint> =
       prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
@@ -189,7 +229,7 @@ export namespace stepOver {
         (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z +
           body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) /
         2,
-    });
+      });
     const startRoot: IAutoMovieVector3 = context.entry.posture.root;
     const forward: IAutoMovieVector3 = framePoint({ x: 0, y: 0, z: 1 });
     const endMid: IAutoMovieVector3 = {
@@ -212,12 +252,14 @@ export namespace stepOver {
     function hiked(t: number): number {
       return rising(t) * (1 - released(t));
     }
-    // The pelvis goes halfway to the landed feet from TRANSFER[0] over
-    // TRANSFER[1] of the action, then over the lead support during the
+    // The pelvis goes halfway to the landed feet from just after lead toe-off
+    // to trail toe-off, then over the lead support during the
     // first half of the trail swing.
+    const transfer: number = windows[lead].start +
+      TRANSFER * (windows[lead].end - windows[lead].start);
     const transfers: readonly [number, number, number, number] = [
-      TRANSFER[0] * duration,
-      TRANSFER[1] * duration,
+      transfer,
+      windows[trail].start - transfer,
       windows[trail].start,
       trailMiddle - windows[trail].start,
     ];
@@ -237,12 +279,7 @@ export namespace stepOver {
     const inclined: IAutoMovieMotionHumanTrunk.IInclineResult =
       prepareHumanTrunkPoseIncline()(body.upright.joints, WALK_LEAN);
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = body.relaxed;
-    // The lowering a swinging leg needs to reach its landing with the knee
-    // flexed no less than a planted leg's least flexion.
-    const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
-      prepareLowerHumanPosture(body)();
-    const short: stepOverSwing.IScope["short"] =
-      prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE);
+    const lower = prepareSupport();
     const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
       prepareHumanTrunkPosePivot(body);
     const knees: Record<
@@ -262,6 +299,7 @@ export namespace stepOver {
       left: prepareHumanFootOffset(body, "left", "mtp")(),
       right: prepareHumanFootOffset(body, "right", "mtp")(),
     };
+    const trailBall = prepareHumanFootOffset(body, trail, "ball");
     // The bone of each of a foot's sockets, once each, in the sockets' order.
     function sockets(
       side: AutoMovieHumanSide,
@@ -301,38 +339,37 @@ export namespace stepOver {
     // from the plan's own posture at the trail's contact; its plant then
     // sets the heel down over a walk's settle onto a flat stop
     // (`walkFootStance.RISE`), turning about the same ball.
-    const trailLimb: AutoMovieHumanLimb =
-      trail === "left" ? "leftLeg" : "rightLeg";
     const settle: number = Math.min(
       WALK_FOOT_STANCE_RISE,
       duration - windows[trail].end,
     );
-    const settling: (t: number) => number = prepareSmooth(
-      windows[trail].end,
-      windows[trail].end + settle,
-    );
-    const swing: stepOverSwing.Swing = stepOverSwing({
-      body,
-      lead,
-      trail,
-      yaw,
-      end,
-      windows,
-      heeled,
-      prepareSmooth,
-      footAt,
-      needed,
-      advance,
-      short,
-      requested,
-      observe,
-      forward,
-    });
+    const settling: (t: number) => number =
+      settle > 0
+        ? prepareSmooth(windows[trail].end, windows[trail].end + settle)
+        : (): number => 0;
+    const { correct: swing, touchdown: landed }: stepOverSwing.IPrepared =
+      stepOverSwing({
+        body,
+        lead,
+        trail,
+        yaw,
+        end,
+        windows,
+        landingRocker,
+        prepareSmooth,
+        footAt,
+        needed,
+        advance,
+        requested,
+        observe,
+        forward,
+        arrival: preparePosture(0)(windows[trail].end),
+      });
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
-        { name: "leadToeOff", ratio: share(windows[lead].start) },
-        { name: "leadContact", ratio: share(windows[lead].end) },
-        { name: "trailToeOff", ratio: share(windows[trail].start) },
-        { name: "trailContact", ratio: share(windows[trail].end) },
+        { name: "leadToeOff", time: windows[lead].start },
+        { name: "leadContact", time: windows[lead].end },
+        { name: "trailToeOff", time: windows[trail].start },
+        { name: "trailContact", time: windows[trail].end },
     ];
     // Each foot plants before its swing and on the landing surface after it.
     const contacts: IAutoMovieMotionHumanContactWindow[] = [lead, trail].flatMap(
@@ -356,33 +393,98 @@ export namespace stepOver {
           },
         ],
     );
-    // Read before the trail's contact, the posture reads no landing pitch.
-    const landed: number = Math.min(
-      0,
-      humanFootPitch(
-        preparePosture(0)(windows[trail].end - CONTACT).limbs[trailLimb]!
-          .rotation!,
-      ),
-    );
-    const result: IAutoMovieMotionHumanActionPlan = {
+    const result: IPrepared = {
       end: duration,
       events,
       contacts,
-      posture: preparePosture(landed),
-      preparePosture: (channels) => preparePosture(landed, channels),
+      posture: preparePosture(landed, swing),
+      preparePosture: (channels) => preparePosture(landed, swing, channels),
+      prepareTrackSource,
     };
     return result;
+
+    // Native tracks prepare a continuous envelope before curve refinement.
+    // A newly observed sole constrains the entire span it sits within, so
+    // subsequent keys use a single revised curve rather than a local bump.
+    function prepareTrackSource(): ITrackSource {
+      const leadLimb: `${AutoMovieHumanSide}Leg` = `${lead}Leg`;
+      const measured: IAutoMovieMotionHumanActionPlan["posture"] =
+        preparePosture(landed, swing, [leadLimb]);
+      const lift: ReturnType<typeof stepOverLeadClearance> = stepOverLeadClearance(
+        windows[lead],
+        (t: number): number => measuredLift(measured, t),
+      );
+      const read = preparePosture(landed, (channels) => swing(channels, lift.at));
+      let stabilized: boolean = false;
+      let repair = preparePosture(
+        landed,
+        (channels) => swing(channels, lift.at, true),
+        [leadLimb],
+      );
+      const source: ITrackSource = {
+        lead,
+        read,
+        revision(t: number): number {
+          const { start, end } = windows[lead];
+          if (t < start || t >= end) return 0;
+          return 1 + 2 * lift.revision(t) + (stabilized ? 1 : 0);
+        },
+        refine(error: unknown): boolean {
+          if (!(error instanceof stepOverSwing.LeadClearanceRefusal)) return false;
+          return lift.include(error.time, measuredLift(repair, error.time));
+        },
+        stabilizeToes(side: AutoMovieHumanSide): readonly number[] | undefined {
+          if (side !== lead || stabilized) return undefined;
+          stabilized = true;
+          // Prepare the compensating toe extension on the sole's measured
+          // height clock. Keep the toe at rest when the lead foot leaves or
+          // returns to its flat plant. The actual sole is checked with this
+          // same angle both at rest and while its ankle height is corrected.
+          const bone: `${AutoMovieHumanSide}Toes` = `${lead}Toes`;
+          const toe = prepareReadPreparedScalar(
+            prepareHumanCurve({
+              type: "scalar",
+              keys: lift.times.map((time, i) =>
+                i === 0 || i === lift.times.length - 1
+                  ? { type: "stop", time, value: 0 }
+                  : { type: "pass", time, value: repair(time).joints[bone]?.[0] ?? 0 },
+              ),
+            }),
+          );
+          source.read = preparePosture(landed, (channels) =>
+            swing(channels, lift.at, false, toe),
+          );
+          repair = preparePosture(
+            landed,
+            (channels) => swing(channels, lift.at, true, toe),
+            [leadLimb],
+          );
+          return lift.times;
+        },
+      };
+      return source;
+
+      function measuredLift(
+        poseAt: IAutoMovieMotionHumanActionPlan["posture"],
+        t: number,
+      ): number {
+        return Math.max(
+          0,
+          poseAt(t).limbs[leadLimb]!.point.y - footAt[lead](t).placement.ankle.y,
+        );
+      }
+    }
 
     // The plan's posture, once the pitch the trail foot lands with is known.
     function preparePosture(
       landed: number,
+      swing?: stepOverSwing.Swing,
       channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanActionPlan["posture"] {
       const trailWindow: (typeof windows)[AutoMovieHumanSide] = windows[trail];
-      const trailHeeled: (typeof heeled)[AutoMovieHumanSide] = heeled[trail];
       const leadHeeled: (typeof heeled)[AutoMovieHumanSide] = heeled[lead];
       const trailEnd: IAutoMovieVector3 = end[trail];
-      const correct = swing(channels);
+      const correct = swing?.(channels);
       return (
         t: number,
       ): IAutoMovieMotionHumanPosture => {
@@ -398,18 +500,12 @@ export namespace stepOver {
           left: footAt.left(clamped),
           right: footAt.right(clamped),
         };
-        if (
-          footings[trail].planted &&
-          clamped >= trailWindow.end &&
-          settle > 0
-        ) {
-          const pitch: number = landed;
-          if (pitch < 0)
-            footings[trail].placement = trailHeeled(
-              trailEnd,
-              pitch * (1 - settling(clamped)),
-            );
-        }
+        const trailLanded: boolean = clamped >= trailWindow.end;
+        if (trailLanded && landed < 0)
+          footings[trail].placement = landingRocker(
+            trailEnd,
+            landed * (1 - settling(clamped)),
+          );
         if (!footings[trail].planted) {
           // The lead forefoot carries the pelvis through the trailing knee's
           // deepest fold. The pelvis follows the rocker's ankle translation,
@@ -418,7 +514,7 @@ export namespace stepOver {
           const placed: ReturnType<(typeof heeled)[AutoMovieHumanSide]> =
             leadHeeled(
               rested,
-              -PUSH * rocker(footings[trail].placement.ankle.y),
+              -PUSH * rocker(footings[trail].placement.ankle.y, clamped),
             );
           root.x += placed.ankle.x - rested.x;
           root.y += placed.ankle.y - rested.y;
@@ -431,47 +527,123 @@ export namespace stepOver {
           const knee: IAutoMovieVector3 = knees[side](root);
           // A foot on its ball extends its toes so they stay on the floor.
           toes[side] = Math.max(0, -humanFootPitch(f.placement.rotation));
+          const contact: IAutoMovieVector3 = side === trail && trailLanded
+            ? trailBall(toes[trail])
+            : plantOffsets[side];
           limbs[side === "left" ? "leftLeg" : "rightLeg"] = {
             point: f.placement.ankle,
             bend: knee,
             rotation: f.placement.rotation,
             ...(f.planted
-              ? { planted: true, contact: { ...plantOffsets[side] } }
+              ? { planted: true, contact: { ...contact } }
               : {}),
           };
         }
-        const posture: IAutoMovieMotionHumanPosture = lower(
-          pivot(
-            {
-              root,
-              yaw,
-              pitch: 0,
-              roll: 0,
-              joints: {
-                ...relaxed,
-                ...structuredClone(inclined.joints),
-                leftToes: [toes.left, 0, 0],
-                rightToes: [toes.right, 0, 0],
-              },
-              limbs,
+        const posed: IAutoMovieMotionHumanPosture = pivot(
+          {
+            root,
+            yaw,
+            pitch: 0,
+            roll: 0,
+            joints: {
+              ...relaxed,
+              ...structuredClone(inclined.joints),
+              leftToes: [toes.left, 0, 0],
+              rightToes: [toes.right, 0, 0],
             },
-            { pitch: inclined.pitch, roll: 0 },
-          ),
+            limbs,
+          },
+          { pitch: inclined.pitch, roll: 0 },
         );
-        return correct(posture, clamped, footings, toes);
+        const hips = lower(posed, clamped, footings);
+        return correct?.(posed, clamped, footings, toes, hips) ?? posed;
       };
+    }
+
+    // Prepare the departure and arrival demands separately from live hips.
+    function prepareSupport(): (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+      footings: Record<
+        AutoMovieHumanSide,
+        ReturnType<(typeof footAt)[AutoMovieHumanSide]>
+      >,
+    ) => Record<AutoMovieHumanSide, IAutoMovieVector3> {
+      const hipsAt = prepareHipJoints(body);
+      const short = prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE);
+      const width: number = 4 * AutoMovieEngineFilmTolerance.REFINEMENT;
+      const lesser = AutoMovieEngineMotionSampling.prepareSmoothMinimum(width);
+      const leadSupport = prepareFootSupport(lead);
+      const trailSupport = prepareFootSupport(trail);
+      return (
+        posture,
+        t,
+        footings,
+      ): Record<AutoMovieHumanSide, IAutoMovieVector3> => {
+        const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsAt(
+          posture.root,
+          humanPostureHeading(posture),
+          posture.joints.hips,
+        );
+        const a: ISupportDemand = leadSupport(hips[lead], t, footings[lead].placement.ankle);
+        const b: ISupportDemand = trailSupport(hips[trail], t, footings[trail].placement.ankle);
+        const both: number = -lesser(0, lesser(-a.drop, -b.drop));
+        // Round the change of limiting support on the side that preserves
+        // knee flexion. The swinging foot keeps the same reach demand at
+        // either contact and gives it up at mid-swing with zero rate.
+        const drop: number = a.weight < 1
+          ? both + (1 - a.weight) * (-lesser(0, -b.drop) - both)
+          : both + (1 - b.weight) * (-lesser(0, -a.drop) - both);
+        posture.root.y -= drop;
+        hips.left.y -= drop;
+        hips.right.y -= drop;
+        return hips;
+      };
+
+      function prepareFootSupport(side: AutoMovieHumanSide): (
+        hip: IAutoMovieVector3,
+        t: number,
+        ankle: IAutoMovieVector3,
+      ) => ISupportDemand {
+        const { start, end: stop } = windows[side];
+        const middle: number = (start + stop) / 2;
+        const departure: IAutoMovieVector3 = footAt[side](start).placement.ankle;
+        const landing: IAutoMovieVector3 = end[side];
+        const leaving = prepareSmooth(start, middle);
+        const arriving = prepareSmooth(middle, stop);
+        const trailing: boolean = side === trail;
+        return (hip, t, ankle): ISupportDemand => {
+          let point: IAutoMovieVector3 = ankle;
+          let weight: number = 1;
+          if (t >= start) {
+            if (t < middle) {
+              point = departure;
+              weight = 1 - leaving(t);
+            } else if (t < stop) {
+              point = landing;
+              weight = arriving(t);
+            } else if (trailing) {
+              // Keep the same reach through ball contact and heel settling.
+              point = landing;
+            }
+          }
+          // Outside the horizontal reach, lowering cannot help. Clip that
+          // deficit below the soft support joins before combining demands.
+          return { drop: Math.max(-2 * width, short(hip, point)), weight };
+        };
+      }
     }
   }
 
   /*
-   * Onset and duration of the first half of forward transfer, shares of the
-   * crossing.
+   * Delay from lead toe-off to forward transfer, as a share of the lead swing.
+   * The original 12% crossing onset was 4% after toe-off in a 34% swing.
    */
-  const TRANSFER: readonly [number, number] = [0.12, 0.38];
+  const TRANSFER: number = 0.04 / 0.34;
+}
 
-  /*
-   * Seconds before the trail's contact at which its landing pitch is read: a
-   * microsecond, inside the swing's last instant.
-   */
-  const CONTACT: number = 1e-6;
+/** The root lowering a foothold needs and how much support it supplies. */
+interface ISupportDemand {
+  drop: number;
+  weight: number;
 }

@@ -13,16 +13,15 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HumanArmConnect } from "../../../../../packages/motions/src/posture/internal/HumanArmConnect";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
-import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { HumanArmMotionBound } from "../../../../../packages/motions/src/posture/internal/HumanArmMotionBound";
 import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/IHumanArmSeedSpace";
 import { readHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/readHumanArmSeedSpace";
 import { splitHumanArmCoordinates } from "../../../../../packages/motions/src/posture/internal/splitHumanArmCoordinates";
 import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
-import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { HumanArmTrajectoryInvalid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryInvalid";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 
@@ -69,7 +68,10 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
     pose,
     others: [],
   };
-  const c: HumanArmTrajectoryModel.IContext = HumanArmTrajectoryContext({
+  const c: HumanArmTrajectoryModel.IContext = prepareHumanArmTrajectoryContext(
+    body,
+    ["right", "left"],
+  )({
     body,
     times: [0, 1],
     bases: [base, base],
@@ -78,28 +80,26 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
       { side: "left", rest, sites: [] },
     ],
   });
-  const draw: () => number = HumanArmConnect.generator(4329);
+  const random = HumanArmConnect.prepareGenerator(4329);
+  let drawIndex = 0;
+  const draw = () => random(drawIndex++);
   const near = (arm: readonly number[], spread: number): number[] =>
     arm.map((v: number): number => v + (2 * draw() - 1) * spread);
 
   // 1. The bound covers every read point, by its own lever and by its
   // segment's whole reach.
+  const places = c.setups.map((setup, a) => preparePlaceHumanArm(setup)(c.frames[a]![0]!));
+  const displacements = c.frames.map(frames => HumanArmMotionBound.prepareDisplacement(frames[0]!.reach));
   let worst: number = -Infinity;
   let whole: number = -Infinity;
   for (let i: number = 0; i < 200; ++i)
     c.rest.forEach((arm: readonly number[], a: number): void => {
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![0]!;
-      const p: IAutoMovieMotionHumanArmGeometry.IPlaced =
-        placeHumanArm(c.setups[a]!, frame, near(arm, 60));
-      const q: IAutoMovieMotionHumanArmGeometry.IPlaced =
-        placeHumanArm(c.setups[a]!, frame, near(arm, 60));
+      const p: IAutoMovieMotionHumanArmGeometry.IPlaced = places[a]!(near(arm, 60));
+      const q: IAutoMovieMotionHumanArmGeometry.IPlaced = places[a]!(near(arm, 60));
       const motions: HumanArmMotionBound.IMotion[] =
         HumanArmMotionBound.motions(p, q);
-      const bound: number = HumanArmMotionBound.displacement(
-        frame.reach,
-        p,
-        q,
-      );
+      const bound: number = displacements[a]!(p, q);
       const from: IPoint[] = points(frame, p);
       points(frame, q).forEach((x: IPoint, j: number): void => {
         const moved: number = AutoMovieEngineVector3.distance(
@@ -137,28 +137,26 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
         ? low + draw() * (space.high[i]! - low)
         : from[i]! + (2 * draw() - 1) * (space.high[i]! > low ? spread : 0),
     );
+  const waypoints = HumanArmMotionBound.prepareWaypoints(c);
+  const states = HumanArmMotionBound.prepareStates(c, waypoints);
+  const covers = HumanArmMotionBound.prepareCovers(c);
   let read: number = 0;
   let covered: number = 0;
   let refused: number = 0;
   for (let i: number = 0; read < 200 && i < 20000; ++i) {
     const flat: number[] = within(0);
     const p: number[][] = splitHumanArmCoordinates(flat);
-    const reading: HumanArmMotionBound.IRead | null = HumanArmMotionBound.read(
-      c,
-      { k: 0, q: p, tasks: false },
-    );
+    const reading: HumanArmMotionBound.IRead | null = states.read({
+      k: 0,
+      q: p,
+      tasks: false,
+    });
     if (reading === null) continue;
     ++read;
     const q: number[][] = splitHumanArmCoordinates(within(1, flat));
-    if (!HumanArmMotionBound.covers(c, reading, { k: 0, q, tasks: false }))
-      continue;
+    if (!covers(reading)(states.compared({ k: 0, q, tasks: false }))) continue;
     ++covered;
-    if (
-      !(
-        HumanArmTrajectoryInvalid(c, 0, q, false, false).value <=
-        HUMAN_ARM_TRAJECTORY_TOLERANCE
-      )
-    )
+    if (!(waypoints[0]!.approach(q).value <= HUMAN_ARM_TRAJECTORY_TOLERANCE))
       ++refused;
   }
   TestValidator.equals("valid states read", read, 200);
@@ -174,16 +172,16 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
   let other: HumanArmMotionBound.IRead | null = null;
   while (
     other === null ||
-    !HumanArmMotionBound.covers(c, other, { k: 0, q: same, tasks: false })
+    !covers(other)(states.compared({ k: 0, q: same, tasks: false }))
   ) {
     same = splitHumanArmCoordinates(within(0));
-    other = HumanArmMotionBound.read(c, { k: 0, q: same, tasks: false });
+    other = states.read({ k: 0, q: same, tasks: false });
   }
   TestValidator.equals(
     "the state itself at another waypoint or with its task points",
     [
-      HumanArmMotionBound.covers(c, other, { k: 1, q: same, tasks: false }),
-      HumanArmMotionBound.covers(c, other, { k: 0, q: same, tasks: true }),
+      covers(other)(states.compared({ k: 1, q: same, tasks: false })),
+      covers(other)(states.compared({ k: 0, q: same, tasks: true })),
     ],
     [false, false],
   );
@@ -201,25 +199,30 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
       ++reads;
       return q[1]! < 0.4 || q[1]! > 0.6 || q[0]! >= 0.3;
     };
-    const query: HumanArmConnect.IQuery = {
+    const query: HumanArmConnect.IQuery<readonly number[]> = {
       start: [-1, 0],
       goal: [1, 1],
       low: [-2],
       high: [2],
       discs: [],
       valid,
-      seconds: 1,
+      scale: 1,
       velocities: [10],
       ...(margins
         ? {
-            reading: (q: readonly number[]): HumanArmConnect.Cover | null =>
-              valid(q)
-                ? (other: readonly number[]): boolean =>
-                    Math.max(
-                      Math.abs(other[0]! - q[0]!),
-                      Math.abs(other[1]! - q[1]!),
-                    ) < gate(q)
-                : null,
+            reading: {
+              state: (q: readonly number[]) => q,
+              cover: (
+                q: readonly number[],
+              ): HumanArmConnect.Cover<readonly number[]> | null =>
+                valid(q)
+                  ? (other: readonly number[]): boolean =>
+                      Math.max(
+                        Math.abs(other[0]! - q[0]!),
+                        Math.abs(other[1]! - q[1]!),
+                      ) < gate(q)
+                  : null,
+            },
           }
         : {}),
     };
@@ -254,17 +257,17 @@ function points(
 ): IPoint[] {
   const segment = (owner: "upper" | "lower" | "hand"): number =>
     owner === "upper" ? 0 : owner === "lower" ? 1 : 2;
-  const out: IPoint[] = placed.probes.slice(HUMAN_ARM_SURFACE_PROBE).map(
-    (probe: readonly [IAutoMovieVector3, number], i: number): IPoint => ({
+  const out: IPoint[] = placed.probes
+    .slice(HUMAN_ARM_SURFACE_PROBE)
+    .map((probe: readonly [IAutoMovieVector3, number], i: number): IPoint => ({
       point: probe[0],
-      segment: segment(frame.owners[i]!),
-    }),
-  );
+      segment: segment(frame.surface[i]!.owner),
+    }));
   const owners: number[] = frame.colliders.flatMap(
     (collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider): number[] =>
       collider.shapes.map((): number => segment(collider.owner)),
   );
-  HumanArmShapes.colliders(frame, placed).forEach(
+  HumanArmShapes.prepareColliders(frame)(placed).forEach(
     (shape: IAutoMovieMotionHumanArmGeometry.IShape, j: number): void => {
       out.push({ point: shape.centre, segment: owners[j]! });
       for (const axis of AXES)

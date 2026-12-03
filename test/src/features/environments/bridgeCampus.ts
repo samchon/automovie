@@ -111,7 +111,7 @@ export function bridgeCampus(): compileEnvironmentExample.IInput {
   });
   // The shot lasts as long as the lift's schedule and its rider's act.
   const seconds: number = Math.max(
-    rider.film.duration,
+    rider.film.end,
     schedule[schedule.length - 1]!.seconds,
   );
   const transfer: ReturnType<typeof bakeEnvironmentPerformance> =

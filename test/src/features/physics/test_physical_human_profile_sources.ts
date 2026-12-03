@@ -345,17 +345,21 @@ export async function test_physical_human_profile_sources(): Promise<void> {
     const rom: IAutoMovieJointConstraint | undefined =
       AutoMovieEngineDefaultHumanoidRom[bone];
     if (rom === undefined) continue;
+    const displayedOvershoot = AutoMovieEngineKinematics.prepareJointRomOvershoot(
+      bone,
+      rom,
+    );
+    const measure = AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint);
+    const rotate = AutoMovieEngineKinematics.prepareJointToQuaternion(
+      AutoMovieEngineHumanoidJointAxes[bone] ?? AutoMovieEngineDefaultJointAxes,
+      AutoMovieEngineHumanoidRestFrame[bone],
+    );
     function pose(
       angles: IAutoMovieJointPose,
     ): IAutoMovieMeasurePhysicalJointLimits.IResult {
-      return AutoMovieEnginePhysics.measurePhysicalJointLimits(joint, REST, {
+      return measure(REST, {
         position: REST.position,
-        rotation: AutoMovieEngineKinematics.jointToQuaternion(
-          angles,
-          AutoMovieEngineHumanoidJointAxes[bone] ??
-            AutoMovieEngineDefaultJointAxes,
-          AutoMovieEngineHumanoidRestFrame[bone],
-        ),
+        rotation: rotate(angles),
       });
     }
     const gate: IAutoMovieJointConstraint["swingTwist"] = rom.swingTwist;
@@ -423,7 +427,7 @@ export async function test_physical_human_profile_sources(): Promise<void> {
             0,
           );
           const displayed: number =
-            AutoMovieEngineKinematics.scanJointRomOvershoot(posedAngles, rom) *
+            displayedOvershoot(posedAngles) *
             radian;
           posed++;
           if (!close(native, displayed, 1e-9))
@@ -506,7 +510,7 @@ export async function test_physical_human_profile_sources(): Promise<void> {
     origins > lowest + millimetre,
   );
   const frame: IAutoMoviePhysicalFrame = {
-    seconds: 0,
+    time: 0,
     bodies: {
       [profile.id]: Object.fromEntries(
         profile.segments.map(

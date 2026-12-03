@@ -30,8 +30,8 @@ export function test_render_scene_select_placed_checks(): void {
   const socket: THREE.Object3D = new THREE.Object3D();
   const support: THREE.Object3D = new THREE.Object3D();
   const anchor: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
-  function at(filmSeconds: number): { filmSeconds: number } {
-    return { filmSeconds };
+  function at(filmTime: number): { filmTime: number } {
+    return { filmTime };
   }
 
   const supports = [
@@ -92,8 +92,8 @@ export function test_render_scene_select_placed_checks(): void {
           prop,
           expected: {
             type: "sampled",
-            sample: (filmSeconds: number) => ({
-              position: { x: filmSeconds, y: 0, z: 0 },
+            sample: (filmTime: number) => ({
+              position: { x: filmTime, y: 0, z: 0 },
               rotation: { x: 0, y: 0, z: 0, w: 1 },
             }),
           },
@@ -164,10 +164,10 @@ export function test_render_scene_select_placed_checks(): void {
       },
     ];
   }
-  function input(carried: THREE.Object3D, filmSeconds: number): unknown[] {
+  function input(carried: THREE.Object3D, filmTime: number): unknown[] {
     return AutoMovieRenderInspection.selectPlacedChecks({
       scene,
-      time: at(filmSeconds),
+      time: at(filmTime),
       fps: 24,
       custody: custody(carried),
     }).map((check) => check.input);

@@ -278,12 +278,11 @@ function checkHead(
   const right: IAutoMovieHumanoidSurfaces.IFrame = surfaces.regions.earRight;
   const left: IAutoMovieHumanoidSurfaces.IFrame = surfaces.regions.earLeft;
   const neutral: IAutoMovieHumanoidSurfaces.IFrame =
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceOffset(
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
       body.skeleton,
       body.profile,
       "earRight",
-      { up: 0, out: 0 },
-    );
+    )({ up: 0, out: 0 });
   const external = { ...body.profile };
   delete external.earRayOrigin;
   const fallback: IAutoMovieHumanoidSurfaces.ISurfaces =

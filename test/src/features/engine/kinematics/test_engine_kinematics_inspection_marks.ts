@@ -25,6 +25,8 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations Only strictly positive or infinite overshoots in the fixture mark the joint. The three outer points define the support triangle. A point inside and one outside distinguish flagging, while one or two support points have known dimensionality.
  */
 export function test_engine_kinematics_inspection_marks(): void {
+  const bodyBalance = AutoMovieEngineKinematics.prepareMarkAutoMovieBalance("body");
+  const shortBalance = AutoMovieEngineKinematics.prepareMarkAutoMovieBalance("b");
   const at = { x: 1, y: 2, z: 3 };
 
   // 1.
@@ -70,11 +72,7 @@ export function test_engine_kinematics_inspection_marks(): void {
     { x: 0.1, y: 0, z: 0.1 },
   ];
   const inside: IAutoMovieMark[] =
-    AutoMovieEngineKinematics.markAutoMovieBalance({
-      path: "body",
-      centre: { x: 0.2, y: 1, z: 0.2 },
-      support,
-    });
+    bodyBalance({ x: 0.2, y: 1, z: 0.2 }, support);
   TestValidator.equals(
     "com",
     [inside[0]!.path, inside[0]!.kind, inside[0]!.color, inside[0]!.flagged],
@@ -90,11 +88,7 @@ export function test_engine_kinematics_inspection_marks(): void {
   );
   TestValidator.equals(
     "outside",
-    AutoMovieEngineKinematics.markAutoMovieBalance({
-      path: "body",
-      centre: { x: 2, y: 1, z: 2 },
-      support,
-    })[0]!.flagged,
+    bodyBalance({ x: 2, y: 1, z: 2 }, support)[0]!.flagged,
     true,
   );
 
@@ -102,16 +96,8 @@ export function test_engine_kinematics_inspection_marks(): void {
   TestValidator.equals(
     "one and two",
     [
-      AutoMovieEngineKinematics.markAutoMovieBalance({
-        path: "b",
-        centre: at,
-        support: support.slice(0, 1),
-      })[1]!.shape.type,
-      AutoMovieEngineKinematics.markAutoMovieBalance({
-        path: "b",
-        centre: at,
-        support: support.slice(0, 2),
-      })[1]!.shape.type,
+      shortBalance(at, support.slice(0, 1))[1]!.shape.type,
+      shortBalance(at, support.slice(0, 2))[1]!.shape.type,
     ],
     ["points", "segments"],
   );
@@ -119,11 +105,7 @@ export function test_engine_kinematics_inspection_marks(): void {
     "none",
     throwsError(
       (): unknown =>
-        AutoMovieEngineKinematics.markAutoMovieBalance({
-          path: "b",
-          centre: at,
-          support: [],
-        }),
+        shortBalance(at, []),
       "no support point",
     ),
   );

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchScore";
-import { motionHumanBendSide } from "../../../../../packages/motions/src/compose/internal/motionHumanBendSide";
+import { prepareHumanBendSide } from "../../../../../packages/motions/src/compose/internal/prepareHumanBendSide";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -56,38 +56,24 @@ export function test_motions_compose_bend_side(): void {
   const wrist: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const hint: IAutoMovieVector3 = { x: 0, y: 0.3, z: 0.5 };
   const half: number = Math.PI / 360;
-  const ranks: Rank[] = [
-    motionHumanBendSide(shoulder, wrist, hint),
-    motionHumanBendSide.prepare(shoulder, wrist, hint),
-  ];
-
+  const rank: Rank = prepareHumanBendSide(shoulder, wrist, hint);
+  const above: Score = rank(candidate({ x: 0, y: 0.2, z: 0.4 }));
+  const turned: Score = rank(
+    candidate({ x: 0.2 * Math.sin(half), y: 0.2 * Math.cos(half), z: 0.4 }),
+  );
+  const aside: Score = rank(candidate({ x: 0.2, y: 0, z: 0.4 }));
+  const on: Score = rank(candidate({ x: 0, y: 0, z: 0.4 }));
+  const axial = prepareHumanBendSide(shoulder, wrist, { x: 0, y: 0, z: 0.7 });
   TestValidator.predicate(
-    "ranked by the hint's side, cold and prepared",
-    ranks.every((rank: Rank): boolean => {
-      const above: Score = rank(candidate({ x: 0, y: 0.2, z: 0.4 }));
-      const turned: Score = rank(
-        candidate({ x: 0.2 * Math.sin(half), y: 0.2 * Math.cos(half), z: 0.4 }),
-      );
-      const aside: Score = rank(candidate({ x: 0.2, y: 0, z: 0.4 }));
-      const on: Score = rank(candidate({ x: 0, y: 0, z: 0.4 }));
-      return (
-        above.overshoot === 0.25 &&
-        nclose(above.deviation, 0.5, ROUNDING) &&
-        turned.overshoot === 0.25 &&
-        nclose(turned.deviation, 0.5 + (1 - Math.cos(half)), ROUNDING) &&
-        nclose(aside.overshoot, 2e9, 1e-3) &&
-        aside.deviation === 0 &&
-        on.deviation === 0.5 &&
-        on.overshoot === 0.25
-      );
-    }) &&
-      motionHumanBendSide(shoulder, wrist, { x: 0, y: 0, z: 0.7 })(
-        candidate({ x: 0.2, y: 0, z: 0.4 }),
-      ).deviation === 0.5 &&
-      motionHumanBendSide.prepare(shoulder, wrist, {
-        x: 0,
-        y: 0,
-        z: 0.7,
-      })(candidate({ x: 0.2, y: 0, z: 0.4 })).deviation === 0.5,
+    "the hint's radial direction ranks each candidate",
+    above.overshoot === 0.25 &&
+      nclose(above.deviation, 0.5, ROUNDING) &&
+      turned.overshoot === 0.25 &&
+      nclose(turned.deviation, 0.5 + (1 - Math.cos(half)), ROUNDING) &&
+      nclose(aside.overshoot, 2e9, 1e-3) &&
+      aside.deviation === 0 &&
+      on.deviation === 0.5 &&
+      on.overshoot === 0.25 &&
+      axial(candidate({ x: 0.2, y: 0, z: 0.4 })).deviation === 0.5,
   );
 }

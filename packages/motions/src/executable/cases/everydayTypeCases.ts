@@ -114,7 +114,7 @@ export function everydayTypeCases(
     };
     [...text].forEach((letter: string, i: number): void => {
       const t: number =
-        segment.offset + segment.motion.events[i]!.ratio * segment.motion.end;
+        segment.offset + segment.motion.events[i]!.time;
       const k = HumanTypingPassage.key(letter);
       const tip: IAutoMovieVector3 = tips[k.side](bonesOf(t)).point;
       const target: IAutoMovieVector3 = {
@@ -164,7 +164,7 @@ export function everydayTypeCases(
       name: `everyday-type-${label}${suffix}`,
       times: [0, 2, 4, 6, 8].map((i: number) => ({
         time:
-          segment.offset + segment.motion.events[i]!.ratio * segment.motion.end,
+          segment.offset + segment.motion.events[i]!.time,
         label: `press ${text[i]}`,
       })),
       performers: [figure(performance, "a", man)],

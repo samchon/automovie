@@ -154,6 +154,7 @@ export function HumanPerformancePlaceProp(
       flightApproach,
       mountAt: HumanPerformanceHold.prepareMount(self, subject),
       holderAt: HumanPerformanceHold.prepareHolder(self, subject),
+      wearerAt: HumanPerformanceHold.prepareWearer(self, subject),
       state: travels,
     };
   };

@@ -52,8 +52,8 @@ export async function test_engine_physics_xpbd_articulated_motor(): Promise<void
     const damping: number = 50;
     const speed: number = 2;
     const arm: IArm = build(false);
-    arm.shoulder.motors.set("z", { speed, damping, maximumTorque: 1000 });
-    arm.world.step();
+    arm.shoulder.motors[2] = { speed, damping, maximumTorque: 1000 };
+    arm.world.prepareStep()();
     const expected: number =
       (h * damping * speed) / (m11 - (m12 * m12) / m22 + h * damping);
     compare("damped shoulder", arm, expected, -(m12 / m22) * expected);
@@ -63,12 +63,12 @@ export async function test_engine_physics_xpbd_articulated_motor(): Promise<void
   {
     const torque: number = 1;
     const arm: IArm = build(false);
-    arm.shoulder.motors.set("z", {
+    arm.shoulder.motors[2] = {
       speed: 100,
       damping: 50,
       maximumTorque: torque,
-    });
-    arm.world.step();
+    };
+    arm.world.prepareStep()();
     const det: number = m11 * m22 - m12 * m12;
     compare(
       "capped shoulder",
@@ -81,13 +81,13 @@ export async function test_engine_physics_xpbd_articulated_motor(): Promise<void
   // 3. Free torso: momentum and anchors.
   {
     const arm: IArm = build(true);
-    arm.shoulder.motors.set("z", {
+    arm.shoulder.motors[2] = {
       speed: 2,
       damping: 50,
       maximumTorque: 1000,
-    });
-    arm.elbow.motors.set("z", { speed: -1, damping: 30, maximumTorque: 1000 });
-    arm.world.step();
+    };
+    arm.elbow.motors[2] = { speed: -1, damping: 30, maximumTorque: 1000 };
+    arm.world.prepareStep()();
     const bodies: AutoMovieEngineXpbdBody[] = [arm.base, arm.upper, arm.fore];
     let linear: IAutoMovieVector3 = origin();
     let angular: IAutoMovieVector3 = origin();

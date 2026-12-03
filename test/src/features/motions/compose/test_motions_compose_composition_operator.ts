@@ -56,7 +56,7 @@ export function test_motions_compose_composition_operator(): void {
     writes.clear();
   }
   const base: IAutoMovieMotionHumanActionPlan = {
-    duration: 1,
+    end: 1,
     contacts: [],
     events: [],
     posture: (seconds: number): IAutoMovieMotionHumanPosture => {
@@ -73,13 +73,14 @@ export function test_motions_compose_composition_operator(): void {
   };
   const trunk: IAutoMovieMotionHumanPrimitive = {
     channels: ["trunk"],
-    from: 0,
-    to: 1,
-    prepare: (before: Reader): void => {
+    start: 0,
+    end: 1,
+    prepare: (before: Reader): IAutoMovieMotionHumanPrimitive => {
       retained.base = before;
       check("base prefix during prepare", nclose(before(t).pitch, 2.5, 0));
       before(t);
       before(nearby);
+      return trunk;
     },
     write: (
       under: IAutoMovieMotionHumanPosture,
@@ -102,12 +103,13 @@ export function test_motions_compose_composition_operator(): void {
   };
   const head: IAutoMovieMotionHumanPrimitive = {
     channels: ["head"],
-    from: 0,
-    to: 1,
-    prepare: (before: Reader): void => {
+    start: 0,
+    end: 1,
+    prepare: (before: Reader): IAutoMovieMotionHumanPrimitive => {
       retained.trunk = before;
       check("trunk prefix during prepare", nclose(before(t).pitch, 3.5, 0));
       before(t);
+      return head;
     },
     write: (
       under: IAutoMovieMotionHumanPosture,
@@ -211,12 +213,12 @@ export function test_motions_compose_composition_operator(): void {
       primitives: [
         {
           channels: ["head"],
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           write: (
             under: IAutoMovieMotionHumanPosture,
           ): IAutoMovieMotionHumanPosture => under,
-          prepare: (before: Reader): void => {
+          prepare: (before: Reader): IAutoMovieMotionHumanPrimitive => {
             retained.failed = before;
             before(t);
             throw sentinel;

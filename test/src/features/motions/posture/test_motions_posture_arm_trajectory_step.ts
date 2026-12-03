@@ -1,9 +1,5 @@
-import {
-  HumanArmSeed
-} from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
-import {
-  HumanArmTrajectoryStep
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryStep";
+import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
+import { prepareHumanArmTrajectoryStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryStep";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -26,10 +22,8 @@ import { TestValidator } from "@nestia/e2e";
 export function test_motions_posture_arm_trajectory_step(): void {
   const zero: number[] = [0, 0, 0, 0];
   const hold: number[] = [0, 0, 0, 8];
-  const pin: HumanArmSeed.IHolds = new Map<number, number[][]>([
-    [1, [hold, zero]],
-  ]);
-  const c: Parameters<typeof HumanArmTrajectoryStep>[0] = {
+  const pin: HumanArmSeed.IHolds = [undefined, [hold, zero]];
+  const c: Parameters<typeof prepareHumanArmTrajectoryStep>[0] = {
     n: 4,
     open: false,
     times: [0, 1, 2, 3],
@@ -54,14 +48,12 @@ export function test_motions_posture_arm_trajectory_step(): void {
     offset: [0, 3],
     width: 4,
   };
-  const stepped: number[][][] = HumanArmTrajectoryStep(
-    c,
+  const stepped: number[][][] = prepareHumanArmTrajectoryStep(c, pin)(
     [
       [zero, zero, zero, zero],
       [zero, zero, zero, zero],
     ],
     Float64Array.of(1, 2, 3, 6, 4, 5, 30, 0),
-    pin,
   );
   TestValidator.equals("fixed anchors and the projected free step", stepped, [
     [zero, hold, [4, 5, 0, 20], zero],

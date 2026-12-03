@@ -36,18 +36,15 @@ const FIT_ROUNDING: number = 8 * 24 * 6 * 32 * Number.EPSILON;
 export function test_engine_math_rigid_mesh_transform(): void {
   const source: number[] = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3];
   function apply(reference: number[], target: number[]): number[] {
-    const result: ReturnType<typeof AutoMovieEngineMath.fitRigidMeshTransform> =
-      AutoMovieEngineMath.fitRigidMeshTransform({
-        reference,
-        target,
-        vertices: reference
-          .filter((_: number, i: number): boolean => i % 3 === 0)
-          .map((_: number, i: number): number => i),
-      });
-    const {
-      referenceCenter: a,
-      targetCenter: b,
-    }: ReturnType<typeof AutoMovieEngineMath.fitRigidMeshTransform> = result;
+    const vertices: number[] = Array.from(
+      { length: reference.length / 3 },
+      (_: unknown, i: number): number => i,
+    );
+    const result = AutoMovieEngineMath.prepareFitRigidMeshTransform(
+      reference,
+      vertices,
+    )(target);
+    const { referenceCenter: a, targetCenter: b } = result;
     return reference.flatMap((_: number, i: number): number[] => {
       if (i % 3 !== 0) return [];
       const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -169,11 +166,9 @@ export function test_engine_math_rigid_mesh_transform(): void {
   TestValidator.predicate(
     "centering suppresses translation before covariance products",
     qclose(
-      AutoMovieEngineMath.fitRigidMeshTransform({
-        reference: source,
-        target: far,
-        vertices: [0, 1, 2, 3],
-      }).rotation,
+      AutoMovieEngineMath.prepareFitRigidMeshTransform(source, [0, 1, 2, 3])(
+        far,
+      ).rotation,
       { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
       FIT_ROUNDING,
     ),

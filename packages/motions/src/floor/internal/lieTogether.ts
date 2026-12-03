@@ -437,7 +437,7 @@ function planLieTogether(
       : { kind: "prop", subject: p.on.prop };
   const plan: IAutoMovieMotionHumanActionPlan = {
     end: duration,
-    events: [{ name: "settled", ratio: settle / duration }],
+    events: [{ name: "settled", time: settle }],
     contacts: [
       { part: "back", kind: "lie", start: 0, end: 1, support },
       {

@@ -61,10 +61,7 @@ function lux(
 }
 
 /** Facing straight down, -Y. */
-const DOWN: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-  { x: 1, y: 0, z: 0 },
-  -90,
-);
+const DOWN: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
 
 /**
  * `meterIlluminance` sums the illuminance a set of lights puts on a surface:

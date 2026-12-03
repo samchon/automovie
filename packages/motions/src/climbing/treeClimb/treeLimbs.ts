@@ -44,6 +44,9 @@ export namespace treeLimbs {
      */
     index: number;
 
+    /** The id of the bar affordance from which this branch was read. */
+    site: string;
+
     /*
      * The axis at the trunk face, world metres.
      */
@@ -157,6 +160,7 @@ export namespace treeLimbs {
       const direction: IAutoMovieVector3 = axis(bar);
       branches.push({
         index: k,
+        site: bar.id,
         root: AutoMovieEngineVector3.add(
           place(bar),
           AutoMovieEngineVector3.scale(direction, -bar.length / 2),

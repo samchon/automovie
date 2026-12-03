@@ -27,8 +27,7 @@ import { TestValidator } from "@nestia/e2e";
  *    within 1e-12, with and without an explicit bend normal (0, 0, 1); by
  *    default the mid joint bends toward world-down, to (0, -1, 0).
  * 3. Target (0, -5, 0) beyond reach: the end stops at (0, -2, 0).
- * 4. The prepared solve equals the direct one exactly.
- * 5. A target at the root and a zero-length upper or fore segment give null.
+ * 4. A target at the root and a zero-length upper or fore segment give null.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers extended and bent targets, preferred bend, unreachable clamp, prepared equivalence and degenerate chains.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the direct and prepared two-bone articulation owners with explicit unit offsets, then reapplies their returned local rotations to those offsets.
@@ -60,15 +59,12 @@ export function test_engine_kinematics_two_bone_chain_articulation(): void {
   function close(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
     return AutoMovieEngineVector3.distance(a, b) <= 1e-12;
   }
+  const prepared = AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation(chain)!;
   function solve(
     target: IAutoMovieVector3,
     bendNormal?: IAutoMovieVector3,
   ): IAutoMovieTwoBoneArticulation {
-    return AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
-      ...chain,
-      target,
-      bendNormal,
-    })!;
+    return prepared.target(target)!.solve(bendNormal);
   }
 
   // 1.
@@ -105,31 +101,11 @@ export function test_engine_kinematics_two_bone_chain_articulation(): void {
 
   // 4.
   TestValidator.equals(
-    "prepared",
-    AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation(chain)!
-      .target(target)!
-      .solve(),
-    solve(target),
-  );
-
-  // 5.
-  TestValidator.equals(
     "degenerate",
     [
-      AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
-        ...chain,
-        target: { x: 0, y: 0, z: 0 },
-      }),
-      AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
-        ...chain,
-        lower: bone(0),
-        target,
-      }),
-      AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
-        ...chain,
-        end: { x: 0, y: -1, z: 0 },
-        target,
-      }),
+      prepared.target({ x: 0, y: 0, z: 0 }),
+      AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation({ ...chain, lower: bone(0) }),
+      AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation({ ...chain, end: { x: 0, y: -1, z: 0 } }),
     ],
     [null, null, null],
   );

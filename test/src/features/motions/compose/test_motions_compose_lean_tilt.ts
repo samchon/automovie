@@ -2,9 +2,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import {
-  HumanTrunkPose
-} from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
+import { humanTrunkPoseTilt } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseTilt";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -28,9 +26,9 @@ export function test_motions_compose_lean_tilt(): void {
     joints: {},
     limbs: {},
   };
-  const tilt: IAutoMovieMotionHumanPrimitive = HumanTrunkPose.tilt({
-    from: 0,
-    to: 1,
+  const tilt: IAutoMovieMotionHumanPrimitive = humanTrunkPoseTilt({
+    start: 0,
+    end: 1,
     angles: (seconds: number) => ({ pitch: 12 * seconds, roll: -10 * seconds }),
   });
   const posed: IAutoMovieMotionHumanPosture = tilt.write(entry, 1);

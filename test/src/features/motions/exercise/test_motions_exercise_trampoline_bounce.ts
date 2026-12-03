@@ -83,7 +83,7 @@ export async function test_motions_exercise_trampoline_bounce(): Promise<void> {
   const touchdown: number = takeoff + (2 * speed) / g;
   TestValidator.equals(
     "the preceding span owns each exact flight boundary",
-    [takeoff, takeoff + 1e-5, touchdown, touchdown + 1e-5, plan.duration].map(
+    [takeoff, takeoff + 1e-5, touchdown, touchdown + 1e-5, plan.end].map(
       (seconds: number): boolean =>
         plan.posture(seconds).limbs.leftLeg?.planted === true,
     ),
@@ -97,7 +97,7 @@ export async function test_motions_exercise_trampoline_bounce(): Promise<void> {
       1e-9,
     ) &&
       nclose(
-        plan.posture(plan.duration).root.y,
+        plan.posture(plan.end).root.y,
         context.entry.posture.root.y,
         1e-9,
       ),

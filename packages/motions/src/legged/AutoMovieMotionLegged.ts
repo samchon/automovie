@@ -15,9 +15,9 @@ import type {
 import { leggedPose } from "./internal/leggedPose";
 import { leggedStances } from "./internal/leggedStances";
 import { leggedStrides } from "./internal/leggedStrides";
-import { pendingAuthoringMember } from "../authoring/internal/pendingAuthoringMember";
 import { leggedTable } from "./internal/leggedTable";
 import { prepareLeggedLead } from "./internal/prepareLeggedLead";
+import { prepareLeggedPosture } from "./internal/prepareLeggedPosture";
 
 /**
  * Legged locomotion along a trajectory: which gait and lead each stride takes, and
@@ -54,6 +54,10 @@ export namespace AutoMovieMotionLegged {
    * plan is a pure function of its inputs: the same props give the same plan,
    * and its clock reads the same at any second in any order.
    *
+   * Tables with other pair names or counts use their authored phases directly.
+   * Each pair can override the stance duration at each speed row. The first
+   * scheduled lift sets the departure from a stand.
+   *
    * A cue's change of gait takes effect at the cue's start, the stride in
    * progress lengthened or shortened by up to half a stride to end there, so a
    * group of animals of different sizes given the same cues changes gait at the
@@ -74,10 +78,11 @@ export namespace AutoMovieMotionLegged {
    *   cue window that does not increase or overlaps the one before, a
    *   transition length that is not positive, a speed outside the stride's
    *   gait's rows (`trajectory.speed`, or the cue's gait), or a change of gait too
-   *   quick for a foot to lift before it lands again (`transition`).
+   *   quick for a foot to lift before it lands again (`transition`), an empty
+   *   limb table, or an invalid explicitly stated stance duration.
    */
   export function plan<Gait extends string, Effector extends string>(
-    props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
+    props: IAutoMovieMotionLegged.IProps<Gait, Effector, string>,
   ):
     | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
     | IAutoMovieMotionLeggedFailure {
@@ -182,7 +187,7 @@ export namespace AutoMovieMotionLegged {
     Effector extends string,
     Link extends string,
   >(
-    props: IAutoMovieMotionLegged.IMove<Gait, Effector, Link>,
+    props: IAutoMovieMotionLegged.IMove<Gait, Effector, Link, string>,
   ): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link> {
     const reading: leggedTable.IReading<Gait, Effector> =
       leggedTable.read(props);
@@ -208,13 +213,26 @@ export namespace AutoMovieMotionLegged {
   }
 
   /**
-   * Pose a four-legged entity through keyed postures over planted feet.
+   * Pose a four-legged entity through keyed stands and sits.
    *
-   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_RecoveryStand.cpp`: keyed joint postures over stance feet.
+   * Standing and sitting keep all four paw targets unless `planted` changes
+   * them. A sit lowers the declared pelvis contact while keeping the
+   * forelegs' roots in place on level ground. The hind knees rise over the
+   * paw contacts. The cannon immediately above the paw follows its fitted
+   * world attitude to guide the hock through the descent and rise. Links can
+   * take authored turns at keys and a roll that tapers at each end of a shake
+   * window. The plan fits contacts at the keys and reads prepared curves and
+   * the leg's closed form at film seconds. Reads outside the keys hold their
+   * end poses.
+   *
+   * Modeled on Cheetah-Software `c71c5a1`,
+   * `user/MIT_Controller/FSM_States/FSM_State_RecoveryStand.cpp`, for keyed
+   * postures. Packard and Alvarez's Canid Ethogram supplies the seated support.
    *
    * @param props The entity, its feet and the postures.
-   * @returns The plan, or the first defect.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The plan or the first refusal: unordered keys, a missing or
+   *   inadmissible support, an unreachable plant, unavailable terrain under
+   *   the seated pelvis, or a posture other than `stand` or `sit`.
    */
   export function pose<
     Gait extends string,
@@ -223,17 +241,13 @@ export namespace AutoMovieMotionLegged {
   >(
     props: IAutoMovieMotionLegged.IPose<Gait, Effector, Link>,
   ): IAutoMovieMotionLegged.IPoseResult<Link> {
-    // Calls AutoMovieEngineMotionChain, AutoMovieEngineMotionKeyCurve and AutoMovieEngineMotionGroundFit.
-    return pendingAuthoringMember(
-      "AutoMovieMotionLegged.pose",
-      [props],
-    );
+    return prepareLeggedPosture(props);
   }
 }
 
 /* Footfall planning shared by the cue-only and posed plans. */
 function planFootfalls<Gait extends string, Effector extends string>(
-  props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
+  props: IAutoMovieMotionLegged.IProps<Gait, Effector, string>,
   reading: leggedTable.IReading<Gait, Effector>,
 ):
   | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
@@ -301,7 +315,7 @@ function planFootfalls<Gait extends string, Effector extends string>(
  * the body, the cues and the transition.
  */
 function admit<Gait extends string, Effector extends string>(
-  props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
+  props: IAutoMovieMotionLegged.IProps<Gait, Effector, string>,
 ): IAutoMovieMotionLeggedFailure | null {
   function refuse(
     axis: string,
@@ -367,9 +381,9 @@ function admit<Gait extends string, Effector extends string>(
       { type: "range", minimum: -1, maximum: 1, unit: "" },
     );
   const massRule: boolean = Object.values<
-    IAutoMovieGaitTable.IGait<Effector> | undefined
+    IAutoMovieGaitTable.IGait<Effector, string> | undefined
   >(props.table.gaits).some(
-    (gait: IAutoMovieGaitTable.IGait<Effector> | undefined): boolean =>
+    (gait: IAutoMovieGaitTable.IGait<Effector, string> | undefined): boolean =>
       gait?.change?.type === "mass",
   );
   if (massRule && !((body.mass ?? 0) > 0))
@@ -379,6 +393,13 @@ function admit<Gait extends string, Effector extends string>(
       "the table changes gait by a mass scaling law",
       "give the body's mass in kilograms",
       { type: "range", minimum: 0, maximum: null, unit: "kg" },
+    );
+  if (props.table.limbs.length === 0)
+    return refuse(
+      "table.limbs",
+      props.table.limbs,
+      "a gait table needs at least one named planting effector",
+      "give the table a limb whose contact will be planned",
     );
   const cues: readonly IAutoMovieMotionLegged.ICue<Gait>[] = props.cues ?? [];
   for (let k: number = 0; k < cues.length; ++k) {
@@ -484,7 +505,7 @@ function prepareFootfalls<Gait extends string, Effector extends string>(
   ): IAutoMovieMotionCycle.IFootfall[] =>
     reading.table.limbs.map(
       (
-        limb: IAutoMovieGaitTable.ILimb<Effector>,
+        limb: IAutoMovieGaitTable.ILimb<Effector, string>,
         e: number,
       ): IAutoMovieMotionCycle.IFootfall => ({
         effector: limb.effector,

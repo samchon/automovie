@@ -1,18 +1,15 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPhases } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
-import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -47,14 +44,11 @@ export async function test_motions_authoring_trunk_within_read(): Promise<void> 
     {},
   );
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "hold", fixed: true, length: 1.4 }],
+  });
   const arm: number = body.measure.upperArm + body.measure.forearm;
-  const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
-    body,
-    entry,
-    undefined,
-    undefined,
-    new Set<AutoMovieHumanoidBone>(["rightUpperArm"]),
-  ).get("rightUpperArm")!.worldPosition;
+  const shoulder = body.poseResolution.prepareBones(["rightUpperArm"]).map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const drop: number = 0.25;
   const distance: number = 1.1 * arm;
   const goal: IAutoMovieMotionHumanEffectorGoal = {
@@ -84,7 +78,7 @@ export async function test_motions_authoring_trunk_within_read(): Promise<void> 
     reads: number[];
   } {
     const reads: number[] = [];
-    const before: IAutoMovieMotionHumanPrimitive.Reader = (
+    const before: (seconds: number) => IAutoMovieMotionHumanPosture = (
       seconds: number,
     ): IAutoMovieMotionHumanPosture => {
       reads.push(seconds);
@@ -96,21 +90,29 @@ export async function test_motions_authoring_trunk_within_read(): Promise<void> 
         },
       };
     };
-    const one: IAutoMovieMotionHumanAuthoring.ILean = {
+    const one: IAutoMovieMotionHumanTrunk.IWithinLean = {
       goal,
-      from: 0.2,
-      at,
-      until,
-      to: until,
-      ...(read === undefined ? {} : { read }),
+      start: 0.2,
+      time: at,
+      holdEnd: until,
+      end: until,
+      ...(read === undefined ? {} : { readEnd: read }),
     };
-    const modifier: IAutoMovieMotionHumanModifier =
-      AutoMovieMotionHumanTrunk.within(context, { leans: [one] }).modifiers[0]!;
-    modifier.prepare?.({ before });
+    const moving = preparedMotion.part({
+      tracks: [{
+        type: "posture", name: "moving", slot: 0, over: false,
+        start: 0, end: until, channels: ["root"], driven: ["root"], read: before,
+      }],
+    });
+    const owner = AutoMovieMotionHumanAuthoring.over(context, [moving]);
+    const part = AutoMovieMotionHumanTrunk.within(owner, { leans: [one] });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases, base: preparedMotion.part(), parts: [part],
+    });
+    const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     reads.length = 0;
     return {
-      write: (seconds: number): number =>
-        modifier.write({ posture: entry, seconds, before }).pitch - entry.pitch,
+      write: (seconds) => evaluate(seconds, [], undefined, entry).pitch - entry.pitch,
       reads,
     };
   }
@@ -127,7 +129,7 @@ export async function test_motions_authoring_trunk_within_read(): Promise<void> 
     "read at the arrival alone, the hinge holds the arrival's and rises to it",
     nclose(kept.write(at), arrival, 1e-12) &&
       nclose(kept.write(0.9), arrival, 1e-12) &&
-      nclose(kept.write(until), arrival, 1e-12) &&
+      nclose(kept.write(until * (1 - Number.EPSILON)), arrival, 1e-12) &&
       nclose(kept.write(0.4), arrival / 2, 1e-9),
   );
 
@@ -140,10 +142,8 @@ export async function test_motions_authoring_trunk_within_read(): Promise<void> 
   const busy = lean(0.3, undefined);
   for (const s of seconds) busy.write(s);
   TestValidator.predicate(
-    "read at the arrival alone, its samples read nothing beneath; read through, only inside the hold",
-    quiet.reads.length === 0 &&
-      busy.reads.length > 0 &&
-      busy.reads.every((s: number): boolean => s > at && s < until),
+    "both fitted leans sample without rereading the moving body",
+    quiet.reads.length === 0 && busy.reads.length === 0,
   );
 
   const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(

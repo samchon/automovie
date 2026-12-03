@@ -1,24 +1,19 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { humanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/humanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/humanCollidersLowest";
 
 /**
  * The floor transition carries a standing body down through its route's floor
@@ -58,44 +53,42 @@ export async function test_motions_authoring_base_lie_down(): Promise<void> {
   }
   function lain(
     last: IAutoMovieMotionHumanBase.FloorPosture,
-  ): [IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionHumanActionPlan] {
+  ) {
     const phases: IAutoMovieMotionHumanPhases<string> = phased(last);
-    return [
-      phases,
-      AutoMovieMotionHumanBase.lieDown(context, {
+    const base = AutoMovieMotionHumanBase.lieDown(context, {
         phases,
-        from: "getDown",
+        start: "getDown",
         route: [
-          { posture: "sit", at: "seatContact" },
-          { posture: last, at: last },
+          { posture: "sit", time: "seatContact" },
+          { posture: last, time: last },
         ],
-      }),
-    ];
+    });
+    return { phases, motion: AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] }) };
   }
-  function bones(
-    posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, resolveHumanPosture(body, posture).pose);
-  }
-
-  const [phases, supine] = lain("supine");
+  const { phases, motion: supine } = lain("supine");
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, supine);
+  const native = supine.tracks.find((track) => track.type === "posture");
+  if (native?.type !== "posture") throw new Error("Lie-down must supply its terminal posture");
+  const posture = (time: number) => time === supine.end
+    ? native.read(time)
+    : read(time, [], undefined, context.entry.posture);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const lowest = prepareHumanCollidersLowest(body);
   TestValidator.predicate(
     "the base lasts the phases and ends lying",
-    nclose(supine.duration, phases.duration, 1e-12) &&
-      supine.base?.kind === "lying",
+    nclose(supine.end, phases.end, 1e-12) &&
+      supine.ends?.kind === "lying",
   );
-  for (const seconds of [phases.at("supine"), phases.duration])
+  for (const time of [phases.time("supine"), phases.end - 1 / 120, phases.end]) {
+    const height = lowest(body.poseResolution.resolveMap(display(posture(time))));
     TestValidator.predicate(
-      `the lowest collider lies on the floor at ${seconds} s`,
-      nclose(
-        humanCollidersLowest(body, bones(supine.posture(seconds))),
-        0,
-        1e-6,
-      ),
+      `the lowest collider lies on the floor at ${time} s, height ${height} m`,
+      nclose(height, 0, 1e-6),
     );
+  }
   TestValidator.equals(
     "sitting with the legs long ends seated",
-    lain("sitLong")[1].base?.kind,
+    lain("sitLong").motion.ends?.kind,
     "seated",
   );
 
@@ -116,17 +109,17 @@ export async function test_motions_authoring_base_lie_down(): Promise<void> {
     refused(() =>
       AutoMovieMotionHumanBase.lieDown(context, {
         phases,
-        from: "getDown",
+        start: "getDown",
         route: [],
       }),
     ) &&
       refused(() =>
         AutoMovieMotionHumanBase.lieDown(context, {
           phases: phased("kneeContact"),
-          from: "getDown",
+          start: "getDown",
           route: [
-            { posture: "sit", at: "seatContact" },
-            { posture: "kneel", at: "kneeContact" },
+            { posture: "sit", time: "seatContact" },
+            { posture: "kneel", time: "kneeContact" },
           ],
         }),
       ),
@@ -134,15 +127,15 @@ export async function test_motions_authoring_base_lie_down(): Promise<void> {
 
   const seconds: number[] = Array.from(
     { length: 8 },
-    (_: unknown, i: number): number => (supine.duration * i) / 7,
+    (_: unknown, i: number): number => (supine.end * i) / 7,
   );
   const forward: string[] = seconds.map((s: number): string =>
-    JSON.stringify(supine.posture(s)),
+    JSON.stringify(posture(s)),
   );
   const shuffled: string[] = new Array<string>(seconds.length);
   for (let i: number = 0; i < seconds.length; ++i) {
     const j: number = (i * 3) % seconds.length;
-    shuffled[j] = JSON.stringify(supine.posture(seconds[j]!));
+    shuffled[j] = JSON.stringify(posture(seconds[j]!));
   }
   TestValidator.equals("postures read in any order agree", shuffled, forward);
 }

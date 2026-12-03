@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSwimStroke,
   IAutoMovieVector3,
@@ -15,7 +14,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import {
   BUTTERFLY_CUES,
@@ -182,15 +180,15 @@ export namespace SwimStroke {
     const events: IAutoMovieMotionEvent[] = [];
     for (let i: number = 0; i < props.cycles; i++) {
       const opening: number = i * seconds;
-      events.push({ name: `stroke${i + 1}`, ratio: opening / duration });
+      events.push({ name: `stroke${i + 1}`, time: opening });
       if (props.stroke === "butterfly")
         for (const { name, time } of BUTTERFLY_CUES)
           events.push({
             name: `${name}${i + 1}`,
-            ratio: (opening + time) / duration,
+            time: opening + time,
           });
     }
-    events.push({ name: "relax", ratio: 1 });
+    events.push({ name: "relax", time: duration });
     const stepAt: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         reached.length,
@@ -221,28 +219,12 @@ export namespace SwimStroke {
         projection,
       );
     };
-    const result: IAutoMovieMotionHumanActionPlan = {
+    return {
       end: duration,
       events,
       contacts: [],
       posture,
     };
-
-    // Cycle selection uses the exact local second, including the final return
-    // to the first key. Playback retains the one period already owned here.
-    HumanPreparedPlayback.attach(result, props.body, {
-      mode: "posture",
-      phases: [
-        {
-          start: 0,
-          end: duration,
-          sample: (t, projection): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: posture(t, projection),
-          }),
-        },
-      ],
-    });
-    return result;
   }
 
   /*

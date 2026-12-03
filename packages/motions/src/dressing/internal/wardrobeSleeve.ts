@@ -27,6 +27,7 @@ export function wardrobeSleeve(
   reader: IAutoMovieMotionHumanPropReader,
   model: IAutoMovieRigidTransform,
   side: AutoMovieHumanSide,
+  selectRoll?: wardrobeSleeve.SelectRoll,
 ): wardrobeSleeve.ISleeve {
   const name: string = side + "Sleeve";
   const opening: IAutoMovieAffordance = wardrobeHands.site(
@@ -106,14 +107,6 @@ export function wardrobeSleeve(
   // axis while it passes down the sleeve, as the zipper's hand keeps its own
   // along the slider. Rolling between two separately chosen ends would turn
   // the wrist inside the sleeve and pull the hand off the axis between them.
-  const rotation: IAutoMovieQuaternion = wardrobeHands.fittedGrip(
-    context,
-    side,
-    before,
-    after,
-    rotations,
-    "the hand cannot pass this sleeve within its posed reach",
-  );
   // Godot's Plane::intersects_segment uses the projected endpoint distances.
   // The outlet may sit slightly off the opening's normal within its fit limit.
   const crossing: number =
@@ -125,6 +118,20 @@ export function wardrobeSleeve(
       AutoMovieEngineVector3.subtract(before, after),
       openingOut,
     );
+  const rotation: IAutoMovieQuaternion = selectRoll === undefined
+    ? wardrobeHands.fittedGrip(
+        context,
+        side,
+        before,
+        after,
+        rotations,
+        "the hand cannot pass this sleeve within its posed reach",
+      )
+    : selectRoll([
+        before,
+        AutoMovieEngineVector3.prepareLerp(before, after)(crossing),
+        after,
+      ], rotations);
   return {
     before: { position: before, rotation },
     after: { position: after, rotation },
@@ -136,6 +143,12 @@ export function wardrobeSleeve(
  * The records of `wardrobeSleeve`.
  */
 export namespace wardrobeSleeve {
+  /** Select one fixed roll that reaches the entry, plane and exit keys. */
+  export type SelectRoll = (
+    points: readonly IAutoMovieVector3[],
+    rotations: readonly IAutoMovieQuaternion[],
+  ) => IAutoMovieQuaternion;
+
   /*
    * Two display grip targets lie on opposite sides of a real sleeve.
    */

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -9,13 +12,12 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { applyHumanLimbFit } from "../../../../../packages/motions/src/posture/internal/applyHumanLimbFit";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareApplyHumanLimbFit } from "../../../../../packages/motions/src/posture/internal/applyHumanLimbFit";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { fitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
 
 /**
  * A limb goal states what it promises when the limb cannot reach its point
@@ -38,20 +40,20 @@ import { fitHumanLimb } from "../../../../../packages/motions/src/posture/intern
  */
 export async function test_motions_posture_limb_goal_reach(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const pose: IAutoMoviePose = resolveHumanPosture(
-    body,
-    standPosture(body, { x: 0, y: 0, z: 0 }, 0),
+  const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(
+    prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0),
   ).pose;
-  const bones = poseBones(body, pose);
-  const shoulder: IAutoMovieVector3 = bones.get("rightUpperArm")!.worldPosition;
+  const bones = body.poseResolution.resolveMap(pose);
+  const shoulder: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const length: number =
     AutoMovieEngineVector3.distance(
       shoulder,
-      bones.get("rightLowerArm")!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
     ) +
     AutoMovieEngineVector3.distance(
-      bones.get("rightLowerArm")!.worldPosition,
-      bones.get("rightHand")!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
     );
   function ahead(distance: number): IAutoMovieVector3 {
     return { x: shoulder.x, y: shoulder.y, z: shoulder.z + distance };
@@ -67,11 +69,13 @@ export async function test_motions_posture_limb_goal_reach(): Promise<void> {
     };
   }
   const doors: ((g: IAutoMovieHumanLimbGoal) => IAutoMovieSeededChainFit)[] = [
-    (g) => applyHumanLimbFit(body, pose, "rightArm", g, []),
-    (g) => fitHumanLimb(body, pose, "rightArm", g, []),
+    (g) => prepareApplyHumanLimbFit(body, "rightArm")(pose, g, []),
+    (g) => prepareFitHumanLimb(body, "rightArm")(pose, g, []),
   ];
   function wrist(fit: IAutoMovieSeededChainFit): IAutoMovieVector3 {
-    return poseBones(body, fit.pose).get("rightHand")!.worldPosition;
+    return body.poseResolution.resolveMap(fit.pose)[
+      AutoMovieEngineBoneIndex.rightHand
+    ]!.worldPosition;
   }
 
   // 1. Exact past reach: refused with its shortfall.

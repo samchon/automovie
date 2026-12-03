@@ -13,7 +13,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 
 /*
  * Front paddle travels on the surface with short alternating submerged
@@ -136,38 +135,25 @@ export function planSwimSurfacePaddle(
   }
   const events: IAutoMovieMotionEvent[] = props.falter
     ? [
-        { name: "falter", ratio: 0.31 },
-        { name: "dip", ratio: DIP },
-        { name: "breath", ratio: 0.8 },
+        { name: "falter", time: 0.31 * duration },
+        { name: "dip", time: DIP * duration },
+        { name: "breath", time: 0.8 * duration },
       ]
     : Array.from(
         { length: props.cycles },
         (_: unknown, i: number): IAutoMovieMotionEvent[] => [
-          { name: "reachRight" + (i + 1), ratio: i / props.cycles },
-          { name: "reachLeft" + (i + 1), ratio: (i + 0.5) / props.cycles },
-          { name: "breath" + (i + 1), ratio: (i + 0.75) / props.cycles },
+          { name: "reachRight" + (i + 1), time: i * period },
+          { name: "reachLeft" + (i + 1), time: (i + 0.5) * period },
+          { name: "breath" + (i + 1), time: (i + 0.75) * period },
         ],
       ).flat();
-  events.push({ name: "relax", ratio: 1 });
-  const plan: IAutoMovieMotionHumanActionPlan = {
+  events.push({ name: "relax", time: duration });
+  return {
     end: duration,
     contacts: [],
     events,
     posture,
   };
-  HumanPreparedPlayback.attach(plan, body, {
-    mode: "posture",
-    phases: [
-      {
-        start: 0,
-        end: duration,
-        sample: (t, projection) => ({
-          posture: posture(t, projection),
-        }),
-      },
-    ],
-  });
-  return plan;
 }
 
 /*

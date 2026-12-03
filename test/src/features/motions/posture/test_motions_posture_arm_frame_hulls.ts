@@ -9,14 +9,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmFrame } from "../../../../../packages/motions/src/posture/internal/HumanArmFrame";
+import { prepareHumanArmFrame } from "../../../../../packages/motions/src/posture/internal/HumanArmFrame";
 import { HUMAN_ARM_DIMENSIONS } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
-import { decodeHumanArm } from "../../../../../packages/motions/src/posture/internal/decodeHumanArm";
-import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/posture/internal/decodeHumanArm";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
-import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -37,16 +37,14 @@ import { nclose } from "../../internal/nclose";
 export async function test_motions_posture_arm_frame_hulls(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const pose: IAutoMoviePose = motionActionContext(body, {}).entry.pose;
-  const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
-    prepareHumanArmSetup(body, "left");
-  const coordinates: number[] = new Array<number>(
-    HUMAN_ARM_DIMENSIONS,
-  ).fill(0);
-  const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
-    setup,
-    HumanArmFrame(setup, { pose, others: [] }, true),
-    coordinates,
+  const setup: IAutoMovieMotionHumanArmGeometry.ISetup = prepareHumanArmSetup(
+    body,
+    "left",
   );
+  const coordinates: number[] = new Array<number>(HUMAN_ARM_DIMENSIONS).fill(0);
+  const own: IAutoMovieMotionHumanArmGeometry.IPlaced = preparePlaceHumanArm(
+    setup,
+  )(prepareHumanArmFrame(setup, true)({ pose, others: [] }))(coordinates);
   const point: IAutoMovieVector3 = own.probes[HUMAN_ARM_SURFACE_PROBE]![0];
   const h: number = 1 / 16;
   const placed: IAutoMovieRigidTransform = {
@@ -83,21 +81,20 @@ export async function test_motions_posture_arm_frame_hulls(): Promise<void> {
     [resting, obstacle, copy, resting],
     [obstacle, resting, copy, resting],
   ]) {
-    const context: HumanArmTrajectoryModel.IContext = HumanArmTrajectoryContext(
-      {
+    const context: HumanArmTrajectoryModel.IContext =
+      prepareHumanArmTrajectoryContext(body, ["left"])({
         body,
         times: [0],
         bases: [{ pose, others, rests: [copy] }],
         arms: [
           {
             side: "left",
-            rest: decodeHumanArm(setup, coordinates),
+            rest: prepareDecodeHumanArm(setup)(coordinates),
             sites: [undefined],
           },
         ],
         still: true,
-      },
-    );
+      });
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
       context.frames[0]![0]!;
     const foreign = frame.shapes.flatMap((shape, i) =>
@@ -126,21 +123,21 @@ export async function test_motions_posture_arm_frame_hulls(): Promise<void> {
     TestValidator.predicate(
       "the probe is outside the declared rest and inside the other hull",
       nclose(
-        HumanArmShapes.gap(frame, first, point, point),
+        HumanArmShapes.prepareGap(frame, first)(point, point),
         (2.5 * h) / Math.sqrt(3),
         1e-12,
       ) &&
         nclose(
-          HumanArmShapes.gap(frame, second, point, point),
+          HumanArmShapes.prepareGap(frame, second)(point, point),
           (-0.5 * h) / Math.sqrt(3),
           1e-12,
         ),
     );
-    const arm = placeHumanArm(setup, frame, coordinates);
+    const arm = preparePlaceHumanArm(setup)(frame)(coordinates);
     TestValidator.predicate(
       "the trajectory reports the independent obstruction",
       Array.from(
-        HumanArmTrajectoryPairs.deepest(context, 0, 0, arm).values(),
+        HumanArmTrajectoryPairs.prepareDeepest(context, 0)(0)(arm),
       ).some((pair) => pair.shape === second && pair.short > 0 && !pair.rested),
     );
   }

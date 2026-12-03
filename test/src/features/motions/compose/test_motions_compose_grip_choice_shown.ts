@@ -1,16 +1,15 @@
 import { AutoMovieArchetypeCyclingHelmet } from "@automovie/archetypes";
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanBend,
@@ -19,9 +18,10 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { motionHumanGripChoice } from "../../../../../packages/motions/src/compose/internal/motionHumanGripChoice";
-import { humanGraspHand, humanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareHumanGraspHand } from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspHand";
+import { prepareHumanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -56,21 +56,11 @@ export async function test_motions_compose_grip_choice_shown(): Promise<void> {
         ],
       },
     );
-    const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspTarget(
-      context,
-      "helmet",
-      "hold",
-      context.start,
-    );
-    const asked: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
-      body,
-      "left",
-      target,
-      0,
-    );
+    const target: IAutoMovieMotionHumanGrasp.ITarget = prepareHumanGraspTarget(context, "helmet", "hold")(context.offset);
+    const asked: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, "left")(target, 0);
     const taken: IAutoMovieMotionHumanHand.IWrist = motionHumanGripChoice(
       context,
-      { prop: "helmet", site: "hold", side: "left", seconds: 0 },
+      { prop: "helmet", site: "hold", side: "left", time: 0 },
     ).wrist;
     const turned: number = degrees(asked.rotation, taken.rotation);
     TestValidator.predicate(
@@ -84,27 +74,21 @@ export async function test_motions_compose_grip_choice_shown(): Promise<void> {
       AutoMovieEngineVector3.distance(asked.point, taken.point) <=
         AutoMovieEngineFilmTolerance.SITE,
     );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      resolveHumanPosture(body, {
+    const bones = preparePoseBones(body, ["leftHand"])(prepareResolveHumanPosture(body)( {
         ...context.entry.posture,
         limbs: {
           ...context.entry.posture.limbs,
           leftArm: {
             point: taken.point,
             rotation: taken.rotation,
-            bend: AutoMovieMotionHumanBend.hang(
-              body,
-              context.entry.posture,
-              "left",
-            ),
+            bend: AutoMovieMotionHumanBend.prepareHang(body, "left")(context.entry.posture),
             planted: true,
           },
         },
       }).pose,
     );
     const off: number = degrees(
-      bones.get("leftHand")!.worldRotation,
+      bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation,
       taken.rotation,
     );
     TestValidator.predicate(

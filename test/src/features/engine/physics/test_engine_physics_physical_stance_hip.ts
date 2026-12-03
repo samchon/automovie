@@ -123,11 +123,10 @@ export function test_engine_physics_physical_stance_hip(): void {
     margin: number = 0,
     previous?: number,
   ): boolean {
-    return AutoMovieEnginePhysicalStanceHip.exceeds({
+    return AutoMovieEnginePhysicalStanceHip.prepareExceeds(margin)({
       support,
       capture: { x: 0, y: 0, z },
       spin,
-      margin,
       reach: (): number =>
         AutoMovieEnginePhysicalStanceHip.hipReach({
           torque,
@@ -243,19 +242,21 @@ export function test_engine_physics_physical_stance_hip(): void {
     limb("leftUpperLeg"),
     limb("rightUpperLeg"),
   ];
+  const readHip = AutoMovieEnginePhysicalStanceHip.prepareHip({
+    profile,
+    limbs,
+    stance: limbs,
+  });
   function capacity(
     stance: IAutoMovieFootfallPattern["limbs"],
     direction: IAutoMovieVector3,
     intended = identity,
   ) {
-    return AutoMovieEnginePhysicalStanceHip.hip({
-      profile,
-      segments,
-      limbs,
-      stance,
-      direction,
+    return readHip({
+      segments: profile.segments.map(({ bone }) => segments.get(bone)!),
+      stance: stance.map((foot) => limbs.indexOf(foot)),
       intended,
-    });
+    })(direction);
   }
   const forward = capacity(limbs, { x: 0, y: 0, z: 1 });
   if (!forward) failures.push("two hips side by side have no forward strategy");
@@ -287,8 +288,7 @@ export function test_engine_physics_physical_stance_hip(): void {
   const leaning = capacity(
     limbs,
     { x: 0, y: 0, z: 1 },
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 1, y: 0, z: 0 },
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
       (-0.1 * 180) / Math.PI,
     ),
   );

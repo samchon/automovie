@@ -5,25 +5,27 @@ import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
  *
  * The schedule uses film seconds and world X/Z placements in metres with radian
  * yaw/pitch; reserved intervals and generated swings share one ordered history.
- * AutoMovieEngineStepPlanner constructs and freezes its owned schedule, indexes
- * steps by bone and returns detached placements and step records from at.
+ * The planner owns the schedule and indexes it by bone. A prepared reader
+ * returns a detached placement and, during a step, a detached step record.
  * Sampling accepts any finite time and a known bone, using initial/final
  * planted poses outside its schedule. This plan requests kinematic support
  * movement and does not observe physical landings.
  */
 export interface IAutoMovieStepPlanner {
   /**
-   * Borrowed recursively frozen schedule ordered by start time; includes
+   * Borrowed schedule in start-time order. It includes
    * generated swings and authored reservations.
    */
   readonly steps: readonly IAutoMovieStepPlanner.IStep[];
 
   /**
-   * Sample a declared bone at any finite film second. Returns detached
-   * placement and optional step data; before/after the schedule the support is
-   * planted at its initial/final location. Throws for unknown bone.
+   * Bind a declared support bone and return its random-access reader in film seconds.
+   * A step owns its start and yields at its end. Outside the schedule the
+   * support stays planted at its initial or final location.
+   *
+   * @throws {Error} When the schedule has no such support bone.
    */
-  at(bone: string, t: number): IAutoMovieStepPlanner.IState;
+  prepareAt(bone: string): (t: number) => IAutoMovieStepPlanner.IState;
 }
 
 /**
@@ -88,11 +90,9 @@ export namespace IAutoMovieStepPlanner {
    *
    * Inherited times and bone identify the interval; kind selects either
    * interpolated swing sampling or a held reserved departure until end.
-   * AutoMovieEngineStepPlanner freezes schedule steps and returns structured
-   * clones through at; standalone step records remain mutable unless their
-   * owner freezes them. from/to are requested placements, not measured
-   * landings. A reserved sample does not reconstruct the authored movement
-   * inside its reserved interval.
+   * The schedule lends these records. The reader returns a copy with each
+   * active sample. The endpoints describe the requested placements. A
+   * reservation holds the departure throughout its interval.
    */
   export interface IStep extends IAutoMovieStepPlanner.IReservation {
     /** Movement owner. */
@@ -109,9 +109,8 @@ export namespace IAutoMovieStepPlanner {
    * Requested support phase and placement at one sampled film second.
    *
    * Progress lies in [0,1], with zero before any step and one after a completed
-   * step; step is absent while planted. AutoMovieEngineStepPlanner.prepareAt reads
-   * detached mutable placement and optional step data, preserving its frozen
-   * schedule. For reserved phases placement stays at step.from until the end;
+   * step. The step is absent while planted. Each read owns its placement and
+   * optional step record. For reserved phases placement stays at step.from until the end;
    * callers need their authored motion for the reserved trajectory. phase is a
    * plan state, not observed contact.
    */
@@ -171,9 +170,7 @@ export namespace IAutoMovieStepPlanner {
      * ends, possibly beyond end; outputs are cloned. Exceptions abort
      * construction, and the callback is not retained.
      */
-    desired: (
-      t: number,
-    ) => Record<string, IAutoMovieStepPlanner.IPlacement>;
+    desired: (t: number) => Record<string, IAutoMovieStepPlanner.IPlacement>;
 
     /**
      * Pure synchronous body heading about +Y in radians at film seconds, used

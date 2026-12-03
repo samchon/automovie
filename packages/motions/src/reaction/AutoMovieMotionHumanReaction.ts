@@ -3,12 +3,16 @@ import type {
   IAutoMovieMotionHumanKnockdown,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
@@ -17,6 +21,68 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  * `AutoMovieMotionHumanReactionTable`.
  */
 export namespace AutoMovieMotionHumanReaction {
+  /** A standing performer reacting to an authored loss of balance. */
+  export interface IBalanceRecovery {
+    /** The disturbance in world newton-seconds. */
+    impulse: IAutoMovieVector3;
+
+    /** Seconds on the entry footing before the disturbance. */
+    wait: number;
+
+    /** Seconds after the disturbance for any capture steps and the hold. */
+    recover: number;
+  }
+
+  /**
+   * Regain balance on the feet after a bump or sudden movement underfoot.
+   *
+   * Enter standing on both feet. The base holds through `disturbed`.
+   * The capture command keeps the original footing for an absorbed impulse,
+   * or publishes `capture1` and subsequent plants for the recovery steps.
+   * The authored wait and recovery remain fixed under manner.
+   *
+   * @param context The performer, impulse and the two staging intervals.
+   * @returns The standing response, decisive when the disturbance arrives.
+   * @throws {AutoMovieMotionHumanRefusal} On an unsupported entry, invalid
+   *   timing, or an impulse beyond the feet's admitted capture range.
+   * @see AutoMovieMotionHumanStep.capture
+   */
+  export function balanceRecovery(
+    context: IAutoMovieMotionHumanActionContext<IBalanceRecovery>,
+  ): IAutoMovieMotionHumanPrepared {
+    AutoMovieMotionHumanEntry.base(context, ["standing"]);
+    AutoMovieMotionHumanEntry.planted(context);
+    const { impulse, wait, recover }: IBalanceRecovery = context.params;
+    const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "recover",
+      recover,
+      0,
+      "s",
+    );
+    const phases: IAutoMovieMotionHumanPhases<
+      "start" | "wait" | "disturbed" | "end"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "wait", length: wait, fixed: true, event: false },
+        { name: "disturbed", length: duration, fixed: true },
+      ],
+    });
+    const base: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.entered(context, { phases });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [
+        AutoMovieMotionHumanStep.capture(context, {
+          phases,
+          impulse,
+          time: "disturbed",
+        }),
+      ],
+      decisive: "disturbed",
+    });
+  }
+
   /**
    * Go down backward when the legs give way: sit onto the floor, fall back to
    * lie supine, and stay down.

@@ -144,9 +144,8 @@ export function test_ingest_humanoid_skeleton(): void {
     skeleton: { id: string; bones: IAutoMovieBone[] },
     bone: string,
   ): IAutoMovieResolvedBone {
-    return AutoMovieEngineKinematics.resolvePose(
+    return AutoMovieEngineKinematics.prepareResolvePose(skeleton)(
       restPose(skeleton.id),
-      skeleton,
     ).find((r: IAutoMovieResolvedBone): boolean => r.bone === bone)!;
   }
 

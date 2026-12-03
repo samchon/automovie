@@ -26,7 +26,8 @@ import { prepareHumanTouchLaidRest } from "./humanTouchLaidRest";
  * The elbow's place of an effector that meets its place end on (`reach`),
  * settled with the hand it carries: the hand runs from the elbow to the
  * place, and the elbow is where the arm bends for that hand, so each is
- * solved from the other until they agree.
+ * solved from the other until they agree. Least-strain candidates share
+ * the fixed entry posture's arm chain and placed colliders.
  * Parameter body: The body.
  * Parameter side: The hand.
  * Parameter effector: The effector.
@@ -51,11 +52,15 @@ export function prepareHumanTouchLaidSettled(
 ) => IAutoMovieVector3 {
   const rest: ReturnType<typeof prepareHumanTouchLaidRest> =
     prepareHumanTouchLaidRest(body, side, effector, tangent, "reach", elbow);
-  const bend: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> = (
-    elbow === "level"
-      ? AutoMovieMotionHumanBend.prepareLevel
-      : AutoMovieMotionHumanBend.prepareSolve
-  )({ body, side, fallback: "hang" });
+  const fixed = { body, side, fallback: "hang" } as const;
+  const level:
+    | ReturnType<typeof AutoMovieMotionHumanBend.prepareLevel>
+    | undefined =
+    elbow === "level" ? AutoMovieMotionHumanBend.prepareLevel(fixed) : undefined;
+  const strain:
+    | ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveAt>
+    | undefined =
+    elbow === "level" ? undefined : AutoMovieMotionHumanBend.prepareSolveAt(fixed);
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
@@ -97,6 +102,8 @@ export function prepareHumanTouchLaidSettled(
     posture: IAutoMovieMotionHumanPosture,
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   ): IAutoMovieVector3 => {
+    const bend: ReturnType<NonNullable<typeof strain>> =
+      strain?.({ posture }) ?? ((goal) => level!({ posture, ...goal }));
     let from: IAutoMovieVector3 | undefined;
     let hint: IAutoMovieVector3 = hang(posture);
     let moved: number = Infinity;
@@ -109,7 +116,6 @@ export function prepareHumanTouchLaidSettled(
         from,
       );
       const next: IAutoMovieVector3 = bend({
-        posture,
         point: goal.point,
         rotation: goal.rotation!,
       });

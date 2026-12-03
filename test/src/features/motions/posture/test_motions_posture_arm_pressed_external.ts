@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -17,15 +18,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import { HumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /**
  * A part an external segment declares pressed on it may sink into it to the
@@ -55,14 +55,15 @@ export async function test_motions_posture_arm_pressed_external(): Promise<void>
     joints: { rightUpperArm: [0, ABDUCTION, 0] },
     limbs: {},
   };
-  const pose: IAutoMoviePose = resolveHumanPosture(body, standing).pose;
+  const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
   const rest: IAutoMovieMotionHumanArmAngles.IAngles =
-    humanArmAnglesAngles(pose, "right");
+    prepareHumanArmAnglesAngles("right")(pose);
 
   // The index distal capsule's tip sphere, in the world.
-  const bone: IAutoMovieResolvedBone = poseBones(body, pose).get(
-    "rightIndexDistal",
-  )!;
+  const bone: IAutoMovieResolvedBone =
+    body.poseResolution.resolveMap(pose)[
+      AutoMovieEngineBoneIndex.rightIndexDistal
+    ]!;
   const capsule: Extract<IAutoMoviePhysicalShape, { kind: "capsule" }> =
     body.profile.segments
       .find(
@@ -131,14 +132,14 @@ export async function test_motions_posture_arm_pressed_external(): Promise<void>
         body,
         times: [0, 0.5, 1],
         bases: [base, base, base],
-        share: (): number => 0,
+        ratio: (): number => 0,
         arms: [
           { side: "right", rest, sites: [undefined, undefined, undefined] },
         ],
         still: true,
       });
     const at: number[] = [...context.rest[0]!];
-    return HumanArmTrajectoryEvaluate(context, [[at, at, at]]).worst
+    return prepareHumanArmTrajectoryEvaluate(context)([[at, at, at]]).worst
       .value;
   }
 

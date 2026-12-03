@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -9,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hipJoints } from "../../../../../packages/motions/src/posture/internal/hipJoints";
-import { pelvisReachHeight } from "../../../../../packages/motions/src/posture/internal/pelvisReachHeight";
+import { prepareHipJoints } from "../../../../../packages/motions/src/posture/internal/hipJoints";
+import { preparePelvisReachHeight } from "../../../../../packages/motions/src/posture/internal/pelvisReachHeight";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { PELVIS_REACH_STRAIGHT } from "../../../../../packages/motions/src/posture/internal/PELVIS_REACH_STRAIGHT";
@@ -42,17 +43,18 @@ const ROUNDING: number = 1e-9;
  */
 export async function test_motions_posture_pelvis_reach_height(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const hipJoints = prepareHipJoints(body);
+  const reachHeight = preparePelvisReachHeight(body);
   const hips: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0 };
   const reach: number =
     PELVIS_REACH_STRAIGHT * (body.measure.thigh + body.measure.shank);
   function hip(height: number): Record<AutoMovieHumanSide, IAutoMovieVector3> {
     return hipJoints(
-      body,
       AutoMovieEngineVector3.subtract(
         { ...hips, y: height },
         AutoMovieEngineQuaternion.rotateVector(
           humanFrameTurn(0),
-          body.rest.get("hips")!,
+          body.rest[AutoMovieEngineBoneIndex.hips]!,
         ),
       ),
       humanFrameTurn(0),
@@ -63,11 +65,11 @@ export async function test_motions_posture_pelvis_reach_height(): Promise<void> 
   // 1. No ankle.
   TestValidator.predicate(
     "no ankle, the asked height",
-    pelvisReachHeight(body, hips, 0, {}) === 0.95,
+    reachHeight(hips, 0, {}) === 0.95,
   );
 
   // 2. Straight under.
-  const down: number = pelvisReachHeight(body, hips, 0, { left: under });
+  const down: number = reachHeight(hips, 0, { left: under });
   TestValidator.predicate(
     "the hip at the leg's reach above the ankle",
     nclose(hip(down).left.y, reach, ROUNDING),
@@ -78,7 +80,7 @@ export async function test_motions_posture_pelvis_reach_height(): Promise<void> 
   TestValidator.predicate(
     "the hip by Pythagoras above an ankle ahead",
     nclose(
-      hip(pelvisReachHeight(body, hips, 0, { left: ahead })).left.y,
+      hip(reachHeight(hips, 0, { left: ahead })).left.y,
       Math.sqrt(reach * reach - 0.09),
       ROUNDING,
     ),
@@ -87,7 +89,7 @@ export async function test_motions_posture_pelvis_reach_height(): Promise<void> 
   // 4. Out of reach.
   TestValidator.predicate(
     "an ankle out of reach lowers nothing",
-    pelvisReachHeight(body, hips, 0, {
+    reachHeight(hips, 0, {
       left: { ...under, z: under.z + reach + 0.1 },
     }) === 0.95,
   );

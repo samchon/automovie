@@ -435,7 +435,7 @@ export function prepareSkateboardPhrase(
     events: Object.entries(phases).map(
       ([name, share]: [string, number]): IAutoMovieMotionEvent => ({
         name,
-        ratio: share,
+        time: share * end,
       }),
     ),
     contacts,

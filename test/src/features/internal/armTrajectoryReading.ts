@@ -72,15 +72,25 @@ export namespace armTrajectoryReading {
     const centre: number =
       offsets.reduce((sum, x) => sum + x, 0) / Math.max(1, offsets.length);
     return {
+      reach: {
+        upper: 0,
+        lower: 0,
+        hand: Math.max(radius ?? 0, ...offsets.map((x) => Math.abs(x))),
+      },
       parent: {
         position: point(wrist - 3 / 8),
         rotation: AutoMovieEngineQuaternion.identity(),
       },
       tip: point(0),
-      surface: offsets.map(point),
-      owners: offsets.map(() => "hand"),
-      segments: offsets.map(() => part),
-      corners: offsets.map((_, i) => i),
+      surface: offsets.map(
+        (x, corner): IAutoMovieMotionHumanArmGeometry.IFrameProbe => ({
+          point: point(x),
+          owner: "hand",
+          bone: setup.bones.hand,
+          segment: part,
+          corner,
+        }),
+      ),
       bounds: {
         upper: empty,
         lower: empty,
@@ -90,7 +100,7 @@ export namespace armTrajectoryReading {
         },
       },
       related: [],
-      resting: new Set<number>(),
+      resting: [],
       colliders:
         radius === undefined
           ? []

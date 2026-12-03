@@ -1,22 +1,23 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanTrunk,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPhases, AutoMovieMotionHumanPosture } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
-import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/resolveHumanTrunk";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 /**
  * The act's lean keeps every hand goal within reach: the least forward hinge
@@ -34,14 +35,15 @@ import { nclose } from "../../internal/nclose";
  * 2. The hip joints' midpoint does not move, so the legs keep their goals.
  * 3. The hinge is 0 at 0.2 s (the posture unchanged) and half its hold value
  *    at 0.4 s, the rise's midpoint.
- * 4. A goal already within reach adds no hinge: the posture is unchanged.
+ * 4. A goal already within reach keeps the standing pitch, root, shoulder
+ *    and ankles in place, with both of the base's plant windows whole.
  * 5. A goal with a margin of 0.9 of the arm, one arm's length away, ends 0.9
  *    arm's lengths from the shoulder.
  * 6. Two goals take the larger hinge.
  * 7. The part reports `reach.margin` (30 degrees) when a goal states no
  *    margin, and no default when every goal states one.
- * 8. The part is one `aim`-stage modifier named `trunk.within` on the root
- *    and the trunk, and lists no leans of its own; no goals give no modifier.
+ * 8. A goal that needs a hinge recruits the root. A goal that needs no hinge
+ *    and an empty goal list add no tracks.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the least hinge, the fixed hips, the ramps, the margin, the combination and the part's shape.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the act's lean through the owner and reads its modifier's postures.
@@ -54,6 +56,16 @@ export async function test_motions_authoring_trunk_within(): Promise<void> {
     {},
   );
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "hold", fixed: true, length: 1.4 }],
+  });
+  const base: IAutoMovieMotionHumanPreparedPart = preparedMotion.part({
+    contacts: context.entry.supports.map((support) => ({
+      ...support,
+      start: 0,
+      end: 1,
+    })),
+  });
   const upper: number = body.measure.upperArm;
   const fore: number = body.measure.forearm;
   const arm: number = upper + fore;
@@ -63,19 +75,20 @@ export async function test_motions_authoring_trunk_within(): Promise<void> {
   const bent: number = Math.sqrt(
     upper * upper + fore * fore + 2 * upper * fore * Math.cos(Math.PI / 6),
   );
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
 
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const bones = body.poseResolution.prepareBones([
+    "rightUpperArm",
+    "leftUpperLeg",
+    "rightUpperLeg",
+    "leftFoot",
+    "rightFoot",
+  ]);
   function joint(
     posture: IAutoMovieMotionHumanPosture,
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
-    return resolveHumanTrunk(
-      body,
-      posture,
-      undefined,
-      undefined,
-      new Set<AutoMovieHumanoidBone>([bone]),
-    ).get(bone)!.worldPosition;
+    return bones.map(display(posture))[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   }
   const shoulder: IAutoMovieVector3 = joint(entry, "rightUpperArm");
   function goal(
@@ -98,31 +111,40 @@ export async function test_motions_authoring_trunk_within(): Promise<void> {
       z: Math.sqrt(distance * distance - drop * drop),
     });
   }
-  function lean(
+  function prepare(
     goals: readonly IAutoMovieMotionHumanEffectorGoal[],
-  ): (seconds: number) => IAutoMovieMotionHumanPosture {
-    const part: IAutoMovieMotionHumanAuthoring.IPart =
+  ): IAutoMovieMotionHumanPrepared {
+    const part: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanTrunk.within(context, {
         leans: goals.map(
           (
             g: IAutoMovieMotionHumanEffectorGoal,
-          ): IAutoMovieMotionHumanAuthoring.ILean => ({
+          ): IAutoMovieMotionHumanTrunk.IWithinLean => ({
             goal: g,
-            from: 0.2,
-            at: 0.6,
-            until: 1.0,
-            to: 1.4,
+            start: 0.2,
+            time: 0.6,
+            holdEnd: 1.0,
+            end: 1.4,
           }),
         ),
       });
-    const modifier: IAutoMovieMotionHumanModifier = part.modifiers[0]!;
-    modifier.prepare?.({ before });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [part],
+    });
+  }
+  function sample(
+    motion: IAutoMovieMotionHumanPrepared,
+  ): (seconds: number) => IAutoMovieMotionHumanPosture {
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (seconds: number): IAutoMovieMotionHumanPosture =>
-      modifier.write({ posture: entry, seconds, before });
+      read(seconds, [], undefined, entry);
   }
 
   const far: IAutoMovieVector3 = ahead(1.1 * arm, 0.25);
-  const reached = lean([goal(far)]);
+  const farMotion: IAutoMovieMotionHumanPrepared = prepare([goal(far)]);
+  const reached = sample(farMotion);
   const held: IAutoMovieMotionHumanPosture = reached(0.8);
   TestValidator.predicate(
     "on the hold the shoulder stands the default margin's bent reach from the goal",
@@ -136,11 +158,10 @@ export async function test_motions_authoring_trunk_within(): Promise<void> {
   );
 
   const hipMiddle = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.lerp(
+    AutoMovieEngineVector3.prepareLerp(
       joint(posture, "leftUpperLeg"),
       joint(posture, "rightUpperLeg"),
-      0.5,
-    );
+    )(0.5);
   TestValidator.predicate(
     "the hip joints' midpoint stays where it was",
     AutoMovieEngineVector3.length(
@@ -152,20 +173,37 @@ export async function test_motions_authoring_trunk_within(): Promise<void> {
   TestValidator.predicate(
     "the hinge is 0 at the window's opening and half at the rise's midpoint",
     hinge > 0 &&
-      JSON.stringify(reached(0.2)) === JSON.stringify(entry) &&
+      nclose(reached(0.2).pitch, entry.pitch, 1e-9) &&
+      AutoMovieEngineVector3.distance(reached(0.2).root, entry.root) <= 1e-9 &&
       nclose(reached(0.4).pitch - entry.pitch, hinge / 2, 1e-9),
   );
 
   const near: IAutoMovieVector3 = ahead(0.7 * arm, 0.25);
+  const nearMotion: IAutoMovieMotionHumanPrepared = prepare([goal(near)]);
   TestValidator.predicate(
-    "a goal within reach adds no hinge",
-    JSON.stringify(lean([goal(near)])(0.8)) === JSON.stringify(entry),
+    "a goal within reach keeps both standing plant windows whole",
+    context.entry.supports.every((support) =>
+      nearMotion.contacts.some(
+        ({ part, kind, start, end }) =>
+          part === support.part && kind === "plant" && start === 0 && end === 1,
+      ),
+    ),
+  );
+  const quiet: IAutoMovieMotionHumanPosture = sample(nearMotion)(0.8);
+  TestValidator.predicate(
+    "a goal within reach keeps the standing pitch, root, shoulder and ankles",
+    nclose(quiet.pitch, entry.pitch, 1e-9) &&
+      vclose(quiet.root, entry.root, 1e-9) &&
+      vclose(joint(quiet, "rightUpperArm"), shoulder, 1e-9) &&
+      vclose(joint(quiet, "leftFoot"), context.entry.feet.left.ankle, 1e-4) &&
+      vclose(joint(quiet, "rightFoot"), context.entry.feet.right.ankle, 1e-4),
   );
 
   const margined: IAutoMovieVector3 = ahead(arm, 0.25);
-  const marginHeld: IAutoMovieMotionHumanPosture = lean([
+  const marginedMotion: IAutoMovieMotionHumanPrepared = prepare([
     goal(margined, { type: "share", share: 0.9 }),
-  ])(0.8);
+  ]);
+  const marginHeld: IAutoMovieMotionHumanPosture = sample(marginedMotion)(0.8);
   TestValidator.predicate(
     "a margin of 0.9 keeps the goal 0.9 arm's lengths from the shoulder",
     nclose(
@@ -180,47 +218,26 @@ export async function test_motions_authoring_trunk_within(): Promise<void> {
     ),
   );
 
-  const both: IAutoMovieMotionHumanPosture = lean([goal(near), goal(far)])(0.8);
+  const both: IAutoMovieMotionHumanPosture = sample(
+    prepare([goal(near), goal(far)]),
+  )(0.8);
   TestValidator.predicate(
     "two goals take the larger hinge",
     nclose(both.pitch - entry.pitch, hinge, 1e-9),
   );
 
-  const part: IAutoMovieMotionHumanAuthoring.IPart =
-    AutoMovieMotionHumanTrunk.within(context, {
-      leans: [{ goal: goal(far), from: 0.2, at: 0.6, until: 1.0, to: 1.4 }],
-    });
-  const empty: IAutoMovieMotionHumanAuthoring.IPart =
-    AutoMovieMotionHumanTrunk.within(context, { leans: [] });
-  const marginedPart: IAutoMovieMotionHumanAuthoring.IPart =
-    AutoMovieMotionHumanTrunk.within(context, {
-      leans: [
-        {
-          goal: goal(far, { type: "share", share: 0.9 }),
-          from: 0.2,
-          at: 0.6,
-          until: 1.0,
-          to: 1.4,
-        },
-      ],
-    });
   TestValidator.predicate(
     "the part reports reach.margin only when a goal states no margin",
-    JSON.stringify(part.defaults.map((use: IAutoMovieMotionHumanDefault.IUse): string => use.key)) ===
-      JSON.stringify(["reach.margin"]) &&
-      part.defaults[0]!.value === 30 &&
-      marginedPart.defaults.length === 0,
+    farMotion.defaults.length === 1 &&
+      farMotion.defaults[0]!.key === "reach.margin" &&
+      farMotion.defaults[0]!.value === 30 &&
+      nearMotion.defaults[0]?.key === "reach.margin" &&
+      marginedMotion.defaults.length === 0,
   );
   TestValidator.predicate(
-    "the part is one aim-stage trunk.within modifier with no leans; no goals give none",
-    part.primitives.length === 0 &&
-      part.modifiers.length === 1 &&
-      part.modifiers[0]!.name === "trunk.within" &&
-      part.modifiers[0]!.stage === "aim" &&
-      JSON.stringify(part.modifiers[0]!.channels) ===
-        JSON.stringify(["root", "trunk"]) &&
-      part.leans.length === 0 &&
-      empty.modifiers.length === 0 &&
-      empty.primitives.length === 0,
+    "only the goal that needs a hinge recruits tracks",
+    farMotion.tracks.some((track) => track.type === "root") &&
+      nearMotion.tracks.length === 0 &&
+      prepare([]).tracks.length === 0,
   );
 }

@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -16,6 +17,8 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGait,
+  AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -32,8 +35,8 @@ import { vclose } from "../../internal/vclose";
  * so the carrying action's own hand does not return under the held prop.
  *
  * A performer picks up a basketball with the right hand and then walks 1.2 m
- * holding it. The walk sets its own hands' fingers (a stock curl), so only the
- * carry keeps the held hand closed on the ball.
+ * holding it. The walk's stock swing yields to the hold. The same walk with
+ * empty hands shows the relaxed finger curl.
  *
  * Scenarios:
  *
@@ -45,6 +48,8 @@ import { vclose } from "../../internal/vclose";
  * 4. They continue the pickup's grasp: no finger joint turns by more than half a
  *    degree from the pickup's last displayed frame (1/96 s before its end) to
  *    the walk's first.
+ * 5. The ball starts at its staged frame and follows the wrist's rigid
+ *    displacement after closure. Seeking back and replaying gives the same frame.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the pickup, the held ball, the walk and what the kept grasp must and must not equal.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the stock pickup and walk in a performance and reads the displayed finger joints, against the walk with nothing held.
@@ -74,35 +79,39 @@ export async function test_motions_perform_carried_grasp(): Promise<void> {
     yaw: 0,
     proficiency: { type: "level", level: "elite" },
   };
+  const walkAction = {
+    name: "walk",
+    anchor: "carry",
+    template: AutoMovieMotionHumanGait.walk,
+    params: { to: { x: 0, y: 0, z: 1.2 }, pace: "normal" as const },
+  };
   const carrying: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed: "carried-grasp",
       performers: [performer],
       props: [ball],
       composition: AutoMovieMotionHumanChain.subject("a")
-        .pickUp(
-          { prop: "ball", handle: "grip", lift: 0, hand: "right" },
-          "pickup",
-        )
-        .walk({ to: { x: 0, y: 0, z: 1.2 }, pace: "normal" }, "carry").node,
+        .play({
+          name: "pickUp",
+          anchor: "pickup",
+          template: AutoMovieMotionHumanHandling.pickUp,
+          params: { prop: "ball", handle: "grip", lift: 0, hand: "right" },
+        })
+        .play(walkAction).node,
     });
   const empty: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed: "carried-grasp",
       performers: [performer],
       props: [],
-      composition: AutoMovieMotionHumanChain.subject("a").walk(
-        { to: { x: 0, y: 0, z: 1.2 }, pace: "normal" },
-        "carry",
-      ).node,
+      composition: AutoMovieMotionHumanChain.subject("a").play(walkAction).node,
     });
   const fingers = (
-    performance: AutoMovieMotionHumanPerformance,
+    pose: ReturnType<AutoMovieMotionHumanPerformance["pose"]>,
     seconds: number,
   ): Map<AutoMovieHumanoidBone, IAutoMovieJointPose> =>
     new Map(
-      performance
-        .pose("a", seconds)
+      pose(seconds)
         .joints.filter((joint: IAutoMovieJointPose): boolean =>
           /^right(Thumb|Index|Middle|Ring|Little)/.test(joint.bone),
         )
@@ -128,9 +137,11 @@ export async function test_motions_perform_carried_grasp(): Promise<void> {
     return most;
   };
   const [pickup, walk] = carrying.segments("a");
-  const start: number = walk!.start;
-  const still: number = empty.segments("a")[0]!.start;
-  const closed: number = carrying.instant({
+  const carryingPose = carrying.pose(performer.subject);
+  const emptyPose = empty.pose(performer.subject);
+  const start: number = walk!.entryTime;
+  const still: number = empty.segments("a")[0]!.entryTime;
+  const closed: number = carrying.time({
     of: "pickup",
     event: "gripClosed",
   });
@@ -146,37 +157,40 @@ export async function test_motions_perform_carried_grasp(): Promise<void> {
           event.subject === performer.subject &&
           event.hands.length === 1 &&
           event.hands[0] === "right" &&
-          nclose(event.from, closed, 1e-9) &&
-          event.to >= walk!.end - 1e-9,
+          nclose(event.start, closed, 1e-9) &&
+          event.end >= walk!.end - 1e-9,
       ),
   );
 
   // 2. Constant.
-  const kept = fingers(carrying, start + 0.2);
+  const kept = fingers(carryingPose, start + 0.2);
   TestValidator.predicate(
     "the kept grasp stays still while carried",
-    kept.size > 0 && turn(kept, fingers(carrying, start + 0.5)) < 1e-9,
+    kept.size > 0 && turn(kept, fingers(carryingPose, start + 0.5)) < 1e-9,
   );
 
   // 3. Not the empty hand's.
   TestValidator.predicate(
     "the kept grasp is not the walk's own hand",
-    turn(kept, fingers(empty, still + 0.2)) > 5,
+    turn(kept, fingers(emptyPose, still + 0.2)) > 5,
   );
 
   // 4. Continuous with the pickup.
   TestValidator.predicate(
     "the kept grasp joins the pickup's last frame",
-    turn(fingers(carrying, pickup!.end - 1 / 96), fingers(carrying, start)) <
-      0.5,
+    turn(
+      fingers(carryingPose, pickup!.end - 1 / 96),
+      fingers(carryingPose, start),
+    ) < 0.5,
   );
 
   // The ball's staged frame stands at closure. A rigid wrist displacement
   // carries it from there, with the hand socket's fixed offset cancelling.
   const socket = body.surfaces.sockets.gripRight;
-  const wrist: IAutoMovieResolvedBone = carrying
-    .bones(performer.subject, closed)
-    .get(socket.bone)!;
+  const wristSlot: number = AutoMovieEngineBoneIndex[socket.bone];
+  const readBones = carrying.preparePerformer(performer.subject)
+    .prepareBones([socket.bone]);
+  const wrist: IAutoMovieResolvedBone = readBones(closed)[wristSlot]!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     wrist.worldRotation,
   );
@@ -187,30 +201,20 @@ export async function test_motions_perform_carried_grasp(): Promise<void> {
   // The fitted hand trajectory holds its exact keys. Between keys, allow its
   // millimetre origin error and the 0.02 rad turn over the ball's grip offset.
   const { point: socketPoint } =
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      socket,
-      wrist,
-    );
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(socket)(wrist);
   const angularBudget: number = 0.02;
   const positionBudget: number =
     1e-3 +
     AutoMovieEngineVector3.distance(ball.frame.position, socketPoint) *
       angularBudget;
   const later: number = start + 0.5;
-  const carriedFrame: IAutoMovieRigidTransform = carrying.prop(
-    ball.subject,
-    later,
-  );
+  const readProp = carrying.prop(ball.subject);
+  const carriedFrame: IAutoMovieRigidTransform = readProp(later);
   for (const seconds of [closed - 1 / 96, closed, start, later]) {
-    const shown: IAutoMovieRigidTransform = carrying.prop(
-      ball.subject,
-      seconds,
-    );
+    const shown: IAutoMovieRigidTransform = readProp(seconds);
     let expected: IAutoMovieRigidTransform = ball.frame;
     if (seconds > closed) {
-      const carried: IAutoMovieResolvedBone = carrying
-        .bones(performer.subject, seconds)
-        .get(socket.bone)!;
+      const carried: IAutoMovieResolvedBone = readBones(seconds)[wristSlot]!;
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         carried.worldRotation,
         inverse,
@@ -239,7 +243,7 @@ export async function test_motions_perform_carried_grasp(): Promise<void> {
   }
   TestValidator.equals(
     "seeking back through closure keeps the same carried frame on replay",
-    carrying.prop(ball.subject, later),
+    readProp(later),
     carriedFrame,
   );
 }

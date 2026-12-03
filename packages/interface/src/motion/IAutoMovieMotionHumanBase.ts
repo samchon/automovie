@@ -148,8 +148,9 @@ export namespace IAutoMovieMotionHumanBase {
     /**
      * How the body rests on the site, the supports its contact windows record:
      *
-     * - `seat`: the seat bones;
-     * - `astride`: the seat bones, both thighs on the carrier's flanks;
+     * - `seat`: the seat bones and any ground plants of the seated entry;
+     * - `astride`: the seat bones and both thighs on the carrier's flanks,
+     *   with the displayed entry soles held at `feet` when provided;
      * - `stand`: both feet on `site`, or each on its own site with `feet`;
      * - `hang`: none of its own, held by the act's grips.
      */
@@ -180,9 +181,12 @@ export namespace IAutoMovieMotionHumanBase {
     average?: boolean;
 
     /**
-     * Each foot on its own moving site, the root carried at their midpoint
-     * frame: standing across two horses (Roman riding), or on two moving
-     * plates. Only with `stand`; both feet on `site` when absent.
+     * With `stand`, each foot on its own moving site and the root carried at
+     * their midpoint. Without these sites, both feet use `site`.
+     * With `astride`, two peg sites fixed to the same prop as the seat.
+     * The soles must already meet the peg positions and surface normals at
+     * entry. The seat and pegs carry the entry pose rigidly: share and
+     * attitude default to zero and averaging must be off.
      */
     feet?: IAutoMovieMotionHumanBase.IFeet;
   }
@@ -228,12 +232,15 @@ export namespace IAutoMovieMotionHumanBase {
      */
     via?: readonly IAutoMovieMotionFrameTarget[];
 
-    /** The instant the body leaves the posture it had before. */
+    /**
+     * The instant the body leaves the posture it had before. An opening at
+     * action time zero keeps the entry's world root velocity.
+     */
     start: Instant;
 
     /**
-     * The instant the body holds the posture, later than `from`; from then on
-     * it rides the frame.
+     * The instant the body holds the posture, later than `start`. From then
+     * on it rides the frame.
      */
     end: Instant;
   }
@@ -372,26 +379,6 @@ export namespace IAutoMovieMotionHumanBase {
     | IAutoMovieMotionHumanEffectorFoot
     | IAutoMovieMotionHumanEffectorKnee
     | IAutoMovieMotionHumanEffectorPelvis;
-
-  /**
-   * A seat in the world, as the sitting actions take one: its height, heading
-   * and free side, and where the sitter's feet and hands rest and hold.
-   *
-   * @todo Delete: read `IAutoMovieMotionHumanSeated.ISeat` instead.
-   */
-  export type ISeat = Pick<
-    IAutoMovieMotionHumanSeated.ISeat,
-    | "at"
-    | "yaw"
-    | "depth"
-    | "workingSeat"
-    | "back"
-    | "astride"
-    | "mount"
-    | "footrests"
-    | "armrests"
-    | "handholds"
-  >;
 
   /** One base kind. */
   export type Kind =
@@ -984,11 +971,31 @@ export namespace IAutoMovieMotionHumanBase {
     /** Where a hand braces; `free` when absent. */
     hands?: "thigh" | "floor" | "free";
 
+    /** The single palm that bears when `hands` is `floor`. */
+    palm?: IKneelDownPalm<Instant>;
+
     /** Where the leading knee lands; ahead of the body when absent. */
     on?: IAutoMovieMotionTarget;
 
     /** Rise from kneeling instead; false when absent. */
     rise?: boolean;
+  }
+
+  /** An independent, fixed floor face for a kneeling palm. */
+  export interface IKneelDownPalm<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The free hand that lands. */
+    side: AutoMovieHumanSide;
+
+    /** The fixed prop whose face lies on the ground plane. */
+    prop: string;
+
+    /** The prop's finite surface affordance, with local +Y pointing up. */
+    site: string;
+
+    /** The palm lands after `times.settled` and bears through the end. */
+    arrival: Instant;
   }
 
   /** `kneelDown`'s instants. */
@@ -1057,8 +1064,17 @@ export namespace IAutoMovieMotionHumanBase {
     /** What the brace meets; `impact` when absent. */
     kind?: "impact" | "push" | "catchBody";
 
-    /** Where the palms go; none when absent. */
-    target?: IAutoMovieMotionTarget;
+    /** Distinct stationary pads for both palms, which bear from `time` onward. */
+    palms?: Readonly<Record<AutoMovieHumanSide, IBracePad>>;
+  }
+
+  /** A finite named prop face with its outward normal on local +Y. */
+  export interface IBracePad {
+    /** The fixed prop's subject. */
+    prop: string;
+
+    /** The pad's surface affordance id. */
+    site: string;
   }
 
   /** `lower`'s inputs. */
@@ -1504,7 +1520,7 @@ export namespace IAutoMovieMotionHumanBase {
     /** Ground points of the path after the entry, world metres, at least one. */
     path: readonly IAutoMovieVector3[];
 
-    /** Metres per second at the glide's fastest, positive. */
+    /** Speed cap in metres per second, positive. */
     speed: number;
 
     /** The glide starts. */
@@ -1513,10 +1529,10 @@ export namespace IAutoMovieMotionHumanBase {
     /** The glide ends. */
     end: Instant;
 
-    /** Whether the body brakes to rest by `to`; false when absent. */
+    /** Whether the body brakes to rest by `end`. Defaults to false. */
     stop?: boolean;
 
-    /** Pushes that renew the speed, in time order; none when absent. */
+    /** Foot pushes in time order. Each foot returns before the next push. */
     strokes?: readonly IGlideStroke<Instant>[];
   }
 
@@ -1619,7 +1635,7 @@ export namespace IAutoMovieMotionHumanBase {
     /** The swing's seat site; its prop publishes the `swing` cycle. */
     seat: IAutoMovieMotionFrameTargetSite;
 
-    /** Each gripped chain or rope site; the hands are free when absent. */
+    /** Each chain or rope site already gripped at entry. */
     hands?: Partial<
       Record<AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite>
     >;
@@ -1714,8 +1730,9 @@ export namespace IAutoMovieMotionHumanBase {
     stroke: IAutoMovieMotionHumanSwim.Kind;
 
     /**
-     * Points the hips pass after the entry, world metres; a point under the
-     * water is swum under it. In place when absent.
+     * Hip waypoints after entry, in world metres, for surface front crawl or
+     * butterfly. Keep them along the entered heading at the stroke's depth,
+     * and finish a whole cycle. The stroke stays in place when this is absent.
      */
     path?: readonly IAutoMovieVector3[];
 

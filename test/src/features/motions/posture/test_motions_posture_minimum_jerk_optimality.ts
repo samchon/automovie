@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
 import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPrepare";
-import { humanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentState";
+import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentState";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineCyclic } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineCyclic";
@@ -40,14 +40,14 @@ function snap(
   c: number,
 ): number {
   const b: readonly number[] = segment.coefficients[c]!;
-  return (24 * b[4]! + 120 * b[5]! * u) / segment.duration ** 4;
+  return (24 * b[4]! + 120 * b[5]! * u) / segment.end ** 4;
 }
 
 /** The quintics through points with their velocities and accelerations. */
 function join(
   times: readonly number[],
   x: readonly (readonly number[])[],
-  derived: IHumanMinimumJerkSplineDerivatives,
+  derived: IHumanMinimumJerkSplineDerivatives[],
   period?: number,
 ): IHumanQuinticSegmentSegment[] {
   const count: number = period === undefined ? times.length - 1 : times.length;
@@ -58,13 +58,13 @@ function join(
       return humanQuinticSegmentPrepare(
         {
           position: x[j]!,
-          velocity: derived.velocities[j]!,
-          acceleration: derived.accelerations[j]!,
+          velocity: derived[j]!.velocity,
+          acceleration: derived[j]!.acceleration,
         },
         {
           position: x[k]!,
-          velocity: derived.velocities[k]!,
-          acceleration: derived.accelerations[k]!,
+          velocity: derived[k]!.velocity,
+          acceleration: derived[k]!.acceleration,
         },
         (k === 0 ? times[0]! + period! : times[k]!) - times[j]!,
       );
@@ -77,11 +77,11 @@ function continuous(
   left: IHumanQuinticSegmentSegment,
   right: IHumanQuinticSegmentSegment,
 ): boolean {
-  const end: IHumanQuinticSegmentState = humanQuinticSegmentState(
-    left,
-    left.duration,
+  const end: IHumanQuinticSegmentState = prepareHumanQuinticSegmentState(left)(
+    left.end,
   );
-  const start: IHumanQuinticSegmentState = humanQuinticSegmentState(right, 0);
+  const start: IHumanQuinticSegmentState =
+    prepareHumanQuinticSegmentState(right)(0);
   return end.jerk.every(
     (j: number, c: number): boolean =>
       agree(j, start.jerk[c]!) &&
@@ -100,10 +100,9 @@ function cost(segments: readonly IHumanQuinticSegmentSegment[]): number {
         (inner: number, u: number, k: number): number =>
           inner +
           WEIGHTS[k]! *
-            segment.duration *
-            humanQuinticSegmentState(
-              segment,
-              u * segment.duration,
+            segment.end *
+            prepareHumanQuinticSegmentState(segment)(
+              u * segment.end,
             ).jerk.reduce((s: number, j: number): number => s + j * j, 0),
         0,
       ),
@@ -146,7 +145,7 @@ export function test_motions_posture_minimum_jerk_optimality(): void {
     [0.3, 2],
     [2, 1],
   ];
-  const derived: IHumanMinimumJerkSplineDerivatives =
+  const derived: IHumanMinimumJerkSplineDerivatives[] =
     humanMinimumJerkSplineDerivatives(times, x);
   const segments: IHumanQuinticSegmentSegment[] = join(times, x, derived);
 
@@ -159,23 +158,21 @@ export function test_motions_posture_minimum_jerk_optimality(): void {
 
   // 2. The least integrated squared jerk.
   const least: number = cost(segments);
-  function nudged(field: "velocities" | "accelerations", sign: number): number {
-    const moved: IHumanMinimumJerkSplineDerivatives = {
-      velocities: derived.velocities.map((v: number[]): number[] => [...v]),
-      accelerations: derived.accelerations.map((a: number[]): number[] => [
-        ...a,
-      ]),
-    };
-    moved[field][1]![0] = moved[field][1]![0]! + sign * NUDGE;
+  function nudged(field: "velocity" | "acceleration", sign: number): number {
+    const moved = derived.map(({ velocity, acceleration }) => ({
+      velocity: [...velocity],
+      acceleration: [...acceleration],
+    }));
+    moved[1]![field][0] = moved[1]![field][0]! + sign * NUDGE;
     return cost(join(times, x, moved));
   }
-  const fields: readonly ("velocities" | "accelerations")[] = [
-    "velocities",
-    "accelerations",
+  const fields: readonly ("velocity" | "acceleration")[] = [
+    "velocity",
+    "acceleration",
   ];
   TestValidator.predicate(
     "nudging an interior derivative raises the cost evenly",
-    fields.every((field: "velocities" | "accelerations"): boolean => {
+    fields.every((field: "velocity" | "acceleration"): boolean => {
       const up: number = nudged(field, 1);
       const down: number = nudged(field, -1);
       return up > least && down > least && agree(up - least, down - least);
@@ -204,10 +201,11 @@ export function test_motions_posture_minimum_jerk_optimality(): void {
     { position: [1], velocity: [0], acceleration: [0] },
     1.3,
   );
+  const stateAt = prepareHumanQuinticSegmentState(piece);
   const scan: IHumanQuinticSegmentState[] = Array.from(
     { length: 131 },
     (_: unknown, i: number): IHumanQuinticSegmentState =>
-      humanQuinticSegmentState(piece, i / 100),
+      stateAt(i / 100),
   );
   TestValidator.predicate(
     "a rest-to-rest piece neither overshoots nor outruns its peak",

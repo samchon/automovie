@@ -356,18 +356,17 @@ export namespace HumanSwordParry {
       humanContactSeconds({
         contact: attack.motion.decisive,
         events: attack.motion.events,
-        end: attack.motion.end,
       }) ?? attack.motion.end;
     const film: number = attack.offset + decisive;
 
     // The stopped attack stays where it was met until it turns back.
     const relax: number | undefined = attack.motion.events.find(
       (e: IAutoMovieMotionEvent): boolean => e.name === "relax",
-    )?.ratio;
+    )?.time;
     const stays: number =
       relax === undefined
         ? 0
-        : Math.max(0, relax * attack.motion.end - decisive);
+        : Math.max(0, relax - decisive);
     const held: IAutoMovieMotionHumanPropReader = context.prop(theirs);
     const tip: IAutoMovieMotionHumanProp["points"][string] | undefined =
       held.prop.points.point;
@@ -401,11 +400,11 @@ export namespace HumanSwordParry {
     );
     const through: number | undefined = attack.motion.events.find(
       (e: IAutoMovieMotionEvent): boolean => e.name === "strokeEnd",
-    )?.ratio;
+    )?.time;
     const lead: number = film - context.offset;
     const sweep: number =
       attack.offset +
-      (through === undefined ? decisive : through * attack.motion.end) -
+      (through === undefined ? decisive : through) -
       context.offset;
     const aside = taken
       ? prepareHumanSwordParryAside(context, s, [

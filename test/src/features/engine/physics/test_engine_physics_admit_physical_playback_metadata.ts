@@ -100,8 +100,8 @@ export function test_engine_physics_admit_physical_playback_metadata(): void {
   const contact: IAutoMovieContactReceipt = {
     id: "floor-contact",
     source: "solver",
-    seconds: 0.25,
-    endSeconds: 1,
+    start: 0.25,
+    end: 1,
     a: { body: "body", bone: "root", shape: "sole", material: "rubber" },
     b: { body: "floor", bone: "floor", shape: "floor", material: "wood" },
     point: { x: 0, y: 0, z: 0 },
@@ -111,8 +111,8 @@ export function test_engine_physics_admit_physical_playback_metadata(): void {
     compression: 0,
   };
   const completed: NonNullable<IAutoMovieContactReceipt["samples"]>[number] = {
-    seconds: 0.25,
-    duration: 1 / 120,
+    start: 0.25,
+    end: 0.25 + 1 / 120,
     impulse: 1,
     point: contact.point,
     normal: contact.normal,
@@ -121,27 +121,27 @@ export function test_engine_physics_admit_physical_playback_metadata(): void {
   };
   const valid: IAutoMovieContactReceipt = {
     ...contact,
-    samples: [completed, { ...completed, seconds: 1 }],
+    samples: [completed, { ...completed, start: 1, end: 1 + 1 / 120 }],
   };
   AutoMovieEnginePhysicalPlayback.admitMetadata({
     ...header(),
     contacts: [valid],
   });
   const earlier: IAutoMovieContactReceipt[] =
-    AutoMovieEnginePhysics.samplePhysicalContactEvents(valid, 0.5);
+    AutoMovieEnginePhysics.prepareSamplePhysicalContactEvents(valid)(0.5);
   const all: IAutoMovieContactReceipt[] =
-    AutoMovieEnginePhysics.samplePhysicalContactEvents(valid);
+    AutoMovieEnginePhysics.prepareSamplePhysicalContactEvents(valid)();
   TestValidator.predicate(
     "live contact events never read a later completed step",
     earlier.length === 1 &&
-      nclose(earlier[0]!.seconds, 0.25) &&
+      nclose(earlier[0]!.start, 0.25) &&
       all.length === 2 &&
-      nclose(all[1]!.seconds, 1),
+      nclose(all[1]!.start, 1),
   );
 
   const noncausalSamples: IAutoMovieContactReceipt = {
     ...contact,
-    samples: [completed, { ...completed, seconds: -1 }],
+    samples: [completed, { ...completed, start: -1, end: -1 + 1 / 120 }],
   };
   const contactFailures: string[] = [];
   for (const [label, receipt, archiveError, liveError] of [
@@ -160,7 +160,8 @@ export function test_engine_physics_admit_physical_playback_metadata(): void {
       contactFailures.push(`archive ${label}`);
     if (
       !throwsError(
-        () => AutoMovieEnginePhysics.samplePhysicalContactEvents(receipt),
+        () =>
+          AutoMovieEnginePhysics.prepareSamplePhysicalContactEvents(receipt)(),
         liveError,
       )
     )
@@ -179,15 +180,15 @@ export function test_engine_physics_admit_physical_playback_metadata(): void {
  */
 function header(): IAutoMoviePhysicalPlayback.IHeader {
   return {
-    format: 2,
+    format: 3,
     protocol: "unit",
     identity: "unit",
-    duration: 1,
+    end: 1,
     rate: 120,
     segments: [["body", "root"]],
     contacts: [],
     recovery: {},
-    ownership: [{ body: "body", bone: "root", seconds: 0, kind: "dynamic" }],
+    ownership: [{ body: "body", bone: "root", time: 0, kind: "dynamic" }],
     supportWrenches: [],
     impulses: [],
     held: [],
@@ -211,7 +212,7 @@ function wrench(
   }
   return {
     body: "body",
-    seconds,
+    time: seconds,
     origin: { x: 0, y: 1, z: 0 },
     requested: of(requested),
     allocated: of(allocated),

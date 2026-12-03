@@ -80,11 +80,11 @@ export function coverBreach(
     ...context,
     params,
   });
-  const impact: number =
+  const at: number =
     struck.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "impact",
-    )?.ratio ?? 0.5;
-  const at: number = impact * struck.end;
+    )?.time ?? 0.5 * struck.end;
+
   const opened: number = at + SWING;
   // The action retains the drive through its end after the leaf opens.
   // If it ends sooner, placement clips the drive at the action's end.
@@ -108,7 +108,7 @@ export function coverBreach(
     yields: [],
     events: [
       ...struck.events,
-      { name: "doorOpen", ratio: Math.min(1, opened / struck.end) },
+      { name: "doorOpen", time: Math.min(struck.end, opened) },
     ],
     drives: [...struck.drives, drive],
   };

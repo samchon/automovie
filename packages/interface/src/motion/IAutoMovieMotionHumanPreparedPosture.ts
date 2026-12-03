@@ -3,8 +3,8 @@ import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel"
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
-import type { IAutoMovieMotionHumanPlayback } from "./IAutoMovieMotionHumanPlayback";
 import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
+import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 
 /**
@@ -88,7 +88,10 @@ export interface IAutoMovieMotionHumanPreparedPosture
   placed?: (t: number, pose: IAutoMoviePose) => IAutoMoviePose | undefined;
 
   /** Prepare the placed writer on the completed action, where one is authored. */
-  preparePlaced?: IAutoMovieMotionHumanPlayback["preparePlaced"];
+  preparePlaced?: (
+    person: IAutoMovieMotionHumanSegment.IPerson,
+    segment: IAutoMovieMotionHumanSegment,
+  ) => IAutoMovieMotionHumanPreparedPosture.IPlacement | undefined;
 
   /**
    * The posture's readers under the contacts that stopped the action's weapons,
@@ -117,6 +120,15 @@ export interface IAutoMovieMotionHumanPreparedPosture
 
 /** Related types for the prepared posture track. */
 export namespace IAutoMovieMotionHumanPreparedPosture {
+  /** Operations supplied by a trajectory prepared on the placed action. */
+  export interface IPlacement {
+    /** Write the prepared joints after composing the displayed pose. */
+    readonly placed: NonNullable<IAutoMovieMotionHumanPreparedPosture["placed"]>;
+
+    /** Read the underlying posture without the goals supplied by the writer. */
+    readonly read?: IAutoMovieMotionHumanPreparedPosture["read"];
+  }
+
   /** The complete and channel-specific readers of one resolved posture. */
   export type IReads = Pick<
     IAutoMovieMotionHumanPreparedPosture,

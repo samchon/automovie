@@ -326,10 +326,10 @@ export namespace legTouch {
       humanBaseUnder(context, duration);
     const lift: number = 0.05;
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
-      { name: "ready", ratio: reach / duration },
-      { name: "strokeStart", ratio: reach / duration },
-      { name: "strokeEnd", ratio: relax / duration },
-      { name: "relax", ratio: relax / duration },
+      { name: "ready", time: reach },
+      { name: "strokeStart", time: reach },
+      { name: "strokeEnd", time: relax },
+      { name: "relax", time: relax },
     ];
     const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       p,

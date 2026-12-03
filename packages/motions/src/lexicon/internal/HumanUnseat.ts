@@ -136,7 +136,7 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     const reachMane = HumanUnseatPose.prepareReach(other(side));
     return {
       end,
-      events: [{ name: "slump", ratio: release / end }],
+      events: [{ name: "slump", time: release }],
       contacts: [
         window("seat", "seat", 0, 1, params.on),
         ...(params.mane === undefined
@@ -354,9 +354,9 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
   const goals: IAutoMovieMotionHumanActionPlan = {
     end,
     events: [
-      { name: "release", ratio: before },
-      ...(standing ? [] : [{ name: "touch", ratio: touch / end }]),
-      { name: "land", ratio: land / end },
+      { name: "release", time: leave },
+      ...(standing ? [] : [{ name: "touch", time: touch }]),
+      { name: "land", time: land },
     ],
     contacts: [
       window("seat", "seat", 0, before, params.on),

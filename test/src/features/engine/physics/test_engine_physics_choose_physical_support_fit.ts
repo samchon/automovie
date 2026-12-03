@@ -86,12 +86,10 @@ export function test_engine_physics_choose_physical_support_fit(): void {
 
   /** Choose with the declared 1 mm tolerance and the knee as continuity joint. */
   function choose(candidates: Candidate[]): Candidate {
-    return AutoMovieEnginePhysicalSupportFit.choose({
-      candidates,
+    return AutoMovieEnginePhysicalSupportFit.prepareChoose({
       tolerance: 0.001,
-      reference,
       joints: [knee],
-    });
+    })({ candidates, reference });
   }
 
   /** Neutral posture with the first knee bent about x. */
@@ -106,12 +104,17 @@ export function test_engine_physics_choose_physical_support_fit(): void {
         ],
       ),
     );
-    AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
+    return AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(knee, [
+      "lower-0",
+      "support-0",
+    ])(
       poses,
-      knee,
-      ["lower-0", "support-0"],
-      AutoMovieEngineQuaternion.normalize({ x: Math.tan(angle / 2), y: 0, z: 0, w: 1 }),
+      AutoMovieEngineQuaternion.normalize({
+        x: Math.tan(angle / 2),
+        y: 0,
+        z: 0,
+        w: 1,
+      }),
     );
-    return poses;
   }
 }

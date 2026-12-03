@@ -72,10 +72,8 @@ export function test_engine_physics_materialize_compiled_effects(): void {
           },
         ],
       })[0]!;
-    const late: IAutoMovieEffectSample = AutoMovieEngineEffect.sample(
-      effect,
-      8,
-    );
+    const sample = AutoMovieEngineEffect.prepareSample(effect);
+    const late: IAutoMovieEffectSample = sample(8);
     const landedLive: boolean = Math.sqrt((2 * height) / 9.81) < 1;
     TestValidator.equals(
       "only a live landing can retain a stain",
@@ -89,19 +87,19 @@ export function test_engine_physics_materialize_compiled_effects(): void {
       );
     TestValidator.equals(
       "live airborne sample is present before expiry",
-      AutoMovieEngineEffect.sample(effect, 0.1).particles.length,
+      sample(0.1).particles.length,
       1,
     );
     if (!landedLive)
       TestValidator.equals(
         "expired airborne sample remains absent",
-        AutoMovieEngineEffect.sample(effect, 2).particles.length,
+        sample(2).particles.length,
         0,
       );
-    AutoMovieEngineEffect.sample(effect, 0.5);
+    sample(0.5);
     TestValidator.equals(
       "late lifecycle is seek-order independent",
-      JSON.stringify(AutoMovieEngineEffect.sample(effect, 8)),
+      JSON.stringify(sample(8)),
       JSON.stringify(late),
     );
   }

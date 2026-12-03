@@ -27,6 +27,7 @@ import { prepareTrajectoryArmGoalBaseEnded } from "./trajectoryArmGoalBaseEnded"
 import { prepareTrajectoryArmGoalShownRests } from "./trajectoryArmGoalShownRests";
 import { motionClock } from "./motionClock";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
+import { prepareHumanArmTransportChoice } from "./prepareHumanArmTransportChoice";
 import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
 import { trajectoryArmGoalBones } from "./trajectoryArmGoalBones";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
@@ -102,6 +103,31 @@ export function trajectoryArmGoal(
     if (family !== undefined && placeHumanArmFamily(families, family) < 0)
       families.push(family);
   }
+  const prepareSelection: ITrajectoryArmGoalProps["prepareSelection"] =
+    props.prepareSelection;
+  if (prepareSelection !== undefined && families.length > 0) {
+    // The law binds all its goals and contacts to each candidate. Placement
+    // already needs the chosen arm and fingers for the next action's entry,
+    // so use the same admission when placing and when preparing to play.
+    return prepareHumanArmTransportChoice<IArmTrajectoryPlan>(
+      families,
+      later.length + 1,
+      (values) => {
+        const selected: ITrajectoryArmGoalProps = {
+          ...props,
+          plan: prepareSelection(families, values),
+        };
+        return (span, previous, trial): IArmTrajectoryPlan => {
+          const decision: IHumanArmPlannedDecision = { families, values, trial };
+          const traced: IArmTrajectoryPlan =
+            previous === undefined
+              ? lay({ ...selected, after: "angles" }, decision)
+              : layTransport(selected, later, span - 1, previous, decision);
+          return traced.prepare?.() ?? traced;
+        };
+      },
+    );
+  }
   const initial: IAutoMovieMotionHumanActionPlan = chain(props, later);
   if (families.length === 0) return initial;
   return {
@@ -138,12 +164,7 @@ export function trajectoryArmGoal(
     values: readonly (readonly number[])[],
     trial: boolean,
   ): IAutoMovieMotionHumanActionPlan {
-    const plan = props.prepareSelection?.(families, values);
-    return chain(plan === undefined ? props : { ...props, plan }, later, {
-      families,
-      values,
-      trial,
-    });
+    return chain(props, later, { families, values, trial });
   }
 }
 
@@ -162,33 +183,44 @@ function chain(
   const traced: IArmTrajectoryPlan = later.reduce<IArmTrajectoryPlan>(
     (
       before: IArmTrajectoryPlan,
-      span: IAutoMovieMotionHumanArmPlanned.ISpan,
+      _span: IAutoMovieMotionHumanArmPlanned.ISpan,
       i: number,
     ): IArmTrajectoryPlan => {
       const previous: IArmTrajectoryPlan = before.prepare?.() ?? before;
-      return lay(
-        {
-          context: props.context,
-          side: props.side,
-          plan: previous.goals ?? props.plan,
-          base: previous,
-          span,
-          after: i === later.length - 1 ? (props.after ?? "goal") : "angles",
-          ...(props.disc === undefined ? {} : { disc: props.disc }),
-          ...(props.skinDistance === undefined
-            ? {}
-            : { skinDistance: props.skinDistance }),
-          ...(props.grasp === undefined ? {} : { grasp: props.grasp }),
-          ...(props.on === undefined ? {} : { on: props.on }),
-          ...(props.pace === undefined ? {} : { pace: props.pace }),
-        },
-        decision,
-        previous.readOutgoing,
-      );
+      return layTransport(props, later, i, previous, decision);
     },
     lay({ ...props, after: "angles" }, decision),
   );
   return { ...traced, goals: props.plan };
+}
+
+/* Lay the next transport on the joints and digits the last span showed. */
+function layTransport(
+  props: ITrajectoryArmGoalProps,
+  later: readonly IAutoMovieMotionHumanArmPlanned.ISpan[],
+  index: number,
+  previous: IArmTrajectoryPlan,
+  decision?: IHumanArmPlannedDecision,
+): IArmTrajectoryPlan {
+  return lay(
+    {
+      context: props.context,
+      side: props.side,
+      plan: previous.goals ?? props.plan,
+      base: previous,
+      span: later[index]!,
+      after: index === later.length - 1 ? (props.after ?? "goal") : "angles",
+      ...(props.disc === undefined ? {} : { disc: props.disc }),
+      ...(props.skinDistance === undefined
+        ? {}
+        : { skinDistance: props.skinDistance }),
+      ...(props.grasp === undefined ? {} : { grasp: props.grasp }),
+      ...(props.on === undefined ? {} : { on: props.on }),
+      ...(props.pace === undefined ? {} : { pace: props.pace }),
+    },
+    decision,
+    previous.readOutgoing,
+  );
 }
 
 /*

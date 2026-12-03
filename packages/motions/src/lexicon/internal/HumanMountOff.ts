@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
@@ -20,6 +19,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRise,
+  IAutoMovieMotionHumanSeated,
   IAutoMovieMotionPropDrive,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -113,7 +113,7 @@ export namespace HumanMountOff {
     const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
       prepareHumanTrunkPoseIncline();
     const pitch0: number = entry.posture.pitch;
-    const sat: IAutoMovieMotionHumanBase.ISeat | undefined =
+    const sat: IAutoMovieMotionHumanSeated.ISeat | undefined =
       entry.base.kind === "seated" ? entry.base.seat : undefined;
     const side: AutoMovieHumanSide | undefined =
       sat?.mount === "left" || sat?.mount === "right" ? sat.mount : undefined;
@@ -703,8 +703,8 @@ export namespace HumanMountOff {
       {
         end: duration,
         events: [
-          { name: "seatOff", ratio: seatOff / duration },
-          { name: "standing", ratio: standing / duration },
+          { name: "seatOff", time: seatOff },
+          { name: "standing", time: standing },
         ],
         contacts,
         base: { kind: "standing" },

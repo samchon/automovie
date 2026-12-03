@@ -28,7 +28,7 @@ function strand(props: {
       depth: props.depth,
       solid: new Array<boolean>(props.bed.length).fill(false),
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: 8,
         drag: 0,
         dryDepth: props.dryDepth ?? 0,

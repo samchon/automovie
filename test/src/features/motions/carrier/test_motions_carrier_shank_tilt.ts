@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  shankTilt
-} from "../../../../../packages/motions/src/carrier/internal/shankTilt";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareShankTilt } from "../../../../../packages/motions/src/carrier/internal/shankTilt";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few trigonometric evaluations, degrees. */
@@ -37,7 +35,7 @@ const SHANK: number = 0.42;
  * @evidence contracts/development/testing.md#independent-expectations The expectation uses the law of cosines at the ankle and the specified two link lengths.
  */
 export function test_motions_carrier_shank_tilt(): void {
-  const leg: shankTilt.ILeg = { measure: { thigh: THIGH, shank: SHANK } };
+  const tilt = prepareShankTilt({ measure: { thigh: THIGH, shank: SHANK } });
   const t: number = THIGH;
   const s: number = SHANK;
   const hip: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -46,7 +44,7 @@ export function test_motions_carrier_shank_tilt(): void {
   TestValidator.predicate(
     "a straight leg",
     nclose(
-      shankTilt(leg, hip, { x: 0, y: 1 - t - s, z: 0 }, { x: 0, y: 0, z: 1 }),
+      tilt(hip, { x: 0, y: 1 - t - s, z: 0 }, { x: 0, y: 0, z: 1 }),
       0,
       STRAIGHT,
     ),
@@ -60,7 +58,7 @@ export function test_motions_carrier_shank_tilt(): void {
   TestValidator.predicate(
     "the law of cosines' lean",
     nclose(
-      shankTilt(leg, hip, ankle, { x: 0, y: 0, z: 1 }),
+      tilt(hip, ankle, { x: 0, y: 0, z: 1 }),
       expected,
       ROUNDING,
     ),
@@ -70,7 +68,7 @@ export function test_motions_carrier_shank_tilt(): void {
   TestValidator.predicate(
     "the reversed facing",
     nclose(
-      shankTilt(leg, hip, ankle, { x: 0, y: 0, z: -1 }),
+      tilt(hip, ankle, { x: 0, y: 0, z: -1 }),
       expected,
       ROUNDING,
     ),

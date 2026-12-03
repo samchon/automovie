@@ -652,7 +652,7 @@ export namespace AutoMovieMotionHumanWeapon {
       return joinHumanParts([
         reached,
         prepareHumanPart({
-          events: [{ name: "shown", ratio: time / props.phases.end }],
+          events: [{ name: "shown", time }],
           defaults,
           variations,
         }),
@@ -934,7 +934,7 @@ function headed<Instant extends string>(
       within: [goal],
     }),
     prepareHumanPart({
-      events: [{ name, ratio: time / props.phases.end }],
+      events: [{ name, time }],
     }),
   ]);
 }

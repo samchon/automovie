@@ -1,5 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStep,
@@ -17,6 +18,7 @@ import { walkLocomote } from "./walkLocomote";
  * by the support it is on.
  * Parameter context: The occurrence, its entry and the route parameters.
  * Parameter props: The gait and optional support.
+ * Parameter lead: The requested first swing foot.
  * Returns: The plan, with its foot events and contact windows.
  */
 export function planHumanGait(
@@ -24,16 +26,17 @@ export function planHumanGait(
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
   >,
   props: IAutoMovieMotionHumanStep.IGait<IAutoMovieMotionHumanWalkGait>,
+  lead?: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanActionPlan {
   const support: string | undefined = props.on?.prop;
   if (support === undefined)
     return walkLevelSupport(context, undefined, (given) =>
-      walkLocomote(given, props.gait),
+      walkLocomote(given, props.gait, lead),
     );
   const planned: IAutoMovieMotionHumanActionPlan = walkLevelSupport(
     { ...context, entry: HumanSupportCarry.entry(context, support) },
     support,
-    (given) => walkLocomote(given, props.gait),
+    (given) => walkLocomote(given, props.gait, lead),
   );
   HumanSupportFrame.board(
     context,

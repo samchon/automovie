@@ -12,7 +12,15 @@ export interface IHumanFrameSolves {
   /* The solves of the base target of an offset, mirror, turn or surface patch. */
   of?: IHumanFrameSolves;
 
-  /* The solves of the point a surface patch is placed toward. */
+  /* The solves of the two targets of an interpolation. */
+  a?: IHumanFrameSolves;
+  b?: IHumanFrameSolves;
+
+  /* The solves of the origin and roll guide of an aim. */
+  at?: IHumanFrameSolves;
+  roll?: IHumanFrameSolves;
+
+  /* The solves of an aim's destination or a surface patch's nearest point. */
   toward?: IHumanFrameSolves;
 
   /* The solves of a mirror's plane. */

@@ -156,7 +156,7 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
   }
 
   // 1. Purity.
-  const end: number = two.branches.at(-1)!.seconds;
+  const end: number = two.branches.at(-1)!.time;
   const times: number[] = Array.from(
     { length: 16 },
     (_, i: number): number => t0 - 0.1 + ((end + 0.6 - t0) * i) / 15,
@@ -188,11 +188,7 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
     );
     check(
       `${name}: trigger after the reaction`,
-      close(
-        span.branches[1]!.seconds,
-        t0 + reaction,
-        PhysicalTolerance.ROUNDING,
-      ),
+      close(span.branches[1]!.time, t0 + reaction, PhysicalTolerance.ROUNDING),
     );
     check(`${name}: footstep viable`, span.footstep?.viable === true);
   }
@@ -209,7 +205,7 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
   );
   check(
     "two-step trigger after the reaction",
-    close(two.branches[1]!.seconds, t0 + 0.15, PhysicalTolerance.ROUNDING),
+    close(two.branches[1]!.time, t0 + 0.15, PhysicalTolerance.ROUNDING),
   );
 
   // 4. Timing.
@@ -229,35 +225,32 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
           | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch
           | undefined = branches[i - 1];
         if (branch.kind === "touchdown" && previous?.kind === "trigger") {
-          const swing: number = branch.seconds - previous.seconds;
+          const swing: number = branch.time - previous.time;
           if (
             !(
               swing >= quickest - PhysicalTolerance.ROUNDING &&
               swing <= 0.6 + PhysicalTolerance.ROUNDING
             )
           )
-            timing.push(`${name}: a ${swing} s swing at ${branch.seconds} s`);
+            timing.push(`${name}: a ${swing} s swing at ${branch.time} s`);
         }
         if (branch.kind === "standing" && previous?.kind === "touchdown")
           if (
-            !(
-              branch.seconds >=
-              previous.seconds + 0.25 - PhysicalTolerance.ROUNDING
-            )
+            !(branch.time >= previous.time + 0.25 - PhysicalTolerance.ROUNDING)
           )
             timing.push(
-              `${name}: standing ${branch.seconds - previous.seconds} s after touchdown`,
+              `${name}: standing ${branch.time - previous.time} s after touchdown`,
             );
         if (branch.kind === "end" && previous?.kind === "standing")
           if (
             !close(
-              branch.seconds,
-              previous.seconds + 0.25,
+              branch.time,
+              previous.time + 0.25,
               PhysicalTolerance.ROUNDING,
             )
           )
             timing.push(
-              `${name}: end ${branch.seconds - previous.seconds} s after standing`,
+              `${name}: end ${branch.time - previous.time} s after standing`,
             );
       },
     );
@@ -303,9 +296,9 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
   ] as const)
     for (const branch of span.branches.slice(1)) {
       const before: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
-        span.sample(branch.seconds - h);
+        span.sample(branch.time - h);
       const after: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
-        span.sample(branch.seconds + h);
+        span.sample(branch.time + h);
       for (const [quantity, a, b] of [
         ["capture", before.capture, after.capture],
         ["center", before.center, after.center],
@@ -314,7 +307,7 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
         const gap: number = Math.hypot(a.x - b.x, a.z - b.z);
         if (!(gap <= JOIN))
           jumps.push(
-            `${name}: ${quantity} jumps ${gap} at ${branch.kind} ${branch.seconds} s`,
+            `${name}: ${quantity} jumps ${gap} at ${branch.kind} ${branch.time} s`,
           );
       }
     }
@@ -331,11 +324,8 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
   ] as const) {
     // From the first time after the end that the pivot is free: once the
     // error has decayed enough for the unconstrained pivot to re-enter.
-    let free: number = span.branches.at(-1)!.seconds;
-    while (
-      span.sample(free).saturated &&
-      free < span.branches.at(-1)!.seconds + 2
-    )
+    let free: number = span.branches.at(-1)!.time;
+    while (span.sample(free).saturated && free < span.branches.at(-1)!.time + 2)
       free += 0.05;
     const [a, b, c] = [0, 0.2, 0.4].map((t) => span.sample(free + t));
     const ratio: number =
@@ -495,7 +485,7 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
         ) &&
         prepared.branches.every(
           (branch, i: number): boolean =>
-            i === 0 || branch.seconds >= prepared.branches[i - 1]!.seconds,
+            i === 0 || branch.time >= prepared.branches[i - 1]!.time,
         );
       check(`${label}: branch order`, consistent, listed(prepared));
       const steps: number = order.filter((kind) => kind === "trigger").length;
@@ -512,9 +502,9 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
       else check(`${label}: falls`, fell, listed(prepared));
       for (const branch of prepared.branches.slice(1)) {
         const a: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
-          prepared.sample(branch.seconds - STEP);
+          prepared.sample(branch.time - STEP);
         const b: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
-          prepared.sample(branch.seconds + STEP);
+          prepared.sample(branch.time + STEP);
         const gap: number = Math.max(
           Math.hypot(a.capture.x - b.capture.x, a.capture.z - b.capture.z),
           Math.hypot(a.center.x - b.center.x, a.center.z - b.center.z),
@@ -522,7 +512,7 @@ export function test_engine_physics_prepare_physical_disturbance_span(): void {
         check(
           `${label}: continuous at ${branch.kind}`,
           gap <= JOIN,
-          `${gap} at ${branch.seconds} s`,
+          `${gap} at ${branch.time} s`,
         );
       }
     }

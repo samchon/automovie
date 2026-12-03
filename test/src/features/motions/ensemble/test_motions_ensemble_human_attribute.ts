@@ -84,9 +84,9 @@ namespace part_human_attribute_effect {
   const ROUNDING: number = 1e-12;
 
   /**
-   * `HumanAttribute.effect` reads an effect linearly between its value at the
-   * attribute's low end and its high end, `low + (high - low) x`, an absent
-   * attribute read at the neutral value.
+   * `HumanAttribute.prepareEffect` returns a reader that interpolates between
+   * the effect's ends as `low + (high - low) x`. An absent attribute uses the
+   * neutral input for `x`.
    *
    * Scenarios:
    *
@@ -98,15 +98,17 @@ namespace part_human_attribute_effect {
       low: 0.8,
       high: 1.2,
     };
+    const read: (value: number | undefined, neutral: number) => number =
+      HumanAttribute.prepareEffect(effect);
     TestValidator.predicate(
       "linear between its ends",
-      nclose(HumanAttribute.effect(effect, 0, 0.5), 0.8, ROUNDING) &&
-        nclose(HumanAttribute.effect(effect, 1, 0.5), 1.2, ROUNDING) &&
-        nclose(HumanAttribute.effect(effect, 0.25, 0.5), 0.9, ROUNDING),
+      nclose(read(0, 0.5), 0.8, ROUNDING) &&
+        nclose(read(1, 0.5), 1.2, ROUNDING) &&
+        nclose(read(0.25, 0.5), 0.9, ROUNDING),
     );
     TestValidator.predicate(
       "an absent attribute",
-      nclose(HumanAttribute.effect(effect, undefined, 0.5), 1, ROUNDING),
+      nclose(read(undefined, 0.5), 1, ROUNDING),
     );
   }
 }

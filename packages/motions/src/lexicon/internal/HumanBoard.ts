@@ -234,8 +234,8 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   const goals: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
-      { name: "takeOff", ratio: 0 },
-      { name: "land", ratio: flight / duration },
+      { name: "takeOff", time: 0 },
+      { name: "land", time: flight },
     ],
     contacts: [
       ...holdWindow,

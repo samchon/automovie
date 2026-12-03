@@ -46,10 +46,10 @@ export function test_engine_composition_mark_contacts(): void {
     impulse: number,
     duration: number,
     separation: number = 0,
-  ) {
+  ): IAutoMovieContactReceipt.ISample {
     return {
-      seconds,
-      duration,
+      start: seconds,
+      end: seconds + duration,
       impulse,
       point: { x: 1, y: 0, z: 0 },
       normal: { x: 0, y: 1, z: 0 },
@@ -64,13 +64,13 @@ export function test_engine_composition_mark_contacts(): void {
     return {
       id: "c1",
       source,
-      seconds: 1,
-      endSeconds: 1.1,
+      start: 1,
+      end: 1.1,
       a: { body: "hero", bone: "leftHand", shape: "palm", material: "skin" },
       b: { body: "wall", bone: "root", shape: "slab", material: "stone" },
       point: { x: 1, y: 0, z: 0 },
       normal: { x: 0, y: 1, z: 0 },
-      impulse: 0.5,
+      impulse: source === "solver" ? 0.5 : null,
       separation: 0,
       compression: 0,
       samples,
@@ -80,11 +80,10 @@ export function test_engine_composition_mark_contacts(): void {
     receipts: IAutoMovieContactReceipt[],
     seconds: number,
   ): IAutoMovieMark[] {
-    return AutoMovieEngineCompositionContact.markContacts({
+    return AutoMovieEngineCompositionContact.prepareMarkContacts({
       receipts,
-      seconds,
       metresPerNewton: 0.002,
-    });
+    })(seconds);
   }
 
   // 1. One acting contact.
@@ -138,9 +137,8 @@ export function test_engine_composition_mark_contacts(): void {
   // 4. Refusals.
   for (const scale of [0, -1])
     TestValidator.error(`a scale of ${scale} is refused`, (): void => {
-      AutoMovieEngineCompositionContact.markContacts({
+      AutoMovieEngineCompositionContact.prepareMarkContacts({
         receipts: [],
-        seconds: 0,
         metresPerNewton: scale,
       });
     });
@@ -158,7 +156,7 @@ export function test_engine_composition_mark_contacts(): void {
     seconds: number,
     kind: IAutoMoviePhysicalOwnershipEvent["kind"],
   ): IAutoMoviePhysicalOwnershipEvent {
-    return { body, bone, seconds, kind };
+    return { body, bone, time: seconds, kind };
   }
   const handDynamic: IAutoMoviePhysicalOwnershipEvent[] = [
     event("hero", "leftHand", 0, "dynamic"),
@@ -167,7 +165,7 @@ export function test_engine_composition_mark_contacts(): void {
     appliedImpulse: { a: number; b: number } | undefined,
     ownership: IAutoMoviePhysicalOwnershipEvent[] | undefined,
   ): boolean[] {
-    return AutoMovieEngineCompositionContact.markContacts({
+    return AutoMovieEngineCompositionContact.prepareMarkContacts({
       receipts: [
         receipt("solver", [
           {
@@ -176,10 +174,9 @@ export function test_engine_composition_mark_contacts(): void {
           },
         ]),
       ],
-      seconds: 1.005,
       metresPerNewton: 0.002,
       ...(ownership === undefined ? {} : { ownership }),
-    }).map((m: IAutoMovieMark): boolean => m.flagged);
+    })(1.005).map((m: IAutoMovieMark): boolean => m.flagged);
   }
   TestValidator.equals(
     "only a dynamic side's stated zero is flagged",
@@ -217,13 +214,13 @@ export function test_engine_composition_mark_contacts(): void {
   );
 
   // 6. A clamp keeps the direction, shortens the arrow and declares itself.
+  // A binary-exact step puts the unclamped arrow exactly on the 0.1 m limit.
   function clamp(maximumLength: number): IAutoMovieMark[] {
-    return AutoMovieEngineCompositionContact.markContacts({
-      receipts: [receipt("solver", [step(1, 0.5, 0.01)])],
-      seconds: 1.005,
+    return AutoMovieEngineCompositionContact.prepareMarkContacts({
+      receipts: [receipt("solver", [step(1, 50 / 128, 1 / 128)])],
       metresPerNewton: 0.002,
       maximumLength,
-    });
+    })(1.005);
   }
   const short: IAutoMovieMark[] = clamp(0.05);
   TestValidator.equals(
@@ -255,22 +252,19 @@ export function test_engine_composition_mark_contacts(): void {
       );
     }),
   );
-  TestValidator.equals(
-    "an arrow at or under its maximum keeps its kind and length",
-    [clamp(0.1), clamp(0.2)].map((marks: IAutoMovieMark[]) =>
-      marks.map((m: IAutoMovieMark) => [m.kind, arrows(m).vectors[1]]),
-    ),
-    [
-      [
-        ["contact", -0.1],
-        ["contact", 0.1],
-      ],
-      [
-        ["contact", -0.1],
-        ["contact", 0.1],
-      ],
-    ],
-  );
+  for (const maximum of [0.1, 0.2]) {
+    const marks = clamp(maximum);
+    TestValidator.equals(
+      `contact kind at maximum ${maximum}`,
+      marks.map((mark) => mark.kind),
+      ["contact", "contact"],
+    );
+    TestValidator.predicate(
+      `unclamped arrow lengths at maximum ${maximum}`,
+      nclose(arrows(marks[0]!).vectors[1]!, -0.1, 1e-12) &&
+        nclose(arrows(marks[1]!).vectors[1]!, 0.1, 1e-12),
+    );
+  }
   for (const maximum of [0, -1])
     TestValidator.error(
       `a maximum length of ${maximum} is refused`,

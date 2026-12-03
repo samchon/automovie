@@ -44,12 +44,12 @@ export function test_engine_film_camera_lens_resolve(): void {
   }
   function at(
     intents: IAutoMovieCameraIntent[],
-    seconds: number,
+    time: number,
     z: number = 0,
   ): IAutoMovieFilmOptics.ILens | null {
     return AutoMovieEngineCamera.resolveAutoMovieLensAt({
       intents,
-      seconds,
+      time,
       position: { x: 0, y: 0, z },
       forward: { x: 0, y: 0, z: -3 },
     });

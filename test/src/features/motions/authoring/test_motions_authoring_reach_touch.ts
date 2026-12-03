@@ -1,12 +1,12 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
@@ -19,8 +19,7 @@ import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/au
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -48,9 +47,8 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.6 },
   );
-  const shoulder: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
-    "rightUpperArm",
-  )!.worldPosition;
+  const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
+    .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const point: IAutoMovieVector3 = {
     x: shoulder.x,
     y: shoulder.y - 0.3,
@@ -69,24 +67,24 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
     align: "contact",
     tolerance: { position: { type: "ball", radius: 0.01 } },
   };
-  function arm(touch: boolean): IAutoMovieMotionHumanAuthoring.IPart {
+  function arm(touch: boolean): IAutoMovieMotionHumanPreparedPart {
     const stage: IAutoMovieMotionHumanReachGoalStage = {
       type: "goal",
       goal,
-      at: "contact",
-      until: "release",
+      start: "contact",
+      end: "release",
       ...(touch ? { touch: true as const } : {}),
     };
     return AutoMovieMotionHumanReach.arm(context, {
       phases,
       side: "right",
       stages: [stage],
-      from: "start",
+      start: "start",
       back: "end",
     });
   }
-  const plain: IAutoMovieMotionHumanAuthoring.IPart = arm(false);
-  const touching: IAutoMovieMotionHumanAuthoring.IPart = arm(true);
+  const plain: IAutoMovieMotionHumanPreparedPart = arm(false);
+  const touching: IAutoMovieMotionHumanPreparedPart = arm(true);
   TestValidator.predicate(
     "the plain goal draws its scatter, the touch draws none and reports its precision",
     (plain.variations ?? []).some((use) =>
@@ -97,23 +95,18 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
       ) &&
       touching.defaults.some((use) => use.key === "contact.touch"),
   );
-  const plan: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanAuthoring.act(context, {
+  const plan =
+    AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [touching],
     });
-  const placed = poseBones(
-    body,
-    resolveHumanPosture(body, plan.posture(phases.at("contact"))).pose,
-  );
-  const palm: IAutoMovieVector3 = HumanHand.frame(
-    body,
-    placed,
-    "right",
-    "palm",
-    "relaxed",
-  ).point;
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+  const posture = read(phases.time("contact"), [], undefined, context.entry.posture);
+  const pose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
+  const surface = HumanHand.prepareFrameRead(body, "right", "palm", "relaxed");
+  const bones = body.poseResolution.prepareBones(surface.requiredBones()).map(pose);
+  const palm = surface.read(bones).point;
   const miss: number = AutoMovieEngineVector3.distance(palm, point);
   TestValidator.predicate(
     `the touching palm lies on the point at the contact, ${(miss * 1000).toFixed(3)} mm off`,

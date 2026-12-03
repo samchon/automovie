@@ -1,6 +1,4 @@
-import {
-  AutoMovieMotionHumanAuditMotion
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
@@ -38,8 +36,9 @@ export function test_motions_audit_motion_grid(): void {
   );
 
   // 3. An instant, and the lattice.
-  const lattice: ReturnType<typeof AutoMovieMotionHumanAuditMotion.lattice> =
-    AutoMovieMotionHumanAuditMotion.lattice(0, 0.5, 3);
+  const lattice: ReturnType<
+    typeof AutoMovieMotionHumanAuditMotion.prepareLattice
+  > = AutoMovieMotionHumanAuditMotion.prepareLattice(0, 0.5, 3);
   TestValidator.equals(
     "an instant once; the lattice the same points",
     [

@@ -8,6 +8,12 @@ export interface IAutoMovieEvidenceNoNarrativeProps {
    */
   mode: "none";
 
+  /**
+   * Keeps a supplied screenplay verbatim. Scene compositions tag whole scene
+   * files. The film claim verifies scene-file coverage.
+   */
+  screenplay?: "fixed";
+
   /** Leaves narrative scope absent because this route authors no layers. */
   scope?: never;
 

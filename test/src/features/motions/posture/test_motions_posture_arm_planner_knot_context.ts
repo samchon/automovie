@@ -1,3 +1,7 @@
+import {
+  prepareHumanArmTrajectoryContext,
+  windowHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -5,9 +9,7 @@ import type { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryStretch } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryStretch";
 import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
-import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import { windowHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import { HumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /**
  * The knots' context read through the frame grid's context is the context a
@@ -41,8 +43,7 @@ export async function test_motions_posture_arm_planner_knot_context(): Promise<v
     grid,
     fine: contextOf(loaded.whole),
   };
-  const knots: number[] = HumanArmTrajectoryStretch.snap(
-    grid,
+  const knots: number[] = HumanArmTrajectoryStretch.prepareSnap(grid)(
     loaded.stored.knots,
   );
   TestValidator.predicate(
@@ -65,7 +66,7 @@ export async function test_motions_posture_arm_planner_knot_context(): Promise<v
   );
   function read(c: HumanArmTrajectoryModel.IContext): IReading {
     const evaluation: HumanArmTrajectoryModel.IEvaluation =
-      HumanArmTrajectoryEvaluate(c, x);
+      prepareHumanArmTrajectoryEvaluate(c)(x);
     return {
       objective: evaluation.objective,
       violation: evaluation.violation,

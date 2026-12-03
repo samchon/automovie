@@ -117,8 +117,14 @@ export function composeHumanSegment(
       )
     ]!;
   }
+  const motion: IAutoMovieMotionHumanPrepared = joinedMotion(
+    person,
+    segment,
+    [],
+    end,
+  );
   return {
-    motion: joinedMotion(person, segment, [], end),
+    motion,
     read: (
       t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
@@ -126,7 +132,7 @@ export function composeHumanSegment(
       entering?: number,
     ): IAutoMovieMotionHumanComposed.IShown =>
       piece(t).read(t, channels, near, entering),
-    representative: prepareRepresentative(person, segment),
+    representative: prepareRepresentative(person, segment, motion),
     own: (
       t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
@@ -1121,6 +1127,7 @@ function preparePlaced(
 function prepareRepresentative(
   person: composeHumanSegment.IPerson,
   segment: composeHumanSegment.ISegment,
+  motion: IAutoMovieMotionHumanPrepared,
 ): (t: number) => number {
   const { offset: start, transition }: composeHumanSegment.ISegment = segment;
   const { end: duration } = segment.motion;
@@ -1133,14 +1140,10 @@ function prepareRepresentative(
     )
   )
     return (t: number): number => t;
-  const window: IAutoMovieMotionHumanPreparedPosture["still"] =
-    segment.motion.tracks.find(
-      (
-        track: IAutoMovieMotionHumanPreparedTrack,
-      ): track is IAutoMovieMotionHumanPreparedPosture =>
-        track.type === "posture",
-    )?.still;
-  // The least second whose local second is the target itself.
+  const posture: IAutoMovieMotionHumanPreparedPosture | undefined =
+    segment.motion.tracks.find(isPosture);
+  const window: IAutoMovieMotionHumanPreparedPosture["still"] = posture?.still;
+  // The least film second whose local second reaches the target.
   function least(target: number): number {
     let time: number = start + target;
     while (time - start < target)
@@ -1154,17 +1157,74 @@ function prepareRepresentative(
     transition === undefined || transition.kind === "redirect"
       ? -Infinity
       : transition.cut + transition.duration;
-  const entered: number = segment.entryTime - 1e-12;
+  const entered: number = segment.entryTime;
+  const heldEnd: number =
+    window === undefined ||
+    opened < Math.max(entered, settled) ||
+    segment.motion.limits.length !== 0 ||
+    segment.anchors !== undefined
+      ? opened
+      : prepareStillTrackEnd(
+          motion,
+          opened,
+          Math.min(ended, start + window.end),
+        );
   return (t: number): number => {
     const local: number = t - start;
     const time: number =
-      window !== undefined && local > window.start && local < window.end
+      window !== undefined &&
+      opened <= t &&
+      t < heldEnd &&
+      local < window.end
         ? opened
         : local > duration
           ? ended
           : t;
     return time < t && entered <= time && settled <= time ? time : t;
   };
+}
+
+/* A writer of a complete posture before its goals close. */
+function isPosture(
+  track: IAutoMovieMotionHumanPreparedTrack,
+): track is IAutoMovieMotionHumanPreparedPosture {
+  return track.type === "posture";
+}
+
+/*
+ * A still declaration belongs to one posture, so it can represent the body
+ * only while that posture and its goal closure own every write. Prop tracks
+ * write no pose. The film tracks supply the half-open writer windows used by
+ * the evaluator, including extension at the action's end.
+ */
+function prepareStillTrackEnd(
+  motion: IAutoMovieMotionHumanPrepared,
+  start: number,
+  end: number,
+): number {
+  const posture: IAutoMovieMotionHumanPreparedPosture | undefined =
+    motion.tracks.find(isPosture);
+  if (
+    posture === undefined ||
+    motion.inputs.length !== 0 ||
+    (posture.follows?.length ?? 0) !== 0 ||
+    posture.placed !== undefined ||
+    posture.preparePlaced !== undefined
+  )
+    return start;
+  for (const track of motion.tracks) {
+    if (track.type === "prop") continue;
+    if (
+      (track !== posture &&
+        !(track.type === "goals" && track.slot === posture.slot)) ||
+      track.start > start ||
+      track.weight !== undefined ||
+      track.mask !== undefined
+    )
+      return start;
+    end = Math.min(end, track.end);
+  }
+  return end;
 }
 
 /*

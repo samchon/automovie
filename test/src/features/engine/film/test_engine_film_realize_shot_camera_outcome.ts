@@ -3,11 +3,13 @@ import type {
   IAutoMovieClip,
   IAutoMovieShotContractSubjectReader,
   IAutoMovieSubjectBox,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { realizeShotCameraOutcome } from "../../../../../packages/engine/src/film/internal/realizeShotCameraOutcome";
+import {
+  prepareRealizeShotCameraOutcome,
+  type realizeShotCameraOutcome,
+} from "../../../../../packages/engine/src/film/internal/realizeShotCameraOutcome";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
@@ -33,11 +35,11 @@ const CAMERA: IAutoMovieCamera = {
 };
 
 /**
- * `realizeShotCameraOutcome`, the camera grade of `realizeShotContract`: at one
- * shot second, how many required subjects resolve to a placement, how many of
- * their world boxes the live camera's frustum holds, the depth precision over
- * the depths those boxes span, and, when the camera moves, the placement it
- * measured.
+ * At one shot second, `prepareRealizeShotCameraOutcome` counts subjects
+ * with resolved placements and subjects whose world boxes the camera's
+ * frustum holds. It measures depth precision over the combined range of
+ * those boxes and, for a moving camera, records the placement it sampled.
+ * The shot contract supplies the required subjects.
  *
  * Subjects: `crate`, a box x, y ±0.5, z ±2 at the origin; `canopy`, the same
  * footprint lifted to 8–12 m, out of a level camera's ±tan 25° × 10 ≈ ±4.7 m;
@@ -68,35 +70,39 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
       max: { x: 0.5, y: 0.5 + lift, z: 2 },
     };
   }
-  const reader: Pick<
-    IAutoMovieShotContractSubjectReader,
-    "placementAt" | "subjectBox"
-  > = {
-    placementAt: (subject: string): IAutoMovieTransform => {
-      if (subject === "ghost") throw new Error("ghost is not staged");
-      return CAMERA.transform;
-    },
-    subjectBox: (subject: string): IAutoMovieSubjectBox => {
-      if (subject === "unboxed") throw new Error("the subject has no box");
-      const bounds: IAutoMovieSubjectBox = box(subject === "canopy" ? 10 : 0);
-      if (subject === "near")
-        return {
-          min: { ...bounds.min, z: 3 },
-          max: { ...bounds.max, z: 4 },
-        };
-      if (subject === "far")
-        return {
-          min: { ...bounds.min, z: -3 },
-          max: { ...bounds.max, z: -2 },
-        };
-      return bounds;
-    },
-  };
+  function subjectBox(subject: string): IAutoMovieSubjectBox {
+    if (subject === "unboxed") throw new Error("the subject has no box");
+    const bounds: IAutoMovieSubjectBox = box(subject === "canopy" ? 10 : 0);
+    if (subject === "near")
+      return {
+        min: { ...bounds.min, z: 3 },
+        max: { ...bounds.max, z: 4 },
+      };
+    if (subject === "far")
+      return {
+        min: { ...bounds.min, z: -3 },
+        max: { ...bounds.max, z: -2 },
+      };
+    return bounds;
+  }
+
+  function prepareSubjects(
+    subjects: readonly string[],
+  ): ReturnType<IAutoMovieShotContractSubjectReader["prepareCameraSubjects"]> {
+    const readers = subjects.map(
+      (subject: string): IAutoMovieShotContractSubjectReader.ICameraSubject =>
+        () => {
+          if (subject === "ghost") throw new Error("ghost is not staged");
+          return () => subjectBox(subject);
+        },
+    );
+    return () => readers;
+  }
   const move: IAutoMovieClip = {
     id: "move",
     name: null,
     duration: 2,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node: "cam", path: "translation" },
@@ -111,7 +117,7 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
     input: Partial<realizeShotCameraOutcome.IInput> = {},
     time: number = 1,
   ): realizeShotCameraOutcome.IOutcome {
-    return realizeShotCameraOutcome(
+    return prepareRealizeShotCameraOutcome(
       {
         requiredSubjects: subjects,
         cameras: [CAMERA],
@@ -120,9 +126,8 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
         frameFormat: { width: 1920, height: 1080 },
         ...input,
       },
-      reader,
-      time,
-    );
+      () => prepareSubjects(subjects),
+    )(time);
   }
 
   const still: realizeShotCameraOutcome.IOutcome = grade(["crate"]);

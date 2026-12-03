@@ -1,145 +1,115 @@
+import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import type {
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieVector3,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanObject } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPhases,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_LEXICON } from "../../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
-import { HumanPerformanceGrips } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceGrips";
-import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
-import { canTraceHumanPreparation } from "../../../../../packages/motions/src/perform/internal/canTraceHumanPreparation";
-import { humanPreparationReads } from "../../../../../packages/motions/src/perform/internal/humanPreparationReads";
-import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
-
-/** A point. */
-function P(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
-}
+import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { vclose } from "../../internal/vclose";
 
 /**
- * A performance with props is prepared with read tracing and provisional
- * reuse, as one without: a prop's frame reads its holder through the tracked
- * person read, and each scan of what the placed actions do to a prop reports
- * the performer whose action it takes a span or a writer from.
- *
- * The standing actor of `standingPerformanceState` holds a cup from 0.5 s with
- * the right hand, and its first action drives a box's lid; a rack nobody holds
- * or drives stands beside them.
+ * Prepared playback reads held, articulated, and untouched props independently.
  *
  * Scenarios:
  *
- * 1. A performance of shipped laws with a prop is traceable; the same with a
- *    same-name copy of a shipped law is not.
- * 2. Assembling the cup's spans while a preparation watches the performance
- *    reports the actor once per scan; assembling the rack's reports nobody.
- * 3. Collecting the box's writers reports the actor; collecting the rack's
- *    reports nobody.
+ * 1. A cup held from entry stays in the same frame while the actor stands.
+ * 2. The actor's box writer starts at 0.25 s, increases travel at two units per
+ *    second through 0.75 s, then leaves its final travel.
+ * 3. A rack without a writer stays at rest. Reading out of order or changing
+ *    the returned travel record has no effect on later reads.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States why props are traced: the frame's person read and the scans' reports.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the admission on typed inputs and the span and writer scans on a stored performance under `humanPreparationReads.watch`, recording what each reports.
  * @evidence contracts/development/testing.md#independent-expectations The reports follow from the fixture alone: the actor holds the cup and drives the lid, nobody touches the rack.
  */
 export async function test_motions_perform_preparation_prop_reads(): Promise<void> {
-  const cup: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "cup",
-    { affordances: [testAffordance("rim", "socket", P(0, 0.1, 0))] },
-    { at: P(0, 0, 0.4), yaw: 0 },
-  );
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const cup: IAutoMovieMotionHumanProp = {
+    ...AutoMovieMotionHumanObject.prop(
+      "cup",
+      AutoMovieArchetypeBox.create({
+        width: 0.43, height: 0.33, depth: 0.36, sideHandles: true,
+      }),
+      { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
+    ),
+    held: { subject: "actor", side: "right", site: "right" },
+  };
+  const hinge = testAffordance("lid", "hinge", { x: 0, y: 1, z: 0 }, undefined, {
+    travel: 30,
+  });
+  const box: IAutoMovieMotionHumanProp = {
+    ...AutoMovieMotionHumanObject.prop(
+      "box", { affordances: [hinge] }, { at: { x: -1, y: 0, z: 0 }, yaw: 0 },
+    ),
+    articulate: () => ({ affordances: [hinge] }),
+  };
   const rack: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "rack",
-    { affordances: [testAffordance("peg", "hook", P(0, 1, 0))] },
-    { at: P(3, 0, 0), yaw: 0 },
+    "rack", { affordances: [] }, { at: { x: 3, y: 0, z: 0 }, yaw: 0 },
   );
-  const box: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "box",
-    { affordances: [] },
-    { at: P(-1, 0, 0), yaw: 0 },
-  );
-
-  // 1. Admission.
-  const jab = Object.values(HUMAN_LEXICON)
-    .flat()
-    .find((law) => law.name === "jab")!;
-  const shipped: Pick<IAutoMovieMotionHumanPerformance.IInput, "laws" | "props"> =
-    { laws: [jab], props: [cup] };
-  const copied: Pick<IAutoMovieMotionHumanPerformance.IInput, "laws" | "props"> =
-    { laws: [{ ...jab }], props: [cup] };
-  TestValidator.predicate(
-    "shipped laws with a prop are traced",
-    canTraceHumanPreparation(shipped),
-  );
-  TestValidator.predicate(
-    "a same-name copy stays on full preparation",
-    !canTraceHumanPreparation(copied),
-  );
-
-  // The actor holds the cup from 0.5 s and its first action drives the lid.
-  const { state } = await standingPerformanceState([cup, rack, box]);
-  const actor: IAutoMovieMotionHumanSegment.IPerson = state.people.get("actor")!;
-  const first: IAutoMovieMotionHumanSegment = actor.segments[0]!;
-  actor.segments[0] = {
-    ...first,
-    plan: {
-      ...first.plan,
-      drives: [
-        {
+  const chain = AutoMovieMotionHumanChain.subject("actor").play({
+    name: "stand",
+    params: {},
+    template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
+      const phases = AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [{ name: "drive", length: 1, fixed: true }],
+      });
+      const motion: IAutoMovieMotionHumanPrepared =
+        AutoMovieMotionHumanAuthoring.prepare(context, {
+          phases,
+          base: preparedMotion.part(),
+          parts: [],
+        });
+      return {
+        ...motion,
+        drives: [{
           prop: "box",
           articulation: "lid",
-          from: 0,
-          to: 1,
-          travel: (seconds: number): number => seconds,
-        },
-      ],
+          travel: { times: [0.25, 0.75], width: 1, degree: 1, coefficients: [0, 2] },
+        }],
+      };
     },
-  };
-  actor.holds.push({
-    side: "right",
-    prop: "cup",
-    fingers: {},
-    source: first,
-    from: 0.5,
-    until: Infinity,
   });
-  function reported(read: () => void): string[] {
-    const seen: string[] = [];
-    humanPreparationReads.watch(
-      state,
-      (subject: string): void => void seen.push(subject),
-      read,
+  const film = new AutoMovieMotionHumanPerformance({
+    seed: "preparation-prop-reads",
+    performers: [{
+      subject: "actor", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    }],
+    props: [cup, box, rack],
+    composition: chain.node,
+  });
+  const held = film.prop("cup");
+  const placed = film.prop("rack");
+  const travel = film.state("box");
+  const untouched = film.state("rack");
+  const initial: IAutoMovieRigidTransform = held(0);
+  for (const [seconds, expected] of [
+    [0, undefined], [0.25, 0], [0.5, 0.5], [0.75, 1], [1, 1], [0.5, 0.5],
+  ] as const) {
+    const current: number | undefined = travel(seconds).lid;
+    TestValidator.predicate(
+      "articulation follows the clipped writer and retains its endpoint",
+      expected === undefined ? current === undefined :
+        current !== undefined && nclose(current, expected),
     );
-    return seen;
+    TestValidator.predicate("the held cup remains seated", vclose(held(seconds).position, initial.position));
+    TestValidator.predicate("the rack stays at its rest", vclose(placed(seconds).position, rack.frame.position));
+    TestValidator.equals("the rack has no articulation writer", untouched(seconds), {});
   }
-
-  // 2. Spans.
-  let spans: IAutoMovieMotionHumanPerformanceState.IGrip[] = [];
-  TestValidator.equals(
-    "the cup's spans report its holder",
-    reported((): void => void (spans = HumanPerformanceGrips.assemble(state, "cup"))),
-    ["actor"],
-  );
-  TestValidator.equals("the hold is a span", spans.length, 1);
-  TestValidator.equals(
-    "the rack's spans report nobody",
-    reported((): void => void HumanPerformanceGrips.assemble(state, "rack")),
-    [],
-  );
-
-  // 3. Writers.
-  let writers: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] = [];
-  TestValidator.equals(
-    "the box's writers report its driver",
-    reported((): void => void (writers = HumanPerformanceObject.collect(state, box))),
-    ["actor"],
-  );
-  TestValidator.equals("the drive is a writer", writers.length, 1);
-  TestValidator.equals(
-    "the rack's writers report nobody",
-    reported((): void => void HumanPerformanceObject.collect(state, rack)),
-    [],
-  );
+  travel(0.5).lid = -1;
+  TestValidator.predicate("returned travel is a fresh record", nclose(travel(0.5).lid!, 0.5));
 }

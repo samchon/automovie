@@ -116,8 +116,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
     function at(event: string): number {
       return (
         segment.offset +
-        segment.motion.events.find((e) => e.name === event)!.ratio *
-          segment.motion.end
+        segment.motion.events.find((e) => e.name === event)!.time
       );
     }
     const clasp: number = at("clasp");

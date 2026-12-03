@@ -78,25 +78,23 @@ export function test_engine_space_formation_stage_marks(): void {
     unitDesign: IAutoMovieFormationDesign = design,
     cues: typeof motions = motions,
   ): IAutoMovieFormationSlotPlacement {
-    return AutoMovieEnginePopulationFormation.placeFormationSlot({
-      position: AutoMovieEnginePopulationFormation.formationSlotPosition(
-        unitDesign,
-        slot,
-      ),
-      anchor: unitDesign.anchor,
+    const unit = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
+      [],
+      unitDesign.id,
+    );
+    const member = AutoMovieEnginePopulationFormation.prepareSampleFormationSlotMotion(
+      cues,
+      unitDesign.id,
+      slot,
+    );
+    const place = AutoMovieEnginePopulationFormation.preparePlaceFormationSlot(
+      unitDesign.anchor,
+      unitDesign.facingDeg,
+    );
+    return place(unit(time))({
+      position: AutoMovieEnginePopulationFormation.formationSlotPosition(unitDesign, slot),
       facingDeg: unitDesign.facingDeg,
-      baseFacingDeg: unitDesign.facingDeg,
-      unit: AutoMovieEnginePopulationFormation.sampleFormationMotion(
-        [],
-        unitDesign.id,
-        time,
-      ),
-      member: AutoMovieEnginePopulationFormation.sampleFormationSlotMotion(
-        cues,
-        unitDesign.id,
-        slot,
-        time,
-      ),
+      member: member(time),
     });
   }
 
@@ -218,12 +216,11 @@ export function test_engine_space_formation_stage_marks(): void {
     [],
   );
   function read(slot: number) {
-    return AutoMovieEnginePopulationFormation.sampleFormationSlotMotion(
+    return AutoMovieEnginePopulationFormation.prepareSampleFormationSlotMotion(
       [raw],
       design.id,
       slot,
-      raw.end,
-    );
+    )(raw.end);
   }
   TestValidator.predicate(
     "the two named slots alone hold the authored destination",

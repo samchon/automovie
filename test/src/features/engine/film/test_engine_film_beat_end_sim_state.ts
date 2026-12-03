@@ -289,7 +289,7 @@ export function test_engine_film_beat_end_sim_state(): void {
   );
 
   const still: IAutoMovieMotion = {
-    ...makeMotion([keyframe(0, makePose([]))], 0, true),
+    ...makeMotion([keyframe(0, makePose([]))], 0, "repeat"),
     id: "dash",
   };
   const degenerate: IAutoMovieBeatEndActorState =

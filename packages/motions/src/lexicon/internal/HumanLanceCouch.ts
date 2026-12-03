@@ -287,11 +287,11 @@ function planHumanLanceCouch(
   const goals: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
-      { name: "lowering", ratio: (strike - params.lower) / duration },
-      { name: "strike", ratio: strike / duration },
+      { name: "lowering", time: (strike - params.lower) },
+      { name: "strike", time: strike },
       {
         name: "raised",
-        ratio: Math.min(1, (strike + params.lower) / duration),
+        time: Math.min(duration, strike + params.lower),
       },
     ],
     contact: "strike",

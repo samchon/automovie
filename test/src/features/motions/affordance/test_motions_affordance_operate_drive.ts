@@ -100,11 +100,11 @@ export function test_motions_affordance_operate_drive(): void {
     },
   };
   const context: operateDrive.IContext = {
-    start: 4,
+    offset: 4,
     prop: (): IAutoMovieMotionHumanPropReader => reader,
   };
   const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-    operateDrive.part(
+    operateDrive.preparePart(
       context,
       { kind: "prop", subject: "cabinet", point: "pull" },
       0.5,
@@ -123,22 +123,25 @@ export function test_motions_affordance_operate_drive(): void {
       vclose(late.normal, { x: 0, y: 1, z: 0 }, ROUNDING),
   );
   const drive: IAutoMovieMotionPropDrive = operateDrive.drive(part, {
-    duration: 4,
-    at: (name: string): number => (name === "strokeStart" ? 1 : 3),
-    progress: (from: string, to: string, sample: number): number => {
-      if (from !== "strokeStart" || to !== "strokeEnd" || sample !== 2)
-        throw new Error("Expected the authored stroke clock and midpoint");
-      return 0.5;
+    end: 4,
+    time: (name: string): number => (name === "strokeStart" ? 1 : 3),
+    ratio: (from: string, to: string): ((sample: number) => number) => {
+      if (from !== "strokeStart" || to !== "strokeEnd")
+        throw new Error("Expected the authored stroke clock");
+      return (sample: number): number => {
+        if (sample !== 2) throw new Error("Expected the stroke midpoint");
+        return 0.5;
+      };
     },
   });
   TestValidator.predicate(
     "publish the same slider's stroke between the declared clock instants",
     drive.prop === "cabinet" &&
       drive.articulation === "drawer" &&
-      nclose(drive.from, 0.25, ROUNDING) &&
-      nclose(drive.to, 0.75, ROUNDING) &&
+      nclose(drive.start, 0.25, ROUNDING) &&
+      nclose(drive.end, 0.75, ROUNDING) &&
       nclose(drive.travel(2), 0.5, ROUNDING) &&
-      operateDrive.part(
+      operateDrive.preparePart(
         context,
         { kind: "prop", subject: "cabinet", point: "pull" },
         0.5,
@@ -210,8 +213,8 @@ function nested(): void {
     }),
   };
   const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-    operateDrive.part(
-      { start: 0, prop: (): IAutoMovieMotionHumanPropReader => reader },
+    operateDrive.preparePart(
+      { offset: 0, prop: (): IAutoMovieMotionHumanPropReader => reader },
       { kind: "prop", subject: "door", point: grip.id },
       90,
       "knob",

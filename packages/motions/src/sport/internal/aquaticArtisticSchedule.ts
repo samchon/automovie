@@ -58,13 +58,13 @@ export function aquaticArtisticSchedule(
     gripStart,
     gripEnd,
     events: [
-      { name: "flatScull", ratio: 0 },
-      { name: "supportScull", ratio: vertical / end },
-      ...(assisted ? [{ name: "supportAcquire", ratio: inGrip }] : []),
-      { name: "figure", ratio: high / end },
-      ...(assisted ? [{ name: "supportRelease", ratio: outOfGrip }] : []),
-      { name: "return", ratio: back / end },
-      { name: "relax", ratio: 1 },
+      { name: "flatScull", time: 0 },
+      { name: "supportScull", time: vertical },
+      ...(assisted ? [{ name: "supportAcquire", time: inGrip * end }] : []),
+      { name: "figure", time: high },
+      ...(assisted ? [{ name: "supportRelease", time: outOfGrip * end }] : []),
+      { name: "return", time: back },
+      { name: "relax", time: end },
     ],
     contacts:
       bases === undefined

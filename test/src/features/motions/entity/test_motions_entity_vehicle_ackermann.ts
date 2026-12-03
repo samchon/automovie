@@ -109,7 +109,7 @@ export function test_motions_entity_vehicle_ackermann(): void {
   });
   TestValidator.equals("one trajectory sample across wheel rolls", reads, 1);
   const Rr: number = Math.sqrt(R * R - rear * rear);
-  const middle: number = arcTrajectory.duration / 2;
+  const middle: number = arcTrajectory.end / 2;
   const turning: IAutoMovieMotionPose = arc.pose(middle);
   TestValidator.predicate(
     "column is ratio times the bicycle angle",
@@ -135,8 +135,8 @@ export function test_motions_entity_vehicle_ackermann(): void {
       1e-9,
     ),
   );
-  const end: IAutoMovieMotionPose = arc.pose(arcTrajectory.duration);
-  const distance: number = arcTrajectory.at(arcTrajectory.duration).distance;
+  const end: IAutoMovieMotionPose = arc.pose(arcTrajectory.end);
+  const distance: number = arcTrajectory.at(arcTrajectory.end).distance;
   for (const [link, x, z] of [
     ["frontLeftSpin", w / 2, rear],
     ["frontRightSpin", -w / 2, rear],
@@ -229,7 +229,7 @@ export function test_motions_entity_vehicle_ackermann(): void {
   let worst: number = 0;
   for (
     let t: number = easedTrajectory.knots[0]!;
-    t + dt <= easedTrajectory.duration;
+    t + dt <= easedTrajectory.end;
     t += dt
   ) {
     // The column's rate bound, d(ratio atan(L κ / c))/dt ≤ ratio L |κ'| v,
@@ -274,8 +274,8 @@ export function test_motions_entity_vehicle_ackermann(): void {
   );
   TestValidator.predicate(
     "both pedals are released at rest",
-    line.pose(straight.duration + 0.5).travels.accelerator === 0 &&
-      line.pose(straight.duration + 0.5).travels.brake === 0,
+    line.pose(straight.end + 0.5).travels.accelerator === 0 &&
+      line.pose(straight.end + 0.5).travels.brake === 0,
   );
 
   let surfaceReads: number = 0;
@@ -315,6 +315,6 @@ function sweep(trajectory: IAutoMovieMotionTrajectory.IPlan): number[] {
   return Array.from(
     { length: 21 },
     (_: unknown, i: number): number =>
-      from + ((trajectory.duration - from) * i) / 20,
+      from + ((trajectory.end - from) * i) / 20,
   );
 }

@@ -20,7 +20,7 @@ Commit instructions, bodies and Evidence answers. Keep review records local. Ide
 | `references/` | Retained research originals that are permitted copies |
 | Ignored `references/private/` | Retained originals with unconfirmed rights |
 | `docs/contracts/work/...`, `docs/contracts/language/...` | Story contracts |
-| `docs/acceptance/<film>.md` | The film's tracked acceptance record |
+| `docs/acceptance/<output>.md` | The output's tracked acceptance record |
 | `docs/acceptance/catalog.md` | The catalog's accepted cases |
 | `docs/evidence/construction/{units,files}/<layer>/...` | Evidence answers |
 | Ignored `docs/review/draft/<layer>/<relative-file>.md` | Unit reviews |
@@ -40,7 +40,7 @@ The research studies hold laws, limits and measurable targets. Their constructio
 
 The production's own story contracts supplement the shared ones and are cited as `work/...` and `language/...`. Discovery writes `work/discovery/results.md` among them.
 
-Use the film acceptance record and catalog review for their respective verdicts. Project context owns `PROJECT.md`, and [media records](../production/media-records.md) own generation requests.
+Use the output's acceptance record for its verdict and the catalog record for its cases. Project context owns `PROJECT.md`. [Media records](../production/media-records.md) own generation requests.
 
 A part can be an act, a release block or another division suited to the format. An episode can hold a sequence of a continuous film without forcing an episodic release. Narrative partition and [source organization](../development/source-layout.md) are separate choices.
 
@@ -60,4 +60,4 @@ Keep identity through changes of holder, appearance or camera. Link new subjects
 
 ## Intake of existing work
 
-Identify supplied work by revision or retained reference. Record requirements, fixed quotations and reinterpretation limits in instructions. Apply the chosen route to any work adapted from it. Store a fixed screenplay verbatim in its designated location.
+Identify supplied work by revision or retained reference. Record requirements, fixed quotations and reinterpretation limits in instructions. Apply the chosen route to any work adapted from it. Keep the supplied revision. Use verbatim scene files at the screenplay location. If scene boundaries are clear, copy the corresponding spans and record their source locations. Refer ambiguous boundaries and missing text to the user.

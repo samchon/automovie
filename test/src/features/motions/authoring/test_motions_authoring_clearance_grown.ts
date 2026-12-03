@@ -88,24 +88,20 @@ export function test_motions_authoring_clearance_grown(): void {
     { x: 0.3, y: 1.3, z: 0.4 },
     { x: -0.4, y: 0.7, z: -0.3 },
   ];
-  function distance(shape: IAutoMoviePhysicalShape, p: (typeof probes)[number]): number {
-    return AutoMovieEnginePhysics.physicalShapePairDistance(
-      at,
-      shape,
-      { position: p, rotation: identity },
-      probe,
-    );
-  }
+  const gaps = shapes.map((shape, index) => {
+    const before = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, probe);
+    const after = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(grown.shapes[index]!, probe);
+    return probes.map((position) => {
+      const pose = { position, rotation: identity };
+      return before(at, pose) - after(at, pose);
+    });
+  });
   TestValidator.predicate(
     "a sphere's distance falls by exactly the clearance",
-    probes.every((p) => nclose(distance(shapes[0]!, p) - distance(grown.shapes[0]!, p), 0.05)),
+    gaps[0]!.every((gap) => nclose(gap, 0.05)),
   );
   TestValidator.predicate(
     "a box's and a hull's distance falls by at least the clearance",
-    [1, 2].every((i) =>
-      probes.every(
-        (p) => distance(shapes[i]!, p) - distance(grown.shapes[i]!, p) >= 0.05 - 1e-9,
-      ),
-    ),
+    gaps.slice(1).every((shape) => shape.every((gap) => gap >= 0.05 - 1e-9)),
   );
 }

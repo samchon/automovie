@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -49,17 +50,18 @@ export function test_engine_kinematics_hinged_arm_placed_pole(): void {
   function turn(a: number, b: number): number {
     return Math.abs(a - b - 360 * Math.round((a - b) / 360));
   }
-  const free = AutoMovieEngineKinematics.hingedArmArticulation({
-    ...chain,
+  const prepared = AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper).target(chain.target);
+  const placed = AutoMovieEngineKinematics.prepareHingedArmArticulation({ placed: true });
+  const free = AutoMovieEngineKinematics.prepareHingedArmArticulation({})({
+    prepared,
     score,
   });
   TestValidator.predicate(
     "the placed pole is answered where it lies",
     POLES.every((swivel: number): boolean => {
-      const solved = AutoMovieEngineKinematics.hingedArmArticulation({
-        ...chain,
+      const solved = placed({
+        prepared,
         pole: (): number => swivel,
-        placed: true,
         score,
       });
       return solved !== null && turn(solved.swivel, swivel) <= 1e-9;

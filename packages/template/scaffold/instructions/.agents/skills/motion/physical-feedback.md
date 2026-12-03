@@ -1,6 +1,6 @@
 # Physical feedback
 
-Author the performance with the installed vocabulary's [supports, contacts and forces](compose/composition.md#forces-and-outcomes). Use [effector goals](laws/effector-goals.md) for an action or moving body that needs its own law.
+Start from the composed performance's [forces and outcomes](compose/composition.md#forces-and-outcomes).
 
 ## Simulation
 

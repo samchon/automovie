@@ -206,7 +206,7 @@ export function prepareStageCatch(
       specified !== undefined &&
       launch.sphere !== undefined &&
       context.params.glove === undefined
-        ? plan.events.find((event): boolean => event.name === "prepare")?.ratio
+        ? plan.events.find((event): boolean => event.name === "prepare")?.time
         : undefined;
     // The fitted sphere hands are tangent at contact, so closure checks the
     // palms and every digit at that instant.
@@ -220,7 +220,7 @@ export function prepareStageCatch(
         : {
             handContactStart: sphereHands
               ? placedAt
-              : context.offset + prepare * plan.end,
+              : context.offset + prepare,
           }),
       ...(reception === undefined ? {} : { reception }),
       matches: (frame: IAutoMovieRigidTransform): boolean =>

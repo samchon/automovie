@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanInterruptRow } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPreparedCuts,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanSegmentCut } from "../../../../../packages/motions/src/perform/internal/HumanSegmentCut";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { throwsError } from "../../internal/throwsError";
 
 /** A redirect into a run, from a quarter of the walk to its contact event. */
@@ -28,10 +32,13 @@ const PHASE: IAutoMovieMotionHumanInterruptRow = {
 /** A walk over 0 to 2 s, its contact event at half of it. */
 const WALK: HumanSegmentCut.IPrevious = {
   name: "walk",
-  start: 0,
+  offset: 0,
   end: 2,
-  plan: { duration: 2, events: [{ name: "contact", share: 0.5 }] },
-  law: { interrupts: { run: [REDIRECT], any: [ANY] } },
+  motion: {
+    ...preparedMotion.part({ events: [{ name: "contact", time: 1 }] }),
+    end: 2,
+    interrupts: { run: [REDIRECT], any: [ANY] },
+  },
 };
 
 /** The walk's schedule entry, ending at its natural end. */
@@ -71,25 +78,32 @@ export function test_motions_perform_segment_cut(): void {
     name: string,
     start: number,
     before: HumanSegmentCut.IBefore = ENDED,
-    accepts?: Parameters<typeof HumanSegmentCut.row>[5],
-    family?: string,
+    accepts: IAutoMovieMotionHumanPreparedCuts = {},
+    family: string = name,
   ): IAutoMovieMotionHumanInterruptRow | undefined {
-    return HumanSegmentCut.row(
-      "ana",
-      WALK,
+    return HumanSegmentCut.row({
+      subject: "ana",
+      previous: WALK,
       before,
       name,
       start,
       accepts,
       family,
-    );
+    });
   }
 
   // 1. No cut.
   TestValidator.predicate(
     "a first action and a natural end need no row",
-    HumanSegmentCut.row("ana", undefined, undefined, "run", 0.8) ===
-      undefined && row("run", 2) === undefined,
+    HumanSegmentCut.row({
+      subject: "ana",
+      previous: undefined,
+      before: undefined,
+      name: "run",
+      start: 0.8,
+      accepts: {},
+      family: "run",
+    }) === undefined && row("run", 2) === undefined,
   );
 
   // 2. Inside the redirect's window.
@@ -113,7 +127,7 @@ export function test_motions_perform_segment_cut(): void {
   // 5. A scheduled cut at the end.
   TestValidator.predicate(
     "a scheduled cut at the walk's end",
-    row("sit", 2, { end: 2, cut: { share: 1 } }) === ANY,
+    row("sit", 2, { end: 2, cut: { ratio: 1, time: 2 } }) === ANY,
   );
 
   // 6. The family.

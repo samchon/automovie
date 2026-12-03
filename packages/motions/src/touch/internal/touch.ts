@@ -35,6 +35,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareObservedTouchVerification } from "./prepareObservedTouchVerification";
 import { touchEffectors } from "./touchEffectors";
 import { touchSite } from "./touchSite";
 
@@ -401,6 +402,16 @@ function act(
         start: "start",
         end: "end",
       }),
+    );
+  if (p.tracking === "observed" && context.settled === true)
+    parts.push(
+      prepareObservedTouchVerification(
+        context,
+        first,
+        used.surface,
+        firstGoal,
+        phases.time("strokeEnd"),
+      ),
     );
   return {
     phases,

@@ -174,12 +174,11 @@ export function test_engine_motion_vehicle_steering(): void {
   // 3. A radius shorter than the rear offset.
   TestValidator.predicate(
     "a trajectory radius below the rear offset is refused",
-    AutoMovieEngineMotionVehicle.ackermann({
+    AutoMovieEngineMotionVehicle.prepareAckermann({
       wheelbase,
       track,
       rear: 1.35,
-      curvature: 1 / 1.3,
-    }).success === false,
+    })({ curvature: 1 / 1.3 }).success === false,
   );
 
   // 4. Wheel path rates against turn-centre distances.
@@ -192,35 +191,28 @@ export function test_engine_motion_vehicle_steering(): void {
     ["outer front", -0.8, rear, Math.hypot(radius + 0.8, wheelbase)],
     ["trajectory point", 0, 0, 5],
   ] as const) {
-    const ratio: number = AutoMovieEngineMotionVehicle.rate({
+    const rate = AutoMovieEngineMotionVehicle.prepareRate({
       rear,
-      curvature: 0.2,
       position: { x, y: 0.3, z },
     });
+    const ratio: number = rate(0.2);
     TestValidator.predicate(
       `${name} wheel rate`,
       nclose(ratio, distance / 5, 1e-12),
     );
     TestValidator.predicate(
       `${name} wheel rate mirrored`,
-      AutoMovieEngineMotionVehicle.rate({
+      AutoMovieEngineMotionVehicle.prepareRate({
         rear,
-        curvature: -0.2,
         position: { x: -x, y: 0.3, z },
-      }) === ratio,
+      })(-0.2) === ratio,
     );
-    TestValidator.predicate(
-      `${name} wheel rate on a straight`,
-      AutoMovieEngineMotionVehicle.rate({
-        rear,
-        curvature: 0,
-        position: { x, y: 0, z },
-      }) === 1,
-    );
+    TestValidator.predicate(`${name} wheel rate on a straight`, rate(0) === 1);
   }
 
   // 5. Lean.
-  const ideal: number = AutoMovieEngineMotionVehicle.lean({
+  const lean = AutoMovieEngineMotionVehicle.prepareLean(undefined);
+  const ideal: number = lean({
     speed: 10,
     curvature: 1 / 20,
   });
@@ -231,22 +223,16 @@ export function test_engine_motion_vehicle_steering(): void {
   );
   TestValidator.predicate(
     "lean on a mirrored turn",
-    AutoMovieEngineMotionVehicle.lean({ speed: 10, curvature: -1 / 20 }) ===
-      -ideal,
+    lean({ speed: 10, curvature: -1 / 20 }) === -ideal,
   );
   TestValidator.predicate(
     "lean at the same v² κ",
-    nclose(
-      AutoMovieEngineMotionVehicle.lean({ speed: 20, curvature: 1 / 80 }),
-      ideal,
-      1e-12,
-    ),
+    nclose(lean({ speed: 20, curvature: 1 / 80 }), ideal, 1e-12),
   );
-  const tyred: number = AutoMovieEngineMotionVehicle.lean({
-    speed: 10,
-    curvature: 1 / 20,
-    tyre: { crown: 0.06, height: 0.6 },
-  });
+  const tyred: number = AutoMovieEngineMotionVehicle.prepareLean({
+    crown: 0.06,
+    height: 0.6,
+  })({ speed: 10, curvature: 1 / 20 });
   TestValidator.predicate(
     "lean with a tyre crown",
     nclose(
@@ -260,12 +246,9 @@ export function test_engine_motion_vehicle_steering(): void {
   TestValidator.predicate(
     "fork steer with caster and lean",
     nclose(
-      AutoMovieEngineMotionVehicle.fork({
-        wheelbase: 1.4,
-        caster: 25,
-        curvature: 0.05,
-        lean: 30,
-      }),
+      AutoMovieEngineMotionVehicle.prepareFork({ wheelbase: 1.4, caster: 25 })(
+        { curvature: 0.05, lean: 30 },
+      ),
       Math.atan((1.4 * 0.05 * Math.cos(30 / DEG)) / Math.cos(25 / DEG)) * DEG,
       1e-12,
     ),
@@ -273,11 +256,9 @@ export function test_engine_motion_vehicle_steering(): void {
   TestValidator.predicate(
     "fork steer reduces to the bicycle model",
     nclose(
-      AutoMovieEngineMotionVehicle.fork({
-        wheelbase: 1.4,
-        caster: 0,
-        curvature: 0.05,
-      }),
+      AutoMovieEngineMotionVehicle.prepareFork({ wheelbase: 1.4, caster: 0 })(
+        { curvature: 0.05 },
+      ),
       Math.atan(1.4 * 0.05) * DEG,
       1e-12,
     ),
@@ -293,7 +274,10 @@ function steered(
   const result:
     | IAutoMovieMotionVehicle.ISuccess
     | IAutoMovieMotionVehicle.IFailure =
-    AutoMovieEngineMotionVehicle.ackermann(props);
+    AutoMovieEngineMotionVehicle.prepareAckermann(props)({
+      curvature: props.curvature,
+      ...(props.reverse === undefined ? {} : { reverse: props.reverse }),
+    });
   if (result.success === false) throw new Error(result.reason);
   return result.value;
 }

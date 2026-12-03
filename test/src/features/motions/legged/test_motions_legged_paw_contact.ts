@@ -42,6 +42,7 @@ export function test_motions_legged_paw_contact(): void {
   );
   const entity = AutoMovieArchetypeQuadrupedEntity.of(dog);
   const prepared = AutoMovieEngineEntity.prepare(entity);
+  const draw = AutoMovieEngineEntity.prepareDraw(dog, prepared);
   const rest = prepared.pose({
     root: {
       position: { x: 0, y: 0, z: 0 },
@@ -50,20 +51,24 @@ export function test_motions_legged_paw_contact(): void {
     links: {},
     travels: {},
   });
-  const paws: IAutoMoviePhysicalShape[] = dog
+  const paws = dog
     .shapes()
     .filter((shape: IAutoMoviePhysicalShape): boolean =>
       shape.id.endsWith("Pastern"),
-    );
+    )
+    .map((shape) => ({
+      shape,
+      bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape),
+      rest: dog.parts.find((part: IAutoMovieModelPart) => part.id === shape.id)!
+        .transform!,
+    }));
   // The lowest point of a paw solid as the drawn model places its part.
   function lowest(
     drawn: IAutoMovieModel,
     root: IAutoMovieRigidTransform,
-    shape: IAutoMoviePhysicalShape,
+    paw: (typeof paws)[number],
   ): IAutoMovieVector3 {
-    const restPart: IAutoMovieModelPart = dog.parts.find(
-      (part: IAutoMovieModelPart): boolean => part.id === shape.id,
-    )!;
+    const { shape, rest, bounds } = paw;
     const drawnPart: IAutoMovieModelPart = drawn.parts.find(
       (part: IAutoMovieModelPart): boolean => part.id === shape.id,
     )!;
@@ -71,7 +76,7 @@ export function test_motions_legged_paw_contact(): void {
     // one, and the drawn model stands at the pose's root.
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       drawnPart.transform!.rotation,
-      AutoMovieEngineQuaternion.inverse(restPart.transform!.rotation),
+      AutoMovieEngineQuaternion.inverse(rest.rotation),
     );
     const local: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.add(
@@ -80,7 +85,7 @@ export function test_motions_legged_paw_contact(): void {
           turn,
           AutoMovieEngineVector3.subtract(
             shape.transform.position,
-            restPart.transform!.translation,
+            rest.translation,
           ),
         ),
       ),
@@ -89,14 +94,17 @@ export function test_motions_legged_paw_contact(): void {
         shape.transform.rotation,
       ),
     };
-    const bounds = AutoMovieEnginePhysics.physicalShapeBounds(root, {
-      ...shape,
-      transform: local,
-    });
+    const world = bounds(
+      AutoMovieEngineVector3.add(
+        root.position,
+        AutoMovieEngineQuaternion.rotateVector(root.rotation, local.position),
+      ),
+      AutoMovieEngineQuaternion.multiply(root.rotation, local.rotation),
+    );
     return {
-      x: (bounds.min.x + bounds.max.x) / 2,
-      y: bounds.min.y,
-      z: (bounds.min.z + bounds.max.z) / 2,
+      x: (world.min.x + world.max.x) / 2,
+      y: world.min.y,
+      z: (world.min.z + world.max.z) / 2,
     };
   }
   for (const speed of [0.75, 2.69]) {
@@ -121,33 +129,24 @@ export function test_motions_legged_paw_contact(): void {
     if (!moved.success) throw new Error(moved.reason);
     const { plan, footfalls } = moved;
     let deepest: number = Infinity;
-    for (let i: number = 0; plan.from + i / 60 <= plan.to; ++i) {
-      const pose = plan.pose(plan.from + i / 60);
-      const drawn: IAutoMovieModel = AutoMovieEngineEntity.draw(
-        dog,
-        prepared,
-        pose,
-      );
-      for (const shape of paws)
-        deepest = Math.min(deepest, lowest(drawn, pose.root, shape).y);
+    for (let i: number = 0; plan.start + i / 60 <= plan.end; ++i) {
+      const pose = plan.pose(plan.start + i / 60);
+      const drawn: IAutoMovieModel = draw(pose);
+      for (const paw of paws)
+        deepest = Math.min(deepest, lowest(drawn, pose.root, paw).y);
     }
     TestValidator.predicate(
       `at ${speed} m/s no paw sinks into the ground (deepest ${deepest} m)`,
       deepest >= -AutoMovieEngineFilmTolerance.RIGID,
     );
     for (const stance of footfalls.stances) {
-      if (stance.start <= plan.from || !(stance.end < plan.to)) continue;
-      const shape: IAutoMoviePhysicalShape = paws.find(
-        (paw: IAutoMoviePhysicalShape): boolean =>
-          paw.id === `${stance.effector}Pastern`,
+      if (stance.start <= plan.start || !(stance.end < plan.end)) continue;
+      const paw = paws.find(
+        ({ shape }): boolean => shape.id === `${stance.effector}Pastern`,
       )!;
       function at(seconds: number): IAutoMovieVector3 {
         const pose = plan.pose(seconds);
-        return lowest(
-          AutoMovieEngineEntity.draw(dog, prepared, pose),
-          pose.root,
-          shape,
-        );
+        return lowest(draw(pose), pose.root, paw);
       }
       const landed: IAutoMovieVector3 = at(stance.start);
       let slip: number = 0;

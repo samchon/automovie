@@ -94,7 +94,7 @@ export function test_resolve_frame(): void {
     id: "c",
     name: null,
     duration: 1,
-    loop: false,
+    loop: "none",
     tracks: [
       track(nodeChannel("trs", "translation"), [0, 1], [0, 0, 0, 100, 0, 0]),
       track(nodeChannel("trs", "rotation"), [0, 1], [0, 0, 0, 1, 0, 0, 0, 1]),

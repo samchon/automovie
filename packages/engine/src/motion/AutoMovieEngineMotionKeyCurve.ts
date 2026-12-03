@@ -233,7 +233,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
     readonly type: "rotation";
     readonly times: readonly number[];
     readonly segments: readonly ISegment[];
-    /** Read the numeric stop-arc peak estimate when representable. */
+    /** Read a stationary peak or a representable numeric stop-arc peak. */
     peak(segment: number): number | undefined;
   }
 
@@ -299,8 +299,9 @@ export namespace AutoMovieEngineMotionKeyCurve {
   /**
    * Prepare the signed stop arcs and the spherical cubic at pass segments.
    *
-   * Pass segments expose value only. A stop segment can expose a zero
-   * one-sided endpoint rate even if its interior rate is outside the domain.
+   * Pass segments with four identical signed controls are stationary.
+   * Other pass segments expose value only. A stop segment keeps its zero
+   * one-sided endpoint rate when its interior rate is out of range.
    */
   export function prepareRotation(
     keys: readonly IRotationKey[],

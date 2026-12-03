@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -30,9 +31,9 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_compose_leg_placement_preparation(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const knee: IAutoMovieVector3 = body.rest.get("leftLowerLeg")!;
-  const toes: IAutoMovieVector3 = body.rest.get("leftToes")!;
-  const ankle: IAutoMovieVector3 = body.rest.get("leftFoot")!;
+  const knee: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!;
+  const toes: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftToes]!;
+  const ankle: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
   const original: IAutoMovieVector3 = { ...knee };
   const offset: IAutoMovieVector3 = {
     x: toes.x - ankle.x,

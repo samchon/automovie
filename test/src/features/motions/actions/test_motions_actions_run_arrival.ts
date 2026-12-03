@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
@@ -8,6 +9,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -68,32 +70,37 @@ export async function test_motions_actions_run_arrival(): Promise<void> {
 
   // 1. The sprint's arrival.
   const sprint: AutoMovieMotionHumanPerformance = perform(
-    AutoMovieMotionHumanChain.subject("runner").run({
-      to: { x: 0, y: 0, z: 6 },
-      pace: "sprint",
+    AutoMovieMotionHumanChain.subject("runner").play({
+      name: "run",
+      template: AutoMovieMotionHumanGait.run,
+      params: {
+        to: { x: 0, y: 0, z: 6 },
+        pace: "sprint",
+      },
     }),
   );
   const run: IAutoMovieMotionHumanSegment = sprint.segments("runner")[0]!;
-  const end: number = run.start + run.plan.duration;
+  const end: number = run.end;
+  const bones = sprint.bones("runner");
   let step: number = 0;
   for (const side of ["left", "right"] as const) {
     // The foot's closing stance, from its own last heel strike.
     const from: number = Math.max(
-      ...run.plan.events
+      ...run.motion.events
         .filter((e: IAutoMovieMotionEvent): boolean =>
           e.name.startsWith(`${side}HeelStrike`),
         )
         .map(
           (e: IAutoMovieMotionEvent): number =>
-            run.start + e.share * run.plan.duration,
+            run.offset + e.time,
         ),
     );
     const bone: AutoMovieHumanoidBone = `${side}Foot`;
-    let before: IAutoMovieVector3 = sprint.bones("runner", from).get(bone)!
-      .worldPosition;
+    let before: IAutoMovieVector3 =
+      bones(from)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
     for (let t: number = from + READ; t <= end; t += READ) {
-      const now: IAutoMovieVector3 = sprint.bones("runner", t).get(bone)!
-        .worldPosition;
+      const now: IAutoMovieVector3 =
+        bones(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       step = Math.max(
         step,
         Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z),
@@ -108,27 +115,29 @@ export async function test_motions_actions_run_arrival(): Promise<void> {
 
   // 2. The arrival turn.
   const turning: AutoMovieMotionHumanPerformance = perform(
-    AutoMovieMotionHumanChain.subject("runner").run({
-      to: { x: 0, y: 0, z: 5 },
-      pace: "run",
-      face: 90,
+    AutoMovieMotionHumanChain.subject("runner").play({
+      name: "run",
+      template: AutoMovieMotionHumanGait.run,
+      params: {
+        to: { x: 0, y: 0, z: 5 },
+        pace: "run",
+        face: 90,
+      },
     }),
   );
   const segment: IAutoMovieMotionHumanSegment = turning.segments("runner")[0]!;
-  const last: number = segment.start + segment.plan.duration;
+  const last: number = segment.end;
+  const posture = turning.posture("runner");
   let off: number = 0;
-  for (let t: number = segment.start; t < last; t += 0.02) {
-    const a: IAutoMovieVector3 = turning.posture("runner", t).root;
-    const b: IAutoMovieVector3 = turning.posture("runner", t + 0.01).root;
+  for (let t: number = segment.entryTime; t < last; t += 0.02) {
+    const a: IAutoMovieVector3 = posture(t).root;
+    const b: IAutoMovieVector3 = posture(t + 0.01).root;
     if (Math.hypot(b.x - a.x, b.z - a.z) / 0.01 <= 1) continue;
-    off = Math.max(off, Math.abs(turning.posture("runner", t).yaw));
+    off = Math.max(off, Math.abs(posture(t).yaw));
   }
-  TestValidator.predicate(
-    "at speed the pelvis faces its way",
-    off <= 8,
-  );
+  TestValidator.predicate("at speed the pelvis faces its way", off <= 8);
   TestValidator.predicate(
     "it stops facing +X",
-    Math.abs(turning.posture("runner", last).yaw - 90) <= 1,
+    Math.abs(posture(last).yaw - 90) <= 1,
   );
 }

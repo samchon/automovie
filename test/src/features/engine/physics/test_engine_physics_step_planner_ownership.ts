@@ -60,7 +60,7 @@ export function test_engine_physics_step_planner_ownership(): void {
     pitchLever: 0,
     alternationWindow: 0,
   };
-  const planner: IAutoMovieStepPlanner = new Planner(input);
+  const planner = new Planner(input);
   const step: IAutoMovieStepPlanner.IStep = planner.steps.find(
     (entry: IAutoMovieStepPlanner.IStep): boolean => entry.kind === "swing",
   )!;
@@ -74,14 +74,14 @@ export function test_engine_physics_step_planner_ownership(): void {
   };
   TestValidator.predicate(
     "no undeclared generic swing rotation",
-    Math.abs(Planner.swing(flat, flat, 0.5, 0).pitch) <
+    Math.abs(Planner.prepareSwing(flat, flat, 0)(0.5).pitch) <
       PhysicalTolerance.ROUNDING,
   );
   TestValidator.predicate(
     "declared peak owns swing style",
-    Math.abs(Planner.swing(flat, flat, 0.5, 0, 0.3).pitch - 0.3) <
+    Math.abs(Planner.prepareSwing(flat, flat, 0, 0.3)(0.5).pitch - 0.3) <
       PhysicalTolerance.ROUNDING &&
-      Math.abs(planner.at(step.bone, seconds).placement.pitch - 0.3) <
+      Math.abs(planner.prepareAt(step.bone)(seconds).placement.pitch - 0.3) <
         PhysicalTolerance.ROUNDING,
   );
 }

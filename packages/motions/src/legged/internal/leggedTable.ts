@@ -23,7 +23,9 @@ import type {
 export namespace leggedTable {
   /* A table read at one body. */
   export interface IReading<Gait extends string, Effector extends string> {
-    table: IAutoMovieGaitTable<Gait, Effector>;
+    table: IAutoMovieGaitTable<Gait, Effector, string>;
+    pairs: readonly string[];
+    quadruped: boolean;
     /* The speed and time scale, `sqrt(withers / reference)`, or 1 for an absolute table. */
     scale: number;
     tempo: number;
@@ -32,7 +34,7 @@ export namespace leggedTable {
   }
 
   export function read<Gait extends string, Effector extends string>(
-    props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
+    props: IAutoMovieMotionLegged.IProps<Gait, Effector, string>,
   ): IReading<Gait, Effector> {
     let tempo: number = props.body.tempo ?? 0;
     if (props.body.tempo === undefined && props.seed !== undefined) {
@@ -43,8 +45,25 @@ export namespace leggedTable {
       );
       tempo = 2 * AutoMovieEngineRandom.createRandom(seed).float(0) - 1;
     }
+    const limbs: readonly IAutoMovieGaitTable.ILimb<Effector, string>[] =
+      props.table.limbs;
+    const pairs: readonly string[] = [
+      ...new Set(limbs.map((limb): string => limb.pair)),
+    ];
+    const quadruped: boolean =
+      limbs.length === 4 &&
+      (["fore", "hind"] as const).every((pair: "fore" | "hind"): boolean =>
+        (["left", "right"] as const).every((side: "left" | "right"): boolean =>
+          limbs.some(
+            (limb: IAutoMovieGaitTable.ILimb<Effector, string>): boolean =>
+              limb.pair === pair && limb.side === side,
+          ),
+        ),
+      );
     return {
       table: props.table,
+      pairs: quadruped ? ["fore", "hind"] : pairs,
+      quadruped,
       scale: scale(props.table, props.body.withers),
       tempo,
       hip: props.body.hip,
@@ -69,7 +88,10 @@ export namespace leggedTable {
    */
   export const TOGETHER: number = 0.1;
 
-  function scale(table: IAutoMovieGaitTable, withers: number): number {
+  function scale(
+    table: Pick<IAutoMovieGaitTable, "scaling" | "reference">,
+    withers: number,
+  ): number {
     return table.scaling === "absolute"
       ? 1
       : Math.sqrt(withers / table.reference);
@@ -78,7 +100,7 @@ export namespace leggedTable {
   export function gait<Gait extends string, Effector extends string>(
     reading: IReading<Gait, Effector>,
     name: Gait,
-  ): IAutoMovieGaitTable.IGait<Effector> {
+  ): IAutoMovieGaitTable.IGait<Effector, string> {
     // Callers admit gait names against the table before reading.
     return reading.table.gaits[name]!;
   }
@@ -88,7 +110,8 @@ export namespace leggedTable {
     reading: IReading<Gait, Effector>,
     name: Gait,
   ): IAutoMovieMotionLegged.IRange {
-    const rows: readonly IAutoMovieGaitTable.IRow[] = gait(reading, name).rows;
+    const rows: readonly IAutoMovieGaitTable.IRow<string>[] =
+      gait(reading, name).rows;
     return {
       type: "range",
       minimum: rows[0]!.speed * reading.scale,
@@ -107,7 +130,7 @@ export namespace leggedTable {
     name: Gait,
   ): IAutoMovieMotionCycle.IStride[] {
     return gait(reading, name).rows.map(
-      (row: IAutoMovieGaitTable.IRow): IAutoMovieMotionCycle.IStride => {
+      (row: IAutoMovieGaitTable.IRow<string>): IAutoMovieMotionCycle.IStride => {
         const speed: number = row.speed * reading.scale;
         const time: number =
           (row.stride + reading.tempo * row.deviation) * reading.scale;
@@ -121,12 +144,12 @@ export namespace leggedTable {
     reading: IReading<Gait, Effector>,
     name: Gait,
   ): number {
-    const row: IAutoMovieGaitTable.IRow = gait(reading, name).rows[0]!;
+    const row: IAutoMovieGaitTable.IRow<string> = gait(reading, name).rows[0]!;
     return (row.stride + reading.tempo * row.deviation) * reading.scale;
   }
 
   /*
-   * A gait's fore and hind duty factors at a speed: each row's stance over its
+   * A gait's duty factors by named pair: each row's stance over its
    * stride time, interpolated linearly at the equivalent reference speed and
    * held beyond the first and last rows. Duty factors are ratios, unchanged by
    * the height scaling and taken before tempo, as the table's spread describes
@@ -136,12 +159,17 @@ export namespace leggedTable {
     reading: IReading<Gait, Effector>,
     name: Gait,
   ): IDuties | IAutoMovieMotionLeggedFailure {
-    const rows: readonly IAutoMovieGaitTable.IRow[] = gait(reading, name).rows;
+    const rows: readonly IAutoMovieGaitTable.IRow<string>[] =
+      gait(reading, name).rows;
     const points: IDutyPoint[] = [];
     for (let index: number = 0; index < rows.length; ++index) {
-      const row: IAutoMovieGaitTable.IRow = rows[index]!;
-      for (const pair of ["fore", "hind"] as const) {
-        const stance: number | undefined = row.stances?.[pair];
+      const row: IAutoMovieGaitTable.IRow<string> = rows[index]!;
+      const duties: number[] = [];
+      for (const pair of reading.pairs) {
+        const stance: number | undefined =
+          row.stances !== undefined && Object.hasOwn(row.stances, pair)
+            ? row.stances[pair]
+            : undefined;
         if (stance !== undefined && !(stance > 0 && stance < row.stride))
           return {
             success: false,
@@ -156,14 +184,13 @@ export namespace leggedTable {
             reason: "a stance leaves positive time for both contact and swing",
             fix: `give a contact duration above 0 and below ${row.stride} seconds`,
           };
+        duties.push(
+          (stance ?? (pair === "hind" ? row.hindStance : undefined) ?? row.stance) /
+            row.stride,
+        );
       }
-      // Each pair owns its contact interval, as O3DE assigns ranged FootIK
-      // events by foot (8227a4d4, EMotionFX/Source/BlendTreeFootIKNode.cpp).
-      points.push({
-        speed: row.speed,
-        fore: (row.stances?.fore ?? row.stance) / row.stride,
-        hind: (row.stances?.hind ?? row.hindStance ?? row.stance) / row.stride,
-      });
+      // TOWR d6c6787 (gait_generator.h) keeps durations by end effector.
+      points.push({ speed: row.speed, duties });
     }
     // The first row pair whose upper row a speed does not pass; the last pair
     // when it passes them all.
@@ -172,7 +199,7 @@ export namespace leggedTable {
         points.length - 2,
         (index: number): number => points[index + 1]!.speed,
       );
-    return (speed: number): IAutoMovieGaitTable.IPair => {
+    return (speed: number): readonly number[] => {
       const at: number = speed / reading.scale;
       const k: number = pairAt(at);
       const low = points[k]!;
@@ -184,16 +211,18 @@ export namespace leggedTable {
               1,
               Math.max(0, (at - low.speed) / (high.speed - low.speed)),
             );
-      const fore: number = (1 - ratio) * low.fore + ratio * high.fore;
-      const hind: number = (1 - ratio) * low.hind + ratio * high.hind;
-      return { fore, hind };
+      return low.duties.map(
+        (duty: number, i: number): number =>
+          (1 - ratio) * duty + ratio * high.duties[i]!,
+      );
     };
   }
 
-  type IDuties = (speed: number) => IAutoMovieGaitTable.IPair;
+  type IDuties = (speed: number) => readonly number[];
 
-  interface IDutyPoint extends IAutoMovieGaitTable.IPair {
+  interface IDutyPoint {
     speed: number;
+    duties: readonly number[];
   }
 
   /*
@@ -204,18 +233,19 @@ export namespace leggedTable {
     reading: IReading<Gait, Effector>,
     name: Gait,
   ): boolean {
+    if (!reading.quadruped) return false;
     const phases: Readonly<Record<Effector, number>> = gait(
       reading,
       name,
     ).phases;
     return (["fore", "hind"] as const).some(
       (pair: "fore" | "hind"): boolean => {
-        const left: IAutoMovieGaitTable.ILimb<Effector> = limb(
+        const left: IAutoMovieGaitTable.ILimb<Effector, string> = limb(
           reading,
           pair,
           "left",
         );
-        const right: IAutoMovieGaitTable.ILimb<Effector> = limb(
+        const right: IAutoMovieGaitTable.ILimb<Effector, string> = limb(
           reading,
           pair,
           "right",
@@ -232,13 +262,13 @@ export namespace leggedTable {
    * The limb of a pair and side. The table admits one fore and one hind on
    * each side.
    */
-  export function limb<Gait extends string, Effector extends string>(
+  function limb<Gait extends string, Effector extends string>(
     reading: IReading<Gait, Effector>,
-    pair: "fore" | "hind",
+    pair: string,
     side: "left" | "right",
-  ): IAutoMovieGaitTable.ILimb<Effector> {
+  ): IAutoMovieGaitTable.ILimb<Effector, string> {
     return reading.table.limbs.find(
-      (entry: IAutoMovieGaitTable.ILimb<Effector>): boolean =>
+      (entry: IAutoMovieGaitTable.ILimb<Effector, string>): boolean =>
         entry.pair === pair && entry.side === side,
     )!;
   }
@@ -264,11 +294,11 @@ export namespace leggedTable {
     const mirrored: boolean = lead === "right" && leaded(reading, name);
     // Each foot's touchdown and the pair whose duty it takes, in the table's
     // limb order.
-    const feet: { touchdown: number; pair: "fore" | "hind" }[] =
+    const feet: { touchdown: number; pair: number }[] =
       reading.table.limbs.map(
         (
-          entry: IAutoMovieGaitTable.ILimb<Effector>,
-        ): { touchdown: number; pair: "fore" | "hind" } => {
+          entry: IAutoMovieGaitTable.ILimb<Effector, string>,
+        ): { touchdown: number; pair: number } => {
           const source: Effector = mirrored
             ? limb(
                 reading,
@@ -277,15 +307,18 @@ export namespace leggedTable {
               ).effector
             : entry.effector;
           const phase: number = wrap(phases[source]);
-          return { touchdown: phase === 0 ? 1 : phase, pair: entry.pair };
+          return {
+            touchdown: phase === 0 ? 1 : phase,
+            pair: reading.pairs.indexOf(entry.pair),
+          };
         },
       );
     return (speed: number): ISlot[] => {
-      const duty: IAutoMovieGaitTable.IPair = duties(speed);
+      const duty: readonly number[] = duties(speed);
       return feet.map(
-        (foot: { touchdown: number; pair: "fore" | "hind" }): ISlot => ({
+        (foot: { touchdown: number; pair: number }): ISlot => ({
           touchdown: foot.touchdown,
-          duty: foot.pair === "fore" ? duty.fore : duty.hind,
+          duty: duty[foot.pair]!,
         }),
       );
     };
@@ -299,7 +332,7 @@ export namespace leggedTable {
     reading: IReading<Gait, Effector>,
     slots: readonly ISlot[],
   ): { fore: number; pair: IAutoMovieMotionLegged.IPair<Effector> }[] {
-    const limbs: readonly IAutoMovieGaitTable.ILimb<Effector>[] =
+    const limbs: readonly IAutoMovieGaitTable.ILimb<Effector, string>[] =
       reading.table.limbs;
     // Each pair with the table's index of its fore limb.
     const found: {
@@ -307,10 +340,10 @@ export namespace leggedTable {
       pair: IAutoMovieMotionLegged.IPair<Effector>;
     }[] = [];
     limbs.forEach(
-      (fore: IAutoMovieGaitTable.ILimb<Effector>, i: number): void => {
+      (fore: IAutoMovieGaitTable.ILimb<Effector, string>, i: number): void => {
         if (fore.pair !== "fore") return;
         limbs.forEach(
-          (hind: IAutoMovieGaitTable.ILimb<Effector>, j: number): void => {
+          (hind: IAutoMovieGaitTable.ILimb<Effector, string>, j: number): void => {
             if (hind.pair !== "hind") return;
             const apart: number = wrap(
               slots[j]!.touchdown - slots[i]!.touchdown,

@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
@@ -9,11 +10,13 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
-import { motionHumanArmJointCarry } from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointCarry";
-import { motionHumanArmJointTrajectory } from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointTrajectory";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanReach } from "@automovie/motions";
+import { prepareHumanArmJointCarry } from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointCarry";
+import { prepareHumanArmJointTrajectoryCarrier } from "../../../../../packages/motions/src/compose/internal/humanArmJointTrajectoryCarrier";
+import type { IHumanArmJointTrajectoryInput } from "../../../../../packages/motions/src/compose/internal/IHumanArmJointTrajectoryInput";
+import { prepareHumanArmJointTrajectory } from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointTrajectory";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -62,37 +65,34 @@ export async function test_motions_compose_arm_joint_trajectory(): Promise<void>
     joints: {},
     limbs: {},
   };
-  const rest: IAutoMoviePose = resolveHumanPosture(body, standing).pose;
-  const hang: IAutoMovieVector3 = poseBones(body, rest).get(
-    "leftHand",
-  )!.worldPosition;
+  const rest: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
+  const hang: IAutoMovieVector3 = preparePoseBones(body)(rest)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
   const held: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-  > = { left: humanArmAnglesAngles(rest, "left") };
+  > = { left: AutoMovieMotionHumanReach.prepareAngles("left")(rest) };
   const reaching: IAutoMovieMotionHumanPosture = {
     ...standing,
     limbs: {
       leftArm: {
         point: { x: hang.x, y: hang.y + 0.2, z: hang.z + 0.2 },
-        bend: AutoMovieMotionHumanBend.hang(body, standing, "left"),
+        bend: AutoMovieMotionHumanBend.prepareHang(body, "left")(standing),
       },
     },
   };
-  function input(seconds: number): motionHumanArmJointTrajectory.IInput {
+  function input(seconds: number): IHumanArmJointTrajectoryInput {
     return {
       posture: reaching,
       sides: ["left"],
       held,
-      share: seconds,
+      weight: seconds,
     };
   }
-  const trajectory: motionHumanArmJointTrajectory.Trajectory = motionHumanArmJointTrajectory(
+  const trajectory = prepareHumanArmJointTrajectory(
     body,
-    [STRETCH],
+    [{ start: STRETCH[0], end: STRETCH[1] }],
     input,
   );
-  const carried: IAutoMovieMotionHumanPosture = motionHumanArmJointCarry(
-    body,
+  const carried: IAutoMovieMotionHumanPosture = prepareHumanArmJointCarry(body)(
     reaching,
     held,
     0.5,
@@ -127,17 +127,12 @@ export async function test_motions_compose_arm_joint_trajectory(): Promise<void>
   );
 
   // 3. A carrier.
-  const carrier: motionHumanArmJointTrajectory.ICarrier =
-    motionHumanArmJointTrajectory.carrier(body);
-  function posture(seconds: number): IAutoMovieMotionHumanPosture {
-    return carrier.carry(seconds, input(seconds));
-  }
-  const before: IAutoMovieMotionHumanPosture = posture(0.5);
-  carrier.prepare([STRETCH], posture);
+  const carrier = prepareHumanArmJointTrajectoryCarrier(body);
+  const before = carrier.carry(input(0.5));
+  const prepared = carrier.prepare([STRETCH], input, () => reaching);
   TestValidator.predicate(
     "the carrier carries cold, then by its trajectory",
     same(before, carried) &&
-      carrier.solved &&
-      same(posture(0.25), trajectory(0.25, reaching, 0.25)),
+      same(prepared(0.25, reaching, 0.25), trajectory(0.25, reaching, 0.25)),
   );
 }

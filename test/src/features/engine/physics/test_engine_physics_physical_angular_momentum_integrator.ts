@@ -46,13 +46,11 @@ export function test_engine_physics_physical_angular_momentum_integrator(): void
     gains: Partial<AutoMovieEnginePhysicalAngularMomentumIntegrator.IGains> = {},
     dt: number = 0.01,
   ): AutoMovieEnginePhysicalAngularMomentumIntegrator.IState {
-    return integrator.advance({
+    return integrator.prepareAdvance({ dt, gains })({
       state,
       desiredVelocity,
       velocity,
       error: e,
-      dt,
-      gains,
     });
   }
   function close(

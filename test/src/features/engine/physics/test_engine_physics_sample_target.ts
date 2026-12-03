@@ -33,7 +33,11 @@ export function test_engine_physics_sample_target(): void {
     position: { x: 2, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: h, w: h },
   };
-  const sampled = AutoMovieEnginePhysicalSimulation.sampleTarget(before, after, 0.5, 10);
+  const sampled = AutoMovieEnginePhysicalSimulation.prepareTargetSampler(
+    before,
+    after,
+    10,
+  )(0.5);
   TestValidator.predicate(
     "position",
     nclose(sampled.pose.position.x, 1, 1e-12),
@@ -48,11 +52,10 @@ export function test_engine_physics_sample_target(): void {
     "angular",
     nclose(sampled.angularVelocity.z, 5 * Math.PI, 1e-9),
   );
-  const still = AutoMovieEnginePhysicalSimulation.sampleTarget(
+  const still = AutoMovieEnginePhysicalSimulation.prepareTargetSampler(
     before,
     { ...before, position: { x: 1, y: 0, z: 0 } },
-    1,
     10,
-  );
+  )(1);
   TestValidator.equals("no turn", still.angularVelocity, { x: 0, y: 0, z: 0 });
 }

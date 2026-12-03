@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanWorkout,
@@ -28,7 +27,6 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { WorkoutBodyweight } from "../workout/WorkoutBodyweight";
 import { WorkoutDance } from "../workout/WorkoutDance";
@@ -53,10 +51,9 @@ import { ExerciseKey } from "./ExerciseKey";
 import { hangRings } from "./hangRings";
 import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planStand } from "../../compose/locomotion/stand";
+import { prepareStandKeys } from "../../compose/locomotion/prepareStand";
 import { prepareFloorEntryDown } from "../../compose/floor/floorEntry";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
-import { prepareHumanChannelMerge } from "../../compose/internal/prepareHumanChannelMerge";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
@@ -150,17 +147,15 @@ export namespace workout {
       p.manner,
     );
     const restoresStance: boolean = entered !== null && !stay;
-    const standPlan: IAutoMovieMotionHumanActionPlan = planStand({
-      ...context,
-      params: restoresStance ? { hold: 1, sway: 0 } : { hold: 1 },
-    });
-    const standing: IAutoMovieMotionHumanPosture = standPlan.posture(0);
+    const stand: ReturnType<typeof prepareStandKeys> =
+      prepareStandKeys(context, 1);
+    const standing: IAutoMovieMotionHumanPosture = stand.entry();
     // The opening standing reference can inherit a low root. A floor rise
     // returns to the same fully settled foot placement that stand solves.
     const recovery: ReturnType<
       ReturnType<typeof GymnasticsFlight.prepareFreeze>
     > | null = restoresStance
-      ? GymnasticsFlight.prepareFreeze(body)(standPlan.posture(standPlan.end))
+      ? GymnasticsFlight.prepareFreeze(body)(stand.settled())
       : null;
 
     // The support a prop gives: its affordance's place as the action starts.
@@ -502,8 +497,8 @@ export namespace workout {
               ? {
                   events: [
                     ...posed.events,
-                    { name: "loadReady", ratio: from },
-                  ].sort((a, b): number => a.ratio - b.ratio),
+                    { name: "loadReady", time: from * duration },
+                  ].sort((a, b): number => a.time - b.time),
                 }
               : {}),
             holds: load.holds,
@@ -516,39 +511,7 @@ export namespace workout {
             kind.base === "seated" ? { kind: "seated" } : { kind: kind.base },
         }
       : composed;
-    const result: IAutoMovieMotionHumanActionPlan = workoutWallSit(
-      context,
-      finished,
-      workAt,
-      to * duration,
-    );
-
-    // Keep repetition selection in the indexed clock, including zero-length
-    // keys. Laid hands still read the earlier channels through composition.
-    const merge: ReturnType<typeof prepareHumanChannelMerge> =
-      prepareHumanChannelMerge(channels);
-    HumanPreparedPlayback.attach(result, body, {
-      mode: "posture",
-      phases: [
-        {
-          start: 0,
-          end: duration,
-          sample: (
-            ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-          ): IAutoMovieMotionHumanPlayback.ISample => {
-            const [t] = args;
-            return {
-              posture:
-                result !== finished ||
-                kind.hands === true
-                  ? result.posture(...args)
-                  : merge(standing, hung(standing, t, undefined, undefined)),
-            };
-          },
-        },
-      ],
-    });
-    return result;
+    return workoutWallSit(context, finished, workAt, to * duration);
   }
   /*
    * The colliders of an arm, from the shoulder out.

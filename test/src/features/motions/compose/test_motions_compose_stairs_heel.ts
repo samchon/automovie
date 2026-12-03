@@ -1,7 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
-import { climbStairsPrintsHeelOnTread } from "../../../../../packages/motions/src/compose/stairs/climbStairsPrints";
-import type { IClimbStairsPrintsRun } from "../../../../../packages/motions/src/compose/stairs/climbStairsPrints";
+import {
+  prepareClimbStairsPrintsHeelOnTread,
+  type IClimbStairsPrintsRun,
+} from "../../../../../packages/motions/src/compose/stairs/climbStairsPrints";
 
 /** Sixteen rounding units cover the tread offsets at the largest expected span. */
 const ROUNDING: number = 16 * Number.EPSILON * 1.5;
@@ -27,12 +29,12 @@ export function test_motions_compose_stairs_heel(): void {
   TestValidator.predicate(
     "centre within both margins including equality",
     nclose(
-      climbStairsPrintsHeelOnTread(flight, 2, 0.125, margin, 1),
+      prepareClimbStairsPrintsHeelOnTread(flight, 0.125, margin, 1)(2),
       0.8125,
       ROUNDING,
     ) &&
       nclose(
-        climbStairsPrintsHeelOnTread(flight, 2, 0.125, margin, -1),
+        prepareClimbStairsPrintsHeelOnTread(flight, 0.125, margin, -1)(2),
         0.8125,
         ROUNDING,
       ),
@@ -40,17 +42,17 @@ export function test_motions_compose_stairs_heel(): void {
   TestValidator.predicate(
     "use the appropriate nosing or the opening of the last landing",
     nclose(
-      climbStairsPrintsHeelOnTread(flight, 2, 0.5, margin, 1),
+      prepareClimbStairsPrintsHeelOnTread(flight, 0.5, margin, 1)(2),
       0.6875,
       ROUNDING,
     ) &&
       nclose(
-        climbStairsPrintsHeelOnTread(flight, 2, 0.5, margin, -1),
+        prepareClimbStairsPrintsHeelOnTread(flight, 0.5, margin, -1)(2),
         0.5625,
         ROUNDING,
       ) &&
       nclose(
-        climbStairsPrintsHeelOnTread(flight, 3, 0.5, margin, -1),
+        prepareClimbStairsPrintsHeelOnTread(flight, 0.5, margin, -1)(3),
         1.0625,
         ROUNDING,
       ),

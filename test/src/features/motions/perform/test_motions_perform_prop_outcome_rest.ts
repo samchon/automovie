@@ -14,7 +14,7 @@ const REST: number = 1e-12;
 
 /**
  * `HumanPropOutcome.drag` reads the quadratic drag a prop's body declares with
- * its mass, and `rest` the point a flight comes to rest at a contact: a body
+ * its mass, and `prepareRest` binds the point reader at contact: a body
  * that embeds advances its depth along its velocity direction. Other bodies
  * return the contact point in the tested cases.
  *
@@ -81,6 +81,10 @@ export function test_motions_perform_prop_outcome_rest(): void {
       HumanPropOutcome.drag(bare) === undefined,
   );
 
+  const arrowRest = HumanPropOutcome.prepareRest(arrow);
+  const ballRest = HumanPropOutcome.prepareRest(ball);
+  const bareRest = HumanPropOutcome.prepareRest(bare);
+
   // 2. Embedded.
   const contact: IAutoMovieVector3 = { x: 1, y: 1, z: 0 };
   function state(velocity: IAutoMovieVector3) {
@@ -92,7 +96,7 @@ export function test_motions_perform_prop_outcome_rest(): void {
   const ground: IAutoMovieMotionHumanPropFlight.IStruck = { kind: "ground" };
   TestValidator.predicate(
     "an embedded arrow",
-    near(HumanPropOutcome.rest(arrow, ground, state({ x: 3, y: 0, z: 4 })), {
+    near(arrowRest(ground, state({ x: 3, y: 0, z: 4 })), {
       x: 1.03,
       y: 1,
       z: 0.04,
@@ -102,11 +106,11 @@ export function test_motions_perform_prop_outcome_rest(): void {
   // 3. At the contact.
   TestValidator.predicate(
     "resting at the contact",
-    HumanPropOutcome.rest(arrow, ground, state({ x: 0, y: 0, z: 0 })) ===
+    arrowRest(ground, state({ x: 0, y: 0, z: 0 })) ===
       contact &&
-      HumanPropOutcome.rest(ball, ground, state({ x: 3, y: 0, z: 4 })) ===
+      ballRest(ground, state({ x: 3, y: 0, z: 4 })) ===
         contact &&
-      HumanPropOutcome.rest(bare, ground, state({ x: 3, y: 0, z: 4 })) ===
+      bareRest(ground, state({ x: 3, y: 0, z: 4 })) ===
         contact,
   );
 }

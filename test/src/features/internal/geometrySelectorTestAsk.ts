@@ -88,7 +88,7 @@ const CART_PATH: IAutoMovieClip = {
   id: "cart-path",
   name: null,
   duration: 4,
-  loop: false,
+  loop: "none",
   tracks: [
     {
       channel: { kind: "node", node: "cart", path: "translation" },

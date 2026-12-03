@@ -13,18 +13,18 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareGlideSlope } from "../../../../../packages/motions/src/carrier/internal/prepareGlideSlope";
+import { HumanSurface } from "../../../../../packages/motions/src/lexicon/internal/HumanSurface";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-import { HumanSurface } from "../../../../../packages/motions/src/lexicon/internal/HumanSurface";
 
 /**
  * Check public snow-glide edge changes and the material plane used for travel.
  *
  * Scenarios:
  *
- * 1. A transfer at 1 s in a 2 s glide gives a cue at share 0.5, saved untagged or
+ * 1. A transfer at 1 s in a 2 s glide gives a cue at 1 s, saved untagged or
  *    tagged. Reject a late transfer, excessive counter-turn and a same-sign
  *    next edge on their own axes.
  * 2. Use the slope's displayed deck plane to lower a sole during forward travel.
@@ -33,14 +33,14 @@ import { HumanSurface } from "../../../../../packages/motions/src/lexicon/intern
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify edge timing, technique and the bounds of the named material.
  * @evidence contracts/development/testing.md#behavioral-verification The public plan asserts cue timing and the supporting surface reader independently asserts slope and finite bounds.
- * @evidence contracts/development/testing.md#independent-expectations The cue share is one second divided by two, and the test derives the vertical travel from the inclined deck fixture.
+ * @evidence contracts/development/testing.md#independent-expectations The cue is at the authored second, and the test derives the vertical travel from the inclined deck fixture.
  */
 export async function test_motions_carrier_human_snow_glide(): Promise<void> {
   const pivots = { left: { x: 0, y: 0, z: 0 }, right: { x: 0, y: 0, z: 0 } };
   const transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer = {
     first: { degrees: 20, pivots },
     next: { degrees: -20, pivots },
-    at: 1,
+    time: 1,
     counter: 10,
   };
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -51,15 +51,13 @@ export async function test_motions_carrier_human_snow_glide(): Promise<void> {
       type: "alpine",
       edgeTransfer: transfer,
     });
-  const law = HumanSurface.snowGlide;
-  const edgeChange: IAutoMovieMotionEvent | undefined = law
-    .plan(context)
-    .events.find(
+  const edgeChange: IAutoMovieMotionEvent | undefined =
+    HumanSurface.snowGlide(context).events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "edgeChange",
     );
   TestValidator.predicate(
     "the edge change is at the authored second",
-    edgeChange !== undefined && nclose(edgeChange.share, 0.5, Number.EPSILON),
+    edgeChange !== undefined && nclose(edgeChange.time, 1, Number.EPSILON),
   );
 
   const saved: IAutoMovieMotionHumanSurface.ISnowGlideParams = {
@@ -67,21 +65,20 @@ export async function test_motions_carrier_human_snow_glide(): Promise<void> {
     speed: 1,
     edgeTransfer: transfer,
   };
-  const savedChange: IAutoMovieMotionEvent | undefined = law
-    .plan({ ...context, params: saved })
-    .events.find(
+  const savedChange: IAutoMovieMotionEvent | undefined =
+    HumanSurface.snowGlide({ ...context, params: saved }).events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "edgeChange",
     );
   TestValidator.predicate(
     "the saved untagged technique follows the matching canonical edge clock",
-    savedChange !== undefined && nclose(savedChange.share, 0.5, Number.EPSILON),
+    savedChange !== undefined && nclose(savedChange.time, 1, Number.EPSILON),
   );
 
   function refused(
     edgeTransfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer,
   ): string | undefined {
     try {
-      law.plan({
+      HumanSurface.snowGlide({
         ...context,
         params: {
           duration: context.params.duration,
@@ -99,7 +96,7 @@ export async function test_motions_carrier_human_snow_glide(): Promise<void> {
   TestValidator.equals(
     "the public snow glide reports the refused axis",
     [
-      refused({ ...transfer, at: 3 }),
+      refused({ ...transfer, time: 3 }),
       refused({ ...transfer, counter: 40 }),
       refused({ ...transfer, next: { degrees: 20, pivots } }),
     ],
@@ -119,7 +116,7 @@ export async function test_motions_carrier_human_snow_glide(): Promise<void> {
  */
 function materialContact(): void {
   const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 10);
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10);
   const frame: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
     rotation: AutoMovieEngineQuaternion.identity(),
@@ -128,7 +125,7 @@ function materialContact(): void {
     tilted?: IAutoMovieQuaternion,
   ): Parameters<typeof prepareGlideSlope>[0] {
     return {
-      start: 0,
+      offset: 0,
       prop: (): IAutoMovieMotionHumanPropReader => {
         const affordances: IAutoMovieAffordance[] =
           tilted === undefined

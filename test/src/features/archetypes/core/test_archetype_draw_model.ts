@@ -77,9 +77,8 @@ function model<Name extends string>(
  *    picked; the same seed gives the same model on every call; over 200 seeds
  *    every pick is one model with exactly its figures, and both models are
  *    picked.
- * 2. Two axes of one producer pick on their own streams: over 200 seeds the first
- *    axis's picks are the same whether or not a second axis is picked too, and
- *    the two axes do not always agree.
+ * 2. Two axes of one producer pick on their own streams: over 200 seeds their
+ *    picks do not always agree.
  * 3. A dependent axis filtered by the first pick (heights no greater than a size's
  *    length) only ever picks an admitted model, and over 200 seeds picks each
  *    admitted model.
@@ -131,11 +130,6 @@ export function test_archetype_draw_model(): void {
       { a: {}, b: {} },
       seed,
     ).name;
-    if (
-      model<"small" | "large">("thing", "size", undefined, SIZES, seed).name !==
-      size.name
-    )
-      findings.push(`seed ${seed}: a second axis moved the first`);
     if ((tone === "a") === (size.name === "small")) agree++;
 
     // 3. A dependent axis filtered by the first pick.

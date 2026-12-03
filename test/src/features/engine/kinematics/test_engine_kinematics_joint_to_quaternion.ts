@@ -29,11 +29,12 @@ const HALF_ROOT_TWO: number = Math.SQRT1_2;
  * @evidence contracts/development/testing.md#independent-expectations Quarter turns give sin and cos of 45 degrees on the expected axis. Hamilton multiplication of Y90 times X90 gives (0.5, 0.5, -0.5, 0.5). The custom axis direction retains the 30-degree half-angle.
  */
 export function test_engine_kinematics_joint_to_quaternion(): void {
+  const compose = AutoMovieEngineKinematics.prepareJointToQuaternion();
   function pose(
     flexion: number | null,
     abduction: number | null,
     twist: number | null,
-  ): Parameters<typeof AutoMovieEngineKinematics.jointToQuaternion>[0] {
+  ): Parameters<typeof compose>[0] {
     return {
       flexion,
       abduction,
@@ -43,7 +44,7 @@ export function test_engine_kinematics_joint_to_quaternion(): void {
   TestValidator.predicate(
     "flexion",
     qclose(
-      AutoMovieEngineKinematics.jointToQuaternion(pose(90, null, null)),
+      compose(pose(90, null, null)),
       { x: HALF_ROOT_TWO, y: 0, z: 0, w: HALF_ROOT_TWO },
       ROUNDING,
     ),
@@ -51,7 +52,7 @@ export function test_engine_kinematics_joint_to_quaternion(): void {
   TestValidator.predicate(
     "twist",
     qclose(
-      AutoMovieEngineKinematics.jointToQuaternion(pose(null, null, 90)),
+      compose(pose(null, null, 90)),
       { x: 0, y: HALF_ROOT_TWO, z: 0, w: HALF_ROOT_TWO },
       ROUNDING,
     ),
@@ -59,7 +60,7 @@ export function test_engine_kinematics_joint_to_quaternion(): void {
   TestValidator.predicate(
     "abduction",
     qclose(
-      AutoMovieEngineKinematics.jointToQuaternion(pose(null, 90, null)),
+      compose(pose(null, 90, null)),
       { x: 0, y: 0, z: HALF_ROOT_TWO, w: HALF_ROOT_TWO },
       ROUNDING,
     ),
@@ -67,7 +68,7 @@ export function test_engine_kinematics_joint_to_quaternion(): void {
   TestValidator.predicate(
     "the identity",
     qclose(
-      AutoMovieEngineKinematics.jointToQuaternion(pose(null, null, null)),
+      compose(pose(null, null, null)),
       { x: 0, y: 0, z: 0, w: 1 },
       ROUNDING,
     ),
@@ -75,7 +76,7 @@ export function test_engine_kinematics_joint_to_quaternion(): void {
   TestValidator.predicate(
     "twist composed onto flexion",
     qclose(
-      AutoMovieEngineKinematics.jointToQuaternion(pose(90, null, 90)),
+      compose(pose(90, null, 90)),
       { x: 0.5, y: 0.5, z: -0.5, w: 0.5 },
       ROUNDING,
     ),
@@ -83,11 +84,11 @@ export function test_engine_kinematics_joint_to_quaternion(): void {
   TestValidator.predicate(
     "normalized custom axes",
     qclose(
-      AutoMovieEngineKinematics.jointToQuaternion(pose(30, null, null), {
+      AutoMovieEngineKinematics.prepareJointToQuaternion({
         flexion: { x: 0, y: 2, z: 0 },
         abduction: { x: 0, y: 0, z: 3 },
         twist: { x: 4, y: 0, z: 0 },
-      }),
+      })(pose(30, null, null)),
       { x: 0, y: Math.sin(Math.PI / 12), z: 0, w: Math.cos(Math.PI / 12) },
       ROUNDING,
     ),

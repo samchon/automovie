@@ -296,8 +296,8 @@ export namespace IAutoMovieMotionHumanSegment {
     cut: number;
     /**
      * A pose of the entered action with the difference at the cut laid over it,
-     * decayed to the seconds elapsed since; none for a redirection, and none
-     * until the action is placed.
+     * decayed to the seconds elapsed since. It is present after placement for
+     * inertialized blends with positive duration.
      */
     offset?: (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;
   }

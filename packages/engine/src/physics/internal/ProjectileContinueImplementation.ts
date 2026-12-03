@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { ProjectileDragFlightImplementation } from "./ProjectileDragFlightImplementation";
+import { resolveProjectileTangent } from "./resolveProjectileTangent";
 import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
 
 /*
@@ -149,39 +150,16 @@ export namespace ProjectileContinueImplementation {
             AutoMovieEngineVector3.scale(n, approach),
           );
           const rebound: number = -outcome.restitution * approach;
-          const spin: IAutoMovieVector3 = ball?.spin ?? STILL;
-
-          // The contact point's sliding: a particle's tangential velocity, a
-          // ball's less its spin's turn of the point a radius below its centre.
-          const slide: IAutoMovieVector3 =
-            ball === undefined
-              ? across
-              : AutoMovieEngineVector3.subtract(
-                  across,
-                  AutoMovieEngineVector3.scale(
-                    AutoMovieEngineVector3.cross(spin, n),
-                    ball.radius,
-                  ),
-                );
-          const slip: number = AutoMovieEngineVector3.length(slide);
-          const stop: number =
-            ball === undefined
-              ? slip
-              : (slip * ball.gyration) / (1 + ball.gyration);
-          const impulse: number =
-            slip > 0
-              ? Math.min(
-                  outcome.friction *
-                    (1 + outcome.restitution) *
-                    Math.abs(approach),
-                  stop,
-                )
-              : 0;
-          const along: IAutoMovieVector3 =
-            slip > 0 ? AutoMovieEngineVector3.scale(slide, 1 / slip) : STILL;
+          const tangent: ReturnType<typeof resolveProjectileTangent> =
+            resolveProjectileTangent(
+              across,
+              n,
+              outcome.friction * (1 + outcome.restitution) * Math.abs(approach),
+              ball,
+            );
           const kept: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
             across,
-            AutoMovieEngineVector3.scale(along, impulse),
+            tangent.loss,
           );
           const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             surface,
@@ -216,17 +194,7 @@ export namespace ProjectileContinueImplementation {
           return {
             kind: "flight",
             start: hit.time,
-            ...(ball === undefined
-              ? {}
-              : {
-                  spin: AutoMovieEngineVector3.add(
-                    spin,
-                    AutoMovieEngineVector3.scale(
-                      AutoMovieEngineVector3.cross(n, along),
-                      impulse / (ball.gyration * ball.radius),
-                    ),
-                  ),
-                }),
+            ...(tangent.spin === undefined ? {} : { spin: tangent.spin }),
             projectile: relaunched(projectile, {
               origin: state.position,
               velocity,

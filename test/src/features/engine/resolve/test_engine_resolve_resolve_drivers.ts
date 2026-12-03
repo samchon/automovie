@@ -127,7 +127,7 @@ export function test_engine_resolve_resolve_drivers(): void {
     id: "signed-turn",
     name: null,
     duration: 1,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: turn,
@@ -137,9 +137,9 @@ export function test_engine_resolve_resolve_drivers(): void {
       },
     ],
   };
-  const mid: number[] = AutoMovieEngineSequence.sampleClip(clip, 0.5).get(
-    "node:b:rotation",
-  )!.value;
+  const { keys, sample: sampleClip } =
+    AutoMovieEngineSequence.prepareSampleClip(clip);
+  const mid: number[] = sampleClip(0.5)[keys.indexOf("node:b:rotation")]!.value;
   const sampled: Map<string, IAutoMovieSampledChannel> = new Map([
     ["node:b:rotation", { channel: turn, value: [0, 0, quarter, quarter] }],
   ]);

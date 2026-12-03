@@ -61,7 +61,7 @@ export async function test_render_scene_jointed_body_give(): Promise<void> {
     root.add(body);
     root.updateMatrixWorld(true);
     return AutoMovieRenderInspection.observePlacedSceneCollisions({
-      time: { filmSeconds: 0 },
+      time: { filmTime: 0 },
       layers: [{ id: "main", root, localSeconds: 0 }],
       geometry,
       limits: {

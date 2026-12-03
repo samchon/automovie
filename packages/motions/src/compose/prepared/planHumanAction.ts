@@ -2,7 +2,6 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionPropDrive,
@@ -27,11 +26,9 @@ export function planHumanAction(
     action.stop?.(stops);
   const plan: IAutoMovieMotionHumanActionPlan =
     settled === true ? (action.prepare?.() ?? action) : action;
-  const { playback }: IAutoMovieMotionHumanActionPlan = plan;
+  const { preparePlaced }: IAutoMovieMotionHumanActionPlan = plan;
   const { read, prepareRead }: IAutoMovieMotionHumanPreparedPosture.IReads =
     readPlan(plan);
-  const preparePlaced: IAutoMovieMotionHumanPlayback["preparePlaced"] =
-    playback?.source.preparePlaced;
   return {
     end: plan.end,
     events: plan.events,
@@ -51,7 +48,6 @@ export function planHumanAction(
     ...(plan.physicalWindow === undefined
       ? {}
       : { physicalWindow: plan.physicalWindow }),
-    ...(playback?.placed === undefined ? {} : { placed: playback.placed }),
     ...(preparePlaced === undefined ? {} : { preparePlaced }),
     ...(settled === true || action.stop === undefined
       ? {}

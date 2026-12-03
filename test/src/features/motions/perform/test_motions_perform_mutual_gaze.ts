@@ -1,12 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -40,14 +45,18 @@ const MISS: number = 3;
  */
 export async function test_motions_perform_mutual_gaze(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const a = AutoMovieMotionHumanChain.subject("a").look(
-    { target: { kind: "person", subject: "b", region: "face" }, duration: 1.4 },
-    "seeA",
-  );
-  const b = AutoMovieMotionHumanChain.subject("b").look(
-    { target: { kind: "person", subject: "a", region: "face" }, duration: 1.4 },
-    "seeB",
-  );
+  const look = (subject: string, partner: string, anchor: string) =>
+    AutoMovieMotionHumanChain.subject(subject).play({
+      name: "look",
+      anchor,
+      template: AutoMovieMotionHumanEveryday.look,
+      params: {
+        target: { kind: "person", subject: partner, region: "face" },
+        duration: 1.4,
+      },
+    });
+  const a = look("a", "b", "seeA");
+  const b = look("b", "a", "seeB");
   const performance: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed: "mutual-gaze",
@@ -72,35 +81,36 @@ export async function test_motions_perform_mutual_gaze(): Promise<void> {
     });
 
   // 1. It plays.
+  const readers = ["a", "b"].map((subject) => ({
+    posture: performance.posture(subject),
+    bones: performance.bones(subject),
+  }));
   let read: number = 0;
   for (let tenth: number = 0; tenth <= 14; ++tenth)
-    for (const subject of ["a", "b"]) {
-      performance.posture(subject, tenth / 10);
-      performance.bones(subject, tenth / 10);
+    for (const { posture, bones } of readers) {
+      posture(tenth / 10);
+      bones(tenth / 10);
       ++read;
     }
   TestValidator.predicate("the take plays", read === 30);
 
   // 2. Both gazes land.
   const settled: number = Math.max(
-    performance.instant({ of: "seeA", event: "settled" }),
-    performance.instant({ of: "seeB", event: "settled" }),
+    performance.time({ of: "seeA", event: "settled" }),
+    performance.time({ of: "seeB", event: "settled" }),
   );
-  const miss = (who: string, at: string): number => {
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones(who, settled);
+  const [aBones, bBones] = readers.map(({ bones }) => bones(settled));
+  const miss = (bones: IAutoMovieResolvedBones, partner: IAutoMovieResolvedBones): number => {
     // The other's face: its region's point on the bone it rides, posed.
     const region = body.surfaces.regions.face;
-    const carrier: IAutoMovieResolvedBone = performance
-      .bones(at, settled)
-      .get(region.bone)!;
+    const carrier: IAutoMovieResolvedBone = partner[AutoMovieEngineBoneIndex[region.bone]]!;
     const face: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       carrier.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(carrier.worldRotation, region.point),
     );
     let most: number = 0;
     for (const eye of ["leftEye", "rightEye"] as const) {
-      const bone: IAutoMovieResolvedBone = bones.get(eye)!;
+      const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[eye]]!;
       const line: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         bone.worldRotation,
         { x: 0, y: 0, z: 1 },
@@ -121,6 +131,6 @@ export async function test_motions_perform_mutual_gaze(): Promise<void> {
   };
   TestValidator.predicate(
     "each gaze lands on the other's face",
-    miss("a", "b") < MISS && miss("b", "a") < MISS,
+    miss(aBones!, bBones!) < MISS && miss(bBones!, aBones!) < MISS,
   );
 }

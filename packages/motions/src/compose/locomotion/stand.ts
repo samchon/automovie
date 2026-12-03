@@ -1,5 +1,5 @@
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStand, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareStand } from "./prepareStand";
+import { prepareStand, prepareStandKeys } from "./prepareStand";
 import { prepareStandStance } from "./standStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -133,15 +133,12 @@ export function prepareStandPosture(
  * Parameter context: The climb's context; its parameters are not read.
  * Returns: The entry posture and both ends' foot placements.
  */
-export function standFootprints<Params>(
+export function standFootprints<Params extends object>(
   context: IAutoMovieMotionHumanActionContext<Params>,
 ): IStandFootprints {
-  const stood: IAutoMovieMotionHumanActionPlan = planStand({
-    ...context,
-    params: { hold: 1 },
-  });
-  const standing: IAutoMovieMotionHumanPosture = stood.posture(0);
-  const settled: IAutoMovieMotionHumanPosture = stood.posture(stood.end);
+  const stood: ReturnType<typeof prepareStandKeys> = prepareStandKeys(context, 1);
+  const standing: IAutoMovieMotionHumanPosture = stood.entry();
+  const settled: IAutoMovieMotionHumanPosture = stood.settled();
   function placement(
     { yaw }: IAutoMovieMotionHumanPosture,
     goal: IAutoMovieHumanLimbGoal,

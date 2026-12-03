@@ -1,15 +1,19 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -43,7 +47,7 @@ const REST: number = 0.5;
  *
  * 1. Route and travel agree: the travel's `lastFootfall` event falls exactly
  *    `route.lastFootfall` after `from`, its `arrive` event exactly
- *    `route.seconds` after `from`, and it has `route.steps` heel strikes.
+ *    `route.duration` after `from`, and it has `route.steps` heel strikes.
  * 2. The act opens on the entry posture and the first step leaves from it (no pop
  *    at the start or at `from`); every sample before `from` is the entry
  *    exactly. From the arrival a quiet stand keeps the walk's last plants while
@@ -89,7 +93,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   const route: IAutoMovieMotionHumanBase.IRoute = { target };
   const measured: IAutoMovieMotionHumanBase.IRouted =
     AutoMovieMotionHumanBase.route(context, route);
-  const act: IAct = travel(context, route, measured.seconds, WAIT);
+  const act: IAct = travel(context, route, measured.duration, WAIT);
   const { plan, from } = act;
 
   // 1: route and travel agree.
@@ -99,7 +103,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   );
   TestValidator.predicate(
     "the travel arrives the route's seconds after from",
-    nclose(eventAt(plan, "arrive") - from, measured.seconds, 1e-9),
+    nclose(eventAt(plan, "arrive") - from, measured.duration, 1e-9),
   );
   TestValidator.equals(
     "the travel makes the route's steps",
@@ -110,8 +114,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   // 2: still before from and after the arrival, clamped outside the act (the
   // opening on the entry is asserted last).
   const first: string = JSON.stringify(plan.posture(0));
-  const last: string = JSON.stringify(plan.posture(plan.duration));
-  const arrival: number = from + measured.seconds;
+  const arrival: number = from + measured.duration;
   const landed = plan.posture(arrival);
   let before: boolean = true;
   let kept: boolean = true;
@@ -122,8 +125,8 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
       // The stand keeps the walk's flat plants: its leg goals are those
       // placements, up to binary64 rounding.
       kept &&=
-        vclose(p.limbs.leftLeg!.point, landed.limbs.leftLeg!.point, 1e-9) &&
-        vclose(p.limbs.rightLeg!.point, landed.limbs.rightLeg!.point, 1e-9);
+        vclose(p.leftAnkle, landed.leftAnkle, 1e-9) &&
+        vclose(p.rightAnkle, landed.rightAnkle, 1e-9);
     }
   }
   TestValidator.predicate("the body holds the entry until from", before);
@@ -132,16 +135,14 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
     kept,
   );
   const settled = plan.posture(plan.duration);
-  const feet: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    settled.limbs.leftLeg!.point,
-    settled.limbs.rightLeg!.point,
-    0.5,
-  );
-  const entryFeet: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+  const feet: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    settled.leftAnkle,
+    settled.rightAnkle,
+  )(0.5);
+  const entryFeet: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     context.entry.feet.left.ankle,
     context.entry.feet.right.ankle,
-    0.5,
-  );
+  )(0.5);
   const entryOffset: number = Math.hypot(
     context.entry.posture.root.x - entryFeet.x,
     context.entry.posture.root.z - entryFeet.z,
@@ -155,14 +156,14 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   );
   TestValidator.predicate(
     "samples outside the act clamp to its ends",
-    JSON.stringify(plan.posture(-0.25)) === first &&
-      JSON.stringify(plan.posture(plan.duration + 0.25)) === last,
+    JSON.stringify(plan.native(-0.25)) === JSON.stringify(plan.native(0)) &&
+      JSON.stringify(plan.native(plan.duration + 0.25)) === JSON.stringify(plan.native(plan.duration)),
   );
 
   // 3: time-shift invariance.
-  const later: IAct = travel(context, route, measured.seconds, WAIT + 0.7);
+  const later: IAct = travel(context, route, measured.duration, WAIT + 0.7);
   let shifted: boolean = true;
-  for (let s: number = 0; s <= measured.seconds; s += STEP) {
+  for (let s: number = 0; s <= measured.duration; s += STEP) {
     const a = plan.posture(from + s);
     const b = later.plan.posture(later.from + s);
     // `(from + s) - from` differs from `s` by binary64 rounding (about
@@ -170,8 +171,8 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
     shifted &&=
       vclose(a.root, b.root, 1e-9) &&
       nclose(a.yaw, b.yaw, 1e-9) &&
-      vclose(a.limbs.leftLeg!.point, b.limbs.leftLeg!.point, 1e-9) &&
-      vclose(a.limbs.rightLeg!.point, b.limbs.rightLeg!.point, 1e-9);
+      vclose(a.leftAnkle, b.leftAnkle, 1e-9) &&
+      vclose(a.rightAnkle, b.rightAnkle, 1e-9);
   }
   TestValidator.predicate("a later from shifts the whole walk", shifted);
   TestValidator.predicate(
@@ -179,8 +180,8 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
     plan.events.length === later.plan.events.length &&
       plan.events.every((e, i) =>
         nclose(
-          e.share * plan.duration - from,
-          later.plan.events[i]!.share * later.plan.duration - later.from,
+          e.time - from,
+          later.plan.events[i]!.time - later.from,
           1e-9,
         ),
       ),
@@ -199,7 +200,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   const translated: IAct = travel(
     moved,
     movedRoute,
-    AutoMovieMotionHumanBase.route(moved, movedRoute).seconds,
+    AutoMovieMotionHumanBase.route(moved, movedRoute).duration,
     WAIT,
   );
   let translates: boolean = nclose(
@@ -226,16 +227,15 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   // 5: the arrival stands on the target.
   const rest = plan.posture(plan.duration);
   TestValidator.predicate(
-    "the arrival faces the target's heading",
+    `the arrival faces 30 degrees, reading ${rest.yaw} degrees`,
     // The walk turns its closing step onto the heading; half a degree bounds
     // the stance's foot-progression rounding.
     nclose(rest.yaw, 30, 0.5),
   );
-  const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    rest.limbs.leftLeg!.point,
-    rest.limbs.rightLeg!.point,
-    0.5,
-  );
+  const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    rest.leftAnkle,
+    rest.rightAnkle,
+  )(0.5);
   TestValidator.predicate(
     "the arrival stands the ankles' midpoint on the target's floor point",
     // The walk's stop is the feet's midpoint (`IAutoMovieMotionHumanWalkParams.to`),
@@ -245,12 +245,12 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
 
   // 6: both feet bear before the first toe-off and after the last strike.
   const firstToeOff: number = Math.min(
-    ...plan.events.filter((e) => /ToeOff\d+$/.test(e.name)).map((e) => e.share),
+    ...plan.events.filter((e) => /ToeOff\d+$/.test(e.name)).map((e) => e.time / plan.duration),
   );
   const lastStrike: number = Math.max(
     ...plan.events
       .filter((e) => /HeelStrike\d+$/.test(e.name))
-      .map((e) => e.share),
+      .map((e) => e.time / plan.duration),
   );
   TestValidator.predicate(
     "both feet bear from the act's start to the first toe-off",
@@ -270,7 +270,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   // 7: pace and manner order the measured seconds.
   const far: IAutoMovieMotionFrameTarget = frame({ x: 0, y: 0, z: 6 }, 0);
   const seconds = (props: Partial<IAutoMovieMotionHumanBase.IRoute>): number =>
-    AutoMovieMotionHumanBase.route(context, { target: far, ...props }).seconds;
+    AutoMovieMotionHumanBase.route(context, { target: far, ...props }).duration;
   TestValidator.predicate(
     "a faster walking pace takes fewer seconds",
     seconds({ pace: "slow" }) > seconds({ pace: "normal" }) &&
@@ -370,7 +370,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   TestValidator.predicate(
     "an empty beat track keeps the gait's own clock",
     tracks.includes("drum") &&
-      nclose(emptyBeat.seconds, freeBeat.seconds) &&
+      nclose(emptyBeat.duration, freeBeat.duration) &&
       emptyBeat.steps === freeBeat.steps,
   );
   // A station and a moving prop are resolved through the staged readers.
@@ -404,7 +404,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   const side: IAct = travel(
     context,
     sidestep,
-    AutoMovieMotionHumanBase.route(context, sidestep).seconds,
+    AutoMovieMotionHumanBase.route(context, sidestep).duration,
     WAIT,
   );
   let faces: boolean = true;
@@ -425,7 +425,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   const arrivalHeading: IAct = travel(
     context,
     fixedHeading,
-    AutoMovieMotionHumanBase.route(context, fixedHeading).seconds,
+    AutoMovieMotionHumanBase.route(context, fixedHeading).duration,
     WAIT,
   );
   const natural: IAutoMovieMotionHumanBase.IRoute = {
@@ -435,7 +435,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   const naturalHeading: IAct = travel(
     context,
     natural,
-    AutoMovieMotionHumanBase.route(context, natural).seconds,
+    AutoMovieMotionHumanBase.route(context, natural).duration,
     WAIT,
   );
   TestValidator.predicate(
@@ -452,7 +452,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   );
   const notStanding: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => travel(seated, route, measured.seconds, WAIT),
+    () => travel(seated, route, measured.duration, WAIT),
   );
   TestValidator.predicate(
     "a seated body is refused by base",
@@ -460,19 +460,19 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   );
   const short: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => travel(context, route, measured.seconds - 1e-6, WAIT),
+    () => travel(context, route, measured.duration - 1e-6, WAIT),
   );
-  const shortTo: number = WAIT + measured.seconds - 1e-6;
+  const shortTo: number = WAIT + measured.duration - 1e-6;
   TestValidator.predicate(
     "a window shorter than the route is refused on from",
     short?.kind === "parameter" &&
       short.axis === "from" &&
       short.feasible?.kind === "range" &&
-      nclose(short.feasible.maximum ?? NaN, shortTo - measured.seconds, 1e-9),
+      nclose(short.feasible.maximum ?? NaN, shortTo - measured.duration, 1e-9),
   );
   const hopeless: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => travel(context, route, measured.seconds / 2, 0),
+    () => travel(context, route, measured.duration / 2, 0),
   );
   TestValidator.predicate(
     "a window no opening second can fit has no feasible from",
@@ -483,7 +483,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   TestValidator.predicate(
     "a window exactly the route's seconds is accepted",
     captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      travel(context, route, measured.seconds, WAIT),
+      travel(context, route, measured.duration, WAIT),
     ) === null,
   );
 
@@ -491,7 +491,7 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   const fresh: IAct = travel(
     motionActionContext(body, {}),
     route,
-    measured.seconds,
+    measured.duration,
     WAIT,
   );
   const times: number[] = [];
@@ -524,17 +524,30 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
     "the first step leaves from the entry posture",
     vclose(plan.posture(from).root, context.entry.posture.root, 1e-9) &&
       vclose(
-        plan.posture(from).limbs.leftLeg!.point,
-        context.entry.posture.limbs.leftLeg!.point,
+        plan.posture(from).leftAnkle,
+        context.entry.feet.left.ankle,
         1e-9,
       ),
   );
 }
 
+interface TravelObservation {
+  native(time: number): IAutoMovieMotionHumanPosture;
+  duration: number;
+  events: readonly IAutoMovieMotionEvent[];
+  contacts: readonly IAutoMovieMotionHumanPreparedContact[];
+  posture(time: number): {
+    root: IAutoMovieVector3;
+    yaw: number;
+    leftAnkle: IAutoMovieVector3;
+    rightAnkle: IAutoMovieVector3;
+  };
+}
+
 /** A travel act and the second its first step opens. */
 interface IAct {
   /** The base plan. */
-  plan: IAutoMovieMotionHumanActionPlan;
+  plan: TravelObservation;
 
   /** The second `from` falls at. */
   from: number;
@@ -563,14 +576,35 @@ function travel(
       { name: "rest", length: REST, still: true },
     ],
   });
+  const base = AutoMovieMotionHumanBase.travel(context, {
+    ...route,
+    phases,
+    start: "walk",
+    end: "rest",
+  });
+  const native = base.tracks.find((track) => track.type === "posture");
+  if (native?.type !== "posture") throw new Error("Travel must supply its authored route");
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(context.body);
+  const feet = context.body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
   return {
-    plan: AutoMovieMotionHumanBase.travel(context, {
-      ...route,
-      phases,
-      from: "walk",
-      to: "rest",
-    }),
-    from: phases.at("walk"),
+    plan: {
+      duration: motion.end,
+      native: native.read,
+      events: base.events,
+      contacts: motion.contacts,
+      posture(time) {
+        const posture = time >= motion.end ? native.read(time) : read(time, [], undefined, context.entry.posture);
+        const bones = feet.map(display(posture));
+        return {
+          ...posture,
+          leftAnkle: bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+          rightAnkle: bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+        };
+      },
+    },
+    from: phases.time("walk"),
   };
 }
 
@@ -602,11 +636,10 @@ function frame(
  * @param name The event's name.
  * @returns Its second, or NaN when the plan has no such event.
  */
-function eventAt(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
-  const share: number | undefined = plan.events.find(
+function eventAt(plan: TravelObservation, name: string): number {
+  return plan.events.find(
     (e) => e.name === name,
-  )?.share;
-  return share === undefined ? NaN : share * plan.duration;
+  )?.time ?? NaN;
 }
 
 /**
@@ -618,15 +651,15 @@ function eventAt(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
  * @returns Whether a plant window of that foot contains the share.
  */
 function planted(
-  plan: IAutoMovieMotionHumanActionPlan,
+  plan: TravelObservation,
   side: "left" | "right",
   share: number,
 ): boolean {
   return plan.contacts.some(
-    (window: IAutoMovieMotionHumanContactWindow): boolean =>
+    (window: IAutoMovieMotionHumanPreparedContact): boolean =>
       window.part === `${side}Foot` &&
       window.kind === "plant" &&
-      share >= window.from &&
-      share <= window.to,
+      share >= window.start &&
+      share <= window.end,
   );
 }

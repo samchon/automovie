@@ -53,7 +53,7 @@ export function test_engine_validation_validate_continuity(): void {
       facing,
       pose: null,
       motion: null,
-      localTime: 0,
+      time: 0,
       gaitPhase: null,
       rootVelocity: null,
       footPlants: null,

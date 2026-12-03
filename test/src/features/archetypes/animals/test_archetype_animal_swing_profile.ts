@@ -21,6 +21,7 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_archetype_animal_swing_profile(): void {
   const findings: string[] = [];
+  const swing = AutoMovieArchetypeQuadrupedMotion.prepareSwing();
   for (const [u, along, rise] of [
     [0, 0, 0],
     [0.125, 0.01605224609375, 0.103515625],
@@ -30,8 +31,7 @@ export function test_archetype_animal_swing_profile(): void {
     [0.875, 0.98394775390625, 0.103515625],
     [1, 1, 0],
   ] as const) {
-    const actual: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
-      AutoMovieArchetypeQuadrupedMotion.swing(u);
+    const actual: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(u);
     if (actual.along !== along || actual.rise !== rise)
       findings.push(`${u}: the path missed its literal quintic anchor`);
   }
@@ -39,9 +39,9 @@ export function test_archetype_animal_swing_profile(): void {
   let previous: number = 0;
   for (let index: number = 0; index <= 4096; index++) {
     const u: number = index / 4096;
-    const actual: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
+    const actual: AutoMovieArchetypeQuadrupedMotion.ISwingResult =
       observe(u);
-    const reverse: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
+    const reverse: AutoMovieArchetypeQuadrupedMotion.ISwingResult =
       observe(1 - u);
     if (actual.along < previous || actual.rise !== reverse.rise)
       findings.push(`${u}: progress reversed or lift lost time symmetry`);
@@ -51,22 +51,17 @@ export function test_archetype_animal_swing_profile(): void {
     const gap: number = 2 ** -exponent;
     for (const u of [gap, 1 - gap, 0.5 - gap, 0.5 + gap]) observe(u);
   }
-  const mutated: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
-    AutoMovieArchetypeQuadrupedMotion.swing(0.25);
+  const mutated: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(0.25);
   mutated.along = -1;
   mutated.rise = -1;
-  const repeat: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
-    AutoMovieArchetypeQuadrupedMotion.swing(0.25);
+  const repeat: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(0.25);
   if (repeat.along !== 0.103515625 || repeat.rise !== 0.5)
     findings.push("a result mutation changed the prepared path");
   TestValidator.equals("bounded actual foot-swing shares", findings, []);
 
   /** Domain bounds are semantic constraints and receive no numerical slack. */
-  function observe(
-    u: number,
-  ): ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> {
-    const actual: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
-      AutoMovieArchetypeQuadrupedMotion.swing(u);
+  function observe(u: number): AutoMovieArchetypeQuadrupedMotion.ISwingResult {
+    const actual: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(u);
     if (
       actual.along < 0 ||
       actual.along > 1 ||

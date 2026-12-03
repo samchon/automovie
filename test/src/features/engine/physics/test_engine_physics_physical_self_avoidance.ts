@@ -30,7 +30,7 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 export async function test_engine_physics_physical_self_avoidance(): Promise<void> {
   const profile: P = PhysicalModelFixtures.quadrupod();
   const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await Geometry.prepare();
-  const targets: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+  const neutral: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
     profile.segments.map(
       (
         segment: IAutoMoviePhysicalSegment,
@@ -44,23 +44,22 @@ export async function test_engine_physics_physical_self_avoidance(): Promise<voi
     (candidate: IAutoMoviePhysicalJoint): boolean =>
       candidate.child === "upper-0",
   )!;
-  AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
-    targets,
+  const targets = AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(
     joint,
     ["upper-0", "lower-0", "support-0"],
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -85),
+  )(
+    neutral,
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-85),
   );
-  const fitted: ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> =
-    AutoMovieEnginePhysics.planPhysicalContactTargets({
-      body: "mechanism",
-      profiles: { mechanism: profile },
-      targets,
-      actual: { mechanism: targets },
-      bindings: [],
-      selfAvoidance: { iterations: 24, tolerance: 0.0001 },
-      geometry,
-      floor: -10,
-    });
+  const fitted: ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+  > = AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+    body: "mechanism",
+    profiles: { mechanism: profile },
+    selfAvoidance: { iterations: 24, tolerance: 0.0001 },
+    geometry,
+    floor: -10,
+  })({ targets, actual: { mechanism: targets }, bindings: [] });
   const before: number = penetration(targets);
   const after: number = penetration(fitted.targets);
   TestValidator.predicate(
@@ -92,17 +91,15 @@ export async function test_engine_physics_physical_self_avoidance(): Promise<voi
   const shifted: Record<string, IAutoMovieRigidTransform> =
     structuredClone(targets);
   shifted.body!.position.x += 0.2;
-  const connected: ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> =
-    AutoMovieEnginePhysics.planPhysicalContactTargets({
-      body: "mechanism",
-      profiles: { mechanism: profile },
-      targets: shifted,
-      actual: { mechanism: targets },
-      bindings: [],
-      selfAvoidance: { iterations: 24, tolerance: 0.0001 },
-      geometry,
-      floor: -10,
-    });
+  const connected: ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+  > = AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
+    body: "mechanism",
+    profiles: { mechanism: profile },
+    selfAvoidance: { iterations: 24, tolerance: 0.0001 },
+    geometry,
+    floor: -10,
+  })({ targets: shifted, actual: { mechanism: targets }, bindings: [] });
   for (const connection of profile.joints) {
     const parent: IAutoMovieRigidTransform =
       connected.targets[connection.parent]!;

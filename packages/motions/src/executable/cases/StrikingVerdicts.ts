@@ -158,13 +158,13 @@ export namespace StrikingVerdicts {
    * Returns: The second, or undefined when the plan has no such event.
    */
   export function at(segment: ITimed, event: string): number | undefined {
-    const ratio: number | undefined = segment.motion.events.find(
+    const time: number | undefined = segment.motion.events.find(
       (e: IAutoMovieMotionHumanSegment["motion"]["events"][number]): boolean =>
         e.name === event,
-    )?.ratio;
-    return ratio === undefined
+    )?.time;
+    return time === undefined
       ? undefined
-      : segment.offset + ratio * segment.motion.end;
+      : segment.offset + time;
   }
 
   /*
@@ -177,7 +177,6 @@ export namespace StrikingVerdicts {
     const contact: number | undefined = humanContactSeconds({
       contact: segment.motion.decisive,
       events: segment.motion.events,
-      end: segment.motion.end,
     });
     return Math.min(
       segment.end,
@@ -214,7 +213,6 @@ export namespace StrikingVerdicts {
     const landing: number | undefined = humanContactSeconds({
       contact: g.motion.decisive,
       events: g.motion.events,
-      end: g.motion.end,
     });
     const gapAt: ReturnType<typeof prepareStrikingVerdictsGap> =
       prepareStrikingVerdictsGap(strike);

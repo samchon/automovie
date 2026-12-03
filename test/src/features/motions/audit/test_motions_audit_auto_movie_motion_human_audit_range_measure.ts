@@ -39,8 +39,8 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_measure()
     joint: (t: number) => IAutoMovieJointPose,
   ): IAutoMovieMotionHumanAuditRange.IPosed {
     return {
-      duration: 1,
-      pose: (_subject: string, t: number) => ({
+      end: 1,
+      pose: () => (t: number) => ({
         skeleton: "humanoid",
         root: null,
         joints: [joint(t)],
@@ -57,7 +57,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_measure()
   TestValidator.equals(
     "within range",
     AutoMovieMotionHumanAuditRange.measure(posed(elbow(90, null)), "a", 4),
-    { overshoot: { value: 0, seconds: 0, where: "none" }, share: 0 },
+    { overshoot: { value: 0, time: 0, where: "none" }, share: 0 },
   );
   const bent: IAutoMovieMotionHumanAuditRange.IResult =
     AutoMovieMotionHumanAuditRange.measure(
@@ -75,7 +75,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_measure()
   TestValidator.predicate(
     "past its flexion",
     nclose(bent.overshoot.value, 10, ROUNDING) &&
-      bent.overshoot.seconds === 0.5 &&
+      bent.overshoot.time === 0.5 &&
       bent.overshoot.where === "leftLowerArm flexion" &&
       nclose(bent.share, 0.6, ROUNDING),
   );

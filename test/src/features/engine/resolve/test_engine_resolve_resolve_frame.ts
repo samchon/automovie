@@ -23,7 +23,7 @@ const SLIDE: IAutoMovieClip = {
   id: "slide",
   name: null,
   duration: 1,
-  loop: false,
+  loop: "none",
   tracks: [
     {
       channel: { kind: "node", node: "ball", path: "translation" },

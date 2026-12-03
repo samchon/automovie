@@ -16,7 +16,7 @@ function undisturbed(): IAutoMovieSoftBodyDomain {
     overrides: {
       id: "still",
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: { x: 0, y: 0, z: 0 },
         drag: 0,
         iterations: 4,
@@ -58,7 +58,7 @@ function undisturbed(): IAutoMovieSoftBodyDomain {
 export function test_soft_body_rest_exactness(): void {
   const domain: IAutoMovieSoftBodyDomain = undisturbed();
   const settled: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(domain, 256);
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(256);
   TestValidator.equals(
     "an undisturbed panel is bit-identical to its rest mesh",
     namedFacts([
@@ -78,7 +78,7 @@ export function test_soft_body_rest_exactness(): void {
         (): boolean =>
           AutoMovieEngineSoftBody.softBodyStateDigest(settled) ===
           AutoMovieEngineSoftBody.softBodyStateDigest(
-            AutoMovieEngineSoftBody.simulateSoftBody(domain, 256),
+            AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(256),
           ),
       ],
     ]),
@@ -93,7 +93,7 @@ export function test_soft_body_rest_exactness(): void {
   );
 
   const anchored: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(domain, 1);
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(1);
   TestValidator.equals(
     "a null anchor position holds the particle at its own rest coordinate",
     namedFacts([
@@ -105,17 +105,16 @@ export function test_soft_body_rest_exactness(): void {
   );
 
   const falling: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       softPanel({
-        columns: 4,
-        rows: 3,
-        overrides: {
-          id: "falling",
-          anchors: [{ id: "left", particle: 0, position: null }],
-        },
-      }),
-      64,
-    );
+          columns: 4,
+          rows: 3,
+          overrides: {
+            id: "falling",
+            anchors: [{ id: "left", particle: 0, position: null }],
+          },
+        }),
+    )(64);
   TestValidator.equals(
     "the same panel under gravity does move, so the rest claim measures something",
     namedFacts([
@@ -147,7 +146,7 @@ export function test_soft_body_rest_exactness(): void {
         (): boolean =>
           exactValues(
             AutoMovieEngineSoftBody.softBodyRestConfiguration(domain),
-            AutoMovieEngineSoftBody.simulateSoftBody(domain, 0).positions,
+            AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(0).positions,
           ),
       ],
       [
@@ -155,7 +154,7 @@ export function test_soft_body_rest_exactness(): void {
         (): boolean =>
           exactValues(
             AutoMovieEngineSoftBody.softBodyRestConfiguration(gathered),
-            AutoMovieEngineSoftBody.simulateSoftBody(gathered, 0).positions,
+            AutoMovieEngineSoftBody.prepareSimulateSoftBody(gathered)(0).positions,
           ),
       ],
       [
@@ -166,7 +165,9 @@ export function test_soft_body_rest_exactness(): void {
               gathered,
               "drawn",
             ),
-            AutoMovieEngineSoftBody.simulateSoftBody(gathered, 0, "drawn")
+            AutoMovieEngineSoftBody.prepareSimulateSoftBody(gathered, "drawn")(
+              0,
+            )
               .positions,
           ),
       ],

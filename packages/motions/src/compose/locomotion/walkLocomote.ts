@@ -64,6 +64,7 @@ import type { AutoMovieMotionHumanChannel } from "@automovie/interface";
  * the arms, shared by walking and running.
  * Parameter given: The action's context; `pace` is read by the caller only.
  * Parameter gait: The gait.
+ * Parameter lead: The requested first swing foot at a standing entry.
  * Returns: The plan.
  */
 export function walkLocomote(
@@ -71,6 +72,7 @@ export function walkLocomote(
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
   >,
   gait: IAutoMovieMotionHumanWalkGait,
+  lead?: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanActionPlan {
   // A station is a way read from its slot; without one the context is as given.
   const context: IAutoMovieMotionHumanActionContext<
@@ -144,7 +146,7 @@ export function walkLocomote(
       swing: gait.swing,
       gait,
       ...walkStationCadenced(context, gait, speed * share * weary),
-    });
+    }, lead);
   const duration: number = steps.end;
   const claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareWalkReachShort(body);

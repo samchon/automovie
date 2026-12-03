@@ -40,8 +40,9 @@ export function test_motions_compose_human_action(): void {
   const calls: string[] = [];
   const base: IAutoMovieMotionHumanActionPlan = {
     ...syntheticHumanPlan({ duration: 2 }),
-    prepare: (): void => {
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
       calls.push("base");
+      return base;
     },
   };
   function primitive(
@@ -51,10 +52,10 @@ export function test_motions_compose_human_action(): void {
     to: number,
     bone: "neck" | "leftLowerArm",
   ): IAutoMovieMotionHumanPrimitive {
-    return {
+    const writer: IAutoMovieMotionHumanPrimitive = {
       channels: [channel],
-      from,
-      to,
+      start: from,
+      end: to,
       write: (
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
@@ -62,13 +63,16 @@ export function test_motions_compose_human_action(): void {
         ...posture,
         joints: { ...posture.joints, [bone]: [seconds * 10, 0, 0] },
       }),
-      prepare: (): void => {
+      prepare: (): IAutoMovieMotionHumanPrimitive => {
         calls.push(`plan ${name}`);
+        return writer;
       },
-      ready: (): void => {
+      ready: (): IAutoMovieMotionHumanPrimitive => {
         calls.push(`ready ${name}`);
+        return writer;
       },
     };
+    return writer;
   }
   // Given arm first: the composer writes in channel order.
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
@@ -138,12 +142,9 @@ export function test_motions_compose_human_action(): void {
   const demands: (readonly AutoMovieMotionHumanChannel[] | undefined)[] = [];
   const counted: IAutoMovieMotionHumanActionPlan = {
     ...base,
-    posture: (
-      seconds: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-    ): IAutoMovieMotionHumanPosture => {
+    preparePosture: (channels) => (seconds) => {
       demands.push(channels);
-      return base.posture(seconds, channels);
+      return base.posture(seconds);
     },
   };
   const sampled: number[] = [];
@@ -175,7 +176,7 @@ export function test_motions_compose_human_action(): void {
     sampled,
     [],
   );
-  for (const selected of plans) selected.posture(0.75, ["leftArm"]);
+  for (const selected of plans) selected.preparePosture!(["leftArm"])(0.75);
   TestValidator.equals(
     "fixed and sampled dependencies keep their declared demand",
     demands,

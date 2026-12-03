@@ -20,7 +20,7 @@ function dropped(
     overrides: {
       id: "dropper",
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: { x: 0, y: -8, z: 0 },
         drag: 0,
         iterations: 2,
@@ -62,17 +62,16 @@ function dropped(
  */
 export function test_soft_body_collision(): void {
   const floor: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       dropped([
-        {
-          kind: "plane",
-          id: "floor",
-          normal: { x: 0, y: 2, z: 0 },
-          offset: -0.5,
-        },
-      ]),
-      64,
-    );
+          {
+            kind: "plane",
+            id: "floor",
+            normal: { x: 0, y: 2, z: 0 },
+            offset: -0.5,
+          },
+        ]),
+    )(64);
   TestValidator.equals(
     "a half-space with a non-unit normal still holds the panel at its offset",
     namedFacts([
@@ -84,17 +83,16 @@ export function test_soft_body_collision(): void {
   );
 
   const ramp: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       dropped([
-        {
-          kind: "plane",
-          id: "ramp",
-          normal: { x: 1, y: 1, z: 0 },
-          offset: -0.5,
-        },
-      ]),
-      64,
-    );
+          {
+            kind: "plane",
+            id: "ramp",
+            normal: { x: 1, y: 1, z: 0 },
+            offset: -0.5,
+          },
+        ]),
+    )(64);
   const unit: number = Math.SQRT1_2;
   TestValidator.equals(
     "a tilted half-space is escaped along its own normal",
@@ -111,23 +109,22 @@ export function test_soft_body_collision(): void {
   );
 
   const ball: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       dropped([
-        {
-          kind: "sphere",
-          id: "bolster",
-          center: { x: 0, y: -1, z: 0 },
-          radius: 0.375,
-        },
-        {
-          kind: "plane",
-          id: "floor",
-          normal: { x: 0, y: 1, z: 0 },
-          offset: -1,
-        },
-      ]),
-      64,
-    );
+          {
+            kind: "sphere",
+            id: "bolster",
+            center: { x: 0, y: -1, z: 0 },
+            radius: 0.375,
+          },
+          {
+            kind: "plane",
+            id: "floor",
+            normal: { x: 0, y: 1, z: 0 },
+            offset: -1,
+          },
+        ]),
+    )(64);
   TestValidator.equals(
     "a ball projects the resting particle to exactly its radius",
     namedFacts([
@@ -155,7 +152,7 @@ export function test_soft_body_collision(): void {
     overrides: {
       id: "buried",
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: { x: 0, y: 0, z: 0 },
         drag: 0,
         iterations: 1,
@@ -174,7 +171,7 @@ export function test_soft_body_collision(): void {
     },
   });
   const escaped: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(buried, 1);
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(buried)(1);
   TestValidator.equals(
     "a particle at a ball's centre leaves upward, and the authoring is refused",
     namedFacts([
@@ -193,17 +190,16 @@ export function test_soft_body_collision(): void {
   );
 
   const crate: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       dropped([
-        {
-          kind: "box",
-          id: "crate",
-          min: { x: -1, y: -1, z: -1 },
-          max: { x: 1, y: -0.5, z: 1 },
-        },
-      ]),
-      64,
-    );
+          {
+            kind: "box",
+            id: "crate",
+            min: { x: -1, y: -1, z: -1 },
+            max: { x: 1, y: -0.5, z: 1 },
+          },
+        ]),
+    )(64);
   TestValidator.equals(
     "a box is escaped by its least-penetrated face",
     namedFacts([
@@ -215,33 +211,32 @@ export function test_soft_body_collision(): void {
   );
 
   const canopy: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       softPanel({
-        columns: 1,
-        rows: 2,
-        overrides: {
-          id: "canopy",
-          solver: {
-            fixedStepSeconds: 0.015625,
-            gravity: { x: 0, y: 8, z: 0 },
-            drag: 0,
-            iterations: 2,
-            stiffness: { structural: 1, shear: 1, bend: 1 },
-            referenceSpeed: 4,
-            maxSteps: 512,
-          },
-          colliders: [
-            {
-              kind: "box",
-              id: "beam",
-              min: { x: -1, y: 0.5, z: -1 },
-              max: { x: 1, y: 1.5, z: 1 },
+          columns: 1,
+          rows: 2,
+          overrides: {
+            id: "canopy",
+            solver: {
+              fixedStepDuration: 0.015625,
+              gravity: { x: 0, y: 8, z: 0 },
+              drag: 0,
+              iterations: 2,
+              stiffness: { structural: 1, shear: 1, bend: 1 },
+              referenceSpeed: 4,
+              maxSteps: 512,
             },
-          ],
-        },
-      }),
-      64,
-    );
+            colliders: [
+              {
+                kind: "box",
+                id: "beam",
+                min: { x: -1, y: 0.5, z: -1 },
+                max: { x: 1, y: 1.5, z: 1 },
+              },
+            ],
+          },
+        }),
+    )(64);
   TestValidator.equals(
     "a panel pressed up against a beam leaves by the face it entered",
     namedFacts([
@@ -253,17 +248,16 @@ export function test_soft_body_collision(): void {
   );
 
   const missed: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       dropped([
-        {
-          kind: "box",
-          id: "elsewhere",
-          min: { x: 4, y: 4, z: 4 },
-          max: { x: 5, y: 5, z: 5 },
-        },
-      ]),
-      8,
-    );
+          {
+            kind: "box",
+            id: "elsewhere",
+            min: { x: 4, y: 4, z: 4 },
+            max: { x: 5, y: 5, z: 5 },
+          },
+        ]),
+    )(8);
   TestValidator.equals(
     "a box nowhere near the panel is never touched",
     {

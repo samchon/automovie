@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../../../packages/motions/src/posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { humanSequentialConvexMinimise } from "../../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
+import { prepareHumanSequentialConvexMinimise } from "../../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
 
 /** Twelve rounded updates at the largest state and box magnitude of three. */
 const STEP_ROUNDING: number = 12 * 3 * Number.EPSILON;
@@ -78,11 +78,10 @@ export function test_motions_posture_sequential_convex(): void {
   const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
     number,
     IReading
-  > = humanSequentialConvexMinimise(
+  > = prepareHumanSequentialConvexMinimise(
     constrained,
-    3,
     HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
-  );
+  )(3);
   const path: number[] = [3, 2.9, 2.75, 2.525, 2.1875, 1.68125, 1];
   TestValidator.predicate(
     "an exact model takes every step",
@@ -121,11 +120,11 @@ export function test_motions_posture_sequential_convex(): void {
   const shrunk: IAutoMovieMotionHumanSequentialConvex.IResult<
     number,
     IReading
-  > = humanSequentialConvexMinimise(quartic, 1, {
+  > = prepareHumanSequentialConvexMinimise(quartic, {
     ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     trustBoxSize: 2,
     maxIter: 1,
-  });
+  })(1);
   TestValidator.predicate(
     "an overpredicting model shrinks its box",
     boxes.length === 2 &&
@@ -140,11 +139,11 @@ export function test_motions_posture_sequential_convex(): void {
     meritErrorCoeff: 1,
     trustBoxSize: 1,
   };
-  const adjusted = humanSequentialConvexMinimise(constrained, 0, starts);
-  const exhausted = humanSequentialConvexMinimise(constrained, 0, {
+  const adjusted = prepareHumanSequentialConvexMinimise(constrained, starts)(0);
+  const exhausted = prepareHumanSequentialConvexMinimise(constrained, {
     ...starts,
     maxMeritCoeffIncreases: 1,
-  });
+  })(0);
   TestValidator.equals(
     "the penalty increases until the constraint is satisfied",
     [

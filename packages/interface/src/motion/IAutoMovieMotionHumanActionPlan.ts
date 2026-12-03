@@ -8,7 +8,6 @@ import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
 import type { IAutoMovieMotionHumanActionPlanCaught } from "./IAutoMovieMotionHumanActionPlanCaught";
 import type { IAutoMovieMotionHumanActionPlanKicked } from "./IAutoMovieMotionHumanActionPlanKicked";
-import type { IAutoMovieMotionHumanActionPlanTooled } from "./IAutoMovieMotionHumanActionPlanTooled";
 import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
@@ -19,8 +18,9 @@ import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight"
 import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
 import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotionHumanForceSustainedInput";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
-import type { IAutoMovieMotionHumanPlayback } from "./IAutoMovieMotionHumanPlayback";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPreparedPosture } from "./IAutoMovieMotionHumanPreparedPosture";
+import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseTool";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPropDrive } from "./IAutoMovieMotionPropDrive";
 import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
@@ -33,7 +33,7 @@ import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool";
 
 /**
- * One planned instance of an action: its duration in seconds, its named events
+ * One planned instance of an action: its duration in seconds, its named events in local seconds
  * and contact windows as shares of that duration, its decisive instant, and its
  * posture as a pure function of the seconds since the action's start.
  *
@@ -52,7 +52,7 @@ export interface IAutoMovieMotionHumanActionPlan {
   /** Duration, seconds; positive. */
   end: number;
 
-  /** Named instants, shares of the duration. */
+  /** Named instants in seconds from the action start. */
   events: IAutoMovieMotionEvent[];
 
   /** Contact windows, shares of the duration. */
@@ -140,10 +140,7 @@ export interface IAutoMovieMotionHumanActionPlan {
 
   /**
    * The name of the event in `events` at the decisive instant (an impact, a
-   * landing, a grip), when the action has one. The instant is that event's: its
-   * seconds are its share times the duration, the same reading as every other
-   * event's and as a cut's at it, so no second form of the instant can disagree
-   * with it.
+   * landing, a grip), when the action has one. A cut at this event ends at the same action second.
    */
   contact?: string;
 
@@ -219,12 +216,8 @@ export interface IAutoMovieMotionHumanActionPlan {
     interval?: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
   ): void;
 
-  /**
-   * The native playback phases a law attached to this plan, which a display
-   * leaf evaluates in place of the posture reader; absent for a plan read only
-   * through `posture`.
-   */
-  playback?: IAutoMovieMotionHumanPlayback.IBinding;
+  /** Prepare the posture track's writer after the action is placed and composed. */
+  preparePlaced?: IAutoMovieMotionHumanPreparedPosture["preparePlaced"];
 
   /**
    * Props this action leaves held: each persists into the performer's later
@@ -272,10 +265,10 @@ export interface IAutoMovieMotionHumanActionPlan {
   joints?: readonly IAutoMovieMotionDrive[];
 
   /**
-   * The cues this action gives other entities, collected from its parts
-   * (`IAutoMovieMotionHumanAuthoring.IPart.cues`): the performance publishes
-   * each on its entity's cue track, shifted to film seconds, before that
-   * entity's law plans. None when absent.
+   * The cues this action gives other entities. Prepared parts record them
+   * in `IAutoMovieMotionHumanPreparedPart.cues`. The performance publishes
+   * each on its entity's cue track in film seconds before that entity plans.
+   * None when absent.
    */
   cues?: readonly IAutoMovieMotionHumanAuthoring.ICue[];
 
@@ -321,11 +314,11 @@ export interface IAutoMovieMotionHumanActionPlan {
   limits?: readonly IAutoMovieMotionHumanAuthoring.ILimit[];
 
   /**
-   * Sustained forces this action puts on other performers
-   * (`IAutoMovieMotionHumanAuthoring.IPart.forces`), in seconds since its
-   * start. The performance moves each to film seconds, clipped to the seconds
-   * the action plays, and adds it to its subject's forces; the subject's
-   * actions are placed again on them. None when absent.
+   * Sustained forces this action puts on other performers, in seconds since
+   * its start. Prepared parts record them in
+   * `IAutoMovieMotionHumanPreparedPart.forces`. The performance clips each
+   * force to the played interval and shifts it to film seconds. It adds the
+   * force to its subject and places the subject's actions again. None when absent.
    */
   forces?: readonly IAutoMovieMotionHumanForceSustainedInput[];
 
@@ -438,5 +431,5 @@ export namespace IAutoMovieMotionHumanActionPlan {
   export type IOffer =
     | IAutoMovieMotionHumanActionPlanKicked
     | IAutoMovieMotionHumanActionPlanCaught
-    | IAutoMovieMotionHumanActionPlanTooled;
+    | IAutoMovieMotionHumanUseTool.IOffer;
 }

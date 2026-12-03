@@ -1,6 +1,7 @@
+import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -31,7 +32,6 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionPropLaunch,
-  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -42,17 +42,20 @@ import { humanCustodyAngled } from "../compose/internal/humanCustodyAngled";
 import { humanCustodyDemands } from "../compose/internal/humanCustodyDemands";
 import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
 import { humanCustodyGrip } from "../compose/internal/humanCustodyGrip";
+import { measureCustodyPush } from "../compose/internal/measureCustodyPush";
 import { prepareHumanCustodyPlaced } from "../compose/internal/humanCustodyPlaced";
 import { humanCustodyPlacement } from "../compose/internal/humanCustodyPlacement";
 import { prepareHumanCustodyRebound } from "../compose/internal/humanCustodyRebound";
 import type { IHumanCustodyReboundBall } from "../compose/internal/IHumanCustodyReboundBall";
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { prepareHumanLevelTrack } from "../compose/prepared/prepareHumanLevelTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { putDownPlan } from "../handling/internal/putDownPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
@@ -60,9 +63,26 @@ import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { admitCustodyRest } from "./internal/admitCustodyRest";
+import { custodySiteExtent } from "./internal/custodySiteExtent";
+import { measureCustodyJuggle } from "./internal/measureCustodyJuggle";
+import { measureCustodyPace } from "./internal/measureCustodyPace";
+import { prepareCustodyBend } from "./internal/prepareCustodyBend";
+import { prepareCustodyCradle } from "./internal/prepareCustodyCradle";
+import { prepareCustodyJuggle } from "./internal/prepareCustodyJuggle";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { prepareCustodyShare } from "./internal/prepareCustodyShare";
+import { prepareCustodyPush } from "./internal/prepareCustodyPush";
+import { prepareCustodyToss } from "./internal/prepareCustodyToss";
+import { prepareFixedHeldPropRegrip } from "./internal/prepareFixedHeldPropRegrip";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { humanHeldHold } from "../compose/internal/humanHeldHold";
 import { prepareHumanHeldPoint } from "../compose/internal/humanHeldPoint";
+import {
+  handoverContact,
+  prepareCustodyOffer,
+} from "./internal/prepareCustodyOffer";
 
 /**
  * Who holds a prop and where it goes next: carried, set to rest, worn, mounted
@@ -127,11 +147,11 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Cradle a carried body (an infant) in one elbow's crook, the other hand
-   * under it, with an optional rocking sway.
+   * Cradle a carried body in an elbow's crook with an optional rocking sway.
    *
-   * Result: a part on both arms; holds on the prop from `at`; a sway of
-   * `sway.amplitude` metres at `sway.period` seconds when given.
+   * The nape or crook site settles into the designated elbow at `time`.
+   * The other palm steadies the bundle. A given sway rocks the hold at
+   * `sway.period` seconds per cycle.
    *
    * Modeled on three.js `Object3D.attach`, which keeps the held body in the crook's frame.
    *
@@ -140,7 +160,6 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The phases, instant, prop, crook and sway.
    * @returns The part.
-   * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) for a prop
    *   without a crook site: give it one.
    */
@@ -148,10 +167,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICradle<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.cradle",
-      [context, props],
-    );
+    return prepareCustodyCradle(context, props);
   }
 
   /**
@@ -198,7 +214,8 @@ export namespace AutoMovieMotionHumanCustody {
    * Each hinge turns by the curvature integrated over its dual domain (Bergou
    * et al. 2008, Discrete Elastic Rods, section 4.1).
    *
-   * Result: a part driving the prop's hinges.
+   * The part drives the hinges and keeps the prop's articulated tip planted
+   * relative to the displayed top grip.
    *
    * Modeled on Discrete Elastic Rods (Bergou et al. 2008), as their reference implementation turns each hinge.
    *
@@ -207,7 +224,6 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The phases, prop, plant, top hand and window.
    * @returns The part.
-   * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) for a prop
    *   with no hinges: give it a hinged rig; `reach` (axis `plant`) when the
    *   chord exceeds the pole's length: plant nearer.
@@ -216,10 +232,7 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IBendPole<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.bend",
-      [context, props],
-    );
+    return prepareCustodyBend(context, props);
   }
 
   /**
@@ -281,37 +294,16 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Read how far a prop's solids reach past one of its sites along the site's
-   * `+Y`, metres: how deep a hat sits below its `wear` socket, whose `+Y`
-   * points down from the inside crown onto the head.
+   * Measure a prop's solid extent below a site's local XZ plane, in metres.
    *
-   * Use it to size a placement's straight last stretch, so a deep prop (a
-   * helmet) comes onto its destination along the site's line from where all of
-   * it clears, never through it from the side. A laid site's `+Y` points into
-   * what it is laid on, so this is the prop's reach past the contact on that
-   * side.
-   *
-   * Inputs: `prop`, the prop's subject; `site`, one of the prop's affordance
-   * ids.
-   *
-   * Result: metres, 0 or more: the greatest `+Y` extent of the prop's solids
-   * in the site's frame, read exactly from each shape's bounds; 0 for a prop
-   * without solids or one lying wholly on the site's `-Y` side.
-   *
-   * Refusals: `affordance` (axis `site`) for a site the prop does not declare,
-   * with the ids it declares; name one of them.
-   *
-   * Variation: none; skill and seed change nothing.
-   *
-   * Source: each shape's exact bounds in the site's frame
-   * (`AutoMovieEnginePhysics.preparePhysicalShapeBounds`), as three.js
-   * `Box3.setFromObject(object, true)` takes precise bounds.
+   * The depth follows the site's local `-Y` axis. An empty prop or one
+   * whose solids lie entirely on the positive side returns zero.
    *
    * @param context The occurrence's context.
    * @param props The prop and its site.
-   * @returns Metres, not negative.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `site`) for a site
-   *   the prop lacks: name one it has.
+   * @returns The nonnegative depth in metres.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `site` when the prop
+   *   lacks the named site.
    */
   export function depth(
     context: IAutoMovieMotionHumanActionContext,
@@ -338,69 +330,53 @@ export namespace AutoMovieMotionHumanCustody {
         reason: `prop "${props.prop}" declares no site "${props.site}"`,
         fix: "name a site the prop declares",
       });
-    // The prop's pose that puts the site's frame on the world's, so each
-    // shape's bounds read in the site's frame.
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      site.rotation,
-    );
-    const pose: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.scale(site.translation, -1),
-      ),
-      rotation: inverse,
-    };
-    return Math.max(
-      0,
-      ...(model.shapes ?? []).map(
-        (shape: IAutoMoviePhysicalShape): number =>
-          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose).max.y,
-      ),
-    );
+    return custodySiteExtent(model, site, "below");
   }
 
   /**
-   * Hold one rigid prop with several hands while it moves on its own path: a box
-   * in two hands, a stretcher between two people, a staff that changes hands.
+   * Keep several hands on one rigid prop as it follows an authored course.
    *
-   * Use it when the prop's path is the act and every hand follows. Use `move`
-   * when one performer's lead hand carries the prop. Use `carry` when the prop
-   * goes where the body takes it, and `cradle` for a body in the elbow's crook.
+   * Give every performer the same path, aligned phase seconds and ordered
+   * holders. Name each holder's subject explicitly when several people share
+   * the prop. The first holder's performer publishes the one prop track. Each
+   * act fits its own arms at the path and grip keys on the base supplied
+   * beneath it. Place the publishing act before the other holders' acts.
    *
-   * Each performer's act passes the same holders and path, and gets the part of
-   * its own hands. The prop moves on a minimum-jerk path through its keys, read
-   * in `frame` at every second, so every hand stays on its site while it walks.
-   * A hand that closes or opens at an instant leaves the others' holds intact.
+   * Path keys are stops joined at minimum jerk. Use a fixed world frame or
+   * the root of a fixed prop proven stationary through the grip windows.
+   * `orientation: "upright"` aligns the prop's +Y to world up at every key,
+   * keeping the position and applying the least rotation. The course holds
+   * its first and last poses outside the keys through the grip windows.
    *
-   * Result: the acting performer's arms and hands, a grip window and a hold per
-   * hand, and the prop's frame through its holders. No event. It reports the
-   * defaults `reach.margin` and `reach.recourse` it read.
+   * A hand with no `start` enters already holding its site. Give `start`
+   * for a new grip and use a preceding reach if the hand must approach it.
+   * Each hand keeps its own rigid offset and closed fingers through its grip
+   * window. Each grip with no `end` publishes a continuing hold. The part
+   * publishes contacts and slot claims, with no events. Skill and seed have
+   * no effect.
    *
-   * Skill and seed change nothing: the path is exact.
-   *
-   * Modeled on MoveIt `AttachedBody` (`moveit_core/robot_state/src/attached_body.cpp`
-   * at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b).
+   * Follows Blender's Child Of fixed relative transform and Unreal Control
+   * Rig's multi-effector setup, with the prop frame driving the hands.
    *
    * @param context The occurrence's context.
    * @param props The prop, its holders, its path and the path's frame.
    * @returns The acting performer's part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `path`) for a path
-   *   with no key or keys out of order: give at least one, in clock order.
-   *   `parameter` (axis `holders`) when no hand holds at some second: overlap the
-   *   holders' windows. `affordance` (axis `holders[i].site`) for a site the prop
-   *   lacks or a hand not yet holding it: name a site it has, or give `from`.
-   *   `reach` (axis `path[i]`) for a key beyond a hand: bring the key nearer or
-   *   allow a recourse.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for an empty or unordered
+   *   path, an implicit subject in a multi-person list, a backwards or
+   *   overlapping same-hand window, a gap in custody along the path, or a
+   *   jump from the held entry pose. `participant` when this performer has no
+   *   hand in the list. `affordance` for an unavailable prop, site or hand.
+   *   `reach` when a hand cannot meet a grip key on its base.
+   * @todo Live path frames need independent prop-track scheduling relative to
+   *   the holders' displayed roots. Explicit changing grip freedom needs a
+   *   contact-offset track. Reach recourse needs one base adjustment admitted
+   *   against all of the performer's grip keys.
    */
   export function share<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IShare<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.share",
-      [context, props],
-    );
+    return prepareCustodyShare(context, props);
   }
 
   /**
@@ -443,66 +419,46 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Push or pull a carrier by its handles: a pram, a trolley, a sled, a bed or a
-   * wheelbarrow. The trunk leans into what resists.
+   * Prepare a carrier's course, its handle grips and the lean against it.
    *
-   * Use it over a walking base, which carries the feet. Use `measurePush` first
-   * to size the walk's speed. Use `carry` for a load the body bears, and
-   * `AutoMovieMotionHumanGrip.drive` for a lever or a door.
+   * Use over a walking base and size its pace with `measurePush`. Bring the
+   * hands to the handles by `start`. Contact lasts to `release` or the act's end;
+   * omitting `release` keeps the carrier with the first hand after the act.
+   * Give ascending pose keys inside `start` to `end`, in `frame` or the world,
+   * starting at the carrier's entry placement. A fixed prop's root can frame
+   * those keys when the prop is proven stationary through the carrier's stop.
+   * Without keys the course uses the carrier's entry offset on the base root.
+   * The arms read the carrier's live root and the lean runs during travel.
    *
-   * With no `path` the carrier keeps its entry offset from the performer's root
-   * and its wheels steer along the travel. With a `path` the carrier follows it
-   * and the hands follow the carrier.
-   *
-   * Result: both arms and the trunk, a grip window per hand on its handle, the
-   * carrier's drive, and a lean that meets the resistance. It reports the
-   * default `reach.margin`.
-   *
-   * Skill and seed change nothing: the lean is the statics of the load.
-   *
-   * Modeled on Jolt `Jolt/Physics/Vehicle/WheeledVehicleController.cpp` at
-   * 7f019b736a52c6ab2585583d588308cd50615292.
-   *
-   * @param context The occurrence's context.
-   * @param props The carrier, its handles, its resistance and the window.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `handles[i].site`)
-   *   for a site the carrier lacks: name a handle it has. `parameter` (axis
-   *   `resistance`) for a force the body's weight cannot meet before its feet
-   *   slip, with the greatest force: lighten the load. `reach` (axis `handles`)
-   *   for a handle beyond the arms: stand nearer.
-   * @todo Not implemented: the call throws until its body lands.
+   * @param context The occurrence with its base prepared beneath the push.
+   * @param props The carrier, its handles, the travel window and resistance.
+   * @returns The carrier root track, arm and trunk tracks, and grip contacts.
+   * @throws {AutoMovieMotionHumanRefusal} For the same effort failures as
+   *   `measurePush`, reversed windows, unordered keys, or an unreachable grip.
+   * @todo A course on the displayed root needs live relative prop tracks.
+   *   Wheel steering and roll need wheel geometry, as in Jolt
+   *   `7f019b7` (`Jolt/Physics/Vehicle/WheeledVehicleController.cpp`).
    */
   export function push<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPush<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.push",
-      [context, props],
-    );
+    return prepareCustodyPush(context, props);
   }
 
   /**
-   * Read what pushing or pulling a carrier takes of this performer: the force at
-   * the handles, the trunk's lean that meets it and the speed it allows.
+   * Estimate handle force, trunk lean and walking speed on level ground.
    *
-   * Use it before `push` to set the walk's speed and the phases' lengths. The
-   * force is the resistance as given, or `coefficient` times the weight of the
-   * carrier and its load. The lean balances its moment about the feet. Nothing
-   * moves.
+   * Force is stated or is the resistance coefficient times the loaded
+   * carrier's weight. The estimate balances the moment at mean grip height
+   * with equal force per hand and an effective body rise of one hip height.
+   * Lean is in degrees, forward for a push and backward for a pull. Speed is
+   * an upper staging pace in m/s, capped by the slow gait and a provisional
+   * external power budget. The traction limit assumes 0.6 shoe-floor friction.
    *
-   * Skill and seed change nothing.
-   *
-   * Modeled on Jolt `Jolt/Physics/Vehicle/WheeledVehicleController.cpp` at
-   * 7f019b736a52c6ab2585583d588308cd50615292.
-   *
-   * @param context The occurrence's context.
-   * @param props The carrier, its handles, the direction and the resistance.
-   * @returns The effort, or `parameter` (axis `resistance`) when the body cannot
-   *   meet the force, or `affordance` (axis `handles[i].site`) for a site the
-   *   carrier lacks.
-   * @todo Not implemented: the call throws until its body lands.
+   * @param context The occurrence at the carrier's entry placement.
+   * @param props The carrier, one or two distinct hands, and the resistance.
+   * @returns The effort or a failure naming the invalid resistance or handle.
    */
   export function measurePush(
     context: IAutoMovieMotionHumanActionContext,
@@ -510,55 +466,85 @@ export namespace AutoMovieMotionHumanCustody {
   ):
     | IAutoMovieMotionHumanCustodyPushed
     | IAutoMovieMotionHumanMeasureFailure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.measurePush",
-      [context, props],
+    const measured: ReturnType<typeof measureCustodyPush> = measureCustodyPush(
+      context,
+      props,
     );
+    return measured.success ? measured.effort : measured;
   }
 
   /**
-   * Throw a held prop: the wind-up, the swing to the release and the
-   * follow-through, with the prop let go toward its aim.
+   * Toss a held ball underhand with one hand and a stated release velocity.
    *
-   * Use it for a whole throw, pass, bowl or shot. Use `launch` to release a prop
-   * at the end of a swing another command makes. Use `give` for a hand-over and
-   * `strike` for a prop nobody holds.
+   * Name a fixed world frame for the ball's origin at release. The swing moves
+   * forward and up through it below shoulder level. `back` starts the stroke's
+   * symmetric swing about `time`. When absent, the swing on each side takes
+   * half the shorter of the wind-up and recovery windows.
    *
-   * The hand reaches the release at the velocity `aim` asks, along the style's
-   * path. A ball is aimed by its centre and sits in the palm until it leaves.
-   *
-   * Result: the throwing arms, hands and shoulder turn, the hold up to `at` and
-   * one launch there. Its events are `release` at `at` and `recover` at `to`. It
-   * reports the defaults `contact.touch` and `reach.margin`.
-   *
-   * Skill widens or narrows the arrival's scatter within the tolerance, and how
-   * far the body recruits into the swing. The seed picks the landing inside it.
-   * A `velocity` aim is exact, and no refusal depends on the seed.
-   *
-   * Modeled on Bullet `btRigidBody::applyImpulse`
-   * (`src/BulletDynamics/Dynamics/btRigidBody.h` at
-   * d3afe76132fc76b0f9b2359cbaef47a3766e7fbb). The release state is the
-   * projectile's closed form.
+   * The ball stays in its entry grip until release. The digits open from
+   * `time` and the arm returns by `end`. The part emits `release` at `time`
+   * and `recover` at `end`. `launch` takes over the ball's displayed frame
+   * at the exact authored world velocity.
    *
    * @param context The occurrence's context.
-   * @param props The prop, the hands, the aim, the style and the instants.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) when a hand
-   *   does not hold the prop as the act enters: take it first. `parameter` (axis
-   *   `at`) for instants out of order: order `from`, `back`, `at`, `to`. `reach`
-   *   (axis `aim`) when no flight meets the target, with the least speed or the
-   *   admissible angles: change the speed, the angle or the target. `reach` (axis
-   *   `point`) for a release point beyond the arm: bring it nearer.
-   * @todo Not implemented: the call throws until its body lands.
+   * @param props The prop, hand, world release frame, velocity and instants.
+   * @returns The arm stroke, grip window, cues and ball launch.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on unsupported styles,
+   *   aims, hand counts, frames or clocks, `affordance` when the prop is outside
+   *   the one-handed rigid ball domain, and `reach` when the stroke or release
+   *   cannot reach its authored geometry.
    */
   export function toss<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IToss<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.toss",
-      [context, props],
+    const { arm, side, aim, point, release, end } = prepareCustodyToss(
+      context,
+      props,
     );
+    const flight: IAutoMovieMotionHumanPreparedPart = launch(
+      AutoMovieMotionHumanAuthoring.over(context, [arm]),
+      {
+        phases: props.phases,
+        prop: props.prop,
+        sides: [side],
+        time: props.time,
+        aim,
+      },
+    );
+    AutoMovieMotionHumanRefusal.Bound.reach(
+      "point",
+      AutoMovieEngineVector3.distance(flight.launches[0]!.point, point),
+      AutoMovieEngineFilmTolerance.REFINEMENT,
+    );
+    const opened: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.shape(
+      context,
+      { phases: props.phases, side, shape: "flat", start: props.time },
+    );
+    const part: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
+      arm,
+      flight,
+      opened,
+    ]);
+    return {
+      ...part,
+      // The held ball needs the displayed hand's tangent at release.
+      contacts: part.contacts.map(
+        (contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact =>
+          contact.kind === "grip" &&
+          contact.support.kind === "prop" &&
+          contact.support.subject === props.prop
+            ? {
+                ...contact,
+                support: { ...contact.support, followDisplayedHand: true },
+              }
+            : contact,
+      ),
+      events: [
+        { name: "release", time: release },
+        { name: "recover", time: end },
+      ],
+    };
   }
 
   /**
@@ -575,8 +561,9 @@ export namespace AutoMovieMotionHumanCustody {
    * Result: both arms and hands, a hold and a launch per throw, and the events
    * `throw<n>` and `catch<n>` from 1. It reports the default `reach.margin`.
    *
-   * Skill and seed scatter the throws' landing inside the hand's reach. The
-   * pattern and its beats stay exact.
+   * The balls must have a single spherical collider. Stage each in its
+   * first throwing hand. Declare terminal drops if the final catches would
+   * put more than one ball in a hand.
    *
    * Modeled on siteswap.js `src/schedulise.js` (MIT) at
    * 02aacd4564eaf3ab7b2ecbb70f490761cee7061a. The beat follows Shannon's
@@ -591,16 +578,12 @@ export namespace AutoMovieMotionHumanCustody {
    *   many. `affordance` (axis `props[i]`) for a prop not in its hand: take it
    *   first. `parameter` (axis `height`) for a height that leaves no vacant time
    *   in a hand, with the least height: throw higher.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function juggle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IJuggle<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.juggle",
-      [context, props],
-    );
+    return prepareCustodyJuggle(context, props, ballistic);
   }
 
   /**
@@ -613,23 +596,19 @@ export namespace AutoMovieMotionHumanCustody {
    * Modeled on siteswap.js `src/validate.js` and `src/schedulise.js` (MIT) at
    * 02aacd4564eaf3ab7b2ecbb70f490761cee7061a.
    *
-   * @param context The occurrence's context.
+   * @param _context The occurrence's context.
    * @param props The pattern, height, dwell, throws and drops.
    * @returns The schedule, or why there is none. `parameter` (axis `pattern`)
    *   for an invalid or colliding siteswap. `parameter` (axis `height`) for one
    *   that leaves no vacant time in a hand, with the least height.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function measureJuggle(
-    context: IAutoMovieMotionHumanActionContext,
+    _context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IJugglePattern,
   ):
     | IAutoMovieMotionHumanCustodyJuggled
     | IAutoMovieMotionHumanMeasureFailure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.measureJuggle",
-      [context, props],
-    );
+    return measureCustodyJuggle(props);
   }
 
   /**
@@ -652,7 +631,6 @@ export namespace AutoMovieMotionHumanCustody {
    * @returns The loaded speed and the share of the unloaded one. `parameter`
    *   (axis `load`) for a load the rate cannot carry while walking, with the
    *   greatest load.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function pace(
     context: IAutoMovieMotionHumanActionContext,
@@ -660,10 +638,7 @@ export namespace AutoMovieMotionHumanCustody {
   ):
     | IAutoMovieMotionHumanCustodyPaced
     | IAutoMovieMotionHumanMeasureFailure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.pace",
-      [context, props],
-    );
+    return measureCustodyPace(context.body.profile.mass, props);
   }
 
   /**
@@ -744,8 +719,8 @@ export namespace AutoMovieMotionHumanCustody {
    * Inputs: `phases` and `from`/`to`, the window; `prop`, the held prop;
    * `sides`, the holding hands, each of which must hold it as the action
    * enters; `orientation`, `hand` (the prop turns with the hand) or `upright`
-   * (its own +Y kept on the world's up by the least turn of the hand about its
-   * grip, its yaw left where the hand puts it; `hand` when absent).
+   * (its own +Y kept on the world's up by the least turn of the wrist;
+   * `hand` when absent).
    *
    * Result: a grip contact window per hand over the window, held without
    * claiming the hand's channel (the digits keep the grip the action entered
@@ -761,18 +736,11 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The phases, the prop, the hands, the orientation and the
    *   window.
    * @returns The part.
-   * @todo Not implemented: `orientation: "upright"` throws until its body
-   *   lands; without it the call works.
    */
   export function carry<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICarry<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    if (props.orientation === "upright")
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanCustody.carry upright",
-        [context, props],
-      );
     const start: number = props.phases.time(props.start);
     const end: number = props.phases.time(props.end);
     const motionEnd: number = props.phases.end;
@@ -781,6 +749,19 @@ export namespace AutoMovieMotionHumanCustody {
         motionHumanHeld(context, side, props.prop),
     );
     return prepareHumanPart({
+      tracks: props.orientation === "upright"
+        ? helds.map((held) =>
+            prepareHumanLevelTrack({
+              start,
+              end,
+              bone: `${held.side}Hand`,
+              axis: AutoMovieEngineQuaternion.rotateVector(
+                held.frame.rotation,
+                { x: 0, y: 1, z: 0 },
+              ),
+            }),
+          )
+        : [],
       contacts: helds.map(
         (held: IAutoMovieMotionHumanHeld.IHeld): IAutoMovieMotionHumanPreparedContact =>
           humanCustodyGrip(
@@ -800,68 +781,26 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Sets a held prop down at a destination and lets go: to rest on a surface or
-   * a world frame, worn on a performer's body, or mounted on another prop's
-   * socket.
+   * Set a held prop at a rest, wear or mount destination and release it.
    *
-   * Use it to end a hold at a place. To pass the prop to a partner, use `give`;
-   * to launch it into flight, `launch`; to keep holding it while it moves,
-   * `move`.
+   * The prop's `via` site, or its origin, arrives at `time`. For a rest, the
+   * bearing site meets the destination frame within the film's `SITE` bound
+   * in metres and `attitude` degrees (`SITE_ATTITUDE` by default) at the
+   * arrival and release keys. Author the destination at the bearing site,
+   * including the offset to the bearing face if placing by the prop origin.
    *
-   * Inputs:
-   *
-   * - `phases`, `from`, `at`, `until`, `to`: the hand leaves at `from`, the prop
-   *   reaches the destination at `at`, and the hand holds it there through
-   *   `until` (`at` when absent). The hand is back by `to`;
-   * - `prop`, `side`: the held prop and the hand that holds it;
-   * - `target`: the destination. `rest` puts the prop's frame on a frame target;
-   *   `wear` puts it on a performer's bone or body region (`on`, the acting
-   *   performer's when its entity is absent), at `offset` in that frame or,
-   *   without one, laid against the region's surface with its turn about the
-   *   normal free; `mount` lays it on another prop's socket, where it rides
-   *   that prop's joints;
-   * - `via`: the held prop's own socket that lands on the destination (the prop's
-   *   origin when absent);
-   * - `freedom`: the prop's admitted rotation (a hat rolling around the crown, a
-   *   ring rolling around the finger). `preferred` keeps the point and lets the
-   *   arm fit its attitude. Omit to free roll about the normal at a wear site
-   *   without an offset, or to prefer the attitude at another target;
-   * - `bond`: for a worn prop, a slack tie (`to`: another bone as a link target,
-   *   a prop's site such as a chair's back rail, or a world point; `length`,
-   *   metres of slack).
-   * - `approach`: the direction the prop arrives along, a unit vector in the
-   *   destination's frame (-Y, into it, when absent); `setback`: its straight
-   *   last stretch, metres (`place.setback` when absent); `retreat`: the
-   *   straight first stretch back after release (`setback` when absent);
-   * - `recourse`: how the body helps when the destination lies beyond the arm,
-   *   tried in order (`reach.recourse` when absent; an empty list refuses);
-   *   `upright`: the instant a recruited body is back as it entered (`to` when
-   *   absent).
-   * - `stages`: goals before the final approach, in clock order. Omit for a
-   *   direct approach. `keep`: subjects the carrying arm clears, and any extra
-   *   clearance in metres, as in `AutoMovieMotionHumanReach.arm`.
-   *
-   * Result: the arm's reach to the destination (`AutoMovieMotionHumanReach.arm`
-   * with the held prop as its effector), the hand opening from `until`
-   * (`AutoMovieMotionHumanHand.shape`, relaxed), a grip contact window that
-   * ends at `until`, and from `until` the wear or mount record. A rest leaves
-   * the prop where it was laid. It reports `place.setback` when it reads it.
-   *
-   * Refusals: `affordance` (axis `prop`) when the hand does not hold the prop;
-   * `affordance` (axis `target.on`) for a body region the wearer lacks;
-   * `parameter` (axis `bond`) for a bond on a prop that is not worn, and (axis
-   * `bond.to`) for a tie to anything but a bone, a prop's site or a world
-   * point; `reach` as `AutoMovieMotionHumanReach.arm` refuses a destination out
-   * of reach.
-   *
-   * Variation: through the reach.
-   *
-   * Source: the set-down's transport and aligned final approach (Ossmy et al.
-   * 2020, transport then insertion).
+   * The grip ends and finger opening starts at `holdEnd`, or at `time` when
+   * omitted. A wear or mount takes custody then. The hand retracts by `end`.
+   * The final approach travels `setback` metres along `approach` in the
+   * destination frame. When omitted, it reads `place.setback` and extends
+   * the default straight approach of a laid `wear` socket to clear the
+   * part of the wearable that extends along that socket's inward `+Y`.
    *
    * @param context The occurrence's context.
    * @param props The prop, the hand, the destination and the instants.
-   * @returns The part.
+   * @returns The reach, hand opening and custody transfer as one part.
+   * @throws {AutoMovieMotionHumanRefusal} When the held prop, timing, bond or
+   *   target cannot be admitted, including a rest outside its contact bounds.
    */
   export function place<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -885,9 +824,19 @@ export namespace AutoMovieMotionHumanCustody {
       props.setback === undefined
         ? defaulted(context, "place.setback")
         : undefined;
-    const setback: number = props.setback ?? read!.value;
     const laid: boolean =
       props.target.type === "wear" && props.target.offset === undefined;
+    const wearable: IAutoMovieMotionHumanProp | undefined =
+      read !== undefined && laid && props.via === "wear" && props.approach === undefined
+        ? context.prop(props.prop).prop
+        : undefined;
+    const socket: IAutoMovieTransform | undefined = wearable?.affordances?.find(
+      (affordance: IAutoMovieAffordance): boolean => affordance.id === "wear",
+    )?.frame;
+    const clearance: number = wearable !== undefined && socket !== undefined
+      ? custodySiteExtent(wearable, socket, "above")
+      : 0;
+    const setback: number = props.setback ?? Math.max(read!.value, clearance);
     const goal: IAutoMovieMotionHumanEffectorGoal = {
       effector: {
         type: "held",
@@ -924,7 +873,17 @@ export namespace AutoMovieMotionHumanCustody {
     const release: Instant = props.holdEnd ?? props.time;
     const end: number = props.phases.time(release);
     const motionEnd: number = props.phases.end;
-    return joinHumanParts([
+    const rest: boolean = props.target.type === "rest";
+    if (rest && props.attitude !== undefined && props.attitude < 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "attitude",
+        value: props.attitude,
+        feasible: { kind: "range", minimum: 0, maximum: Infinity, unit: "deg" },
+        reason: "a placement attitude bound is a nonnegative angle",
+        fix: "give the allowable turn in nonnegative degrees",
+      });
+    const reach: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,
         side: props.side,
@@ -937,7 +896,17 @@ export namespace AutoMovieMotionHumanCustody {
         ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
         ...(props.keep === undefined ? {} : { keep: props.keep }),
         upright: props.upright ?? props.end,
-      }),
+      });
+    if (rest)
+      admitCustodyRest(
+        AutoMovieMotionHumanAuthoring.over(context, [reach]),
+        props,
+        goal.target,
+        props.phases.time(props.time),
+        end,
+      );
+    return joinHumanParts([
+      reach,
       AutoMovieMotionHumanHand.shape(context, {
         phases: props.phases,
         side: props.side,
@@ -994,10 +963,12 @@ export namespace AutoMovieMotionHumanCustody {
    * prop; `participant` (axis `meeting`) when this performer plays no role of
    * the meeting; `parameter` (axis `phases`) when `release` falls less than
    * `handover.overlap` after the meeting's contact, which would open the
-   * giver's hand before the receiver's grip holds; `reach` as
+   * giver's hand before the receiver's grip holds, or the contact clock
+   * disagrees with the meeting; `reach` as
    * `AutoMovieMotionHumanReach.arm`.
    *
-   * Variation: through the reach.
+   * Variation: through the reach's timing and any later goals. The offer
+   * meets the given position exactly.
    *
    * Source: hand-over studies of giver release after receiver grasp (Chan et
    * al. 2012; Mason and MacKenzie 2005).
@@ -1006,18 +977,11 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The prop, the hand, the meeting, the outcome and the stages
    *   after.
    * @returns The part.
-   * @todo Not implemented: `orientation: "upright"` throws until its body
-   *   lands; without it the call works.
    */
   export function give<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IGive<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    if (props.orientation === "upright")
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanCustody.give upright",
-        [context, props],
-      );
     const prop: string | undefined =
       props.prop ??
       (props.side === "left"
@@ -1031,27 +995,21 @@ export namespace AutoMovieMotionHumanCustody {
         reason: `the ${props.side} hand holds nothing to give`,
         fix: "pick the prop up with the giving hand first",
       });
-    const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
-      context,
-      props.side,
-      prop,
-    );
     const outcome: IAutoMovieMotionHumanCustody.IGive["outcome"] =
       props.outcome ?? "transfer";
     const contact: Instant = "contact" as Instant;
     const release: Instant = "release" as Instant;
+    const opens: number = props.phases.time(release);
+    const dwell: number = opens - props.meeting.time;
     const overlap: IAutoMovieMotionHumanDefault.INumbered = defaulted(
       context,
       "handover.overlap",
     );
-    if (
-      outcome === "transfer" &&
-      props.phases.time(release) - props.meeting.time < overlap.value - 1e-9
-    )
+    if (outcome === "transfer" && dwell < overlap.value - 1e-9)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "phases",
-        value: props.phases.time(release) - props.meeting.time,
+        value: dwell,
         feasible: {
           kind: "range",
           minimum: overlap.value,
@@ -1062,23 +1020,49 @@ export namespace AutoMovieMotionHumanCustody {
           "the giver would open before the receiver's grip has held for the overlap",
         fix: "hold at the meeting at least the overlap before the release",
       });
+    const frame: IAutoMovieRigidTransform = frameOf(context, props.meeting);
+    const at: number = handoverContact(props.phases, contact, props.meeting);
+    const motionEnd: number = props.phases.end;
+    if (opens < at || opens >= motionEnd)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "phases",
+        value: opens,
+        feasible: {
+          kind: "range",
+          minimum: at,
+          maximum: motionEnd,
+          unit: "s",
+          open: "maximum",
+        },
+        reason: "the offer needs time to retract after it ends",
+        fix: "name release at or after contact and before the action ends",
+      });
+    const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+      context,
+      props.side,
+      prop,
+    );
+    const kept: boolean = outcome !== "transfer";
+    const end: number = kept ? motionEnd : opens;
+    const upright: ReturnType<typeof prepareCustodyOffer> | undefined =
+      props.orientation === "upright"
+        ? prepareCustodyOffer(context.body, held, frame, end)
+        : undefined;
     const goal: IAutoMovieMotionHumanEffectorGoal = {
       effector: { type: "hand", side: props.side, surface: "grip" },
-      target: { type: "world", transform: frameOf(context, props.meeting) },
+      target: { type: "world", transform: upright?.frame ?? frame },
       align: "frame",
       track: "frozen",
     };
-    const motionEnd: number = props.phases.end;
-    const kept: boolean = outcome !== "transfer";
-    const end: number = kept ? motionEnd : props.phases.time(release);
     return joinHumanParts([
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,
         side: props.side,
         stages: [
           outcome === "withdraw"
-            ? { type: "goal", goal, start: contact }
-            : { type: "goal", goal, start: contact, end: release },
+            ? { type: "goal", goal, start: contact, touch: true }
+            : { type: "goal", goal, start: contact, end: release, touch: true },
           ...(props.stages ?? []),
         ],
         back: "end" as Instant,
@@ -1094,6 +1078,11 @@ export namespace AutoMovieMotionHumanCustody {
             }),
           ]),
       prepareHumanPart({
+        tracks: upright === undefined ? [] : [upright.level],
+        events:
+          kept || props.phases.events().some((event) => event.name === "release")
+            ? []
+            : [{ name: "release", time: opens }],
         contacts: [humanCustodyGrip(props.side, prop, 0, end / motionEnd)],
         defaults: [overlap.use],
         holds: kept ? [humanHeldHold(context, held)] : [],
@@ -1107,7 +1096,8 @@ export namespace AutoMovieMotionHumanCustody {
    * contact frame and takes custody as the digits close.
    *
    * Use it in the receiver's law with the same meeting the giver's `give`
-   * reads. To take a prop that lies still, use `AutoMovieMotionHumanGrip.on`.
+   * reads. Place a moving giver before the receiver so the receiver can fit
+   * the offered prop's displayed site at contact.
    *
    * Inputs: `phases`, which must name `contact` (the grip closes) and `end`;
    * `prop`, the prop handed over (absent: a mimed pass, the hand meeting the
@@ -1118,13 +1108,15 @@ export namespace AutoMovieMotionHumanCustody {
    * take, such as the prop brought to the carrying posture (`{ type: "place",
    * name: "carry" }`).
    *
-   * Result: in a transfer, the grip (`AutoMovieMotionHumanGrip.on` with
-   * `take`), whose hold continues past the action; in a withdraw, the arm's
-   * reach short of the frame and back; in a decline, nothing.
+   * Result: in a transfer, `gripClosed` at contact, a grip continuing past the
+   * action, and `taken` at the end. In a withdraw, the arm reaches short of
+   * the frame and returns. In a decline, there is no motion.
    *
    * Refusals: `participant` (axis `meeting`) when this performer plays no role
-   * of the meeting; `affordance` (axis `site`) when a prop is handed over with
-   * no site named; the grip's and the reach's refusals.
+   * of the meeting; `parameter` (axis `phases`) when the contact clock disagrees
+   * with the meeting; `affordance` (axis `prop`, `site` or `side`) when the
+   * prop has its own placement, the site is unavailable or the receiving hand
+   * is occupied; the grip's and the reach's refusals.
    *
    * Variation: through the grip and the reach.
    *
@@ -1139,9 +1131,10 @@ export namespace AutoMovieMotionHumanCustody {
   ): IAutoMovieMotionHumanPreparedPart {
     const outcome: IAutoMovieMotionHumanCustody.IReceive["outcome"] =
       props.outcome ?? "transfer";
-    if (outcome === "decline") return prepareHumanPart({});
     const contact: Instant = "contact" as Instant;
     const frame: IAutoMovieRigidTransform = frameOf(context, props.meeting);
+    const at: number = handoverContact(props.phases, contact, props.meeting);
+    if (outcome === "decline") return prepareHumanPart({});
     if (outcome === "withdraw" || props.prop === undefined) {
       const short: IAutoMovieMotionHumanDefault.INumbered | undefined =
         outcome === "withdraw"
@@ -1168,6 +1161,7 @@ export namespace AutoMovieMotionHumanCustody {
                 track: "frozen",
               },
               start: contact,
+              touch: true,
             },
           ],
           back: "end" as Instant,
@@ -1175,22 +1169,58 @@ export namespace AutoMovieMotionHumanCustody {
         prepareHumanPart({ defaults: short === undefined ? [] : [short.use] }),
       ]);
     }
-    if (props.site === undefined)
+    if (
+      props.site === undefined ||
+      !AutoMovieMotionHumanFrame.affords(context, {
+        prop: props.prop,
+        sites: [props.site],
+        time: at,
+      })
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "site",
-        value: props.prop,
-        reason: "a received prop needs the site the hand grips",
+        value: props.site ?? props.prop,
+        reason: "a received prop needs a declared site for the hand to grip",
         fix: "name the prop's free site the receiving hand takes",
       });
-    return AutoMovieMotionHumanGrip.on(context, {
-      phases: props.phases,
-      target: { type: "site", entity: props.prop, site: props.site },
-      side: props.side,
-      time: contact,
-      take: true,
-      ...(props.stages === undefined ? {} : { stages: props.stages }),
-    });
+    const occupied: string | undefined = context.entry.holds[props.side];
+    if (occupied !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "side",
+        value: props.side,
+        reason: `the receiving hand already holds ${occupied}`,
+        fix: "free the receiving hand before the exchange",
+      });
+    const offered: IAutoMovieMotionHumanProp = context.prop(props.prop).prop;
+    if (offered.fixed === true || offered.motion !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "prop",
+        value: props.prop,
+        reason: "the offered prop's own placement would override the receiving grip",
+        fix: "offer a movable prop whose displayed frame can follow the receiving hand",
+      });
+    const grip: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
+      context,
+      {
+        phases: props.phases,
+        target: { type: "site", entity: props.prop, site: props.site },
+        side: props.side,
+        time: contact,
+        take: true,
+        ...(props.stages === undefined ? {} : { stages: props.stages }),
+      },
+    );
+    return joinHumanParts([
+      grip,
+      prepareHumanPart({
+        events: props.phases.events().some((event) => event.name === "taken")
+          ? []
+          : [{ name: "taken", time: props.phases.end }],
+      }),
+    ]);
   }
 
   /**
@@ -1224,27 +1254,19 @@ export namespace AutoMovieMotionHumanCustody {
    * prop; `parameter` (axis `path`) for an empty path; the reach's and the
    * grip's refusals for a key beyond either arm.
    *
+   * The reach tries `recourse` in order and returns the body by `upright`
+   * (the last key when absent). An empty ladder refuses a key beyond reach.
+   *
    * Variation: through the reach.
    *
    * @param context The occurrence's context.
    * @param props The prop, the path, its frame, the hands and the orientation.
    * @returns The part.
-   * @todo `recourse`, `upright` and `orientation: "upright"` are not
-   *   implemented: a move that gives any of them throws until its body lands.
    */
   export function move<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMove<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    if (
-      props.recourse !== undefined ||
-      props.upright !== undefined ||
-      props.orientation === "upright"
-    )
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanCustody.move recourse or upright",
-        [context, props],
-      );
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
       context,
       props.lead,
@@ -1260,6 +1282,13 @@ export namespace AutoMovieMotionHumanCustody {
         reason: "a move names no pose of the prop",
         fix: "give the prop's pose at one instant at least",
       });
+    const last: IAutoMovieMotionHumanCustody.IKey<Instant> = props.path.at(-1)!;
+    const upright: Instant = props.upright ?? last.time;
+    const uprightTime: number = props.phases.time(upright);
+    const frameAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
+      props.orientation === "upright"
+        ? AutoMovieMotionHumanFrame.prepareAt(context, { target: props.frame })
+        : undefined;
     const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] = props.path.map(
       (
         key: IAutoMovieMotionHumanCustody.IKey<Instant>,
@@ -1267,36 +1296,67 @@ export namespace AutoMovieMotionHumanCustody {
         type: "goal",
         goal: {
           effector: { type: "held", prop: props.prop },
-          target: { type: "offset", of: props.frame, transform: key.pose },
+          target: {
+            type: "offset",
+            of: props.frame,
+            transform: frameAt === undefined
+              ? key.pose
+              : uprightPose(key.pose, frameAt(props.phases.time(key.time)).rotation),
+          },
           align: "frame",
           track: "live",
         },
         start: key.time,
       }),
     );
-    return joinHumanParts([
-      AutoMovieMotionHumanReach.arm(context, {
-        phases: props.phases,
+    if (uprightTime < props.phases.time(last.time))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "upright",
+        value: upright,
+        reason: "the upright instant precedes the last prop key",
+        fix: "return the body at or after the last key",
+      });
+    const reach: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+      context,
+      {
+        phases: { ...props.phases, end: uprightTime },
         side: props.lead,
         stages,
-      }),
+        upright,
+        ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
+      },
+    );
+    const lead: IAutoMovieMotionHumanPreparedPart = {
+      ...reach,
+      tracks: reach.tracks.map((track) =>
+        track.type === "limb" && track.limb === `${props.lead}Arm`
+          ? { ...track, end: props.phases.end }
+          : track,
+      ),
+    };
+    return joinHumanParts([
+      lead,
       ...(props.support === undefined
         ? []
         : [
-            AutoMovieMotionHumanGrip.on(context, {
-              phases: props.phases,
-              target: {
-                type: "site",
-                entity: props.prop,
-                site: props.support.site,
+            AutoMovieMotionHumanGrip.on(
+              AutoMovieMotionHumanAuthoring.over(context, [lead]),
+              {
+                phases: props.phases,
+                target: {
+                  type: "site",
+                  entity: props.prop,
+                  site: props.support.site,
+                },
+                side: props.support.side,
+                freedom: props.support.freedom,
+                time: props.support.start ?? first.time,
+                ...(props.support.end === undefined
+                  ? {}
+                  : { release: props.support.end }),
               },
-              side: props.support.side,
-              freedom: props.support.freedom,
-              time: props.support.start ?? first.time,
-              ...(props.support.end === undefined
-                ? {}
-                : { release: props.support.end }),
-            }),
+            ),
           ]),
       prepareHumanPart({
         contacts: [humanCustodyGrip(props.lead, props.prop, 0, 1)],
@@ -1324,8 +1384,8 @@ export namespace AutoMovieMotionHumanCustody {
    * `move`, one of:
    *
    * - `twist`: `axis`, the prop's site whose +X is the axis line; `angle`,
-   *   degrees, right-handed about +X; the hand and the prop turn together about
-   *   the line, the axis point held where the wrist cannot meet the rotation;
+   *   degrees, right-handed about +X; an exact turn keeps the axis line fixed
+   *   while the hand and the prop rotate together by the requested angle;
    * - `shift`: `site`, the prop's site the hand ends holding; the prop moves in
    *   the still hand to where a grip of that site holds it, its origin on a
    *   straight line and its rotation along the shortest arc;
@@ -1338,16 +1398,17 @@ export namespace AutoMovieMotionHumanCustody {
    *   receiving hand closes on the site at `to`, both hands hold for
    *   `handover.overlap`, and then the giving hand's grip ends.
    *
-   * Every move is minimum-jerk over the window. The digits keep the shape they
-   * hold; the hold continues past the action with the offset the move left.
+   * A shift between fixed sites of a rigid prop uses minimum jerk over the
+   * window. The digits keep their entry shape and the hold continues with
+   * the offset the shift leaves. This is a rigid offset change in the frame
+   * of the original grip, whose producer continues to carry the prop. The
+   * shift starts with the displayed entry offset, then settles at the offset
+   * a grasp of the target site takes. The settled offset rides the hand even
+   * when a later arm part moves it.
    *
-   * Result: for a twist, a primitive on the arm from `from` to the action's
-   * end; for a shift or a roll, a primitive keeping the arm still from `from`
-   * to `to` only, so another part of the act may move the arm after the prop
-   * has settled in the hand (a dribble reseating the ball on its palm); the
-   * hand's grip window through the action, claiming no channel
-   * (with the in-hand motion for a shift or a roll); a hold from the
-   * action's end. A pass instead gives the receiving hand's grip
+   * A shift keeps the arm still over the move window. The grip contact
+   * carries the prop through the action and retains its settled offset without
+   * claiming the digit channel. A pass instead gives the receiving hand's grip
    * (`AutoMovieMotionHumanGrip.on` with `take`), the giving hand's grip
    * window until the overlap ends, the giving arm's turn when one is
    * asked, and reports `handover.overlap`.
@@ -1359,7 +1420,14 @@ export namespace AutoMovieMotionHumanCustody {
    * held by what it is turned in between); `affordance` (axis `move.site`) for
    * a site of another entity, and (axis `move`) for a site the prop does not
    * declare; `parameter` (axis `move.site`) for a rolled site with no radius;
-   * for a pass, `affordance` (axis `move.site`) for a site the giving hand
+   * `reach` (axis `move.axis`) for a twist without a bounded arm path around
+   * the axis; `affordance` (axis `move.site`) for a roll without its pad contact
+   * path; `affordance` (axis `prop`) for a shift without a single holding hand
+   * and rigid, fixed-site geometry. The range check on a twist is an outer
+   * bound. The feasible turn about the authored axis also depends on the
+   * opening wrist pose and on the arm path that keeps the axis fixed.
+   *
+   * For a pass, `affordance` (axis `move.site`) for a site the giving hand
    * holds (within half the hand's length of its grip), `affordance` (axis
    * `side`) when the other hand already holds something, and `parameter` (axis
    * `to`) when the overlap would outlast the action.
@@ -1372,8 +1440,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the hand, the move and the window.
    * @returns The part.
-   * @todo Not implemented: `twist`, `shift`, `roll` and a `pass` with a
-   *   `turn` throw until their bodies land; a pass without a turn works.
+   * @todo A `pass` with a `turn` still needs its arm turn.
    */
   export function regrip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1429,7 +1496,13 @@ export namespace AutoMovieMotionHumanCustody {
         reason: "a regrip moves the hand to a site of the prop it holds",
         fix: "name a site of the held prop",
       });
-    if (move.type !== "pass" || move.turn !== undefined)
+    if (move.type !== "pass")
+      return prepareFixedHeldPropRegrip(context, held, move, {
+        start,
+        end,
+        motionEnd,
+      });
+    if (move.turn !== undefined)
       return pendingAuthoringMember(
         "AutoMovieMotionHumanCustody.regrip twist, shift, roll or turned pass",
         [context, props],
@@ -1588,12 +1661,13 @@ export namespace AutoMovieMotionHumanCustody {
       context,
       props.prop,
     );
-    // The prop leaves from where the hand displays it at the release, read
-    // on the body the parts beneath carry.
-    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-      context,
-      { target: { type: "held", prop: props.prop } },
-    )(release);
+    // The grip offset comes from entry. The parts beneath pose that grip at
+    // the launch and, for a rebound, at the return to the same hand.
+    const heldFrame: (t: number) => IAutoMovieRigidTransform =
+      prepareHumanFrame(context, { type: "held", prop: props.prop })(
+        prepareHumanBeneath(context),
+      ).at;
+    const frame: IAutoMovieRigidTransform = heldFrame(release);
     const point: IAutoMovieVector3 = frame.position;
     // A ball aimed at a target or along an angle is aimed by its centre, the
     // point a pass, a shot or a catch states: the flight carries no spin, so
@@ -1625,7 +1699,7 @@ export namespace AutoMovieMotionHumanCustody {
           point,
           velocity: prepareReleased(
             context,
-            props.prop,
+            heldFrame,
             aim,
             restitution,
           )({
@@ -1777,17 +1851,53 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the hand and its working sites.
    * @returns The part.
-   * @todo Not implemented: the call throws until a prepared part can hold the
-   *   tool record.
    */
   export function tool(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ITool,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember("AutoMovieMotionHumanCustody.tool", [
-      context,
-      props,
-    ]);
+    const side: AutoMovieHumanSide | undefined =
+      props.side ??
+      (context.entry.holds.right === props.prop
+        ? "right"
+        : context.entry.holds.left === props.prop
+          ? "left"
+          : undefined);
+    if (side === undefined || context.entry.holds[side] !== props.prop)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "prop",
+        value: props.prop,
+        reason: `${props.prop} does not enter in the working hand`,
+        fix: "pick up the tool before declaring its working sites",
+      });
+    const sites: readonly IAutoMovieAffordance[] =
+      context.prop(props.prop).prop.affordances ?? [];
+    for (const point of [props.tip, props.from, props.edge])
+      if (
+        point !== undefined &&
+        !sites.some(({ id }: IAutoMovieAffordance): boolean => id === point)
+      )
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "affordance",
+          axis: "point",
+          value: `${props.prop}.${point}`,
+          feasible: {
+            kind: "alternatives",
+            values: sites.map(({ id }: IAutoMovieAffordance): string => id),
+          },
+          reason: `${props.prop} declares no contact named ${point}`,
+          fix: "name one of the held tool's working sites",
+        });
+    return prepareHumanPart({
+      wields: {
+        prop: props.prop,
+        side,
+        tip: props.tip,
+        ...(props.from === undefined ? {} : { from: props.from }),
+        ...(props.edge === undefined ? {} : { edge: props.edge }),
+      },
+    });
   }
 
   /**
@@ -2008,10 +2118,11 @@ function frameOf(
  * The release velocity a launch's aim asks, from the release point read on
  * the composed posture: a parabola through a target at a flight time or at a
  * release angle, a stated velocity, or a single bounce back into the hand.
+ * A rebound uses the same prepared attachment at its own return second.
  */
 function prepareReleased<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  prop: string,
+  heldFrame: (t: number) => IAutoMovieRigidTransform,
   aim: IAutoMovieMotionHumanCustody.IAim<Instant>,
   restitution: number | undefined,
 ): (release: IReleased) => IAutoMovieVector3 {
@@ -2079,10 +2190,6 @@ function prepareReleased<Instant extends string>(
       };
     }
     case "rebound": {
-      const held: (t: number) => IAutoMovieRigidTransform =
-        AutoMovieMotionHumanFrame.prepareAt(context, {
-          target: { type: "held", prop },
-        });
       const surface: ((t: number) => IAutoMovieRigidTransform) | undefined =
         aim.surface === undefined
           ? undefined
@@ -2090,7 +2197,7 @@ function prepareReleased<Instant extends string>(
               target: aim.surface,
             });
       return (release: IReleased): IAutoMovieVector3 => {
-        const hand: IAutoMovieVector3 = held(release.back!).position;
+        const hand: IAutoMovieVector3 = heldFrame(release.back!).position;
         const floor: number = (
           surface ??
           AutoMovieMotionHumanFrame.prepareAt(context, {
@@ -2146,18 +2253,8 @@ function sphered(
   prop: string,
 ): IAutoMovieMotionPropLaunch.ISphere | undefined {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
-  const shape:
-    | NonNullable<IAutoMovieMotionHumanProp["shapes"]>[number]
-    | undefined = reader.prop.shapes?.[0];
-  if (
-    reader.prop.shapes?.length !== 1 ||
-    shape === undefined ||
-    shape.kind !== "sphere" ||
-    reader.prop.fixed === true ||
-    reader.prop.worn !== undefined ||
-    reader.prop.motion !== undefined
-  )
-    return undefined;
+  const shape = portableHumanPropSphere(reader.prop);
+  if (shape === undefined) return undefined;
   const body: IAutoMovieMotionHumanProp["body"] = reader.prop.body;
   const friction: number | null | undefined =
     body?.kineticFriction ?? body?.friction;
@@ -2210,6 +2307,29 @@ function ballistic(
     x: (target.x - point.x - 0.5 * GRAVITY.x * t * t) / t,
     y: (target.y - point.y - 0.5 * GRAVITY.y * t * t) / t,
     z: (target.z - point.z - 0.5 * GRAVITY.z * t * t) / t,
+  };
+}
+
+/** Keep an authored prop key's position and align its own +Y to world up. */
+function uprightPose(
+  pose: IAutoMovieRigidTransform,
+  frame: IAutoMovieQuaternion,
+): IAutoMovieRigidTransform {
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const world: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    frame,
+    pose.rotation,
+  );
+  const correction: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
+    AutoMovieEngineQuaternion.rotateVector(world, up),
+    up,
+  );
+  return {
+    position: pose.position,
+    rotation: AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(frame),
+      AutoMovieEngineQuaternion.multiply(correction, world),
+    ),
   };
 }
 

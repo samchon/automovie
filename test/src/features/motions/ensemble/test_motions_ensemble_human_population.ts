@@ -55,12 +55,9 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
       right: { ...context.entry.feet.right, planted: false },
     },
   };
-  const east = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    90,
-  );
+  const east = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   const asked: number[] = [];
-  function pose(_subject: string, seconds: number): IAutoMoviePose {
+  function pose(seconds: number): IAutoMoviePose {
     asked.push(seconds);
     return {
       skeleton: body.skeleton.id,
@@ -73,25 +70,25 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
     };
   }
   function segment(
-    props: Partial<ISegment> & Pick<ISegment, "start" | "end">,
-    events: ISegment["plan"]["events"],
-    duration: number,
+    props: Partial<ISegment> & Pick<ISegment, "offset" | "end">,
+    events: ISegment["motion"]["events"],
+    end: number,
     support: "ground" | "prop" = "ground",
   ): ISegment {
     return {
       index: 0,
       name: "stand",
-      entryTime: props.start,
+      entryTime: props.offset,
       ...props,
-      plan: {
+      motion: {
         events,
-        duration,
+        end,
         contacts: [
           {
             part: "leftFoot",
             kind: "plant",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support:
               support === "ground"
                 ? { kind: "ground" }
@@ -105,12 +102,12 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
   function performance(segments: readonly ISegment[]): IPerformance {
     return {
       segments: () => segments,
-      pose,
+      pose: () => pose,
     };
   }
-  const settled = [{ name: "settled", share: 0.25 }];
+  const settled = [{ name: "settled", time: 0.5 }];
   const stand: IPerformance = performance([
-    segment({ start: 1, end: 3 }, settled, 2),
+    segment({ offset: 1, end: 3 }, settled, 2),
   ]);
   const held: IAutoMovieMotionHumanPopulation.ICycle = HumanPopulation.standing(
     stand,
@@ -122,7 +119,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
     "a held stand",
     asked.at(-1) === 1.5 &&
       held.gait === "stand" &&
-      held.periodSeconds === 2 &&
+      held.period === 2 &&
       held.strideMeters === 0 &&
       held.poses.length === 3 &&
       held.poses.every(
@@ -135,12 +132,12 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
     "settled at a short final stand's end",
     HumanPopulation.standing(
       performance([
-        segment({ start: 0, end: 0.25 }, [{ name: "settled", share: 1 }], 0.25),
+        segment({ offset: 0, end: 0.25 }, [{ name: "settled", time: 0.25 }], 0.25),
       ]),
       "t",
       0,
       1,
-    ).periodSeconds,
+    ).period,
     0.25,
   );
   function refused(
@@ -162,19 +159,19 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
       refused(stand, 1.2, 0),
       refused(stand, 3.5, 3),
       refused(
-        performance([segment({ start: 1, end: 3, name: "walk" }, settled, 2)]),
+        performance([segment({ offset: 1, end: 3, name: "walk" }, settled, 2)]),
         1.2,
         3,
       ),
       refused(
-        performance([segment({ start: 1, end: 3 }, settled, 2, "prop")]),
+        performance([segment({ offset: 1, end: 3 }, settled, 2, "prop")]),
         1.2,
         3,
       ),
       refused(
         performance([
-          segment({ start: 1, end: 3 }, settled, 2),
-          segment({ start: 1.5, end: 3, index: 1 }, settled, 1.5),
+          segment({ offset: 1, end: 3 }, settled, 2),
+          segment({ offset: 1.5, end: 3, index: 1 }, settled, 1.5),
         ]),
         1.2,
         3,
@@ -184,11 +181,11 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
   );
   const walk: IPerformance = performance([
     segment(
-      { start: 0, end: 2, name: "walk" },
+      { offset: 0, end: 2, name: "walk" },
       [
-        { name: "leftHeelStrike1", share: 0.1 },
-        { name: "rightHeelStrike1", share: 0.35 },
-        { name: "leftHeelStrike2", share: 0.6 },
+        { name: "leftHeelStrike1", time: 0.2 },
+        { name: "rightHeelStrike1", time: 0.7 },
+        { name: "leftHeelStrike2", time: 1.2 },
       ],
       2,
     ),
@@ -202,7 +199,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
   TestValidator.predicate(
     "a walk cycle",
     cycle.gait === "walk" &&
-      Math.abs(cycle.periodSeconds - 1) < ROUNDING &&
+      Math.abs(cycle.period - 1) < ROUNDING &&
       Math.abs(cycle.strideMeters! - 1) < ROUNDING &&
       cycle.poses.length === 4 &&
       cycle.poses.every(

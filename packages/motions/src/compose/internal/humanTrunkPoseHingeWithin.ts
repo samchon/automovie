@@ -55,6 +55,7 @@ export function prepareHumanTrunkPoseHingeRanges(
   arms: readonly (AutoMovieHumanSide | null)[],
   subject: string,
   field: (i: number) => string,
+  extension: number = 0,
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => (wrists: readonly (IHumanTrunkPoseWrist | undefined)[]) => readonly IInterval[] {
@@ -75,7 +76,7 @@ export function prepareHumanTrunkPoseHingeRanges(
     const hip: IHumanTrunkPoseAxis = axisOf(posture);
     const range: number = (Math.PI / 180) * roomOf(posture);
     return (wrists: readonly (IHumanTrunkPoseWrist | undefined)[]): readonly IInterval[] => {
-      let admitted: readonly IInterval[] = [[0, range]];
+      let admitted: readonly IInterval[] = [[(-extension * Math.PI) / 180, range]];
       const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
       for (const [i, w] of wrists.entries()) {
         if (w === undefined) continue;
@@ -146,7 +147,7 @@ export function prepareHumanTrunkPoseHingeRanges(
               maximum: offset,
               unit: "m",
             },
-            reason: `${subject}: no hinge at the hips within their range brings the ${w.from === undefined ? `${w.side} wrist within the arm` : "head point onto the goal"}; it stays ${(gap - arm).toFixed(3)} m beyond the ${arm.toFixed(3)} m it may use, and the goal reaches only up to ${offset.toFixed(3)} m along its approach`,
+            reason: `${subject}: no hinge at the hips within their range brings the ${w.from === undefined ? `${w.side} wrist within the arm` : "body surface onto the goal"}; it stays ${(gap - arm).toFixed(3)} m beyond the ${arm.toFixed(3)} m it may use, and the goal reaches only up to ${offset.toFixed(3)} m along its approach`,
             fix: "move the goal by the feasible offset along its approach, or step or kneel closer first",
           });
         }

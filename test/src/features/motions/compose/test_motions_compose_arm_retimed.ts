@@ -38,6 +38,7 @@ function state(times: number[]): IAutoMovieMotionHumanArmTrajectory.IState {
  */
 export function test_motions_compose_arm_retimed(): void {
   const earlier: IAutoMovieMotionHumanArmPlanned.IWarm = {
+    group: "left",
     span: { start: 0, ready: 1, relax: 2, end: 3 },
     state: state([0, 0.5, 1, 1.5, 2, 2.5, 3]),
   };

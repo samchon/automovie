@@ -1,6 +1,4 @@
-import {
-  subtractHumanAuditInterval
-} from "../../../../../packages/motions/src/audit/internal/subtractHumanAuditInterval";
+import { subtractHumanAuditInterval } from "../../../../../packages/motions/src/audit/internal/subtractHumanAuditInterval";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -23,31 +21,30 @@ export function test_motions_audit_subtract_human_audit_interval(): void {
   TestValidator.equals(
     "the remainders",
     [
-      subtractHumanAuditInterval([[0, 10]], 2, 5),
+      subtractHumanAuditInterval([{ start: 0, end: 10 }], { start: 2, end: 5 }),
       subtractHumanAuditInterval(
         [
-          [0, 3],
-          [6, 9],
+          { start: 0, end: 3 },
+          { start: 6, end: 9 },
         ],
-        2,
-        7,
+        { start: 2, end: 7 },
       ),
-      subtractHumanAuditInterval([[1, 2]], 0, 3),
-      subtractHumanAuditInterval([[1, 2]], 4, 5),
-      subtractHumanAuditInterval([[1, 2]], 2, 3),
+      subtractHumanAuditInterval([{ start: 1, end: 2 }], { start: 0, end: 3 }),
+      subtractHumanAuditInterval([{ start: 1, end: 2 }], { start: 4, end: 5 }),
+      subtractHumanAuditInterval([{ start: 1, end: 2 }], { start: 2, end: 3 }),
     ],
     [
       [
-        [0, 2],
-        [5, 10],
+        { start: 0, end: 2 },
+        { start: 5, end: 10 },
       ],
       [
-        [0, 2],
-        [7, 9],
+        { start: 0, end: 2 },
+        { start: 7, end: 9 },
       ],
       [],
-      [[1, 2]],
-      [[1, 2]],
+      [{ start: 1, end: 2 }],
+      [{ start: 1, end: 2 }],
     ],
   );
 }

@@ -1,8 +1,5 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieSwivelSeed,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
@@ -26,6 +23,8 @@ import { radiansHumanCurve } from "./radiansHumanCurve";
  * (`fitHumanLimb`), whose swivel comes from the goal's pole (`bend`). The
  * swivel and twist are its seed's, the swivel about the limb's root-to-end
  * line in the fit's seed frame (`AutoMovieEngineHingedArmSwivel`), radians.
+ * Material contact keys also keep the fitted wrist when the fit re-aimed
+ * the wrist to preserve contact through a change in its turn.
  *
  * Swivels are unwrapped along the keys the short way round, as angular key
  * curves are, so the limb turns through the smaller arc between keys. A
@@ -39,15 +38,27 @@ import { radiansHumanCurve } from "./radiansHumanCurve";
 export function prepareHumanLimbTrack(
   props: IHumanLimbTrackKeys,
 ): IAutoMovieMotionHumanPreparedLimb {
-  const fit: (key: IHumanLimbKey, index: number) => IAutoMovieSwivelSeed =
+  const fit: ReturnType<typeof prepareFitHumanLimbKey> =
     prepareFitHumanLimbKey(props);
   const fitted: readonly IFitted[] = props.keys.map(
     (key: IHumanLimbKey, index: number): IFitted => {
-      const seed: IAutoMovieSwivelSeed = fit(key, index);
+      const seed: ReturnType<typeof fit> = fit(key, index);
+      const laid: IHumanLimbKey =
+        seed.wrist === undefined
+          ? key
+          : {
+              ...key,
+              goal: {
+                ...key.goal,
+                point: seed.wrist.position,
+                rotation: seed.wrist.rotation,
+              },
+            };
       return {
+        key: laid,
         type: key.type === "stop" ? "stop" : "pass",
         time: key.time,
-        rotation: key.goal.rotation,
+        rotation: laid.goal.rotation,
         swivel: seed.swivel,
         twist: seed.twist ?? 0,
       };
@@ -62,7 +73,7 @@ export function prepareHumanLimbTrack(
       props.position?.(props.keys) ??
       prepareHumanCurve({
         type: "vector",
-        keys: props.keys.map(keyHumanLimbPoint),
+        keys: fitted.map(({ key }: IFitted) => keyHumanLimbPoint(key)),
       }),
     rotation: prepareHumanCurve({
       type: "rotation",
@@ -120,6 +131,9 @@ export function prepareHumanLimbTrack(
  * A key as the rotation, the swivel and the twist pass through it.
  */
 interface IFitted {
+  /* The position key, with its fitted wrist when it holds a material point. */
+  key: IHumanLimbKey;
+
   /* Whether they rest there or pass through. */
   type: "stop" | "pass";
 

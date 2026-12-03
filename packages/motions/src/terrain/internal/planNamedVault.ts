@@ -23,7 +23,6 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -223,16 +222,12 @@ export function preparePlanNamedVault(
               : window,
         );
       const { prepare: _prepare, ...prepared } = source;
-      return HumanPreparedPlayback.rebindPosture(
-        {
-          ...prepared,
-          contacts,
-          ...layer(source),
-          base: { kind: "standing" },
-        },
-        source,
-        body,
-      );
+      return {
+        ...prepared,
+        contacts,
+        ...layer(source),
+        base: { kind: "standing" },
+      };
     }
     const plan: IAutoMovieMotionHumanActionPlan = {
       ...prepareVault(supported),

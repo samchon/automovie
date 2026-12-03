@@ -1,19 +1,24 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBalance,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -88,7 +93,7 @@ export async function test_motions_authoring_balance(): Promise<void> {
   const weight: number = body.massModel.mass * g;
 
   // 1: the support polygon.
-  const hull: IAutoMovieVector3[] = AutoMovieMotionHumanBalance.support(context, {
+  const hull: IAutoMovieVector3[] = AutoMovieMotionHumanBalance.prepareSupport(context)({
     posture,
   }).points;
   const turns: number[] = hull.map((a, i) => {
@@ -96,11 +101,7 @@ export async function test_motions_authoring_balance(): Promise<void> {
     const c: IAutoMovieVector3 = hull[(i + 2) % hull.length]!;
     return (b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x);
   });
-  const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    context.entry.feet.left.ankle,
-    context.entry.feet.right.ankle,
-    0.5,
-  );
+  const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(context.entry.feet.left.ankle, context.entry.feet.right.ankle)(0.5);
   const lowest: number = Math.min(...hull.map((p) => p.y));
   TestValidator.predicate(
     "the support is convex",
@@ -116,14 +117,15 @@ export async function test_motions_authoring_balance(): Promise<void> {
     hull.every((p) => p.y - lowest <= 0.006 + 1e-12),
   );
 
+  const centre = AutoMovieMotionHumanBalance.prepareCentre(context);
   // 2: the centre and its extrapolation.
   const still: IAutoMovieMotionHumanBalance.ICentred =
-    AutoMovieMotionHumanBalance.centre(context, { posture });
+    centre({ posture });
   const floor: number = hull.reduce((s, p) => s + p.y, 0) / hull.length;
   const omega: number = Math.sqrt(g / (still.centre.y - floor));
   const velocity: IAutoMovieVector3 = { x: 0.2, y: -0.5, z: 0.6 };
   const moving: IAutoMovieMotionHumanBalance.ICentred =
-    AutoMovieMotionHumanBalance.centre(context, { posture, velocity });
+    centre({ posture, velocity });
   TestValidator.predicate(
     "omega is the inverted pendulum's over the support",
     nclose(still.omega, omega, 1e-12),
@@ -145,11 +147,12 @@ export async function test_motions_authoring_balance(): Promise<void> {
     ),
   );
 
+  const measure = AutoMovieMotionHumanBalance.prepareMeasure(context);
   // 3: the margin.
   const measured: IAutoMovieMotionHumanBalance.IMeasured =
-    AutoMovieMotionHumanBalance.measure(context, { posture });
+    measure({ posture });
   const margin = (z: number): number =>
-    AutoMovieMotionHumanBalance.measure(context, {
+    measure({
       posture,
       velocity: { x: 0, y: 0, z },
     }).margin;
@@ -190,8 +193,7 @@ export async function test_motions_authoring_balance(): Promise<void> {
   };
   const poised: IAutoMovieMotionHumanBalance.IPoised =
     AutoMovieMotionHumanBalance.poise(context, { posture: family, over, axis });
-  const poisedCentre: IAutoMovieVector3 = AutoMovieMotionHumanBalance.centre(
-    context,
+  const poisedCentre: IAutoMovieVector3 = centre(
     { posture: poised.posture },
   ).centre;
   TestValidator.predicate(
@@ -226,29 +228,28 @@ export async function test_motions_authoring_balance(): Promise<void> {
       { name: "off", length: 0.3, still: true },
     ],
   });
-  const on: number = phases.at("on");
-  const off: number = phases.at("off");
+  const on: number = phases.time("on");
+  const off: number = phases.time("off");
   const middle: number = (on + off) / 2;
-  const act = (
-    actContext: IAutoMovieMotionHumanActionContext,
-    parts: IAutoMovieMotionHumanAuthoring.IPart[],
-  ): IAutoMovieMotionHumanActionPlan =>
-    AutoMovieMotionHumanAuthoring.act(actContext, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(actContext, { phases }),
-      parts,
+  type ReadPosture = (time: number) => IAutoMovieMotionHumanPosture;
+  function act(owner: IAutoMovieMotionHumanActionContext, parts: IAutoMovieMotionHumanPreparedPart[]): ReadPosture {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(owner, {
+      phases, base: AutoMovieMotionHumanBase.entered(owner, { phases }), parts,
     });
-  const base: IAutoMovieMotionHumanActionPlan = act(context, []);
-  const kept: IAutoMovieMotionHumanActionPlan = act(context, [
-    AutoMovieMotionHumanBalance.keep(context, { phases, from: "on", to: "off" }),
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time) => read(time, [], undefined, owner.entry.posture);
+  }
+  const base: ReadPosture = act(context, []);
+  const kept: ReadPosture = act(context, [
+    AutoMovieMotionHumanBalance.keep(context, { phases, start: "on", end: "off" }),
   ]);
   let unchanged: boolean = true;
-  for (let t: number = 0; t <= phases.duration + 1e-12; t += 0.1)
-    unchanged &&= vclose(kept.posture(t).root, base.posture(t).root, 1e-9);
+  for (let t: number = 0; t <= phases.end + 1e-12; t += 0.1)
+    unchanged &&= vclose(kept(t).root, base(t).root, 1e-9);
   TestValidator.predicate("keeping a balanced stance changes nothing", unchanged);
   TestValidator.predicate(
-    "a null declared window keeps nothing",
-    AutoMovieMotionHumanBalance.keep(context, { window: null }).modifiers.length === 0,
+    "a null declared window writes no tracks",
+    AutoMovieMotionHumanBalance.keep(context, { window: null }).tracks.length === 0,
   );
   const toppled: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
@@ -266,8 +267,8 @@ export async function test_motions_authoring_balance(): Promise<void> {
       act(toppled, [
         AutoMovieMotionHumanBalance.keep(toppled, {
           phases,
-          from: "on",
-          to: "off",
+          start: "on",
+          end: "off",
         }),
       ]),
   );
@@ -285,17 +286,22 @@ export async function test_motions_authoring_balance(): Promise<void> {
       AutoMovieMotionHumanBalance.leanInto(context, {
         phases,
         force,
-        from: "on",
-        to: "off",
+        start: "on",
+        end: "off",
       }),
     ]);
-  const feetAt = (t: number): IAutoMovieVector3 => {
-    const p: IAutoMovieMotionHumanPosture = base.posture(t);
-    return AutoMovieEngineVector3.lerp(p.limbs.leftLeg!.point, p.limbs.rightLeg!.point, 0.5);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
+  const feetAt = (t: number) => {
+    const placed = feet.map(display(base(t)));
+    return AutoMovieEngineVector3.prepareLerp(
+      placed[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+      placed[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+    )(0.5);
   };
   const hand: IAutoMovieVector3 = { x: 0, y: 1.0, z: 0.4 };
   const push: IAutoMovieVector3 = { x: 30, y: 0, z: -80 };
-  const pushed: IAutoMovieMotionHumanActionPlan = lean({
+  const pushed: ReadPosture = lean({
     type: "force",
     newtons: push,
     at: world(hand),
@@ -308,8 +314,8 @@ export async function test_motions_authoring_balance(): Promise<void> {
   TestValidator.predicate(
     "a force at the hand leans the root by the moment balance",
     vclose(
-      pushed.posture(middle).root,
-      AutoMovieEngineVector3.add(base.posture(middle).root, {
+      pushed(middle).root,
+      AutoMovieEngineVector3.add(base(middle).root, {
         x: tau.z / weight,
         y: 0,
         z: -tau.x / weight,
@@ -319,14 +325,14 @@ export async function test_motions_authoring_balance(): Promise<void> {
   );
   TestValidator.predicate(
     "before the window the root is the base's",
-    vclose(pushed.posture(on / 2).root, base.posture(on / 2).root, 0),
+    vclose(pushed(on / 2).root, base(on / 2).root, 0),
   );
   const hands: IAutoMovieVector3[] = [
     { x: 0.2, y: 0.9, z: 0.35 },
     { x: -0.2, y: 0.9, z: 0.35 },
   ];
   const share: number = 0.1;
-  const carried: IAutoMovieMotionHumanActionPlan = lean({
+  const carried: ReadPosture = lean({
     type: "weight",
     share,
     at: hands.map(world),
@@ -343,8 +349,8 @@ export async function test_motions_authoring_balance(): Promise<void> {
   TestValidator.predicate(
     "a carried weight leans the root by the summed moments",
     vclose(
-      carried.posture(middle).root,
-      AutoMovieEngineVector3.add(base.posture(middle).root, {
+      carried(middle).root,
+      AutoMovieEngineVector3.add(base(middle).root, {
         x: moment.z / weight,
         y: 0,
         z: -moment.x / weight,
@@ -363,8 +369,8 @@ export async function test_motions_authoring_balance(): Promise<void> {
       AutoMovieMotionHumanBalance.leanInto(context, {
         phases,
         force,
-        from: "on",
-        to: "off",
+        start: "on",
+        end: "off",
         by: "trunk",
       }),
     ]);
@@ -373,7 +379,7 @@ export async function test_motions_authoring_balance(): Promise<void> {
   const tipAngle = (shift: number): number =>
     (Math.asin(shift / hat) * 180) / Math.PI / 2;
   const ahead: IAutoMovieVector3 = { x: 0, y: 0, z: -80 };
-  const tipped: IAutoMovieMotionHumanActionPlan = trunkLean({
+  const tipped: ReadPosture = trunkLean({
     type: "force",
     newtons: ahead,
     at: world(hand),
@@ -382,8 +388,8 @@ export async function test_motions_authoring_balance(): Promise<void> {
     AutoMovieEngineVector3.subtract(hand, mid),
     ahead,
   );
-  const plain: IAutoMovieMotionHumanPosture = base.posture(middle);
-  const leaned: IAutoMovieMotionHumanPosture = tipped.posture(middle);
+  const plain: IAutoMovieMotionHumanPosture = base(middle);
+  const leaned: IAutoMovieMotionHumanPosture = tipped(middle);
   const joint = (
     p: IAutoMovieMotionHumanPosture,
     name: "spine" | "chest",
@@ -409,7 +415,7 @@ export async function test_motions_authoring_balance(): Promise<void> {
       type: "force",
       newtons: { x, y: 0, z: 0 },
       at: world({ x: mid.x, y: hand.y, z: mid.z }),
-    }).posture(middle);
+    })(middle);
   const toLeft: IAutoMovieMotionHumanPosture = sideways(60);
   const toRight: IAutoMovieMotionHumanPosture = sideways(-60);
   TestValidator.predicate(

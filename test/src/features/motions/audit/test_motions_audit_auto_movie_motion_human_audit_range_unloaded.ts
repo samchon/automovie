@@ -27,8 +27,8 @@ const FLEXION: number = 30;
  * Scenarios, 1 s read at 4 Hz, both ankles dorsiflexed 30 degrees, the right
  * foot planted throughout and the left to 0.5 s:
  *
- * 1. From 0.75 s the left foot bears nothing and overshoots by 30 - 20 = 10
- *    degrees, first at 0.75 s: two of the five instants (0.4).
+ * 1. From 0.5 s the left foot bears nothing and overshoots by 30 - 20 = 10
+ *    degrees, first at 0.5 s: three of the five instants (0.6).
  * 2. The instants both feet are planted resolve no pose.
  * 3. Planted throughout, neither foot is read, whether the left foot is planted on
  *    the ground or on a prop that bears it (a stirrup).
@@ -40,8 +40,8 @@ const FLEXION: number = 30;
 export function test_motions_audit_auto_movie_motion_human_audit_range_unloaded(): void {
   const read: number[] = [];
   const posed: IAutoMovieMotionHumanAuditRange.IPosed = {
-    duration: 1,
-    pose: (_subject: string, t: number) => {
+    end: 1,
+    pose: () => (t: number) => {
       read.push(t);
       return {
         skeleton: "humanoid",
@@ -60,29 +60,29 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_unloaded(
     support: IAutoMovieMotionHumanContactWindow.ISupport = { kind: "ground" },
   ): IAutoMovieMotionHumanAuditMotion {
     return {
-      duration: 1,
-      bones: () => new Map(),
+      end: 1,
+      bones: () => () => [],
       segments: () => [
         {
           name: "stand",
-          start: 0,
+          offset: 0,
           entryTime: 0,
           end: 1,
           plan: {
-            duration: 1,
+            end: 1,
             contacts: [
               {
                 part: "leftFoot",
                 kind: "plant",
-                from: 0,
-                to: left,
+                start: 0,
+                end: left,
                 support,
               },
               {
                 part: "rightFoot",
                 kind: "plant",
-                from: 0,
-                to: 1,
+                start: 0,
+                end: 1,
                 support: { kind: "ground" },
               },
             ],
@@ -100,15 +100,15 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_unloaded(
       FLEXION - AutoMovieEngineAnkleDorsiflexion.unloaded,
       ROUNDING,
     ) &&
-      lifted.overshoot.seconds === 0.75 &&
+      lifted.overshoot.time === 0.5 &&
       lifted.overshoot.where === "leftFoot flexion unloaded" &&
-      nclose(lifted.share, 0.4, ROUNDING),
+      nclose(lifted.share, 0.6, ROUNDING),
   );
-  TestValidator.equals("only the lifted instants read", read, [0.75, 1]);
+  TestValidator.equals("only the lifted instants read", read, [0.5, 0.75, 1]);
   TestValidator.equals(
     "both planted",
     AutoMovieMotionHumanAuditRange.unloaded(planted(1), posed, "a", 4),
-    { overshoot: { value: 0, seconds: 0, where: "none" }, share: 0 },
+    { overshoot: { value: 0, time: 0, where: "none" }, share: 0 },
   );
   TestValidator.equals(
     "planted on a prop",
@@ -118,6 +118,6 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_unloaded(
       "a",
       4,
     ),
-    { overshoot: { value: 0, seconds: 0, where: "none" }, share: 0 },
+    { overshoot: { value: 0, time: 0, where: "none" }, share: 0 },
   );
 }

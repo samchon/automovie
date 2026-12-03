@@ -137,16 +137,18 @@ export function test_engine_physics_solve_physical_floor_chain_target(): void {
       | "iterations"
     >,
   ): number {
-    const result: ReturnType<
-      typeof AutoMovieEnginePhysicalFloorChainTarget.solve
-    > = AutoMovieEnginePhysicalFloorChainTarget.solve({
+    const { goal, endpointHeight, ...fixed } = options;
+    const result = AutoMovieEnginePhysicalFloorChainTarget.prepareSolve({
       profile,
-      targets,
       chain,
       contacts: [sole],
-      floor: plane,
       tolerance,
-      ...options,
+      ...fixed,
+    })({
+      targets,
+      goal,
+      floor: plane,
+      ...(endpointHeight === undefined ? {} : { endpointHeight }),
     });
     const pose: IAutoMovieRigidTransform = result.targets[sole]!;
     function world(point: IAutoMovieVector3): IAutoMovieVector3 {

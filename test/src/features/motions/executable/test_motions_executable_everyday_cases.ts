@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { typeText } from "../../../../../packages/motions/src/everyday/internal/typeText";
 import { everydayCaseKit } from "../../../../../packages/motions/src/executable/cases/internal/everydayCaseKit";
 import { everydayGestureSwings } from "../../../../../packages/motions/src/executable/cases/internal/everydayGestureSwings";
 import { everydayPostureCaseObstacle } from "../../../../../packages/motions/src/executable/cases/internal/everydayPostureCaseObstacle";
@@ -61,11 +60,11 @@ export function test_motions_executable_everyday_cases(): void {
       everydayCaseKit.event(
         {
           segments: () => [
-            { name: "walk", start: 1, plan: { duration: 2, events: [] } },
+            { name: "walk", offset: 1, motion: { end: 2, events: [] } },
             {
               name: "wave",
-              start: 3,
-              plan: { duration: 1, events: [{ name: "peak", share: 0.25 }] },
+              offset: 3,
+              motion: { end: 1, events: [{ name: "peak", time: 0.25 }] },
             },
           ],
         },
@@ -89,6 +88,8 @@ export function test_motions_executable_everyday_cases(): void {
     y: 0.75,
     z: 0.4,
   });
+  // The outer letters span 10.5 key pitches of 19.05 mm.
+  const letterFieldWidth: number = 0.200025;
   TestValidator.predicate(
     "the kerb and the keyboard",
     vclose(world(kerb, "edge"), { x: 0, y: 0.2, z: 0.5 }, 1e-12) &&
@@ -102,9 +103,13 @@ export function test_motions_executable_everyday_cases(): void {
         { x: 0, y: 0, z: -1 },
         1e-12,
       ) &&
-      board.affordances!.find(
-        (a: IAutoMovieAffordance): boolean => a.id === "keys",
-      )!.width === typeText.WIDTH,
+      nclose(
+        board.affordances!.find(
+          (a: IAutoMovieAffordance): boolean => a.id === "keys",
+        )!.width!,
+        letterFieldWidth,
+        1e-12,
+      ),
   );
   TestValidator.equals(
     "over the limit",

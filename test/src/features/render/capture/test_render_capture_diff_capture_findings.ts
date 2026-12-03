@@ -30,14 +30,14 @@ function audit(props: {
           {
             scope: "s",
             first: {
-              time: { filmSeconds: 1, outputFrame: 1 },
+              time: { filmTime: 1, outputFrame: 1 },
               finding: finding(),
             },
             worst: {
-              time: { filmSeconds: 1, outputFrame: 1 },
+              time: { filmTime: 1, outputFrame: 1 },
               finding: finding(),
             },
-            last: { filmSeconds: 2, outputFrame: 2 },
+            last: { filmTime: 2, outputFrame: 2 },
             samples: 2,
             sampledShotClock: true,
           },
@@ -47,8 +47,8 @@ function audit(props: {
       ? [
           {
             scope: "s",
-            first: { filmSeconds: 0, outputFrame: 0 },
-            last: { filmSeconds: 4, outputFrame: props.slow === true ? 2 : 4 },
+            first: { filmTime: 0, outputFrame: 0 },
+            last: { filmTime: 4, outputFrame: props.slow === true ? 2 : 4 },
             samples: props.slow === true ? 3 : 5,
             sampledShotClock: true,
             coverage: {

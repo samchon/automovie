@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { trajectoryArmGoalBase } from "../../../../../packages/motions/src/compose/internal/trajectoryArmGoalBase";
+import { prepareTrajectoryArmGoalBaseEnded } from "../../../../../packages/motions/src/compose/internal/trajectoryArmGoalBaseEnded";
 import { TestValidator } from "@nestia/e2e";
 
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 
 /** A posture with both arms and a knee bent. */
 const POSTURE: IAutoMovieMotionHumanPosture = {
@@ -20,8 +19,8 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
 };
 
 /**
- * `trajectoryArmGoalBase.ended` reads an arm's angles off a traced composition
- * where the arm's trajectory ends: that arm's chain alone.
+ * The terminal arm reader takes one chain's angles from the final posture
+ * of the arm trajectory.
  *
  * The composition holds one posture with both arms and a knee bent.
  *
@@ -37,11 +36,7 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
 export function test_motions_compose_trajectory_arm_ended(): void {
   TestValidator.equals(
     "the arm's own chain where its trajectory ends",
-    trajectoryArmGoalBase.ended(
-      syntheticHumanPlan({ duration: 2, posture: POSTURE }),
-      1.5,
-      "left",
-    ),
+    prepareTrajectoryArmGoalBaseEnded("left")(POSTURE),
     { leftUpperArm: [30, 10, 0], leftLowerArm: [45, 0, 0] },
   );
 }

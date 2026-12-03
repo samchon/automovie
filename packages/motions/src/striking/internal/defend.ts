@@ -144,10 +144,10 @@ export namespace defend {
     // shown peak.
     const shown: number | undefined = attack.motion.events.find(
       (e) => e.name === "shown" || e.name === "chamber",
-    )?.ratio;
+    )?.time;
     const decisive: number | undefined =
       humanContactSeconds(attack.motion) ??
-      (shown === undefined ? undefined : shown * attack.motion.end);
+      shown;
     if (decisive === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
@@ -173,8 +173,7 @@ export namespace defend {
     const region: AutoMovieHumanoidRegion = at.region;
     const launch: number =
       attack.offset +
-      (attack.motion.events.find((e) => e.name === "launch")?.ratio ?? 0) *
-        attack.motion.end;
+      (attack.motion.events.find((e) => e.name === "launch")?.time ?? 0);
     const hit: number = attack.offset + decisive;
     const movement: number = StrikingSkill.defence(context.skill);
     const decided: IAutoMovieMotionHumanDefenceOutcome.IDecision =
@@ -190,10 +189,10 @@ export namespace defend {
       StrikingSkill.HAND_RECOVERY * StrikingSkill.recovery(context.skill);
     const end: number = hold + recovery;
     const events: IAutoMovieMotionEvent[] = [
-      { name: "read", ratio: begin / end },
-      { name: "set", ratio: Math.min(1, (begin + movement) / end) },
-      { name: "contact", ratio: Math.min(1, Math.max(0, contact / end)) },
-      { name: "recovered", ratio: 1 },
+      { name: "read", time: begin },
+      { name: "set", time: Math.min(end, begin + movement) },
+      { name: "contact", time: Math.min(end, Math.max(0, contact)) },
+      { name: "recovered", time: end },
     ];
     const timing: defendGeometry.ITiming = {
       region,

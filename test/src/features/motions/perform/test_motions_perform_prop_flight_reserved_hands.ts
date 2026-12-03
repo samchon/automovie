@@ -1,8 +1,8 @@
 import { AutoMovieArchetypeWaterPoloBall } from "@automovie/archetypes";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSegment,
@@ -15,6 +15,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanPerformancePlaceProp } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceProp";
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
 import { HumanPropFlight } from "../../../../../packages/motions/src/perform/internal/HumanPropFlight";
+import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/perform/internal/selectHumanFlight";
 import { stageCatch } from "../../../../../packages/motions/src/throwing/internal/stageCatch";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { vclose } from "../../internal/vclose";
@@ -41,7 +42,7 @@ const PAST: number = 0.3;
  *    is deflected there, read through that performer's own prop reader, when
  *    the reading action declares no catch.
  * 2. The same approach read by an action that declares it takes the ball with
- *    the right hand (`IAutoMovieMotionHumanActionLaw.catches`) passes the hand
+ *    the right hand (`IAutoMovieMotionHumanPlaying.catching`) passes the hand
  *    and lies on its free trajectory at the read, and so does its `sample` of the
  *    same flight.
  * 3. Declaring only the left hand leaves the right one an obstacle: the ball
@@ -61,15 +62,14 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
     { at: { x: 0, y: 0.1, z: 3 }, yaw: 0 },
   );
   const { state } = await standingPerformanceState([ball]);
-  const actor: IAutoMovieMotionHumanSegment.IPerson = state.people.get("actor")!;
+  const actor: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
 
   // Aim inside the resting right hand, from in front of the performer.
-  const bones = HumanPerformanceRead.bones(state, "actor", LAUNCH);
-  const hand: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    bones.get("rightHand")!.worldPosition,
-    bones.get("rightMiddleProximal")!.worldPosition,
-    0.5,
-  );
+  const bones = HumanPerformanceRead.prepareBones(state, "actor")(LAUNCH);
+  const hand: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+    bones[AutoMovieEngineBoneIndex.rightMiddleProximal]!.worldPosition,
+  )(0.5);
   const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(hand, {
     x: 0,
     y: 0,
@@ -79,7 +79,7 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
     prop: "ball",
     point: origin,
     velocity: { x: 0, y: 0, z: -SPEED },
-    seconds: LAUNCH,
+    time: LAUNCH,
   };
 
   // A second person launches it: the launcher is no collider, so the
@@ -93,38 +93,37 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
         index: number,
       ): IAutoMovieMotionHumanSegment =>
         index === 0
-          ? { ...segment, plan: { ...segment.plan, launches: [launch] } }
+          ? { ...segment, motion: { ...segment.motion, launches: [launch] } }
           : segment,
     ),
   };
+  const ballState: IAutoMovieMotionHumanPerformanceState.IPropState = {
+    ...state.props[0]!,
+  };
   const self: IAutoMovieMotionHumanPerformanceState = {
     ...state,
-    people: new Map([
-      ["actor", actor],
-      ["launcher", launcher],
-    ]),
-    flights: new Map(),
-    flying: new Map(),
+    people: [actor, launcher],
+    props: [ballState],
   };
+  ballState.flights = HumanPropFlight.prepareSweep(self, ballState);
+  ballState.activeFlight = prepareSelectHumanFlight(ballState.flights());
   // The standing performer's own reader of the ball, as an action of theirs
   // that declares a catch (or none) reads it while it is planned.
   const read: number = LAUNCH + (RUN + PAST) / SPEED;
   function at(
-    catching?: IAutoMovieMotionHumanActionLaw.ICatch,
+    catching?: IAutoMovieMotionHumanPlaying.ICatching,
   ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined {
     return HumanPerformancePlaceProp(
       self,
       "actor",
-      false,
-      actor,
-      0,
+      undefined,
       (_: string, otherwise: string): string => otherwise,
       catching,
     )("ball").flightApproach!(read, read - 1e-3);
   }
   function hands(
     sides: readonly AutoMovieHumanSide[],
-  ): IAutoMovieMotionHumanActionLaw.ICatch {
+  ): IAutoMovieMotionHumanPlaying.ICatching {
     return { prop: "ball", hands: sides };
   }
   // A ball still short of where the hand stands has not passed it.
@@ -140,7 +139,7 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
   );
 
   // The free trajectory: the launch's own drag-free projectile in closed form.
-  const gravity: IAutoMovieVector3 = HumanPropFlight.flights(self, "ball")[0]!
+  const gravity: IAutoMovieVector3 = ballState.flights()[0]!
     .projectile.gravity;
   const elapsed: number = read - LAUNCH;
   const free: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -164,7 +163,7 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
   );
 
   // The plan's own law declares the catch from its parameters.
-  const declared: IAutoMovieMotionHumanActionLaw.ICatch | undefined =
+  const declared: IAutoMovieMotionHumanPlaying.ICatching | undefined =
     stageCatch.catches?.({
       partner: "pass",
       ball: "ball",

@@ -3,11 +3,14 @@ import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionConveyor,
   AutoMovieEngineMotionCycle,
+  AutoMovieEngineMotionHop,
   AutoMovieEngineMotionProfile,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineRigidTransform,
+  type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type {
+  IAutoMovieEntity,
   IAutoMovieJoint,
   IAutoMovieMotionConveyor,
   IAutoMovieMotionEntityPlan,
@@ -33,6 +36,163 @@ import { fixtureAdmission } from "./internal/fixtureAdmission";
  * and its doors open and shut on the minimum-jerk profile.
  */
 export namespace AutoMovieMotionFixture {
+  /** A hammock with a fixed line between the two anchors. */
+  export interface IHammock<Link extends string> extends Omit<
+    IAutoMovieMotionFixture.ISwingProps<Link>,
+    "hanger" | "start" | "pumps" | "increment"
+  > {
+    /** The cradle's revolute link, with its axis through both anchors. */
+    hanger: Link;
+
+    /** The first turning angle in degrees, from -15 through 15. */
+    start: number;
+  }
+
+  /**
+   * Sway a loaded hammock about its fixed anchor line without pumping.
+   *
+   * Rig the loaded cradle as a revolute link with both rope attachments on
+   * its axis, and give the perpendicular distance to the occupied centre of
+   * mass as `length`. The small-angle sway keeps both attachments fixed and
+   * holds the first and last turning angles outside the authored span.
+   *
+   * @param props The installed cradle and its release angle and clock.
+   * @returns The sway with `turn` cues in film seconds or a fixture refusal.
+   * @see {@link swing} for the pendulum's clock and angle reader.
+   * @see {@link https://github.com/google-deepmind/dm_control/blob/9a220fc061bdd180eaf318b02b2b27afeeebbab1/dm_control/suite/pendulum.xml#L16-L20 | dm_control's gravity-loaded hinge, Apache-2.0}
+   */
+  export function hammock<Link extends string>(
+    props: IHammock<Link>,
+  ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
+    const refusal: IAutoMovieMotionFixture.IFailure | null =
+      fixtureAdmission.range(
+        "start",
+        props.start,
+        -15,
+        15,
+        "degrees",
+        props.start >= -15 && props.start <= 15,
+      ) ??
+      fixtureAdmission.range(
+        "halves",
+        props.halves,
+        0,
+        null,
+        "",
+        Number.isSafeInteger(props.halves) && props.halves >= 0,
+      );
+    return refusal ?? swing({ ...props, pumps: 0, increment: 0 });
+  }
+
+  /** A spring-loaded pogo stick hopping in place. */
+  export interface IPogo<Link extends string> {
+    /** The stick, with its model origin at the moving spring attachment. */
+    entity: IAutoMovieEntity<Link>;
+
+    /** A free prismatic tip with travel along +Y in the unrotated root frame. */
+    tip: NoInfer<Link>;
+
+    /** Film second of the first touchdown. */
+    start: number;
+
+    /** The effective rider mass and the in-place spring and support settings. */
+    hop: Omit<AutoMovieEngineMotionHop.IProps, "direction" | "distance">;
+  }
+
+  /**
+   * Bounce a pogo stick repeatedly against one fixed ground point.
+   *
+   * Put the tip at `-hop.leg` on the model's Y axis in its rest pose. The
+   * pogo body drops during stance while the tip's positive prismatic travel
+   * keeps its contact fixed. The spring returns to rest before flight. Each
+   * touchdown, takeoff and apex uses the same film clock as the entity pose.
+   *
+   * @param props The stick rig, first touchdown and spring-mass settings.
+   * @returns The posed stick or the original hop or fixture refusal.
+   * @see {@link AutoMovieEngineMotionHop.prepare} for the spring and flight phases.
+   * @see {@link https://github.com/erincatto/box2d/blob/178495ba35695aefe9c321e569d2277f06db3b90/src/prismatic_joint.c | Box2D's axial spring and joint limits, MIT}
+   * @see {@link https://github.com/ethz-adrl/towr/blob/d6c6787aba07302b44cb6e19b9356abdb34be594/towr/src/monoped_gait_generator.cc | TOWR's alternating support and flight, BSD-3-Clause}
+   */
+  export function pogo<Link extends string>(
+    props: IPogo<Link>,
+  ):
+    | IAutoMovieMotionFixture.ISuccess<Link>
+    | IAutoMovieMotionFixture.IFailure
+    | IAutoMovieEngineRefusal<AutoMovieEngineMotionHop.RefusalKind> {
+    const { entity, tip, start, hop }: IPogo<Link> = props;
+    const joint = entity.rig.bones.find(({ bone }) => bone === tip)?.joint;
+    if (
+      joint?.type !== "prismatic" ||
+      joint.coupling !== undefined ||
+      joint.interlock !== undefined
+    )
+      return {
+        success: false,
+        axis: "tip",
+        value: tip,
+        feasible: null,
+        reason: "The tip requires an independent prismatic joint.",
+        fix: "Name a free prismatic tip link with travel along +Y.",
+      };
+    const startRefusal = fixtureAdmission.range(
+      "start", start, null, null, "s", Number.isFinite(start),
+    );
+    if (startRefusal !== null) return startRefusal;
+    const result = AutoMovieEngineMotionHop.prepare({
+      ...hop,
+      direction: { x: 0, y: 0, z: 1 },
+      distance: 0,
+    });
+    if (!result.success) return result;
+    const { end, hops, instants, at, sample } = result.value;
+    const { min, max } = joint.limit;
+    const compression: number = hops[0]!.compression;
+    const travelRefusal =
+      fixtureAdmission.range("tip.limit.min", min, null, 0, "m", min <= 0) ??
+      fixtureAdmission.range(
+        "tip.limit.max", max, compression, null, "m", max >= compression,
+      );
+    if (travelRefusal !== null) return travelRefusal;
+    const length: number = hop.leg;
+    const endTime: number = start + end;
+    const cues = instants.map(({ time, label }) => ({
+      time: start + time,
+      name: label,
+    }));
+    if (
+      !Number.isFinite(endTime) ||
+      cues.some(({ time }, index) => index > 0 && time <= cues[index - 1]!.time)
+    )
+      return {
+        success: false,
+        axis: "start",
+        value: start,
+        feasible: null,
+        reason: "The placed hop cues cannot be distinguished on the film clock.",
+        fix: "Use a start closer to zero.",
+      };
+    const local = (t: number): number => (t === endTime ? end : t - start);
+    return {
+      success: true,
+      plan: {
+        entity,
+        start,
+        end: endTime,
+        cycles: [],
+        instants: cues,
+        pose: (t: number): IAutoMovieMotionPose<Link> => {
+          const { frame, leg } = sample(local(t));
+          return {
+            root: frame.transform,
+            links: {},
+            travels: { [tip]: length - leg } as IAutoMovieMotionPose<Link>["travels"],
+          };
+        },
+        rate: (t: number) => at(local(t)),
+      },
+    };
+  }
+
   /**
    * Run a conveyor at its rated speed.
    *

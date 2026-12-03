@@ -1,9 +1,9 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -13,8 +13,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanHandAttitude } from "../../../../packages/motions/src/posture/internal/HumanHandAttitude";
-import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../internal/fixtures/humanFixtureBody";
 
 /**
@@ -42,38 +41,33 @@ export async function test_human_stock_polygon_drink_retreat(): Promise<void> {
     },
     limbs: {},
   };
-  const flexed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(
-      body,
-      resolveHumanPosture(body, {
-        ...rest,
-        joints: { ...rest.joints, rightHand: [12, 0, 0] },
-      }).pose,
-    );
-  const wrist: IAutoMovieResolvedBone = flexed.get("rightHand")!;
-  const elbow: IAutoMovieResolvedBone = flexed.get("rightLowerArm")!;
+  const resolve = prepareResolveHumanPosture(body);
+  const readArm = body.poseResolution.prepareBones([
+    "rightLowerArm",
+    "rightHand",
+  ]).map;
+  const flexed = readArm(resolve({
+    ...rest,
+    joints: { ...rest.joints, rightHand: [12, 0, 0] },
+  }).pose);
+  const wrist: IAutoMovieResolvedBone = flexed[AutoMovieEngineBoneIndex.rightHand]!;
+  const elbow: IAutoMovieResolvedBone = flexed[AutoMovieEngineBoneIndex.rightLowerArm]!;
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(wrist.worldPosition, elbow.worldPosition),
   );
   const requested: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.fromAxisAngle(along, 30),
+    AutoMovieEngineQuaternion.prepareAxisAngle(along)(30),
     wrist.worldRotation,
   );
-  const planned: IAutoMovieMotionHumanPosture = HumanHandAttitude.held(
+  const planned: IAutoMovieMotionHumanPosture = HumanHandAttitude.prepareHeld(
     body,
-    rest,
     "right",
-    requested,
-    undefined,
-    undefined,
     true,
-  );
-  const unconstrained: IAutoMovieMotionHumanPosture = HumanHandAttitude.held(
+  )(rest, requested);
+  const unconstrained: IAutoMovieMotionHumanPosture = HumanHandAttitude.prepareHeld(
     body,
-    rest,
     "right",
-    requested,
-  );
+  )(rest, requested);
   TestValidator.equals(
     "the certified plan keeps all forearm angles",
     planned.joints.rightLowerArm,
@@ -87,19 +81,18 @@ export async function test_human_stock_polygon_drink_retreat(): Promise<void> {
     "an unplanned wrist can use the forearm's twist",
     Math.abs(unconstrained.joints.rightLowerArm![2]) > 1,
   );
-  const placed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, resolveHumanPosture(body, planned).pose);
+  const placed = readArm(resolve(planned).pose);
   TestValidator.predicate(
     "planned attitude keeps the wrist and elbow centres",
     AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
-        placed.get("rightHand")!.worldPosition,
+        placed[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
         wrist.worldPosition,
       ),
     ) < 1e-9 &&
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
-          placed.get("rightLowerArm")!.worldPosition,
+          placed[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
           elbow.worldPosition,
         ),
       ) < 1e-9,

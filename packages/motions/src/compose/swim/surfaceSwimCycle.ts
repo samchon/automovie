@@ -189,7 +189,7 @@ export function planSurfaceSwimCycle(
         time,
       }: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
         name,
-        ratio: time / duration,
+        time,
       }),
     ),
   ];

@@ -499,7 +499,7 @@ export namespace leggedPose {
         gaits[place] = gaits[first]!;
         continue;
       }
-      const gait: IAutoMovieGaitTable.IGait<Effector> = leggedTable.gait(
+      const gait: IAutoMovieGaitTable.IGait<Effector, string> = leggedTable.gait(
         reading,
         stride.gait,
       );
@@ -514,16 +514,19 @@ export namespace leggedPose {
         fold: gait.fold,
       };
     }
-    const fore: Record<IAutoMovieMotionLegged.Lead, number> = {
-      left: reading.table.limbs.findIndex(
-        (limb: IAutoMovieGaitTable.ILimb<Effector>): boolean =>
-          limb.pair === "fore" && limb.side === "left",
-      ),
-      right: reading.table.limbs.findIndex(
-        (limb: IAutoMovieGaitTable.ILimb<Effector>): boolean =>
-          limb.pair === "fore" && limb.side === "right",
-      ),
-    };
+    const fore: Record<IAutoMovieMotionLegged.Lead, number> | null =
+      reading.quadruped
+        ? {
+            left: reading.table.limbs.findIndex(
+              (limb: IAutoMovieGaitTable.ILimb<Effector, string>): boolean =>
+                limb.pair === "fore" && limb.side === "left",
+            ),
+            right: reading.table.limbs.findIndex(
+              (limb: IAutoMovieGaitTable.ILimb<Effector, string>): boolean =>
+                limb.pair === "fore" && limb.side === "right",
+            ),
+          }
+        : null;
 
     // Each stride's head pitch by the phase of its clock, read against that
     // stride's published footfalls.
@@ -540,7 +543,8 @@ export namespace leggedPose {
               if (gait.nodTiming === "support")
                 reference = stride.footfalls[0]!.duty;
               else if (gait.nodTiming !== "bob")
-                reference = stride.footfalls[fore[stride.lead]]!.touchdown;
+                reference =
+                  stride.footfalls[fore?.[stride.lead] ?? 0]!.touchdown;
               return AutoMovieEngineMotionStride.prepareHeadPitch(
                 gait.nodTiming,
                 gait.nodHalf,
@@ -566,7 +570,7 @@ export namespace leggedPose {
     // A swing's apex above the line between its plants, metres.
     function rise(
       limb: ILimb<Link>,
-      gait: IAutoMovieGaitTable.IGait<Effector>,
+      gait: IAutoMovieGaitTable.IGait<Effector, string>,
     ): number {
       const elevation: number | undefined = gait.elevation?.[limb.pair];
       return elevation === undefined
@@ -1151,7 +1155,7 @@ export namespace leggedPose {
     nodHalf: number;
     nodTiming: IAutoMovieGaitTable.INod["timing"];
     rises: readonly number[];
-    fold: IAutoMovieGaitTable.IPair;
+    fold: IAutoMovieGaitTable.IPair<string>;
   }
 
   /* A swing's interior key: its time and its ratio of the fold. */
@@ -1224,7 +1228,7 @@ export namespace leggedPose {
      */
     side: IAutoMovieVector3 | null;
     effector: IAutoMovieEffector<Link>;
-    pair: "fore" | "hind";
+    pair: string;
     chain: IAutoMovieMotionChain.ILink[];
     /* Each link's world frame from its parent's, by its rest placement. */
     advances: ReturnType<typeof prepareAdvance>[];

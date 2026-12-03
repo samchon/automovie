@@ -350,7 +350,7 @@ export namespace TouchVerdicts {
     const found = segment.motion.events.find((e) => e.name === name);
     if (found === undefined)
       throw new Error(`The action ${segment.name} has no event ${name}`);
-    return segment.offset + found.ratio * segment.motion.end;
+    return segment.offset + found.time;
   }
 
   /*

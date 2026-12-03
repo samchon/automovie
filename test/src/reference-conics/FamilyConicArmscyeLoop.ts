@@ -3,7 +3,7 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanSegmentFrame as SF,
@@ -309,9 +309,9 @@ namespace FamilyConicArmscyeLoop {
     const chain = loft.chain;
     return stations.map((s: number, k: number): V => {
       // The ring at the column's station, read as phases about the trunk's path in its chart, and the ring point at the column's phase.
-      const read = AutoMovieEngineLoftChain.sampler(chain, s);
+      const read: (phase: number) => V = AutoMovieEngineLoftPoint.sampler(chain, s);
       const ring: { phi: number; p: V }[] = Array.from({ length: 2048 }, (_: unknown, j: number) => {
-        const p: V = read((2 * Math.PI * j) / 2048) as V;
+        const p: V = read((2 * Math.PI * j) / 2048);
         const q: V = sub(SF.toLocal(pelvis, p) as V, floor);
         return { phi: Math.atan2(dot(q, v), dot(q, u)), p };
       });

@@ -19,6 +19,7 @@ import type {
 import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
@@ -177,13 +178,11 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
   if (chair === undefined || placement === undefined)
     throw new Error("The café's named chair was not staged");
   const seat: IAutoMovieMotionHumanSeated.ISeat =
-    AutoMovieMotionHumanObject.seat(
-      chair.model,
+    AutoMovieMotionHumanObject.prepareSeat(chair.model, "seat")(
       {
-        position: placement.position,
-        rotation: placement.rotation ?? AutoMovieEngineQuaternion.identity(),
-      },
-      "seat",
+          position: placement.position,
+          rotation: placement.rotation ?? AutoMovieEngineQuaternion.identity(),
+        },
     );
   const yaw: number = (seat.yaw * Math.PI) / 180;
   const patron: IAutoMovieStageActor = {
@@ -207,11 +206,12 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
     (prop) => prop.node === doorId,
   )!.model;
   const leaf = environment.stage.set!.find((piece) => piece.node === doorId)!;
+  const sampled = AutoMovieEngineSequence.prepareSampleClipSequence(
+    environment.runtime.objectMotions,
+  );
+  const doorSlot: number = sampled.keys.indexOf(`node:${doorId}:rotation`);
   function doorAt(time: number): IAutoMovieMotionHumanObject.IPlacement {
-    const value = AutoMovieEngineSequence.sampleClipSequence(
-      environment.runtime.objectMotions,
-      time,
-    ).get(`node:${doorId}:rotation`)?.value;
+    const value = sampled.sample(time)[doorSlot]?.value;
     const rotation: IAutoMovieQuaternion =
       value === undefined
         ? leaf.rotation!
@@ -229,7 +229,7 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
   // turn about +Y from the door's own frame, where +Z is the pull side.
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     leaf.rotation!,
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 180),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
   );
   const position = AutoMovieEngineVector3.add(
     leaf.position,
@@ -252,7 +252,6 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
   const opening: IAutoMovieMotion = bakeEnvironmentPerformance(
     new AutoMovieMotionHumanPerformance({
       seed: "hillside-door",
-      laws: [HumanTravelLeaf.openDoor],
       props: [AutoMovieMotionHumanObject.prop(doorId, door, doorAt(0), doorAt)],
       performers: [
         {
@@ -263,14 +262,15 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
           proficiency: { type: "level", level: "trained" },
         },
       ],
-      composition: AutoMovieMotionHumanChain.subject(opener.node).registered(
-        "openDoor",
-        {
+      composition: AutoMovieMotionHumanChain.subject(opener.node).play({
+        name: "openDoor",
+        template: HumanTravelLeaf.openDoor,
+        params: {
           door: doorId,
           handle: "pull",
           duration: swing.to + 0.2,
         },
-      ).node,
+      }).node,
     }),
     opener,
     seconds,
@@ -278,7 +278,6 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
   const sitting: IAutoMovieMotion = bakeEnvironmentPerformance(
     new AutoMovieMotionHumanPerformance({
       seed: "hillside-sit",
-      laws: [],
       performers: [
         {
           subject: patron.node,
@@ -288,8 +287,11 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
           proficiency: { type: "level", level: "trained" },
         },
       ],
-      composition: AutoMovieMotionHumanChain.subject(patron.node).sit({ seat })
-        .node,
+      composition: AutoMovieMotionHumanChain.subject(patron.node).play({
+        name: "sit",
+        template: AutoMovieMotionHumanEveryday.sit,
+        params: { seat },
+      }).node,
     }),
     patron,
     seconds,

@@ -96,14 +96,14 @@ export function test_engine_motion_trajectory(): void {
       `leg ${k} keeps its length`,
     );
   close(
-    heading(eased.at(eased.duration)),
-    heading(stepped.at(stepped.duration)),
+    heading(eased.at(eased.end)),
+    heading(stepped.at(stepped.end)),
     1e-9,
     "easing keeps the heading change",
   );
   const bound: number = 1 / 8 / 4;
   for (let k: number = 1; k < 400; k++) {
-    const t: number = (eased.duration * k) / 400;
+    const t: number = (eased.end * k) / 400;
     const left: IAutoMovieMotionTrajectory.IState = eased.at(t - 1e-3 / 3);
     const right: IAutoMovieMotionTrajectory.IState = eased.at(t + 1e-3 / 3);
     const travelled: number = right.distance - left.distance;
@@ -147,7 +147,7 @@ export function test_engine_motion_trajectory(): void {
     return { C, S };
   }
   const { C, S }: { C: number; S: number } = fresnel(L / A);
-  const end: IAutoMovieMotionTrajectory.IState = spiral.at(spiral.duration);
+  const end: IAutoMovieMotionTrajectory.IState = spiral.at(spiral.end);
   close(end.placement.translation.x, A * S, 1e-12, "clothoid end X");
   close(end.placement.translation.z, A * C, 1e-12, "clothoid end Z");
   close(
@@ -158,7 +158,7 @@ export function test_engine_motion_trajectory(): void {
   );
   close(end.curvature, 1 / R, 1e-15, "clothoid end curvature");
   close(
-    spiral.at(spiral.duration / 2).curvatureRate,
+    spiral.at(spiral.end / 2).curvatureRate,
     1 / (R * L),
     1e-15,
     "clothoid rate",
@@ -180,7 +180,7 @@ export function test_engine_motion_trajectory(): void {
     ],
   });
   for (let k: number = 0; k <= 30; k++) {
-    const t: number = (eased.duration * k) / 30;
+    const t: number = (eased.end * k) / 30;
     const a: IAutoMovieVector3 = eased.at(t).placement.translation;
     const b: IAutoMovieVector3 = moved.at(t).placement.translation;
     const c: IAutoMovieVector3 = mirror.at(t).placement.translation;
@@ -198,7 +198,7 @@ export function test_engine_motion_trajectory(): void {
 
   // 5. Knots and determinism.
   for (const p of [stepped, eased, spiral]) {
-    if (p.knots[0] !== 0 || p.knots[p.knots.length - 1] !== p.duration)
+    if (p.knots[0] !== 0 || p.knots[p.knots.length - 1] !== p.end)
       findings.push("knots do not span the trajectory");
     for (let k: number = 1; k < p.knots.length; k++)
       if (!(p.knots[k]! > p.knots[k - 1]!))
@@ -230,10 +230,10 @@ export function test_engine_motion_trajectory(): void {
     close(refused.feasible!.maximum!, 2, 0, "the longest transition that fits");
   const timed: IAutoMovieMotionTrajectory.IResult =
     AutoMovieEngineMotionTrajectoryPlanner.timed([
-      { seconds: 0, x: 0, z: 0 },
-      { seconds: 1, x: 0, z: 2 },
-      { seconds: 2, x: 2, z: 3 },
-      { seconds: 3, x: 5, z: 3 },
+      { time: 0, x: 0, z: 0 },
+      { time: 1, x: 0, z: 2 },
+      { time: 2, x: 2, z: 3 },
+      { time: 3, x: 5, z: 3 },
     ]);
   if (!timed.success) findings.push("the timed trajectory was refused");
   else {
@@ -241,7 +241,7 @@ export function test_engine_motion_trajectory(): void {
       findings.push("a timed trajectory hides its knot steps");
     for (const step of timed.plan.steps)
       if (step.before === step.after)
-        findings.push(`a step at ${step.seconds} s does not step`);
+        findings.push(`a step at ${step.time} s does not step`);
   }
 
   TestValidator.equals(

@@ -439,11 +439,11 @@ export function planVehicleHit(
   return {
     end: duration,
     events: [
-      { name: "impact", ratio: share(impact) },
-      { name: trajectory, ratio: share(impact) },
-      { name: "separate", ratio: share(leave) },
-      { name: "land", ratio: share(land) },
-      { name: "rest", ratio: share(rest) },
+      { name: "impact", time: impact },
+      { name: trajectory, time: impact },
+      { name: "separate", time: leave },
+      { name: "land", time: land },
+      { name: "rest", time: rest },
     ],
     contacts,
     base: { kind: "lying" },

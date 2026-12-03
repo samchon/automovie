@@ -216,7 +216,52 @@ export namespace HumanPropFlight {
       t: number,
     ) => IAutoMovieMotionHumanPropFlight.IFlight | undefined {
       const flights: Flights = prepareFlights(self, subject);
-      return (t) => prepareSelectHumanFlight(flights(t, reserved))(t);
+      const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+        findHumanProp(self, subject);
+      return (t: number): IAutoMovieMotionHumanPropFlight.IFlight | undefined => {
+        const swept: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
+          flights(t, reserved);
+        const active: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
+          prepareSelectHumanFlight(swept)(t);
+        if (active !== undefined) return active;
+
+        // Final placement prepares a catch again with its provisional
+        // holds already on the film. Those hands can read their own
+        // incoming boundary even though the held state owns that instant.
+        let incoming: IAutoMovieMotionHumanPropFlight.IFlight | undefined;
+        for (let i: number = swept.length - 1; i >= 0; --i) {
+          const candidate: IAutoMovieMotionHumanPropFlight.IFlight = swept[i]!;
+          if (candidate.launch > t) continue;
+          incoming = candidate;
+          break;
+        }
+        if (
+          incoming === undefined ||
+          incoming.capturedAt !== t ||
+          incoming.supersededAt !== t ||
+          state === undefined
+        )
+          return undefined;
+        const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
+          (state.grips ?? collectHumanGrips(self, subject, state.prop)).filter(
+            (grip): boolean => grip.start === t,
+          );
+        const receipt: IAutoMovieMotionPropHold.ICapture | undefined =
+          grips[0]?.caught;
+        return receipt?.launch === incoming.published &&
+          grips.length === reserved.length &&
+          reserved.every(({ subject, side, end }): boolean =>
+            end === t &&
+            grips.some(
+              (grip): boolean =>
+                grip.subject === subject &&
+                grip.side === side &&
+                grip.caught === receipt,
+            ),
+          )
+          ? incoming
+          : undefined;
+      };
     }
     const active =
       reserved.length === 0 ? prepareActive(self, subject) : prepareReserved();
@@ -441,7 +486,7 @@ export namespace HumanPropFlight {
       self,
       prop.subject,
     )(time);
-    const projectile: IAutoMovieProjectile = prepareLaunchPropProjectile(
+    const thrown: IAutoMovieProjectile = prepareLaunchPropProjectile(
       launch,
       HumanPropOutcome.drag(prop),
     )(
@@ -455,22 +500,28 @@ export namespace HumanPropFlight {
     const capturedAt: number | undefined =
       supersededAt === capture ? capture : undefined;
     const through: number = (supersededAt ?? filmEnd) - time;
-    const flight: Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame"> = {
-      prop: prop.subject,
-      launch: time,
-      source,
-      published: launch,
-      projectile,
-      at: AutoMovieEngineAir.prepareProjectile(projectile),
-      end: Infinity,
-      ...(supersededAt === undefined ? {} : { supersededAt }),
-      ...(capturedAt === undefined ? {} : { capturedAt }),
-    };
-    if (through <= 0)
+    function prepareFlight(
+      projectile: IAutoMovieProjectile,
+    ): Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame"> {
+      return {
+        prop: prop.subject,
+        launch: time,
+        source,
+        published: launch,
+        projectile,
+        at: AutoMovieEngineAir.prepareProjectile(projectile),
+        end: Infinity,
+        ...(supersededAt === undefined ? {} : { supersededAt }),
+        ...(capturedAt === undefined ? {} : { capturedAt }),
+      };
+    }
+    if (through <= 0) {
+      const flight: ReturnType<typeof prepareFlight> = prepareFlight(thrown);
       return {
         ...flight,
         frame: HumanPropFlightFrame.prepareSample(self, flight),
       };
+    }
 
     // A later launch that ends this flight meets the prop by its own fit,
     // so the props its performer holds then are that launch's to meet.
@@ -507,8 +558,8 @@ export namespace HumanPropFlight {
       base: number,
       leave?: string,
       departing?: string,
-    ): IAutoMovieMotionHumanPropOutcome.IMeeting | null {
-      const meeting: IAutoMovieMotionHumanPropOutcome.IMeeting | null = sweep(
+    ): HumanPropSweep.IResult {
+      const result: HumanPropSweep.IResult = sweep(
         time + base,
         p,
         through - base,
@@ -516,10 +567,10 @@ export namespace HumanPropFlight {
         departing,
       );
       return supersededAt !== undefined &&
-        meeting !== null &&
-        base + meeting.hit.time >= through
-        ? null
-        : meeting;
+        result.meeting !== null &&
+        base + result.meeting.hit.time >= through
+        ? { ...result, meeting: null }
+        : result;
     }
     function settle(
       m: IAutoMovieMotionHumanPropOutcome.IMeeting,
@@ -534,13 +585,14 @@ export namespace HumanPropFlight {
     // clearance from that plane while retaining its later re-entry.
     const onFloor: boolean =
       (launch.sphere !== undefined || prop.points["tip"] === undefined) &&
-      projectile.origin.y === (launch.sphere?.radius ?? 0);
-    const first: IAutoMovieMotionHumanPropOutcome.IMeeting | null = meet(
-      projectile,
+      thrown.origin.y === (launch.sphere?.radius ?? 0);
+    const { projectile, meeting: first }: HumanPropSweep.IResult = meet(
+      thrown,
       0,
       undefined,
-      onFloor && projectile.velocity.y > 0 ? "ground" : undefined,
+      onFloor && thrown.velocity.y > 0 ? "ground" : undefined,
     );
+    const flight: ReturnType<typeof prepareFlight> = prepareFlight(projectile);
     if (first === null)
       return {
         ...flight,

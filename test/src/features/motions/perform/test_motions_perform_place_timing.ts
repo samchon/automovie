@@ -1,42 +1,42 @@
 import type {
   IAutoMovieIntentTiming,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformanceLayers } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
-import { HumanPerformancePlaceTiming } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceTiming";
+import { prepareHumanPlacedTiming } from "../../../../../packages/motions/src/perform/internal/humanPlacedTiming";
 
 /**
  * A 4 s plan with events at a quarter, half, three quarters and end, its
  * contact the `hit` at 3 s.
  */
 const PLAN: Pick<
-  IAutoMovieMotionHumanActionPlan,
-  "duration" | "contact" | "events"
+  IAutoMovieMotionHumanPrepared,
+  "end" | "decisive" | "events"
 > = {
-  duration: 4,
-  contact: "hit",
+  end: 4,
+  decisive: "hit",
   events: [
-    { name: "a", share: 0.25 },
-    { name: "b", share: 0.5 },
-    { name: "hit", share: 0.75 },
-    { name: "c", share: 1 },
+    { name: "a", time: 1 },
+    { name: "b", time: 2 },
+    { name: "hit", time: 3 },
+    { name: "c", time: 4 },
   ],
 };
 
 /** A cue track's names and seconds. */
 function listed(cues: readonly IAutoMovieScheduleCue[]): string {
   return cues
-    .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.seconds}`)
+    .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.time}`)
     .join(" ");
 }
 
 /**
  * The schedule's readings of a placed action and a layer:
- * `HumanPerformancePlaceTiming` is the part of a plan left after the share it
- * enters at, with its contact and its later events rescaled onto that part;
+ * `prepareHumanPlacedTiming` gives the part of a plan left after the second it
+ * enters at, with its contact and its later events measured from that entry;
  * `HumanPerformanceLayers.instants` names a layer window's onset, full, offset
  * and end, its fade no more than half the window.
  *
@@ -56,27 +56,28 @@ function listed(cues: readonly IAutoMovieScheduleCue[]): string {
  * @evidence contracts/development/testing.md#independent-expectations Entering a four-second plan halfway leaves two seconds and moves its three-second contact to one second after entry. At full entry share the end event rebases to share zero. A half-second fade yields full at 1.5 s and offset at 2.5 s in a [1, 3] s window.
  */
 export function test_motions_perform_place_timing(): void {
+  const timing = prepareHumanPlacedTiming(PLAN);
   TestValidator.equals(
     "entered half way",
-    HumanPerformancePlaceTiming(PLAN, 0.5),
+    timing(2),
     {
       duration: 2,
       contact: "hit",
       events: [
-        { name: "b", share: 0 },
-        { name: "hit", share: 0.5 },
-        { name: "c", share: 1 },
+        { name: "b", time: 0 },
+        { name: "hit", time: 1 },
+        { name: "c", time: 2 },
       ],
     } satisfies IAutoMovieIntentTiming,
   );
-  const late: IAutoMovieIntentTiming = HumanPerformancePlaceTiming(PLAN, 0.8);
-  const ended: IAutoMovieIntentTiming = HumanPerformancePlaceTiming(PLAN, 1);
+  const late: IAutoMovieIntentTiming = timing(3.2);
+  const ended: IAutoMovieIntentTiming = timing(4);
   TestValidator.predicate(
     "entered late",
     late.contact === undefined &&
       ended.duration === 0 &&
       ended.events!.length === 1 &&
-      ended.events![0]!.share === 0,
+      ended.events![0]!.time === 0,
   );
   TestValidator.equals(
     "a layer's instants",

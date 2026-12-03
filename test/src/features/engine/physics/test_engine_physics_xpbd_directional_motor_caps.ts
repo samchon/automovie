@@ -47,18 +47,19 @@ export function test_engine_physics_xpbd_directional_motor_caps(): void {
   // 1. Both bounds survive a weak-way demand.
   {
     const link: ILink = hang(249, 94);
-    AutoMovieEnginePhysics.configurePhysicalJointMotor({
-      world: link.world,
-      native: link.joint,
-      joint: link.joint.joint,
-      current: identity(),
-      target: { x: 0, y: 0, z: -Math.sin(0.1), w: Math.cos(0.1) },
-      velocity: origin(),
-      targetVelocity: origin(),
-      strength: 1,
-    });
+    const configured =
+      AutoMovieEnginePhysics.prepareConfigurePhysicalJointMotor({
+        world: link.world,
+        joint: link.joint.joint,
+      })({
+        current: identity(),
+        target: { x: 0, y: 0, z: -Math.sin(0.1), w: Math.cos(0.1) },
+        velocity: origin(),
+        targetVelocity: origin(),
+        strength: 1,
+      });
     const motor: AutoMovieEngineXpbdJoint.IMotor | undefined =
-      link.joint.motors.get("z");
+      configured.motors[2];
     if (motor?.maximumTorque !== 249 || motor.reverseTorque !== 94)
       findings.push(`configured bounds ${JSON.stringify(motor)}`);
   }
@@ -69,13 +70,13 @@ export function test_engine_physics_xpbd_directional_motor_caps(): void {
     [-100, -0.25],
   ] as const) {
     const link: ILink = hang(1, 0.25);
-    link.joint.motors.set("z", {
+    link.joint.motors[2] = {
       speed,
       damping: 50,
       maximumTorque: 1,
       reverseTorque: 0.25,
-    });
-    link.world.step();
+    };
+    link.world.prepareStep()();
     const expected: number = (torque * h) / (INERTIA + MASS * ARM * ARM);
     const actual: number = link.body.angvel().z;
     if (

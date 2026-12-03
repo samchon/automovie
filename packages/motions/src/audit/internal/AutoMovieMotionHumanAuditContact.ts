@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -15,7 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditGround } from "./AutoMovieMotionHumanAuditGround";
-import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion, type HumanAuditFloor } from "./AutoMovieMotionHumanAuditMotion";
+import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
@@ -112,16 +114,16 @@ export namespace AutoMovieMotionHumanAuditContact {
     const skated: boolean[] = times.map((): boolean => false);
     const bonesAt: (t: number) => IAutoMovieResolvedBones =
       motion.bones(subject);
-    const person: (t: number) => number | null =
+    const person: (t: number) => HumanAuditFloor | null =
       AutoMovieMotionHumanAuditMotion.prepareFloors(motion, subject, windows);
     for (const side of ["left", "right"] as const) {
       const part: MeasurePart = side === "left" ? "leftFoot" : "rightFoot";
       // Each foot is read against the floor under it, so a foot on one
       // tread is not read against the other foot's.
-      const under: (t: number, floor: number | null) => number | null =
+      const under: (t: number, floor: HumanAuditFloor | null) => HumanAuditFloor | null =
         AutoMovieMotionHumanAuditMotion.prepareFeet(motion, side, windows);
-      const floors: (number | null)[] = times.map(
-        (t: number): number | null => under(t, person(t)),
+      const floors: (HumanAuditFloor | null)[] = times.map(
+        (t: number): HumanAuditFloor | null => under(t, person(t)),
       );
       const declared: IAutoMovieMotionHumanAuditMotion.IWindow[] =
         windows.filter(
@@ -130,22 +132,28 @@ export namespace AutoMovieMotionHumanAuditContact {
         );
       const plants: IPlant[] = declared
         .filter(
-          (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-            w.contact.kind === "plant",
+          ({ contact }): boolean =>
+            contact.kind === "plant" ||
+            (contact.kind === "pivot" && contact.support.kind === "ground" && contact.support.frame !== undefined),
         )
         .map(
-          (w: IAutoMovieMotionHumanAuditMotion.IWindow): IPlant => ({
-            holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, w),
-            support: w.contact.support,
-            local: prepareLocal(motion, w.contact.support),
-            where: `${w.action} ${part}`,
-            // The point the window declares held, else the lowest socket.
-            held: AutoMovieMotionHumanAuditGround.prepareHeld(
-              body,
-              side,
-              w.contact.socket,
-            ),
-          }),
+          (w: IAutoMovieMotionHumanAuditMotion.IWindow): IPlant => {
+            const { support, kind, socket } = w.contact;
+            const local: Local = prepareLocal(motion, support);
+            const framed: boolean = support.kind === "ground" && support.frame !== undefined;
+            return {
+              holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, w),
+              support,
+              local,
+              where: `${w.action} ${part}`,
+              slip: kind === "plant",
+              // An unnamed contact uses the lowest socket relative to the plane.
+              held: AutoMovieMotionHumanAuditGround.prepareHeld(
+                body, side, socket,
+                framed ? (point): number => local(0, point).y : undefined,
+              ),
+            };
+          },
         );
       // The support a foot is carried by at an instant: the one its bearing
       // window declares there, else the one its last bearing window ended
@@ -172,8 +180,8 @@ export namespace AutoMovieMotionHumanAuditContact {
           // A step read for a skate lies wholly outside every window on the
           // foot: one a window's end or start falls inside is partly
           // declared, wherever the window falls between two instants.
-          const floor: number | null = floors[i]!;
-          const was: number | null = floors[i - 1]!;
+          const floor: HumanAuditFloor | null = floors[i]!;
+          const was: HumanAuditFloor | null = floors[i - 1]!;
           if (
             floor !== null &&
             was !== null &&
@@ -185,8 +193,8 @@ export namespace AutoMovieMotionHumanAuditContact {
             for (let s: number = 0; s < sole.length; ++s) {
               const socket: IAutoMovieMotionHumanFoot.ISocket = sole[s]!;
               if (
-                socket.point.y - floor > HUMAN_FOOT_BEARING ||
-                before[s]!.point.y - was > HUMAN_FOOT_BEARING
+                AutoMovieMotionHumanAuditMotion.above(floor, socket.point) > HUMAN_FOOT_BEARING ||
+                AutoMovieMotionHumanAuditMotion.above(was, before[s]!.point) > HUMAN_FOOT_BEARING
               )
                 continue;
               const local: Local = carried(last);
@@ -202,19 +210,24 @@ export namespace AutoMovieMotionHumanAuditContact {
                   where: `${part} ${socket.socket}`,
                 };
             }
-          for (const { holds, support, local, where, held } of plants) {
+          for (const { holds, support, local, where, held, slip } of plants) {
             if (!holds(last) || !holds(t)) continue;
             const low: AutoMovieMotionHumanAuditGround.IHeld = held(bones);
+            const framed: IAutoMovieVector3 | undefined =
+              support.kind === "ground" && support.frame !== undefined
+                ? local(t, low.point)
+                : undefined;
             if (support.kind === "ground") {
-              const above: number = low.point.y - (support.height ?? 0);
+              const above: number = framed?.y ?? (low.point.y - (support.height ?? 0));
               if (worse(above, t, out.afloat))
                 out.afloat = { value: above, time: t, where };
             }
+            if (!slip) continue;
             const prior: AutoMovieMotionHumanAuditGround.IHeld = held(
               previous!,
             );
             if (prior.key !== low.key) continue;
-            const here: IAutoMovieVector3 = local(t, low.point);
+            const here: IAutoMovieVector3 = framed ?? local(t, low.point);
             const past: IAutoMovieVector3 = local(last, prior.point);
             const v: number =
               Math.hypot(here.x - past.x, here.z - past.z) / span;
@@ -264,6 +277,9 @@ interface IPlant {
    */
   where: string;
 
+  /** Whether the window forbids translation of its selected point. */
+  slip: boolean;
+
   /*
    * The foot's contact on the displayed bones of an instant.
    */
@@ -280,6 +296,11 @@ function prepareLocal(
   motion: IAutoMovieMotionHumanAuditMotion,
   support: IAutoMovieMotionHumanContactWindow.ISupport,
 ): Local {
+  if (support.kind === "ground" && support.frame !== undefined) {
+    const fromWorld: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+      AutoMovieEngineRigidTransform.prepareLocalPoint(prepareHumanGroundFrame(support));
+    return (_: number, point: IAutoMovieVector3): IAutoMovieVector3 => fromWorld(point);
+  }
   if (support.kind === "ground" || motion.support === undefined)
     return (_: number, point: IAutoMovieVector3): IAutoMovieVector3 => point;
   const read: (t: number) => IAutoMovieRigidTransform =

@@ -10,6 +10,7 @@ import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSe
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { preparePointSegmentExceeds } from "../math/internal/pointSegmentParameter";
 import { prepareShortestArcTurn } from "../math/internal/shortestArcTurn";
 import { AutoMovieEngineEnvelope } from "./AutoMovieEngineEnvelope";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
@@ -636,14 +637,17 @@ function prepareRefine(
 ): (from: IStop, to: IStop) => IStop[] {
   const refine = (from: IStop, to: IStop): IStop[] => {
     const middle: IStop = stopAt((from.distance + to.distance) / 2);
-    const gap: (point: IAutoMovieVector3) => number =
-      AutoMovieEngineMath.preparePointSegmentDistance(from.point, to.point);
+    const offChord: (point: IAutoMovieVector3) => boolean =
+      preparePointSegmentExceeds(
+        from.point,
+        to.point,
+        AutoMovieEngineFilmTolerance.REFINEMENT,
+      );
     const span: number = to.distance - from.distance;
-    const limit: number = AutoMovieEngineFilmTolerance.REFINEMENT;
     const off: boolean =
-      gap(middle.point) > limit ||
-      gap(stopAt(from.distance + 0.25 * span).point) > limit ||
-      gap(stopAt(from.distance + 0.75 * span).point) > limit;
+      offChord(middle.point) ||
+      offChord(stopAt(from.distance + 0.25 * span).point) ||
+      offChord(stopAt(from.distance + 0.75 * span).point);
     return off
       ? [...refine(from, middle), ...refine(middle, to)]
       : [middle, to];

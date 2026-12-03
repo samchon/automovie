@@ -37,7 +37,7 @@ export function test_engine_kinematics_resolve_center_of_mass_extrapolate(): voi
   TestValidator.predicate(
     "x + v / w0",
     vclose(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(centre, velocity, 1, 4),
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(1, 4)(centre, velocity),
       { x: 1.25, y: 2, z: 2.5 },
       ROUNDING,
     ),
@@ -45,11 +45,7 @@ export function test_engine_kinematics_resolve_center_of_mass_extrapolate(): voi
   TestValidator.predicate(
     "standard gravity by default",
     vclose(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
-        centre,
-        velocity,
-        STANDARD_GRAVITY,
-      ),
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(STANDARD_GRAVITY)(centre, velocity),
       { x: 1.5, y: 2, z: 2 },
       ROUNDING,
     ),
@@ -57,11 +53,7 @@ export function test_engine_kinematics_resolve_center_of_mass_extrapolate(): voi
   TestValidator.predicate(
     "a centre at rest",
     vclose(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
-        centre,
-        { x: 0, y: 0, z: 0 },
-        1.2,
-      ),
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(1.2)(centre, { x: 0, y: 0, z: 0 }),
       centre,
       0,
     ),
@@ -74,7 +66,7 @@ export function test_engine_kinematics_resolve_center_of_mass_extrapolate(): voi
   TestValidator.predicate(
     "a length of 0 is refused",
     throwsError(() =>
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(centre, velocity, 0),
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(0),
     ),
   );
 }

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { prepareMotionClockWave } from "../../../../../packages/motions/src/compose/internal/prepareMotionClockWave";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { throwsError } from "../../internal/throwsError";
@@ -31,10 +31,10 @@ const ROUNDING: number = 1e-12;
  */
 export function test_motions_compose_motion_wave(): void {
   const clock: IAutoMovieMotionClock = linearMotionClock(2, [
-    { name: "open", seconds: 0 },
-    { name: "close", seconds: 2 },
+    { name: "open", time: 0 },
+    { name: "close", time: 2 },
   ]);
-  const read: (seconds: number) => number = motionClock.prepareWave(
+  const read: (seconds: number) => number = prepareMotionClockWave(
     clock,
     ["open", "close"],
     2,
@@ -67,7 +67,7 @@ export function test_motions_compose_motion_wave(): void {
   TestValidator.predicate(
     "a count of 0 is refused",
     throwsError((): ((seconds: number) => number) =>
-      motionClock.prepareWave(clock, ["open", "close"], 0),
+      prepareMotionClockWave(clock, ["open", "close"], 0),
     ),
   );
 }

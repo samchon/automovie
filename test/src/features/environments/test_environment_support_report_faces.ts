@@ -54,13 +54,13 @@ export function test_environment_support_report_faces(): void {
     ["unturned", AutoMovieEngineQuaternion.identity()],
     [
       "turned",
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
     ],
     [
       "turned and tilted",
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 10),
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10),
       ),
     ],
   ];
@@ -119,10 +119,9 @@ function scenarioFacts(
     counted("ceiling", ceiling, reads),
     counted("floor", floor, reads),
   ];
-  const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
-    name === "unturned" ? 0 : 90,
-  );
+  )(name === "unturned" ? 0 : 90);
 
   // Hosts stand 3 m apart on a floor whose top is at y = 0; each guest sits on
   // the host face it is meant to meet, computed from the host's own frame.

@@ -74,7 +74,7 @@ function clip(
     id,
     name: null,
     duration: 4,
-    loop: false,
+    loop: "none",
     tracks: [{ channel, times, values, interpolation }],
   };
 }
@@ -86,7 +86,7 @@ function keyed(q: IAutoMovieQuaternion): number[] {
 
 /** Rotation of `deg` about world Y, the axis a light swings across a sky on. */
 function aboutY(deg: number): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, deg);
+  return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(deg);
 }
 
 /** The direction a light shines: its local −Z, carried by its rotation. */

@@ -1,22 +1,26 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 
 import { motionActionContext } from "./motionActionContext";
+import { preparedMotion } from "./prepared/preparedMotion";
 
 /**
  * A hand shape's joint angles as the public hand owner writes them
- * (`AutoMovieMotionHumanHand.shape`): the shape's primitive read in the middle
+ * (`AutoMovieMotionHumanHand.shape`): the prepared motion read in the middle
  * of its window, where its influence is whole, over a standing body's entry
  * posture.
  *
@@ -38,17 +42,27 @@ export function motionHandShape(
     context,
     { approach: 1, hold: 1, release: 1 },
   );
-  const part: IAutoMovieMotionHumanAuthoring.IPart =
+  const part: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanHand.shape(context, {
       phases,
       side,
       shape,
-      from: "start",
-      to: "end",
+      start: "start",
+      end: "end",
     });
-  const written: IAutoMovieMotionHumanPosture = part.primitives[0]!.write(
+  const motion: IAutoMovieMotionHumanPrepared =
+    AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
+    });
+  const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+    AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+  const written: IAutoMovieMotionHumanPosture = read(
+    phases.end / 2,
+    [],
+    undefined,
     context.entry.posture,
-    phases.duration / 2,
   );
   return Object.fromEntries(
     Object.entries(written.joints).filter(

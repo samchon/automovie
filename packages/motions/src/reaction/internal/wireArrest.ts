@@ -167,11 +167,11 @@ export namespace wireArrest {
     return {
       end: duration,
       events: [
-        { name: "fall", ratio: 0 },
-        { name: "caught", ratio: fall / duration },
-        { name: "stopped", ratio: caught / duration },
-        { name: "lowered", ratio: held / duration },
-        { name: "land", ratio: 1 },
+        { name: "fall", time: 0 },
+        { name: "caught", time: fall },
+        { name: "stopped", time: caught },
+        { name: "lowered", time: held },
+        { name: "land", time: duration },
       ],
       contacts: [
         {

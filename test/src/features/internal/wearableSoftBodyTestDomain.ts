@@ -16,7 +16,7 @@ export function wearableSoftBodyTestDomain(): IAutoMovieSoftBodyDomain {
     units: "meter",
     lattice: { columns: 1, rows: 2 },
     solver: {
-      fixedStepSeconds: 0.125,
+      fixedStepDuration: 0.125,
       gravity: { x: 0, y: 0, z: 0 },
       drag: 0,
       iterations: 1,

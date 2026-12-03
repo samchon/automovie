@@ -174,13 +174,17 @@ export function motionHumanToolCycles(
   }
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(body)(posture);
-  const bendOf: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> =
-    AutoMovieMotionHumanBend.prepareSolve({ body, side, fallback: "hang" });
+  // The candidate grips and quarter-phase keys all use the entry trunk.
+  const bendOf: ReturnType<ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveAt>> =
+    AutoMovieMotionHumanBend.prepareSolveAt({ body, side, fallback: "hang" })({
+      posture,
+      trunk,
+    });
   const strainOf: ReturnType<typeof AutoMovieMotionHumanBend.prepareStrain> =
     AutoMovieMotionHumanBend.prepareStrain({ body, side });
   function goalAt(
     pose: Pick<IToolWork, useToolCycle.PlanCycle>,
-  ): Parameters<typeof bendOf>[0] {
+  ): Parameters<typeof strainOf>[0] {
     return {
       posture,
       trunk,

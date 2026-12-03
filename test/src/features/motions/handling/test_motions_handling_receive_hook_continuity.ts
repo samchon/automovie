@@ -1,20 +1,32 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieHumanParameters,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanHandoverAction,
   IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanReceive,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanMutual,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import assert from "node:assert/strict";
@@ -23,17 +35,42 @@ import people from "../../internal/MOTION_HUMAN_PEOPLE.json";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import { motionHumanChannel } from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
+import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { handOver } from "../../../../../packages/motions/src/handling/internal/handOver";
 import { handshake } from "../../../../../packages/motions/src/handling/internal/handshake";
+import { handshakeStance } from "../../../../../packages/motions/src/handling/internal/handshakeStance";
+import { receive } from "../../../../../packages/motions/src/handling/internal/receive";
+
+/** Prepare one role's planned motion with its original cut table and events. */
+function prepareTransfer<Params extends object>(
+  law: Pick<IAutoMovieMotionHumanActionLaw<Params>, "plan" | "interrupts">,
+  context: IAutoMovieMotionHumanActionContext<Params>,
+): IAutoMovieMotionHumanPrepared {
+  const plan: IAutoMovieMotionHumanActionPlan = law.plan(context);
+  return {
+    ...prepareHumanPlan(planHumanAction(plan, context)),
+    end: plan.end,
+    interrupts: law.interrupts,
+    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+  };
+}
 
 /**
- * A recipient reaches from a chin rest to a mug's hook grip and carries it into
- * the next action. The same performance with a bottle neck checks the existing
- * grip that fits the thumb as well as the fingers. The mug also checks the
- * played event times and custody in both declaration orders.
+ * A recipient opens a fist to take a mug by its handle and carries it into the
+ * next action.
+ *
+ * Scenarios:
+ * 1. A standing receiver takes the mug with a hook grip and carries it into
+ *    the next stand. Reversing performer declaration order gives the same
+ *    displayed events and custody frames.
+ * 2. A standing receiver takes a bottle by its neck with a grip that fits
+ *    the thumb as well as the fingers.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines the recipient's hook closure and carry and a bottle neck grip as the control. Measures the displayed right thumb, the mug's frame and both declared right-hand holds.
  * @evidence contracts/development/testing.md#behavioral-verification Plays pickup, handover and the following stand on stored canonical body parameters. Reads the actual displayed bones and carrier frame around the scheduled grip and observes the complete Motion verdict.
- * @evidence contracts/development/testing.md#independent-expectations At two instants one microsecond apart around the close, neither displayed thumb nor the transferred mug can travel a tenth of a millimetre or turn a tenth of a degree. The mug's thumb holds 25 degrees of distal flexion. The bottle's fitted thumb retains 90 degrees. Both continue into the next action and satisfy the Motion audit.
+ * @evidence contracts/development/testing.md#independent-expectations At two instants one microsecond apart around the close, neither displayed thumb nor the transferred mug can travel a tenth of a millimetre or turn a tenth of a degree. Reversing the cast order preserves event times within 1e-9 seconds and sampled mug positions within 1e-9 metres per component, with an absolute quaternion dot residual of at most 1e-12. The mug's thumb holds 25 degrees of distal flexion. The bottle's fitted thumb retains 90 degrees. Both continue into the next action and satisfy the Motion audit.
  */
 export function test_motions_handling_receive_hook_continuity(): void {
   const fixture = people["f-average"];
@@ -47,9 +84,8 @@ export function test_motions_handling_receive_hook_continuity(): void {
     canonical.anthropometry,
   );
   const spacing =
-    handshake.gap(body, body) +
-    2 * handshake.stance(body).sternum;
-  const shoulder = body.rest.get("rightUpperArm")!;
+    handshake.gap(body, body) + 2 * handshakeStance(body, "right").sternum;
+  const shoulder = body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
   const performers: IAutoMovieMotionHumanPerformer[] = [
     {
       subject: "giver",
@@ -67,7 +103,10 @@ export function test_motions_handling_receive_hook_continuity(): void {
     },
   ];
   let firstMug:
-    | { events: number[]; frames: IAutoMovieRigidTransform[] }
+    | {
+        events: number[];
+        frames: { seconds: number; frame: IAutoMovieRigidTransform }[];
+      }
     | undefined;
 
   for (const [kind, reversed] of [
@@ -81,23 +120,60 @@ export function test_motions_handling_receive_hook_continuity(): void {
       ...(kind === "waterBottle" ? { height: 0.229 } : {}),
     });
     const giver = AutoMovieMotionHumanChain.subject("giver")
-      .stand({ hold: 0.3, sway: 0 })
-      .act("pickUp", { prop: kind, handle: "body", hand: "right" });
-    const receiver = AutoMovieMotionHumanChain.subject("receiver").rest({
-      right: "chinRest",
-      hold: 0.9,
-    });
-    const exchange = AutoMovieMotionHumanChain.mutual(
-      AutoMovieMotionHumanMutual.handOver,
-      reversed ? { receiver, giver } : { giver, receiver },
-      {
-        prop: kind,
-        handle: kind === "mug" ? "handle" : "neck",
-        hand: "right",
-        receiverHand: "right",
+      .play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: 0.3, sway: 0 },
+      })
+      .play({
+        name: "pickUp",
+        template: AutoMovieMotionHumanHandling.pickUp,
+        params: { prop: kind, handle: "body", hand: "right" },
+      });
+    const receiver = AutoMovieMotionHumanChain.subject("receiver").play({
+      name: "stand",
+      template: (context) => {
+        const phases = AutoMovieMotionHumanPhases.sequence(context, {
+          phases: [{ name: "hold", length: context.params.hold, fixed: true }],
+        });
+        return AutoMovieMotionHumanAuthoring.prepare(context, {
+          phases,
+          base: AutoMovieMotionHumanBase.entered(context, { phases }),
+          parts: [
+            AutoMovieMotionHumanHand.shape(context, {
+              phases,
+              side: "right",
+              shape: "fist",
+              start: "start",
+            }),
+          ],
+        });
       },
-      "offer",
-    );
+      params: { hold: 0.9 },
+    });
+    const handle = kind === "mug" ? "handle" : "neck";
+    const exchange = AutoMovieMotionHumanChain.together<
+      [IAutoMovieMotionHumanHandoverAction.IParams, IAutoMovieMotionHumanReceive.IParams]
+    >([
+      {
+        chain: giver,
+        playing: {
+          name: "handOver",
+          template: (context) => prepareTransfer(handOver, context),
+          params: { prop: kind, handle, hand: "right", receiverHand: "right", to: "receiver" },
+          anchor: "offer.giver",
+        },
+      },
+      {
+        chain: receiver,
+        playing: {
+          name: "receive",
+          template: (context) => prepareTransfer(receive, context),
+          params: { prop: kind, handle, hand: "right", giverHand: "right", partner: "giver" },
+          anchor: "offer.receiver",
+        },
+      },
+    ]);
     const performance = new AutoMovieMotionHumanPerformance({
       seed: "ordinary-bottle-passage",
       performers: reversed ? performers.slice().reverse() : performers,
@@ -111,16 +187,42 @@ export function test_motions_handling_receive_hook_continuity(): void {
         type: "sequence",
         parts: [
           exchange.node,
-          AutoMovieMotionHumanChain.subject("receiver").stand(
-            { hold: 0.6, sway: 0 },
-            "result",
-          ).node,
+          AutoMovieMotionHumanChain.subject("receiver").play({
+            name: "stand",
+            template: (context) => {
+              AutoMovieMotionHumanBase.requireStanding(context);
+              const phases = AutoMovieMotionHumanPhases.sequence(context, {
+                phases: [
+                  { name: "hold", length: context.params.hold, fixed: true },
+                ],
+              });
+              const base = AutoMovieMotionHumanBase.entered(context, { phases });
+              return AutoMovieMotionHumanAuthoring.prepare(context, {
+                phases,
+                base: {
+                  ...base,
+                  // Keep the received right-arm grip under existing custody.
+                  tracks: base.tracks.filter((track) => {
+                    if (track.type !== "joint") return true;
+                    const channel = motionHumanChannel(track.bone);
+                    return channel !== "rightArm" && channel !== "rightHand";
+                  }),
+                  contacts: base.contacts.filter(
+                    ({ part }) => part !== "rightHand",
+                  ),
+                },
+                parts: [],
+              });
+            },
+            params: { hold: 0.6 },
+            anchor: "result",
+          }).node,
         ],
       },
     });
     const segments = performance.segments("receiver");
     const receiving = segments.find((part) => part.id === "offer.receiver")!;
-    const hold = receiving.plan.holds?.find((item) => item.prop === kind);
+    const hold = receiving.motion.holds.find((item) => item.prop === kind);
     assert.equal(hold?.side, "right", kind + " active hand");
     assert.ok(
       hold?.fingers?.rightThumbMetacarpal !== undefined &&
@@ -133,15 +235,14 @@ export function test_motions_handling_receive_hook_continuity(): void {
       kind === "mug" ? 25 : 90,
       kind + " distal thumb in the grip",
     );
-    const grip = receiving.start + hold!.from * receiving.plan.duration;
+    const grip = receiving.offset + hold!.start * receiving.motion.end;
     const before = grip - 0.0000005;
     const after = grip + 0.0000005;
-    const thumbBefore = performance
-      .bones("receiver", before)
-      .get("rightThumbDistal")!;
-    const thumbAfter = performance
-      .bones("receiver", after)
-      .get("rightThumbDistal")!;
+    const receiverBones = performance
+      .preparePerformer("receiver")
+      .prepareBones(kind === "mug" ? ["rightThumbDistal", "rightHand"] : ["rightThumbDistal"]);
+    const thumbBefore = receiverBones(before)[AutoMovieEngineBoneIndex.rightThumbDistal]!;
+    const thumbAfter = receiverBones(after)[AutoMovieEngineBoneIndex.rightThumbDistal]!;
     assert.ok(
       AutoMovieEngineVector3.distance(
         thumbBefore.worldPosition,
@@ -156,8 +257,9 @@ export function test_motions_handling_receive_hook_continuity(): void {
     );
     const continuation = segments.find((part) => part.id === "result")!;
     if (kind === "mug") {
-      const propBefore = performance.prop(kind, before);
-      const propAfter = performance.prop(kind, after);
+      const propAt = performance.prop(kind);
+      const propBefore = propAt(before);
+      const propAfter = propAt(after);
       assert.ok(
         AutoMovieEngineVector3.distance(
           propBefore.position,
@@ -170,19 +272,19 @@ export function test_motions_handling_receive_hook_continuity(): void {
             Math.PI / 1800,
         kind + " prop continues through custody",
       );
-      const offered = performance.instant({
+      const offered = performance.time({
         of: "offer.giver",
         event: "offered",
       });
-      const closed = performance.instant({
+      const closed = performance.time({
         of: "offer.receiver",
         event: "gripClosed",
       });
-      const release = performance.instant({
+      const release = performance.time({
         of: "offer.giver",
         event: "release",
       });
-      const taken = performance.instant({
+      const taken = performance.time({
         of: "offer.receiver",
         event: "taken",
       });
@@ -201,15 +303,18 @@ export function test_motions_handling_receive_hook_continuity(): void {
       const offer = performance
         .segments("giver")
         .find((part) => part.id === "offer.giver")!;
-      const approach = (offer.start + offered) / 2;
+      const approach = (offer.offset + offered) / 2;
       const carry = (release + taken) / 2;
       const following = continuation.entryTime + 0.05;
+      const giverBones = performance.preparePerformer("giver").prepareBones(["rightHand"]);
       function relative(
         subject: string,
         seconds: number,
       ): IAutoMovieRigidTransform {
-        const hand = performance.bones(subject, seconds).get("rightHand")!;
-        const prop = performance.prop(kind, seconds);
+        const hand = (subject === "giver" ? giverBones : receiverBones)(seconds)[
+          AutoMovieEngineBoneIndex.rightHand
+        ]!;
+        const prop = propAt(seconds);
         const inverse = AutoMovieEngineQuaternion.inverse(hand.worldRotation);
         return {
           position: AutoMovieEngineQuaternion.rotateVector(
@@ -255,34 +360,74 @@ export function test_motions_handling_receive_hook_continuity(): void {
         ) > 0.01,
         "the returning empty giver no longer carries the mug",
       );
+      const events = [
+        ["offered", offered],
+        ["gripClosed", closed],
+        ["release", release],
+        ["taken", taken],
+      ] as const;
+      const samples = [
+        ["approach", approach],
+        ["before grip", before],
+        ["after grip", after],
+        ["carry", carry],
+        ["following stand", following],
+      ] as const;
       const observed = {
-        events: [offered, closed, release, taken],
-        frames: [approach, before, after, carry, following].map((seconds) =>
-          performance.prop(kind, seconds),
-        ),
+        events: events.map(([, seconds]) => seconds),
+        frames: samples.map(([, seconds]) => ({ seconds, frame: propAt(seconds) })),
       };
-      // Declaration order changes no result: the same instants and frames to
-      // well below a micrometre or a microsecond.
-      if (reversed)
-        assert.ok(
-          firstMug !== undefined &&
-            observed.events.every((seconds, i) =>
-              nclose(seconds, firstMug!.events[i]!, 1e-9),
-            ) &&
-            observed.frames.every(
-              (frame, i) =>
-                vclose(frame.position, firstMug!.frames[i]!.position, 1e-9) &&
-                qclose(frame.rotation, firstMug!.frames[i]!.rotation, 1e-12),
-            ),
-          "mug events and frames do not depend on the declaration order",
-        );
-      else firstMug = observed;
+      if (reversed) {
+        assert.ok(firstMug, "the original mug take precedes the reversed take");
+        for (const [i, [event, seconds]] of events.entries()) {
+          const expected = firstMug.events[i]!;
+          assert.ok(
+            nclose(seconds, expected, 1e-9),
+            `reversed cast mug ${event}: ${seconds} s vs ${expected} s, delta ${seconds - expected} s (limit 1e-9 s)`,
+          );
+        }
+        for (const [i, [phase, seconds]] of samples.entries()) {
+          const { frame } = observed.frames[i]!;
+          const reference = firstMug.frames[i]!;
+          const expected: IAutoMovieRigidTransform = reference.frame;
+          const expectedSeconds: number = reference.seconds;
+          if (!vclose(frame.position, expected.position, 1e-9)) {
+            const { x, y, z } = AutoMovieEngineVector3.subtract(
+              frame.position,
+              expected.position,
+            );
+            assert.fail(
+              `reversed cast mug ${phase} at ${seconds} s vs ${expectedSeconds} s: position delta [${x}, ${y}, ${z}] m (limit 1e-9 m per component)`,
+            );
+          }
+          if (!qclose(frame.rotation, expected.rotation, 1e-12)) {
+            const dot = AutoMovieEngineQuaternion.dot(
+              frame.rotation,
+              expected.rotation,
+            );
+            const angle = AutoMovieEngineQuaternion.angle(
+              frame.rotation,
+              expected.rotation,
+            );
+            assert.fail(
+              `reversed cast mug ${phase} at ${seconds} s vs ${expectedSeconds} s: rotation delta ${angle} rad, absolute dot residual ${Math.abs(Math.abs(dot) - 1)} (limit 1e-12)`,
+            );
+          }
+        }
+      } else firstMug = observed;
     }
+    const poseAt = performance.pose("receiver");
     function playedThumb(time: number) {
-      return performance
-        .pose("receiver", time)
+      return poseAt(time)
         .joints.find((joint) => joint.bone === "rightThumbDistal");
     }
+    const thumbEntry = playedThumb(receiving.entryTime - 0.0000005)?.flexion;
+    assert.ok(
+      thumbEntry !== undefined &&
+        thumbEntry !== null &&
+        nclose(thumbEntry, 50, 1e-9),
+      kind + " starts with the thumb flexed in the fist",
+    );
     // The held digits carry across the cut unchanged: each clinical angle
     // within a billionth of a degree.
     const thumbOut = playedThumb(continuation.entryTime - 0.0000005);

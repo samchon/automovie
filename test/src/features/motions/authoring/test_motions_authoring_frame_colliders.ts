@@ -4,15 +4,16 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { humanFrameScope } from "../../../../../packages/motions/src/authoring/internal/humanFrameScope";
-import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { qclose } from "../../internal/qclose";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { vclose } from "../../internal/vclose";
 
 /** The partner's walking speed along +X, metres per second. */
 const SPEED: number = 0.8;
@@ -36,8 +37,7 @@ const SPEED: number = 0.8;
  */
 export async function test_motions_authoring_frame_colliders(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
@@ -45,12 +45,15 @@ export async function test_motions_authoring_frame_colliders(): Promise<void> {
     ...rest,
     joints: { ...rest.joints, rightUpperArm: [70, 20, 0] },
   };
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const bones = body.poseResolution.prepareBones(body.colliders.bones);
+  const place = prepareHumanColliderPlacement(body);
   const solids = (
     posture: IAutoMovieMotionHumanPosture,
-    without?: ReadonlySet<AutoMovieHumanoidBone>,
+    without?: readonly AutoMovieHumanoidBone[],
   ): IAutoMovieCurlChainUntilContact.ICollider[] =>
-    HumanColliderPlacement(body, poseBones(body, resolveHumanPosture(body, posture).pose))
-      .filter((part) => without?.has(part.bone) !== true)
+    place(bones.map(display(posture)))
+      .filter((part) => without?.includes(part.bone) !== true)
       .flatMap((part) => part.shapes.map((shape) => ({ shape, frame: part.pose })));
   const same = (
     a: readonly IAutoMovieCurlChainUntilContact.ICollider[],
@@ -60,7 +63,8 @@ export async function test_motions_authoring_frame_colliders(): Promise<void> {
     a.every(
       (c, i: number): boolean =>
         c.shape === b[i]!.shape &&
-        JSON.stringify(c.frame) === JSON.stringify(b[i]!.frame),
+        vclose(c.frame.position, b[i]!.frame.position, 1e-12) &&
+        qclose(c.frame.rotation, b[i]!.frame.rotation, 1e-12),
     );
 
   // 1. The acting performer.
@@ -69,19 +73,17 @@ export async function test_motions_authoring_frame_colliders(): Promise<void> {
     {},
     { subject: "a", posture: rest },
   );
-  const without: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  const without: readonly AutoMovieHumanoidBone[] = [
     "rightHand",
     "rightLowerArm",
-  ]);
-  const all = humanFrameScope.colliders(context, {
-    seconds: 0.5,
+  ];
+  const all = humanFrameScope.prepareColliders(context, {
     before: () => raised,
-  });
-  const some = humanFrameScope.colliders(context, {
-    seconds: 0.5,
+  })(0.5);
+  const some = humanFrameScope.prepareColliders(context, {
     before: () => raised,
     without,
-  });
+  })(0.5);
   TestValidator.predicate(
     "the acting performer's solids are its placed shapes on its posture so far",
     same(all, solids(raised)) &&
@@ -112,7 +114,7 @@ export async function test_motions_authoring_frame_colliders(): Promise<void> {
   TestValidator.predicate(
     "a partner is placed as their pose shows them a reaction earlier",
     same(
-      humanFrameScope.colliders(shared, { entity: "b", seconds: 1.0, delay: 0.2 }),
+      humanFrameScope.prepareColliders(shared, { entity: "b", delay: 0.2 })(1),
       solids(walking(0.8)),
     ),
   );

@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionTrajectory,
+} from "@automovie/engine";
 import type {
   IAutoMovieSpeedProfile,
   IAutoMovieSpeedProfileSeconds,
@@ -33,9 +36,9 @@ import { TestValidator } from "@nestia/e2e";
  *    rest.
  * 6. A mark beyond reach, a cap below a mark, and a seconds stretch faster than
  *    the rates throw.
- * 7. At a triangular profile's peak, the accelerating phase owns its end even when
- *    the zero-length cruise rounds just below it. Trailing holds keep the first
- *    arrival at the shared distance.
+ * 7. At a triangular profile's peak, braking owns the exact key, even when
+ *    the nominally empty cruise rounds just below it. The inverse still
+ *    returns the first arrival at the peak and at a trailing hold.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Lays profiles and samples them; a wrong peak, a stretch that misses its mark, a speed change faster than the rates, a jump, a mover that moves before its start or during a hold, a `when` that does not invert `at`, or an impossible profile laid anyway is caught.
  * @evidence contracts/development/testing.md#independent-expectations Constant-acceleration kinematics worked here: v = v0 + a t, s = v0 t + a t squared over 2, and v squared = v0 squared + 2 a s; the peak of a rest-to-rest stretch where accelerating and braking distances sum to its length.
@@ -51,8 +54,8 @@ export function test_engine_speed_profile(): void {
       deceleration: 3,
       stretches: [
         { kind: "distance", length: 40, speed: 6, cap: 8 },
-        { kind: "seconds", seconds: 3, speed: 0 },
-        { kind: "seconds", seconds: 2, speed: 0 },
+        { kind: "seconds", duration: 3, speed: 0 },
+        { kind: "seconds", duration: 2, speed: 0 },
         { kind: "distance", length: 10, speed: 0, cap: 20 },
       ],
     });
@@ -134,7 +137,7 @@ export function test_engine_speed_profile(): void {
     ],
     [
       "a seconds stretch too fast",
-      [{ kind: "seconds", seconds: 1, speed: 10 }],
+      [{ kind: "seconds", duration: 1, speed: 10 }],
     ],
   ] as const) {
     let threw: boolean = false;
@@ -166,18 +169,23 @@ export function test_engine_speed_profile(): void {
           { length: 12 },
           (): IAutoMovieSpeedProfileSeconds => ({
             kind: "seconds",
-            seconds: 1,
+            duration: 1,
             speed: 0,
           }),
         ),
       ],
     });
   const accelerating: IAutoMovieSpeedProfile.IPhase = triangle.phases[0]!;
-  if (
-    triangle.at(accelerating.end).acceleration !== 2 ||
-    triangle.when(accelerating.to) !== accelerating.end
-  )
-    findings.push("the accelerating phase does not own the triangular peak");
+  const beforePeak: number = AutoMovieEngineMath.adjacentFloat64(
+    accelerating.end,
+    false,
+  );
+  if (triangle.at(beforePeak).acceleration !== 2)
+    findings.push("acceleration does not hold until the triangular peak");
+  if (triangle.at(accelerating.end).acceleration !== -2)
+    findings.push("braking does not own the exact triangular peak");
+  if (triangle.when(accelerating.to) !== accelerating.end)
+    findings.push("the triangular peak does not keep its first arrival");
   if (triangle.when(triangle.length) !== triangle.phases[2]!.end)
     findings.push("the trailing holds do not preserve first arrival");
 

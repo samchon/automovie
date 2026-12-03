@@ -175,11 +175,11 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
   TestValidator.predicate(
     "a carried point's velocity",
     nearV(
-      HumanPropSweepColliders.pointVelocity(spin, { x: 1, y: 0, z: 0 }, 0),
+      HumanPropSweepColliders.preparePointVelocity(spin)({ x: 1, y: 0, z: 0 }, 0),
       { x: 0, y: 0, z: -2 },
     ) &&
       nearV(
-        HumanPropSweepColliders.pointVelocity(slide, { x: 5, y: 1, z: 0 }, 2),
+        HumanPropSweepColliders.preparePointVelocity(slide)({ x: 5, y: 1, z: 0 }, 2),
         { x: 3, y: 0, z: 0 },
       ),
   );
@@ -197,38 +197,28 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
 
   // 5. The thinnest.
   const { state } = await standingPerformanceState();
-  const body = state.people.get("actor")!.performer.body;
+  const actor = state.people[0]!;
+  const body = actor.performer.body;
   let least: number = Infinity;
   for (const segment of body.profile.segments)
     if (!/(Thumb|Index|Middle|Ring|Little)/.test(segment.bone))
       for (const shape of segment.shapes ?? [])
         least = Math.min(least, HumanPropSweepColliders.size(shape));
-  const other: IAutoMovieMotionHumanPerformanceState = {
-    ...state,
-    people: new Map([
-      ["actor", state.people.get("actor")!],
-      [
-        "other",
-        {
-          ...state.people.get("actor")!,
-          performer: {
-            ...state.people.get("actor")!.performer,
-            subject: "other",
-          },
-        },
-      ],
-    ]),
+  const other: Pick<IAutoMovieMotionHumanPerformanceState, "people"> = {
+    people: [
+      actor,
+      { ...actor, performer: { ...actor.performer, subject: "other" } },
+    ],
   };
+  const amongOthers = HumanPropSweepColliders.prepareThinnest(other, "actor");
+  const launcherOnly = HumanPropSweepColliders.prepareThinnest(state, "actor");
   TestValidator.predicate(
     "the thinnest collider",
     least < Infinity &&
-      near(HumanPropSweepColliders.thinnest(other, "actor", []), least) &&
-      near(
-        HumanPropSweepColliders.thinnest(other, "actor", [capsule]),
-        Math.min(least, 0.1),
-      ) &&
-      near(HumanPropSweepColliders.thinnest(state, "actor", [box]), 0.2) &&
-      HumanPropSweepColliders.thinnest(state, "actor", []) === Number.MAX_VALUE,
+      near(amongOthers([]), least) &&
+      near(amongOthers([capsule]), Math.min(least, 0.1)) &&
+      near(launcherOnly([box]), 0.2) &&
+      launcherOnly([]) === Number.MAX_VALUE,
   );
 
   // 6. An initial contact is deferred only after an actual separating motion.
@@ -249,9 +239,9 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
         z: 0,
       }),
     },
-    from: 1,
-    to: 2,
-    stops: new Map(),
+    start: 1,
+    end: 2,
+    stops: [],
     gap: 0,
     at: (seconds: number): number => 2 * (seconds - 1),
   };
@@ -267,17 +257,14 @@ export async function test_motions_perform_sweep_colliders(): Promise<void> {
     contact: IAutoMovieResolveContactEvents.IInitialContact,
     surface: HumanPropSweepColliders.ISurface,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined {
-    return HumanPropSweepColliders.separating(
-      trajectory,
-      options,
-      contact,
-      () => surface,
+    return HumanPropSweepColliders.prepareSeparating(() => surface)(
+      trajectory, options, contact,
     );
   }
   TestValidator.equals(
     "a clear scan step certifies departure",
     depart(initial, out),
-    { kind: "clearance", seconds: 1.125 },
+    { kind: "clearance", time: 1.125 },
   );
   TestValidator.predicate(
     "the original contact remains without a separating certificate",

@@ -1,11 +1,11 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
@@ -57,18 +57,21 @@ export async function test_motions_authoring_base_get_up(): Promise<void> {
       ],
     });
   const route: IAutoMovieMotionHumanBase.IRiseStage<string>[] = [
-    { stage: "sit", at: "seated" },
-    { stage: "squat", at: "squatting" },
-    { stage: "stood", at: "standing" },
+    { stage: "sit", time: "seated" },
+    { stage: "squat", time: "squatting" },
+    { stage: "stood", time: "standing" },
   ];
-  const risen: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.getUp(
+  const base = AutoMovieMotionHumanBase.getUp(
     context,
-    { phases, from: "rising", route },
+    { phases, start: "rising", route },
   );
+  const risen = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, risen);
+  const posture = (time: number) => evaluate(time, [], undefined, lying);
   TestValidator.predicate(
     "the rise lasts the phases and ends standing",
-    nclose(risen.duration, phases.duration, 1e-9) &&
-      risen.base?.kind === "standing",
+    nclose(risen.end, phases.end, 1e-9) &&
+      risen.ends?.kind === "standing",
   );
 
   function refused(axis: string, build: () => unknown): boolean {
@@ -86,14 +89,14 @@ export async function test_motions_authoring_base_get_up(): Promise<void> {
     refused("base", () =>
       AutoMovieMotionHumanBase.getUp(motionActionContext(body, {}), {
         phases,
-        from: "rising",
+        start: "rising",
         route,
       }),
     ) &&
       refused("route", () =>
         AutoMovieMotionHumanBase.getUp(context, {
           phases,
-          from: "rising",
+          start: "rising",
           route: route.slice(0, 2),
         }),
       ),
@@ -101,15 +104,15 @@ export async function test_motions_authoring_base_get_up(): Promise<void> {
 
   const seconds: number[] = Array.from(
     { length: 8 },
-    (_: unknown, i: number): number => (risen.duration * i) / 7,
+    (_: unknown, i: number): number => (risen.end * i) / 7,
   );
   const forward: string[] = seconds.map((s: number): string =>
-    JSON.stringify(risen.posture(s)),
+    JSON.stringify(posture(s)),
   );
   const shuffled: string[] = new Array<string>(seconds.length);
   for (let i: number = 0; i < seconds.length; ++i) {
     const j: number = (i * 3) % seconds.length;
-    shuffled[j] = JSON.stringify(risen.posture(seconds[j]!));
+    shuffled[j] = JSON.stringify(posture(seconds[j]!));
   }
   TestValidator.equals("postures read in any order agree", shuffled, forward);
 }

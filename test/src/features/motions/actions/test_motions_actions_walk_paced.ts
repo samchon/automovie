@@ -21,7 +21,7 @@ const ROUNDING: number = 1e-12;
  *
  * 1. The paced plan lasts 2.5 s; its posture at 0.75 s reads the plan at 0.25 s,
  *    at 1.6 s at 1 s, standing, and at 2.25 s at 1.5 s.
- * 2. The strike at plan 0.5 s moves to 1 s, share 0.4; the plant's start at plan 1
+ * 2. The strike at plan 0.5 s moves to 1 s; the plant's start at plan 1
  *    s to 1.5 s, the first second the clock reaches it, share 0.6; the contact,
  *    still named `touch`, with its event at plan 1.5 s to 2.25 s.
  * 3. A table of one entry returns the plan as it is.
@@ -34,8 +34,8 @@ export function test_motions_actions_walk_paced(): void {
   const plan: IWalkStationPlan = {
     end: 2,
     events: [
-      { name: "strike", ratio: 0.25 },
-      { name: "touch", ratio: 0.75 },
+      { name: "strike", time: 0.5 },
+      { name: "touch", time: 1.5 },
     ],
     contacts: [
       {
@@ -66,11 +66,11 @@ export function test_motions_actions_walk_paced(): void {
   );
   TestValidator.predicate(
     "the moved instants",
-    nclose(paced.events[0]!.ratio, 0.4, ROUNDING) &&
+    nclose(paced.events[0]!.time, 1, ROUNDING) &&
       nclose(paced.contacts[0]!.start, 0.6, ROUNDING) &&
       nclose(paced.contacts[0]!.end, 1, ROUNDING) &&
       paced.contact === "touch" &&
-      nclose(paced.events[1]!.ratio, 2.25 / 2.5, ROUNDING),
+      nclose(paced.events[1]!.time, 2.25, ROUNDING),
   );
   TestValidator.predicate("one entry", prepareWalkPaced(plan, 0.5, [0]) === plan);
 }

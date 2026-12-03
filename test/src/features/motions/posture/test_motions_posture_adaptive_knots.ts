@@ -29,8 +29,8 @@ export function test_motions_posture_adaptive_knots(): void {
   // 1. A constant.
   let calls: number = 0;
   const flat: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     evaluate: (): readonly number[] => {
       ++calls;
       return [2];
@@ -45,8 +45,8 @@ export function test_motions_posture_adaptive_knots(): void {
   // 2. A sine.
   calls = 0;
   const sine: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
-    from: 0,
-    to: Math.PI,
+    start: 0,
+    end: Math.PI,
     evaluate: (t: number): readonly number[] => {
       ++calls;
       return [Math.sin(t)];
@@ -70,8 +70,8 @@ export function test_motions_posture_adaptive_knots(): void {
 
   // 3. The cap.
   const capped: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
-    from: 0,
-    to: Math.PI,
+    start: 0,
+    end: Math.PI,
     evaluate: (t: number): readonly number[] => [Math.sin(t)],
     tolerance: { kind: "absolute", absolute: 1e-9 },
     maxKnots: 40,
@@ -84,8 +84,8 @@ export function test_motions_posture_adaptive_knots(): void {
   // 4. The branch does not fall on the six-point grid or on a midpoint.
   const event: number = 0.27;
   const branch: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     evaluate: (t: number): readonly number[] => [Math.abs(t - event)],
     tolerance: { kind: "absolute", absolute: 1e-4 },
     requiredTimes: [event, event, -1, 2],
@@ -106,8 +106,8 @@ export function test_motions_posture_adaptive_knots(): void {
   const end: number = start + Number.EPSILON;
   const evaluated: number[] = [];
   const narrow: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
-    from: start,
-    to: end,
+    start: start,
+    end: end,
     evaluate: (seconds: number): readonly number[] => {
       evaluated.push(seconds);
       return [seconds === start ? 0 : 1];

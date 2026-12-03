@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -16,7 +17,6 @@ import { HumanSurfaceBoardContact } from "../../../../../packages/motions/src/ca
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 
 /** Rounding of a few turned metres and degrees. */
 const ROUNDING: number = 1e-9;
@@ -39,10 +39,8 @@ const ROUNDING: number = 1e-9;
  * @evidence contracts/development/testing.md#independent-expectations The named clock addition, 90-degree axis change, inverse sole offset and symmetry at half ease determine the expected readings.
  */
 export async function test_motions_carrier_human_surface_board(): Promise<void> {
-  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    90,
-  );
+  const quarter: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   const frame: IAutoMovieRigidTransform = {
     position: { x: 2, y: 0.1, z: 0 },
     rotation: quarter,
@@ -67,7 +65,7 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
     affordances: IAutoMovieAffordance[],
   ): HumanSurfaceBoardContact.IDeckContext {
     return {
-      start: 5,
+      offset: 5,
       prop: () => ({
         prop: { affordances },
         frame: (seconds: number): IAutoMovieRigidTransform => {
@@ -119,7 +117,7 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
               "deck",
               "surface",
               { x: 0, y: 0.08, z: 0 },
-              AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 30),
+              AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
             ),
           ]),
           "board",
@@ -148,41 +146,46 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
   );
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const sole: IAutoMovieVector3 = { x: 2, y: 0.18, z: 0.1 };
-  const goal = HumanSurfaceBoardContact.ankle(
-    body,
-    "left",
+  const goal = HumanSurfaceBoardContact.prepareAnkle(body, "left")(
     sole,
     quarter,
     true,
+  );
+  // Reconstruct the ankle-local sole point from the canonical rest joints.
+  const socket = body.surfaces.sockets.soleLeft;
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    AutoMovieEngineVector3.subtract(
+      body.rest[AutoMovieEngineBoneIndex[socket.bone]]!,
+      body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+    ),
+    socket.point,
   );
   TestValidator.predicate(
     "a sole goal",
     vclose(
       AutoMovieEngineVector3.add(
         goal.point,
-        AutoMovieEngineQuaternion.rotateVector(
-          quarter,
-          humanFootOffset(body, "left", "sole"),
-        ),
+        AutoMovieEngineQuaternion.rotateVector(quarter, offset),
       ),
       sole,
       ROUNDING,
     ) && goal.planted === true,
   );
+  const ease = HumanSurfaceBoardContact.prepareEase(0.2, 0.6);
   TestValidator.predicate(
     "the heading and ease",
     nclose(HumanSurfaceBoardContact.heading(quarter), 90, ROUNDING) &&
-      HumanSurfaceBoardContact.ease(0.1, 0.2, 0.6) === 0 &&
-      nclose(HumanSurfaceBoardContact.ease(0.4, 0.2, 0.6), 0.5, ROUNDING) &&
-      HumanSurfaceBoardContact.ease(0.7, 0.2, 0.6) === 1,
+      ease(0.1) === 0 &&
+      nclose(ease(0.4), 0.5, ROUNDING) &&
+      ease(0.7) === 1,
   );
   TestValidator.equals(
     "a plant",
     HumanSurfaceBoardContact.plant("leftFoot", 0.1, 0.4, { kind: "ground" }),
     {
       part: "leftFoot",
-      from: 0.1,
-      to: 0.4,
+      start: 0.1,
+      end: 0.4,
       support: { kind: "ground" },
       kind: "plant",
     },

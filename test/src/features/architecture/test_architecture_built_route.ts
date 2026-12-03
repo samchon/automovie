@@ -638,7 +638,7 @@ function levels(options: ILevelsOptions = {}): IAutoMovieBuiltEnvironment {
     entry: IAutoMovieBuiltEnvironment["surfaces"][number],
   ): IAutoMovieBuiltEnvironment["surfaces"][number] {
     return options.laterFloor === entry.space
-      ? { ...entry, surface: { ...entry.surface, availableFrom: 5 } }
+      ? { ...entry, surface: { ...entry.surface, availableStart: 5 } }
       : entry;
   }
   return {

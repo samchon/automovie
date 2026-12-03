@@ -20,7 +20,7 @@ const DURATION: number = 2;
 
 /**
  * A passive body that stays still settles (`AutoMovieEnginePhysicalSimulation
- * .compute`, `IAutoMoviePhysicalSimulationInput.IInput.settleSeconds`): its
+ * .compute`, `IAutoMoviePhysicalSimulationInput.IInput.settleDuration`): its
  * pose holds bit for bit, its floor contact stays open, the solver stops once
  * nothing can move it, and an impulse wakes it from the held pose.
  *
@@ -79,7 +79,7 @@ export async function test_engine_physics_settle_physical_bodies(): Promise<void
           (v: IAutoMoviePhysicalSegmentState["velocity"]): boolean =>
             v.x === 0 && v.y === 0 && v.z === 0,
         ) && Math.abs(record.position.y - 0.1) < 0.002,
-      contact: floor?.endSeconds,
+      contact: floor?.end,
       early: settled.recomputedSteps < count,
     },
     { settled: true, rest: true, contact: DURATION, early: true },
@@ -88,7 +88,7 @@ export async function test_engine_physics_settle_physical_bodies(): Promise<void
   // 2.
   const restless: IAutoMoviePhysicalSimulation = await Simulation.compute({
     ...structuredClone(input),
-    settleSeconds: 2 * DURATION,
+    settleDuration: 2 * DURATION,
   });
   TestValidator.equals(
     "a span longer than the film never settles",
@@ -251,10 +251,10 @@ function swept(): IAutoMoviePhysicalSimulationInput.IInput {
  * which a 5 N s blow at 1.25 s sends sliding into it.
  */
 async function collide(
-  settleSeconds: number,
+  settleDuration: number,
 ): Promise<IAutoMoviePhysicalFrame[]> {
   const input: IAutoMoviePhysicalSimulationInput.IInput = scene(0);
-  input.settleSeconds = settleSeconds;
+  input.settleDuration = settleDuration;
   const slider: P = structuredClone(input.bodies[0]!.profile);
   slider.id = "slider";
   slider.materials[0]!.friction = 0;
@@ -275,8 +275,7 @@ async function collide(
 function scene(turn: number = 10): IAutoMoviePhysicalSimulationInput.IInput {
   const neutral: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0.25, z: 0 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       turn,
     ),
   };

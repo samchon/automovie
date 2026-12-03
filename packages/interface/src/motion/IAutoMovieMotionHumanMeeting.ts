@@ -4,6 +4,8 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionFrameTargetWorld } from "./IAutoMovieMotionFrameTargetWorld";
+import type { IAutoMovieMotionHumanArmWrestle } from "./IAutoMovieMotionHumanArmWrestle";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanMeetingKindHand } from "./IAutoMovieMotionHumanMeetingKindHand";
 import type { IAutoMovieMotionHumanMeetingKindSite } from "./IAutoMovieMotionHumanMeetingKindSite";
@@ -29,16 +31,43 @@ export namespace IAutoMovieMotionHumanMeeting {
   }
 
   /** A meeting to share between its roles (`AutoMovieMotionHumanMeeting.share`). */
-  export interface IShare {
-    /** The meeting's kind, an entry of `AutoMovieMotionHumanMeeting.KINDS`. */
-    kind: Kind;
+  export type IShare = IShareOrdinary | IShareArmWrestle;
+
+  /** A meeting whose contacts use the kind's placement rule. */
+  export interface IShareOrdinary extends IShareTiming {
+    /** The entry in `AutoMovieMotionHumanMeeting.KINDS`. */
+    kind: Exclude<Kind, "armWrestle">;
+    /** The prop the meeting passes or touches, when applicable. */
+    prop?: string;
+  }
+
+  /** A fixed clasp on two seated entries with separately authored elbow seats. */
+  export interface IShareArmWrestle extends IShareTiming {
+    /** The fixed tabletop contact. */
+    kind: "armWrestle";
+    /**
+     * The finite receiving faces, by role. Each face's origin is the point
+     * where that role's displayed elbow already rests at its seated entry.
+     * Both props must stay at rest through the contact.
+     */
+    elbows: Readonly<
+      Record<"first" | "second", IAutoMovieMotionHumanArmWrestle.IParamsPad>
+    >;
+    /**
+     * The common palm surface frame. Its +Y points out of the first role's
+     * palm, its +Z runs along both roles' fingers, and the second role's
+     * palm faces the opposite way.
+     */
+    clasp: IAutoMovieMotionFrameTargetWorld;
+  }
+
+  /** Roles and scheduling shared by meetings. */
+  export interface IShareTiming {
     /**
      * Its roles, each a role the kind's entry declares; every role's law gives
      * the same list.
      */
     roles: readonly IShareRole[];
-    /** The prop the meeting passes or touches; none when absent. */
-    prop?: string;
     /**
      * The film second the contact falls at, given; computed from the roles'
      * reaches when absent.
@@ -58,24 +87,21 @@ export namespace IAutoMovieMotionHumanMeeting {
     /**
      * Each role's contact frame, world, by role name. It sits at the contact
      * point facing the meeting's heading, its +Y on the outward normal of that
-     * role's contacting surface.
+     * role's contacting surface. For a fitted clasp its +Z follows the fingers.
      */
     frames: Readonly<Record<string, IAutoMovieRigidTransform>>;
     /** The contact's second, since the action's start. */
     time: number;
     /**
      * Each hand role's turn of its palm about the contact's normal, degrees,
-     * by role name. A handshake chooses it so the hands clear the partner's
-     * forearm. None for a kind that chooses no turn.
-     *
-     * @todo Not implemented: no kind gives it yet.
+     * by role name. A solid handshake fits the turns together against both
+     * forearms, from the fingers level toward the partner. The fitted frames
+     * include these turns. Absent when the meeting fits no turn.
      */
     turns?: Readonly<Record<string, number>>;
     /**
-     * Each role's elbow frame on the table, world, by role name: where an
-     * arm-wrestler's elbow stays planted. Only `armWrestle` gives it.
-     *
-     * @todo Not implemented: `armWrestle` throws until its body lands.
+     * Each declared elbow support frame, world, by role name, for a fitted
+     * tabletop clasp. Its origin is the material point on the face.
      */
     elbows?: Readonly<Record<string, IAutoMovieRigidTransform>>;
   }
@@ -121,12 +147,10 @@ export namespace IAutoMovieMotionHumanMeeting {
     source: string;
 
     /**
-     * How far the contact moves about its place while it is held, metres: a
-     * handshake's pump. Each hand role's reach to the contact is its straight
-     * arm less this, so the whole motion stays within the arm. None when
-     * absent.
-     *
-     * @todo Not implemented: the placement does not yet subtract it.
+     * Maximum displacement of the held contact, in metres, such as a
+     * handshake's pump. When both roles are present, shared placement
+     * reserves this much from each hand role's estimated reach. The fitted
+     * arm goals check the actual wrist reach and hand attitude. Defaults to 0.
      */
     amplitude?: number;
   }
@@ -298,18 +322,25 @@ export namespace IAutoMovieMotionHumanMeeting {
     /** The partner's subject. */
     partner: string;
 
+    /** The leader's earlier placed action, required for `follow`. */
+    anchor?: string;
+
+    /** Seconds the follower's footfalls lag, or its seeded touch response. */
+    delay?: number;
+
     /** The performer's touches on the partner, at least one. */
     holds: readonly ILinkHold[];
 
     /**
      * `lead` moves by the act's own base and the holds follow; `follow` keeps
-     * its place in the leader's frame, stepping after it.
+     * a fixed world offset on the leader's straight, grounded walk, stepping
+     * after it while keeping the holds on the leader's current frames.
      */
     role: "lead" | "follow";
 
     /**
      * How the follower gives to the leader, as a damped spring between the
-     * two; the defaults of a partnered walk when absent. Read in `follow`.
+     * two. The straight-walk follower currently refuses a spring request.
      */
     compliance?: ICompliance;
 

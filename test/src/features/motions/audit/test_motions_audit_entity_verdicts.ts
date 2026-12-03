@@ -171,7 +171,7 @@ export function test_motions_audit_entity_verdicts(): void {
 
   const stance: IAutoMovieMotionLegged.IStance = footfalls.stances.find(
     (row: IAutoMovieMotionLegged.IStance): boolean =>
-      row.effector === "leftFore" && row.start > 0.5 && row.end < plan.to,
+      row.effector === "leftFore" && row.start > 0.5 && row.end < plan.end,
   )!;
   const drifting = read((seconds: number): { x: number; y: number } => ({
     x:
@@ -209,8 +209,8 @@ export function test_motions_audit_entity_verdicts(): void {
         (finding: IAutoMovieMotionHumanVerdicts.IFinding): boolean =>
           finding.check === "pull" &&
           finding.where === "root" &&
-          finding.seconds > 2 &&
-          finding.seconds < 2.2,
+          finding.time > 2 &&
+          finding.time < 2.2,
       ),
   );
 }

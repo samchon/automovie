@@ -428,11 +428,11 @@ export namespace receive {
       end: duration,
       events: takes
         ? [
-            { name: "gripClosed", ratio: reached },
-            { name: "taken", ratio: 1 },
+            { name: "gripClosed", time: reached * duration },
+            { name: "taken", time: duration },
           ]
         : shared.outcome === "withdraw"
-          ? [{ name: "stopped", ratio: reached }]
+          ? [{ name: "stopped", time: reached * duration }]
           : [],
       contacts: [
         {

@@ -307,11 +307,11 @@ export function poleVaultFinish(
     },
   ];
   const events: IAutoMovieMotionEvent[] = [
-    { name: "takeoff", ratio: off / end },
-    { name: "release", ratio: release / end },
-    { name: "touchdown", ratio: touchdown / end },
-    { name: "settled", ratio: settled / end },
-    { name: "relax", ratio: settled / end },
+    { name: "takeoff", time: off },
+    { name: "release", time: release },
+    { name: "touchdown", time: touchdown },
+    { name: "settled", time: settled },
+    { name: "relax", time: settled },
   ];
 
   // The released pole leaves its held frame on the grip with the velocity

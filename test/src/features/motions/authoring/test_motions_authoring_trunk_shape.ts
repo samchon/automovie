@@ -1,23 +1,20 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
+  AutoMovieEngineBoneIndex,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
-import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
-import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/resolveHumanTrunk";
-import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -25,8 +22,9 @@ import { vclose } from "../../internal/vclose";
 
 /**
  * The crouch sinks the hips by its depth into planted legs, the bow pitches the
- * body above the hips by its angle with the hips kept, and the counterbalance
- * is a balance-stage modifier on the root that moves it only along the facing.
+ * body above the hips by its angle with the hips kept, and counterbalance
+ * leaves the balanced standing root and both displayed ankles in place while
+ * keeping the two authored ground plants over the full act.
  *
  * On a trained m-average performer standing at the origin facing +Z, over a
  * reach's phases from `start` to `end` with the default ramps, read at
@@ -52,10 +50,9 @@ import { vclose } from "../../internal/vclose";
  * 5. A bow of 30 degrees adds 30 to the pitch and keeps the hips' place; with
  *    `back` of 0.04 m their floor point moves 0.04 m back.
  * 6. A bow weighs its angle by the influence: half at the rise's midpoint.
- * 7. The counterbalance's part is one `balance`-stage modifier named
- *    `trunk.counterbalance` and its window's instants, on the root; on the
- *    balanced standing entry its output moves the root only along the facing
- *    (no sideways or vertical travel).
+ * 7. Counterbalance on the balanced standing entry preserves the displayed
+ *    root in all three coordinates and both displayed ankle positions. Both
+ *    feet keep their full entered ground plant windows over the prepared act.
  * 8. A bow that prepares a movement starts earlier at elite than at novice
  *    proficiency. Both reach the authored pitch at the original peak time.
  *
@@ -74,29 +71,26 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const contact: number = phases.at("contact");
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
-  const window = { phases, from: "start", to: "end" } as const;
-
-  function written(
-    part: IAutoMovieMotionHumanAuthoring.IPart,
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture {
-    const primitive: IAutoMovieMotionHumanPrimitive = part.primitives[0]!;
-    primitive.prepare?.(before);
-    return primitive.write(entry, seconds, before);
+  const contact: number = phases.time("contact");
+  const window = { phases, start: "start", end: "end" } as const;
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const demand = body.poseResolution.prepareBones(["hips", "leftUpperLeg", "leftFoot", "rightFoot"]);
+  function position(posture: IAutoMovieMotionHumanPosture, bone: AutoMovieHumanoidBone) {
+    return demand.map(display(posture))[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   }
-  function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      posture.root,
-      AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading(posture),
-        body.rest.get("hips")!,
-      ),
-    );
+  const hips = (posture: IAutoMovieMotionHumanPosture) => position(posture, "hips");
+  function reader(part: IAutoMovieMotionHumanPreparedPart, beneath = entry) {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases, base: preparedMotion.part(), parts: [part],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time: number) => read(time, [], undefined, beneath);
+  }
+  function written(part: IAutoMovieMotionHumanPreparedPart, time: number) {
+    return reader(part)(time);
   }
 
-  const crouch: IAutoMovieMotionHumanAuthoring.IPart =
+  const crouch: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanTrunk.crouch(context, {
       ...window,
       depth: 0.1,
@@ -108,10 +102,10 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
     nclose(hips(entry).y - hips(low).y, 0.1) &&
       nclose(hips(low).x, hips(entry).x) &&
       nclose(hips(low).z, hips(entry).z) &&
-      vclose(low.limbs.leftLeg!.point, context.entry.feet.left.ankle, 1e-4) &&
-      vclose(low.limbs.rightLeg!.point, context.entry.feet.right.ankle, 1e-4),
+      vclose(position(low, "leftFoot"), context.entry.feet.left.ankle, 1e-4) &&
+      vclose(position(low, "rightFoot"), context.entry.feet.right.ankle, 1e-4),
   );
-  const leftOnly: IAutoMovieMotionHumanAuthoring.IPart =
+  const leftOnly: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanTrunk.crouch(context, {
       ...window,
       depth: 0.1,
@@ -120,11 +114,10 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
     });
   TestValidator.predicate(
     "a crouch claims the root, the trunk and the legs it plants",
-    crouch.primitives.length === 1 &&
-      JSON.stringify(crouch.primitives[0]!.channels) ===
-        JSON.stringify(["root", "trunk", "leftLeg", "rightLeg"]) &&
-      JSON.stringify(leftOnly.primitives[0]!.channels) ===
-        JSON.stringify(["root", "trunk", "leftLeg"]),
+    crouch.tracks.some((track) => track.type === "root") &&
+      crouch.tracks.some((track) => track.type === "limb" && track.limb === "rightLeg") &&
+      leftOnly.tracks.some((track) => track.type === "limb" && track.limb === "leftLeg") &&
+      !leftOnly.tracks.some((track) => track.type === "limb" && track.limb === "rightLeg"),
   );
 
   // A knee crouch places the hip joints over the ankles from the leg's two
@@ -142,17 +135,11 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
     contact,
   );
   const hipJoint = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    resolveHumanTrunk(
-      body,
-      posture,
-      undefined,
-      undefined,
-      new Set<AutoMovieHumanoidBone>(["leftUpperLeg"]),
-    ).get("leftUpperLeg")!.worldPosition;
+    position(posture, "leftUpperLeg");
   TestValidator.predicate(
     "a knee crouch holds the hip joint at the leg's height over the ankle",
     nclose(
-      hipJoint(kneeLow).y - kneeLow.limbs.leftLeg!.point.y,
+      hipJoint(kneeLow).y - position(kneeLow, "leftFoot").y,
       body.measure.shank * Math.cos(shankTilt) +
         body.measure.thigh * Math.cos(thighTilt),
       1e-3,
@@ -161,27 +148,16 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
   // Legs held by joint angles alone: the feet are planted where that posture
   // puts the ankles, read by forward kinematics.
   const loose: IAutoMovieMotionHumanPosture = { ...entry, limbs: {} };
-  const looseKnee: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanTrunk.crouch(
-    context,
+  const looseContext = motionActionContext(body, {}, { posture: loose });
+  const looseKnee = AutoMovieMotionHumanTrunk.crouch(
+    looseContext,
     { ...window, depth: { type: "knee", degrees: kneeAngle }, pitch: 0 },
-  ).primitives[0]!;
-  looseKnee.prepare?.(() => loose);
-  const looseLow: IAutoMovieMotionHumanPosture = looseKnee.write(
-    loose,
-    contact,
-    () => loose,
   );
-  const looseAnkle: IAutoMovieVector3 = resolveHumanTrunk(
-    body,
-    loose,
-    undefined,
-    undefined,
-    new Set<AutoMovieHumanoidBone>(["leftFoot"]),
-  ).get("leftFoot")!.worldPosition;
+  const looseLow = reader(looseKnee, loose)(contact);
+  const looseAnkle = position(loose, "leftFoot");
   TestValidator.predicate(
     "a knee crouch over legs held by joint angles plants the feet where those angles put them",
-    looseLow.limbs.leftLeg !== undefined &&
-      vclose(looseLow.limbs.leftLeg.point, looseAnkle, 1e-4),
+    vclose(position(looseLow, "leftFoot"), looseAnkle, 1e-4),
   );
   const heelsUp: IAutoMovieMotionHumanPosture = written(
     AutoMovieMotionHumanTrunk.crouch(context, {
@@ -200,16 +176,17 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
   // The descent's measured order: the pelvis's tilt done at 0.66 of the rise
   // and the ankle's dorsiflexion (here the heel's lift) at 0.88, while the
   // knee still bends until the rise ends.
-  const descent: number = 0.1 * phases.duration;
-  const ordered: IAutoMovieMotionHumanAuthoring.IPart =
+  const descent: number = 0.1 * phases.end;
+  const ordered: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanTrunk.crouch(context, {
       ...window,
       depth: { type: "knee", degrees: 140, heels: "up" },
       pitch: 20,
     });
+  const readOrdered = reader(ordered);
   const at = (share: number): IAutoMovieMotionHumanPosture =>
-    written(ordered, share * descent);
-  const lowest: IAutoMovieMotionHumanPosture = written(ordered, contact);
+    readOrdered(share * descent);
+  const lowest: IAutoMovieMotionHumanPosture = readOrdered(contact);
   TestValidator.predicate(
     "the pelvis peaks at 0.66 and the ankle at 0.88 of the descent, the knee at its end",
     nclose(at(0.66).pitch, lowest.pitch, 1e-9) &&
@@ -218,16 +195,12 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
       (at(0.7).joints.leftToes?.[0] ?? 0) < 30 - 1 &&
       hipJoint(at(0.88)).y > hipJoint(lowest).y + 1e-3,
   );
-  const joints: IAutoMovieMotionHumanPosture["joints"] = { spine: [2, 0, 0] };
-  const even: ReturnType<typeof HumanTrunkPose.incline> =
-    HumanTrunkPose.incline(joints, 30 * 0.4, 5);
-  const led: ReturnType<typeof HumanTrunkPose.inclineLed> =
-    HumanTrunkPose.inclineLed(joints, 30, 0.4, 0.4, 5);
+  const inclination = lowest.pitch - entry.pitch +
+    (lowest.joints.spine?.[0] ?? 0) - (entry.joints.spine?.[0] ?? 0) +
+    (lowest.joints.chest?.[0] ?? 0) - (entry.joints.chest?.[0] ?? 0);
   TestValidator.predicate(
-    "with equal shares the led inclination is the rhythm's at that share",
-    nclose(led.pitch, even.pitch, 1e-12) &&
-      nclose(led.joints.spine![0], even.joints.spine![0], 1e-12) &&
-      nclose(led.joints.chest![0], even.joints.chest![0], 1e-12),
+    "the full descent distributes the requested twenty degrees across pelvis and spine",
+    nclose(inclination, 20, 1e-6),
   );
 
   const bowed: IAutoMovieMotionHumanPosture = written(
@@ -250,7 +223,7 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
       nclose(hips(stepped).x, hips(entry).x),
   );
 
-  const rise: number = 0.1 * phases.duration;
+  const rise: number = 0.1 * phases.end;
   TestValidator.predicate(
     "a bow is weighed by the influence",
     nclose(
@@ -262,7 +235,7 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
     ),
   );
 
-  function preparation(anticipation: number): IAutoMovieMotionHumanAuthoring.IPart {
+  function preparation(anticipation: number): IAutoMovieMotionHumanPreparedPart {
     return AutoMovieMotionHumanTrunk.bow(
       {
         ...context,
@@ -273,8 +246,8 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
       },
       {
         phases,
-        from: "contact",
-        to: "end",
+        start: "contact",
+        end: "end",
         angle: 30,
         rise: 0.2,
         fall: 0.1,
@@ -282,38 +255,57 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
       },
     );
   }
-  const novice: IAutoMovieMotionHumanAuthoring.IPart = preparation(0);
-  const elite: IAutoMovieMotionHumanAuthoring.IPart = preparation(1);
+  const novice: IAutoMovieMotionHumanPreparedPart = preparation(0);
+  const elite: IAutoMovieMotionHumanPreparedPart = preparation(1);
   const peak: number = contact + 0.2;
   TestValidator.predicate(
     "a bow uses the reported lead to start earlier without moving its peak",
-    elite.primitives[0]!.from < novice.primitives[0]!.from &&
-      nclose(elite.primitives[0]!.from, contact - elite.variations![0]!.value) &&
-      nclose(novice.primitives[0]!.from, contact - novice.variations![0]!.value) &&
+    elite.tracks[0]!.start < novice.tracks[0]!.start &&
+      nclose(elite.tracks[0]!.start, contact - elite.variations![0]!.value) &&
+      nclose(novice.tracks[0]!.start, contact - novice.variations![0]!.value) &&
       nclose(written(elite, peak).pitch - entry.pitch, 30) &&
       nclose(written(novice, peak).pitch - entry.pitch, 30),
   );
 
-  const counter: IAutoMovieMotionHumanAuthoring.IPart =
+  const counter: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanTrunk.counterbalance(context, {
       ...window,
-      at: "contact",
+      time: "contact",
     });
-  const modifier = counter.modifiers[0]!;
-  modifier.prepare?.({ before });
-  const balanced: IAutoMovieMotionHumanPosture = modifier.write({
-    posture: entry,
-    seconds: contact,
-    before,
+  const counterMotion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: preparedMotion.part({
+      contacts: context.entry.supports.map((support) => ({
+        ...support,
+        start: 0,
+        end: 1,
+      })),
+    }),
+    parts: [counter],
   });
+  const readCounter = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    counterMotion,
+  );
+  const balanced: IAutoMovieMotionHumanPosture = readCounter(
+    contact,
+    [],
+    undefined,
+    entry,
+  );
   TestValidator.predicate(
-    "the counterbalance is a balance-stage root modifier that moves the root only along the facing",
-    counter.primitives.length === 0 &&
-      counter.modifiers.length === 1 &&
-      modifier.name === "trunk.counterbalance start-end" &&
-      modifier.stage === "balance" &&
-      JSON.stringify(modifier.channels) === JSON.stringify(["root"]) &&
-      nclose(balanced.root.x, entry.root.x) &&
-      nclose(balanced.root.y, entry.root.y),
+    "counterbalance leaves the balanced standing root and ankle plants in place",
+    vclose(balanced.root, entry.root) &&
+      vclose(position(balanced, "leftFoot"), context.entry.feet.left.ankle, 1e-4) &&
+      vclose(position(balanced, "rightFoot"), context.entry.feet.right.ankle, 1e-4),
+  );
+  TestValidator.predicate(
+    "counterbalance keeps both standing plant windows whole",
+    context.entry.supports.every((support) =>
+      counterMotion.contacts.some(
+        ({ part, kind, start, end }) =>
+          part === support.part && kind === "plant" && start === 0 && end === 1,
+      ),
+    ),
   );
 }

@@ -30,7 +30,10 @@ export function test_engine_random_spectral_field(): void {
   };
   const angle: number = 3 * 0.7 - 5 * 0.2 + 0.4;
   const read: AutoMovieEngineSpectralField.ISample =
-    AutoMovieEngineSpectralField.sample([wave], { x: 0.7, y: 9, z: -4 }, 0.2);
+    AutoMovieEngineSpectralField.prepareSample([wave])(
+      { x: 0.7, y: 9, z: -4 },
+      0.2,
+    );
   TestValidator.predicate(
     "one wave reads its closed form",
     nclose(read.value, 2 * Math.cos(angle), 1e-12) &&

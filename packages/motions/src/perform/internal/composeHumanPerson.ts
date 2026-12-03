@@ -13,6 +13,7 @@ export function composeHumanPerson(
 ): void {
   for (const segment of person.segments) {
     segment.composed = composeHumanSegment(person, segment);
+    carryHumanHolds.overlays(person, segment);
     person.holds = carryHumanHolds(person, segment);
   }
 }

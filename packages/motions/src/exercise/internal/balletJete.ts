@@ -13,14 +13,15 @@ import type {
   IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 
 /*
@@ -108,10 +109,10 @@ export namespace balletJete {
     const other: AutoMovieHumanSide = leading === "left" ? "right" : "left";
     const split: number = p.split ?? 150;
     const yaw: number = entry.yaw;
-    const framePoint: ReturnType<typeof prepareHumanFramePoint> =
-      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
-    const forward: IAutoMovieVector3 = framePoint({ x: 0, y: 0, z: 1 });
-    const left: IAutoMovieVector3 = framePoint({ x: 1, y: 0, z: 0 });
+    const frame: IAutoMovieMotionHumanFrame.IFloor =
+      AutoMovieMotionHumanFrame.floor(entry.root, yaw);
+    const forward: IAutoMovieVector3 = frame.forward;
+    const left: IAutoMovieVector3 = frame.direction({ x: 1, y: 0, z: 0 });
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
 

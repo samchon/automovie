@@ -1,21 +1,23 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -85,20 +87,27 @@ export async function test_motions_authoring_base_hang_surface(): Promise<void> 
       target: { type: "surface", under: { x: right.x, y: 0, z: right.z } },
     },
   ];
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.hang(
+  const base = AutoMovieMotionHumanBase.hang(
     context,
     {
       phases,
-      stances: [{ at: "on", holds }],
+      stances: [{ time: "on", holds }],
     },
   );
-  const on: number = phases.at("on");
-  const share: number = on / phases.duration;
+  const plan = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const native = base.tracks.find((track) => track.type === "posture");
+  if (native?.type !== "posture") throw new Error("Hang must supply its authored posture");
+  // The placed tracks own [0, end). The native posture also defines the
+  // terminal stance that follows the final active frame.
+  const on: number = phases.time("on");
+  const share: number = on / phases.end;
   const windows = (
     part: "leftFoot" | "rightFoot",
-  ): IAutoMovieMotionHumanContactWindow[] =>
+  ): IAutoMovieMotionHumanPreparedContact[] =>
     plan.contacts.filter(
-      (w: IAutoMovieMotionHumanContactWindow): boolean => w.part === part,
+      (w: IAutoMovieMotionHumanPreparedContact): boolean => w.part === part,
     );
   TestValidator.predicate(
     "both feet bear on the ground from on to the end",
@@ -106,20 +115,17 @@ export async function test_motions_authoring_base_hang_surface(): Promise<void> 
       windows(part).some(
         (w) =>
           w.support.kind === "ground" &&
-          Math.abs(w.from - share) <= 1e-9 &&
-          w.to === 1,
+          Math.abs(w.start - share) <= 1e-9 &&
+          w.end === 1,
       ),
     ),
   );
-  const toes = (
-    seconds: number,
-    side: "left" | "right",
-  ): IAutoMovieRigidTransform =>
-    AutoMovieMotionHumanFrame.at(context, {
-      target: { type: "link", link: `${side}Toes` },
-      seconds,
-      before: plan.posture,
-    });
+  const demand = body.poseResolution.prepareBones(["leftToes", "rightToes"]);
+  const toes = (time: number, side: "left" | "right"): IAutoMovieRigidTransform => {
+    const posture = time === plan.end ? native.read(time) : read(time, [], undefined, context.entry.posture);
+    const bone = demand.map(display(posture))[AutoMovieEngineBoneIndex[`${side}Toes`]]!;
+    return { position: bone.worldPosition, rotation: bone.worldRotation };
+  };
   const floor: IAutoMovieVector3 = { x: right.x, y: 0, z: right.z };
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     tilt,
@@ -129,7 +135,7 @@ export async function test_motions_authoring_base_hang_surface(): Promise<void> 
     AutoMovieEngineQuaternion.inverse(toes(0, "left").rotation),
     { x: 0, y: 1, z: 0 },
   );
-  const positions = [on, phases.duration].map((t: number) => {
+  const positions = [on, phases.end - 1 / 120, phases.end].map((t: number) => {
     const raised: IAutoMovieRigidTransform = toes(t, "left");
     const level: IAutoMovieVector3 = toes(t, "right").position;
     return {
@@ -152,7 +158,7 @@ export async function test_motions_authoring_base_hang_surface(): Promise<void> 
     "the plate stays where it was read",
     AutoMovieEngineVector3.distance(
       toes(on, "left").position,
-      toes(phases.duration, "left").position,
+      toes(phases.end, "left").position,
     ) <= 0.01,
   );
 }

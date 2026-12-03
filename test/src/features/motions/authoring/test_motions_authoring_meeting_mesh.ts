@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -10,16 +13,17 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanMeeting,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieMotionHumanMeeting } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * The joints the key pose records: the trunk, head and limbs, no digits or
@@ -73,17 +77,11 @@ function key(
   at: IAutoMovieVector3,
   yaw: number,
 ): IAutoMovieMotionHumanMeeting.IMeshKey {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, standPosture(body, at, yaw)).pose,
-  );
+  const standing = prepareStandPosture(body)(at, yaw);
+  const displayed = AutoMovieMotionHumanPosture.prepareDisplay(body)(standing);
   return {
     body,
-    bones: new Map(
-      [...bones].filter(([bone]: [AutoMovieHumanoidBone, unknown]): boolean =>
-        KEY_BONES.has(bone),
-      ),
-    ),
+    bones: body.poseResolution.prepareBones([...KEY_BONES]).map(displayed),
   };
 }
 
@@ -149,10 +147,14 @@ function same(
     return (
       q !== undefined &&
       vclose(p.shift, q.shift, 0) &&
-      [...p.joints].every(
-        ([bone, point]: [AutoMovieHumanoidBone, IAutoMovieVector3]): boolean =>
-          q.joints.has(bone) && vclose(point, q.joints.get(bone)!, 0),
-      ) &&
+      [...KEY_BONES].every((bone: AutoMovieHumanoidBone): boolean => {
+        const index: number = AutoMovieEngineBoneIndex[bone];
+        const first: IAutoMovieVector3 | undefined = p.joints[index];
+        const second: IAutoMovieVector3 | undefined = q.joints[index];
+        return first === undefined
+          ? second === undefined
+          : second !== undefined && vclose(first, second, 0);
+      }) &&
       JSON.stringify(p.limbs) === JSON.stringify(q.limbs)
     );
   });
@@ -209,32 +211,33 @@ export function test_motions_authoring_meeting_mesh(): void {
     const adapted: IAutoMovieMotionHumanMeeting.IMeshRole = turned.roles[role]!;
     TestValidator.predicate(
       `${role} keeps the key pose where the frame carries it`,
-      [...pose[role]!.bones].every(
-        ([bone, resolved]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]) => {
-          const local: IAutoMovieVector3 = resolved.worldPosition;
-          return vclose(
-            adapted.joints.get(bone)!,
-            { x: 2 + local.z, y: local.y, z: 1 - local.x },
-            ROUNDING,
-          );
-        },
-      ) && vclose(adapted.shift, { x: 0, y: 0, z: 0 }, ROUNDING),
+      [...KEY_BONES].every((bone: AutoMovieHumanoidBone): boolean => {
+        const index: number = AutoMovieEngineBoneIndex[bone];
+        const keyBone: IAutoMovieResolvedBone | undefined = pose[role]!.bones[index];
+        const position: IAutoMovieVector3 | undefined = adapted.joints[index];
+        if (keyBone === undefined) return position === undefined;
+        const local: IAutoMovieVector3 = keyBone.worldPosition;
+        return (
+          position !== undefined &&
+          vclose(position, { x: 2 + local.z, y: local.y, z: 1 - local.x }, ROUNDING)
+        );
+      }) && vclose(adapted.shift, { x: 0, y: 0, z: 0 }, ROUNDING),
     );
     TestValidator.predicate(
       `${role}'s limb goals lie on its adapted joints`,
       vclose(
         adapted.limbs.rightArm!.point,
-        adapted.joints.get("rightHand")!,
+        adapted.joints[AutoMovieEngineBoneIndex.rightHand]!,
         0,
       ) &&
         vclose(
           adapted.limbs.rightArm!.bend,
-          adapted.joints.get("rightLowerArm")!,
+          adapted.joints[AutoMovieEngineBoneIndex.rightLowerArm]!,
           0,
         ) &&
         vclose(
           adapted.limbs.leftLeg!.point,
-          adapted.joints.get("leftFoot")!,
+          adapted.joints[AutoMovieEngineBoneIndex.leftFoot]!,
           0,
         ),
     );
@@ -259,7 +262,7 @@ export function test_motions_authoring_meeting_mesh(): void {
     ["lead", small],
     ["follow", large],
   ] as const) {
-    const joints: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3> =
+    const joints: IAutoMovieMotionHumanMeeting.IMeshRole["joints"] =
       adapted.roles[role]!.joints;
     TestValidator.predicate(
       `${role} takes its own bone lengths`,
@@ -274,12 +277,12 @@ export function test_motions_authoring_meeting_mesh(): void {
           (bone: Bone): boolean =>
             Math.abs(
               AutoMovieEngineVector3.distance(
-                joints.get(bone.bone)!,
-                joints.get(bone.parent!)!,
+                joints[AutoMovieEngineBoneIndex[bone.bone]]!,
+                joints[AutoMovieEngineBoneIndex[bone.parent!]]!,
               ) -
                 AutoMovieEngineVector3.distance(
-                  body.rest.get(bone.bone)!,
-                  body.rest.get(bone.parent!)!,
+                  body.rest[AutoMovieEngineBoneIndex[bone.bone]]!,
+                  body.rest[AutoMovieEngineBoneIndex[bone.parent!]]!,
                 ),
             ) <= LENGTH,
         ),
@@ -289,12 +292,12 @@ export function test_motions_authoring_meeting_mesh(): void {
     "the contact keeps its key offset",
     vclose(
       AutoMovieEngineVector3.subtract(
-        adapted.roles.lead!.joints.get("rightHand")!,
-        adapted.roles.follow!.joints.get("leftHand")!,
+        adapted.roles.lead!.joints[AutoMovieEngineBoneIndex.rightHand]!,
+        adapted.roles.follow!.joints[AutoMovieEngineBoneIndex.leftHand]!,
       ),
       AutoMovieEngineVector3.subtract(
-        pose.lead!.bones.get("rightHand")!.worldPosition,
-        pose.follow!.bones.get("leftHand")!.worldPosition,
+        pose.lead!.bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        pose.follow!.bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
       ),
       LENGTH,
     ),

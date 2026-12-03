@@ -29,6 +29,9 @@ export interface IMotionCaptureCase {
    */
   performers: IMotionCaptureCase.IPerformer[];
 
+  /** Spherical props placed from their displayed centre at each instant. */
+  spheres?: readonly IMotionCaptureCase.ISphere[];
+
   /*
    * Translucent figures, such as the uninterrupted source or a seed fan.
    */
@@ -70,6 +73,14 @@ export interface IMotionCaptureCase {
  * Companion types of IMotionCaptureCase.
  */
 export namespace IMotionCaptureCase {
+  /** A displayed spherical prop. */
+  export interface ISphere {
+    id: string;
+    radius: number;
+    color: number;
+    centre(t: number): IAutoMovieVector3;
+  }
+
   /*
    * One drawn instant.
    */

@@ -9,7 +9,6 @@ import type {
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
 import { prepareSolveHumanArmDifferentialStep } from "./solveHumanArmDifferentialStep";
 import { prepareDecodeHumanArm } from "./decodeHumanArm";
-import { preparePlaceHumanArm } from "./placeHumanArm";
 import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
@@ -304,23 +303,17 @@ export function HumanArmTrajectoryContactContinuation(
               c.sites[a]![k];
             if (site === undefined || site.on !== undefined)
               return { pair: [q, x[a]![k]!], unpinned: false };
-            const placed: ReturnType<ReturnType<ReturnType<typeof preparePlaceHumanArm>>> =
-              preparePlaceHumanArm(c.setups[a]!, false)(c.frames[a]![k]!)(q);
-            const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-              site.point,
-              HumanArmTrajectoryPairs.preparePad(site.contact)(placed),
-            );
-            const step: number[] = prepareSolveHumanArmDifferentialStep(
-              c.setups[a]!,
-              site.contact,
-            )(c.frames[a]![k]!)(q, error);
+            const steps: NonNullable<IInterval["freeSiteSteps"]> =
+              (interval.freeSiteSteps ??= []);
+            const step: ReturnType<typeof prepareFreeSiteStep> =
+              (steps[a] ??= prepareFreeSiteStep(
+                c.setups[a]!,
+                c.frames[a]![k]!,
+                site,
+                ranged[a]!,
+              ));
             return {
-              pair: [
-                q,
-                ranged[a]!(
-                  q.map((v: number, d: number): number => v + step[d]!),
-                ),
-              ],
+              pair: [q, step(q)],
               unpinned: site.rotation !== undefined,
             };
           });
@@ -445,6 +438,7 @@ interface IInterval {
   evaluate?: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>;
   fastest?: ReturnType<typeof prepareFastest>;
   circles: (ReturnType<typeof prepareHumanArmTrajectoryContactCircle> | undefined)[];
+  freeSiteSteps?: (ReturnType<typeof prepareFreeSiteStep> | undefined)[];
   optimise?: ReturnType<typeof HumanArmOptimiser.prepareOptimise>;
 
   /*
@@ -485,6 +479,32 @@ function replaced(
       return j >= 0 && j < count ? path[a]![j]! : [...q];
     }),
   );
+}
+
+/**
+ * Bind the differential seed for a free site on one interval's frame.
+ * Each candidate provides its own coordinates for the wrist and Jacobian.
+ */
+function prepareFreeSiteStep(
+  setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  { point, contact }: Pick<HumanArmTrajectoryModel.ISite, "point" | "contact">,
+  ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged>,
+): (q: readonly number[]) => number[] {
+  const resolve: ReturnType<ReturnType<typeof prepareResolveHumanArmChain>> =
+    prepareResolveHumanArmChain(setup)(frame);
+  const pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad> =
+    HumanArmTrajectoryPairs.preparePad(contact);
+  const stepAt: ReturnType<ReturnType<typeof prepareSolveHumanArmDifferentialStep>> =
+    prepareSolveHumanArmDifferentialStep(setup, contact)(frame);
+  return (q: readonly number[]): number[] => {
+    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      pad(resolve(q)),
+    );
+    const step: number[] = stepAt(q, error);
+    return ranged(q.map((v: number, d: number): number => v + step[d]!));
+  };
 }
 
 /*

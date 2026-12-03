@@ -65,7 +65,7 @@ export function test_engine_composition_measure_schedule(): void {
       entry("camera", "cut", 20, 20),
       entry("camera", "cut", 25, 25),
     ],
-    duration: 30,
+    end: 30,
   };
   const classify: IAutoMovieMeasureSchedule.IClassify = {
     action: (e: IAutoMovieScheduleEntry): boolean =>
@@ -90,10 +90,10 @@ export function test_engine_composition_measure_schedule(): void {
     actionsPerMinute: 6,
     combinationShare: 1 / 3,
     subjects: {
-      a: { lateralShare: 0, idleSeconds: 27.25 },
-      b: { lateralShare: 0.25, idleSeconds: 6 },
-      c: { lateralShare: 0, idleSeconds: 30 },
-      camera: { lateralShare: 0, idleSeconds: 15 },
+      a: { lateralShare: 0, idleDuration: 27.25 },
+      b: { lateralShare: 0.25, idleDuration: 6 },
+      c: { lateralShare: 0, idleDuration: 30 },
+      camera: { lateralShare: 0, idleDuration: 15 },
     },
     cameraMotionShare: 0.5,
     cutsPerMinute: 4,
@@ -105,7 +105,7 @@ export function test_engine_composition_measure_schedule(): void {
   );
   TestValidator.equals(
     "an empty schedule measures zero",
-    AutoMovieEngineSchedule.measure({ entries: [], duration: 0 }, classify),
+    AutoMovieEngineSchedule.measure({ entries: [], end: 0 }, classify),
     {
       actionsPerMinute: 0,
       combinationShare: 0,

@@ -12,7 +12,7 @@ Prefix public names with `AutoMovieMotion`.
 
 A template only combines public primitives, such as the `authoring/`, `legged/` and `entity/` commands, the grammar's operators and `engine` kernels. It implements no logic or algorithm of its own. [Template authoring](../../.agents/skills/motion/templates.md) · [What a law holds](../../.agents/skills/motion/laws/law-design.md#what-a-law-holds)
 
-Define a human template with `AutoMovieMotionHumanAuthoring.law`, returning `{ phases, base, parts }`. Read entity data through `interface` contracts.
+Define a human template that returns `AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts })`. Read entity data through `interface` contracts.
 
 Read every human value a template does not take as a parameter through `AutoMovieMotionHumanDefaults.value`, and cite each override through `override`. Vary proficiency and style through the shared skill and seeded `AutoMovieMotionHumanVariation`. Author abrupt changes with `AutoMovieMotionHumanPhases` and `AutoMovieMotionHumanCut`. [Variation](../../.agents/skills/motion/laws/variation.md)
 

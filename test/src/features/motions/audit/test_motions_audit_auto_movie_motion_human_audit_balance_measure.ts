@@ -1,9 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -38,28 +37,18 @@ const LEAN: number = 0.5;
 export async function test_motions_audit_auto_movie_motion_human_audit_balance_measure(): Promise<void> {
   // Reads the whole-body centre of mass (`body.massModel`, every segment's mass) and the soles.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  function leaned(
-    still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return new Map(
-      [...still].map(
-        ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-          AutoMovieHumanoidBone,
-          IAutoMovieResolvedBone,
-        ] => [
-          name,
-          /(Foot|Toes)$/.test(name)
-            ? bone
-            : {
-                ...bone,
-                worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, {
-                  x: 0,
-                  y: 0,
-                  z: LEAN,
-                }),
-              },
-        ],
-      ),
+  function leaned(still: IAutoMovieResolvedBones): IAutoMovieResolvedBones {
+    return still.map((bone) =>
+      bone === undefined || /(Foot|Toes)$/.test(bone.bone)
+        ? bone
+        : {
+            ...bone,
+            worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, {
+              x: 0,
+              y: 0,
+              z: LEAN,
+            }),
+          },
     );
   }
   function read(

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -35,15 +36,19 @@ export async function test_motions_actions_stand_take(): Promise<void> {
         },
       ],
       props: [],
-      composition: AutoMovieMotionHumanChain.subject("a").stand({ hold }).node,
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold },
+      }).node,
     });
 
   const held: readonly IAutoMovieMotionHumanSegment[] = take(1.2).segments("a");
   TestValidator.equals(
     "stand segment",
     held.map((segment: IAutoMovieMotionHumanSegment) => [
-      segment.law.name,
-      Math.round((segment.end - segment.start) * 1e6) / 1e6,
+      segment.name,
+      Math.round((segment.end - segment.entryTime) * 1e6) / 1e6,
     ]),
     [["stand", 1.2]],
   );

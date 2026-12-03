@@ -5,6 +5,9 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanCrouch,
+  IAutoMovieMotionHumanEffectorBack,
+  IAutoMovieMotionHumanEffectorForearm,
+  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanHand,
@@ -12,12 +15,15 @@ import type {
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanShiftStandingWeight,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanTypeText,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
@@ -25,11 +31,15 @@ import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanBalance } from "../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../authoring/AutoMovieMotionHumanBearing";
+import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGesture } from "../authoring/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanLook } from "../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
@@ -47,6 +57,140 @@ import { sit as sitting } from "./internal/sit";
  * Everyday action templates for stance, seated posture, gestures and tasks.
  */
 export namespace AutoMovieMotionHumanEveryday {
+  /** An environmental support and the timing of a standing lean onto it. */
+  export interface ILeanOn {
+    /** The back for a wall behind the performer or a forearm for a counter or rail. */
+    effector:
+      | IAutoMovieMotionHumanEffectorBack
+      | IAutoMovieMotionHumanEffectorForearm;
+
+    /** The support's contact point and outward normal, defined by the frame's +Y. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** Preferred tilt away from upright, degrees. The support fit may adjust it. */
+    angle: number;
+
+    /** Seconds to move from the standing entry onto the support. */
+    approach: number;
+
+    /** Seconds to bear on the target. */
+    hold: number;
+
+    /** Seconds to leave the support and return to standing. */
+    recovery: number;
+  }
+
+  /**
+   * Leans on a wall, counter or rail before returning to the entry stance.
+   *
+   * The soles stay on their entry plants. At `contact`, the upper back meets
+   * a wall behind the body or the forearm meets a counter or rail ahead. At
+   * `release`, the upper body leaves the support. A cut to `stand` opens when
+   * recovery ends. The support fit resolves the posture against all active
+   * contacts following Bouyarmane and Kheddar's multi-contact stances (2010).
+   * The caller supplies the inclination and timing for the staged action.
+   *
+   * @param context The standing performer, contact frame, tilt and phase lengths.
+   * @returns The prepared lean with its bearing window and standing exit.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for an entry outside standing
+   *   or without both feet planted, `affordance` on `effector.side` when the
+   *   bearing arm's hand is occupied, `parameter` on a nonpositive angle or
+   *   phase length, or the refusals from {@link AutoMovieMotionHumanBase.support}.
+   * @see https://members.loria.fr/kbouyarmane/RSJ_2010.pdf
+   */
+  export function leanOn(
+    context: IAutoMovieMotionHumanActionContext<ILeanOn>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { effector, target, angle, approach, hold, recovery }: ILeanOn =
+      context.params;
+    AutoMovieMotionHumanEntry.base(context, ["standing"]);
+    AutoMovieMotionHumanEntry.planted(context);
+    if (effector.type === "forearm")
+      AutoMovieMotionHumanEntry.free(context, {
+        side: effector.side,
+        axis: "effector.side",
+      });
+    AutoMovieMotionHumanRefusal.Bound.above("angle", angle, 0, "degrees");
+    const phases: IAutoMovieMotionHumanPhases<LeanOnInstant> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          {
+            name: "approach",
+            length: AutoMovieMotionHumanRefusal.Bound.above(
+              "approach",
+              approach,
+              0,
+              "s",
+            ),
+            fixed: true,
+            event: false,
+          },
+          {
+            name: "contact",
+            length: AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s"),
+            fixed: true,
+            still: true,
+          },
+          {
+            name: "release",
+            length: AutoMovieMotionHumanRefusal.Bound.above(
+              "recovery",
+              recovery,
+              0,
+              "s",
+            ),
+            fixed: true,
+          },
+        ],
+      });
+    const { joints, pitch, roll }: IAutoMovieMotionHumanPosture =
+      context.entry.posture;
+    const stood: IAutoMovieMotionHumanExerciseKey.IKey = {
+      joints,
+      pitch,
+      roll,
+      yaw: 0,
+      lift: 0,
+    };
+    const leaned: IAutoMovieMotionHumanExerciseKey.IKey = {
+      ...stood,
+      pitch: pitch + (effector.type === "back" ? -angle : angle),
+    };
+    const base: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.support(context, {
+        phases,
+        contacts: [
+          leanOnSole(context, "left"),
+          leanOnSole(context, "right"),
+          { effector, target, start: "contact", end: "release" },
+        ],
+        keys: [
+          { time: "start", posture: stood, stop: true },
+          { time: "contact", posture: leaned, stop: true },
+          { time: "release", posture: leaned, stop: true },
+          { time: "end", posture: stood, stop: true },
+        ],
+        balance: "static",
+        ends: "standing",
+      });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [],
+      decisive: "contact",
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          {
+            target: "stand",
+            window: { start: 1, end: 1 },
+            keep: ["stanceFoot"],
+            blend: "deliberate",
+          },
+        ],
+      }),
+    });
+  }
+
   /**
    * Set a lowered, staggered stance with the palms raised toward an expected force.
    *
@@ -123,10 +267,89 @@ export namespace AutoMovieMotionHumanEveryday {
     });
   }
 
+  /** A timed pointing phrase with a free hand and a live target frame. */
+  export interface IPointAt {
+    /** The free hand that points. */
+    side: AutoMovieHumanSide;
+
+    /** The target whose origin the index finger aims at. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** Positive seconds from entry until the finger points at the target. */
+    approach: number;
+
+    /** Positive seconds from the point until the arm has returned to entry. */
+    recovery: number;
+  }
+
+  /**
+   * Point at a target and return the arm to entry.
+   *
+   * `point` marks the aim and is decisive. The index finger follows the target
+   * while the aim is active. `relax` marks the return and opens the exit cut.
+   * The target and cue times stay fixed across skill and seed.
+   *
+   * @param context The performer, free hand, target frame and cue lengths.
+   * @returns The pointing phrase on the entry supports.
+   * @throws {AutoMovieMotionHumanRefusal} An occupied or supporting hand, a
+   *   nonpositive phase length, or a target or pose refused by `Reach.point`.
+   */
+  export function pointAt(
+    context: IAutoMovieMotionHumanActionContext<IPointAt>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { side, target, approach, recovery }: IPointAt = context.params;
+    AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
+    const phases: IAutoMovieMotionHumanPhases<
+      "start" | "approach" | "point" | "end"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        {
+          name: "approach",
+          length: AutoMovieMotionHumanRefusal.Bound.above(
+            "approach",
+            approach,
+            0,
+            "s",
+          ),
+          fixed: true,
+          event: false,
+        },
+        {
+          name: "point",
+          length: AutoMovieMotionHumanRefusal.Bound.above(
+            "recovery",
+            recovery,
+            0,
+            "s",
+          ),
+          fixed: true,
+          event: false,
+        },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanReach.point(context, {
+          phases,
+          side,
+          target,
+          times: { point: "point", relax: "end" },
+        }),
+      ],
+      decisive: "point",
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [{ target: "any", window: { start: "relax", end: 1 } }],
+      }),
+    });
+  }
+
   /**
    * Prepare a gesture on the entry support or over a carrier.
    *
-   * The chosen gesture supplies its preparation, stroke, hold and retraction.
+   * `strokeStart` and `strokeEnd` bound the meaningful movement. The hold
+   * begins at `strokeEnd` and lasts until `retract`.
    * The carrier continues to write the channels the gesture leaves free.
    *
    * @param context The performer, gesture kind, effort and optional target.
@@ -187,8 +410,9 @@ export namespace AutoMovieMotionHumanEveryday {
   /**
    * Type the text with both index fingers from the entry posture.
    *
-   * The performer keeps the entry supports. The typing skill and seeded
-   * timing set `press1` onward, with any requested pause between presses.
+   * The keyboard's `homeRow` places the keys and its `keys` surface spans
+   * them. The performer keeps the entry supports. `press1` onward follow the
+   * performer's seeded timing. `pauseAfter` extends the gap after its key.
    *
    * @param context The performer, keyboard, text and optional pause.
    * @returns The prepared typing posture, supports and key events.
@@ -684,6 +908,24 @@ export namespace AutoMovieMotionHumanEveryday {
         { name: "ascend", length: down },
       ],
     });
+    const base: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.stand(context, { phases });
+    const crouched: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanTrunk.crouch(context, {
+        phases,
+        start: "descend",
+        end: "end",
+        rise: phases.time("lowest") - phases.time("descend"),
+        fall: phases.time("end") - phases.time("ascend"),
+        depth: {
+          type: "knee",
+          degrees: CROUCH_KNEE[depth],
+          heels: context.params.heels ?? (depth === "full" ? "up" : "flat"),
+        },
+        pitch: CROUCH_INCLINE[depth],
+      });
+    const lowered: IAutoMovieMotionHumanActionContext =
+      AutoMovieMotionHumanAuthoring.over(context, [base, crouched]);
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       // A crouch stands up at any time, and kneels or handles a low thing
       // from its lowest pose.
@@ -739,30 +981,18 @@ export namespace AutoMovieMotionHumanEveryday {
         to: { event: "ascend" },
       },
       phases,
-      base: AutoMovieMotionHumanBase.stand(context, { phases }),
+      base,
       decisive: "lowest",
       parts: [
-        AutoMovieMotionHumanTrunk.crouch(context, {
-          phases,
-          start: "descend",
-          end: "end",
-          rise: phases.time("lowest") - phases.time("descend"),
-          fall: phases.time("end") - phases.time("ascend"),
-          depth: {
-            type: "knee",
-            degrees: CROUCH_KNEE[depth],
-            heels: context.params.heels ?? (depth === "full" ? "up" : "flat"),
-          },
-          pitch: CROUCH_INCLINE[depth],
-        }),
-        AutoMovieMotionHumanBearing.bear(context, {
+        crouched,
+        AutoMovieMotionHumanBearing.bear(lowered, {
           phases,
           effector: { type: "hand", side: "left", surface: "palm" },
           target: { type: "place", name: "aboveKnee", side: "left" },
           start: "lowest",
           end: "ascend",
         }),
-        AutoMovieMotionHumanBearing.bear(context, {
+        AutoMovieMotionHumanBearing.bear(lowered, {
           phases,
           effector: { type: "hand", side: "right", surface: "palm" },
           target: { type: "place", name: "aboveKnee", side: "right" },
@@ -772,6 +1002,40 @@ export namespace AutoMovieMotionHumanEveryday {
       ],
     });
   }
+}
+
+type LeanOnInstant = "start" | "approach" | "contact" | "release" | "end";
+
+/** The sole's entry point and heading on the fixed floor. */
+function leanOnSole(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanBase.ISupportContact<LeanOnInstant> {
+  const sole: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    {
+      target: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" },
+    },
+  )(0);
+  const heading: number = AutoMovieMotionHumanFoot.attitude(
+    context.entry.feet[side].rotation,
+  ).heading;
+  return {
+    effector: { type: "foot", side, point: "sole" },
+    target: {
+      type: "world",
+      transform: {
+        position: sole.position,
+        rotation: AutoMovieMotionHumanPose.heading({
+          yaw: heading,
+          pitch: 0,
+          roll: 0,
+        }),
+      },
+    },
+    start: "start",
+    end: "end",
+  };
 }
 
 /*

@@ -84,14 +84,14 @@ export function test_engine_motion_entity_plan_link_clip(): void {
     ...driven.plan,
     instants: [
       ...driven.plan.instants,
-      ...clock.map((seconds) => ({ name: "wheel-check", seconds })),
+      ...clock.map((time) => ({ name: "wheel-check", time })),
     ],
   };
   const base: IAutoMovieMotionToClip.IEntityProps = {
     id: "sedan-turn",
     node: "street/sedan",
     plan,
-    window: { from: 0.125, to: plan.to },
+    window: { start: 0.125, end: plan.end },
     sampleRate: null,
   };
   const articulated: IAutoMovieMotionToClip.IEntityArticulatedProps = {
@@ -163,15 +163,15 @@ export function test_engine_motion_entity_plan_link_clip(): void {
     props: { [car.id]: spec },
   });
   const rig = AutoMovieEngineEntity.prepare(entity);
+  const readFrame = AutoMovieEngineResolve.prepareResolveFrame({
+    nodes,
+    clip: [clip],
+    limits: [],
+  });
   for (const filmSeconds of clock) {
     const pose = plan.pose(filmSeconds);
     const expected = rig.pose(pose).links;
-    const frame = AutoMovieEngineResolve.resolveFrame({
-      nodes,
-      clip: [clip],
-      limits: [],
-      seconds: filmSeconds - base.window!.from,
-    });
+    const frame = readFrame(filmSeconds - base.window!.start);
     for (const { link, node } of links) {
       const actual = AutoMovieEngineMatrix4.decompose(
         frame.world.get(`${base.node}/${node.id}`)!,

@@ -12,9 +12,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/humanContactFreedom";
-import { humanGripOnAt } from "../../../../../packages/motions/src/compose/internal/humanGripOnAt";
+import { prepareHumanGripOnAt } from "../../../../../packages/motions/src/compose/internal/humanGripOnAt";
 import type { IHumanGripOnHeld } from "../../../../../packages/motions/src/compose/internal/IHumanGripOnHeld";
-import { humanGraspAt } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
+import { HumanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGraspTarget";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { nclose } from "../../internal/nclose";
@@ -73,7 +73,7 @@ export async function test_motions_compose_grip_on(): Promise<void> {
     prop.frame,
     {
       position: { x: -0.3, y: 1.2, z: 0.5 },
-      rotation: Q.fromAxisAngle(V.normalize({ x: 0.2, y: 1, z: -0.1 }), 40),
+      rotation: Q.prepareAxisAngle(V.normalize({ x: 0.2, y: 1, z: -0.1 }))(40),
     },
   ];
   function context(
@@ -92,13 +92,11 @@ export async function test_motions_compose_grip_on(): Promise<void> {
   let opened: boolean = true;
   for (const side of sides)
     for (const frame of poses) {
-      const held: IHumanGripOnHeld = humanGripOnAt(
+      const held: IHumanGripOnHeld = prepareHumanGripOnAt(
         context(frame),
         body,
-        { subject: "carton", affordance: "rail", side, bend },
-        0,
-      );
-      const target = humanGraspAt(prop, "rail", frame);
+        { subject: "carton", affordance: "rail", side, bend })(0);
+      const target = HumanGraspTarget(prop, "rail").at(frame);
       // 1. The contact lands on the target's point.
       placed &&=
         vclose(
@@ -134,12 +132,10 @@ export async function test_motions_compose_grip_on(): Promise<void> {
   TestValidator.predicate("the opening is the grasped width", opened);
 
   // 4. A law's grip kind overrides the affordance's.
-  const pinch: IHumanGripOnHeld = humanGripOnAt(
+  const pinch: IHumanGripOnHeld = prepareHumanGripOnAt(
     context(poses[0]!),
     body,
-    { subject: "carton", affordance: "rail", side: "right", kind: "precision", bend },
-    0,
-  );
+    { subject: "carton", affordance: "rail", side: "right", kind: "precision", bend })(0);
   TestValidator.predicate(
     "a precision grip on the same handle holds the whole frame",
     pinch.goal.freedom?.type === "fixed",
@@ -150,12 +146,10 @@ export async function test_motions_compose_grip_on(): Promise<void> {
     "an affordance the prop does not declare refuses, naming it",
     throwsError(
       () =>
-        humanGripOnAt(
+        prepareHumanGripOnAt(
           context(poses[0]!),
           body,
-          { subject: "carton", affordance: "lid", side: "left", bend },
-          0,
-        ),
+          { subject: "carton", affordance: "lid", side: "left", bend })(0),
       "lid",
     ),
   );

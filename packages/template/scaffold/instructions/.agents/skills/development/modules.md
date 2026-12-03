@@ -2,7 +2,7 @@
 
 Give each module explicit inputs and outputs, and any state outside motion an explicit owner.
 
-Pass the installed packages finite, in-range values, as their JSDoc states. They trust their declared types and refuse no `NaN` or out-of-range number.
+Use the installed packages' documented units, frames, ranges and defaults. Handle refusals at the input or decision that caused them.
 
 ## How the parts work together
 
@@ -10,11 +10,9 @@ Compose an entity's fragments into capabilities named for what it does and to wh
 
 Compose each person's performance from their prepared body, recorded proficiency and scene targets.
 
-Scenes, films and catalog cases compose capabilities and consequences. Keep calculations, constants, geometry, law imports and runtime selection with their owners. Use the same capabilities and parameter kinds in the catalog and the screenplay.
+Scenes, films and catalog cases compose capabilities and consequences. Keep calculations, constants, geometry, law imports and runtime selection with their owners. When a catalog case verifies a scene's capability, use the same capability and parameter kinds in both.
 
-Resolve one immutable schedule per film and sample it under [pose by time](../motion/laws/law-design.md#pose-by-time). Derive every random stream from the film's one seed, because lint rejects `Math.random`. Start a continuation from the prior film's final state snapshots.
-
-Write each module as an object shell over a functional core. Installed packages keep their own style.
+Use [time sampling](../motion/frame-evaluation.md#sampling) for scheduled motion. Derive every random stream from the film's seed. Start a continuation from the prior film's final state snapshots.
 
 ## One module
 
@@ -46,6 +44,6 @@ Pass facts that vary by production as constructor inputs or parameters. Each con
 
 Write doc comments under the [writing rules](../prompting/documentation.md).
 
-Beside each authored value and relied-on default, name the fact or decision it realizes. Explain a staging choice that changes how a beat reads at the source that owns it. Cite the beat anchor and any governing study there. Refer to that decision from dependent values.
+Beside each authored value and relied-on default, name the fact or decision it realizes. Explain a staging choice that changes how a beat reads at the source that owns it. Cite the beat anchor and any governing study. For fixed text without an anchor, cite the scene file and identify the passage. Refer to that decision from dependent values.
 
-Beyond [meaningful documentation](../contracts/development/common.md#meaningful-documentation), give each module's doc comment one short composition example.
+Use an example when a module's [documentation](../contracts/development/common.md#meaningful-documentation) needs to show a non-obvious use. Take it from an actual caller.

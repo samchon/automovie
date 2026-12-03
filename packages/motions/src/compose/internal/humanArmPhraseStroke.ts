@@ -1,8 +1,15 @@
 import type {
   IAutoMovieMotionHumanArmPhrase,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { humanArmPhraseStrokePrimitive } from "./humanArmPhraseStrokePrimitive";
+
+import { prepareHumanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
+import { prepareExtendHumanArmPhrase } from "./extendHumanArmPhrase";
+import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
+import type { IMotionIntervalPrepared } from "./IMotionIntervalPrepared";
+import { prepareMotionClock } from "./prepareMotionClock";
 
 /*
  * A stroke: the hand is brought to a ready pose by `ready`, waits until
@@ -17,5 +24,40 @@ import { humanArmPhraseStrokePrimitive } from "./humanArmPhraseStrokePrimitive";
 export function humanArmPhraseStroke(
   props: IAutoMovieMotionHumanArmPhrase.IStrokeProps,
 ): IAutoMovieMotionHumanPrimitive {
-  return humanArmPhraseStrokePrimitive(props, undefined, false);
+  const interval: IMotionIntervalPrepared = prepareMotionClock(
+    props.clock,
+    "strokeStart",
+    "strokeEnd",
+  );
+  const extended: ReturnType<typeof prepareExtendHumanArmPhrase> =
+    prepareExtendHumanArmPhrase(props);
+  function target(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ): IAutoMovieMotionHumanArmTarget.ITarget {
+    const ratio: number = interval.progress(t);
+    const placed: IAutoMovieMotionHumanArmTarget.ITarget = props.path(
+      posture,
+      t,
+      ratio,
+      projection,
+    );
+    if (ratio <= 0) return placed;
+    return extended(props.path(posture, t, 0, projection).point, placed);
+  }
+  const move: IAutoMovieMotionHumanPrimitive = prepareHumanArmMoveMove({
+    body: props.body,
+    side: props.side,
+    start: 0,
+    end: props.clock.end,
+    origin: props.origin,
+    target,
+    weight: props.clock.envelope(["start", "ready"], ["relax", "end"]),
+    curvature: props.manner?.curvature ?? 0,
+  });
+  return {
+    ...move,
+    contacts: humanArmPhraseBearing(props, "strokeStart", "relax"),
+  };
 }

@@ -13,6 +13,11 @@ import { prepareSolveHumanArmShoulder } from "./solveHumanArmShoulder";
 
 /*
  * Parent-first arm-chain forward kinematics for one set of coordinates.
+ *
+ * A distal correction can keep the resolved upper arm and elbow. The next
+ * read continues at the forearm, as ozz LocalToModelJob resumes below the
+ * retained parent (744eb9d9, src/animation/runtime/local_to_model_job.cc).
+ *
  * Parameter setup: The unchanged arm rig metadata.
  * Returns: The stage of the current parent frame and optional completed
  * same-frame shoulder point. Its reader gives the nine arm coordinates' fresh
@@ -20,11 +25,7 @@ import { prepareSolveHumanArmShoulder } from "./solveHumanArmShoulder";
  */
 export function prepareResolveHumanArmChain(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-): (
-  at: IAutoMovieMotionHumanArmGeometry.IFrame,
-) => (
-  c: readonly number[],
-) => Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes"> {
+): (at: IAutoMovieMotionHumanArmGeometry.IFrame) => IReadChain {
   const rest: IAutoMovieMotionHumanArmGeometry.ISetup["rest"] = setup.rest;
   const shoulder = prepareSolveHumanArmShoulder(setup);
   const lower = prepareReadHumanArmJointRotation(setup, setup.bones.lower);
@@ -41,13 +42,24 @@ export function prepareResolveHumanArmChain(
             ),
           )
         : at.shoulder;
-    return (
-      c: readonly number[],
-    ): Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes"> => {
-      const wu: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    function upperAt(c: readonly number[]): IAutoMovieQuaternion {
+      return AutoMovieEngineQuaternion.multiply(
         parent.rotation,
         AutoMovieEngineQuaternion.multiply(rest.upper.rotation, shoulder(c)),
       );
+    }
+    function elbowAt(upper: IAutoMovieQuaternion): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        origin,
+        AutoMovieEngineQuaternion.rotateVector(upper, rest.lower.translation),
+      );
+    }
+    function proximal(c: readonly number[]): IProximal {
+      const upper: IAutoMovieQuaternion = upperAt(c);
+      return { upper, elbow: elbowAt(upper) };
+    }
+    function resolve(c: readonly number[], fixed?: IProximal): IChain {
+      const wu: IAutoMovieQuaternion = fixed?.upper ?? upperAt(c);
       const pu: IAutoMovieVector3 = { x: origin.x, y: origin.y, z: origin.z };
       const wl: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         wu,
@@ -56,10 +68,7 @@ export function prepareResolveHumanArmChain(
           lower([c[3]!, c[4]!, c[5]!]),
         ),
       );
-      const pl: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        pu,
-        AutoMovieEngineQuaternion.rotateVector(wu, rest.lower.translation),
-      );
+      const pl: IAutoMovieVector3 = fixed?.elbow ?? elbowAt(wu);
       const wh: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         wl,
         AutoMovieEngineQuaternion.multiply(
@@ -79,6 +88,23 @@ export function prepareResolveHumanArmChain(
         wrist: ph,
         hand: wh,
       };
-    };
+    }
+    return Object.assign(resolve, { proximal, fromProximal: resolve });
   };
+}
+
+type IChain = Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes">;
+
+/** The coordinates and rotation upstream of forearm articulation. */
+type IProximal = Pick<IChain, "elbow" | "upper">;
+
+/** Close the chain from its coordinates or its unchanged proximal placement. */
+interface IReadChain {
+  (c: readonly number[]): IChain;
+
+  /** Resolve the upper arm and elbow before changing distal coordinates. */
+  proximal: (c: readonly number[]) => IProximal;
+
+  /** Finish the forearm and hand from the current frame's unchanged prefix. */
+  fromProximal: (c: readonly number[], fixed: IProximal) => IChain;
 }

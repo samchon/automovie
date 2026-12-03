@@ -169,8 +169,8 @@ export namespace AquaticFin {
         contacts: [],
         yields: ["leftArm", "leftHand", "rightArm", "rightHand"],
         events: [
-          { name: "trim", ratio: 0 },
-          { name: "relax", ratio: 1 },
+          { name: "trim", time: 0 },
+          { name: "relax", time: end },
         ],
         posture: (t: number): IAutoMovieMotionHumanPosture => {
           t = Math.max(0, Math.min(end, t));
@@ -255,11 +255,11 @@ export namespace AquaticFin {
       end,
       contacts: [],
       events: [
-        { name: "pike", ratio: 0 },
-        { name: "legsUp", ratio: (PIKE + LIFT) / end },
-        { name: "bottom", ratio: tBottom / end },
-        { name: "ascend", ratio: tAscend / end },
-        { name: "surface", ratio: 1 },
+        { name: "pike", time: 0 },
+        { name: "legsUp", time: (PIKE + LIFT) },
+        { name: "bottom", time: tBottom },
+        { name: "ascend", time: tAscend },
+        { name: "surface", time: end },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         t = Math.max(0, Math.min(end, t));

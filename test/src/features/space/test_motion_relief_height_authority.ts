@@ -146,6 +146,8 @@ export function test_motion_relief_height_authority(): void {
   const world = terrain(),
     patch = reliefSurface(),
     space = reliefSpace();
+  const patchHeightAt = AutoMovieEngineSpace.prepareSurfaceHeightAt(patch);
+  const worldHeightAt = AutoMovieEngineWorld.prepareSurfaceHeight(world);
   for (const [x, z] of [
     [0, 0],
     [3.5, 1.25],
@@ -153,10 +155,10 @@ export function test_motion_relief_height_authority(): void {
     [-8, -4],
     [40, 40],
   ] as const) {
-    const y = AutoMovieEngineSpace.surfaceHeightAt(patch, x, z);
+    const y = patchHeightAt(x, z);
     TestValidator.equals(
       "world and staged height agree exactly",
-      AutoMovieEngineWorld.surfaceHeight(world, { x, z }),
+      worldHeightAt({ x, z }),
       y,
     );
     TestValidator.predicate(
@@ -173,7 +175,7 @@ export function test_motion_relief_height_authority(): void {
     TestValidator.equals(
       "slot stands on staged ground",
       point.y,
-      AutoMovieEngineSpace.heightAt(space, point.x, point.z),
+      AutoMovieEngineSpace.prepareHeightAt(space)(point.x, point.z),
     );
     TestValidator.predicate(
       "slot samples its own slope position",
@@ -192,7 +194,7 @@ export function test_motion_relief_height_authority(): void {
   ] as const)
     TestValidator.equals(
       "anchored height",
-      AutoMovieEngineSpace.surfaceHeightAt(surface, x, z),
+      AutoMovieEngineSpace.prepareSurfaceHeightAt(surface)(x, z),
       y,
     );
   TestValidator.equals(

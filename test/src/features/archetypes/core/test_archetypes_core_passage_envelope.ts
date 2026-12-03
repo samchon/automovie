@@ -82,10 +82,9 @@ function state(seconds: number): AutoMovieArchetypeTrajectory.IState {
     reverse: false,
     placement: {
       translation: { x: 8 + 2 * t, y: 2, z: 20 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
         { x: 0, y: 1, z: 0 },
-        90 * Math.max(0, t - 1),
-      ),
+      )(90 * Math.max(0, t - 1)),
       scale: SCALE,
     },
   };
@@ -102,11 +101,11 @@ function ride(
       trajectory: {
         kind: "timed",
         samples: [
-          { seconds: 0, x: 8, y: 2, z: 20 },
-          { seconds: 2, x: 12, y: 2, z: 20 },
+          { time: 0, x: 8, y: 2, z: 20 },
+          { time: 2, x: 12, y: 2, z: 20 },
         ],
       },
-      duration: 2,
+      end: 2,
       length: 4,
       peak: 2,
       bends: [],

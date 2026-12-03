@@ -1,4 +1,8 @@
-import type { IAutoMovieIntent, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieIntent,
+  IAutoMovieMotionHumanPlaying,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { AutoMovieMotionHumanChain } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -10,10 +14,11 @@ import { HumanTabletop } from "../../../../../packages/motions/src/lexicon/inter
 function steps(
   chain: ReturnType<typeof AutoMovieMotionHumanChain.subject>,
 ): unknown[] {
-  return compositionIntents(chain.node).map((i: IAutoMovieIntent): unknown => [
-    i.capability,
-    i.parameters?.params,
-  ]);
+  return compositionIntents(chain.node).map((intent: IAutoMovieIntent): unknown => {
+    const playing: IAutoMovieMotionHumanPlaying =
+      intent.parameters!.playing as IAutoMovieMotionHumanPlaying;
+    return [intent.capability, playing.params];
+  });
 }
 
 /** A lift of a prop by its grip in the right hand. */

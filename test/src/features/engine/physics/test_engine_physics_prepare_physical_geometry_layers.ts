@@ -110,7 +110,7 @@ export async function test_engine_physics_prepare_physical_geometry_layers(): Pr
       actions: [
         {
           id: "planned-hit",
-          seconds: 1,
+          time: 1,
           tolerance: 0.01,
           actor: "a",
           target: "b",

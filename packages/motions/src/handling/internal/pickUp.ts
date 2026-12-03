@@ -9,53 +9,25 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planPickUpGrasp } from "./planPickUpGrasp";
+import { resolvePickUpLift, type IPickUpLift } from "./resolvePickUpLift";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-
-export const PICK_UP_INTERRUPTS: IAutoMovieMotionHumanPreparedCuts = {
-  stand: [
-    {
-      window: { start: 0, end: "gripClosed" },
-      kind: "inertialize",
-      entry: 0,
-      blend: AutoMovieMotionHumanCut.blend("deliberate"),
-    },
-    {
-      window: { start: "lifted", end: 1 },
-      kind: "inertialize",
-      entry: 0,
-      blend: AutoMovieMotionHumanCut.blend("deliberate"),
-      keep: ["grip"],
-    },
-  ],
-  walk: [
-    {
-      window: { start: "lifted", end: 1 },
-      kind: "inertialize",
-      entry: 0,
-      blend: AutoMovieMotionHumanCut.blend("deliberate"),
-      keep: ["grip"],
-    },
-  ],
-};
 
 /*
  * Reaching for a prop's grip, grasping it, lifting it clear and bringing it in
@@ -101,8 +73,11 @@ export function preparePickUp(
     props: IAutoMovieMotionHumanGrip.IOn<string>,
   ) => IAutoMovieMotionHumanPreparedPart,
 ): IAutoMovieMotionHumanAuthoring.IPrepare {
+  const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
+  const side: AutoMovieHumanSide = params.hand ?? "right";
+  const liftPlan: IPickUpLift = resolvePickUpLift(context, side);
   const calibrated: IAutoMovieMotionHumanActionPlan | undefined =
-    planPickUpGrasp.calibrated(context);
+    planPickUpGrasp.calibrated(context, side, liftPlan);
   if (calibrated !== undefined) {
     const plan = planHumanAction(calibrated, context);
     return {
@@ -116,26 +91,9 @@ export function preparePickUp(
       decisive: "gripClosed",
     };
   }
-  const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
-  const side: AutoMovieHumanSide = params.hand ?? "right";
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  // A second hand on a prop the other carries steadies it: no lift of its own.
-  const steadying: boolean = context.entry.holds[other] === params.prop;
-  if (steadying && params.lift !== undefined && params.lift !== 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "lift",
-      value: params.lift,
-      feasible: { kind: "range", minimum: 0, maximum: 0, unit: "m" },
-      reason: `the ${other} hand already carries ${params.prop}, so the ${side} hand only steadies it`,
-      fix: "leave the lift out, or let the carrying hand lift it",
-    });
-  const lift: number = steadying
-    ? 0
-    : (params.lift ??
-      AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" })
-        .value);
-  AutoMovieMotionHumanRefusal.Bound.least("lift", lift, 0, "m");
+  const lift: number = liftPlan.height;
+  const loading: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "grip.load" });
   // A grip taken with no lift (a steadying hand, or a hold taken where the
   // prop rests, as both hands take a carton) leaves the prop where it is.
   const lifting: boolean = lift > 0;
@@ -184,9 +142,7 @@ export function preparePickUp(
         },
         {
           name: "gripClosed",
-          length: AutoMovieMotionHumanDefaults.number(context, {
-            key: "grip.load",
-          }).value,
+          length: loading.value,
           still: true,
           // Grip.on publishes the closure; the clock only places it.
           event: false,
@@ -271,9 +227,14 @@ export function preparePickUp(
           start: "end",
         },
       ];
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.entered(context, { phases });
   return {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base: {
+      ...base,
+      defaults: [...base.defaults, ...liftPlan.defaults, loading.use],
+    },
     parts: [
       gripOn(context, {
         phases,

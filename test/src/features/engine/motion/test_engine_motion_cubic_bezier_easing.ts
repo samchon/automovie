@@ -18,10 +18,10 @@ const INVERSION: number = 1e-6;
  *    read 0.875, the complement; the ends are exact.
  * 2. Controls (1, 0) and (0, 1) at parameter ¾: x = 9/16 and y = 27/32, the
  *    inversion through the stationary abscissa.
- * 3. `cubicBezier` without controls is linear; progress outside [0, 1] is clamped.
+ * 3. `cubicBezier` without controls is linear. Explicit controls clamp progress above 1.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the curve inversion, complementary controls, stationary abscissa, endpoint clamping, and linear default.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares cubic Bézier readers with explicit control tuples and uses `prepareEase` to check absent controls and out-of-range progress.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares cubic Bézier readers with explicit control tuples and uses one to check upper clamping. Uses `prepareEase` to check absent controls.
  * @evidence contracts/development/testing.md#independent-expectations At parameter 1/2, the first two tuples have abscissa 1/2 and ordinates 1/8 and 7/8. For controls (1, 0) and (0, 1), parameter 3/4 gives abscissa 9/16 and ordinate 27/32. The latter numerical inversion allows 1e-3.
  */
 export function test_engine_motion_cubic_bezier_easing(): void {
@@ -54,9 +54,8 @@ export function test_engine_motion_cubic_bezier_easing(): void {
 
   // 3. Linear and clamped.
   TestValidator.predicate(
-    "linear without controls, clamped outside",
+    "linear without controls, clamped above the upper endpoint",
     AutoMovieEngineMotionSampling.prepareEase("cubicBezier")(0.25) === 0.25 &&
-      AutoMovieEngineMotionSampling.prepareEase("linear")(-1) === 0 &&
       AutoMovieEngineMotionSampling.prepareCubicBezierEasing([0, 0, 1, 1])(2) ===
         1,
   );

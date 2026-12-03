@@ -14,7 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
- * `AutoMovieEngineKinematics.gazeChainJoints({ rig, flexionDeg, twistDeg })`
+ * `AutoMovieEngineKinematics.prepareGazeChainJoints(rig)(flexionDeg, twistDeg)`
  * splits one aim over the neck and head: the head takes what its range holds on
  * each axis, the neck the rest up to its own range, and anything left stays on
  * the head unclamped.
@@ -28,7 +28,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * 2. Flexion H.max / 2 is held by the head alone.
  * 3. Flexion H.max + 1 puts H.max on the head and 1 on the neck, neck first.
  * 4. Flexion H.max + N.max + 7 fills the neck and leaves H.max + 7 on the head.
- * 5. The prepared reader equals the direct split.
+ * 5. Twist within the head range stays on the head while flexion spills to the neck.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers no-rig gaze, head-only aim, ordered neck spill, excess residual and prepared equivalence.
  * @evidence contracts/development/testing.md#behavioral-verification Calls gazeChainJoints and its prepared reader with a stock rig, its named neck/head ranges and selected flexion demands.
@@ -51,14 +51,12 @@ export async function test_engine_kinematics_gaze_chain_joints(): Promise<void> 
     return joints.map((j) => [j.bone, j.flexion]);
   }
 
+  const gaze = AutoMovieEngineKinematics.prepareGazeChainJoints(rig);
+
   // 1.
   TestValidator.equals(
     "no rig",
-    AutoMovieEngineKinematics.gazeChainJoints({
-      rig: null,
-      flexionDeg: 10,
-      twistDeg: 5,
-    }),
+    AutoMovieEngineKinematics.prepareGazeChainJoints(null)(10, 5),
     [{ bone: "head", flexion: 10, abduction: null, twist: 5 }],
   );
 
@@ -66,22 +64,14 @@ export async function test_engine_kinematics_gaze_chain_joints(): Promise<void> 
   TestValidator.equals(
     "head alone",
     flexion(
-      AutoMovieEngineKinematics.gazeChainJoints({
-        rig,
-        flexionDeg: H / 2,
-        twistDeg: 0,
-      }),
+      gaze(H / 2, 0),
     ),
     [["head", H / 2]],
   );
 
   // 3.
   const split: [string, number | null][] = flexion(
-    AutoMovieEngineKinematics.gazeChainJoints({
-      rig,
-      flexionDeg: H + 1,
-      twistDeg: 0,
-    }),
+    gaze(H + 1, 0),
   );
   TestValidator.predicate(
     "split",
@@ -94,11 +84,7 @@ export async function test_engine_kinematics_gaze_chain_joints(): Promise<void> 
 
   // 4.
   const beyond: [string, number | null][] = flexion(
-    AutoMovieEngineKinematics.gazeChainJoints({
-      rig,
-      flexionDeg: H + N + 7,
-      twistDeg: 0,
-    }),
+    gaze(H + N + 7, 0),
   );
   TestValidator.predicate(
     "residual",
@@ -107,12 +93,8 @@ export async function test_engine_kinematics_gaze_chain_joints(): Promise<void> 
 
   // 5.
   TestValidator.equals(
-    "prepared",
-    AutoMovieEngineKinematics.prepareGazeChainJoints(rig)(H + 1, 3),
-    AutoMovieEngineKinematics.gazeChainJoints({
-      rig,
-      flexionDeg: H + 1,
-      twistDeg: 3,
-    }),
+    "twist stays on the head",
+    gaze(H + 1, 3).map((joint) => [joint.bone, joint.twist]),
+    [["neck", null], ["head", 3]],
   );
 }

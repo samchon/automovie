@@ -50,20 +50,18 @@ const X: number[][][] = [
  * @evidence contracts/development/testing.md#independent-expectations An independent rest-to-rest quintic gives quarter-point position 0.103515625, velocity 0.52734375 and acceleration 1.40625 over two seconds.
  */
 export function test_motions_posture_arm_knot_quintic(): void {
-  const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.rates(
+  const rates: HumanArmTrajectoryKnots.IRates =
+    HumanArmTrajectoryKnots.prepareRates(KNOTS)(X);
+  const sample = HumanArmTrajectoryKnots.prepareAt(
     KNOTS,
-    X,
+    X[0]!,
+    rates.velocities[0]!,
+    rates.accelerations[0]!,
   );
   TestValidator.predicate(
     "through each knot's three values",
     KNOTS.every((t: number, k: number): boolean => {
-      const [p, v, a] = HumanArmTrajectoryKnots.at(
-        KNOTS,
-        X[0]!,
-        rates.velocities[0]!,
-        rates.accelerations[0]!,
-        t,
-      );
+      const [p, v, a] = sample(t);
       return [0, 1].every(
         (d: number): boolean =>
           nclose(p[d]!, X[0]![k]![d]!, ROUNDING) &&
@@ -73,16 +71,16 @@ export function test_motions_posture_arm_knot_quintic(): void {
     }),
   );
 
-  const weights: HumanArmTrajectoryKnots.IWeight[][] =
-    HumanArmTrajectoryKnots.weights(KNOTS, GRID);
-  const read: number[][] = HumanArmTrajectoryKnots.read(
-    KNOTS,
-    GRID,
+  const weights: HumanArmTrajectoryKnots.IWeight[][] = GRID.map(
+    HumanArmTrajectoryKnots.prepareWeights(KNOTS),
+  );
+  const read: number[][] = HumanArmTrajectoryKnots.prepareRead(KNOTS, GRID)(
     X,
     rates,
   )[0]!;
+  const span = HumanArmTrajectoryKnots.prepareSpan(KNOTS);
   function value(w: HumanArmTrajectoryKnots.IWeight, d: number): number {
-    const s: number = HumanArmTrajectoryKnots.span(KNOTS, w.knot);
+    const s: number = span(w.knot);
     return w.block === 0
       ? X[0]![w.knot]![d]!
       : w.block === 1
@@ -115,7 +113,12 @@ export function test_motions_posture_arm_knot_quintic(): void {
     }),
   );
   const [position, velocity, acceleration]: [number[], number[], number[]] =
-    HumanArmTrajectoryKnots.at([0, 2], [[0], [1]], [[0], [0]], [[0], [0]], 0.5);
+    HumanArmTrajectoryKnots.prepareAt(
+      [0, 2],
+      [[0], [1]],
+      [[0], [0]],
+      [[0], [0]],
+    )(0.5);
   TestValidator.predicate(
     "the closed-form minimum-jerk quarter point",
     nclose(position[0]!, 0.103515625, ROUNDING) &&

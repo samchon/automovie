@@ -33,6 +33,7 @@ import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { HumanBall } from "./HumanBall";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { planStand } from "../../compose/locomotion/stand";
+import { standEntry } from "../../compose/locomotion/prepareStand";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
@@ -166,8 +167,7 @@ export namespace kickBall {
       context,
       context.params.manner,
     );
-    const standing: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
-      .posture(0);
+    const standing: IAutoMovieMotionHumanPosture = standEntry(context);
     const clock: IAutoMovieMotionClock = motionMannerTime(
       motionClockPhrase({
         prepare: 0.35,

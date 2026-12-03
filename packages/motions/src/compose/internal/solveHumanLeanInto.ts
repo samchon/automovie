@@ -1,4 +1,6 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanLeanInto,
@@ -41,7 +43,7 @@ import { prepareCheckHumanReach } from "./checkHumanReach";
  * reader is the lean.
  */
 export function prepareHumanLeanInto(
-  props: IAutoMovieMotionHumanLeanInto.IProps,
+  props: ILeanIntoProps,
 ): (standing: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanLeanInto.ILean {
   // The step of the scan for the first pitch that reaches, degrees
   // (provisional: the measured distances change by a few millimetres per
@@ -122,11 +124,12 @@ export function prepareHumanLeanInto(
       posture: IAutoMovieMotionHumanPosture,
       pitch: number,
     ): IAutoMovieMotionHumanPosture => tipped(posture, pitch, back(pitch));
-    const pitch: IAutoMovieMotionHumanLeanInto.ILean["pitch"] = (
+    const pitch = (
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
+      t?: number,
     ): number => {
-      const wrist: IAutoMovieVector3 = props.wrist(posture, ratio);
+      const wrist: IAutoMovieVector3 = props.wrist(posture, ratio, t);
       function beyond(degrees: number): number {
         const reach: IAutoMovieMotionHumanReach.ICheck = check(
           tip(posture, degrees),
@@ -175,6 +178,11 @@ export function prepareHumanLeanInto(
       }
       return high;
     };
+    function placed(
+      leaned: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture {
+      return { ...leaned, root: lower(leaned).root };
+    }
     return {
       pitch,
       tip,
@@ -189,6 +197,10 @@ export function prepareHumanLeanInto(
           "strokeStart",
           "strokeEnd",
         );
+        const upright: ReturnType<typeof prepareUprightStroke> =
+          props.linearWrist === undefined
+            ? undefined
+            : prepareUprightStroke(props.linearWrist);
         return {
           channels: ["root", "trunk"],
           start: 0,
@@ -198,19 +210,155 @@ export function prepareHumanLeanInto(
             t: number,
             _before?: IAutoMovieMotionHumanPrimitive.Reader,
           ): IAutoMovieMotionHumanPosture => {
-            const leaned: IAutoMovieMotionHumanPosture = tip(
-              posture,
-              envelope(t) * pitch(posture, stroke(t)),
+            const ratio: number = stroke(t);
+            const ready: IAutoMovieMotionHumanPosture | undefined =
+              ratio >= 0 && ratio <= 1 ? upright?.(posture) : undefined;
+            if (ready !== undefined) return ready;
+            const weight: number = envelope(t);
+            // An inactive lean still admits the original stroke endpoint.
+            // An active lean follows the hand at the displayed second, even
+            // while the eased progress is held at either endpoint.
+            return placed(
+              tip(
+                posture,
+                weight * pitch(posture, ratio, weight === 0 ? undefined : t),
+              ),
             );
-            return {
-              ...leaned,
-              root: lower(leaned).root,
-            };
           },
         };
       },
     };
+
+    function prepareUprightStroke(
+      line: NonNullable<ILeanIntoProps["linearWrist"]>,
+    ): IPreparedUpright | undefined {
+      if (standing.rotation !== undefined) return undefined;
+      const unleaned: IAutoMovieMotionHumanPosture = tip(standing, 0);
+      const first: IAutoMovieVector3 = props.wrist(standing, 0);
+      const last: IAutoMovieVector3 = props.wrist(standing, 1);
+      const reach: IAutoMovieMotionHumanReach.ICheck = check(unleaned, first);
+      const farthest: number = Math.max(
+        reach.distance,
+        AutoMovieEngineVector3.distance(last, reach.root),
+      );
+      const origin: IAutoMovieVector3 = { ...line.origin };
+      const travel: number | undefined = line.travel;
+      // The fixed shoulder's reach ball is convex, so it contains the affine
+      // wrist's whole line if it contains both ends. Leave room for rounding
+      // in the two scales, the point sum, the two differences and the norm.
+      const allowance: number =
+        128 * Number.EPSILON * Math.max(
+          1,
+          Math.abs(travel ?? 0),
+          magnitude(origin),
+          magnitude(first),
+          magnitude(last),
+          magnitude(reach.root),
+        );
+      if (!(farthest + allowance < share * reach.length))
+        return undefined;
+
+      // The still base borrows its entry posture. Keep the admitted result
+      // only while its inputs match, including edits made through that object.
+      const rest: IAutoMovieMotionHumanPosture = placed(unleaned);
+      const unchanged: ReturnType<typeof prepareSameStanding> =
+        prepareSameStanding(
+          body,
+          left ? "leftUpperArm" : "rightUpperArm",
+          standing,
+        );
+      return (posture: IAutoMovieMotionHumanPosture) =>
+        samePoint(origin, line.origin) &&
+        Object.is(travel, line.travel) &&
+        unchanged(posture)
+          ? { ...posture, pitch: rest.pitch, root: { ...rest.root } }
+          : undefined;
+    }
   };
+}
+
+/*
+ * A displayed wrist can read its action second. A linear wrist additionally
+ * declares a posture-independent world translation and its borrowed inputs.
+ */
+interface ILeanIntoProps extends IAutoMovieMotionHumanLeanInto.IProps {
+  wrist: (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+    t?: number,
+  ) => IAutoMovieVector3;
+  linearWrist?: {
+    readonly origin: IAutoMovieVector3;
+    readonly travel: number | undefined;
+  };
+}
+
+/* Write the prepared unleaned posture while its fixed reach still applies. */
+type IPreparedUpright = (
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture | undefined;
+
+/* Prepare the values that zero-tip reach and foot lowering read. */
+function prepareSameStanding(
+  body: IAutoMovieMotionHumanLeanInto.IProps["body"],
+  shoulder: "leftUpperArm" | "rightUpperArm",
+  standing: IAutoMovieMotionHumanPosture,
+): (posture: IAutoMovieMotionHumanPosture) => boolean {
+  const { yaw, pitch, roll }: IAutoMovieMotionHumanPosture = standing;
+  const root: IAutoMovieVector3 = { ...standing.root };
+  const left: IAutoMovieVector3 | undefined = plant(standing.limbs.leftLeg);
+  const right: IAutoMovieVector3 | undefined = plant(standing.limbs.rightLeg);
+  const leftPoint: IAutoMovieVector3 | undefined =
+    left === undefined ? undefined : { ...left };
+  const rightPoint: IAutoMovieVector3 | undefined =
+    right === undefined ? undefined : { ...right };
+  const bones = new Set<AutoMovieHumanoidBone>(["hips"]);
+  for (
+    let bone: AutoMovieHumanoidBone | null | undefined = shoulder;
+    bone != null;
+    bone = body.bones[AutoMovieEngineBoneIndex[bone]]?.parent
+  )
+    bones.add(bone);
+  const joints = [...bones].map((bone) => {
+    const angle = standing.joints[bone];
+    return { bone, angle: angle === undefined ? undefined : [...angle] };
+  });
+  return (posture: IAutoMovieMotionHumanPosture): boolean =>
+    posture === standing &&
+    posture.rotation === undefined &&
+    Object.is(posture.yaw, yaw) &&
+    Object.is(posture.pitch, pitch) &&
+    Object.is(posture.roll, roll) &&
+    samePoint(root, posture.root) &&
+    samePoint(leftPoint, plant(posture.limbs.leftLeg)) &&
+    samePoint(rightPoint, plant(posture.limbs.rightLeg)) &&
+    joints.every(({ bone, angle }): boolean => {
+      const current = posture.joints[bone];
+      return angle === undefined || current === undefined
+        ? angle === current
+        : Object.is(angle[0], current[0]) &&
+            Object.is(angle[1], current[1]) &&
+            Object.is(angle[2], current[2]);
+    });
+}
+
+function plant(
+  goal: IAutoMovieHumanLimbGoal | undefined,
+): IAutoMovieVector3 | undefined {
+  return goal?.planted && goal.on === undefined ? goal.point : undefined;
+}
+
+function samePoint(
+  a: IAutoMovieVector3 | undefined,
+  b: IAutoMovieVector3 | undefined,
+): boolean {
+  return a === undefined || b === undefined
+    ? a === b
+    : Object.is(a.x, b.x) && Object.is(a.y, b.y) && Object.is(a.z, b.z);
+}
+
+function magnitude(point: IAutoMovieVector3): number {
+  return Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
 }
 
 /*

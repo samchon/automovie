@@ -3,16 +3,14 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring } from "@automovie/motions";
+import { preparedCurve } from "../../internal/prepared/preparedCurve";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/readPreparedVector";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -54,86 +52,41 @@ export async function test_motions_authoring_reach_redirect(): Promise<void> {
     context,
     { approach: 0.5, hold: 1.0, release: 0.5 },
   );
-  const goal: IAutoMovieHumanLimbGoal = {
-    point: { x: -0.2, y: 1.2, z: 0.4 },
-    rotation: AutoMovieEngineQuaternion.identity(),
-    bend: { x: -0.5, y: 1.0, z: 0.2 },
-    contact: { x: 0, y: -0.02, z: 0.08 },
-  };
-  const posture: IAutoMovieMotionHumanPosture = {
-    ...context.entry.posture,
-    limbs: { ...context.entry.posture.limbs, rightArm: goal },
-  };
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => posture;
-  const old: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    goal.point,
-    goal.contact!,
-  );
-  const aim: IAutoMovieVector3 = { x: old.x - 0.2, y: old.y + 0.1, z: old.z };
-  const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(aim, old);
-  function redirect(time?: number): IAutoMovieMotionHumanModifier {
-    const part: IAutoMovieMotionHumanAuthoring.IPart =
-      AutoMovieMotionHumanReach.redirect(context, {
-        phases,
-        limb: "rightArm",
-        side: "right",
-        target: {
-          type: "world",
-          transform: {
-            position: aim,
-            rotation: AutoMovieEngineQuaternion.identity(),
-          },
-        },
-        at: "contact",
-        ...(time === undefined ? {} : { time }),
-      });
-    const modifier: IAutoMovieMotionHumanModifier = part.modifiers[0]!;
-    modifier.prepare?.({ before });
-    return modifier;
+  const old = { x: -0.2, y: 1.2, z: 0.4 };
+  const step = { x: -0.2, y: 0.1, z: 0 };
+  const aim = AutoMovieEngineVector3.add(old, step);
+  const held = preparedMotion.part({
+    tracks: [{
+      type: "limb", limb: "rightArm", start: 0, end: phases.end,
+      position: preparedCurve.held(old.x, old.y, old.z),
+      rotation: preparedCurve.yaw(phases.end, 0), swivel: preparedCurve.held(0), twist: preparedCurve.held(0),
+    }],
+  });
+  const owner = AutoMovieMotionHumanAuthoring.over(context, [held]);
+  function redirect(duration?: number) {
+    const part = AutoMovieMotionHumanReach.redirect(owner, {
+      phases, limb: "rightArm", side: "right", time: "contact",
+      target: { type: "world", transform: { position: aim, rotation: AutoMovieEngineQuaternion.identity() } },
+      ...(duration === undefined ? {} : { duration }),
+    });
+    const track = part.tracks[0];
+    if (part.tracks.length !== 1 || track?.type !== "limb" || track.limb !== "rightArm")
+      throw new Error("Redirect must move only the right arm");
+    return { start: track.start, end: track.end, position: prepareReadPreparedVector(track.position) };
   }
-  function moved(
-    modifier: IAutoMovieMotionHumanModifier,
-    seconds: number,
-  ): IAutoMovieHumanLimbGoal {
-    return modifier.write({ posture, seconds, before }).limbs!.rightArm!;
-  }
-  const at: number = phases.at("contact");
-  const timed: IAutoMovieMotionHumanModifier = redirect(0.2);
+  const at = phases.time("contact");
+  const timed = redirect(0.2);
   TestValidator.predicate(
-    "before the instant the goal is untouched",
-    vclose(moved(timed, at - 0.05).point, goal.point),
+    "the redirect opens at the named instant from the held wrist and continues through the act",
+    timed.start === at && timed.end === phases.end && vclose(timed.position(at), old),
   );
-  const half: IAutoMovieHumanLimbGoal = moved(timed, at + 0.1);
-  TestValidator.predicate(
-    "half the time on, half the step",
-    vclose(
-      half.point,
-      AutoMovieEngineVector3.add(goal.point, AutoMovieEngineVector3.scale(step, 0.5)),
-    ) &&
-      vclose(
-        half.bend,
-        AutoMovieEngineVector3.add(goal.bend, AutoMovieEngineVector3.scale(step, 0.5)),
-      ),
-  );
-  TestValidator.predicate(
-    "from the time on, the whole step, held",
-    vclose(moved(timed, at + 0.2).point, AutoMovieEngineVector3.add(goal.point, step)) &&
-      vclose(moved(timed, at + 0.6).point, AutoMovieEngineVector3.add(goal.point, step)),
-  );
-  const aimed: number =
-    (1.875 * AutoMovieEngineVector3.length(step)) / 0.55;
-  const untimed: IAutoMovieMotionHumanModifier = redirect();
-  TestValidator.predicate(
-    "with no time, a daily reach's minimum-jerk time over the step",
-    vclose(
-      moved(untimed, at + aimed / 2).point,
-      AutoMovieEngineVector3.add(goal.point, AutoMovieEngineVector3.scale(step, 0.5)),
-    ) && nclose(aimed, (1.875 * Math.hypot(0.2, 0.1)) / 0.55),
-  );
-  TestValidator.predicate(
-    "the part is one reach-stage modifier on the right arm",
-    timed.name === "reach.redirect rightArm contact" &&
-      timed.stage === "reach" &&
-      JSON.stringify(timed.channels) === JSON.stringify(["rightArm"]),
-  );
+  const halfway = AutoMovieEngineVector3.add(old, AutoMovieEngineVector3.scale(step, 0.5));
+  TestValidator.predicate("half the time gives half the displacement", vclose(timed.position(at + 0.1), halfway));
+  TestValidator.predicate("the whole displacement is held after arrival",
+    vclose(timed.position(at + 0.2), aim) && vclose(timed.position(at + 0.6), aim));
+  const naturalDuration = 1.875 * Math.hypot(step.x, step.y) / 0.55;
+  const untimed = redirect();
+  TestValidator.predicate("the unstated duration uses the daily reach speed",
+    vclose(untimed.position(at + naturalDuration / 2), halfway) &&
+      nclose(untimed.position(at + naturalDuration).x, aim.x));
 }

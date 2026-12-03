@@ -12,10 +12,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanIntercept,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanIntercept } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanIntercept";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -23,7 +25,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { observeThrownValue } from "../../internal/observeThrownValue";
 import { vclose } from "../../internal/vclose";
-import { planStand } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /** Standard gravity, metres per second squared. */
 const G: number = 9.80665;
@@ -61,7 +63,9 @@ const ARRIVAL: number = 0.8;
  *    the ball still 7 m away, is refused with `reach` on `at` and the feasible
  *    seconds containing the earliest meeting.
  * 4. A catcher standing 3 m off the path is refused with `reach` on `from`.
- * 5. An anchor whose action publishes no launch of the ball is refused with
+ * 5. A base carrying the catcher to the standing catcher's place allows
+ *    the same pinned meeting with the same hand travel.
+ * 6. An anchor whose action publishes no launch of the ball is refused with
  *    `participant` on `anchor`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the parabola, the reach and timing bounds, the pinned and refused seconds and the partner.
@@ -84,7 +88,7 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
   ): IAutoMovieMotionHumanActionContext<object> {
     const launch: IAutoMovieMotionPropLaunch = {
       prop: "ball",
-      seconds: 0,
+      time: 0,
       point: path(side, 0),
       velocity: { x: 0, y: rise, z: -SPEED },
       sphere: { radius: RADIUS, centre: { x: 0, y: 0, z: 0 } },
@@ -110,8 +114,6 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
         sample: frame,
       }),
     };
-    const plain: IAutoMovieMotionHumanActionContext<object> =
-      motionActionContext(body, {}, { at });
     // The thrower's action publishes the one launch (`pass`); another action
     // publishes none (`silent`).
     function placed(
@@ -122,11 +124,11 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
         name: "stand",
         family: "stand",
         params: {},
-        plan: {
-          ...planStand({ ...plain, params: { hold: 1 } }),
+        motion: {
+          ...preparedMotion.part(), end: 1, interrupts: {},
           launches: [...launches],
         },
-        start: 0,
+        offset: 0,
         entryTime: 0,
         end: 1,
       };
@@ -144,8 +146,8 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
   const window: IAutoMovieMotionHumanIntercept.ISolve = {
     prop: "ball",
     anchor: "pass",
-    from: 0,
-    to: 1.2,
+    start: 0,
+    end: 1.2,
   };
 
   // 1. The earliest meeting against the parabola and the reach bounds.
@@ -160,25 +162,14 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
         .value,
     ),
   };
-  function measured(
-    side: AutoMovieHumanSide,
-    seconds: number,
-  ): IAutoMovieMotionHumanReach.IMeasured {
-    return AutoMovieMotionHumanReach.measure(context, {
-      limb: side === "left" ? "leftArm" : "rightArm",
-      side,
-      target: {
-        type: "world",
-        transform: {
-          position: path(1, seconds),
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        },
-      },
-      seconds,
-      effector: { type: "hand", side, surface: "palm" },
-      margin,
+  function measure(side: AutoMovieHumanSide) {
+    return AutoMovieMotionHumanReach.prepareMeasurePoint(context, {
+      limb: side === "left" ? "leftArm" : "rightArm", side,
+      effector: { type: "hand", side, surface: "palm" }, margin,
     });
   }
+  const measures = { left: measure("left"), right: measure("right") };
+  const measured = (side: AutoMovieHumanSide, time: number) => measures[side](path(1, time));
   function meetable(side: AutoMovieHumanSide, seconds: number): boolean {
     const reading: IAutoMovieMotionHumanReach.IMeasured = measured(
       side,
@@ -191,21 +182,21 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
         AutoMovieMotionHumanVariation.accuracy(context, {
           distance: travel,
           target: 2 * RADIUS,
-        }).seconds
+        }).duration
     );
   }
   TestValidator.predicate(
     "the earliest meeting is on the path, within reach and in time",
-    vclose(met.point, path(1, met.seconds), 1e-9) &&
-      measured(met.side, met.seconds).slack + RADIUS >= -1e-9 &&
-      met.seconds + 1e-9 >=
+    vclose(met.point, path(1, met.time), 1e-9) &&
+      measured(met.side, met.time).slack + RADIUS >= -1e-9 &&
+      met.time + 1e-9 >=
         AutoMovieMotionHumanVariation.accuracy(context, {
           distance: met.reach,
           target: 2 * RADIUS,
-        }).seconds &&
+        }).duration &&
       vclose(
         met.velocity,
-        { x: 0, y: rise - G * met.seconds, z: -SPEED },
+        { x: 0, y: rise - G * met.time, z: -SPEED },
         1e-6,
       ) &&
       nclose(met.width, 2 * RADIUS, 1e-12) &&
@@ -214,7 +205,7 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
           use.key === "reach.margin",
       ) &&
       met.variations.length > 0 &&
-      !meetable(met.side, met.seconds - 1 / 240),
+      !meetable(met.side, met.time - 1 / 240),
   );
 
   // 2. Determinism and the mirrored throw.
@@ -224,24 +215,24 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
     AutoMovieMotionHumanIntercept.solve(staged(-1, origin), window);
   TestValidator.predicate(
     "solving again gives the same meeting, mirrored by the other hand",
-    again.seconds === met.seconds &&
+    again.time === met.time &&
       vclose(again.point, met.point, 0) &&
       mirrored.side !== met.side &&
-      nclose(mirrored.seconds, met.seconds, 1e-5),
+      nclose(mirrored.time, met.time, 1e-5),
   );
 
   // 3. A pinned meeting, and one pinned too early.
   const pinned: IAutoMovieMotionHumanIntercept.IIntercept =
     AutoMovieMotionHumanIntercept.solve(context, {
       ...window,
-      at: met.seconds,
+      time: met.time,
     });
   TestValidator.predicate(
     "a reachable pinned second is kept",
-    pinned.seconds === met.seconds && pinned.side === met.side,
+    pinned.time === met.time && pinned.side === met.side,
   );
   const early: unknown = observeThrownValue(() =>
-    AutoMovieMotionHumanIntercept.solve(context, { ...window, at: 0.1 }),
+    AutoMovieMotionHumanIntercept.solve(context, { ...window, time: 0.1 }),
   ).error;
   TestValidator.predicate(
     "a pinned second with the ball far away is refused with its feasible span",
@@ -251,8 +242,8 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
       early.feasible?.kind === "range" &&
       early.feasible.minimum !== null &&
       early.feasible.maximum !== null &&
-      early.feasible.minimum <= met.seconds + 1 / 240 &&
-      early.feasible.maximum >= met.seconds,
+      early.feasible.minimum <= met.time + 1 / 240 &&
+      early.feasible.maximum >= met.time,
   );
 
   // 4. A catcher off the path.
@@ -269,7 +260,37 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
       off.axis === "from",
   );
 
-  // 5. An anchor whose action publishes no launch of the ball.
+  const displaced = staged(1, { x: 3, y: 0, z: 0 });
+  const time: number = met.time + 0.02;
+  const standing = AutoMovieMotionHumanIntercept.solve(context, { ...window, time });
+  const root = displaced.entry.posture.root;
+  const heading = displaced.entry.pose.root!.rotation;
+  const carried = AutoMovieMotionHumanIntercept.solve(displaced, {
+    ...window,
+    time,
+    beneath: preparedMotion.part({
+      tracks: [{
+        type: "root", start: 0, end: window.end,
+        position: {
+          times: [0, time], width: 3, degree: 1,
+          coefficients: [root.x, -3 / time, root.y, 0, root.z, 0],
+        },
+        rotation: {
+          times: [0, time], width: 4, degree: 0,
+          coefficients: [0, 0, 0],
+          origins: [heading.x, heading.y, heading.z, heading.w],
+        },
+      }],
+    }),
+  });
+  TestValidator.predicate(
+    "the arriving base carries the shoulder and the travel reference",
+    carried.time === standing.time &&
+      carried.side === standing.side &&
+      nclose(carried.reach, standing.reach, 1e-7),
+  );
+
+  // 6. An anchor whose action publishes no launch of the ball.
   const partner: unknown = observeThrownValue(() =>
     AutoMovieMotionHumanIntercept.solve(context, {
       ...window,

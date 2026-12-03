@@ -1,3 +1,4 @@
+import { HumanArmTrajectoryHalfStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryHalfStep";
 import {
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -11,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { HumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryDeepestStep";
+import { prepareHumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryDeepestStep";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySweep";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
@@ -134,20 +135,17 @@ export async function test_motions_posture_arm_trajectory_deepest_step(): Promis
     // The probe alone is read: the part places no collider solids.
     solids: [],
   };
+  const read = prepareHumanArmTrajectoryDeepestStep(c, 0, 0, 0)(
+    0,
+    1,
+    HumanArmTrajectoryHalfStep.prepareCarry(c, 0, 0, 0, 0),
+    HumanArmTrajectoryHalfStep.prepareCarry(c, 0, 0, 1, 0),
+  );
   function step(
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
   ): HumanArmTrajectorySweep.ISwept | undefined {
-    return HumanArmTrajectoryDeepestStep(
-      c,
-      0,
-      0,
-      [placed(from), placed(to)],
-      link,
-      0,
-      0,
-      1,
-    );
+    return read([placed(from), placed(to)], link);
   }
 
   // 1. Above the long face, well inside the bounding sphere.

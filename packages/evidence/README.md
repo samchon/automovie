@@ -15,7 +15,7 @@ Export the result of `AutoMovieEvidenceConfig.create` from `evidence.config.ts`.
 | `research` | Checks of studies under `docs/research/` |
 | `claims` | Your own Evidence claims, added after AutoMovie's |
 
-Use `narrative: { mode: "none" }` for a screenplay written without story passes.
+Use `narrative: { mode: "none" }` for a screenplay without story passes. Add `screenplay: "fixed"` within it to preserve supplied scene files and check scene-file coverage without new headings.
 
 ```ts
 import { AutoMovieEvidenceConfig } from "@automovie/evidence";

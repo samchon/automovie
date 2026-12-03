@@ -100,7 +100,7 @@ export function test_motions_legged_rider_cues(): void {
       .filter((i: IAutoMovieMotionEntityPlan.IInstant): boolean =>
         i.name.startsWith(prefix),
       )
-      .map((i: IAutoMovieMotionEntityPlan.IInstant): number => i.seconds);
+      .map((i: IAutoMovieMotionEntityPlan.IInstant): number => i.time);
   const matches: (a: number[], b: number[]) => boolean = (
     a: number[],
     b: number[],
@@ -150,8 +150,8 @@ export function test_motions_legged_rider_cues(): void {
       { withers, hip: withers * 0.61, mass: 550 },
       undefined,
       [
-        { from: -1, to: 5, gait: "walk" },
-        { from: 5, to: 1_000, gait: "trot" },
+        { start: -1, end: 5, gait: "walk" },
+        { start: 5, end: 1_000, gait: "trot" },
       ],
     );
     const change: IAutoMovieMotionLegged.IStride = ridden.strides.find(
@@ -168,7 +168,7 @@ export function test_motions_legged_rider_cues(): void {
       `a ${withers} m horse marks its change at the cue's second`,
       ridden.instants.some(
         (i: IAutoMovieMotionEntityPlan.IInstant): boolean =>
-          i.name === "gait:walk-trot" && i.seconds === 5,
+          i.name === "gait:walk-trot" && i.time === 5,
       ),
     );
   }
@@ -206,7 +206,7 @@ function plan(
     table: AutoMovieArchetypeEquineGait.TABLE,
     body,
     trajectory,
-    cues: cues ?? (gait === undefined ? [] : [{ from: -1, to: 1_000, gait }]),
+    cues: cues ?? (gait === undefined ? [] : [{ start: -1, end: 1_000, gait }]),
   });
   if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);
   return planned.value;

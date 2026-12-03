@@ -120,7 +120,7 @@ export namespace AutoMovieEngineMotionCycle {
 
   /** Legs stepping in a wave along the body. */
   export interface IMetachronal {
-    /** The limb pairs, front to back, at least one. */
+    /** The limb pairs, front to back, at least one. Each effector occurs once. */
     pairs: readonly IMetachronalPair[];
 
     /** The share of a stride each foot is planted, above 0 and under 1. */
@@ -133,7 +133,7 @@ export namespace AutoMovieEngineMotionCycle {
     opposition?: number;
   }
 
-  /** One pair's feet. */
+  /** One pair's feet, with at least one side present. */
   export interface IMetachronalPair {
     /** The left foot's effector; none when absent. */
     left?: string;
@@ -148,16 +148,19 @@ export namespace AutoMovieEngineMotionCycle {
   /**
    * Author a metachronal footfall table from hind pair to front.
    *
-   * The hind left lands at ratio 0. Each pair ahead lands one lag later.
-   * Each right foot follows the corresponding left by opposition, modulo one
-   * stride. Lag and opposition of 0.5 give the hexapod tripod.
+   * The nominal hind-left touchdown is at phase 0, even if that foot is
+   * absent. Each pair ahead lands one lag later. Each right foot follows its
+   * pair's left phase by opposition, modulo one stride. With a duty, lag and
+   * opposition of 0.5, three complete pairs form alternating tripods and
+   * four form alternating tetrapods.
    *
    * Wave order follows Wilson (Annu. Rev. Entomol. 11:103, 1966). Footfalls
    * follow Cheetah-Software c71c5a138d3e,
    * `user/MIT_Controller/Controllers/convexMPC/Gait.cpp` (`OffsetDurationGait`).
    *
-   * @returns Footfalls front first and left before right, or a refusal naming
-   * the invalid pair, duty, lag or opposition.
+   * @returns One footfall per effector, front first and left before right,
+   * or a refusal for an empty list or pair, a repeated effector, or a
+   * duty, lag or opposition outside its stated range.
    */
   export function metachronal(
     props: IMetachronal,
@@ -170,6 +173,8 @@ export namespace AutoMovieEngineMotionCycle {
         minimum: 1,
         unit: "pairs",
       });
+    const effectors: Set<string> = new Set();
+    const sides: readonly ["left", "right"] = ["left", "right"];
     for (let index: number = 0; index < count; ++index) {
       const pair: IMetachronalPair = props.pairs[index]!;
       if (pair.left === undefined && pair.right === undefined)
@@ -180,6 +185,19 @@ export namespace AutoMovieEngineMotionCycle {
           "give the pair a left or a right foot",
           { minimum: 1, maximum: 2, unit: "feet" },
         );
+      for (const side of sides) {
+        const effector: string | undefined = pair[side];
+        if (effector === undefined) continue;
+        if (effectors.has(effector))
+          return refuseKernel(
+            "pairs",
+            `pairs[${index}].${side}`,
+            2,
+            `use a distinct effector instead of repeating ${effector}`,
+            { maximum: 1, unit: "occurrences" },
+          );
+        effectors.add(effector);
+      }
     }
     if (!(props.duty > 0 && props.duty < 1))
       return refuseKernel(

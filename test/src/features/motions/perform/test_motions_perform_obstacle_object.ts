@@ -74,7 +74,7 @@ export function test_motions_perform_obstacle_object(): void {
       ),
     ],
   };
-  const openings = AutoMovieMotionHumanObject.apertures(wall, {
+  const openings = AutoMovieMotionHumanObject.prepareApertures(wall)({
     at: P(1, 0, 0),
     yaw: 90,
   });
@@ -96,27 +96,20 @@ export function test_motions_perform_obstacle_object(): void {
     halfExtents: P(0.5, 0.4, 0.25),
     transform: { position: P(0, 0.4, 0), rotation: IDENTITY },
   };
-  function crate(yaw: number): IAutoMovieMotionHumanObstacle {
-    return HumanObstacle.object(
-      "crate",
-      { shapes: () => [box] },
-      {
-        at: P(2, 0, 0),
-        yaw,
-      },
-    );
-  }
+  const placeCrate = HumanObstacle.prepareObject("crate", { shapes: () => [box] });
+  const crate: IAutoMovieMotionHumanObstacle = placeCrate({ at: P(2, 0, 0), yaw: 0 });
+  const turned: IAutoMovieMotionHumanObstacle = placeCrate({ at: P(2, 0, 0), yaw: 90 });
   TestValidator.predicate(
     "a box's footprint",
-    rectangle(crate(0), 1.5, 2.5, -0.25, 0.25) &&
-      Math.abs(crate(0).bottom) <= PLACE &&
-      Math.abs(crate(0).top - 0.8) <= PLACE &&
-      crate(0).apertures === undefined &&
-      rectangle(crate(90), 1.75, 2.25, -0.5, 0.5),
+    rectangle(crate, 1.5, 2.5, -0.25, 0.25) &&
+      Math.abs(crate.bottom) <= PLACE &&
+      Math.abs(crate.top - 0.8) <= PLACE &&
+      crate.apertures === undefined &&
+      rectangle(turned, 1.75, 2.25, -0.5, 0.5),
   );
 
   // 3. A ball.
-  const ball = HumanObstacle.object(
+  const ball = HumanObstacle.prepareObject(
     "ball",
     {
       shapes: () => [
@@ -129,8 +122,7 @@ export function test_motions_perform_obstacle_object(): void {
         },
       ],
     },
-    { at: P(0, 0, 0), yaw: 0 },
-  );
+  )({ at: P(0, 0, 0), yaw: 0 });
   const sides: number = Math.ceil(
     Math.PI / Math.acos(0.1 / (0.1 + HumanObstacle.ROUND)),
   );
@@ -146,7 +138,7 @@ export function test_motions_perform_obstacle_object(): void {
   );
 
   // 4. A capsule lying along `+X`.
-  const capsule = HumanObstacle.object(
+  const capsule = HumanObstacle.prepareObject(
     "log",
     {
       shapes: () => [
@@ -163,8 +155,7 @@ export function test_motions_perform_obstacle_object(): void {
         },
       ],
     },
-    { at: P(0, 0, 0), yaw: 0 },
-  );
+  )({ at: P(0, 0, 0), yaw: 0 });
   const xs: number[] = capsule.footprint.map((p) => p.x);
   TestValidator.predicate(
     "a capsule's hull",
@@ -180,11 +171,10 @@ export function test_motions_perform_obstacle_object(): void {
   // 5. Openings carried.
   TestValidator.predicate(
     "an object with openings",
-    HumanObstacle.object(
+    HumanObstacle.prepareObject(
       "frame",
       { ...wall, shapes: () => [box] },
-      { at: P(1, 0, 0), yaw: 90 },
-    ).apertures?.[0]?.id === "door",
+    )({ at: P(1, 0, 0), yaw: 90 }).apertures?.[0]?.id === "door",
   );
 
   // 6. Refusals.
@@ -195,24 +185,16 @@ export function test_motions_perform_obstacle_object(): void {
   TestValidator.predicate(
     "objects that stand nowhere",
     throws(() =>
-      HumanObstacle.object(
-        "ghost",
-        { shapes: () => [] },
-        {
-          at: P(0, 0, 0),
-          yaw: 0,
-        },
-      ),
+      HumanObstacle.prepareObject("ghost", { shapes: () => [] })({
+        at: P(0, 0, 0),
+        yaw: 0,
+      }),
     ) &&
       throws(() =>
-        HumanObstacle.object(
-          "sheet",
-          { shapes: () => [flat] },
-          {
-            at: P(0, 0, 0),
-            yaw: 0,
-          },
-        ),
+        HumanObstacle.prepareObject("sheet", { shapes: () => [flat] })({
+          at: P(0, 0, 0),
+          yaw: 0,
+        }),
       ),
   );
 }

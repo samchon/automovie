@@ -365,7 +365,6 @@ function defended(
     const landing: number = humanContactSeconds({
       contact: punch.motion.decisive,
       events: punch.motion.events,
-      end: punch.motion.end,
     })!;
     return {
       carried: punch.motion.aimed,

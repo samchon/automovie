@@ -74,18 +74,14 @@ export function test_engine_physics_audit_input_modes(): void {
   function distance(
     point: IAutoMovieMeasurePhysicalMotionConstraint.IAnchor,
   ): number {
-    return AutoMovieEnginePhysics.measurePhysicalMotionConstraint(
-      {
-        kind: "goal",
-        label: "origin",
-        start: 0,
-        end: 1,
-        point,
-        target: (): IAutoMovieVector3 => xyz(0),
-      },
-      states,
-      0,
-    );
+    return AutoMovieEnginePhysics.prepareMeasurePhysicalMotionConstraint({
+      kind: "goal",
+      label: "origin",
+      start: 0,
+      end: 1,
+      point,
+      target: (): IAutoMovieVector3 => xyz(0),
+    })(states, 0);
   }
 }
 

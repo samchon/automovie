@@ -27,7 +27,7 @@ import {
 } from "@automovie/interface";
 import { IAutoMovieMotion } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
+import { prepareRetargetChains } from "./internal/prepareRetargetChains";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "../kinematics/AutoMovieEngineBoneNames";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
@@ -514,7 +514,6 @@ export namespace AutoMovieEngineMotionRetargeting {
    *   `chains[i]`) with an unknown bone: fix it; `operations` (axis
    *   `operations`) for none: give one; `reach` (axis `chains[i]`) of no
    *   length: choose other bones.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function retargetChains(
     props: IAutoMovieEngineMotionRetargetChains.IProps,
@@ -523,9 +522,7 @@ export namespace AutoMovieEngineMotionRetargeting {
         IAutoMovieEngineMotionRetargetChains.IPrepared
       >
     | IAutoMovieEngineRefusal<IAutoMovieEngineMotionRetargetChains.RefusalKind> {
-    return pendingKernel("AutoMovieEngineMotionRetargeting.retargetChains", [
-      props,
-    ]);
+    return prepareRetargetChains(props);
   }
 }
 

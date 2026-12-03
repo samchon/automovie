@@ -5,7 +5,8 @@ import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget"
  * its roll fixed by a third's +Z, read at the same second: a ring's seat
  * aimed along the finger it slides onto.
  *
- * @todo Not implemented: reading it throws until its body lands.
+ * Refuses coincident origins and a roll guide whose +Z lies within the film's
+ * angle refinement of the aim line.
  */
 export interface IAutoMovieMotionFrameTargetAimed {
   /** The variant. */

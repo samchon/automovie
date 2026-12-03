@@ -209,7 +209,7 @@ export function test_soft_body_validation(): void {
         "step",
         (): boolean =>
           refuses(
-            solver({ fixedStepSeconds: 0 }),
+            solver({ fixedStepDuration: 0 }),
             "range",
             "solver.fixedStepSeconds",
           ),
@@ -277,7 +277,7 @@ export function test_soft_body_validation(): void {
         "solvedAnyway",
         (): boolean => {
           const state: IAutoMovieSoftBodyState =
-            AutoMovieEngineSoftBody.simulateSoftBody(stacked(), 2);
+            AutoMovieEngineSoftBody.prepareSimulateSoftBody(stacked())(2);
           return Object.is(state.positions[0], state.positions[3]);
         },
       ],

@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanAudit } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAudit
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
+import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -37,14 +35,14 @@ export function test_motions_audit_auto_movie_motion_human_audit_describe(): voi
         check: "slip",
         limit: 0.005,
         value: 0.01234,
-        seconds: 0.5,
+        time: 0.5,
         where: "stand leftFoot",
       },
       {
         check: "speed",
         limit: 30,
         value: 31.5,
-        seconds: 1.25,
+        time: 1.25,
         where: "rightHand",
       },
     ],

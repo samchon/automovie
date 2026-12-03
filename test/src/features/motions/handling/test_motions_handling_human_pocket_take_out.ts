@@ -1,8 +1,12 @@
 import type {
   IAutoMovieComposition,
   IAutoMovieIntent,
+  IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanHandling,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPocket } from "../../../../../packages/motions/src/handling/internal/HumanPocket";
@@ -33,9 +37,15 @@ export function test_motions_handling_human_pocket_take_out(): void {
       "right",
     ).node,
   );
+  const playing: IAutoMovieMotionHumanPlaying =
+    intent.parameters!.playing as IAutoMovieMotionHumanPlaying;
   TestValidator.equals(
     "the pickup",
-    [intent.capability, intent.parameters?.params],
-    ["pickUp", { prop: "phone", handle: "grip", hand: "right", lift: 0 }],
+    [intent.capability, playing.template, playing.params],
+    [
+      "pickUp",
+      AutoMovieMotionHumanHandling.pickUp,
+      { prop: "phone", handle: "grip", hand: "right", lift: 0 },
+    ],
   );
 }

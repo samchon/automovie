@@ -39,10 +39,9 @@ export function test_human_canonical_prepared_display(): void {
     skeleton: "shared",
     root: {
       translation: { x: 0.3, y: 0.02, z: -1.2 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
         { x: 0, y: 1, z: 0 },
-        0.7,
-      ),
+      )(0.7),
       scale: { x: 1, y: 1, z: 1 },
     },
     joints: [

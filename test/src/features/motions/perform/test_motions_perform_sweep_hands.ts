@@ -1,10 +1,12 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanObjectFloorPlacement,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropLaunch,
   IAutoMovieProjectileFirstContact,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -53,13 +55,17 @@ type IGrip = IAutoMovieMotionHumanPerformanceState.IGrip;
  * @evidence contracts/development/testing.md#independent-expectations The collider distance is 0.3 before handback at 1 s and infinite from that instant. The modeled left approach lasts 1.2–1.4 s and excludes its hand and fingers while keeping the other hand and forearm. A ball ten metres from the fitted contact cannot close the hold.
  */
 export async function test_motions_perform_sweep_hands(): Promise<void> {
-  const origin = { at: { x: 0, y: 0, z: 0 }, yaw: 0 };
+  const origin: IAutoMovieMotionHumanObjectFloorPlacement = {
+    type: "floor",
+    at: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+  };
   function plain(subject: string, at = origin): IAutoMovieMotionHumanProp {
     return AutoMovieMotionHumanObject.prop(subject, { affordances: [] }, at);
   }
   const launch: IAutoMovieMotionPropLaunch = {
     prop: "ball",
-    seconds: 1,
+    time: 1,
     point: { x: 0, y: 1, z: 0 },
     velocity: { x: 0, y: 0, z: 5 },
     sphere: { radius: 0.1, centre: { x: 0, y: 0, z: 0 } },
@@ -83,7 +89,7 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
     await actingPerformanceState(
       [
         plain("ball"),
-        plain("cup", { at: { x: 1, y: 0, z: 0 }, yaw: 0 }),
+        plain("cup", { ...origin, at: { x: 1, y: 0, z: 0 } }),
         plain("racket"),
         hook,
         AutoMovieMotionHumanObject.prop(
@@ -94,7 +100,7 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
           origin,
         ),
       ],
-      [{ start: 0, end: 2, duration: 2, plan: { launches: [launch] } }],
+      [{ start: 0, end: 2, duration: 2, motion: { launches: [launch] } }],
     );
 
   // 1. Launched.
@@ -120,20 +126,32 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
   );
 
   // 3. Handback sides.
-  const racket: IGrip = { subject: "actor", side: "left", from: 0, to: 2 };
+  const racket: IGrip = { subject: "actor", side: "left", start: 0, end: 2 };
+  const ended: IGrip = { ...racket, end: 0.5 };
+  const worn: IGrip = { ...racket, bone: "head" };
+  const mounted: IGrip = { ...racket, mount: { prop: "hook", point: "tip" } };
+  const handback = {
+    subject: "actor",
+    time: 1,
+    start: 0.5,
+    hands: ["right"] as const,
+  };
   const sides = HumanPropSweepHands.handbackSides(
     {
       ...self,
-      grips: new Map([
-        ["racket", [racket]],
-        ["cup", [{ subject: "actor", side: "left", from: 0, to: 0.5 }]],
-        [
-          "ball",
-          [{ subject: "actor", side: "right", bone: "head", from: 0, to: 2 }],
-        ],
-      ]),
+      props: self.props.map((state) => ({
+        ...state,
+        grips:
+          state.prop.subject === "racket"
+            ? [racket]
+            : state.prop.subject === "cup"
+              ? [ended]
+              : state.prop.subject === "ball"
+                ? [worn]
+                : [],
+      })),
     },
-    { subject: "actor", at: 1, from: 0.5, hands: ["right"] },
+    handback,
   );
   TestValidator.equals(
     "the handback's hands",
@@ -141,38 +159,35 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
     ["left", "right"],
   );
   TestValidator.equals(
-    "an ended grip and a worn span own no hand",
+    "ended, worn and mounted spans own no hand",
     HumanPropSweepHands.handbackSides(
       {
         ...self,
-        grips: new Map([
-          ["cup", [{ subject: "actor", side: "left", from: 0, to: 0.5 }]],
-          [
-            "ball",
-            [{ subject: "actor", side: "left", bone: "head", from: 0, to: 2 }],
-          ],
-          [
-            "racket",
-            [
-              {
-                subject: "actor",
-                side: "left",
-                mount: { prop: "hook", point: "tip" },
-                from: 0,
-                to: 2,
-              },
-            ],
-          ],
-        ]),
+        props: self.props.map((state) => ({
+          ...state,
+          grips:
+            state.prop.subject === "racket"
+              ? [mounted]
+              : state.prop.subject === "cup"
+                ? [ended]
+                : state.prop.subject === "ball"
+                  ? [worn]
+                  : [],
+        })),
       },
-      { subject: "actor", at: 1, from: 0.5, hands: ["right"] },
+      handback,
     ),
     ["right"],
   );
 
   // 4. Still.
-  const cup: IAutoMovieMotionHumanProp = self.props.get("cup")!;
-  const held: IGrip = { subject: "actor", side: "right", from: 0.5, to: 3 };
+  const cup: IAutoMovieMotionHumanProp = self.props.find(
+    ({ prop }) => prop.subject === "cup",
+  )!.prop;
+  const bell: IAutoMovieMotionHumanProp = self.props.find(
+    ({ prop }) => prop.subject === "bell",
+  )!.prop;
+  const held: IGrip = { subject: "actor", side: "right", start: 0.5, end: 3 };
   const rest = HumanPropSweepHands.still(self, cup, [], 0, 1);
   TestValidator.predicate(
     "standing still",
@@ -187,7 +202,7 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
         0,
         1,
       ) === undefined &&
-      HumanPropSweepHands.still(self, self.props.get("bell")!, [], 0, 1) ===
+      HumanPropSweepHands.still(self, bell, [], 0, 1) ===
         undefined &&
       HumanPropSweepHands.still(self, { ...cup, fixed: true }, [held], 0, 1) !==
         undefined,
@@ -198,8 +213,8 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
     subject: "hook",
     side: "right",
     mount: { prop: "hook", point: "tip" },
-    from: 0.8,
-    to: 5,
+    start: 0.8,
+    end: 5,
   };
   TestValidator.predicate(
     "the carrying grips",
@@ -207,7 +222,7 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
       HumanPropSweepHands.carriers(self, cup, [held], 3, 4).length === 0 &&
       HumanPropSweepHands.carriers(self, cup, [held, mount], 0, 1).length ===
         0 &&
-      HumanPropSweepHands.carriers(self, self.props.get("bell")!, [held], 0, 1)
+      HumanPropSweepHands.carriers(self, bell, [held], 0, 1)
         .length === 0 &&
       HumanPropSweepHands.carriers(
         self,
@@ -222,9 +237,9 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
   const capture: IGrip = {
     subject: "other",
     side: "left",
-    from: 1.4,
-    to: 3,
-    capture: { launch, handContactFrom: 1.2, matches: (): boolean => true },
+    start: 1.4,
+    end: 3,
+    caught: { launch, handContactStart: 1.2, matches: (): boolean => true },
   };
   const approach = HumanPropCatchHands.forLaunch(launch, [held, capture], 1.4);
   TestValidator.predicate(
@@ -232,14 +247,14 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
     approach.length === 1 &&
       approach[0]!.subject === "other" &&
       approach[0]!.side === "left" &&
-      approach[0]!.from === 1.2 &&
-      approach[0]!.until === 1.4 &&
+      approach[0]!.start === 1.2 &&
+      approach[0]!.end === 1.4 &&
       HumanPropCatchHands.forLaunch(launch, [capture], undefined).length ===
         0 &&
       HumanPropCatchHands.forLaunch(
         {
           prop: launch.prop,
-          seconds: launch.seconds,
+          time: launch.time,
           point: launch.point,
           velocity: launch.velocity,
         },
@@ -250,33 +265,32 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
   );
 
   // 7. Omitted bones.
-  function reading(): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return HumanPerformanceRead.bones(self, "actor", 0.5);
-  }
-  const all: number = reading().size;
-  const inside = HumanPropCatchHands.omit(reading(), approach, 1.3);
-  const outside = HumanPropCatchHands.omit(reading(), approach, 1.5);
-  const left: AutoMovieHumanoidBone[] = [...reading().keys()].filter(
-    (name: AutoMovieHumanoidBone): boolean =>
-      name === "leftHand" ||
-      (name.startsWith("left") && /Thumb|Index|Middle|Ring|Little/.test(name)),
-  );
+  const readBones = HumanPerformanceRead.prepareBones(self, "actor");
+  const shown: IAutoMovieResolvedBones = readBones(0.5);
+  const omit = HumanPropCatchHands.prepareOmit(approach);
+  const inside: IAutoMovieResolvedBones = omit(1.3, shown);
+  const outside: IAutoMovieResolvedBones = omit(1.5, shown);
+  const all: number = shown.filter((bone) => bone !== undefined).length;
+  const left: number = shown.filter(
+    (bone) =>
+      bone !== undefined &&
+      (bone.bone === "leftHand" ||
+        (bone.bone.startsWith("left") &&
+          /Thumb|Index|Middle|Ring|Little/.test(bone.bone))),
+  ).length;
   TestValidator.predicate(
     "the reserved hand omitted within its approach",
-    left.length > 1 &&
-      inside.size === all - left.length &&
-      !inside.has("leftHand") &&
-      inside.has("rightHand") &&
-      inside.has("leftLowerArm") &&
-      outside.size === all,
+    left > 1 &&
+      inside.filter((bone) => bone !== undefined).length === all - left &&
+      inside[AutoMovieEngineBoneIndex.leftHand] === undefined &&
+      inside[AutoMovieEngineBoneIndex.rightHand] !== undefined &&
+      inside[AutoMovieEngineBoneIndex.leftLowerArm] !== undefined &&
+      outside.every((bone, i) => bone === shown[i]),
   );
 
   // 8. A reserved hold closes only on a hand that reaches the sphere.
-  const hand: IAutoMovieResolvedBone = HumanPerformanceRead.bones(
-    self,
-    "actor",
-    1.4,
-  ).get("leftHand")!;
+  const hand: IAutoMovieResolvedBone =
+    readBones(1.4)[AutoMovieEngineBoneIndex.leftHand]!;
   const catching: IGrip = { ...capture, subject: "actor" };
   function placed(offset: number): IAutoMovieRigidTransform {
     return {
@@ -288,10 +302,11 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     };
   }
+  const closes = HumanPropCatchHands.prepareCloses(self, catching);
   TestValidator.predicate(
     "a hold closes where the fitted hand reaches the ball",
-    HumanPropCatchHands.closes(self, catching, placed(0)) &&
-      !HumanPropCatchHands.closes(self, catching, placed(10)) &&
-      HumanPropCatchHands.closes(self, held, placed(10)),
+    closes(placed(0)) &&
+      !closes(placed(10)) &&
+      HumanPropCatchHands.prepareCloses(self, held)(placed(10)),
   );
 }

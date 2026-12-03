@@ -101,7 +101,7 @@ export namespace AquaticPaddle {
       })) ?? AquaticCrew.grips(hull, params)),
     ];
     const events: IAutoMovieMotionEvent[] =
-      lead > 0 ? [{ name: "paddleReady", ratio: lead / duration }] : [];
+      lead > 0 ? [{ name: "paddleReady", time: lead }] : [];
     for (let i: number = 0; i <= 3; i++)
       for (const [name, phase] of [
         ["catch", 0],
@@ -109,11 +109,11 @@ export namespace AquaticPaddle {
         ["clear", extraction + 0.11],
       ] as const) {
         const amount: number = i + phase - offset;
-        const share: number = (lead + amount * period) / duration;
-        if (amount >= 0 && share < 1)
-          events.push({ name: `${name}${i + 1}`, ratio: share });
+        const time: number = lead + amount * period;
+        if (amount >= 0 && time < duration)
+          events.push({ name: `${name}${i + 1}`, time });
       }
-    events.push({ name: "relax", ratio: 1 });
+    events.push({ name: "relax", time: duration });
     const plan: IAutoMovieMotionHumanActionPlan = {
       end: duration,
       events,

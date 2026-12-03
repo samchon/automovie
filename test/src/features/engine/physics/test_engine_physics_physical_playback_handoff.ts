@@ -109,14 +109,12 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
     cache.frames.every(
       (frame): boolean =>
         AutoMovieEngineVector3.distance(
-          AutoMovieEnginePhysics.physicalSupportPoint(
-            frame.bodies[body.id]!.root!,
+          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
             joint.parentFrame.position,
-          ),
-          AutoMovieEnginePhysics.physicalSupportPoint(
-            frame.bodies[body.id]!.child!,
+          )(frame.bodies[body.id]!.root!),
+          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
             joint.childFrame.position,
-          ),
+          )(frame.bodies[body.id]!.child!),
         ) < body.handoffLimits!.maximumLinearError,
     ),
   );
@@ -152,11 +150,13 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
 
   // 2. The solver's state at the join.
   function restored(): AutoMovieEngineXpbdBody {
-    return Simulation.bindWorld(
-      AutoMovieEngineXpbdWorld.restoreSnapshot(cache.checkpoints.get(48)!),
+    const bound = Simulation.bindWorld(
+      AutoMovieEngineXpbdWorld.restoreSnapshot(cache.checkpoints[48]!),
       baseline.input,
       true,
-    ).bodies.get(`${body.id}/child`)!;
+    );
+    const at = bound.ids.indexOf(body.id);
+    return bound.segments[at]![bound.bones[at]!.indexOf("child")]!;
   }
   const actual: AutoMovieEngineXpbdBody = restored();
   const displayed = cache.at(0.4).bodies[body.id]!.child!;
@@ -180,8 +180,8 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
         actual.linvel(),
         AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.subtract(
-            AutoMovieEnginePhysics.physicalSupportPoint(next, com),
-            AutoMovieEnginePhysics.physicalSupportPoint(previous, com),
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(com)(next),
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(com)(previous),
           ),
           60,
         ),
@@ -193,11 +193,12 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
       }) < TURN_RATE,
   );
   const bound = Simulation.bindWorld(
-    AutoMovieEngineXpbdWorld.restoreSnapshot(cache.checkpoints.get(48)!),
+    AutoMovieEngineXpbdWorld.restoreSnapshot(cache.checkpoints[48]!),
     baseline.input,
     true,
   );
-  const child: AutoMovieEngineXpbdBody = bound.bodies.get(`${body.id}/child`)!;
+  const at = bound.ids.indexOf(body.id);
+  const child = bound.segments[at]![bound.bones[at]!.indexOf("child")]!;
   const before = {
     position: child.translation(),
     rotation: child.rotation(),
@@ -208,24 +209,19 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
     ...baseline.input.bodies[0]!.targets[49]!,
     dynamicSegments: ["child"],
   };
-  const goals: Parameters<
-    typeof AutoMovieEnginePhysics.advancePhysicalOwnership
-  >[0]["goals"] = {};
+  const goals: AutoMovieEnginePhysics.IAdvancePhysicalOwnershipInput["goals"] =
+    {};
   for (const [bone, pose] of Object.entries(target.segments))
-    goals[bone] = Simulation.sampleTarget(
+    goals[bone] = Simulation.prepareTargetSampler(
       baseline.input.bodies[0]!.targets[48]!.segments[bone]!,
       pose,
-      1,
       120,
-    );
-  AutoMovieEnginePhysics.advancePhysicalOwnership({
+    )(1);
+  AutoMovieEnginePhysics.prepareAdvancePhysicalOwnership({
     body: baseline.input.bodies[0]!,
-    target,
     bound,
-    goals,
-    tick: 49 * 8,
     nativeRate: 120 * 8,
-  });
+  })({ target, goals, tick: 49 * 8 });
   TestValidator.predicate(
     "activation keeps the actual state",
     child.isDynamic() &&

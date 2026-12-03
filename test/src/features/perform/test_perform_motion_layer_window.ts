@@ -49,14 +49,15 @@ export function test_perform_motion_layer_window(): void {
     [walk, look, face],
     synthesizeLayerTestAction,
   ).performances[actor]!;
-  const gap = AutoMovieEngineMotionSampling.sampleMotion(layered, 2);
+  const layerAt = AutoMovieEngineMotionSampling.prepareSampleMotion(layered);
+  const gap = layerAt(2);
   TestValidator.equals(
     "no body or face inside gap",
     [gap.pose.joints.map((j) => j.bone), gap.expression],
     [[], null],
   );
   TestValidator.predicate("destination root is held", gap.pose.root !== null);
-  const active = AutoMovieEngineMotionSampling.sampleMotion(layered, 3.5);
+  const active = layerAt(3.5);
   TestValidator.predicate(
     "late head and face own the active interval",
     active.pose.joints.some((j) => j.bone === "head") &&
@@ -64,7 +65,7 @@ export function test_perform_motion_layer_window(): void {
   );
   const padded = AutoMovieEnginePerformance.compilePerformance([look, face], synthesizeLayerTestAction)
     .performances[actor]!;
-  const prior = AutoMovieEngineMotionSampling.sampleMotion(padded, 1.5);
+  const prior = AutoMovieEngineMotionSampling.prepareSampleMotion(padded)(1.5);
   TestValidator.equals(
     "unclaimed padding",
     [prior.pose.joints, prior.pose.root, prior.expression],

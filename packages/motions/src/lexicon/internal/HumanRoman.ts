@@ -88,7 +88,7 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
     stance(left(film), right(film));
   return {
     end: duration,
-    events: [{ name: "standing", ratio: step / duration }],
+    events: [{ name: "standing", time: step }],
     contacts: [
       {
         part: "leftFoot",

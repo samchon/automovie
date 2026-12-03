@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanLayer,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPursuit } from "../../../../../packages/motions/src/lexicon/internal/HumanPursuit";
@@ -55,9 +52,7 @@ export function test_motions_lexicon_pursuit_search(): void {
   );
   TestValidator.equals(
     "the sweeps",
-    HumanPursuit.sweeps(3).map(
-      (s: IAutoMovieMotionHumanLayer.IScheduled): unknown => [s.from, s.to],
-    ),
+    HumanPursuit.sweeps(3).map(({ start, end }): unknown => [start, end]),
     [0, 1, 2].map((i: number): unknown => [
       { of: `search${i}` },
       { of: `search${i}`, event: "end" },

@@ -13,7 +13,7 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 import { humanFitTargetSlopesRotation } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesRotation";
-import { humanFitTargetSlopesNormal } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesNormal";
+import { prepareHumanFitTargetSlopesNormal } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesNormal";
 
 /** Central differences' step, radians. */
 const STEP: number = 1e-5;
@@ -25,10 +25,9 @@ const DIFFERENCE: number = 1e-8;
 function exp(v: IAutoMovieVector3): IAutoMovieQuaternion {
   const angle: number = AutoMovieEngineVector3.length(v);
   if (angle === 0) return { x: 0, y: 0, z: 0, w: 1 };
-  return AutoMovieEngineQuaternion.fromAxisAngle(
+  return AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.scale(v, 1 / angle),
-    (angle * 180) / Math.PI,
-  );
+  )((angle * 180) / Math.PI);
 }
 
 /** A quaternion's rotation vector, `Log`, on the short arc. */
@@ -117,7 +116,7 @@ export function test_motions_posture_fit_target_slopes(): void {
       local: { x: 0, y: 1, z: 0 },
     };
   const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 40);
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(40);
   function turn(q: IAutoMovieQuaternion): IAutoMovieVector3 {
     const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       q,
@@ -132,7 +131,7 @@ export function test_motions_posture_fit_target_slopes(): void {
   }
   TestValidator.predicate(
     "the least turn's slopes",
-    humanFitTargetSlopesNormal(goal, rotation, motions).every(
+    prepareHumanFitTargetSlopesNormal(goal)(rotation, motions).every(
       (slope: IAutoMovieVector3, k: number): boolean => {
         const omega: IAutoMovieVector3 = motions[k]!.angular;
         function at(h: number): IAutoMovieVector3 {
@@ -160,15 +159,16 @@ export function test_motions_posture_fit_target_slopes(): void {
   TestValidator.predicate(
     "agreeing normals, and opposite ones refused",
     vclose(
-      humanFitTargetSlopesNormal(goal, flat, motions)[0]!,
+      prepareHumanFitTargetSlopesNormal(goal)(flat, motions)[0]!,
       { x: 1, y: 0, z: -0.4 },
       1e-15,
     ) &&
       throwsError(
         (): unknown =>
-          humanFitTargetSlopesNormal(
-            goal,
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180),
+          prepareHumanFitTargetSlopesNormal(goal)(
+            AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+              180,
+            ),
             motions,
           ),
         "non-antiparallel",

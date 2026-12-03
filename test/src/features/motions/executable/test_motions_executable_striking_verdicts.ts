@@ -13,16 +13,16 @@ import type { IMotionCaptureCase } from "../../../../../packages/motions/src/exe
  * them.
  */
 function timed(
-  contact: string | undefined,
+  decisive: string | undefined,
   events: IAutoMovieMotionEvent[],
 ): StrikingVerdicts.ITimed {
   return {
-    start: 1,
+    offset: 1,
     end: 2,
-    plan: {
-      duration: 1,
+    motion: {
+      end: 1,
       events,
-      ...(contact === undefined ? {} : { contact }),
+      ...(decisive === undefined ? {} : { decisive }),
     },
   };
 }
@@ -65,11 +65,11 @@ export function test_motions_executable_striking_verdicts(): void {
   TestValidator.equals(
     "the contact, then the shown event",
     [
-      StrikingVerdicts.peak(timed("impact", [{ name: "impact", share: 0.4 }])),
+      StrikingVerdicts.peak(timed("impact", [{ name: "impact", time: 0.4 }])),
       StrikingVerdicts.peak(
         timed(undefined, [
-          { name: "chamber", share: 0.2 },
-          { name: "shown", share: 0.5 },
+          { name: "chamber", time: 0.2 },
+          { name: "shown", time: 0.5 },
         ]),
       ),
     ],
@@ -79,14 +79,14 @@ export function test_motions_executable_striking_verdicts(): void {
     return StrikingEventVerdicts.defence("b", {
       id: "d1",
       params: outcome === undefined ? {} : { outcome },
-      start: 1,
+      offset: 1,
       end: 2,
-      plan: {
-        duration: 1,
+      motion: {
+        end: 1,
         events: [
-          { name: "read", share: 0.1 },
-          { name: "contact", share: 0.4 },
-          { name: "set", share: set },
+          { name: "read", time: 0.1 },
+          { name: "contact", time: 0.4 },
+          { name: "set", time: set },
         ],
       },
     });

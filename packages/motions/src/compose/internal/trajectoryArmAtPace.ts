@@ -25,6 +25,7 @@ import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
  * Parameter side: The arm.
  * Parameter span: Where the goal is written: from its start through its reach to
  * the end.
+ * Parameter paired: The other arm when both share one certified trajectory.
  * Returns: The traced plan.
  */
 export function trajectoryArmAtPace(
@@ -32,7 +33,30 @@ export function trajectoryArmAtPace(
   goals: IAutoMovieMotionHumanActionPlan,
   side: AutoMovieHumanSide,
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
+  paired?: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanActionPlan {
+  const speed: number = peak(goals, side, span);
+  const pace: number =
+    paired === undefined ? speed : Math.min(speed, peak(goals, paired, span));
+  return trajectoryArmGoal({
+    context,
+    plan: goals,
+    side,
+    span,
+    pace: (): number => pace,
+    ...(paired === undefined ? {} : { with: [{ side: paired }] }),
+  });
+}
+
+/*
+ * The arm's measured goal speed. A shared trajectory uses the lower of its
+ * arms' ceilings so that grouping cannot increase either arm's bound.
+ */
+function peak(
+  goals: IAutoMovieMotionHumanActionPlan,
+  side: AutoMovieHumanSide,
+  span: IAutoMovieMotionHumanArmPlanned.ISpan,
+): number {
   const left: boolean = side === "left";
   const steps: number = Math.max(2, Math.ceil((span.end - span.start) * RATE));
   const read: readonly (readonly IAutoMovieVector3[] | undefined)[] =
@@ -49,7 +73,7 @@ export function trajectoryArmAtPace(
         return goal === undefined ? undefined : points(goal);
       },
     );
-  const peak: number = read.reduce(
+  return read.reduce(
     (
       most: number,
       now: readonly IAutoMovieVector3[] | undefined,
@@ -72,13 +96,6 @@ export function trajectoryArmAtPace(
     },
     0,
   );
-  return trajectoryArmGoal({
-    context,
-    plan: goals,
-    side,
-    span,
-    pace: (): number => peak,
-  });
 }
 
 /*

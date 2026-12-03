@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { solveHumanSeidel1 } from "../../../../../packages/motions/src/posture/internal/solveHumanSeidel1";
 import { solveHumanSeidel2 } from "../../../../../packages/motions/src/posture/internal/solveHumanSeidel2";
-import { evaluateHumanSeidelRow } from "../../../../../packages/motions/src/posture/internal/evaluateHumanSeidelRow";
+import { prepareEvaluateHumanSeidelRow } from "../../../../../packages/motions/src/posture/internal/evaluateHumanSeidelRow";
 import type { IHumanSeidelFeasible1 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible1";
 import type { IHumanSeidelInfeasible } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelInfeasible";
 import type { IHumanSeidelFeasible2 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible2";
@@ -36,7 +36,9 @@ export function test_motions_posture_seidel_program(): void {
     [1, -3],
     [-1, -1],
   ];
-  function optimum(solution: IHumanSeidelFeasible1 | IHumanSeidelInfeasible): number | null {
+  function optimum(
+    solution: IHumanSeidelFeasible1 | IHumanSeidelInfeasible,
+  ): number | null {
     return solution.feasible ? solution.optvar : null;
   }
   TestValidator.equals(
@@ -69,12 +71,8 @@ export function test_motions_posture_seidel_program(): void {
     [0, 0],
     [1, 1],
   );
-  const right: IHumanSeidelFeasible2 | IHumanSeidelInfeasible = solveHumanSeidel2(
-    [1, 0],
-    cut,
-    [0, 0],
-    [1, 1],
-  );
+  const right: IHumanSeidelFeasible2 | IHumanSeidelInfeasible =
+    solveHumanSeidel2([1, 0], cut, [0, 0], [1, 1]);
   TestValidator.predicate(
     "the two-variable optimum on the cut",
     up.feasible &&
@@ -94,6 +92,10 @@ export function test_motions_posture_seidel_program(): void {
   // 5. A row's value.
   TestValidator.predicate(
     "a row's value at a point",
-    nclose(evaluateHumanSeidelRow([1, 1, -1], [0.25, 0.5]), -0.25, ROUNDING),
+    nclose(
+      prepareEvaluateHumanSeidelRow([1, 1, -1])([0.25, 0.5]),
+      -0.25,
+      ROUNDING,
+    ),
   );
 }

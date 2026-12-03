@@ -36,8 +36,8 @@ function trajectory(
   reads?: number[],
 ): (seconds: number) => number[] {
   return prepareHumanSampledTrajectory({
-    from: 0,
-    to: 2,
+    start: 0,
+    end: 2,
     marks,
     breaks,
     sample: (t: number): number[] => {

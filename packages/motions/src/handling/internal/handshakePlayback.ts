@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrehension,
   IAutoMovieQuaternion,
@@ -131,23 +130,6 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
         t <= reach ? approach : t <= release ? shakeAt : withdraw;
       return read(t, projection, evaluation);
     },
-    phases: [
-      {
-        start: 0,
-        end: reach,
-        sample: (...args) => ({ posture: approach(...args) }),
-      },
-      {
-        start: reach,
-        end: release,
-        sample: (...args) => ({ posture: shakeAt(...args) }),
-      },
-      {
-        start: release,
-        end: duration,
-        sample: (...args) => ({ posture: withdraw(...args) }),
-      },
-    ],
   };
 }
 /*
@@ -174,9 +156,8 @@ interface ITrack {
 }
 
 /*
- * The record of `IHandshakePlaybackResult`'s site.
+ * The posture reader that selects the handshake transport by time.
  */
 type IHandshakePlaybackResult = {
   posture: IAutoMovieMotionHumanActionPlan["posture"];
-  phases: readonly IAutoMovieMotionHumanPlayback.IPhase[];
 };

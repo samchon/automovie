@@ -168,7 +168,9 @@ export function test_archetype_scenic_container(): void {
           );
           return (
             near(point.y, top) &&
-            near(AutoMovieEnginePhysics.physicalShapeSegmentDistance(origin, solid, point, point), 0)
+            near(AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+              solid,
+            )(origin)(point, point), 0)
           );
         }),
     );

@@ -6,7 +6,7 @@ A short has no settings, treatments, scripts or outline. Wherever a skill or con
 
 ## Steps
 
-These steps apply when [the screenplay choice](routes.md#who-writes-the-screenplay) includes narrative passes. For direct writing or a fixed screenplay, follow that choice and let the commissioned output determine whether to program anything.
+Follow these steps when [the screenplay choice](routes.md#who-writes-the-screenplay) includes narrative passes.
 
 ### 1. Questions
 
@@ -22,14 +22,16 @@ Write the complete [screenplay](../layers/screenplay.md). Repair brief decisions
 
 ### 4. Evidence
 
-The [Evidence answerer](../answers.md) enables the brief and screenplay stages and checks both bodies and their studies. The writer repairs gaps before the independent read. This route skips independent sentence classification.
+Enable the brief and screenplay stages together. The [Evidence answerer](../answers.md) checks both and their studies. The writer repairs gaps and closes both stages under [route completion](routes.md#completion). This route skips independent sentence classification.
 
-### 5. Review and acceptance
+### 5. Independent review
 
-One independent reviewer reads the complete screenplay and locks the audience reading. The reviewer then reads the brief as input for writing and design and compares the screenplay with it. Record findings for both under [narrative rounds](../../review/narrative-rounds.md).
+Have one reviewer [read the complete screenplay independently](../../review/independent-reading.md#reading-as-the-recipient), then compare it with the brief. Record findings for both under [narrative rounds](../../review/narrative-rounds.md#records).
 
-At the findings handoff, check the [active Evidence report](routes.md#completion) and the review records against the reviewed text. The writer decides the findings and repairs accepted ones by cause in one batch. Reconcile the answers while the stages are active.
+Resolve findings under [narrative rounds](../../review/narrative-rounds.md#findings-and-decisions).
 
 The reviewer rereads changed units and affected passages before updating their review records. If a repair changes the work's causal sequence or overall rhythm, reread the complete screenplay.
 
-The director reads the revised screenplay in order and checks the repairs and updated Evidence report. Record the review coverage and accepted revision before disabling the stages. Later edits follow [closed passes](../correction/repair.md#closed-passes).
+### 6. Acceptance
+
+The director reads the revised screenplay in order and checks repairs in both manuscripts. Record the review coverage and accepted revisions. Later edits follow [closed passes](../correction/repair.md#closed-passes).

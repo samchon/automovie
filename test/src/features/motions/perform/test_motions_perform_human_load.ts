@@ -48,7 +48,7 @@ export function test_motions_perform_human_load(): void {
     ) &&
       HumanLoad.lean({ mass: 70, height: 1, load: 200, ahead: 0.5 }) === null,
   );
-  const pushed: IAutoMovieMotionHumanSustainedForce = HumanLoad.inertial(
+  const pushed: IAutoMovieMotionHumanSustainedForce = HumanLoad.prepareInertial(
     "a",
     70,
     (): IAutoMovieVector3 => ({ x: 1, y: 0, z: 2 }),
@@ -57,10 +57,10 @@ export function test_motions_perform_human_load(): void {
   );
   TestValidator.predicate(
     "the inertial force",
-    pushed.from === 0 &&
-      pushed.to === 2 &&
+    pushed.start === 0 &&
+      pushed.end === 2 &&
       vclose(
-        HumanLoad.sustained([pushed], "a", 1),
+        HumanLoad.prepareSustained([pushed], "a")(1),
         { x: -70, y: 0, z: -140 },
         1e-12,
       ),
@@ -79,16 +79,16 @@ export function test_motions_perform_human_load(): void {
       kind: "sustained",
       subject: "a",
       at: HIPS,
-      from: 0,
-      to: 2,
+      start: 0,
+      end: 2,
       force: { type: "constant", value: { x: 1, y: 0, z: 0 } },
     },
     {
       kind: "sustained",
       subject: "a",
       at: HIPS,
-      from: 0.5,
-      to: 1.5,
+      start: 0.5,
+      end: 1.5,
       force: {
         type: "rule",
         read: (seconds: number): IAutoMovieVector3 => ({
@@ -102,28 +102,28 @@ export function test_motions_perform_human_load(): void {
       kind: "sustained",
       subject: "a",
       at: HIPS,
-      from: 2,
-      to: 3,
+      start: 2,
+      end: 3,
       force: { type: "constant", value: { x: 9, y: 9, z: 9 } },
     },
     {
       kind: "impulse",
       subject: "a",
       at: HIPS,
-      seconds: 1,
+      time: 1,
       impulse: { x: 5, y: 5, z: 5 },
     },
     {
       kind: "sustained",
       subject: "b",
       at: HIPS,
-      from: 0,
-      to: 2,
+      start: 0,
+      end: 2,
       force: { type: "constant", value: { x: 7, y: 7, z: 7 } },
     },
   ];
   TestValidator.predicate(
     "the sum",
-    vclose(HumanLoad.sustained(forces, "a", 1), { x: 1, y: 1, z: 0 }, 1e-12),
+    vclose(HumanLoad.prepareSustained(forces, "a")(1), { x: 1, y: 1, z: 0 }, 1e-12),
   );
 }

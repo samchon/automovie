@@ -365,15 +365,15 @@ export function planSkydive(
   return {
     end,
     events: [
-      { name: "exit", ratio: 0 },
-      { name: "deploy", ratio: ratio(path.deploy) },
-      { name: "open", ratio: ratio(path.open) },
-      { name: "flare", ratio: ratio(path.flare) },
-      { name: "touchdown", ratio: ratio(touchdown) },
+      { name: "exit", time: 0 },
+      { name: "deploy", time: path.deploy },
+      { name: "open", time: path.open },
+      { name: "flare", time: path.flare },
+      { name: "touchdown", time: touchdown },
       ...(landing === "plf"
         ? POINTS.map((name: string, i: number) => ({
             name,
-            ratio: ratio(touchdown + skydivePoses.PLF[i]!.ratio * PLF),
+            time: touchdown + skydivePoses.PLF[i]!.ratio * PLF,
           }))
         : []),
     ],

@@ -33,10 +33,7 @@ export function test_engine_validation_validate_capsule(): void {
     "spine",
     "leftFoot",
   ]);
-  const reachable: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-    "hips",
-    "spine",
-  ]);
+  const reachable: readonly AutoMovieHumanoidBone[] = ["hips", "spine"];
   function judge(capsule: IAutoMovieCapsuleProxy): {
     valid: boolean;
     findings: string[][];

@@ -292,7 +292,7 @@ function planHumanBikeGuide(
     ],
   };
   const events: IAutoMovieMotionEvent[] = [
-    { name: "take", ratio: HumanBikeGuideData.REACH / duration },
+    { name: "take", time: HumanBikeGuideData.REACH },
   ];
   let previous: number = 0;
   const indexAt: (distance: number) => number =
@@ -323,13 +323,13 @@ function planHumanBikeGuide(
         AutoMovieEngineQuaternion.multiply(turn, entry.feet[foot].rotation),
       ),
     );
-    events.push({ name: `step${k + 1}`, ratio: land / duration });
+    events.push({ name: `step${k + 1}`, time: land });
     previous = land;
   }
-  events.push({ name: "release", ratio: 1 });
+  events.push({ name: "release", time: duration });
   events.sort(
     (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-      a.ratio - b.ratio,
+      a.time - b.time,
   );
 
   // The near hand grips from the take; each print bears from its landing to

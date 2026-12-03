@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 
 /** A body seated on something. */
 export interface IAutoMovieMotionHumanBaseSeated {
@@ -10,5 +10,5 @@ export interface IAutoMovieMotionHumanBaseSeated {
    * body is seated by an action that declares no base, which only its seat
    * contact shows.
    */
-  seat?: IAutoMovieMotionHumanBase.ISeat;
+  seat?: IAutoMovieMotionHumanSeated.ISeat;
 }

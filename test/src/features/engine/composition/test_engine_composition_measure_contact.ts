@@ -51,20 +51,15 @@ export async function test_engine_composition_measure_contact(): Promise<void> {
       bones: ["root"],
     };
   }
-  const touching: IAutoMovieMeasureContact.IResult =
-    AutoMovieEngineCompositionContact.measure({
-      a: side("a", 0),
-      b: side("b", 0.19),
-      queries,
-      seconds: 1,
-    });
-  const apart: IAutoMovieMeasureContact.IResult =
-    AutoMovieEngineCompositionContact.measure({
-      a: side("a", 0),
-      b: side("b", 0.25),
-      queries,
-      seconds: 1,
-    });
+  const a = side("a", 0);
+  const b = side("b", 0.19);
+  const measure = AutoMovieEngineCompositionContact.prepareMeasure({
+    a,
+    b,
+    queries,
+  });
+  const touching = measure(a.segments, b.segments, 1);
+  const apart = measure(a.segments, side("b", 0.25).segments, 1);
   const outcome: IAutoMovieAuditOutcome.IOutcome = {
     id: "lands",
     required: [
@@ -87,12 +82,11 @@ export async function test_engine_composition_measure_contact(): Promise<void> {
   );
   let refused: boolean = false;
   try {
-    AutoMovieEngineCompositionContact.measure({
-      a: { ...side("a", 0), bones: ["none"] },
-      b: side("b", 0.19),
+    AutoMovieEngineCompositionContact.prepareMeasure({
+      a: { ...a, bones: ["none"] },
+      b,
       queries,
-      seconds: 1,
-    });
+    })(a.segments, b.segments, 1);
   } catch (error: unknown) {
     refused = error instanceof Error;
   }

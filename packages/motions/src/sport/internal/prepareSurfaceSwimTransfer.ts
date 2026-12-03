@@ -16,7 +16,6 @@ import type {
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareMixHumanPostureShapeFrom } from "../../posture/internal/mixHumanPosture";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
@@ -42,7 +41,7 @@ export function prepareSurfaceSwimTransfer(
       ? (previous.params as IAutoMovieMotionHumanSwim.IParams).kind
       : previous !== undefined &&
           submerge !== undefined &&
-          previous.share < submerge.ratio
+          previous.share * previous.motion.end < submerge.time
         ? "distress"
         : undefined;
   const { rotation: _turn, ...inherited } = state.posture;
@@ -168,23 +167,19 @@ export function prepareSurfaceSwimTransfer(
         source: IAutoMovieMotionHumanActionPlan,
       ): IAutoMovieMotionHumanActionPlan {
         const { prepare, preparePosture, ...rest } = source;
-        return HumanPreparedPlayback.rebindPosture(
-          {
-            ...rest,
-            posture: prepareTransfer(source.posture),
-            ...(preparePosture === undefined
-              ? {}
-              : {
-                  preparePosture: (channels) =>
-                    prepareTransfer(preparePosture.call(source, channels)),
-                }),
-            ...(prepare === undefined
-              ? {}
-              : { prepare: () => wrap(prepare.call(source)) }),
-          },
-          source,
-          body,
-        );
+        return {
+          ...rest,
+          posture: prepareTransfer(source.posture),
+          ...(preparePosture === undefined
+            ? {}
+            : {
+                preparePosture: (channels) =>
+                  prepareTransfer(preparePosture.call(source, channels)),
+              }),
+          ...(prepare === undefined
+            ? {}
+            : { prepare: () => wrap(prepare.call(source)) }),
+        };
       }
       return wrap(plan);
     },

@@ -71,8 +71,9 @@ export namespace IAutoMovieMotionHumanCrowd {
     obstacles?: readonly IAutoMovieMotionHumanObstacle[];
 
     /**
-     * Groups that walk together, each steered as one agent of its members'
-     * combined breadth; none when absent.
+     * Disjoint groups of at least two members. Each uses its first member's
+     * goals and steers a disc enclosing every member's shoulder breadth at its
+     * authored offset. None when absent.
      */
     groups?: readonly IAutoMovieMotionHumanEnsemble.IGroup[];
   }
@@ -85,10 +86,10 @@ export namespace IAutoMovieMotionHumanCrowd {
 
   /** One member's steered way and its arrival. */
   export interface ITrajectory {
-    /** The member's trajectory frame; a grouped member's is its group's. */
+    /** The member's trajectory frame, starting at its own authored floor mark. */
     frame: IAutoMovieMotionHumanFormationTrajectory;
 
-    /** The arrival second, or null when the member does not arrive by `end`. */
+    /** The steering agent's arrival second, shared by its group, or null. */
     arrival: number | null;
   }
 

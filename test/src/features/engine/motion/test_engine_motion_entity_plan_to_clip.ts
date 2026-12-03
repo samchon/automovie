@@ -21,14 +21,14 @@ import { TestValidator } from "@nestia/e2e";
 export function test_engine_motion_entity_plan_to_clip(): void {
   const sampled: number[] = [];
   const plan: IAutoMovieMotionToClip.IEntityProps["plan"] = {
-    from: 10.25,
-    to: 11.375,
+    start: 10.25,
+    end: 11.375,
     instants: [
-      { name: "prior", seconds: 10 },
-      { name: "station", seconds: 10.5 },
-      { name: "turn", seconds: 11.125 },
-      { name: "cue", seconds: 11.125 },
-      { name: "later", seconds: 12 },
+      { name: "prior", time: 10 },
+      { name: "station", time: 10.5 },
+      { name: "turn", time: 11.125 },
+      { name: "cue", time: 11.125 },
+      { name: "later", time: 12 },
     ],
     pose: (seconds: number): IAutoMovieMotionPose => {
       sampled.push(seconds);
@@ -49,7 +49,7 @@ export function test_engine_motion_entity_plan_to_clip(): void {
     id: "car-trip",
     node: "car",
     plan,
-    window: { from: 10, to: 11.5 },
+    window: { start: 10, end: 11.5 },
     sampleRate: 2,
   });
   TestValidator.equals(
@@ -66,14 +66,15 @@ export function test_engine_motion_entity_plan_to_clip(): void {
     ],
   );
   TestValidator.equals("the clip spans the shot", clip.duration, 1.5);
+  const read = AutoMovieEngineBeat.prepareBakedTransformFromClipsAt([clip], "car");
   TestValidator.equals(
     "the node has no authority before its first key",
-    AutoMovieEngineBeat.bakedTransformFromClipsAt([clip], "car", 0.125),
+    read(0.125),
     null,
   );
   TestValidator.equals(
     "exact event placement plays at the shot cue",
-    AutoMovieEngineBeat.bakedTransformFromClipsAt([clip], "car", 1.125),
+    read(1.125),
     {
       translation: { x: 1.125, y: -2, z: 3 },
       rotation: { x: 0, y: 1, z: 0, w: 0 },
@@ -82,17 +83,17 @@ export function test_engine_motion_entity_plan_to_clip(): void {
   );
   TestValidator.equals(
     "the final placement holds",
-    AutoMovieEngineBeat.bakedTransformFromClipsAt([clip], "car", 1.5)
+    read(1.5)
       ?.translation.x,
     1.375,
   );
 
-  const unbounded: typeof plan = { ...plan, to: Infinity };
+  const unbounded: typeof plan = { ...plan, end: Infinity };
   const exact: IAutoMovieClip = AutoMovieEngineMotionClip.entityPlanToClip({
     id: "station-trip",
     node: "car",
     plan: unbounded,
-    window: { from: 10.375, to: 11.125 },
+    window: { start: 10.375, end: 11.125 },
     sampleRate: null,
   });
   TestValidator.equals(

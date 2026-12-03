@@ -33,6 +33,8 @@ import { vclose } from "../../internal/vclose";
  * 3. A wrist that needs one degree beyond elbow flexion ROM lies within
  *    geometric reach. Binding its posture succeeds. Reading the wrist
  *    refuses on the elbow or takes the caller's fallback.
+ * 4. Fixed keys fit eagerly with the same mirrored hints and ROM behavior.
+ *    Repeated, reversed and shuffled reads never read the wrist inputs again.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the limb geometry, transformations, level objectives and ROM refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public Bend readers on a stored arm, a mirrored arm, and a wrist just beyond its flexion range.
@@ -135,6 +137,65 @@ export async function test_motions_authoring_bend_solve(): Promise<void> {
       AutoMovieMotionHumanBend.prepareArm(body, "left", "tucked")(posture),
       1e-9,
     ),
+  );
+
+  let wristReads: number = 0;
+  const moved: IAutoMovieVector3 = AutoMovieEngineVector3.add(point, shift);
+  const keyed: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveKeys> =
+    AutoMovieMotionHumanBend.prepareSolveKeys(fixed, [
+      {
+        time: 0.25,
+        posture,
+        get point(): IAutoMovieVector3 {
+          ++wristReads;
+          return point;
+        },
+      },
+      {
+        time: 0.75,
+        posture: { ...posture, root: shift },
+        get point(): IAutoMovieVector3 {
+          ++wristReads;
+          return moved;
+        },
+      },
+    ]);
+  const mirrored: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveKeys> =
+    AutoMovieMotionHumanBend.prepareSolveKeys({ body, side: "right" }, [
+      { time: 0.25, posture, point: mirror(point) },
+    ]);
+  const preparedReads: number = wristReads;
+  TestValidator.predicate(
+    "keyed hints match both live fits and replay without reading wrist inputs",
+    preparedReads > 0 &&
+      [0.75, 0.25, 0.25, 0.75, 0.25].every((t: number): boolean =>
+        vclose(
+          keyed(t)!,
+          t === 0.25 ? elbow : AutoMovieEngineVector3.add(elbow, shift),
+          1e-6,
+        ),
+      ) &&
+      wristReads === preparedReads &&
+      vclose(mirrored(0.25)!, mirror(elbow), 1e-4) &&
+      keyed(0.5) === undefined,
+  );
+
+  const refusedKey: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => AutoMovieMotionHumanBend.prepareSolveKeys(fixed, [
+      { time: 0.25, posture, point: tooFolded },
+    ]),
+  );
+  const fallbackKey: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveKeys> =
+    AutoMovieMotionHumanBend.prepareSolveKeys(
+      { ...fixed, fallback: "tucked" },
+      [{ time: 0.25, posture, point: tooFolded }],
+    );
+  TestValidator.predicate(
+    "a fixed wrist beyond ROM refuses during preparation or takes the preset",
+    refusedKey?.kind === "reach" &&
+      refusedKey.axis === "elbow" &&
+      vclose(fallbackKey(0.25)!, withFallback({ point: tooFolded }), 1e-9),
   );
 }
 

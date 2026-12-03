@@ -132,7 +132,7 @@ export function planVehicleDive(
 
   // The dive, shifted to start `delay` after the action's start.
   const total: number = delay + leap.end;
-  const arrivalRatio: number = (arrival - context.offset) / total;
+  const arrivalTime: number = arrival - context.offset;
   const shift: (ratio: number) => number = prepareShift(
     delay,
     leap.end,
@@ -158,10 +158,10 @@ export function planVehicleDive(
         ...source.events.map(
           (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
             ...event,
-            ratio: shift(event.ratio),
+            time: delay + event.time,
           }),
         ),
-        { name: "arrival", ratio: arrivalRatio },
+        { name: "arrival", time: arrivalTime },
       ],
       contacts,
       ...(source.physicalWindow === undefined || source.physicalWindow === null

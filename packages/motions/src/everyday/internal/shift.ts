@@ -21,11 +21,9 @@ import { prepareStandFeet } from "../../compose/locomotion/standFeet";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareSeatedMaterial } from "./prepareSeatedMaterial";
-import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
@@ -144,13 +142,8 @@ export namespace shift {
       prepareStandingLegs(body)(entry.yaw);
     const lift: number = UNWEIGHT * slide;
     const set: number = (1 - UNWEIGHT) * slide;
-    // A world digit goal can change the flat hand's local articulation.
-    const palms: ReturnType<typeof prepareSeatedPalms> | undefined =
-      entry.digits === undefined ? prepareSeatedPalms(body, entry) : undefined;
     const free: ReturnType<typeof seatedHands.prepareArms> =
       seatedHands.prepareArms(body);
-    const rested: ReturnType<typeof seatedHands.prepareArms> | undefined =
-      palms === undefined ? undefined : seatedHands.prepareArms(body, palms);
     const entered: IAutoMovieMotionHumanEntryState.ISupport | undefined =
       context.entry.supports.find(
         (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -198,7 +191,7 @@ export namespace shift {
         "seat",
         support.kind === "prop" ? support.point : undefined,
       );
-    const planned: IAutoMovieMotionHumanActionPlan = {
+    return {
       end: duration,
       // A shift slides along the seat it was entered on and stays seated on
       // it (a base transition declares the base it ends in).
@@ -207,8 +200,8 @@ export namespace shift {
           ? context.entry.base
           : { kind: "seated" },
       events: [
-        { name: "seatOff", ratio: lift / duration },
-        { name: "seatContact", ratio: set / duration },
+        { name: "seatOff", time: lift },
+        { name: "seatContact", time: set },
       ],
       contacts: [
         {
@@ -247,21 +240,6 @@ export namespace shift {
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => read(free, t),
     };
-    const bounds: readonly number[] = [0, lift, set, slide, duration];
-    HumanPreparedPlayback.attach(planned, body, {
-      mode: "posture",
-      phases: bounds.slice(0, -1).map((start, index) => ({
-        start,
-        end: bounds[index + 1]!,
-        sample: (t: number) =>
-          rested !== undefined
-            ? {
-                posture: read(rested, t),
-              }
-            : undefined,
-      })),
-    });
-    return planned;
 
     /*
      * Socket and leg goals before the finite seat's height correction.

@@ -184,8 +184,8 @@ export function planProneOpening(
       end: contactTo,
     });
     events.push(
-      { name: `${side}PalmBearing${index + 1}`, ratio: contactFrom },
-      { name: `${side}PalmRelease${index + 1}`, ratio: contactTo },
+      { name: `${side}PalmBearing${index + 1}`, time: contactFrom * end },
+      { name: `${side}PalmRelease${index + 1}`, time: contactTo * end },
     );
   }
 

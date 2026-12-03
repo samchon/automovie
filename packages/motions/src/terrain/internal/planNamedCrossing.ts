@@ -85,7 +85,7 @@ export function planNamedCrossing(
     flown.events.find(
       (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
         event.name === "takeoff",
-    )?.ratio ?? 0;
+    )?.time ?? 0;
   const plan: IAutoMovieMotionHumanActionPlan =
     departure === undefined
       ? flown
@@ -95,7 +95,7 @@ export function planNamedCrossing(
             (
               window: IAutoMovieMotionHumanContactWindow,
             ): IAutoMovieMotionHumanContactWindow =>
-              window.support.kind === "ground" && window.end <= takeoff
+              window.support.kind === "ground" && window.end * flown.end <= takeoff
                 ? { ...window, support: { kind: "prop", subject: departure } }
                 : window,
           ),

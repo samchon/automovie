@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanKnot } from "../../../../../packages/motions/src/posture/internal/IHumanKnot";
 import { parametrizeHumanPath } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanPath";
-import { minimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
 import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
 import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
@@ -28,12 +28,10 @@ function trajectory(): IPrepareHumanKnotTrajectoryTrajectory {
       [0, 0],
       [1, 0.5],
       [1.5, -0.2],
-    ].map(
-      (position: number[], k: number): IHumanKnot => ({
-        position,
-        dwell: k === 1 ? 0.3 : 0,
-      }),
-    ),
+    ].map((position: number[], k: number): IHumanKnot => ({
+      position,
+      dwell: k === 1 ? 0.3 : 0,
+    })),
     {
       kind: "optimal",
       segments: [
@@ -49,8 +47,8 @@ function trajectory(): IPrepareHumanKnotTrajectoryTrajectory {
 /** A sampled trajectory of a smooth value with a mark and a break. */
 function sampled(): (seconds: number) => number[] {
   return prepareHumanSampledTrajectory({
-    from: 0,
-    to: 3,
+    start: 0,
+    end: 3,
     marks: [0.9],
     breaks: [2.1],
     sample: (t: number): number[] => [Math.sin(2 * t), Math.cos(t)],
@@ -127,8 +125,8 @@ export function test_motions_posture_determinism(): void {
   // 3. The solvers.
   function knots(): IPrepareHumanAdaptiveKnotsKnots {
     return prepareHumanAdaptiveKnots({
-      from: 0,
-      to: 2,
+      start: 0,
+      end: 2,
       evaluate: (t: number): number[] => [Math.exp(-t) * Math.sin(5 * t)],
       tolerance: { kind: "absolute", absolute: 1e-4 },
     });
@@ -151,11 +149,10 @@ export function test_motions_posture_determinism(): void {
     }).parametrization;
   }
   function brent(): IMinimizeHumanBrentMinimum {
-    return minimizeHumanBrent(
+    return prepareMinimizeHumanBrent(1e-8)(
       (x: number): number => Math.cosh(x - 0.4) + 0.1 * x * x * x,
       -1,
       2,
-      1e-8,
     );
   }
   function equal(a: readonly number[], b: readonly number[]): boolean {

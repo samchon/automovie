@@ -260,9 +260,9 @@ function plan(
   return {
     end,
     events: [
-      { name: "release", ratio: p.ramp / end },
-      { name: "catch", ratio: catchAt / end },
-      { name: "stop", ratio: 1 },
+      { name: "release", time: p.ramp },
+      { name: "catch", time: catchAt },
+      { name: "stop", time: end },
     ],
     contact: "catch",
     contacts: [

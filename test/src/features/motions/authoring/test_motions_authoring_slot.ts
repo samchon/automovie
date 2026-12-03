@@ -1,14 +1,14 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanPhases } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanSlot } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanSlot";
 import { seated } from "../../../../../packages/motions/src/everyday/internal/seated";
@@ -17,7 +17,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * `AutoMovieMotionHumanSlot` states a person's occupancy of a site and places
@@ -36,8 +36,7 @@ import { standPosture } from "../../../../../packages/motions/src/compose/locomo
  */
 export async function test_motions_authoring_slot(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
@@ -48,44 +47,47 @@ export async function test_motions_authoring_slot(): Promise<void> {
   );
 
   // 1. Claims.
-  const phases: IAutoMovieMotionHumanPhases<string> = {
-    at: (instant: string): number =>
-      ({ start: 0, contact: 1.5, release: 3, end: 4 })[instant]!,
-  } as unknown as IAutoMovieMotionHumanPhases<string>;
-  const held: IAutoMovieMotionHumanAuthoring.IPart =
+  const phases = AutoMovieMotionHumanPhases.sequence(base, {
+    phases: [
+      { name: "opening", length: 1.5, fixed: true },
+      { name: "contact", length: 1.5, fixed: true },
+      { name: "release", length: 1, fixed: true },
+    ],
+  });
+  const held: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanSlot.claim(base, {
       phases,
       entity: "ladder",
       site: "foot",
       role: "stand",
       side: "left",
-      from: "contact",
-      to: "release",
+      start: "contact",
+      end: "release",
     });
-  const open: IAutoMovieMotionHumanAuthoring.IPart =
+  const open: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanSlot.claim(base, {
       phases,
       entity: "ladder",
       site: "foot",
       role: "stand",
-      from: "contact",
-      to: "after",
+      start: "contact",
+      end: "after",
     });
   TestValidator.predicate(
     "claims carry their window and holder",
     held.claims.length === 1 &&
-      held.claims[0]!.from === 1.5 &&
-      held.claims[0]!.to === 3 &&
+      held.claims[0]!.start === 1.5 &&
+      held.claims[0]!.end === 3 &&
       held.claims[0]!.holder.entity === "a" &&
       held.claims[0]!.holder.effector === "leftHand" &&
-      open.claims[0]!.to === Infinity &&
+      open.claims[0]!.end === Infinity &&
       open.claims[0]!.holder.effector === undefined,
   );
 
   // 2. Seat.
   const seatFrame: IAutoMovieRigidTransform = {
     position: { x: 2, y: 0.45, z: 1 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
   };
   const seatedRoot: IAutoMovieRigidTransform = AutoMovieMotionHumanSlot.frame(
     withSite(base, seatFrame),
@@ -101,7 +103,7 @@ export async function test_motions_authoring_slot(): Promise<void> {
     "seat root puts the socket on the seat, facing +X",
     vclose(
       seatedRoot.position,
-      seated.root(body, socket, { yaw: 90, pitch: 0, roll: 0 }),
+      seated.prepareRoot(body)(socket, { yaw: 90, pitch: 0, roll: 0 }),
       1e-9,
     ) && qclose(seatedRoot.rotation, seatFrame.rotation, 1e-9),
   );
@@ -110,8 +112,7 @@ export async function test_motions_authoring_slot(): Promise<void> {
   const handle: IAutoMovieRigidTransform = {
     position: { x: 0, y: 1, z: 3 },
     // +Y of the handle points along world -Z, toward where the hand comes from.
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 1, y: 0, z: 0 },
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
       -90,
     ),
   };
@@ -155,7 +156,7 @@ function withSite(
   const reader: IAutoMovieMotionHumanPropReader = {
     prop: { subject: "thing", frame, points: {} },
     frame: (): IAutoMovieRigidTransform => frame,
-    site: (): IAutoMovieRigidTransform => frame,
+    prepareSite: () => (): IAutoMovieRigidTransform => frame,
   };
   return {
     ...context,

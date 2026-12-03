@@ -1,10 +1,10 @@
-import { AutoMovieHumanSiteDefinition } from "@automovie/human";
 import {
   AutoMovieHumanBodyAnatomy,
   AutoMovieHumanFootBreadth,
   AutoMovieHumanFootInterim,
   AutoMovieHumanFootPart,
   AutoMovieHumanSiteControls,
+  AutoMovieHumanSiteDefinition,
 } from "@automovie/human";
 import type {
   AutoMovieVector3Tuple,

@@ -31,11 +31,11 @@ const ROUNDING: number = 32 * Number.EPSILON * 8;
  */
 export function test_motions_law_human_physics_clock(): void {
   const timing: HumanPhysics.ITiming = {
-    duration: 8,
+    end: 8,
     events: [
-      { name: "pulse", share: 0.125 },
-      { name: "other", share: 0.1875 },
-      { name: "pulse", share: 0.25 },
+      { name: "pulse", time: 1 },
+      { name: "other", time: 1.5 },
+      { name: "pulse", time: 2 },
     ],
   };
   const params: HumanPhysics.IBalanced = {
@@ -65,11 +65,11 @@ export function test_motions_law_human_physics_clock(): void {
   TestValidator.predicate(
     "the endpoints and the compressed ratio stay on the action clock",
     window !== null &&
-      nclose(window.from, 1.5, ROUNDING) &&
-      nclose(window.to, 4.5, ROUNDING) &&
+      nclose(window.start, 1.5, ROUNDING) &&
+      nclose(window.end, 4.5, ROUNDING) &&
       nclose(window.ramp.in, 2, ROUNDING) &&
       nclose(window.ramp.out, 1, ROUNDING) &&
-      nclose(HumanPhysics.weightAt(window, 3.5), 1, ROUNDING),
+      nclose(HumanPhysics.prepareWeightAt(window)(3.5), 1, ROUNDING),
   );
   function withBounds(
     from: NonNullable<NonNullable<HumanPhysics.IBalanced["balance"]>["from"]>,
@@ -113,7 +113,7 @@ export function test_motions_law_human_physics_clock(): void {
 
   const calls: string[] = [];
   const clock: HumanPhysics.IClock = {
-    duration: timing.duration,
+    end: timing.end,
     events: (): IAutoMovieMotionEvent[] => {
       calls.push("events");
       return [...timing.events];
@@ -138,7 +138,7 @@ export function test_motions_law_human_physics_clock(): void {
         70,
         clock,
       ) === null &&
-      HumanPhysics.fromClock(direct, {}, 70, clock)?.to === 8 &&
+      HumanPhysics.fromClock(direct, {}, 70, clock)?.end === 8 &&
       throwsError(
         () => HumanPhysics.fromClock(badOpening, {}, 70, clock),
         "nonnegative integer",
@@ -153,7 +153,7 @@ export function test_motions_law_human_physics_clock(): void {
     HumanPhysics.fromClock(local, {}, 70, clock);
   TestValidator.predicate(
     "both local endpoints read one event list",
-    localWindow?.from === 1 && localWindow.to === 2,
+    localWindow?.start === 1 && localWindow.end === 2,
   );
   TestValidator.equals("one read services both local endpoints", calls, [
     "events",
@@ -165,7 +165,7 @@ export function test_motions_law_human_physics_clock(): void {
     });
   TestValidator.predicate(
     "resolve the opening before reading closing events",
-    externalWindow?.from === 0.5 && externalWindow.to === 1,
+    externalWindow?.start === 0.5 && externalWindow.end === 1,
   );
   TestValidator.equals(
     "each request materializes its own events in bound order",

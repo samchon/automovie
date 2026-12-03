@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymnasticsWheel,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRoundOff,
   IAutoMovieResolvedBones,
@@ -21,14 +20,13 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { GymnasticsWheel } from "./GymnasticsWheel";
 import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { cartwheel } from "./cartwheel";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planStand } from "../../compose/locomotion/stand";
+import { standEntry } from "../../compose/locomotion/prepareStand";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
@@ -138,10 +136,7 @@ export namespace roundOff {
       "s",
     );
     const sign: number = context.params.lead === "right" ? 1 : -1;
-    const standing: IAutoMovieMotionHumanPosture = planStand({
-      ...context,
-      params: { hold: 1 },
-    }).posture(0);
+    const standing: IAutoMovieMotionHumanPosture = standEntry(context);
     const wheeled: IAutoMovieMotionHumanExerciseKey.IKey =
       cartwheel.wheel(body);
     // The wheel leaves the body as the entry shows it, its stance and feet.
@@ -223,10 +218,10 @@ export namespace roundOff {
           w.part.endsWith("Foot") && w.start > handsDown,
       )?.start ?? 1;
     const events: IAutoMovieMotionEvent[] = [
-      { name: "handsDown", ratio: handsDown },
-      { name: "inverted", ratio: when(180) / duration },
-      { name: "feetDown", ratio: feetDown },
-      { name: "relax", ratio: 1 },
+      { name: "handsDown", time: handsDown * duration },
+      { name: "inverted", time: when(180) },
+      { name: "feetDown", time: feetDown * duration },
+      { name: "relax", time: duration },
     ];
     /*
      * Read the current wheel angle and straighten the trunk at the exit.
@@ -264,7 +259,8 @@ export namespace roundOff {
         second: pointAt({ x: 0, y: 0, z: 1 }),
       },
     );
-    const goals: IAutoMovieMotionHumanActionPlan = {
+    // Lay the hand goals on the trajectory the displayed arms follow.
+    return {
       end: duration,
       events,
       contacts: borne,
@@ -272,21 +268,5 @@ export namespace roundOff {
       posture: (t: number): IAutoMovieMotionHumanPosture =>
         lay(carried(t), Math.min(duration, Math.max(0, t))),
     };
-    // The laid hands are goals the displayed arms follow on one coherent
-    // trajectory (the performance's arm trajectory), so the law sets no arm path.
-    const result: IAutoMovieMotionHumanActionPlan = goals;
-    HumanPreparedPlayback.attach(result, body, {
-      mode: "posture",
-      phases: [
-        {
-          start: 0,
-          end: duration,
-          sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: result.posture(t),
-          }),
-        },
-      ],
-    });
-    return result;
   }
 }

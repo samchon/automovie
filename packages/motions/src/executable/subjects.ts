@@ -1,4 +1,4 @@
-import type { IAutoMovieMark } from "@automovie/interface";
+import type { IAutoMovieMark, IAutoMovieVector3 } from "@automovie/interface";
 import {
   type AutoMovieRenderDrawSubjects,
   type IAutoMovieRenderDrawScene,
@@ -104,6 +104,27 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
     disposers.push((): void => figure.dispose());
   }
 
+  const spheres: IBuildSphere[] = (data.spheres ?? []).map(
+    ({ id, radius, color, centres }: IMotionCaptureProps.ISphere): IBuildSphere => {
+      const geometry: THREE.SphereGeometry = new THREE.SphereGeometry(radius, 24, 16);
+      const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color });
+      const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
+      mesh.name = id;
+      scene.add(mesh);
+      disposers.push((): void => {
+        geometry.dispose();
+        material.dispose();
+      });
+      return {
+        mesh,
+        place(index: number): void {
+          const { x, y, z }: IAutoMovieVector3 = centres[index]!;
+          mesh.position.set(x, y, z);
+        },
+      };
+    },
+  );
+
   // Boxes the figures meet.
   const boxes: THREE.Mesh[] = [];
   data.boxes.forEach(
@@ -142,6 +163,10 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
     for (const { figure, place } of figures) {
       place(index);
       extent.expandByObject(figure.object);
+    }
+    for (const { mesh, place } of spheres) {
+      place(index);
+      extent.expandByObject(mesh);
     }
   });
   for (const mesh of boxes) extent.expandByObject(mesh);
@@ -237,6 +262,7 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
           `Case ${data.name} has no pose at ${t} s; its clock runs from 0 to ${data.end} s`,
         );
       for (const { place } of figures) place(at);
+      for (const { place } of spheres) place(at);
     },
     dispose: (): void =>
       disposers.forEach((dispose: () => void): void => dispose()),
@@ -250,3 +276,9 @@ type IBuildFiguresItem = {
   figure: MotionCaptureFigure;
   place: (index: number) => void;
 };
+
+/** A spherical prop placed by the same frame index as the figures. */
+interface IBuildSphere {
+  mesh: THREE.Mesh;
+  place(index: number): void;
+}

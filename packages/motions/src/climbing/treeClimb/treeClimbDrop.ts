@@ -19,7 +19,6 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
@@ -254,38 +253,29 @@ export function treeClimbDrop(
     ];
   }
   const events: IAutoMovieMotionEvent[] = [
-    ...plan.events.map(
-      (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
-        ...event,
-        ratio: scale(event.ratio),
-      }),
-    ),
-    { name: "release", ratio: release / end },
-    { name: "touchdown", ratio: touchdown / end },
+    ...plan.events,
+    { name: "release", time: release },
+    { name: "touchdown", time: touchdown },
   ];
   function prepareDrop(
     hanging: IAutoMovieMotionHumanActionPlan,
     drop: IDrop,
   ): IAutoMovieMotionHumanActionPlan {
-    return HumanPreparedPlayback.rebindPosture(
-      {
-        end,
-        events,
-        contacts: windows(hanging, drop),
-        base: { kind: "standing" },
-        posture: preparePosture(hanging.posture, drop),
-        ...(hanging.preparePosture === undefined
-          ? {}
-          : {
-              preparePosture: (
-                channels: readonly AutoMovieMotionHumanChannel[],
-              ) => preparePosture(hanging.preparePosture!(channels), drop),
-            }),
-        yields: hanging.yields ?? [],
-      },
-      hanging,
-      body,
-    );
+    return {
+      end,
+      events,
+      contacts: windows(hanging, drop),
+      base: { kind: "standing" },
+      posture: preparePosture(hanging.posture, drop),
+      ...(hanging.preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (
+              channels: readonly AutoMovieMotionHumanChannel[],
+            ) => preparePosture(hanging.preparePosture!(channels), drop),
+          }),
+      yields: hanging.yields ?? [],
+    };
   }
   return {
     ...prepareDrop(plan, entered),

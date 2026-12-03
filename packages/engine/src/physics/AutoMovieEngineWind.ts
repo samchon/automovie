@@ -4,9 +4,14 @@ import type {
   IAutoMovieWind,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { AutoMovieEngineSpectralField } from "../random/AutoMovieEngineSpectralField";
 import { AutoMovieEngineAir } from "./AutoMovieEngineAir";
+import {
+  type IPreparedWindField,
+  prepareBranchSway,
+  windSpectrum,
+} from "./internal/prepareBranchSway";
 
 /** Ambient air velocity and the aerodynamic load on a surface element. */
 export namespace AutoMovieEngineWind {
@@ -100,8 +105,10 @@ export namespace AutoMovieEngineWind {
    * `model/flex/flag.xml`, `option.wind`.
    *
    * @see NREL/TP-5000-60429, Wind Resource Assessment, eq. 4-2.
-   * @todo Positive gusts at nonzero mean speed need a specified spatial
-   *   spectrum and discretization. Stam 1997, §5, works at fixed branches.
+   * Longitudinal gusts follow the Kaimal spectrum (TurbSim v2, eq. 23).
+   * Sixteen logarithmic bands span wavelengths from L/64 to 64L. Their
+   * variance is normalized to the declared intensity. The mean flow carries
+   * the pattern downstream, and shear scales the velocity at the reader.
    */
   export function prepare(
     wind: IAutoMovieWind,
@@ -145,29 +152,88 @@ export namespace AutoMovieEngineWind {
           gusts.length,
           "Give a finite positive gust length in metres.",
         );
-      if (gusts.intensity > 0 && speed > 0)
-        return pendingKernel("AutoMovieEngineWind.prepare (gusts)", [wind]);
+      if (gusts.intensity > 0 && speed > 0) {
+        // Draw in dimensionless angular wavenumber kL. Taylor advection
+        // places the point and time on the same longitudinal coordinate.
+        const waves = AutoMovieEngineSpectralField.draw({
+          density: (k) => (1 + (6 * k) / (2 * Math.PI)) ** (-5 / 3),
+          dispersion: (k) => k,
+          lowest: (2 * Math.PI) / 64,
+          highest: 2 * Math.PI * 64,
+          count: 16,
+          direction: { x: 1, y: 0, z: 0 },
+          spread: 0,
+          seed: gusts.seed,
+        });
+        const { length } = gusts;
+        const direction: IAutoMovieVector3 = {
+          x: mean.x / speed,
+          y: mean.y / speed,
+          z: mean.z / speed,
+        };
+        const { height = 1, exponent = 0 } = shear ?? {};
+        const normalization: number =
+          (gusts.intensity * Math.SQRT2) /
+          Math.hypot(...waves.map((wave) => wave.amplitude));
+        const amplitudeBound: number = waves.reduce(
+          (sum, wave) => sum + wave.amplitude,
+          0,
+        );
+        const shearAt = (y: number): number =>
+          exponent === 0 ? 1 : (Math.max(0, y) / height) ** exponent;
+        const value: IPreparedWindField = {
+          peak: exponent > 0 ? Infinity : speed * (1 + normalization * amplitudeBound),
+          at: (point, t) => {
+            const distance: number =
+              (direction.x * point.x + direction.y * point.y +
+                direction.z * point.z - speed * t) / length;
+            let gust: number = 0;
+            for (const wave of waves)
+              gust += wave.amplitude * Math.cos(wave.vector.x * distance + wave.phase);
+            const scale: number = (1 + normalization * gust) * shearAt(point.y);
+            return { x: mean.x * scale, y: mean.y * scale, z: mean.z * scale };
+          },
+          [windSpectrum]: (point) => {
+            const along: number =
+              (direction.x * point.x + direction.y * point.y + direction.z * point.z) /
+              length;
+            const scale: number = shearAt(point.y);
+            return {
+              mean: { x: mean.x * scale, y: mean.y * scale, z: mean.z * scale },
+              harmonics: waves.map((wave) => ({
+                amplitude: normalization * wave.amplitude,
+                rate: speed * wave.vector.x / length,
+                phase: wave.vector.x * along + wave.phase,
+              })),
+            };
+          },
+        };
+        return { success: true, value };
+      }
     }
-    if (speed === 0 || shear === undefined || shear.exponent === 0)
-      return {
-        success: true,
-        value: { peak: speed, at: (): IAutoMovieVector3 => ({ ...mean }) },
+    if (speed === 0 || shear === undefined || shear.exponent === 0) {
+      const value: IPreparedWindField = {
+        peak: speed,
+        at: (): IAutoMovieVector3 => ({ ...mean }),
+        [windSpectrum]: () => ({ mean: { ...mean }, harmonics: [] }),
       };
+      return { success: true, value };
+    }
     const { height, exponent } = shear;
-    return {
-      success: true,
-      value: {
-        peak: Infinity,
-        at: ({ y }): IAutoMovieVector3 => {
-          const scale: number = (Math.max(0, y) / height) ** exponent;
-          return {
-            x: mean.x === 0 ? 0 : mean.x * scale,
-            y: mean.y === 0 ? 0 : mean.y * scale,
-            z: mean.z === 0 ? 0 : mean.z * scale,
-          };
-        },
-      },
+    const at = ({ y }: IAutoMovieVector3): IAutoMovieVector3 => {
+      const scale: number = (Math.max(0, y) / height) ** exponent;
+      return {
+        x: mean.x === 0 ? 0 : mean.x * scale,
+        y: mean.y === 0 ? 0 : mean.y * scale,
+        z: mean.z === 0 ? 0 : mean.z * scale,
+      };
     };
+    const value: IPreparedWindField = {
+      peak: Infinity,
+      at,
+      [windSpectrum]: (point) => ({ mean: at(point), harmonics: [] }),
+    };
+    return { success: true, value };
   }
 
   /**
@@ -218,16 +284,18 @@ export namespace AutoMovieEngineWind {
    * Pose a drawn branch by `angle` along its length. For a tail or hair use
    * `AutoMovieEngineMotionSecondary`. The wind's seed is the only seed.
    *
+   * A tapered cantilever uses the wind at its rest midpoint as a uniform
+   * transverse load over the length. Gusts from `prepare` drive one damped
+   * mode about the mean load. A custom field is read as a quasi-static load.
+   *
    * Follows Habel, Kusternig and Wimmer 2009, "Physically guided animation of
-   * trees", Comput. Graph. Forum 28:523.
+   * trees", sections 4.1, 4.2 and 5.2.
    *
    * @param branch The branch.
    * @param field The wind.
    * @returns Its bend by film second, or a refusal: `branch` (axis
-   *   `branch.length`, `.radius`, `.stiffness`, `.density` or `.damping`) out
-   *   of range: use one in `feasible`.
-   * @todo A velocity reader alone cannot supply the harmonic inputs for
-   *   Habel et al. §5.2. A sourced wind-to-branch response contract is pending.
+   *   `branch.length`, `.radius`, `.tip`, `.stiffness`, `.density`,
+   *   `.leaves`, `.direction` or `.damping`) outside the model domain.
    */
   export function sway(
     branch: IBranch,
@@ -235,7 +303,7 @@ export namespace AutoMovieEngineWind {
   ):
     | IAutoMovieMotionPreparationSuccess<(t: number) => IBend>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEngineWind.sway", [branch, field]);
+    return prepareBranchSway(branch, field);
   }
 
   function refuse(

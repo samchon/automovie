@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysicalBalance,
   type AutoMovieEnginePhysicalBalanceTypes,
   AutoMovieEnginePhysicalSpanContacts,
+  AutoMovieEnginePhysicalSpanPose,
 } from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
@@ -52,7 +52,7 @@ export function test_engine_physics_record_physical_span_contacts(): void {
   ];
   // The recorded span, as the recovery state holds it.
   const input: NonNullable<IAutoMoviePhysicalRecoveryState["span"]> = {
-    seconds: t0,
+    time: t0,
     center: { x: 0, y: 0.9, z: 0 },
     velocity: { x: 0, y: 0, z: 1.2 },
     omega,
@@ -74,16 +74,18 @@ export function test_engine_physics_record_physical_span_contacts(): void {
     ],
     authored: { position: { x: 0, z: 0 }, velocity: { x: 0, z: 0 } },
     maximumStep: 0.6,
-    reactionSeconds: 0.1,
+    reactionDelay: 0.1,
     floor: 0,
   };
   const span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult =
-    AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(input);
+    AutoMovieEnginePhysicalSpanPose.prepareEntry(input).span;
   const trigger = span.branches.find((branch) => branch.kind === "trigger");
   const touchdown = span.branches.find((branch) => branch.kind === "touchdown");
   TestValidator.predicate("the push steps", !!trigger && !!touchdown);
   if (!trigger || !touchdown) return;
-  type Recorded = AutoMovieEnginePhysicalSpanContacts.IInput;
+  type Bound = Parameters<
+    typeof AutoMovieEnginePhysicalSpanContacts.prepareRecord
+  >[1];
   function collider(body: string, bone: string): IAutoMovieContactReceipt["a"] {
     return {
       body,
@@ -92,47 +94,53 @@ export function test_engine_physics_record_physical_span_contacts(): void {
       material: body === "floor" ? "floor" : "sole",
     };
   }
-  const body: Recorded["settings"]["bodies"][number] = {
+  const body: AutoMovieEnginePhysicalSpanContacts.ISettingsBody = {
     id: "biped",
     mode: { kind: "simulated" },
     profile: { joints: [] },
   };
-  const bound: Recorded["bound"] = {
-    colliders: new Map([
-      [0, collider("floor", "floor")],
-      [1, collider("biped", "left")],
-      [2, collider("biped", "right")],
-    ]),
-    spans: new Map(),
-    segments: new Map(),
+  const bound: Bound = {
+    ids: ["biped"],
+    bones: [["left", "right"]],
+    colliders: [
+      collider("floor", "floor"),
+      collider("biped", "left"),
+      collider("biped", "right"),
+    ],
+    spans: [],
+    segments: [[]],
     supportWrenches: [],
   };
   const contacts: IAutoMovieContactReceipt[] = [];
-  const active: Map<string, IAutoMovieContactReceipt> = new Map();
+  let active: IAutoMovieContactReceipt[] = [];
+  const recovery: Record<string, IAutoMoviePhysicalRecoveryState> = {
+    biped: { last: "supported", steps: [], offsets: {}, span: input },
+  };
+  const play = AutoMovieEnginePhysicalSpanPose.preparePlay(bound, body);
+  const record = AutoMovieEnginePhysicalSpanContacts.prepareRecord(
+    { rate: RATE, substeps: SUBSTEPS, bodies: [body] },
+    bound,
+  );
   // From two steps before the trigger, both feet planted, well into the
   // swing: the stance's switch is where a share can go astray.
-  const first: number = Math.floor(trigger.seconds * RATE) - 2;
-  const last: number = Math.min(
-    Math.ceil(touchdown.seconds * RATE),
-    first + 16,
-  );
+  const first: number = Math.floor(trigger.time * RATE) - 2;
+  const last: number = Math.min(Math.ceil(touchdown.time * RATE), first + 16);
   for (let step: number = first; step <= last; step++) {
-    const found: Set<string> = new Set();
-    for (let substep: number = 1; substep <= SUBSTEPS; substep++)
-      AutoMovieEnginePhysicalSpanContacts.record({
-        settings: { rate: RATE, substeps: SUBSTEPS, bodies: [body] },
-        bound,
-        recovery: {
-          biped: { last: "supported", steps: [], offsets: {}, span: input },
-        },
-        instant: ((step - 1) * SUBSTEPS + substep) / (RATE * SUBSTEPS),
-        seconds: step / RATE,
+    const found: IAutoMovieContactReceipt[] = [];
+    for (let substep: number = 1; substep <= SUBSTEPS; substep++) {
+      const t = ((step - 1) * SUBSTEPS + substep) / (RATE * SUBSTEPS);
+      play(recovery.biped, t);
+      record({
+        recovery,
+        t,
+        completed: step / RATE,
         step,
         contacts,
         active,
         found,
       });
-    for (const key of active.keys()) if (!found.has(key)) active.delete(key);
+    }
+    active = found;
   }
   const failures: string[] = [];
   // 1. Each fully played step carries the weight's impulse.
@@ -141,8 +149,7 @@ export function test_engine_physics_record_physical_span_contacts(): void {
     let impulse: number = 0;
     for (const receipt of contacts)
       for (const sample of receipt.samples ?? [])
-        if (Math.round(sample.seconds * RATE) === step)
-          impulse += sample.impulse;
+        if (Math.round(sample.start * RATE) === step) impulse += sample.impulse;
     if (
       Math.abs(impulse - weight / RATE) >
       PhysicalTolerance.ACCUMULATED * weight
@@ -166,11 +173,11 @@ export function test_engine_physics_record_physical_span_contacts(): void {
     if (bone === trigger.bone)
       for (const sample of receipt.samples ?? [])
         if (
-          sample.seconds > trigger.seconds + 1 / RATE &&
-          sample.seconds < touchdown.seconds - 1 / RATE
+          sample.start > trigger.time + 1 / RATE &&
+          sample.start < touchdown.time - 1 / RATE
         )
           failures.push(
-            `the swinging ${bone} carries ${sample.impulse} N s at ${sample.seconds} s`,
+            `the swinging ${bone} carries ${sample.impulse} N s at ${sample.start} s`,
           );
   }
   // 3. The wrench is the reaction, the weight up, borne whole.
@@ -187,7 +194,7 @@ export function test_engine_physics_record_physical_span_contacts(): void {
       ) > PhysicalTolerance.ROUNDING
     )
       failures.push(
-        `a wrench at ${wrench.seconds} s: ${JSON.stringify(wrench.allocated.force)}`,
+        `a wrench at ${wrench.time} s: ${JSON.stringify(wrench.allocated.force)}`,
       );
   TestValidator.predicate(
     "wrenches recorded",

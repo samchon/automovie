@@ -45,7 +45,7 @@ function misted(sprays: IAutoMovieFluidSpray[]): IAutoMovieFluidDomain {
       origin: { x: 2, y: 1, z: -3 },
     },
     solver: {
-      fixedStepSeconds: 0.015625,
+      fixedStepDuration: 0.015625,
       gravity: 8,
       drag: 0,
       dryDepth: 0,

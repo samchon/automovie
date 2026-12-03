@@ -50,7 +50,11 @@ export function assertFilmPropSupportFaces(
               face !== null &&
               face.polygon.outer.points.length === 4 &&
               face.polygon.holes.length === 0 &&
-              nclose(AutoMovieEngineSpace.surfaceHeightAt(face.height, 3, -2), 0, 0)
+              nclose(
+                AutoMovieEngineSpace.prepareSurfaceHeightAt(face.height)(3, -2),
+                0,
+                0,
+              )
             );
           },
         ],
@@ -67,7 +71,11 @@ export function assertFilmPropSupportFaces(
             });
             return (
               face !== null &&
-              nclose(AutoMovieEngineSpace.surfaceHeightAt(face.height, 7, 1), 0.5, 0)
+              nclose(
+                AutoMovieEngineSpace.prepareSurfaceHeightAt(face.height)(7, 1),
+                0.5,
+                0,
+              )
             );
           },
         ],
@@ -77,7 +85,11 @@ export function assertFilmPropSupportFaces(
             const face: IAutoMoviePropSupportFace | null = tableTop();
             return (
               face !== null &&
-              nclose(AutoMovieEngineSpace.surfaceHeightAt(face.height, 0, 0), 0.6, 0) &&
+              nclose(
+                AutoMovieEngineSpace.prepareSurfaceHeightAt(face.height)(0, 0),
+                0.6,
+                0,
+              ) &&
               exactGap(
                 AutoMovieEngineProp.propSupportGap({
                   face,
@@ -97,7 +109,10 @@ export function assertFilmPropSupportFaces(
             });
             return (
               face !== null &&
-              nclose(AutoMovieEngineSpace.surfaceHeightAt(face.height, 0, 0), 0.9) &&
+              nclose(
+                AutoMovieEngineSpace.prepareSurfaceHeightAt(face.height)(0, 0),
+                0.9,
+              ) &&
               bearing(
                 AutoMovieEngineProp.propSupportGap({
                   face,
@@ -119,19 +134,15 @@ export function assertFilmPropSupportFaces(
               ...propSet()[0]!,
               rotation: tipped(45),
             });
+            if (face === null) return false;
+            const heightAt = AutoMovieEngineSpace.prepareSurfaceHeightAt(
+              face.height,
+            );
             const drop: number = 0.3 * Math.SQRT1_2;
             return (
-              face !== null &&
-              nclose(AutoMovieEngineSpace.surfaceHeightAt(face.height, 0, drop), 0.3 + drop) &&
-              nclose(
-                AutoMovieEngineSpace.surfaceHeightAt(face.height, 0, 0) -
-                  AutoMovieEngineSpace.surfaceHeightAt(face.height, 0, 1),
-                1,
-              ) &&
-              nclose(
-                AutoMovieEngineSpace.surfaceHeightAt(face.height, 1, 0),
-                AutoMovieEngineSpace.surfaceHeightAt(face.height, -1, 0),
-              )
+              nclose(heightAt(0, drop), 0.3 + drop) &&
+              nclose(heightAt(0, 0) - heightAt(0, 1), 1) &&
+              nclose(heightAt(1, 0), heightAt(-1, 0))
             );
           },
         ],

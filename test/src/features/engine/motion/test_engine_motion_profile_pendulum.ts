@@ -42,8 +42,7 @@ export function test_engine_motion_profile_pendulum(): void {
     moment: 1,
     rest: 10,
   };
-  const omega: number = AutoMovieEngineMotionProfile.frequency(body);
-  close(omega, 2, 1e-15, "frequency");
+  const omega: number = 2;
   const release: IAutoMovieMotionProfilePendulum = {
     type: "pendulum",
     release: 100,
@@ -52,7 +51,11 @@ export function test_engine_motion_profile_pendulum(): void {
   };
 
   // 1. The period.
-  const period: number = AutoMovieEngineMotionProfile.period(release);
+  const plan = AutoMovieEngineMotionProfile.prepare(release);
+  const period: number = plan.period;
+  const releaseAcceleration: number =
+    (plan.at(release.start).acceleration * Math.PI) / 180;
+  close(Math.sqrt(-releaseAcceleration), omega, 1e-15, "frequency");
   close(
     period,
     (4 * 1.8540746773013719) / omega,
@@ -67,8 +70,6 @@ export function test_engine_motion_profile_pendulum(): void {
   );
 
   // 2. Quarter, half and whole periods, far out.
-  const plan: IAutoMovieMotionProfile.IPlan =
-    AutoMovieEngineMotionProfile.prepare(release);
   close(plan.at(3 + period / 4).value, 10, 1e-9, "rest at a quarter period");
   close(plan.at(3 + period / 2).value, -80, 1e-9, "mirror at a half period");
   for (const n of [1, 10, 100, 1000])
@@ -126,9 +127,8 @@ export function test_engine_motion_profile_pendulum(): void {
       ...release,
       release: 10 + offset,
     };
-    const widePlan: IAutoMovieMotionProfile.IPlan =
-      AutoMovieEngineMotionProfile.prepare(wide);
-    const widePeriod: number = AutoMovieEngineMotionProfile.period(wide);
+    const widePlan = AutoMovieEngineMotionProfile.prepare(wide);
+    const widePeriod: number = widePlan.period;
     close(
       widePlan.at(3 + widePeriod).value,
       10 + offset,

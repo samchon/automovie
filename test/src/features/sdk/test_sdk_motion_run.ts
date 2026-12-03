@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -54,9 +56,24 @@ export function test_sdk_motion_run(): void {
     new AutoMovieMotionHumanPerformance(
       input(
         AutoMovieMotionHumanChain.subject("a")
-          .stand({ hold: 0.5 }, "wait")
-          .walk({ to: { x: 0, y: 0, z: 2 } }, "cross")
-          .stand({ hold: 0.5 }, "arrive").node,
+          .play({
+            name: "stand",
+            template: AutoMovieMotionHumanEveryday.stand,
+            params: { hold: 0.5 },
+            anchor: "wait",
+          })
+          .play({
+            name: "walk",
+            template: AutoMovieMotionHumanGait.walk,
+            params: { to: { x: 0, y: 0, z: 2 } },
+            anchor: "cross",
+          })
+          .play({
+            name: "stand",
+            template: AutoMovieMotionHumanEveryday.stand,
+            params: { hold: 0.5 },
+            anchor: "arrive",
+          }).node,
       ),
     );
   const prepared: number = performance.now() - started;
@@ -67,7 +84,7 @@ export function test_sdk_motion_run(): void {
     segments.map((segment: IAutoMovieMotionHumanSegment): string => segment.name),
     ["stand", "walk", "stand"],
   );
-  const end: IAutoMovieVector3 | undefined = take.pose("a", take.duration).root
+  const end: IAutoMovieVector3 | undefined = take.pose("a")(take.end).root
     ?.translation;
   TestValidator.predicate(
     `the performer ends within 0.2 m of the walk's goal: ${JSON.stringify(end)}`,
@@ -79,8 +96,11 @@ export function test_sdk_motion_run(): void {
   try {
     new AutoMovieMotionHumanPerformance(
       input(
-        AutoMovieMotionHumanChain.subject("a").stand({ hold: 1, sway: -0.01 })
-          .node,
+        AutoMovieMotionHumanChain.subject("a").play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 1, sway: -0.01 },
+        }).node,
       ),
     );
   } catch (error: unknown) {

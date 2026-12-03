@@ -17,8 +17,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanGraspAt, humanGraspHand } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
-import { closeHumanGrip } from "../../../../../packages/motions/src/compose/internal/closeHumanGrip";
+import { HumanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGraspTarget";
+import { prepareCloseHumanGrip } from "../../../../../packages/motions/src/compose/internal/closeHumanGrip";
+import { prepareHumanGraspHand } from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspHand";
 import { prepareInitialPropHolds } from "../../../../../packages/motions/src/perform/internal/prepareInitialPropHolds";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -38,7 +39,7 @@ import { vclose } from "../../internal/vclose";
  *    the handle (the grip socket's point with the hand's rotation), composed
  *    with the resolved offset, gives the carton's own frame: the offset is the
  *    carton in the hand, independent of where either is.
- * 2. The closed digits are the closure `closeHumanGrip` gives at that grasp.
+ * 2. The closed digits are the closure `prepareCloseHumanGrip` gives at that grasp.
  * 3. Another performer's held prop is not this performer's.
  * 4. Refusals by kind and axis: a held prop also worn (`parameter`,
  *    `props.carton.held`), an affordance the carton does not declare
@@ -61,7 +62,7 @@ export async function test_motions_perform_initial_holds(): Promise<void> {
         depth: 0.36,
         sideHandles: true,
       }),
-      { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
+      { type: "floor", at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
     ),
     held: { subject: "ann", side: "right", site: "right" },
   };
@@ -74,26 +75,26 @@ export async function test_motions_perform_initial_holds(): Promise<void> {
   );
   const placement: IAutoMovieRigidTransform = {
     position: { x: 0.7, y: 1.1, z: -0.3 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-      AutoMovieEngineVector3.normalize({ x: 0.3, y: 1, z: -0.2 }),
-      65,
-    ),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0.3,
+      y: 1,
+      z: -0.2,
+    })(65),
   };
-  const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAt(
+  const grasp: ReturnType<typeof HumanGraspTarget> = HumanGraspTarget(
     carton,
     "right",
-    placement,
   );
-  const wrist: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
+  const hand: ReturnType<typeof prepareHumanGraspHand> = prepareHumanGraspHand(
     body,
     "right",
-    target,
   );
+  const wrist: IAutoMovieMotionHumanHand.IWrist = hand(grasp.at(placement));
   const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     wrist.point,
     AutoMovieEngineQuaternion.rotateVector(
       wrist.rotation,
-      HumanHand.offset(body, "right", "grip").point,
+      HumanHand.prepareOffset(body, "right", "grip")().point,
     ),
   );
   const composed: IAutoMovieRigidTransform = {
@@ -116,26 +117,15 @@ export async function test_motions_perform_initial_holds(): Promise<void> {
   );
 
   // 2. The closed digits.
+  const local: IAutoMovieMotionHumanGrasp.ITarget = grasp.at({
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  });
   TestValidator.equals(
     "the digits are the grasp's closure",
     held!.fingers,
-    closeHumanGrip(
-      body,
-      "right",
-      target.grip,
-      humanGraspHand(
-        body,
-        "right",
-        humanGraspAt(carton, "right", {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        }),
-      ),
-      humanGraspAt(carton, "right", {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      }).colliders,
-    ).joints,
+    prepareCloseHumanGrip(body, "right", local.grip)(hand(local), local.colliders)
+      .joints,
   );
 
   // 3. Another performer's prop.

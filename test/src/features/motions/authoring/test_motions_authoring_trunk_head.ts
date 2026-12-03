@@ -1,82 +1,104 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBody,
+  AutoMovieMotionHumanDefaults,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanTrunk,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { authoredHumanTrunkPose } from "../../../../../packages/motions/src/posture/internal/authoredHumanTrunkPose";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { vclose } from "../../internal/vclose";
 
 /**
- * A head point is carried onto a goal by the spine and the neck alone, under
- * their ranges, on the act's ramps.
+ * Reach for a forehead hold with or without height recourse.
  *
- * On a trained m-average performer standing facing +Z, over a reach's phases
- * (approach 0.6 s, hold 0.5 s, release 0.4 s), the forehead held to a world
- * goal from `contact` to `release`:
+ * Scenarios:
  *
- * 1. A goal 6 cm ahead of and 3 cm below the standing forehead is reached on
- *    the hold: the forehead, read back by forward kinematics of the written
- *    posture, lies within the `contact.point` default of the goal.
- * 2. The root and both legs are as the posture before it held them: the head
- *    is brought by the trunk's joints only.
- * 3. At `start` the weight is 0 and the posture is the one before it exactly.
- * 4. Writing the window's seconds forward, backward or shuffled gives the
- *    same postures, so a second's pose depends on that second alone.
- * 5. A goal a metre ahead is refused with `reach` on `goal.target` when the
- *    part prepares; a hand effector is refused with `parameter` on
- *    `goal.effector` when the part is built.
- * 6. The part is one primitive on the trunk and the head, reporting the
- *    `contact.point` default.
+ * 1. A reference neck bend gives a goal within reach of the spine and neck
+ *    alone. The original goal 6 cm ahead and 3 cm below entry also stays
+ *    joint-only when lowering is available.
+ * 2. With the trunk and head joints locked, a goal 6 cm directly below the
+ *    forehead needs 6 cm of lowering over the two planted feet.
+ * 3. Both ends return to entry. Forward, reverse and shuffled reads agree.
+ * 4. A metre-distant goal is refused on reach and a hand goal on effector.
+ * 5. The joint-only part needs no root track and reports contact.point.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the reach, the untouched legs, the ramp, the sampling order, the refusals and the part's shape.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner and reads its primitive's postures by forward kinematics.
- * @evidence contracts/development/testing.md#independent-expectations The forehead's place is read back from the body's own surface region on the written posture and compared with the goal under the owner's own default tolerance; the order check compares identical serialisations.
+ * @evidence contracts/development/testing.md#independent-expectations Locked joints leave a 60 mm vertical translation as the only way to reach the lower goal. Measures the displayed forehead, root drop and each ankle separately against the contact tolerance, and compares complete postures across read orders.
  */
 export async function test_motions_authoring_trunk_head(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
-    body,
-    {},
-  );
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
   const tolerance: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "contact.point",
   }).value;
 
-  // The forehead's world place on a posture, from the body's own region.
-  function forehead(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    const region = body.surfaces.regions.forehead;
-    const bone = poseBones(
-      body,
-      authoredHumanTrunkPose(body, posture, posture.joints),
-      undefined,
-      new Set<AutoMovieHumanoidBone>([region.bone]),
-    ).get(region.bone)!;
+  const legs: readonly AutoMovieHumanoidBone[] = [
+    "leftUpperLeg",
+    "leftLowerLeg",
+    "leftFoot",
+    "rightUpperLeg",
+    "rightLowerLeg",
+    "rightFoot",
+  ];
+  const region = body.surfaces.regions.forehead;
+  const demand = body.poseResolution.prepareBones([region.bone, ...legs]);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const standing = demand.map(display(entry));
+  function bonesStay(
+    posture: IAutoMovieMotionHumanPosture,
+    locked: readonly AutoMovieHumanoidBone[],
+  ): boolean {
+    const placed = demand.map(display(posture));
+    return locked.every((bone) => {
+      const i = AutoMovieEngineBoneIndex[bone];
+      return vclose(
+        placed[i]!.worldPosition,
+        standing[i]!.worldPosition,
+        tolerance,
+      );
+    });
+  }
+  function foreheadOn(bones: IAutoMovieResolvedBones): IAutoMovieVector3 {
+    const bone = bones[AutoMovieEngineBoneIndex[region.bone]]!;
     return AutoMovieEngineVector3.add(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, region.point),
     );
+  }
+  function forehead(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return foreheadOn(demand.map(display(posture)));
   }
   function goal(
     point: IAutoMovieVector3,
@@ -95,99 +117,190 @@ export async function test_motions_authoring_trunk_head(): Promise<void> {
   }
   function build(
     g: IAutoMovieMotionHumanEffectorGoal,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    return AutoMovieMotionHumanTrunk.head(context, {
+    recourse?: IAutoMovieMotionHumanTrunk.IHead["recourse"],
+    placement: IAutoMovieMotionHumanActionContext = context,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return AutoMovieMotionHumanTrunk.head(placement, {
       phases,
       goal: g,
-      from: "start",
-      at: "contact",
-      until: "release",
-      to: "end",
+      start: "start",
+      time: "contact",
+      holdEnd: "release",
+      end: "end",
+      ...(recourse === undefined ? {} : { recourse }),
     });
   }
 
-  const start: IAutoMovieVector3 = forehead(entry);
+  function prepareRead(
+    part: IAutoMovieMotionHumanPreparedPart,
+    placement: IAutoMovieMotionHumanActionContext = context,
+  ): (time: number) => IAutoMovieMotionHumanPosture {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(placement, {
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
+    });
+    const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(
+      placement.body,
+      motion,
+    );
+    return (time: number): IAutoMovieMotionHumanPosture =>
+      evaluate(time, [], undefined, placement.entry.posture);
+  }
+
+  const start = forehead(entry);
+  const [flexion, abduction, twist] = entry.joints.neck ?? [0, 0, 0];
+  const target = forehead({
+    ...entry,
+    joints: { ...entry.joints, neck: [flexion + 5, abduction, twist] },
+  });
+  const part = build(goal(target));
+  const read = prepareRead(part);
+  const hold = (phases.time("contact") + phases.time("release")) / 2;
+  const held = read(hold);
+  TestValidator.predicate(
+    "joint-only placement reaches the reference forehead",
+    AutoMovieEngineVector3.distance(forehead(held), target) <= tolerance,
+  );
+
+  TestValidator.predicate(
+    "the root and legs stay at entry",
+    vclose(held.root, entry.root) &&
+      nclose(held.yaw, entry.yaw) &&
+      nclose(held.pitch, entry.pitch) &&
+      nclose(held.roll, entry.roll) &&
+      bonesStay(held, legs),
+  );
+
+  const zero: IAutoMovieMotionHumanLimits.IRange = { minimum: 0, maximum: 0 };
+  const locked: IAutoMovieMotionHumanLimits.IJoint = {
+    flexion: zero,
+    abduction: zero,
+    twist: zero,
+  };
+  const rigid = AutoMovieMotionHumanBody.narrow(body, {
+    spine: locked,
+    chest: locked,
+    neck: locked,
+    head: locked,
+  });
+  const flat: readonly [number, number, number] = [0, 0, 0];
+  const crouchContext: IAutoMovieMotionHumanActionContext = motionActionContext(
+    rigid,
+    {},
+    {
+      posture: {
+        ...entry,
+        joints: {
+          ...entry.joints,
+          spine: flat,
+          chest: flat,
+          neck: flat,
+          head: flat,
+        },
+      },
+    },
+  );
+  const entering: IAutoMovieResolvedBones = demand.map(crouchContext.entry.pose);
+  const depth: number = 0.06;
+  const below: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    foreheadOn(entering),
+    { x: 0, y: -depth, z: 0 },
+  );
+  const lowerGoal: IAutoMovieMotionHumanEffectorGoal = goal(below);
+  const standingMiss = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    build(lowerGoal, undefined, crouchContext),
+  );
+  TestValidator.predicate(
+    `the locked chain misses by the goal's 60 mm drop (${standingMiss?.value} m)`,
+    standingMiss?.kind === "reach" &&
+      standingMiss.axis === "goal.target" &&
+      typeof standingMiss.value === "number" &&
+      nclose(standingMiss.value, depth, tolerance),
+  );
+
+  const lowered = prepareRead(
+    build(lowerGoal, ["lower"], crouchContext),
+    crouchContext,
+  )(hold);
+  const displayLowered = AutoMovieMotionHumanPosture.prepareDisplay(rigid);
+  const heldBones: IAutoMovieResolvedBones = demand.map(displayLowered(lowered));
+  const miss: number = AutoMovieEngineVector3.distance(
+    foreheadOn(heldBones),
+    below,
+  );
+  TestValidator.predicate(
+    `the displayed forehead reaches the lower goal (miss ${miss} m)`,
+    miss <= tolerance,
+  );
+  const drop: number = crouchContext.entry.posture.root.y - lowered.root.y;
+  TestValidator.predicate(
+    `the root lowers by the target drop (measured ${drop} m)`,
+    nclose(drop, depth, tolerance),
+  );
+  for (const foot of ["leftFoot", "rightFoot"] as const) {
+    const index: number = AutoMovieEngineBoneIndex[foot];
+    const shift: number = AutoMovieEngineVector3.distance(
+      entering[index]!.worldPosition,
+      heldBones[index]!.worldPosition,
+    );
+    TestValidator.predicate(
+      `the displayed ${foot} ankle stays planted (shift ${shift} m)`,
+      shift <= tolerance,
+    );
+  }
+
   const near: IAutoMovieVector3 = AutoMovieEngineVector3.add(start, {
     x: 0,
     y: -0.03,
     z: 0.06,
   });
-  const part: IAutoMovieMotionHumanAuthoring.IPart = build(goal(near));
-  const primitive: IAutoMovieMotionHumanPrimitive = part.primitives[0]!;
-  primitive.prepare?.(before);
-  const hold: number = (phases.at("contact") + phases.at("release")) / 2;
-  const held: IAutoMovieMotionHumanPosture = primitive.write(
-    entry,
-    hold,
-    before,
+  const nearPart = build(goal(near), ["lower"]);
+  const nearHeld = prepareRead(nearPart)(hold);
+  const nearMiss: number = AutoMovieEngineVector3.distance(
+    forehead(nearHeld),
+    near,
   );
   TestValidator.predicate(
-    "on the hold the forehead lies within the contact point of the goal",
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(forehead(held), near),
-    ) <= tolerance,
+    `the original near goal is reached (miss ${nearMiss} m)`,
+    nearMiss <= tolerance,
   );
-
-  const legs: readonly AutoMovieHumanoidBone[] = [
-    "leftUpperLeg",
-    "leftLowerLeg",
-    "leftFoot",
-    "rightUpperLeg",
-    "rightLowerLeg",
-    "rightFoot",
-  ];
   TestValidator.predicate(
-    "the root and the legs stay as the posture before it held them",
-    JSON.stringify(held.root) === JSON.stringify(entry.root) &&
-      held.yaw === entry.yaw &&
-      held.pitch === entry.pitch &&
-      held.roll === entry.roll &&
-      JSON.stringify(held.limbs) === JSON.stringify(entry.limbs) &&
-      legs.every(
-        (bone: AutoMovieHumanoidBone): boolean =>
-          JSON.stringify(held.joints[bone]) ===
-          JSON.stringify(entry.joints[bone]),
-      ),
+    "lowering leaves the root and legs at entry when the joints can reach",
+    !nearPart.tracks.some((track) => track.type === "root") &&
+      vclose(nearHeld.root, entry.root) &&
+      bonesStay(nearHeld, legs),
   );
 
-  TestValidator.equals(
-    "at start the posture is the one before it",
-    JSON.stringify(primitive.write(entry, phases.at("start"), before)),
-    JSON.stringify(entry),
-  );
+  for (const instant of ["start", "end"] as const) {
+    const pose = read(phases.time(instant));
+    TestValidator.predicate(
+      `displayed pose at ${instant} matches entry`,
+      vclose(pose.root, entry.root) && bonesStay(pose, [region.bone, ...legs]),
+    );
+  }
 
-  const seconds: readonly number[] = [0.1, 0.3, 0.6, 0.85, 1.1, 1.3, 1.45];
-  const forward: string[] = seconds.map((s: number): string =>
-    JSON.stringify(primitive.write(entry, s, before)),
-  );
-  const backward: string[] = [...seconds]
-    .reverse()
-    .map((s: number): string =>
-      JSON.stringify(primitive.write(entry, s, before)),
-    )
-    .reverse();
-  const order: readonly number[] = [3, 0, 6, 2, 5, 1, 4];
-  const shuffled: string[] = new Array<string>(seconds.length);
-  for (const i of order)
-    shuffled[i] = JSON.stringify(primitive.write(entry, seconds[i]!, before));
+  const seconds: readonly number[] = [0.1, 0.3, 0.6, 0.85, 1.1, 1.3, 1.45, phases.time("end")];
+  const sample = (time: number): string => JSON.stringify(read(time));
+  const forward = seconds.map(sample);
+  const backward = [...seconds].reverse().map(sample).reverse();
+  const order: readonly number[] = [3, 7, 0, 6, 2, 5, 1, 4];
+  const shuffled = new Array<string>(seconds.length);
+  for (const i of order) shuffled[i] = sample(seconds[i]!);
   TestValidator.equals("backward sampling matches forward", backward, forward);
   TestValidator.equals("shuffled sampling matches forward", shuffled, forward);
 
-  const far: IAutoMovieMotionHumanPrimitive = build(
-    goal(AutoMovieEngineVector3.add(start, { x: 0, y: 0, z: 1 })),
-  ).primitives[0]!;
-  const reach: AutoMovieMotionHumanRefusal | null = captureRefusal(
-    AutoMovieMotionHumanRefusal,
-    () => far.prepare?.(before),
+  const reach = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    build(goal(AutoMovieEngineVector3.add(start, { x: 0, y: 0, z: 1 }))),
   );
   TestValidator.equals(
     "a goal a metre ahead is refused as out of reach",
     [reach?.kind, reach?.axis],
     ["reach", "goal.target"],
   );
-  const hand: AutoMovieMotionHumanRefusal | null = captureRefusal(
+  const hand = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => build(goal(near, { type: "hand", side: "right" })),
+    () => build(goal(target, { type: "hand", side: "right" })),
   );
   TestValidator.equals(
     "a hand effector is refused",
@@ -196,14 +309,13 @@ export async function test_motions_authoring_trunk_head(): Promise<void> {
   );
 
   TestValidator.predicate(
-    "the part is one trunk-and-head primitive reporting contact.point",
-    part.primitives.length === 1 &&
-      part.modifiers.length === 0 &&
-      JSON.stringify(primitive.channels) === JSON.stringify(["trunk", "head"]) &&
-      JSON.stringify(
-        part.defaults.map(
-          (use: IAutoMovieMotionHumanDefault.IUse): string => use.key,
-        ),
-      ) === JSON.stringify(["contact.point"]),
+    "the joint-only part needs no root track",
+    part.tracks.some((track) => track.type === "joint") &&
+      !part.tracks.some((track) => track.type === "root"),
+  );
+  TestValidator.equals(
+    "the part reports contact.point",
+    part.defaults.map((use) => use.key),
+    ["contact.point"],
   );
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,18 +6,25 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { gesture } from "../../../../../packages/motions/src/everyday/internal/gesture";
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 
 const ACTOR = "a";
+const WAVE_TRANSPORT_SPEED: number = 2.5;
 
 /**
  * The wave's transport rates and the shoulder level of the displayed stop palm.
+ *
+ * Scenarios:
+ *
+ * 1. A wave of either hand keeps its 1.2 s stroke and transports the hand
+ *    and forearm at up to 2.5 m/s, including with seeded variation.
+ * 2. A stop palm of either hand faces forward at the displayed shoulder height.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The rendered wave transports the hand continuously, and the stop palm reaches shoulder level.
  * @evidence contracts/development/testing.md#behavioral-verification Samples the wave and stop through their motion entry points and reads the displayed positions from pose evaluation.
@@ -36,6 +43,7 @@ export function test_motions_everyday_gesture_geometry(): void {
     const start: number = FamilyCaseKit.event(wave, "strokeStart");
     const end: number = FamilyCaseKit.event(wave, "strokeEnd");
     const retract: number = FamilyCaseKit.event(wave, "retract");
+    const bones = wave.bones(ACTOR);
     TestValidator.predicate(
       `${side} wave retains its stroke`,
       () => Math.abs(end - start - 1.2) < 1e-9,
@@ -44,11 +52,11 @@ export function test_motions_everyday_gesture_geometry(): void {
       const bone = `${side}${joint}` as const;
       const step = 1 / 120;
       function at(t: number) {
-        return wave.bones(ACTOR, t).get(bone)!.worldPosition;
+        return bones(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }
       for (const [a, b] of [
         [0, start],
-        [retract, wave.duration],
+        [retract, wave.end],
       ] as const) {
         let peak: number = 0;
         for (let t: number = a; t + step <= b + 1e-9; t += step)
@@ -58,7 +66,7 @@ export function test_motions_everyday_gesture_geometry(): void {
           );
         TestValidator.predicate(
           `${bone} transport stays within its rate`,
-          () => peak <= gesture.WAVE_TRANSPORT_SPEED,
+          () => peak <= WAVE_TRANSPORT_SPEED,
         );
       }
     }
@@ -76,9 +84,10 @@ function stopPalm(
   });
   const start: number = FamilyCaseKit.event(take, "strokeStart");
   const end: number = FamilyCaseKit.event(take, "strokeEnd");
-  const bones = take.bones(ACTOR, (start + end) / 2);
-  const palm = HumanHand.frame(body, bones, side, "palm", "flat");
-  const shoulder = bones.get(`${side}UpperArm`)!.worldPosition;
+  const bones = take.bones(ACTOR)((start + end) / 2);
+  const palm = HumanHand.prepareFrame(body, side, "palm", "flat")(bones);
+  const shoulder =
+    bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   TestValidator.predicate(
     `${side} palm at the displayed shoulder level`,
     () => Math.abs(palm.point.y - shoulder.y) <= 0.01 && palm.normal.z > 0.98,
@@ -100,6 +109,10 @@ function perform(
         proficiency: { type: "level", level: "trained" },
       },
     ],
-    composition: AutoMovieMotionHumanChain.subject(ACTOR).gesture(params).node,
+    composition: AutoMovieMotionHumanChain.subject(ACTOR).play({
+      name: "gesture",
+      template: AutoMovieMotionHumanEveryday.gesture,
+      params,
+    }).node,
   });
 }

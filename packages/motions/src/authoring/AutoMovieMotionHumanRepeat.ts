@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
@@ -36,7 +37,6 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import {
@@ -60,8 +60,8 @@ import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a
  * saw, a stir, a screwdriver's twist, a hose's sweep, a nod.
  *
- * Each cycle swings out and back by the minimum-jerk share of each half (Flash
- * and Hogan 1985), at rest at every turn and every cycle's ends. The cycles'
+ * An out-and-back cycle uses the minimum-jerk share of each half (Flash and
+ * Hogan 1985), at rest at its turn and ends. The cycles'
  * periods and amplitudes vary from cycle to cycle by the performer
  * (`AutoMovieMotionHumanVariation.quantity`, each cycle its own draw): the
  * periods fill the window exactly, and the amplitude only shortens the stroke,
@@ -96,18 +96,18 @@ export namespace AutoMovieMotionHumanRepeat {
    * swing, on equal cycles at the nominal amplitude that every role shares, so
    * the joined hands stay together (no draw is read). A twist or an aim turns
    * the goal the posture beneath holds (its own, or its posed hand), about the
-   * held point or the wrist. A joint stroke is one additive joint track per
-   * bone, its angles keyed at 0 at each cycle's ends and at the cycle's
-   * amplitude at its turn, so the swing between them is exactly the
-   * minimum-jerk share. Either claims no channel, so it composes with the part
-   * that holds the hand. The `sine2` envelope scales cycle n's
-   * amplitude by sin²(π(n + ½)/count).
+   * held point or the wrist. A joint stroke adds one track per bone. It swings
+   * out and back by the minimum-jerk share, or circles through `angles` at
+   * midcycle and `orbit` a quarter cycle later. Each orbit cycle returns to
+   * zero added angles and rate at its ends. Either claims no channel, so it
+   * composes with the part that holds the hand. The `sine2` envelope scales
+   * cycle n's amplitude by sin²(π(n + ½)/count).
    *
    * @param context The occurrence's context.
    * @param props The phases, the stroke, its point, the count, the window, the
    *   envelope and the events prefix.
    * @returns The part: its tracks, claiming no channel, the events
-   *   `<events><n>` as shares of the action, the defaults the arm's goal reads
+   *   `<events><n>` in seconds from the action start, the defaults the arm's goal reads
    *   and each cycle's amplitude and period draw.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a
    *   count that is not a positive whole number (fix: give a positive whole
@@ -138,11 +138,6 @@ export namespace AutoMovieMotionHumanRepeat {
         reason: "a repeated stroke's last cycle ends after its first begins",
         fix: "name an end instant after the start instant",
       });
-    if (props.stroke.type === "joint" && props.stroke.orbit !== undefined)
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanRepeat.of with a joint stroke's orbit",
-        [context, props],
-      );
     if (props.stroke.type === "joint")
       return joint(context, props, begins, ends);
     return arm(context, props, begins, ends);
@@ -337,12 +332,7 @@ function arm<Instant extends string>(
         }),
       }),
     ],
-    events: stroked.events.map(
-      (event: { name: string; time: number }): IAutoMovieMotionEvent => ({
-        name: event.name,
-        ratio: event.time / props.phases.end,
-      }),
-    ),
+    events: stroked.events,
     defaults: [...stroked.uses, ...uses],
     variations: [...stroked.variations, ...reactions],
   });
@@ -390,9 +380,7 @@ interface IStrokeTime {
 
 /*
  * A joint stroke: its angles added over the posture beneath, one track per
- * bone, keyed at 0 at each cycle's ends and at the cycle's amplitude at its
- * turn; each half between two of these stop keys is the minimum-jerk quintic
- * the clock's swing is (`prepareHumanStrokeSwing`).
+ * bone. Out-and-back strokes stop at the turn. Orbits pass through both sets.
  */
 function joint<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -408,43 +396,60 @@ function joint<Instant extends string>(
     end,
     ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
   });
-  const times: number[] = humanStrokeStops(clock);
+  const orbit: IAutoMovieMotionHumanJoints.Angles | undefined = stroke.orbit;
+  const weights: readonly (readonly [number, number])[] =
+    orbit === undefined ? JOINT_SWING_WEIGHTS : JOINT_ORBIT_WEIGHTS;
+  const times: number[] = humanStrokeStops(
+    clock,
+    orbit === undefined ? undefined : JOINT_ORBIT_RATIOS,
+  );
+  const keys: IJointStrokeKey[] = times.map(
+    (time: number, k: number): IJointStrokeKey => {
+      const phase: number = k % weights.length;
+      const [primary, secondary] = weights[phase]!;
+      const amplitude: number =
+        phase === 0 ? 0 : clock.amplitudes[Math.floor(k / weights.length)]!;
+      return {
+        type: phase === 0 || orbit === undefined ? "stop" : "pass",
+        time,
+        primary: primary * amplitude,
+        secondary: secondary * amplitude,
+      };
+    },
+  );
+  const bones: AutoMovieHumanoidBone[] = Object.keys(
+    orbit === undefined ? stroke.angles : { ...stroke.angles, ...orbit },
+  ) as AutoMovieHumanoidBone[];
   return prepareHumanPart({
-    tracks: (
-      Object.entries(stroke.angles) as [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ][]
-    ).map(
-      ([bone, angles]: [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ]): IAutoMovieMotionHumanPreparedJoint =>
-        prepareHumanJointTrack({
+    tracks: bones.map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
+        const angles: readonly [number, number, number] =
+          stroke.angles[bone] ?? ZERO_JOINT_ANGLES;
+        const shifted: readonly [number, number, number] =
+          orbit?.[bone] ?? ZERO_JOINT_ANGLES;
+        return prepareHumanJointTrack({
           start,
           end,
           bone,
           blend: "add",
-          angles: times.map(
-            (
-              time: number,
-              k: number,
-            ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-              // Odd keys are turns, where the swing is the cycle's amplitude.
-              const swing: number =
-                k % 2 === 1 ? clock.amplitudes[(k - 1) / 2]! : 0;
-              return {
-                type: "stop",
-                time,
-                value: {
-                  x: angles[0] * swing,
-                  y: angles[1] * swing,
-                  z: angles[2] * swing,
-                },
-              };
-            },
+          angles: keys.map(
+            ({
+              type,
+              time,
+              primary,
+              secondary,
+            }: IJointStrokeKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              type,
+              time,
+              value: {
+                x: angles[0] * primary + shifted[0] * secondary,
+                y: angles[1] * primary + shifted[1] * secondary,
+                z: angles[2] * primary + shifted[2] * secondary,
+              },
+            }),
           ),
-        }),
+        });
+      },
     ),
     events:
       props.events === undefined
@@ -452,12 +457,47 @@ function joint<Instant extends string>(
         : humanStrokeDecisive(stroke, clock).map(
             (time: number, n: number): IAutoMovieMotionEvent => ({
               name: `${props.events}${n + 1}`,
-              ratio: time / props.phases.end,
+              time,
             }),
           ),
     variations: clock.variations,
   });
 }
+
+/** A cycle key's time and the scaled weights on the two angle sets. */
+interface IJointStrokeKey {
+  type: "stop" | "pass";
+  time: number;
+  primary: number;
+  secondary: number;
+}
+
+const ZERO_JOINT_ANGLES: readonly [number, number, number] = [0, 0, 0];
+const JOINT_SWING_WEIGHTS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [1, 0],
+];
+
+/**
+ * The cosine and sine weights used by `selfAction`'s roll, with the first
+ * peak at midcycle. Ease from and to zero over the outer quarters, with half
+ * radius at each ramp's midpoint. The curve passes through the interior keys.
+ */
+const JOINT_ORBIT_WEIGHTS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [-Math.SQRT1_2 / 2, -Math.SQRT1_2 / 2],
+  [0, -1],
+  [Math.SQRT1_2, -Math.SQRT1_2],
+  [1, 0],
+  [Math.SQRT1_2, Math.SQRT1_2],
+  [0, 1],
+  [-Math.SQRT1_2 / 2, Math.SQRT1_2 / 2],
+];
+
+const JOINT_ORBIT_RATIOS: readonly number[] = JOINT_ORBIT_WEIGHTS.slice(1).map(
+  (_weight: readonly [number, number], i: number): number =>
+    (i + 1) / JOINT_ORBIT_WEIGHTS.length,
+);
 
 /*
  * The one-way distance a stroke's effector travels, metres.

@@ -259,11 +259,11 @@ export function prepareCrutchSitUp(
     ...plan.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
-        ratio: ratio(e.ratio * plan.end),
+        time: Math.min(duration, e.time),
       }),
     ),
-    { name: "taken", ratio: ratio(taken) },
-    { name: "planted", ratio: 1 },
+    { name: "taken", time: taken },
+    { name: "planted", time: duration },
   ];
   return {
     duration,

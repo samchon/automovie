@@ -66,15 +66,17 @@ export function test_engine_film_attachment_local_offset(): void {
       )
     );
   }
+  const { keys, sample } = AutoMovieEngineSequence.prepareSampleClip(clip);
+  const translation = keys.indexOf("node:lantern:translation");
+  const rotation = keys.indexOf("node:lantern:rotation");
   TestValidator.predicate(
     "the bone-local offset is already in the correct world frame at each end",
     [0.5, 1.5].every((seconds: number): boolean => {
-      const channels: ReturnType<typeof AutoMovieEngineSequence.sampleClip> =
-        AutoMovieEngineSequence.sampleClip(clip, seconds);
+      const channels = sample(seconds);
       return (
-        matches(channels.get("node:lantern:translation")!.value, [3, 1, -1]) &&
+        matches(channels[translation]!.value, [3, 1, -1]) &&
         matches(
-          channels.get("node:lantern:rotation")!.value,
+          channels[rotation]!.value,
           [0.5, 0.5, -0.5, 0.5],
         )
       );
@@ -86,18 +88,16 @@ export function test_engine_film_attachment_local_offset(): void {
     parentTransformAt: (seconds: number): IAutoMovieTransform | null =>
       seconds < 1 ? null : { ...parent, translation: { x: 0, y: 2, z: 0 } },
   });
+  const placed = AutoMovieEngineSequence.prepareSampleClip(ridden);
+  const lantern = placed.keys.indexOf("node:lantern:translation");
   TestValidator.predicate(
     "a ridden frame replaces the staged parent only where its reader supplies one",
     matches(
-      AutoMovieEngineSequence.sampleClip(ridden, 0.5).get(
-        "node:lantern:translation",
-      )!.value,
+      placed.sample(0.5)[lantern]!.value,
       [3, 1, -1],
     ) &&
       matches(
-        AutoMovieEngineSequence.sampleClip(ridden, 1.5).get(
-          "node:lantern:translation",
-        )!.value,
+        placed.sample(1.5)[lantern]!.value,
         [0, 3, -1],
       ),
   );

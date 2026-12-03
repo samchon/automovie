@@ -54,12 +54,10 @@ export function test_archetype_chopsticks_tip_contact(): void {
     const shapes = posed.shapes();
     const lower = shapes.find(({ id }) => id === "lower")!;
     const upper = shapes.find(({ id }) => id === "upper")!;
-    const gap: number = AutoMovieEnginePhysics.physicalShapePairDistance(
-      identity,
+    const gap: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
       lower,
-      identity,
       upper,
-    );
+    )(identity, identity);
     if (degrees < 12)
       TestValidator.predicate("rods stay apart before closing", gap > 0);
     else near("closed collider contact", gap, 0);
@@ -120,12 +118,9 @@ export function test_archetype_chopsticks_tip_contact(): void {
         );
         near(
           "socket lies on each collider",
-          AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-            identity,
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
             part.id === "lower" ? lower : upper,
-            tip,
-            tip,
-          ),
+          )(identity)(tip, tip),
           0,
         );
       }

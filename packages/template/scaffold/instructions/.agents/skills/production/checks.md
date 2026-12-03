@@ -1,6 +1,6 @@
 # Production checks
 
-Before drafting, define verifiable phase and delivery criteria. Create `src/executable/check.ts` with a default export of the subject's typed `IAutoMovieProductionCheck` targets from `@automovie/interface`. State each check's expectation, scope and evidence. List required IDs under `required[stage]`.
+Define acceptance criteria for the commissioned outputs. For executable checks, create `src/executable/check.ts` with a default export of typed `IAutoMovieProductionCheck` targets from `@automovie/interface`. State each check's expectation, scope and evidence. List required IDs under `required[stage]`.
 
 ## First witness
 
@@ -15,5 +15,7 @@ Name the participant, effector, prop and interval in the check's `scope`. When t
 At handoff, run `pnpm run check --subject <id> --require <stage>`. Add `--run` to execute a needed measurement or refresh a configured capture. Record the result and keep the stage open until all required checks pass.
 
 Run the check again when a change to its loaded source or inputs makes the stored result stale.
+
+Use `kind: "delivery"` for an AutoMovie render with its published report. For an externally assembled cut, bind the executable check to the delivered file and measure its decoded streams against the profile. Record observed cue times in the film's acceptance record.
 
 Use independent visual judgment where the stage requires it.

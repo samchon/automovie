@@ -53,7 +53,7 @@ function floor(
 function stageOf(
   support: readonly IAutoMovieStageSupportWindow[],
   start: number,
-  availableFrom: number = 0.52,
+  availableStart: number = 0.52,
 ): IAutoMovieStage {
   return makeStagingWrite({
     actors: [
@@ -74,7 +74,7 @@ function stageOf(
       id: "hall",
       surfaces: [
         floor("path", -1, 0.13, 0),
-        { ...floor("threshold", 0.13, 0.16, 0), availableFrom },
+        { ...floor("threshold", 0.13, 0.16, 0), availableStart },
         floor("room", 0.16, 1, 0),
         floor("upper", -1, 1, 3),
         floor("blocked", 2, 4, 4),

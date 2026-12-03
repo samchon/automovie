@@ -40,7 +40,8 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. On the shared interval the independent prop course controls its frame.
+ * 1. On the shared interval the independent prop course controls its frame
+ *    relative to a stationary fixture. The hand stays on the material site.
  * 2. At the exact stop the continuing grip takes the last driven frame. As
  *    the performer moves away, the prop keeps that hand-relative transform.
  * 3. Reading the carried frames backward and replaying the last one preserves
@@ -57,6 +58,12 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
   const prop: IAutoMovieMotionHumanProp = drivenCarrierFixture(body);
   const yaw: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const fixture: IAutoMovieMotionHumanProp = {
+    subject: "course-marker",
+    fixed: true,
+    frame: { position: { x: -1, y: 0, z: 2 }, rotation: yaw(90) },
+    points: {},
+  };
 
   function stage(
     chain: AutoMovieMotionHumanChain,
@@ -72,7 +79,7 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
           proficiency: { type: "level", level: "trained" },
         },
       ],
-      props: [prop],
+      props: [prop, fixture],
       composition: chain.node,
     });
   }
@@ -85,6 +92,17 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
         z: prop.frame.position.z + 0.035 * share,
       },
       rotation: yaw(10 * share),
+    };
+  }
+
+  function localFrame(share: number): IAutoMovieRigidTransform {
+    return {
+      position: {
+        x: 2 - (prop.frame.position.z + 0.035 * share),
+        y: prop.frame.position.y,
+        z: 1 + 0.025 * share,
+      },
+      rotation: yaw(10 * share - 90),
     };
   }
 
@@ -113,17 +131,11 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
               {
                 phases,
                 prop: prop.subject,
-                frame: {
-                  type: "world",
-                  transform: {
-                    position: { x: 0, y: 0, z: 0 },
-                    rotation: AutoMovieEngineQuaternion.identity(),
-                  },
-                },
+                frame: { type: "root", entity: fixture.subject },
                 holders: [{ side: "right", site: "right", start: "transfer" }],
                 path: [
-                  { time: "transfer", pose: frame(0) },
-                  { time: "end", pose: end },
+                  { time: "transfer", pose: localFrame(0) },
+                  { time: "end", pose: localFrame(1) },
                 ],
               },
             );
@@ -140,6 +152,11 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
         template(
           context: IAutoMovieMotionHumanActionContext,
         ): IAutoMovieMotionHumanPrepared {
+          TestValidator.equals(
+            "the next act enters with the retained right-hand custody",
+            context.entry.holds.right,
+            prop.subject,
+          );
           const { translation, rotation } = context.entry.pose.root!;
           const { x, y, z } = translation;
           // An independent base track moves the holder after the handoff.
@@ -167,6 +184,7 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
       }),
   );
   const propAt: (t: number) => IAutoMovieRigidTransform = held.prop(prop.subject);
+  const handleAt: (t: number) => IAutoMovieRigidTransform = held.site(prop.subject, "right");
   const bones: (t: number) => IAutoMovieResolvedBones = held.bones("actor");
   function wrist(t: number): IAutoMovieRigidTransform {
     const hand = bones(t)[AutoMovieEngineBoneIndex.rightHand]!;
@@ -186,22 +204,17 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
       target: { type: "site", entity: prop.subject, site: "right" },
     },
   )(0).goal.contact!;
-  // This sample lies within one frame-rate differentiation step of the cut.
-  const contactTime: number = stop - 1e-3;
-  const palm: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
-    wrist(contactTime),
-  )(contact);
-  const site: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
-    propAt(contactTime),
-  )(prop.affordances!.find(({ id }) => id === "right")!.frame.translation);
-  const contactGap: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(palm, site),
-  );
-  const contactLimit: number = AutoMovieEngineFilmTolerance.SITE;
-  TestValidator.predicate(
-    `before the stop the hand still reads the driven prop (gap ${contactGap} m, limit ${contactLimit} m)`,
-    contactGap <= contactLimit,
-  );
+  // Test the material grip at closure, between keys and through the cut.
+  for (const t of [0.5, 0.75, 1, stop - 1e-3, stop, 2.25]) {
+    const palm: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+      wrist(t),
+    )(contact);
+    const gap: number = AutoMovieEngineVector3.distance(palm, handleAt(t).position);
+    TestValidator.predicate(
+      `the hand stays on the material handle at ${t} s (gap ${gap} m, limit ${AutoMovieEngineFilmTolerance.SITE} m)`,
+      gap <= AutoMovieEngineFilmTolerance.SITE,
+    );
+  }
   expectFrame("the retained hand takes the driven endpoint", propAt(stop), end);
   const relative: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareRelative(wrist(stop))(end);

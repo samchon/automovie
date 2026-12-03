@@ -1,15 +1,17 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -64,15 +66,15 @@ export async function test_motions_authoring_base_travel_pass(): Promise<void> {
     AutoMovieMotionHumanBase.route(context, { target: pass });
   const legs: readonly number[] = routed.legs ?? [];
   TestValidator.predicate(
-    `the first leg is the route to the passed frame (${legs[0]} s against ${alone.seconds} s) and the legs sum to the route's ${routed.seconds} s`,
+    `the first leg is the route to the passed frame (${legs[0]} s against ${alone.duration} s) and the legs sum to the route's ${routed.duration} s`,
     legs.length === 2 &&
-      nclose(legs[0]!, alone.seconds, 1e-9) &&
-      nclose(legs[0]! + legs[1]!, routed.seconds, 1e-9),
+      nclose(legs[0]!, alone.duration, 1e-9) &&
+      nclose(legs[0]! + legs[1]!, routed.duration, 1e-9),
   );
 
   // 2. The travel.
   function laid(hold: number): {
-    plan: IAutoMovieMotionHumanActionPlan;
+    posture(time: number): IAutoMovieMotionHumanPosture;
     at: number;
     landed: number;
   } {
@@ -83,27 +85,32 @@ export async function test_motions_authoring_base_travel_pass(): Promise<void> {
         { name: "rest", length: 0.4, still: true },
       ],
     });
+    const base = AutoMovieMotionHumanBase.travel(context, {
+      target,
+      phases,
+      start: "walk",
+      end: "rest",
+      pass: { target: pass, time: "on" },
+    });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return {
-      plan: AutoMovieMotionHumanBase.travel(context, {
-        target,
-        phases,
-        from: "walk",
-        to: "rest",
-        pass: { target: pass, at: "on" },
-      }),
-      at: phases.at("on"),
-      landed: phases.at("walk") + legs[0]!,
+      posture: (time) => read(time, [], undefined, context.entry.posture),
+      at: phases.time("on"),
+      landed: phases.time("walk") + legs[0]!,
     };
   }
-  const { plan, at, landed } = laid(HOLD);
-  function feet(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.lerp(
-      posture.limbs.leftLeg!.point,
-      posture.limbs.rightLeg!.point,
-      0.5,
-    );
+  const { posture, at, landed } = laid(HOLD);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const ankles = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
+  function feet(sample: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    const bones = ankles.map(display(sample));
+    return AutoMovieEngineVector3.prepareLerp(
+      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+    )(0.5);
   }
-  const standing: IAutoMovieMotionHumanPosture = plan.posture(at);
+  const standing: IAutoMovieMotionHumanPosture = posture(at);
   TestValidator.predicate(
     "at the passed instant the ankles' midpoint stands on the passed frame",
     nclose(feet(standing).x, passed.x, 1e-9) &&
@@ -113,11 +120,11 @@ export async function test_motions_authoring_base_travel_pass(): Promise<void> {
     "the hold keeps the first leg's arrival",
     [0.25, 0.5, 0.75].every(
       (share: number): boolean =>
-        JSON.stringify(plan.posture(landed + share * HOLD)) ===
-        JSON.stringify(plan.posture(landed)),
+        JSON.stringify(posture(landed + share * HOLD)) ===
+        JSON.stringify(posture(landed)),
     ),
   );
-  const end: IAutoMovieVector3 = feet(plan.posture(at + legs[1]!));
+  const end: IAutoMovieVector3 = feet(posture(at + legs[1]!));
   TestValidator.predicate(
     "the second leg arrives on the target's floor point",
     nclose(end.x, arrival.x, 1e-9) && nclose(end.z, arrival.z, 1e-9),

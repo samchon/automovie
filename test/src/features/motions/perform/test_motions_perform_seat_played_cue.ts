@@ -1,10 +1,10 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -12,18 +12,19 @@ import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSegment,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanSecondary,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
@@ -34,22 +35,19 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose, qclose, vclose } from "../../internal/predicates";
 
 /**
- * A real chair contact stays available to the film clock and additive layers
- * only when the sitting action plays it.
+ * Action cues, partner syncs and layer windows use the seated contact played
+ * on the film clock. An authored cue track keeps its own second (#4315).
  *
  * Scenarios:
  *
- * 1. A full lowering reaches the office chair and places the partner and head
- *    layer on its contact. A separate cue retains its authored second.
- * 2. A standing recovery cuts at thirty percent, before the seat bears weight. The
- *    active layer sees no seat contact. Only the authored cue can place the
- *    partner or its layer there.
- * 3. A cut at seat contact keeps that event and removes the later seated event.
- *    Every cue on an event the cut abandons refuses as abandoned, not missing.
- *    A repeated event indexes its played occurrences before abandoned ones.
- * 4. A standing lead-in and slower lowering shift the contact and each dependent
- *    clock by the actual retimed seconds. Reverse seeks preserve the displayed
- *    pose and the clocks.
+ * 1. A full lowering reaches the chair and cues the partner and head layer.
+ *    The expected end adds the fixed hold to the paced descent.
+ * 2. A thirty-percent cut ends the sit before the chair bears weight. The
+ *    independent cue places the partner and layer through standing recovery.
+ * 3. A cut at seat contact keeps that event and abandons the later seated cue.
+ *    Refusals identify abandoned events. Repeated events index played ones first.
+ * 4. A standing lead-in and slower lowering shift contact and its dependent
+ *    cues. Reverse seeks preserve the displayed pose and cue seconds.
  */
 export async function test_motions_perform_seat_played_cue(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -72,7 +70,7 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
     fixed: true,
   };
   const seat: IAutoMovieMotionHumanSeated.ISeat =
-    AutoMovieMotionHumanObject.seat(chair, placement, "seat", "chair");
+    AutoMovieMotionHumanObject.prepareSeat(chair, "seat", "chair")(placement);
   const staged: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "chair",
     chair,
@@ -97,21 +95,13 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
 
   // The independent cue intentionally falls after the early cut.
   const tapeSecond: number = 1.23;
-  const captured: Map<number, IAutoMovieMotionHumanLayer.IAction> = new Map();
-  let observing: number | undefined;
+  let captured: readonly IAutoMovieMotionHumanLayer.IAction[] = [];
+  const empty = AutoMovieMotionHumanSecondary.affect([]);
   const observe: IAutoMovieMotionHumanLayer = {
     name: "observe-seated-action",
-    channels: ["head"],
-    apply(
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      context: IAutoMovieMotionHumanLayer.IContext,
-    ): IAutoMovieMotionHumanPosture {
-      if (seconds !== observing) return posture;
-      const action: IAutoMovieMotionHumanLayer.IAction | undefined =
-        context.action();
-      if (action !== undefined) captured.set(seconds, action);
-      return posture;
+    prepare(context, window) {
+      captured = context.actions();
+      return empty.prepare(context, window);
     },
   };
 
@@ -122,15 +112,27 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
     let actor: AutoMovieMotionHumanChain =
       AutoMovieMotionHumanChain.subject("actor");
     if (scene.lead !== 0)
-      actor = actor.stand({ hold: scene.lead, sway: 0 }, "lead");
-    actor = actor.sit(
-      { seat, hold: HOLD, manner: { pace: scene.pace, variation: 0 } },
-      "sit",
-    );
+      actor = actor.play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: scene.lead, sway: 0 },
+        anchor: "lead",
+      });
+    actor = actor.play({
+      name: "sit",
+      anchor: "sit",
+      template: AutoMovieMotionHumanEveryday.sit,
+      params: { seat, hold: HOLD, manner: { pace: scene.pace, variation: 0 } },
+    });
     if (scene.cut === "early")
       actor = actor
-        .until({ type: "share", share: EARLY })
-        .stand({ hold: 0.4, sway: 0 }, "recovery");
+        .until({ type: "share", ratio: EARLY })
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.4, sway: 0 },
+          anchor: "recovery",
+        });
     else if (scene.cut === "contact")
       actor = actor.until({ type: "event", event: "seatContact" });
     const timing: IName = scene.cut === "early" ? TAPE : SEAT;
@@ -138,7 +140,12 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
     const head: IName = rejected === "layer" ? SEAT : timing;
     const partner: AutoMovieMotionHumanChain =
       AutoMovieMotionHumanChain.subject("partner")
-        .stand({ hold: 0.4, sway: 0 }, "response")
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.4, sway: 0 },
+          anchor: "response",
+        })
         .sync(response);
     return new AutoMovieMotionHumanPerformance({
       seed: "seat playback qualification",
@@ -149,22 +156,25 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
         actor: [
           {
             layer: observe,
-            from: scene.lead + 0.1,
-            to: scene.lead + 0.65,
+            start: scene.lead + 0.1,
+            end: scene.lead + 0.65,
             fade: 0,
           },
         ],
         partner: [
           {
-            layer: TILT,
-            from: head,
-            to: { ...head, offset: 0.3 },
+            layer: (window: IAutoMovieMotionHumanLayer.IWindow) =>
+              AutoMovieMotionHumanSecondary.affect([
+                { kind: "cough", time: window.start, amplitude: 2 },
+              ]),
+            start: head,
+            end: { ...head, offset: 0.3 },
             fade: 0,
             anchor: "head-layer",
           },
         ],
       },
-      cues: { [TAPE.of]: [{ name: TAPE.event, seconds: tapeSecond }] },
+      cues: { [TAPE.of]: [{ name: TAPE.event, time: tapeSecond }] },
     });
   }
 
@@ -192,46 +202,58 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
       )!;
     const ground: number = bearingY(body, sit.context.entry);
     const ratio: number = (seat.at.y - ground) / height;
-    const descent: number = (2 * (1 + 0.6 * (1 - ratio))) / scene.pace;
+    // Hand-speed admission can stretch the descent while the hold stays fixed.
+    const tempo: number = sit.context.tempo ?? 1;
+    const descent: number = 2 * (1 + 0.6 * (1 - ratio)) * (tempo / scene.pace);
+    const duration: number = descent + HOLD;
     const contact: number = scene.lead + 0.75 * descent;
-    const nominal: number = scene.lead + descent + HOLD;
     const end: number =
       scene.cut === "early"
-        ? scene.lead + EARLY * (descent + HOLD)
+        ? scene.lead + EARLY * duration
         : scene.cut === "contact"
           ? contact
-          : nominal;
+          : scene.lead + duration;
     const response: number = scene.cut === "early" ? tapeSecond : contact;
 
+    const clocks: readonly (readonly [
+      name: string,
+      actual: number,
+      expected: number,
+    ])[] = [
+      ["sit.start", take.time({ of: "sit", event: "start" }), scene.lead],
+      ["sit.end", take.time({ of: "sit", event: "end" }), end],
+      [
+        "response.start",
+        take.time({ of: "response", event: "start" }),
+        response,
+      ],
+      [
+        "head-layer.onset",
+        take.time({ of: "head-layer", event: "onset" }),
+        response,
+      ],
+      ["recorded-cue.seatContact", take.time(TAPE), tapeSecond],
+    ];
     TestValidator.predicate(
-      scene.label + " placed action, response, layer, and authored cue seconds",
-      nclose(take.instant({ of: "sit", event: "start" }), scene.lead, CLOCK) &&
-        nclose(take.instant({ of: "sit", event: "end" }), end, CLOCK) &&
-        nclose(
-          take.instant({ of: "response", event: "start" }),
-          response,
-          CLOCK,
-        ) &&
-        nclose(
-          take.instant({ of: "head-layer", event: "onset" }),
-          response,
-          CLOCK,
-        ) &&
-        nclose(take.instant(TAPE), tapeSecond, CLOCK),
+      `${scene.label} placed action, response, layer, and authored cue seconds ` +
+        `(pace ${scene.pace}, tempo ${tempo}, floor ${ground} m, ` +
+        `segment origin ${sit.offset} s, planned duration ${sit.motion.end} s, ` +
+        `expected duration ${duration} s)\n` +
+        clocks
+          .map(
+            ([name, actual, expected]) =>
+              `${name} got ${actual} s, expected ${expected} s`,
+          )
+          .join("\n"),
+      clocks.every(([, actual, expected]) => nclose(actual, expected, CLOCK)),
     );
-    const probe: number = scene.lead + 0.400173;
-    captured.clear();
-    observing = probe;
-    take.bones("actor", probe);
-    observing = undefined;
-    const observed: IAutoMovieMotionHumanLayer.IAction | undefined =
-      captured.get(probe);
+    const observed = captured.find((action) => action.name === "sit");
     TestValidator.predicate(
       scene.label + " layer observes the actual sitting interval",
       observed !== undefined &&
         observed.name === "sit" &&
-        nclose(observed.from, scene.lead, CLOCK) &&
-        nclose(observed.to, end, CLOCK),
+        nclose(observed.start, scene.lead, CLOCK) &&
+        nclose(observed.end, end, CLOCK),
     );
     const actualEvents: IAutoMovieMotionHumanLayer.IAction["events"] =
       observed!.events;
@@ -260,8 +282,7 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
     const chairPoint: IAutoMovieVector3 = take.site(
       "chair",
       "seat",
-      end,
-    ).position;
+    )(end).position;
     TestValidator.predicate(
       scene.label + " fixed named chair surface",
       vclose(chairPoint, seat.at),
@@ -270,12 +291,12 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
       TestValidator.predicate(
         "the early cut reaches neither the chair nor its contact cue",
         seatPoint(body, take, end - 0.000017).y > chairPoint.y + 0.045 &&
-          nclose(take.instant({ of: "sit" }), scene.lead, CLOCK) &&
-          unplayed((): number => take.instant(SEAT), "seatContact"),
+          nclose(take.time({ of: "sit" }), scene.lead, CLOCK) &&
+          unplayed((): number => take.time(SEAT), "seatContact"),
       );
     } else {
       const window: IAutoMovieMotionHumanContactWindow | undefined =
-        sit.plan.contacts.find(
+        sit.motion.contacts.find(
           (candidate: IAutoMovieMotionHumanContactWindow): boolean =>
             candidate.part === "seat",
         );
@@ -291,26 +312,26 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
           window.support.point === "seat" &&
           window.material !== undefined &&
           Math.abs(window.material.clearance) <= 0.01 &&
-          nclose(sit.start + window.from * sit.plan.duration, contact, CLOCK),
+          nclose(sit.offset + window.start * sit.motion.end, contact, CLOCK),
       );
       TestValidator.predicate(
         scene.label + " named, default, and layer contact seconds agree",
-        nclose(take.instant(SEAT), contact, CLOCK) &&
-          nclose(take.instant({ of: "sit" }), contact, CLOCK) &&
-          nclose(actualEvents[1]!.seconds, contact, CLOCK),
+        nclose(take.time(SEAT), contact, CLOCK) &&
+          nclose(take.time({ of: "sit" }), contact, CLOCK) &&
+          nclose(actualEvents[1]!.time, contact, CLOCK),
       );
       if (scene.cut === "contact")
         TestValidator.predicate(
           scene.label + " later seated cue is abandoned",
           unplayed(
-            (): number => take.instant({ of: "sit", event: "seated" }),
+            (): number => take.time({ of: "sit", event: "seated" }),
             "seated",
           ),
         );
     }
 
     const before: IAutoMovieQuaternion = headRotation(take, response - 0.03);
-    const during: IAutoMovieQuaternion = headRotation(take, response + 0.13);
+    const during: IAutoMovieQuaternion = headRotation(take, response + 0.22);
     const after: IAutoMovieQuaternion = headRotation(take, response + 0.34);
     TestValidator.predicate(
       scene.label + " scheduled head layer visibly applies only in its window",
@@ -336,21 +357,10 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
         scene.label + " reverse pose and cue at " + sample.second,
         vclose(seatPoint(body, take, sample.second), sample.seat) &&
           qclose(headRotation(take, sample.second), sample.head) &&
-          nclose(
-            take.instant({ ...TAPE, offset }),
-            tapeSecond + offset,
-            CLOCK,
-          ) &&
+          nclose(take.time({ ...TAPE, offset }), tapeSecond + offset, CLOCK) &&
           (scene.cut === "early"
-            ? unplayed(
-                (): number => take.instant({ ...SEAT, offset }),
-                SEAT.event,
-              )
-            : nclose(
-                take.instant({ ...SEAT, offset }),
-                contact + offset,
-                CLOCK,
-              )),
+            ? unplayed((): number => take.time({ ...SEAT, offset }), SEAT.event)
+            : nclose(take.time({ ...SEAT, offset }), contact + offset, CLOCK)),
       );
     }
   }
@@ -394,14 +404,6 @@ const EARLY: number = 0.3;
 const HOLD: number = 0.5;
 const SEAT: IName = { of: "sit", event: "seatContact" };
 const TAPE: IName = { of: "recorded-cue", event: SEAT.event };
-const TILT: IAutoMovieMotionHumanLayer = {
-  name: "head-turn",
-  channels: ["head"],
-  apply(posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture {
-    return { ...posture, joints: { ...posture.joints, head: [0, 0, 20] } };
-  },
-};
-
 function verifyCopies(
   original: IAutoMovieMotionHumanSegment,
   end: number,
@@ -413,14 +415,14 @@ function verifyCopies(
   const remounted: IAutoMovieMotionHumanSegment = {
     ...copied,
     end,
-    plan: {
-      ...copied.plan,
-      events: [{ name: "entry-control", share: 0 }],
+    motion: {
+      ...copied.motion,
+      events: [{ name: "entry-control", time: 0 }],
     },
   };
   const movedOrigin: IAutoMovieMotionHumanSegment = {
     ...copied,
-    start: copied.start + 0.05,
+    offset: copied.offset + 0.05,
   };
   const first: IAutoMovieMotionHumanLayer.IAction =
     HumanPerformanceActionEvents.action(copied);
@@ -428,11 +430,11 @@ function verifyCopies(
     HumanPerformanceActionEvents.action(copied);
   TestValidator.predicate(
     "a genuine shallow copy preserves the exact cut and owns fresh events",
-    nclose(first.to, end, CLOCK) &&
+    nclose(first.end, end, CLOCK) &&
       first.events !== next.events &&
       first.events[0] !== next.events[0] &&
       first.events[1]?.name === "seatContact" &&
-      nclose(first.events[1].seconds, end, CLOCK),
+      nclose(first.events[1].time, end, CLOCK),
   );
   TestValidator.equals(
     "a reconstructed action can use its own film bounds and plan",
@@ -450,11 +452,11 @@ function verifyCopies(
   );
   const repeated: IAutoMovieMotionHumanSegment = {
     ...remounted,
-    plan: {
-      ...copied.plan,
+    motion: {
+      ...copied.motion,
       events: [
-        { name: "step", share: 0 },
-        { name: "step", share: 1 },
+        { name: "step", time: 0 },
+        { name: "step", time: copied.motion.end },
       ],
     },
   };
@@ -466,7 +468,7 @@ function verifyCopies(
       HumanPerformanceActionEvents.abandoned(repeated, end, "step", 0) ===
         undefined &&
       lost !== undefined &&
-      nclose(lost.seconds, repeated.start + repeated.plan.duration, CLOCK) &&
+      nclose(lost.time, repeated.offset + repeated.motion.end, CLOCK) &&
       HumanPerformanceActionEvents.abandoned(repeated, end, "step", 2) ===
         undefined &&
       HumanPerformanceActionEvents.abandoned(repeated, end, "seated", 0) ===
@@ -483,8 +485,9 @@ function bearingY(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanEntryState,
 ): number {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    body.poseResolution.resolveMap(entry.pose);
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    entry.pose,
+  );
   return Math.min(
     ...(["left", "right"] as const).flatMap(
       (side: "left" | "right"): number[] => {
@@ -494,10 +497,9 @@ function bearingY(
           (part: "heel" | "ball" | "toe"): number => {
             const datum: IAutoMovieHumanoidSurfaces.IFrame =
               body.surfaces.sockets[`${part}${suffix}`];
-            return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+            return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
               datum,
-              bones.get(datum.bone)!,
-            ).y;
+            )(bones[AutoMovieEngineBoneIndex[datum.bone]]!).y;
           },
         );
       },
@@ -511,17 +513,17 @@ function seatPoint(
   second: number,
 ): IAutoMovieVector3 {
   const socket: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets.seat;
-  return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     socket,
-    performance.bones("actor", second).get(socket.bone)!,
-  );
+  )(performance.bones("actor")(second)[AutoMovieEngineBoneIndex[socket.bone]]!);
 }
 
 function headRotation(
   performance: AutoMovieMotionHumanPerformance,
   second: number,
 ): IAutoMovieQuaternion {
-  return performance.bones("partner", second).get("head")!.worldRotation;
+  return performance.bones("partner")(second)[AutoMovieEngineBoneIndex.head]!
+    .worldRotation;
 }
 
 function unplayed(read: () => unknown, name: string): boolean {

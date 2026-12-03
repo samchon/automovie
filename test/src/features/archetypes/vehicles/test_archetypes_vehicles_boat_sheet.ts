@@ -104,7 +104,7 @@ export function test_archetypes_vehicles_boat_sheet(): void {
       );
     TestValidator.predicate(
       `catch ${k} falls a whole stroke on`,
-      instant !== undefined && nclose(instant.seconds, at, 1e-6),
+      instant !== undefined && nclose(instant.time, at, 1e-6),
     );
     const caught: Partial<Record<string, number>> = rowed.pose(at).travels;
     TestValidator.predicate(

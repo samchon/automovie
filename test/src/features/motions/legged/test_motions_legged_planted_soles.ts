@@ -82,7 +82,7 @@ function verify<Affordance extends string, Dimension extends string>(
   let worst: string = "";
   let stances: number = 0;
   for (const stance of footfalls.stances) {
-    if (stance.start <= plan.from || !(stance.end < plan.to)) continue;
+    if (stance.start <= plan.start || !(stance.end < plan.end)) continue;
     ++stances;
     const sole = (seconds: number): IAutoMovieRigidTransform =>
       reader.pose(plan.pose(seconds)).effectors[stance.effector]!;

@@ -1,5 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
@@ -24,10 +25,8 @@ import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
  * Pose commands: whole-body key postures on the act's clock, angles added over the
  * posture before them, and the root's keyed rigid placement.
  *
- * Every command's props carry the act's phases; its instants name the keys or the
- * window. Keyed values move on the minimum-jerk path through every key at its instant
- * (Flash and Hogan 1985), continuous in rate and acceleration at interior keys and at
- * rest only at the first and the last.
+ * The phases name each key or window. Keyed channels pass through their
+ * values at those instants with a continuous rate and stop at marked keys.
  */
 export namespace IAutoMovieMotionHumanPose {
   /**
@@ -47,6 +46,9 @@ export namespace IAutoMovieMotionHumanPose {
      * none.
      */
     posture: IAutoMovieMotionHumanPosture;
+
+    /** Stop the keyed channels here. The first and last keys always stop. */
+    stop?: boolean;
 
     /**
      * The attitude as a lying heading and turn, in place of the posture's yaw, pitch
@@ -70,8 +72,8 @@ export namespace IAutoMovieMotionHumanPose {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /**
-     * The keys, at least two, their instants rising; two keys of the same posture make
-     * a stop.
+     * The keys, at least two, in increasing time. Repeat a posture at two
+     * different instants to hold it between them.
      */
     keys: readonly IKey<Instant>[];
 
@@ -98,6 +100,44 @@ export namespace IAutoMovieMotionHumanPose {
      * place the root.
      */
     pivot?: AutoMovieHumanoidBone;
+  }
+
+  /** A sequence of exercise shapes with optional bearing contacts and a held load. */
+  export interface IExercise<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The action clock that names each exercise key and contact boundary. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /**
+     * The shapes in increasing time. A shape's yaw is relative to entry and
+     * its lift is a fraction of stature. With support these are fit preferences.
+     * Without support, give at least two keys. Their positions use the entry root.
+     */
+    keys: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[];
+
+    /** Bearing contacts over the action, with its balance and ending base. */
+    support?: IExerciseSupport<Instant>;
+
+    /** A prop already in hand that stays in that grip across the action. */
+    load?: IExerciseLoad;
+  }
+
+  /** The support fit and contact windows of an exercise. */
+  export type IExerciseSupport<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > = Pick<
+    IAutoMovieMotionHumanBase.ISupport<Instant>,
+    "contacts" | "balance" | "ends"
+  >;
+
+  /** One prop carried in its existing hand-relative frame. */
+  export interface IExerciseLoad {
+    /** The subject of the prop already held at entry. */
+    prop: string;
+
+    /** The holding hand, `right` when omitted. */
+    hand?: AutoMovieHumanSide;
   }
 
   /**

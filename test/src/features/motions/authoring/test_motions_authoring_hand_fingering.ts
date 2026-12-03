@@ -2,6 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanHand,
@@ -32,12 +34,13 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    difficulty, and the same call twice gives the same fingering.
  * 5. A note with no pitch refuses on its `pitch`; a 30-semitone leap refuses
  *    on `notes` at its first note.
- * 6. Typing "the quick brown fox" takes touch typing's fingers: each home-row
+ * 6. A QWERTY sample takes touch typing's fingers: each home-row
  *    key its own finger at rest, `t`, `b` and `g` the left index, `y`, `n`
  *    and `m` the right index, `6` the right index above `y`, `q` and `z` the
  *    left little finger, the space bar the right thumb; every assignment
- *    names its hand and its finger's home key, and an upper-case key refuses
- *    on its `key`.
+ *    names its hand and its finger's home key. "the quick brown fox" returns
+ *    ordered assignments for both hands. An upper-case key refuses on its
+ *    indexed `key`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the table identity, the scale, the mirror, the single note, determinism, the touch-typing map and the three refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner and the solver's span rules on stated pitches and keys.
@@ -90,7 +93,7 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
       notes: pitches.map(
         (pitch: number, i: number): IAutoMovieMotionHumanHand.INote => ({
           target: { type: "world", transform: IDENTITY },
-          seconds: i * 0.25,
+          time: i * 0.25,
           pitch,
         }),
       ),
@@ -114,7 +117,11 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
     ),
     fingers("right", line),
   );
-  TestValidator.equals("a single white note takes the thumb", fingers("right", [60]), [1]);
+  TestValidator.equals(
+    "a single white note takes the thumb",
+    fingers("right", [60]),
+    [1],
+  );
   TestValidator.equals(
     "the fingering is deterministic",
     fingers("right", line),
@@ -129,17 +136,37 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
           type: "piano",
           side: "right",
           notes: [
-            { target: { type: "world", transform: IDENTITY }, seconds: 0, pitch: 60 },
-            { target: { type: "world", transform: IDENTITY }, seconds: 0.25 },
+            {
+              target: { type: "world", transform: IDENTITY },
+              time: 0,
+              pitch: 60,
+            },
+            { target: { type: "world", transform: IDENTITY }, time: 0.25 },
           ],
         }),
     ),
-    ["parameter", "notes[1].pitch"],
+    {
+      kind: "parameter",
+      axis: "notes[1].pitch",
+      value: 1,
+      feasible: null,
+      reason:
+        "a fingering is chosen from the notes' pitches, and this note has none",
+      fix: "give every note its MIDI pitch",
+    },
   );
   TestValidator.equals(
     "a 30-semitone leap refuses on the notes",
     refusal((): unknown => fingers("right", [60, 62, 92])),
-    ["parameter", "notes"],
+    {
+      kind: "parameter",
+      axis: "notes",
+      value: 1,
+      feasible: null,
+      reason:
+        "no two fingers of one hand span the leap from note 1 to note 2 without moving the hand",
+      fix: "split the passage at the leap and finger each part with its own call",
+    },
   );
 
   function typed(
@@ -150,7 +177,7 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
       keystrokes: [...text].map(
         (key: string): IAutoMovieMotionHumanHand.IKeystroke => ({
           key,
-          at: "type",
+          time: "type",
         }),
       ),
     });
@@ -217,17 +244,32 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
   TestValidator.equals(
     "an upper-case key refuses on its key",
     refusal((): unknown => typed("aB")),
-    ["parameter", "keystrokes[1].key"],
+    {
+      kind: "parameter",
+      axis: "keystrokes[1].key",
+      value: "B",
+      feasible: null,
+      reason:
+        "the key is not one lower-case character printed on a US QWERTY key, nor the space bar",
+      fix: 'name the unshifted key, one lower-case character, or " " for the space bar',
+    },
   );
 }
 
-/* The kind and axis of the refusal a call throws; null when it returns. */
-function refusal(run: () => unknown): readonly [string, string] | null {
+/* The refusal's structured feedback to the author. */
+function refusal(
+  run: () => unknown,
+): Pick<
+  IAutoMovieMotionHumanRefusal,
+  "kind" | "axis" | "value" | "feasible" | "reason" | "fix"
+> | null {
   const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
     run,
   );
-  return refused === null ? null : [refused.kind, refused.axis];
+  if (refused === null) return null;
+  const { kind, axis, value, feasible, reason, fix } = refused;
+  return { kind, axis, value, feasible, reason, fix };
 }
 
 const TIPS: readonly IAutoMovieMotionHumanHand.DigitSurface[] = [
@@ -238,10 +280,7 @@ const TIPS: readonly IAutoMovieMotionHumanHand.DigitSurface[] = [
   "littleTip",
 ];
 
-const IDENTITY: {
-  position: { x: number; y: number; z: number };
-  rotation: { x: number; y: number; z: number; w: number };
-} = {
+const IDENTITY: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };

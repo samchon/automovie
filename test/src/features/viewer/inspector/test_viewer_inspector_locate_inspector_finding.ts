@@ -40,7 +40,7 @@ export function test_viewer_inspector_locate_inspector_finding(): void {
     paths: string[],
   ): IAutoMovieInspectionDiagnostics.IObservation {
     return {
-      time: { filmSeconds: 2.25, outputFrame: 54 },
+      time: { filmTime: 2.25, outputFrame: 54 },
       finding: {
         check: "collision",
         key: "k",

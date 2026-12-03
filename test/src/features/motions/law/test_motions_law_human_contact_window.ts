@@ -66,21 +66,21 @@ export function test_motions_law_human_contact_window(): void {
   const hand: IAutoMovieMotionHumanContactWindow = {
     part: "rightHand",
     kind: "grip",
-    from: 0.25,
-    to: 0.75,
+    start: 0.25,
+    end: 0.75,
     support: { kind: "prop", subject: "rail" },
   };
   const foot: IAutoMovieMotionHumanContactWindow = {
     part: "leftFoot",
     kind: "pivot",
-    from: 0.25,
-    to: 0.5,
+    start: 0.25,
+    end: 0.5,
     support: { kind: "prop", subject: "step" },
     socket: "heel",
   };
   const path: HumanContactWindow.IPath = {
     windows: [hand, foot],
-    duration: 0.25,
+    end: 0.25,
     toes: (seconds: number): HumanContactWindow.Toes => ({
       leftFoot: { x: 1 + 0.149 * seconds, y: 0, z: 0 },
       rightFoot: { x: 0, y: 0, z: 1 },
@@ -96,8 +96,8 @@ export function test_motions_law_human_contact_window(): void {
     kept !== undefined &&
       kept.part === "rightHand" &&
       kept.kind === "grip" &&
-      nclose(kept.from, 0.25, ROUNDING) &&
-      nclose(kept.to, 0.75, ROUNDING),
+      nclose(kept.start, 0.25, ROUNDING) &&
+      nclose(kept.end, 0.75, ROUNDING),
   );
   TestValidator.predicate(
     "the detected run extends the intent without changing its contact",
@@ -108,8 +108,8 @@ export function test_motions_law_human_contact_window(): void {
       detected.support.kind === "prop" &&
       detected.support.subject === "step" &&
       detected.socket === "heel" &&
-      nclose(detected.from, 0, ROUNDING) &&
-      nclose(detected.to, 1, ROUNDING),
+      nclose(detected.start, 0, ROUNDING) &&
+      nclose(detected.end, 1, ROUNDING),
   );
   TestValidator.predicate(
     "the slow left toe holds its initial horizontal point and the floor",
@@ -135,8 +135,8 @@ export function test_motions_law_human_contact_window(): void {
   );
   const stationaryShort: HumanContactWindow.IContacts =
     HumanContactWindow.fromPath({
-      duration: 0.05,
-      windows: [{ ...foot, from: 0, to: 1 }],
+      end: 0.05,
+      windows: [{ ...foot, start: 0, end: 1 }],
       toes: (): HumanContactWindow.Toes => ({
         leftFoot: { x: 1, y: 0, z: 0 },
         rightFoot: { x: 0, y: 0, z: 0 },
@@ -145,8 +145,8 @@ export function test_motions_law_human_contact_window(): void {
   TestValidator.predicate(
     "the shortest admitted path keeps the stationary toe at its first frame",
     stationaryShort.windows.length === 1 &&
-      nclose(stationaryShort.windows[0]!.from, 0, ROUNDING) &&
-      nclose(stationaryShort.windows[0]!.to, 1, ROUNDING),
+      nclose(stationaryShort.windows[0]!.start, 0, ROUNDING) &&
+      nclose(stationaryShort.windows[0]!.end, 1, ROUNDING),
   );
   TestValidator.predicate(
     "a short path fails before sampling",
@@ -154,7 +154,7 @@ export function test_motions_law_human_contact_window(): void {
       (): HumanContactWindow.IContacts =>
         HumanContactWindow.fromPath({
           ...path,
-          duration: 1 / 30,
+          end: 1 / 30,
           toes: (): never => {
             throw new Error("Unexpected toe sample");
           },
@@ -177,8 +177,7 @@ export function test_motions_law_human_contact_window(): void {
     joints: {},
     limbs: { leftLeg: left, rightLeg: right },
   };
-  const sampled: IAutoMovieMotionHumanPosture = HumanContactWindow.locked(
-    posture,
+  const lock = HumanContactWindow.prepareLocked(
     {
       windows: [],
       offsets: {
@@ -192,9 +191,9 @@ export function test_motions_law_human_contact_window(): void {
         ],
       },
     },
-    1 / 120,
     1 / 60,
   );
+  const sampled: IAutoMovieMotionHumanPosture = lock(posture, 1 / 120);
   TestValidator.predicate(
     "the half-frame offset moves both world goal coordinates",
     sampled.limbs.leftLeg !== undefined &&

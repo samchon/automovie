@@ -1,13 +1,14 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanVariation,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -21,7 +22,7 @@ const SEEDS: readonly string[] = Array.from(
 );
 
 /** A reach to a cup's handle: distance, width and planned time. */
-const REACH = { distance: 0.4, target: 0.03, seconds: 0.6 } as const;
+const REACH = { distance: 0.4, target: 0.03, duration: 0.6 } as const;
 
 /**
  * The skill mechanisms: corrective submovements, freezing and the kinetic
@@ -48,7 +49,7 @@ const REACH = { distance: 0.4, target: 0.03, seconds: 0.6 } as const;
  * 6. A discipline's own range replaces the generic one: a darts quiet eye of
  *    1.2 s at the elite.
  * 7. Refusals: a negative distance, a zero duration and a chain of 0
- *    segments are refused on `distance`, `seconds` and `segments`, the same
+ *    segments are refused on `distance`, `duration` and `segments`, the same
  *    for two seeds.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each mechanism's monotone direction, its bounds, the discipline override and the refusals.
@@ -69,8 +70,8 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
   const path = (
     movement: IAutoMovieMotionHumanVariation.IMovement,
   ): ((seconds: number) => IAutoMovieVector3) =>
-    (seconds: number): IAutoMovieVector3 => ({
-      x: movement.progress(Math.min(1, Math.max(0, seconds))),
+    (ratio: number): IAutoMovieVector3 => ({
+      x: movement.ratio(ratio),
       y: 0,
       z: 0,
     });
@@ -88,12 +89,14 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
       costs[side]! += motionSmoothness.jerk(path(movement), 0, 1, 1 / 2000);
       peaks[side]! += motionSmoothness.peaks(path(movement), 0, 1, 0.1, 1 / 2000);
       tiled &&=
-        movement.progress(0) === 0 &&
-        nclose(movement.progress(1), 1) &&
-        movement.strokes[0]!.from === 0 &&
-        movement.strokes.at(-1)!.to === 1 &&
+        movement.ratio(0) === 0 &&
+        nclose(movement.ratio(1), 1) &&
+        movement.strokes[0]!.start === 0 &&
+        movement.strokes.at(-1)!.end === 1 &&
         movement.strokes.every(
-          (s, i: number): boolean => i === 0 || s.from === movement.strokes[i - 1]!.to,
+          (stroke, i: number): boolean =>
+            stroke.start < stroke.end &&
+            (i === 0 || stroke.start === movement.strokes[i - 1]!.end),
         );
     });
   TestValidator.predicate(
@@ -113,17 +116,19 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
   const chain = (level: "novice" | "elite") =>
     AutoMovieMotionHumanVariation.coordination(context(level), {
       segments: 4,
-      seconds: 0.5,
+      duration: 0.5,
     });
   const novice = chain("novice");
   const elite = chain("elite");
   TestValidator.predicate(
     "the novice freezes and couples; the elite releases and sequences",
     nclose(novice.gains[3]!, 0.5) &&
-      novice.onsets.every((o: number): boolean => o === 0) &&
+      novice.delays.every((delay: number): boolean => delay === 0) &&
       nclose(novice.coupling, 0.9) &&
       elite.gains.every((g: number): boolean => g === 1) &&
-      elite.onsets.every((o: number, i: number): boolean => nclose(o, i * 0.1 * 0.5)) &&
+      elite.delays.every(
+        (delay: number, i: number): boolean => nclose(delay, i * 0.1 * 0.5),
+      ) &&
       nclose(elite.coupling, 0.3),
   );
 
@@ -136,11 +141,11 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
   const eliteAim = aim("elite");
   TestValidator.predicate(
     "the elite is faster and scatters less; the scatter is k D / T over the time",
-    eliteAim.seconds < noviceAim.seconds &&
+    eliteAim.duration < noviceAim.duration &&
       [noviceAim, eliteAim].every(
         (a: IAutoMovieMotionHumanVariation.IAccurate): boolean =>
           nclose(
-            a.seconds,
+            a.duration,
             a.uses.find((u) => u.key === "variation.intercept")!.value +
               a.uses.find((u) => u.key === "variation.slope")!.value *
                 Math.log2(REACH.distance / REACH.target + 1),
@@ -149,7 +154,7 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
       eliteAim.scatter < noviceAim.scatter &&
       [noviceAim, eliteAim].every(
         (a: IAutoMovieMotionHumanVariation.IAccurate): boolean =>
-        nclose(a.scatter, (a.uses[0]!.value * REACH.distance) / a.seconds),
+        nclose(a.scatter, (a.uses[0]!.value * REACH.distance) / a.duration),
       ),
   );
 
@@ -195,8 +200,7 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
     try {
       run();
     } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal)
-        return (error as IAutoMovieMotionHumanRefusal).axis;
+      if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
       throw error;
     }
     return undefined;
@@ -213,19 +217,19 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
       AutoMovieMotionHumanVariation.submovements(context("novice", seed), {
         key: "reach",
         ...REACH,
-        seconds: 0,
+        duration: 0,
       }),
     ),
     refused(() =>
       AutoMovieMotionHumanVariation.coordination(context("novice", seed), {
         segments: 0,
-        seconds: 1,
+        duration: 1,
       }),
     ),
   ];
   TestValidator.equals("refusals on their axes, alike for every seed", axes("a"), [
     "distance",
-    "seconds",
+    "duration",
     "segments",
   ]);
   TestValidator.equals("refusals do not depend on the seed", axes("b"), axes("a"));

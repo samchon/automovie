@@ -188,7 +188,7 @@ export function test_archetypes_animals_quadruped_entity(): void {
       .map((part: IAutoMovieModelPart): string => part.id)
       .sort(AutoMovieEngineText.compareCodeUnits),
   );
-  const drawn: IAutoMovieModel = AutoMovieEngineEntity.draw(horse, prepared, {
+  const drawn: IAutoMovieModel = AutoMovieEngineEntity.prepareDraw(horse, prepared)({
     root: {
       position: { x: 0, y: 0, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },

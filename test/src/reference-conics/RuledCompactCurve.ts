@@ -281,7 +281,7 @@ export namespace RuledCompactCurve {
           const observed: number = Math.max(
             Math.hypot(...item.controls[0]!),
             Math.hypot(...item.controls.at(-1)!),
-            Math.hypot(...B.value(item.controls, 0.5)),
+            Math.hypot(...AutoMovieEngineBernsteinAlgebra64.value(item.controls, 0.5)),
           );
           result.observedMm = Math.max(result.observedMm, observed);
           if (upper <= toleranceMm) {

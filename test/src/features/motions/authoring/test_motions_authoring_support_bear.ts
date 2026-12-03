@@ -1,19 +1,22 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanEffector,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanBearing,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieMotionHumanBearing } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBearing";
+import { nclose } from "../../internal/nclose";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * `AutoMovieMotionHumanBearing.bear` records a body part bearing on a surface:
@@ -35,11 +38,11 @@ import { standPosture } from "../../../../../packages/motions/src/compose/locomo
  *    past the action is not.
  * 4. A held prop's point no hand holds is refused with `participant` on
  *    `effector.prop`; a worn prop's point with `parameter` on `effector`.
+ * 5. A half-head load contributes half its measured mass fraction.
  */
 export async function test_motions_authoring_support_bear(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
@@ -49,43 +52,45 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
       throw new Error("no performer");
     },
   };
-  const phases: IAutoMovieMotionHumanPhases<string> = {
-    duration: 4,
-    at: (instant: string): number =>
-      ({ start: 0, contact: 1, release: 3, end: 4 })[instant]!,
-  } as unknown as IAutoMovieMotionHumanPhases<string>;
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "opening", length: 1, fixed: true },
+      { name: "contact", length: 2, fixed: true },
+      { name: "release", length: 1, fixed: true },
+    ],
+  });
 
   // 1. The seat on a chair.
-  const seated: IAutoMovieMotionHumanAuthoring.IPart =
+  const seated: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBearing.bear(context, {
       effector: { type: "pelvis" },
       target: { type: "site", entity: "chair", site: "seat" },
       phases,
-      from: "contact",
+      start: "contact",
     });
-  const window: IAutoMovieMotionHumanContactWindow | undefined =
+  const window: IAutoMovieMotionHumanPreparedContact | undefined =
     seated.contacts?.[0];
   TestValidator.predicate(
     "seat contact and claim",
-    seated.primitives.length === 0 &&
+    seated.tracks.length === 0 &&
       seated.contacts?.length === 1 &&
       window !== undefined &&
       window.part === "seat" &&
       window.kind === "seat" &&
-      window.from === 0.25 &&
-      window.to === 1 &&
+      window.start === 0.25 &&
+      window.end === 1 &&
       window.support.kind === "prop" &&
       window.support.subject === "chair" &&
       window.support.point === "seat" &&
       seated.claims.length === 1 &&
       seated.claims[0]!.role === "seat" &&
       seated.claims[0]!.holder.effector === "pelvis" &&
-      seated.claims[0]!.from === 1 &&
-      seated.claims[0]!.to === Infinity,
+      seated.claims[0]!.start === 1 &&
+      seated.claims[0]!.end === Infinity,
   );
 
   // 2. The back on a wall.
-  const leaning: IAutoMovieMotionHumanAuthoring.IPart =
+  const leaning: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBearing.bear(context, {
       effector: { type: "back" },
       target: {
@@ -96,18 +101,21 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
         },
       },
       phases,
-      from: "contact",
-      to: "release",
+      start: "contact",
+      end: "release",
+      load: { type: "segments", segments: ["head"], share: 0.5 },
     });
-  const back: IAutoMovieMotionHumanContactWindow | undefined =
+  const headMass: number = body.massModel.segments.find(({ bone }) => bone === "head")!.mass;
+  const back: IAutoMovieMotionHumanPreparedContact | undefined =
     leaning.contacts?.[0];
   TestValidator.predicate(
     "back contact on the ground support, no claim",
     back !== undefined &&
       back.kind === "bear" &&
       back.support.kind === "ground" &&
-      back.from === 0.25 &&
-      back.to === 0.75 &&
+      back.start === 0.25 &&
+      back.end === 0.75 &&
+      nclose(back.load ?? -1, headMass / (2 * body.massModel.mass), 1e-12) &&
       leaning.claims.length === 0,
   );
 
@@ -128,8 +136,8 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
         },
       },
       phases,
-      from: "contact",
-      to: "release",
+      start: "contact",
+      end: "release",
       replaces,
     });
   } catch (error) {
@@ -139,7 +147,7 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
       error.axis === "replaces";
   }
   TestValidator.predicate("bearing that leaves no support is refused", refused);
-  const past: IAutoMovieMotionHumanAuthoring.IPart =
+  const past: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBearing.bear(context, {
       effector: { type: "back" },
       target: {
@@ -150,7 +158,7 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
         },
       },
       phases,
-      from: "contact",
+      start: "contact",
       replaces,
     });
   TestValidator.predicate(
@@ -188,7 +196,7 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
             effector,
             target: floor,
             phases,
-            from: "contact",
+            start: "contact",
           }),
         kind,
         axis,

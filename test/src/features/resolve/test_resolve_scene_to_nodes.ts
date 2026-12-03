@@ -222,7 +222,7 @@ export function test_resolve_scene_to_nodes(): void {
     seconds: 0.5,
   }).world;
   const expected: IAutoMovieResolvedBone[] =
-    AutoMovieEngineKinematics.resolvePose(pose, skeleton);
+    AutoMovieEngineKinematics.prepareResolvePose(skeleton)(pose);
   let bonesMatch: boolean = true;
   for (const bone of expected) {
     const matrix: number[] | undefined = world.get(`actor/${bone.bone}`);

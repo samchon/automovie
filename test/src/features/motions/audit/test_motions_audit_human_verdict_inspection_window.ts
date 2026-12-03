@@ -1,11 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanVerdicts,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -14,11 +12,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 
 /** The lead-in's step, metres: the worse of the two. */
 const LEAD: number = 0.2;
@@ -51,30 +47,16 @@ const START: number = 1;
 export async function test_motions_audit_human_verdict_inspection_window(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context = motionActionContext(body, {});
-  const plan: IAutoMovieMotionHumanActionPlan = syntheticHumanPlan({
-    duration: 2,
-    posture: context.entry.posture,
-    contacts: [
-      {
-        part: "leftFoot",
-        kind: "plant",
-        support: { kind: "ground" },
-        from: 0,
-        to: 2,
-      },
-      {
-        part: "rightFoot",
-        kind: "plant",
-        support: { kind: "ground" },
-        from: 0,
-        to: 2,
-      },
-    ],
-  });
-  const still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    context.entry.pose,
-  );
+  const motion = {
+    ...prepareHumanPlan({
+      end: 2,
+      posture: () => context.entry.posture,
+      contacts: auditStanceMotion.plants(),
+      events: [],
+    }),
+    end: 2,
+    interrupts: {},
+  };
   function shift(seconds: number): IAutoMovieVector3 {
     return {
       x: (seconds >= 0.4 ? LEAD : 0) + (seconds >= 1.4 ? SHOWN : 0),
@@ -83,27 +65,10 @@ export async function test_motions_audit_human_verdict_inspection_window(): Prom
     };
   }
   const performance: IAutoMovieMotionHumanVerdicts.IPerformance = {
-    duration: 2,
+    end: 2,
     performers: [{ subject: "a", body }],
-    pose: () => context.entry.pose,
-    bones: (_subject: string, seconds: number) =>
-      new Map(
-        [...still].map(
-          ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-            AutoMovieHumanoidBone,
-            IAutoMovieResolvedBone,
-          ] => [
-            name,
-            {
-              ...bone,
-              worldPosition: AutoMovieEngineVector3.add(
-                bone.worldPosition,
-                shift(seconds),
-              ),
-            },
-          ],
-        ),
-      ),
+    pose: () => () => context.entry.pose,
+    bones: auditStanceMotion(body, { duration: 2, shift }).bones,
     prop: () => {
       throw new Error("No props");
     },
@@ -113,12 +78,11 @@ export async function test_motions_audit_human_verdict_inspection_window(): Prom
         id: "stand",
         index: 0,
         name: "stand",
-        start: 0,
+        offset: 0,
         entryTime: 0,
         end: 2,
         params: {},
-        plan,
-        law: {},
+        motion,
       },
     ],
   };
@@ -161,8 +125,8 @@ export async function test_motions_audit_human_verdict_inspection_window(): Prom
   const shown: IAutoMovieInspectionDiagnostics.IFinding = jump(
     AutoMovieMotionHumanVerdictInspection.fromReport(
       AutoMovieMotionHumanVerdicts.read(performance, 24, {
-        from: START,
-        to: 2,
+        start: START,
+        end: 2,
       }),
       performers,
       START,

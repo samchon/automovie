@@ -19,7 +19,7 @@ import { prepareHumanVariationDrawNormals } from "../compose/internal/humanVaria
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../skill/internal/HumanSkill";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { prepareHumanVariationProfile } from "./internal/prepareHumanVariationProfile";
 import { HUMAN_REACTION_BANDS } from "../compose/internal/HUMAN_REACTION_BANDS";
 import { prepareHumanReactionSeconds } from "../compose/internal/humanReactionSeconds";
 
@@ -866,35 +866,30 @@ export namespace AutoMovieMotionHumanVariation {
   /**
    * Read a body type's gait, stoop, width, speed and proportions.
    *
-   * Give the result's gait to `AutoMovieMotionHumanBase.travel`, or the profile
-   * itself to `AutoMovieMotionHumanStep.locomote`. For one measured quantity use
-   * `quantity`.
+   * Pass `gait` to `AutoMovieMotionHumanBase.travel` for a walking route.
+   * The profile reports cohort means at a comfortable pace. Speed couples
+   * mean step length to mean cadence. The gait uses a Froude number for speed
+   * and hip heights for lengths. The proportions read the rig's canonical
+   * rest geometry. Unmeasured gait channels use the ordinary walk defaults.
    *
-   * The values come from measured gait data and scale with the performer's size by
-   * dynamic similarity. Skill moves them within the measured range, and the seed
-   * draws the performer's own values.
+   * Select a toddler aged [2, 3), a child aged [3, 13), an older adult aged
+   * [60, 90). The default ages are 2.5, 8 and 75 years. The prosthetic profile
+   * is for an adult walking on one prosthesis and defaults to right below-knee.
+   * Pregnancy has measured rows at week 12, 25–29.1 and 34.6–38.4. Obesity
+   * uses the published BMI groups [30, 35), [35, 40) and 40 or above. The
+   * defaults are week 36 and BMI 35. The report cites each cohort measurement.
    *
-   * Modeled on Anny `8f35dc2`, `src/anny/models/phenotype.py`: age and body-type
-   * parameters. Source: Sutherland et al. 1980 (children); Judge et al. 1996
-   * (elderly); Nolan et al. 2003 (prosthetic); Foti et al. 2000 (pregnant); DeVita
-   * and Hortobágyi 2003 (obese).
-   *
-   * @param context The occurrence's context, whose body, skill and draws apply.
+   * @param context The occurrence whose body supplies the rig measurements.
    * @param props The body type and its details.
    * @returns The gait, posture and proportions.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `age`, `week` or `bmi`
-   *   outside the measured range, with it: give one inside.
-   * @todo Not implemented: the call throws until its body lands.
+   *   outside the supported cohorts. Give a value in a listed cohort.
    */
   export function profile(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariationProfile,
   ): IAutoMovieMotionHumanVariationProfiled {
-    // Calls AutoMovieMotionHumanVariation.quantity.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanVariation.profile",
-      [context, props],
-    );
+    return prepareHumanVariationProfile(context.body, props);
   }
 }
 

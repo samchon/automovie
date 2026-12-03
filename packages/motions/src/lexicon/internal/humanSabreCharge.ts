@@ -53,10 +53,10 @@ export namespace humanSabreCharge {
     return start === undefined
       ? []
       : [
-          { name: "charge", ratio: Math.min(1, start / params.duration) },
+          { name: "charge", time: Math.min(params.duration, start) },
           {
             name: "engaged",
-            ratio: Math.min(1, (start + params.transition) / params.duration),
+            time: Math.min(params.duration, start + params.transition),
           },
         ];
   }

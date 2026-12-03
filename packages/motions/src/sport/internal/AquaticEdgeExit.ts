@@ -345,10 +345,10 @@ export namespace AquaticEdgeExit {
       end: DURATION,
       contacts,
       events: [
-        { name: "hands", ratio: PLACE },
-        { name: "pressed", ratio: PRESS },
-        { name: "knee", ratio: KNEE },
-        { name: "standing", ratio: 1 },
+        { name: "hands", time: PLACE * DURATION },
+        { name: "pressed", time: PRESS * DURATION },
+        { name: "knee", time: KNEE * DURATION },
+        { name: "standing", time: DURATION },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const u: number = Math.max(0, Math.min(1, t / DURATION));

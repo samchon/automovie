@@ -21,7 +21,8 @@ import { vclose } from "../../internal/vclose";
  *    Parallel face, parallel edge and rounded distance ties keep the first end.
  * 3. A crossing, a surface axis and a collapsed capsule retain their signed
  *    depths, surface witnesses and normals.
- * 4. An oblique axis has its closest point to an edge at its midpoint.
+ * 4. Oblique axes have their closest point to an edge or corner at their
+ *    midpoint. A through-axis reaches its unique deepest point at the centre.
  *    A tapered face query selects the end with greater widening.
  * 5. Both pair orders agree at 1e-9 m across reused, reordered placements.
  *
@@ -257,6 +258,33 @@ export function test_engine_physics_capsule_box_distance(): void {
         { x: -diagonal, y: -diagonal, z: 0 },
         PhysicalTolerance.CONVERGED,
       ),
+  );
+
+  const corner = nearest(
+    boxPose,
+    world({ x: 2, y: 1.25, z: 1.25 }),
+    world({ x: 1.25, y: 2, z: 1.25 }),
+  );
+  TestValidator.predicate(
+    "a corner minimum remains the closest point in the interior of the segment",
+    nclose(corner.distance, Math.hypot(0.625, 0.625, 0.25), tolerance) &&
+      vclose(
+        corner.at,
+        world({ x: 1.625, y: 1.625, z: 1.25 }),
+        tolerance,
+      ) &&
+      vclose(corner.point, world({ x: 1, y: 1, z: 1 }), tolerance),
+  );
+
+  const through = nearest(
+    boxPose,
+    world({ x: 1.5, y: -0.75, z: 0.375 }),
+    world({ x: -1.5, y: 0.75, z: -0.375 }),
+  );
+  TestValidator.predicate(
+    "the deepest point of a diagonal crossing is the centre",
+    nclose(through.distance, -1, tolerance) &&
+      vclose(through.at, world(origin), tolerance),
   );
 
   const taper: readonly [number, number] = [0, 0.375];

@@ -31,10 +31,11 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations Frame rotation gives the expected local coordinates, and centre offset plus sole half-width minus deck half-width gives the overhang.
  */
 export function test_motions_carrier_human_support_step_plants(): void {
-  const quarter = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    90,
-  );
+  const quarter = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  })(90);
   const read: number[] = [];
   function affordance(
     id: string,
@@ -57,7 +58,7 @@ export function test_motions_carrier_human_support_step_plants(): void {
     affordances: IAutoMovieAffordance[],
   ): HumanSupportStepPlants.ISurfacesContext {
     return {
-      start: 3,
+      offset: 3,
       prop: () => ({
         prop: { affordances },
         frame: (seconds: number) => {
@@ -67,7 +68,7 @@ export function test_motions_carrier_human_support_step_plants(): void {
       }),
     };
   }
-  const [tread, ...rest] = HumanSupportStepPlants.surfaces(
+  const [tread, ...rest] = HumanSupportStepPlants.prepareSurfaces(
     context([
       affordance("tread", "surface", { width: 0.4, depth: 1 }),
       affordance("rail", "handle", {}),
@@ -75,16 +76,16 @@ export function test_motions_carrier_human_support_step_plants(): void {
         ...affordance("wall", "surface", { width: 0.4, depth: 1 }),
         frame: {
           ...affordance("wall", "surface", {}).frame,
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 1, y: 0, z: 0 },
-            90,
-          ),
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            x: 1,
+            y: 0,
+            z: 0,
+          })(90),
         },
       },
     ]),
     "escalator",
-    0.5,
-  );
+  )(0.5);
   TestValidator.predicate(
     "the surfaces",
     rest.length === 0 &&
@@ -110,17 +111,16 @@ export function test_motions_carrier_human_support_step_plants(): void {
     ],
     [true, false, false],
   );
-  const [open] = HumanSupportStepPlants.surfaces(
+  const [open] = HumanSupportStepPlants.prepareSurfaces(
     context([affordance("deck", "surface", {})]),
     "deck",
-    0,
-  );
+  )(0);
   TestValidator.predicate(
     "unbounded",
     HumanSupportStepPlants.holds(open!, { x: 50, y: 0.2, z: -40 }),
   );
   const dynamic: HumanSupportStepPlants.ISurfacesContext = {
-    start: 3,
+    offset: 3,
     prop: () => ({
       prop: {
         affordances: [
@@ -130,15 +130,19 @@ export function test_motions_carrier_human_support_step_plants(): void {
       frame: () => {
         throw new Error("The displayed material site owns this face");
       },
-      site: (id: string, seconds: number) => {
+      prepareSite: (id: string) => {
         if (id !== "stepFace")
           throw new Error("Expected the moving deck surface");
-        return { position: { x: seconds, y: 0.2, z: 0 }, rotation: quarter };
+        return (seconds: number) => ({
+          position: { x: seconds, y: 0.2, z: 0 },
+          rotation: quarter,
+        });
       },
     }),
   };
+  const surfaces = HumanSupportStepPlants.prepareSurfaces(dynamic, "deck");
   for (const at of [1.7, 0.3, 1.7]) {
-    const [face] = HumanSupportStepPlants.surfaces(dynamic, "deck", at);
+    const [face] = surfaces(at);
     TestValidator.predicate(
       `read the displayed material at ${at} s`,
       face?.id === "stepFace" &&

@@ -17,6 +17,32 @@ import { PROJECTILE_DRAG_INTEGRATION } from "./PROJECTILE_DRAG_INTEGRATION";
  * Private implementation of the projectile operation and its related readers.
  */
 export namespace ProjectileDragFlightImplementation {
+  type Chunk = IAutoMovieIntegrateMotionTrajectory.ITrajectory;
+
+  const START_SEARCH: unique symbol = Symbol();
+
+  interface IUnrestrictedFlight extends IAutoMovieProjectileFlight {
+    [START_SEARCH](through: number): ISearch;
+  }
+
+  /** Dense output used while resolving an individual finite contact search. */
+  export interface ISearch {
+    readonly flight: IAutoMovieProjectileFlight;
+    finish(through: number): IAutoMovieProjectileFlight;
+  }
+
+  /** Bind a finite contact search to the launch's own integration. */
+  export function prepareSearch(
+    projectile: IAutoMovieProjectile,
+    through: number,
+  ): ISearch | undefined {
+    const source: IAutoMovieProjectileFlight =
+      projectile.flight ?? prepareProjectileDragFlight(projectile);
+    return START_SEARCH in source
+      ? (source as IUnrestrictedFlight)[START_SEARCH](through)
+      : undefined;
+  }
+
   /*
    * A projectile's flight under gravity and quadratic drag, read by time: `dx/dt
    * = v`, `dv/dt = gravity - k |v| v` with `k = rho Cd A / (2 m)`, solved by the
@@ -37,21 +63,26 @@ export namespace ProjectileDragFlightImplementation {
    * The halving stops at the 52 bits of a double's mantissa, past which a step
    * cannot shrink.
    *
-   * The flight is integrated in chunks of `CHUNK` steps, the first one here and
-   * a later one by the read past it, each started from the previous chunk's
-   * end: every chunk depends on the launch alone, so reads in any order give
-   * the same values. Times before launch read the launch state; an
-   * unbounded request throws before any chunks are allocated. Projectile data
-   * must remain unchanged while its reader is used.
+   * The flight is integrated in chunks of `CHUNK` steps, each started from the
+   * previous chunk's end. A finite horizon prepares dense output through the
+   * chunk containing its endpoint, as in SciPy 1.15.3 `solve_ivp` with
+   * `dense_output`. Without a horizon only the launch chunk is retained.
+   * Times before launch read the launch state. Projectile data must remain
+   * unchanged while its reader is used.
    * Parameter projectile: A projectile with drag.
+   * Parameter through: The optional last prepared second after launch.
    * Returns: The flight's reader.
    * When launch vectors, speed/gravity norms, drag
    * coefficients or their derived positive-drag bound are invalid or
-   * unrepresentable; reader methods also reject an unbounded time.
+   * unrepresentable; reader methods reject an unbounded time or a read beyond
+   * a prepared horizon.
    */
   export function prepareProjectileDragFlight(
     projectile: IAutoMovieProjectile,
+    through?: number,
   ): IAutoMovieProjectileFlight {
+    const end: number | undefined =
+      through === undefined ? undefined : flightTime(through);
     const drag: IAutoMovieProjectile.IDrag = projectile.drag!;
     const density: number = drag.density ?? AIR_DENSITY;
     for (const [name, value] of [
@@ -151,8 +182,6 @@ export namespace ProjectileDragFlightImplementation {
       h /= 2;
     }
 
-    // The launch's own chunk is integrated here; a read past it integrates the
-    // chunks between, each from its predecessor's end.
     const span: number = PROJECTILE_DRAG_INTEGRATION.chunk * h;
     function integrate(
       index: number,
@@ -170,54 +199,106 @@ export namespace ProjectileDragFlightImplementation {
       0,
       x0,
     );
-    function chunk(
-      index: number,
-    ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-      let trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory = launch;
-      for (let c: number = 1; c <= index; c++)
-        trajectory = integrate(c, trajectory.at(trajectory.end).x);
+    function advance(index: number, previous: Chunk): Chunk {
+      return integrate(index, previous.at(previous.end).x);
+    }
+    function replay(index: number, first: number, seed: Chunk): Chunk {
+      let trajectory: Chunk = seed;
+      for (let c: number = first + 1; c <= index; c++)
+        trajectory = advance(c, trajectory);
       return trajectory;
     }
-    const flight: IAutoMovieProjectileFlight = {
-      step: h,
-      fastest,
-      interval: (t: number): IAutoMovieProjectileDragInterval => {
-        const time: number = flightTime(t);
-        const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-          chunk(Math.floor(time / span));
-        const data: IAutoMovieMotionTrajectoryInterval =
-          trajectory.interval!(time);
-        return {
-          start: data.start,
-          end: data.end,
-          startState: {
-            position: {
-              x: data.startState[0]!,
-              y: data.startState[1]!,
-              z: data.startState[2]!,
+
+    // Keep whole chunks so the last read still exposes the original cubic
+    // interval even at a chunk join. Like SciPy's OdeSolution, each saved local
+    // interpolant is selected by time.
+    // https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.integrate.OdeSolution.html
+    function extend(chunks: Chunk[], index: number): Chunk {
+      if (index >= 2 ** 32 - 1)
+        throw new RangeError("projectile flight requires too many chunks");
+      for (let c: number = chunks.length; c <= index; c++)
+        chunks.push(advance(c, chunks[c - 1]!));
+      return chunks[index]!;
+    }
+    function reader(
+      chunk: (index: number) => Chunk,
+      horizon?: number,
+    ): IAutoMovieProjectileFlight {
+      function trajectory(t: number): Chunk {
+        if (horizon !== undefined && t > horizon)
+          throw new RangeError("projectile flight time exceeds prepared horizon");
+        return chunk(Math.floor(t / span));
+      }
+      return {
+        step: h,
+        fastest,
+        interval(t: number): IAutoMovieProjectileDragInterval {
+          const time: number = flightTime(t);
+          const data: IAutoMovieMotionTrajectoryInterval =
+            trajectory(time).interval!(time);
+          return {
+            start: data.start,
+            end: data.end,
+            startState: {
+              position: {
+                x: data.startState[0]!,
+                y: data.startState[1]!,
+                z: data.startState[2]!,
+              },
+              velocity: {
+                x: data.first[0]!,
+                y: data.first[1]!,
+                z: data.first[2]!,
+              },
             },
-            velocity: {
-              x: data.first[0]!,
-              y: data.first[1]!,
-              z: data.first[2]!,
+            endState: {
+              position: {
+                x: data.endState[0]!,
+                y: data.endState[1]!,
+                z: data.endState[2]!,
+              },
+              velocity: { x: data.last[0]!, y: data.last[1]!, z: data.last[2]! },
             },
-          },
-          endState: {
-            position: { x: data.endState[0]!, y: data.endState[1]!, z: data.endState[2]! },
-            velocity: { x: data.last[0]!, y: data.last[1]!, z: data.last[2]! },
-          },
-        };
-      },
-      at: (t: number): IAutoMovieProjectileState => {
-        const time: number = flightTime(t);
-        const x: number[] = chunk(Math.floor(time / span)).at(time).x;
-        return {
-          position: { x: x[0]!, y: x[1]!, z: x[2]! },
-          velocity: { x: x[3]!, y: x[4]!, z: x[5]! },
-        };
-      },
-    };
-    return flight;
+          };
+        },
+        at(t: number): IAutoMovieProjectileState {
+          const time: number = flightTime(t);
+          const x: number[] = trajectory(time).at(time).x;
+          return {
+            position: { x: x[0]!, y: x[1]!, z: x[2]! },
+            velocity: { x: x[3]!, y: x[4]!, z: x[5]! },
+          };
+        },
+      };
+    }
+    if (end !== undefined) {
+      const chunks: Chunk[] = [launch];
+      extend(chunks, Math.floor(end / span));
+      return reader((index: number): Chunk => chunks[index]!, end);
+    }
+    function startSearch(through: number): ISearch {
+      const chunks: Chunk[] = [launch];
+      return {
+        flight: reader(
+          (index: number): Chunk => extend(chunks, index),
+          flightTime(through),
+        ),
+        finish(lastTime: number): IAutoMovieProjectileFlight {
+          const last: number = Math.floor(flightTime(lastTime) / span);
+          const seed: Chunk = extend(chunks, last);
+          const retained: readonly Chunk[] = chunks.slice(0, last + 1);
+          return reader((index: number): Chunk =>
+            index <= last ? retained[index]! : replay(index, last, seed),
+          );
+        },
+      };
+    }
+    const unrestricted: IAutoMovieProjectileFlight = reader(
+      (index: number): Chunk => replay(index, 0, launch),
+    );
+    return Object.defineProperty(unrestricted, START_SEARCH, {
+      value: startSearch,
+    });
   }
 
   /*

@@ -35,10 +35,25 @@ export function test_motions_audit_auto_movie_motion_human_audit_balance_standin
   ): IAutoMovieMotionHumanAuditMotion.IWindow {
     return {
       action: "stand",
-      contact: { part, kind, from: 0, to: 1, support },
-      from,
-      to,
+      contact: { part, kind, start: 0, end: 1, support },
+      start: from,
+      end: to,
     };
+  }
+  const motion: IAutoMovieMotionHumanAuditMotion = {
+    end: 3,
+    bones: () => () => [],
+    segments: () => [],
+  };
+  function standing(
+    windows: IAutoMovieMotionHumanAuditMotion.IWindow[],
+    time: number,
+    until?: number,
+  ): boolean {
+    return AutoMovieMotionHumanAuditBalance.prepareStanding(motion, windows)(
+      time,
+      until,
+    );
   }
   const feet: IAutoMovieMotionHumanAuditMotion.IWindow[] = [
     window("leftFoot", "plant", 0, 2),
@@ -46,16 +61,12 @@ export function test_motions_audit_auto_movie_motion_human_audit_balance_standin
   ];
   TestValidator.equals(
     "both feet",
-    [
-      AutoMovieMotionHumanAuditBalance.standing(feet, 1),
-      AutoMovieMotionHumanAuditBalance.standing(feet, 1, 2),
-      AutoMovieMotionHumanAuditBalance.standing(feet, 1, 2.5),
-    ],
+    [standing(feet, 1), standing(feet, 1, 2), standing(feet, 1, 2.5)],
     [true, true, false],
   );
   TestValidator.predicate(
     "handed on",
-    AutoMovieMotionHumanAuditBalance.standing(
+    standing(
       [
         window("leftFoot", "plant", 0, 1),
         window("leftFoot", "plant", 1, 3),
@@ -68,31 +79,18 @@ export function test_motions_audit_auto_movie_motion_human_audit_balance_standin
   TestValidator.equals(
     "other supports",
     [
-      AutoMovieMotionHumanAuditBalance.standing(
-        [...feet, window("rightHand", "grip", 0, 2)],
-        1,
-      ),
-      AutoMovieMotionHumanAuditBalance.standing([feet[0]!], 1),
-      AutoMovieMotionHumanAuditBalance.standing(
-        [...feet, window("seat", "seat", 1.5, 2)],
-        1,
-      ),
-      AutoMovieMotionHumanAuditBalance.standing(
-        [...feet, window("seat", "seat", 1.5, 2)],
-        1,
-        2,
-      ),
+      standing([...feet, window("rightHand", "grip", 0, 2)], 1),
+      standing([feet[0]!], 1),
+      standing([...feet, window("seat", "seat", 1.5, 2)], 1),
+      standing([...feet, window("seat", "seat", 1.5, 2)], 1, 2),
     ],
     [false, false, true, false],
   );
   TestValidator.equals(
     "a knee down",
     [
-      AutoMovieMotionHumanAuditBalance.standing(
-        [...feet, window("leftLowerLeg", "bear", 0, 2)],
-        1,
-      ),
-      AutoMovieMotionHumanAuditBalance.standing(
+      standing([...feet, window("leftLowerLeg", "bear", 0, 2)], 1),
+      standing(
         [
           ...feet,
           window("leftLowerLeg", "bear", 0, 2, {

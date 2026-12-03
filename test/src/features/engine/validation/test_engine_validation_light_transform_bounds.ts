@@ -90,7 +90,7 @@ function shot(track: IAutoMovieTrack): IAutoMovieShot {
         id: "placement",
         name: null,
         duration: 4,
-        loop: false,
+        loop: "none",
         tracks: [track],
       },
     ],

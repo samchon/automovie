@@ -397,8 +397,8 @@ export namespace seatedHeelBounce {
       base: entry.base,
       end: duration,
       events: [
-        { name: "heelPeak", ratio: 0.5 / beats },
-        { name: "heelDown", ratio: 1 },
+        { name: "heelPeak", time: (0.5 / beats) * duration },
+        { name: "heelDown", time: duration },
       ],
       contacts,
       posture: (t: number): IAutoMovieMotionHumanPosture => {

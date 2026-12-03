@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
@@ -87,8 +88,10 @@ export function test_engine_physics_physical_stance_allocation(): void {
     xi: number,
     delta: number,
     hip?: number,
-  ): ReturnType<typeof AutoMovieEnginePhysicalStanceAllocation.allocate> {
-    return AutoMovieEnginePhysicalStanceAllocation.allocate({
+  ): ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysicalStanceAllocation.prepareAllocate>
+  > {
+    return AutoMovieEnginePhysicalStanceAllocation.prepareAllocate()({
       capture: { x: 0, y: 0, z: xi },
       reference: origin,
       command: { x: 0, y: 0, z: xi * (1 + k) },
@@ -164,7 +167,7 @@ export function test_engine_physics_physical_stance_allocation(): void {
       failures.push(`a trunk asking ${delta} m pulls the pivot inside xi`);
   // With the reference at the shrunken edge, u_law = 0.385 + k 0.005 lies
   // inside the support and the trunk's 0.03 is trimmed to the 0.011 left.
-  const trimmed = AutoMovieEnginePhysicalStanceAllocation.allocate({
+  const trimmed = AutoMovieEnginePhysicalStanceAllocation.prepareAllocate()({
     capture: { x: 0, y: 0, z: 0.385 },
     reference: { x: 0, y: 0, z: 0.38 },
     command: { x: 0, y: 0, z: 0.385 + k * 0.005 },
@@ -222,7 +225,12 @@ export function test_engine_physics_physical_stance_allocation(): void {
       axes: [axis("x"), axis("z")],
     };
   }
-  const quad: Pick<IAutoMoviePhysicalProfile, "joints"> = {
+  const piece = PhysicalFixtures.sphere().segments[0]!;
+  const quad: Pick<IAutoMoviePhysicalProfile, "joints" | "segments"> = {
+    segments: ["trunk", "frontLeft", "backRight"].map((bone) => ({
+      ...piece,
+      bone,
+    })),
     joints: [
       hipJoint("frontLeft", { x: 0.35, y: 0, z: 0.3 }),
       hipJoint("backRight", { x: -0.35, y: 0, z: -0.3 }),
@@ -251,21 +259,25 @@ export function test_engine_physics_physical_stance_allocation(): void {
     }));
   }
   const pitch: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const raw: number = AutoMovieEnginePhysicalStanceHip.hipRoom({
+  const hipRoom = AutoMovieEnginePhysicalStanceHip.prepareHipRoom({
     profile: quad,
-    segments: trunk,
-    stance: diagonal(0),
-    axis: pitch,
+    stance: diagonal(0).map(({ limb }) => limb),
   });
-  const room: number = AutoMovieEnginePhysicalStanceHip.hipRoom({
-    profile: quad,
-    segments: trunk,
-    stance: diagonal(300),
-    axis: pitch,
-  });
+  function readRoom(force: number): number {
+    return hipRoom({
+      segments: [trunk.get("trunk")!],
+      stance: diagonal(force).map(({ point, force }, limb) => ({
+        limb,
+        point,
+        force,
+      })),
+    })(pitch);
+  }
+  const raw = readRoom(0);
+  const room = readRoom(300);
   near("unloaded hips' room", raw, 200);
   near("loaded hips' room", room, 140);
-  const weighed = AutoMovieEnginePhysicalStanceAllocation.allocate({
+  const weighed = AutoMovieEnginePhysicalStanceAllocation.prepareAllocate()({
     capture: { x: 0, y: 0, z: 0.1 },
     reference: origin,
     command: { x: 0, y: 0, z: 0.1 * (1 + k) },
@@ -306,7 +318,7 @@ export function test_engine_physics_physical_stance_allocation(): void {
       });
     return {
       moment,
-      allocated: AutoMovieEnginePhysicalStanceAllocation.allocate({
+      allocated: AutoMovieEnginePhysicalStanceAllocation.prepareAllocate()({
         capture: { x: 0, y: 0, z: 0.05 },
         reference: { x: 0, y: 0, z: 0.05 },
         command: { x: 0, y: 0, z: 0.05 },

@@ -14,7 +14,7 @@ import { softFurnishing, softPanel } from "../../internal/softFixtures";
 /** A hanging panel and its derived surface at one step. */
 function drape(
   step: number,
-): ReturnType<typeof AutoMovieEngineSoftBody.softBodySurfaceGeometry> {
+): ReturnType<ReturnType<typeof AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry>> {
   const domain: ReturnType<typeof softPanel> = softPanel({
     columns: 4,
     rows: 4,
@@ -26,10 +26,9 @@ function drape(
       ],
     },
   });
-  return AutoMovieEngineSoftBody.softBodySurfaceGeometry({
-    domain,
-    state: AutoMovieEngineSoftBody.simulateSoftBody(domain, step),
-  });
+  return AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain)(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(step),
+  );
 }
 
 /**
@@ -74,9 +73,9 @@ function drape(
  * @evidence contracts/development/testing.md#independent-expectations The Engine's literal surface arrays and bounds supply the buffer and sphere reference. Same-sized data preserves array identity, and changed shape replaces it. Missing triangle data yields empty geometry or hidden cord. The original injected error survives and independent current resources still close.
  */
 export function test_render_scene_build_soft_body_object(): void {
-  const surface: ReturnType<
-    typeof AutoMovieEngineSoftBody.softBodySurfaceGeometry
-  > = drape(64);
+  const surface: ReturnType<ReturnType<
+    typeof AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry
+  >> = drape(64);
   const object: ReturnType<typeof buildSoftBodyObject> = buildSoftBodyObject({
     surface,
     status: "solved",
@@ -145,9 +144,9 @@ export function test_render_scene_build_soft_body_object(): void {
     },
   );
 
-  const bounds: ReturnType<
-    typeof AutoMovieEngineSoftBody.softBodySurfaceGeometry
-  >["bounds"] = surface.bounds;
+  const bounds: ReturnType<ReturnType<
+    typeof AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry
+  >>["bounds"] = surface.bounds;
   TestValidator.equals(
     "the bounding sphere is the engine's extent, not a recomputed one",
     namedFacts([
@@ -247,10 +246,9 @@ export function test_render_scene_build_soft_body_object(): void {
     overrides: { id: "cord" },
   });
   const thread: ReturnType<typeof buildSoftBodyObject> = buildSoftBodyObject({
-    surface: AutoMovieEngineSoftBody.softBodySurfaceGeometry({
-      domain: cord,
-      state: AutoMovieEngineSoftBody.simulateSoftBody(cord, 0),
-    }),
+    surface: AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(cord)(
+      AutoMovieEngineSoftBody.prepareSimulateSoftBody(cord)(0),
+    ),
     status: "rest",
   });
   const sparse: ReturnType<typeof buildSoftBodyObject> = buildSoftBodyObject({
@@ -332,17 +330,16 @@ export function test_render_scene_build_soft_body_object(): void {
   );
   borrowed.dispose();
 
-  const unsupported: ReturnType<
-    typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing
-  > = AutoMovieEngineSoftFurnishing.lowerSoftFurnishing({
+  const unsupported: ReturnType<ReturnType<
+    typeof AutoMovieEngineSoftFurnishing.prepareLowerSoftFurnishing
+  >> = AutoMovieEngineSoftFurnishing.prepareLowerSoftFurnishing({
     furnishing: softFurnishing({ domain: "self" }),
     domain: softPanel({
       columns: 3,
       rows: 3,
       overrides: { id: "self", selfCollision: true },
     }),
-    time: 0.25,
-  });
+  })(0.25);
   const flagged: ReturnType<typeof buildSoftBodyObject> = buildSoftBodyObject({
     surface: unsupported.surface ?? surface,
     status: unsupported.analysis.status,
@@ -465,9 +462,9 @@ export function test_render_scene_build_soft_body_object(): void {
 }
 
 /** The existing sparse triangle case expressed for geometry-shape transitions. */
-function sparseSurface(): ReturnType<
-  typeof AutoMovieEngineSoftBody.softBodySurfaceGeometry
-> {
+function sparseSurface(): ReturnType<ReturnType<
+  typeof AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry
+>> {
   return {
     domain: "sparse",
     step: 0,

@@ -9,6 +9,6 @@ export interface IAutoMovieEngineMotionChainWavePeristaltic
   /** A link's greatest change of length over its rest length, 0 to 1. */
   strain: number;
 
-  /** The share of each period a link is shortened and anchored, 0 to 1. */
+  /** The share of each period a shortened material point is anchored, 0 to 1. */
   duty: number;
 }

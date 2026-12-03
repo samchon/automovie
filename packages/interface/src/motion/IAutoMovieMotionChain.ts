@@ -84,17 +84,16 @@ export namespace IAutoMovieMotionChain {
     up: IAutoMovieVector3;
 
     /**
-     * Each link's share of the turn left to it, 0 to 1, root to tip, for one
-     * pass; shares by swing reach when absent.
-     *
-     * @todo Not implemented: the shares are not read until the body lands.
+     * Each link's fraction of the remaining angular correction, 0 to 1, root
+     * to tip. Give one per link for one pass. Zero holds the given
+     * articulation. When omitted, the shares follow each link's swing reach.
      */
     weights?: readonly number[];
 
     /**
-     * The pass budget and the residual, degrees, it stops below;
-     * `AutoMovieEngineMotionChain.AIM_ITERATIONS` passes to
-     * `AutoMovieEngineMotionChain.AIM_TOLERANCE` when absent.
+     * The pass budget and angular stopping tolerance in degrees when weights
+     * are absent. Defaults to `AutoMovieEngineMotionChain.AIM_READ`. A budget
+     * above one fits a key with repeated reach-weighted passes.
      */
     solver?: ISolver;
   }

@@ -136,12 +136,16 @@ export function test_location_terrain_woods(): void {
     species: { whiteOak: 1, douglasFir: 1 },
   });
   const rule: IAutoMovieHeightRule = trail.stage.space!.surfaces[0]!.height!;
+  const heightAt = AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
   const anchor: IAutoMovieInstanceSetDesign["anchor"] = woodsOf(trail).anchor;
   const compiled: ReturnType<
     typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory
   > = AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({
     world: trail.runtime.world,
   });
+  const instanceAt = AutoMovieEnginePopulationRuntime.prepareInstanceSlot(
+    compiled["forest/land/woods/stand"]!,
+  );
   const facts: Record<string, boolean> = namedFacts([
     [
       "the wood plants trees with every trunk pair at least the spacing apart",
@@ -269,15 +273,11 @@ export function test_location_terrain_woods(): void {
         planted.every(
           (t: IAutoMovieExplicitInstanceTransform, slot: number): boolean => {
             const position: { x: number; y: number; z: number } =
-              AutoMovieEnginePopulationRuntime.instanceSlot(
-                compiled["forest/land/woods/stand"]!,
-                slot,
-              ).position;
+              instanceAt(slot).position;
             return (
               nclose(
                 t.translation.y,
-                AutoMovieEngineSpace.surfaceHeightAt(
-                  { height: rule },
+                heightAt(
                   anchor.x + t.translation.x,
                   anchor.z + t.translation.z,
                 ),
@@ -285,8 +285,7 @@ export function test_location_terrain_woods(): void {
               ) &&
               nclose(
                 position.y,
-                AutoMovieEngineSpace.surfaceHeightAt(
-                  { height: rule },
+                heightAt(
                   position.x,
                   position.z,
                 ),

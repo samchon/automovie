@@ -1,6 +1,7 @@
-import { motionIntervalLinear } from "../../../../../packages/motions/src/compose/internal/motionIntervalLinear";
-import { motionIntervalProgress } from "../../../../../packages/motions/src/compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalLinear } from "../../../../../packages/motions/src/compose/internal/motionIntervalLinear";
+import { prepareMotionIntervalProgress } from "../../../../../packages/motions/src/compose/internal/motionIntervalProgress";
 import type { IMotionIntervalPrepared } from "../../../../../packages/motions/src/compose/internal/IMotionIntervalPrepared";
+import { prepareMotionClock } from "../../../../../packages/motions/src/compose/internal/prepareMotionClock";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 
@@ -28,14 +29,17 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations Both interior inputs are one quarter of their windows. The quintic at one quarter gives 0.103515625. Equal endpoints switch to share 1 exactly at the shared second.
  */
 export function test_motions_compose_motion_interval(): void {
+  const linear = prepareMotionIntervalLinear(1, 3);
+  const point = prepareMotionIntervalLinear(2, 2);
+  const progress = prepareMotionIntervalProgress(1, 3);
   // 1. Uniform and minimum-jerk shares.
   TestValidator.predicate(
     "clamped uniform and minimum-jerk progress",
-    motionIntervalLinear(1, 3, 0) === 0 &&
-      nclose(motionIntervalLinear(1, 3, 1.5), 0.25, ROUNDING) &&
-      motionIntervalLinear(1, 3, 4) === 1 &&
+    linear(0) === 0 &&
+      nclose(linear(1.5), 0.25, ROUNDING) &&
+      linear(4) === 1 &&
       nclose(
-        motionIntervalProgress(1, 3, 1.5),
+        progress(1.5),
         0.103515625,
         ROUNDING,
       ),
@@ -44,15 +48,15 @@ export function test_motions_compose_motion_interval(): void {
   // 2. A window of no length.
   TestValidator.predicate(
     "an empty window steps at its close",
-    motionIntervalLinear(2, 2, 1.999) === 0 &&
-      motionIntervalLinear(2, 2, 2) === 1,
+    point(1.999) === 0 &&
+      point(2) === 1,
   );
 
   // 3. A named window.
-  const named: IMotionIntervalPrepared = motionClock.prepare(
+  const named: IMotionIntervalPrepared = prepareMotionClock(
     motionClock(3, [
-      { name: "reach", seconds: 0.5 },
-      { name: "hold", seconds: 2.5 },
+      { name: "reach", time: 0.5 },
+      { name: "hold", time: 2.5 },
     ]),
     "reach",
     "hold",

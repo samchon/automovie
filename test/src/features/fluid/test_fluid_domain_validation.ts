@@ -225,7 +225,7 @@ export function test_fluid_domain_validation(): void {
     AutoMovieEngineFluid.validateFluidDomain({
       domain: basin({
         solver: {
-          fixedStepSeconds: 0,
+          fixedStepDuration: 0,
           gravity: 0,
           drag: -1,
           dryDepth: -0.5,
@@ -288,7 +288,7 @@ export function test_fluid_domain_validation(): void {
           origin: { x: 0, y: 0, z: 0 },
         },
         solver: {
-          fixedStepSeconds: onLimit,
+          fixedStepDuration: onLimit,
           gravity: 8,
           drag: 0,
           dryDepth: 0,
@@ -308,7 +308,7 @@ export function test_fluid_domain_validation(): void {
           origin: { x: 0, y: 0, z: 0 },
         },
         solver: {
-          fixedStepSeconds: onLimit * 2,
+          fixedStepDuration: onLimit * 2,
           gravity: 8,
           drag: 0,
           dryDepth: 0,
@@ -338,7 +338,7 @@ export function test_fluid_domain_validation(): void {
   > = AutoMovieEngineFluid.validateFluidDomain({
     domain: basin({
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: 1e200,
         drag: 0,
         dryDepth: 0,
@@ -384,12 +384,12 @@ export function test_fluid_domain_validation(): void {
     AutoMovieEngineFluid.validateFluidDomain({
       domain: {
         ...scaled,
-        solver: { ...scaled.solver, fixedStepSeconds: 1 / 8 },
+        solver: { ...scaled.solver, fixedStepDuration: 1 / 8 },
       },
     });
   const above: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> =
     AutoMovieEngineFluid.validateFluidDomain({
-      domain: { ...scaled, solver: { ...scaled.solver, fixedStepSeconds: 2 } },
+      domain: { ...scaled, solver: { ...scaled.solver, fixedStepDuration: 2 } },
     });
   const overflow: ReturnType<typeof AutoMovieEngineFluid.validateFluidDomain> =
     AutoMovieEngineFluid.validateFluidDomain({
@@ -397,7 +397,7 @@ export function test_fluid_domain_validation(): void {
         ...dry,
         solver: {
           ...dry.solver,
-          fixedStepSeconds: Number.MAX_VALUE,
+          fixedStepDuration: Number.MAX_VALUE,
           gravity: Number.MAX_VALUE,
           referenceDepth: Number.MAX_VALUE,
         },
@@ -411,7 +411,7 @@ export function test_fluid_domain_validation(): void {
       grid: { ...scaled.grid, cellX: Infinity },
       solver: {
         ...scaled.solver,
-        fixedStepSeconds: 2,
+        fixedStepDuration: 2,
         gravity: 1,
         referenceDepth: 1,
       },

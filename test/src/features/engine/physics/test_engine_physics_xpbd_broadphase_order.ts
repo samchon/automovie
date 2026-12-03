@@ -50,19 +50,13 @@ export function test_engine_physics_xpbd_broadphase_order(): void {
     if (k % 13 === 0) world.createCollider(body, box(0.08, 0.1), 0.5, 0, false);
   }
   const calls: string[] = [];
-  const contacts: AutoMovieEngineXpbdWorld.IContact[] =
-    AutoMovieEngineXpbdWorld.detect(
-      world.colliders,
-      (
-        a: AutoMovieEngineXpbdCollider,
-        b: AutoMovieEngineXpbdCollider,
-      ): boolean => {
-        calls.push(`${a.handle}:${b.handle}`);
-        return true;
-      },
-      0.001,
-    );
-  const expected: string[] = loop(world.colliders);
+  const expected = loop(world.colliders);
+  world.allowedError = 0.001;
+  world.prepareStep((a, b) => {
+    calls.push(`${a.handle}:${b.handle}`);
+    return true;
+  })();
+  const contacts = world.lastContacts();
   const order: string[] = [
     ...new Set(
       contacts.map(

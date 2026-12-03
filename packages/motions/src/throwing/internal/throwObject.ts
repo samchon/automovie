@@ -431,8 +431,8 @@ export namespace throwObject {
         ? {
             events: [
               ...composed.events,
-              { name: "windmillApex", ratio: cockedAt / (2 * duration) },
-            ].sort((a, b): number => a.ratio - b.ratio),
+              { name: "windmillApex", time: cockedAt / 2 },
+            ].sort((a, b): number => a.time - b.time),
           }
         : {}),
       ...(implement === undefined

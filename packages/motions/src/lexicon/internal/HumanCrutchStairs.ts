@@ -356,7 +356,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // the same timing that raises the held leg.
     const bears: readonly number[] = plan.events
       .filter((e: IAutoMovieMotionEvent): boolean => e.name.startsWith("bear"))
-      .map((e: IAutoMovieMotionEvent): number => e.ratio * plan.end)
+      .map((e: IAutoMovieMotionEvent): number => e.time)
       .sort((a: number, b: number): number => a - b);
     const settle: number = climb.step / 2 / 3;
     // The treads that stood a foot has arrived at, by the second its plant
@@ -479,7 +479,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       ],
       events: [...plan.events].sort(
         (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-          a.ratio - b.ratio,
+          a.time - b.time,
       ),
     };
   },

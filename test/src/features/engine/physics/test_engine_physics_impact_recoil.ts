@@ -70,8 +70,16 @@ export function test_engine_physics_impact_recoil(): void {
     id: "falloff-rig",
     bones: [bone("spine", null), bone("chest", "spine")],
   };
-  const stopped = AutoMovieEnginePhysics.impactRecoil({ flexion: 10 }, ["spine", "chest"], chain, 0);
-  const kept = AutoMovieEnginePhysics.impactRecoil({ flexion: 10 }, ["spine", "chest"], chain, 1);
+  const stopped = AutoMovieEnginePhysics.prepareImpactRecoil(
+    ["spine", "chest"],
+    chain,
+    0,
+  )({ flexion: 10 });
+  const kept = AutoMovieEnginePhysics.prepareImpactRecoil(
+    ["spine", "chest"],
+    chain,
+    1,
+  )({ flexion: 10 });
   TestValidator.equals(
     "the falloff",
     [
@@ -86,7 +94,11 @@ export function test_engine_physics_impact_recoil(): void {
     TestValidator.predicate(
       `falloff ${falloff}`,
       throwsError(() =>
-        AutoMovieEnginePhysics.impactRecoil({ flexion: 10 }, ["spine", "chest"], chain, falloff),
+        AutoMovieEnginePhysics.prepareImpactRecoil(
+          ["spine", "chest"],
+          chain,
+          falloff,
+        )({ flexion: 10 }),
       ),
     );
 
@@ -102,12 +114,11 @@ export function test_engine_physics_impact_recoil(): void {
       bone("chest", "spine"),
     ],
   };
-  const pose = AutoMovieEnginePhysics.impactRecoil(
-    { flexion: 200, abduction: 100, twist: 10 },
+  const pose = AutoMovieEnginePhysics.prepareImpactRecoil(
     ["spine", "chest"],
     ranged,
     0.6,
-  );
+  )({ flexion: 200, abduction: 100, twist: 10 });
   const [spine, chest] = pose.joints;
   TestValidator.predicate(
     "clamped to the range",
@@ -117,13 +128,19 @@ export function test_engine_physics_impact_recoil(): void {
       near(chest!.flexion, 40) &&
       near(chest!.abduction, 25) &&
       near(
-        AutoMovieEnginePhysics.impactRecoil({ flexion: -200 }, ["spine"], ranged, 1).joints[0]!
-          .flexion,
+        AutoMovieEnginePhysics.prepareImpactRecoil(
+          ["spine"],
+          ranged,
+          1,
+        )({ flexion: -200 }).joints[0]!.flexion,
         -30,
       ) &&
       near(
-        AutoMovieEnginePhysics.impactRecoil({ abduction: 15 }, ["leftHand"], ranged, 0.6).joints[0]!
-          .abduction,
+        AutoMovieEnginePhysics.prepareImpactRecoil(
+          ["leftHand"],
+          ranged,
+          0.6,
+        )({ abduction: 15 }).joints[0]!.abduction,
         15,
       ),
   );
@@ -136,17 +153,20 @@ export function test_engine_physics_impact_recoil(): void {
     id: "elbow-rig",
     bones: [bone("leftLowerArm", null)],
   };
-  const elbow = AutoMovieEnginePhysics.impactRecoil({ abduction: 8 }, ["leftLowerArm"], elbowRig, 1);
+  const elbow = AutoMovieEnginePhysics.prepareImpactRecoil(
+    ["leftLowerArm"],
+    elbowRig,
+    1,
+  )({ abduction: 8 });
   const hipRig: IAutoMovieSkeleton = {
     id: "hip-rig",
     bones: [bone("leftUpperLeg", null)],
   };
-  const hip = AutoMovieEnginePhysics.impactRecoil(
-    { flexion: 120, abduction: 45 },
+  const hip = AutoMovieEnginePhysics.prepareImpactRecoil(
     ["leftUpperLeg"],
     hipRig,
     1,
-  );
+  )({ flexion: 120, abduction: 45 });
   TestValidator.predicate(
     "the elbow and the hip",
     near(elbow.joints[0]!.abduction, 0) &&
@@ -175,20 +195,26 @@ export function test_engine_physics_impact_recoil(): void {
       }),
     ],
   };
-  const twisted = AutoMovieEnginePhysics.impactRecoil({ twist: 8 }, ["leftLowerArm"], stiff, 1);
-  const zero = AutoMovieEnginePhysics.impactRecoil({ flexion: 0 }, ["leftLowerArm"], stiff, 1);
-  const pushed = AutoMovieEnginePhysics.impactRecoil(
-    { flexion: 200, abduction: 1 },
+  const twisted = AutoMovieEnginePhysics.prepareImpactRecoil(
     ["leftLowerArm"],
     stiff,
     1,
-  );
-  const downstream = AutoMovieEnginePhysics.impactRecoil(
-    { flexion: 50 },
+  )({ twist: 8 });
+  const zero = AutoMovieEnginePhysics.prepareImpactRecoil(
+    ["leftLowerArm"],
+    stiff,
+    1,
+  )({ flexion: 0 });
+  const pushed = AutoMovieEnginePhysics.prepareImpactRecoil(
+    ["leftLowerArm"],
+    stiff,
+    1,
+  )({ flexion: 200, abduction: 1 });
+  const downstream = AutoMovieEnginePhysics.prepareImpactRecoil(
     ["leftLowerArm", "leftHand"],
     stiff,
     0,
-  );
+  )({ flexion: 50 });
   TestValidator.equals(
     "at rest",
     [

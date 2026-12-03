@@ -1,177 +1,135 @@
+import { AutoMovieEngineComposition } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPhases,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanPerformanceOrder } from "../../../../../packages/motions/src/perform/internal/prepareHumanPerformanceOrder";
-import { throwsError } from "../../internal/throwsError";
-
-/** A person of the order: a name, the ready hook and the actions. */
-interface IPerson extends prepareHumanPerformanceOrder.IPerson {
-  /** The person's name. */
-  name: string;
-
-  /** The actions, in film order. */
-  actions: readonly IAction[];
-}
-
-/** An action of the order: a name and its entry. */
-interface IAction extends prepareHumanPerformanceOrder.IAction {
-  /** The action's name. */
-  name: string;
-}
+import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { nclose } from "../../internal/nclose";
 
 /**
- * `prepareHumanPerformanceOrder` solves every action once, each after what it
- * reads: a read of a person at a second while an action is solved (`ready`)
- * first solves that person's actions entered by then, the depth-first
- * topological order (Tarjan 1976); a read back into an action being solved
- * reads it as it stands.
- *
- * Ann's first action reads Bob at 2 s, Bob's first reads Ann at 0 s back. Bob's
- * actions enter at 0, 1.5 and 3 s.
+ * Preparation follows the action shown by a dependency read and completes
+ * its predecessors. Reading back into an in-progress action sees its placed
+ * motion until that action's settled preparation returns.
  *
  * Scenarios:
  *
- * 1. The order: Ann's first, then Bob's two entered by 2 s, Bob's first reading
- *    Ann back without solving her first again, then Ann's second and Bob's
- *    third; every action exactly once.
- * 2. No person keeps a ready hook after success or failure.
- * 3. Repeated ready queries inspect each pending timestamp at most once.
- * 4. An entered action can be read before its moving phase starts. A later nested
- *    read then prepares that same action. The full walk prepares an action even
- *    when no observation reaches its moving phase.
- * 5. Bob's first reading Ann back while her first is still solved reports Ann's
- *    back edge, unless her first's demand still waits at that second.
+ * 1. Ann's first action reads Bob's second twice at 2 s. That prepares Bob's
+ *    first and second once each, leaving his third for the rest of the walk.
+ * 2. Bob's first reads Ann's first at 0.25 s while it is being prepared.
+ *    Its placed root is at X = 1 m. Bob's first settles at X = 4 m and his
+ *    second adds 3 m. Ann's first reads it and settles at X = 8 m.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Includes nested ready calls, out-of-order entries, repeated timestamps and throwing solves.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the private preparation owner on synthetic action lists and observes solve order and timestamp reads.
- * @evidence contracts/development/testing.md#independent-expectations Derives the order from placement order and eligibility at 2 s and bounds timestamp reads by the fixed action count.
+ * @evidence contracts/development/common.md#meaningful-documentation Names preparation order, repeated demand and readback to an in-progress action.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds two public action chains with root reads during settled preparation and compares their callback order and displayed roots.
+ * @evidence contracts/development/testing.md#independent-expectations At 2 s Bob has entered b2 but not b3. Bob's back edge reads Ann's provisional 1 m and adds 3 m, b2 adds 3 m again, and Ann adds 1 m to Bob's 7 m.
  */
-export function test_motions_perform_prepare_order(): void {
-  function action(name: string, entryTime: number): IAction {
+export async function test_motions_perform_prepare_order(): Promise<void> {
+  const body = await humanFixtureBody("m-average");
+  const prepared: string[] = [];
+  const performers: IAutoMovieMotionHumanPerformer[] = [
+    {
+      subject: "ann",
+      body,
+      at: { x: 1, y: 0, z: 0 },
+      yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    },
+    {
+      subject: "bob",
+      body,
+      at: { x: 2, y: 0, z: 0 },
+      yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    },
+  ];
+
+  function action(
+    name: string,
+    position?: (context: IAutoMovieMotionHumanActionContext) => number,
+  ): IAutoMovieMotionHumanPlaying {
     return {
       name,
-      entryTime,
+      params: {},
+      template(
+        context: IAutoMovieMotionHumanActionContext,
+      ): IAutoMovieMotionHumanPrepared {
+        if (context.settled === true) prepared.push(name);
+        const start = context.entry.posture;
+        const x: number =
+          context.settled === true && position !== undefined
+            ? position(context)
+            : start.root.x;
+        const phases = AutoMovieMotionHumanPhases.sequence(context, {
+          phases: [{ name: "held", length: 1.25, fixed: true, event: false }],
+        });
+        const base = prepareHumanPlan({
+          end: phases.end,
+          events: [],
+          contacts: [],
+          posture: () => ({ ...start, root: { ...start.root, x } }),
+        });
+        return AutoMovieMotionHumanAuthoring.prepare(context, {
+          phases,
+          base,
+          parts: [],
+        });
+      },
     };
   }
-  const ann: IPerson = {
-    name: "ann",
-    actions: [action("a1", 0), action("a2", 1.5)],
-  };
-  const bob: IPerson = {
-    name: "bob",
-    actions: [action("b1", 0), action("b3", 3), action("b2", 1.5)],
-  };
-  const solved: string[] = [];
-  prepareHumanPerformanceOrder(
-    [ann, bob],
-    (person: IPerson): readonly IAction[] => person.actions,
-    (_person: IPerson, read: IAction): void => {
-      solved.push(read.name);
-      if (read.name === "a1") bob.ready!(2);
-      if (read.name === "b1") ann.ready!(0);
-    },
-  );
 
-  // 1. The depth-first order, each action once.
-  TestValidator.equals("each action after what it reads", solved, [
+  const ann = AutoMovieMotionHumanChain.subject("ann")
+    .play(
+      action("a1", (context): number => {
+        const bob = context.performer("bob").root;
+        const first: number = bob(2).position.x;
+        TestValidator.predicate(
+          "the repeated read agrees",
+          nclose(bob(2).position.x, first),
+        );
+        return first + 1;
+      }),
+    )
+    .play(action("a2"));
+  const bob = AutoMovieMotionHumanChain.subject("bob")
+    .play(
+      action("b1", (context): number =>
+        context.performer("ann").root(0.25).position.x + 3,
+      ),
+    )
+    .play(
+      action("b2", (context): number =>
+        context.performer("bob").root(0.25).position.x + 3,
+      ),
+    )
+    .play(action("b3"));
+  const film = new AutoMovieMotionHumanPerformance({
+    seed: "prepare-order",
+    performers,
+    composition: AutoMovieEngineComposition.parallel(ann, bob),
+  });
+
+  TestValidator.equals("each action is prepared once", prepared, [
     "a1",
     "b1",
     "b2",
     "a2",
     "b3",
   ]);
-
-  // 2. No hook outlives the preparation.
   TestValidator.predicate(
-    "the ready hooks are removed",
-    ann.ready === undefined && bob.ready === undefined,
-  );
-
-  TestValidator.predicate(
-    "a failed solve releases both hooks",
-    throwsError((): void =>
-      prepareHumanPerformanceOrder(
-        [ann, bob],
-        (person) => person.actions,
-        (): void => {
-          throw new Error("failed solve");
-        },
-      ),
-    ) &&
-      ann.ready === undefined &&
-      bob.ready === undefined,
-  );
-
-  let reads: number = 0;
-  let visits: number = 0;
-  const partner: IPerson = {
-    name: "partner",
-    actions: Array.from(
-      { length: 80 },
-      (_, index): IAction => ({
-        name: `action-${index}`,
-        get entryTime(): number {
-          ++reads;
-          return index / 10;
-        },
-      }),
-    ),
-  };
-  prepareHumanPerformanceOrder(
-    [ann, partner],
-    (person) => person.actions,
-    (person, entry): void => {
-      ++visits;
-      if (person === ann && entry.name === "a1")
-        for (let index: number = 0; index < 50; ++index) partner.ready!(2);
-    },
-  );
-  TestValidator.equals("one solve per action", visits, 82);
-  TestValidator.predicate(
-    "one timestamp measurement per partner action",
-    reads <= 80,
-  );
-
-  const demanded: string[] = [];
-  prepareHumanPerformanceOrder(
-    [ann, bob],
-    (person) => person.actions,
-    (_person, read): void => {
-      demanded.push(read.name);
-      if (read.name === "a1") bob.ready!(2);
-      if (read.name === "b2") bob.ready!(2.25);
-      if (read.name === "b1") ann.ready!(0);
-    },
-    (read, seconds): boolean =>
-      read.name === "b1" ? seconds > 2 : read.name !== "b3",
-  );
-  TestValidator.equals(
-    "an earlier waiting read leaves the later phase and final walk ready",
-    demanded,
-    ["a1", "b2", "b1", "a2", "b3"],
-  );
-
-  function revisits(
-    needed?: (read: IAction, seconds: number) => boolean,
-  ): string[] {
-    const revisited: string[] = [];
-    prepareHumanPerformanceOrder(
-      [ann, bob],
-      (person) => person.actions,
-      (_person, read): void => {
-        if (read.name === "a1") bob.ready!(2);
-        if (read.name === "b1") ann.ready!(0);
-      },
-      needed,
-      (person: IPerson): void => {
-        revisited.push(person.name);
-      },
-    );
-    return revisited;
-  }
-  TestValidator.equals("a read back into a solve", revisits(), ["ann"]);
-  TestValidator.equals(
-    "a waiting demand is no back edge",
-    revisits((read, seconds): boolean => read.name !== "a1" || seconds > 1),
-    [],
+    "the cycle reads the placed root and the dependent reads the settled root",
+    nclose(film.posture("bob")(0.5).root.x, 4) &&
+      nclose(film.posture("bob")(2).root.x, 7) &&
+      nclose(film.posture("ann")(0.5).root.x, 8),
   );
 }

@@ -1,21 +1,21 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { supportKeyHeels } from "../../../../../packages/motions/src/compose/locomotion/supportKeyHeels";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareSupportKeyHeels } from "../../../../../packages/motions/src/compose/locomotion/supportKeyHeels";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * A foot set down anew under a stated stance posture holds that posture's
@@ -42,18 +42,19 @@ import { standPosture } from "../../../../../packages/motions/src/compose/locomo
 export function test_motions_actions_support_key_heels(): void {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const preferred: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const preferred: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     origin,
     0,
   );
-  const turned: IAutoMovieMotionHumanPosture = standPosture(body, origin, 40);
+  const turned: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
+    origin,
+    40,
+  );
   const ahead: IAutoMovieVector3 = offset(body, preferred);
   const kept: IAutoMovieVector3 = offset(body, turned);
-  const toes: IAutoMovieVector3 = poseBones(
-    body,
-    resolveHumanPosture(body, turned).pose,
-  ).get("leftToes")!.worldPosition;
+  const toes: IAutoMovieVector3 = body.poseResolution.resolveMap(
+    prepareResolveHumanPosture(body)(turned).pose,
+  )[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
 
   const stepped: IAutoMovieVector3 = { x: toes.x + 0.3, y: 0, z: toes.z };
   const landed: IAutoMovieVector3 = goal(
@@ -115,15 +116,13 @@ function goal(
     kind: "bear",
     target: { kind: "point", frame: "world", at: target },
   };
-  const heels: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = supportKeyHeels(
-    body,
-    from,
-    preferred,
-    [contact],
-    [target],
-    10,
-    stated,
-  );
+  const heels: IAutoMovieMotionHumanBodyFitTypes.ITarget[] =
+    prepareSupportKeyHeels(body, 10)(
+      from,
+      preferred,
+      [{ contact, point: target }],
+      stated,
+    );
   return heels[0]!.goal;
 }
 
@@ -132,17 +131,16 @@ function offset(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
 ): IAutoMovieVector3 {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, posture).pose,
+  const bones = body.poseResolution.resolveMap(
+    prepareResolveHumanPosture(body)(posture).pose,
   );
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.sockets.heelLeft;
   const heel: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       socket,
-      bones.get(socket.bone)!,
-    );
-  const toes: IAutoMovieVector3 = bones.get("leftToes")!.worldPosition;
+    )(bones[AutoMovieEngineBoneIndex[socket.bone]]!);
+  const toes: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
   return { x: heel.x - toes.x, y: heel.y - toes.y, z: heel.z - toes.z };
 }

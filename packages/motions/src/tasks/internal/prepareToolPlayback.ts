@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
   IAutoMovieVector3,
@@ -22,7 +22,6 @@ import { humanArmTrajectoryGrid } from "../../compose/internal/humanArmTrajector
 import { prepareHumanArmObservationSite } from "../../compose/internal/humanArmObservationSite";
 import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
 import { preparePosedHumanFrame } from "../../perform/internal/readHumanFrame";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
@@ -42,7 +41,7 @@ import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajector
 export function prepareToolPlayback<Plan extends IAutoMovieMotionHumanActionPlan>(
   props: IPrepareToolPlaybackProps<Plan>,
 ): Plan {
-  const { body, side, entry, ready, recover, target, compose, finish } =
+  const { side, entry, ready, recover, target, compose, finish } =
     props;
   const frame: IAutoMovieMotionHumanPosture = {
     ...entry,
@@ -79,30 +78,24 @@ export function prepareToolPlayback<Plan extends IAutoMovieMotionHumanActionPlan
             prepared.preparePosture?.(channels) ?? prepared.posture,
             channels,
           ),
-      };
-      const sample: IAutoMovieMotionHumanPlayback.IPhase["sample"] = (
-        ...args
-      ): IAutoMovieMotionHumanPlayback.ISample => ({
-        posture: plan.posture(...args),
-      });
-      HumanPreparedPlayback.attach(plan, body, {
-        mode: "posture",
         ...(props.work === undefined
           ? {}
           : {
               preparePlaced: (person, segment) => {
-                const placed = prepareTrajectory({ ...props, plan }, person, segment);
+                const placed = prepareTrajectory(
+                  { ...props, plan },
+                  person,
+                  segment,
+                );
                 return placed === undefined
                   ? undefined
-                  : { placed, read: prepareUnderTool(props.base, side, props.fingers) };
+                  : {
+                      placed,
+                      read: prepareUnderTool(props.base, side, props.fingers),
+                    };
               },
             }),
-        phases: [
-          { start: 0, end: ready, sample },
-          { start: ready, end: recover, sample },
-          { start: recover, end: plan.end, sample },
-        ],
-      });
+      };
       return plan;
     },
   };
@@ -215,7 +208,7 @@ function prepareTrajectory(
   props: IPrepareToolPlaybackProps,
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
-): IAutoMovieMotionHumanPlayback.Placed | undefined {
+): IAutoMovieMotionHumanPreparedPosture.IPlacement["placed"] | undefined {
   const { body, side, ready, recover, clock, plan, work } = props;
   const tool = plan.wields;
   const hand = side === "left" ? "leftHand" : "rightHand";

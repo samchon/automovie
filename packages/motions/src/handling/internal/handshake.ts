@@ -243,8 +243,8 @@ export namespace handshake {
     // The pair's one clock, published by every outcome: the hands meet, or
     // would, at `ready`, and start back at `relax`.
     const clock: IAutoMovieMotionHumanActionPlan["events"] = [
-      { name: "ready", ratio: reach / duration },
-      { name: "relax", ratio: (reach + shake) / duration },
+      { name: "ready", time: reach },
+      { name: "relax", time: (reach + shake) },
     ];
     // A refusing partner does not reach: it stands, or holds its seat, over
     // the pair's clock, its trunk unleaned, and signals no clasp.
@@ -391,10 +391,10 @@ export namespace handshake {
         ...clock,
         ...(shakes
           ? [
-              { name: "clasp", ratio: reach / duration },
-              { name: "gripClosed", ratio: reach / duration },
-              { name: "shakeEnd", ratio: release / duration },
-              { name: "release", ratio: release / duration },
+              { name: "clasp", time: reach },
+              { name: "gripClosed", time: reach },
+              { name: "shakeEnd", time: release },
+              { name: "release", time: release },
             ]
           : []),
       ],

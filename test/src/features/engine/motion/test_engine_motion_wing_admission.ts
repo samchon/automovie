@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
  *
  * 1. A nonpositive size, rate, gravity, density, amplitude or duty refuses.
  * 2. A duty of 1 and amplitude of 180 are admitted at their upper boundaries.
- * 3. Flap-bound and soar report their missing models through a typed refusal.
+ * 3. Bounding holds the wings folded between beats. Soaring holds spread wings.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public wing preparation for each admission domain.
  * @evidence contracts/development/testing.md#independent-expectations Uses the declared open and closed bounds and checks the refusal's offending axis.
@@ -37,8 +37,27 @@ export function test_engine_motion_wing_admission(): void {
   requireRefusal({ amplitude: 181 }, "amplitude", "amplitude");
   requireRefusal({ duty: 0 }, "duty", "duty");
   requireRefusal({ duty: 1.01 }, "duty", "duty");
-  requireRefusal({ mode: "flapBound" }, "mode", "mode");
-  requireRefusal({ mode: "soar" }, "mode", "mode");
+  requireRefusal({ mode: "flapBound", duty: 0 }, "duty", "duty");
+  const bound = AutoMovieEngineMotionWing.prepare({
+    ...props, mode: "flapBound", frequency: 2, duty: 0.5,
+  });
+  TestValidator.predicate(
+    "bounding spreads on the downstroke and holds the completed upstroke folded",
+    bound.success &&
+      bound.value.at(0.25).fold === 0 &&
+      bound.value.at(0.5).fold === 1 &&
+      bound.value.at(0.75).fold === 1 &&
+      bound.value.turns(0.75) === 1,
+  );
+  const soar = AutoMovieEngineMotionWing.prepare({ ...props, mode: "soar" });
+  TestValidator.predicate(
+    "soaring holds the wings extended without a stroke",
+    soar.success &&
+      soar.value.frequency === 0 &&
+      soar.value.turns(2) === 0 &&
+      soar.value.at(2).fold === 0 &&
+      soar.value.at(2).elevation === 0,
+  );
 }
 
 /** Binds the common flyer for the refusal cases. */

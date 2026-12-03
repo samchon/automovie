@@ -1,14 +1,20 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanHandFrame,
+  AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionHumanChannel } from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 
 const BOX_DIMENSIONS = { width: 0.43, height: 0.33, depth: 0.36 };
 const RADIUS = 0.018;
@@ -136,44 +142,74 @@ export function test_archetype_box_side_handles(): void {
       ],
       props: [prop],
       composition: AutoMovieMotionHumanChain.subject(actor)
-        .stand({ hold: wait })
-        .pickUp({ prop: "carton", handle: site, hand, lift: 0 }, "grasp")
-        .stand({ hold: 0.2 }).node,
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: wait },
+        })
+        .play({
+          name: "pickUp",
+          template: AutoMovieMotionHumanHandling.pickUp,
+          params: { prop: "carton", handle: site, hand, lift: 0 },
+          anchor: "grasp",
+        })
+        .play({
+          name: "stand",
+          template: (context) => {
+            const phases = AutoMovieMotionHumanPhases.sequence(context, {
+              phases: [{ name: "hold", length: context.params.hold, fixed: true }],
+            });
+            const base = AutoMovieMotionHumanBase.entered(context, { phases });
+            return AutoMovieMotionHumanAuthoring.prepare(context, {
+              phases,
+              base: {
+                ...base,
+                tracks: base.tracks.filter((track) => {
+                  if (track.type !== "joint") return true;
+                  const channel = motionHumanChannel(track.bone);
+                  return channel !== `${hand}Arm` && channel !== `${hand}Hand`;
+                }),
+                contacts: base.contacts.filter(({ part }) => part !== `${hand}Hand`),
+              },
+              parts: [],
+            });
+          },
+          params: { hold: 0.2 },
+        }).node,
     });
-    const closed = film.instant({ of: "grasp", event: "gripClosed" });
-    const centre = film.site("carton", site, closed).position;
-    function gap(
-      seconds: number,
-      pad: "palm" | "indexPad" | "middlePad",
-    ): number {
-      return railGap(
-        HumanHand.frame(body, film.bones(actor, seconds), hand, pad).point,
-        centre,
-      );
-    }
+    const closed = film.time({ of: "grasp", event: "gripClosed" });
+    const centre = film.site("carton", site)(closed).position;
     for (const pad of ["palm", "indexPad", "middlePad"] as const) {
+      const frame = AutoMovieMotionHumanHandFrame.prepareAt(
+        film,
+        actor,
+        hand,
+        pad,
+      );
+      const gap = (seconds: number): number =>
+        railGap(frame(seconds).point, centre);
       const title = site + " " + pad;
       // The palm may reach the rail before the digits close on it
       // (`grip.closure`); the closing pads come onto it only at the closure.
       if (pad !== "palm")
         TestValidator.predicate(
           title + " approaches clear of the rail",
-          gap(closed - 0.08, pad) > 0.007,
+          gap(closed - 0.08) > 0.007,
         );
       TestValidator.predicate(
         title + " never enters the rail on the way in",
         Array.from(
           { length: APPROACH_SAMPLES + 1 },
           (_, i): number => closed - (APPROACH * i) / APPROACH_SAMPLES,
-        ).every((seconds): boolean => gap(seconds, pad) > -0.001),
+        ).every((seconds): boolean => gap(seconds) > -0.001),
       );
       TestValidator.predicate(
         title + " contacts material at closure",
-        Math.abs(gap(closed, pad)) < 0.003,
+        Math.abs(gap(closed)) < 0.003,
       );
       TestValidator.predicate(
         title + " remains at the rail during loading",
-        Math.abs(gap(closed + 0.045, pad)) < 0.004,
+        Math.abs(gap(closed + 0.045)) < 0.004,
       );
     }
   }

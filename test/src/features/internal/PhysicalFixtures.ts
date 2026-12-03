@@ -86,7 +86,7 @@ export namespace PhysicalFixtures {
       rootStiffness: 0,
       rootDamping: 0,
       maximumRootForce: 0,
-      complianceSeconds: 0.1,
+      complianceDuration: 0.1,
       complianceStrength: 0.3,
     };
   }

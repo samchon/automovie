@@ -94,10 +94,9 @@ export namespace touchCrossedSupport {
 
     function event(name: string): number {
       return (
-        first.end *
         first.events.find(
           (e: IAutoMovieMotionEvent): boolean => e.name === name,
-        )!.ratio
+        )!.time
       );
     }
     const ready: number = event("ready");

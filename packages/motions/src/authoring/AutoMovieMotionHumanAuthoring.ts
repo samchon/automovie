@@ -22,9 +22,9 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  * `AutoMovieMotionHumanReach`, `AutoMovieMotionHumanGrip` and the rest) for a
  * base and parts, and returns {@link prepare} of them. When a command must fit
  * on what earlier ones did, it gets its context from {@link over}.
- * `AutoMovieMotionHumanEvaluator.sample` then reads the motion at any second.
+ * `AutoMovieMotionHumanEvaluator.prepareSample` returns the time sampler.
  *
- * The example presses a doorbell with the right index fingertip and lets go.
+ * The example holds the right index fingertip at a doorbell, then withdraws.
  * Each phase is named for the instant it starts at, so the fingertip arrives at
  * `press` and leaves at `release`.
  *
@@ -56,11 +56,11 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  *                   facing: "entry",
  *                 }),
  *               },
- *               at: "press",
- *               until: "release",
+ *               start: "press",
+ *               end: "release",
  *             },
  *           ],
- *           from: "start",
+ *           start: "start",
  *           back: "end",
  *         }),
  *       ],

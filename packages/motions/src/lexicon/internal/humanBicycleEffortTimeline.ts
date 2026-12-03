@@ -30,9 +30,9 @@ export function humanBicycleEffortTimeline(
   AutoMovieMotionHumanRefusal.Bound.within("seatOn", seatOn, lower, duration, "s", "minimum");
   AutoMovieMotionHumanRefusal.Bound.above("lift", lift, 0, "m");
   return [
-    { name: "seatOff", ratio: seatOff / duration },
-    { name: "standing", ratio: up / duration },
-    { name: "lower", ratio: lower / duration },
-    { name: "seatOn", ratio: seatOn / duration },
+    { name: "seatOff", time: seatOff },
+    { name: "standing", time: up },
+    { name: "lower", time: lower },
+    { name: "seatOn", time: seatOn },
   ];
 }

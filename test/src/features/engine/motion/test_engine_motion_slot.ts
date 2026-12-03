@@ -28,6 +28,8 @@ export function test_engine_motion_slot(): void {
     owned("cart", "bed", ["load"], 5, 1000),
   ];
 
+  const admit = AutoMovieEngineMotionSlot.prepareAdmit(slots);
+
   // 1. Touching windows.
   const first: IAutoMovieMotionSlot.IClaim = claim(
     "horse",
@@ -47,7 +49,7 @@ export function test_engine_motion_slot(): void {
   );
   TestValidator.predicate(
     "touching windows are admitted",
-    AutoMovieEngineMotionSlot.admit({ slots, claims: [first, second] }).success,
+    admit([first, second]).success,
   );
 
   // 2. Overlap past capacity.
@@ -60,7 +62,7 @@ export function test_engine_motion_slot(): void {
     9,
   );
   const overlap: IAutoMovieMotionSlot.IAdmission =
-    AutoMovieEngineMotionSlot.admit({ slots, claims: [first, late] });
+    admit([first, late]);
   TestValidator.predicate(
     "overlap past capacity is refused",
     overlap.success === false &&
@@ -76,11 +78,11 @@ export function test_engine_motion_slot(): void {
   );
   TestValidator.predicate(
     "three sitters fit",
-    AutoMovieEngineMotionSlot.admit({ slots, claims: sitters.slice(0, 3) })
+    admit(sitters.slice(0, 3))
       .success,
   );
   const crowded: IAutoMovieMotionSlot.IAdmission =
-    AutoMovieEngineMotionSlot.admit({ slots, claims: sitters });
+    admit(sitters);
   TestValidator.predicate(
     "a fourth sitter is refused",
     crowded.success === false &&
@@ -97,11 +99,11 @@ export function test_engine_motion_slot(): void {
   );
   TestValidator.predicate(
     "800 N fits a 1000 N bed",
-    AutoMovieEngineMotionSlot.admit({ slots, claims: loads.slice(0, 2) })
+    admit(loads.slice(0, 2))
       .success,
   );
   const heavy: IAutoMovieMotionSlot.IAdmission =
-    AutoMovieEngineMotionSlot.admit({ slots, claims: loads });
+    admit(loads);
   TestValidator.predicate(
     "1200 N is refused",
     heavy.success === false &&
@@ -128,7 +130,7 @@ export function test_engine_motion_slot(): void {
   );
   for (const refused of [stray, wrong]) {
     const verdict: IAutoMovieMotionSlot.IAdmission =
-      AutoMovieEngineMotionSlot.admit({ slots, claims: [refused] });
+      admit([refused]);
     TestValidator.predicate(
       `role refusal for ${refused.site} as ${refused.role}`,
       verdict.success === false &&
@@ -151,7 +153,7 @@ export function test_engine_motion_slot(): void {
   ])
     TestValidator.predicate(
       "admissible set stays admitted in any order",
-      AutoMovieEngineMotionSlot.admit({ slots, claims: permutation }).success,
+      admit(permutation).success,
     );
 }
 
@@ -170,8 +172,8 @@ function claim(
   site: string,
   role: IAutoMovieMotionSlot.Role,
   holder: string,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): IAutoMovieMotionSlot.IClaim {
-  return { entity, site, role, holder: { entity: holder }, from, to };
+  return { entity, site, role, holder: { entity: holder }, start, end };
 }

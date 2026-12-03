@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanArmChainContinued } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmChain";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareHumanArmChainContinued } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmChain";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -32,8 +32,10 @@ export async function test_motions_compose_arm_chain_knots(): Promise<void> {
     joints: {},
     limbs: {},
   };
+  const resolve = prepareResolveHumanPosture(body);
+  const bones = preparePoseBones(body, ["rightHand"]);
   function wrist(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return poseBones(body, resolveHumanPosture(body, posture).pose).get("rightHand")!
+    return bones(resolve(posture).pose)[AutoMovieEngineBoneIndex.rightHand]!
       .worldPosition;
   }
   const hanging: IAutoMovieVector3 = wrist(base);
@@ -57,10 +59,10 @@ export async function test_motions_compose_arm_chain_knots(): Promise<void> {
       },
     };
   }
-  const plain: ReturnType<typeof humanArmChainContinued> =
-    humanArmChainContinued(body, 0.2, posture, ["right"]);
-  const knotted: ReturnType<typeof humanArmChainContinued> =
-    humanArmChainContinued(
+  const plain: ReturnType<typeof prepareHumanArmChainContinued> =
+    prepareHumanArmChainContinued(body, 0.2, posture, ["right"]);
+  const knotted: ReturnType<typeof prepareHumanArmChainContinued> =
+    prepareHumanArmChainContinued(
       body,
       0.2,
       posture,
@@ -69,7 +71,7 @@ export async function test_motions_compose_arm_chain_knots(): Promise<void> {
       [bottom],
     );
   function miss(
-    trajectory: ReturnType<typeof humanArmChainContinued>,
+    trajectory: ReturnType<typeof prepareHumanArmChainContinued>,
     t: number,
   ): number {
     return AutoMovieEngineVector3.distance(wrist(trajectory(t)), goal(t));

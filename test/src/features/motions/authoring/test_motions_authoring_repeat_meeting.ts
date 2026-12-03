@@ -1,20 +1,32 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRepeatMeeting,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanMeeting,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
-import { motionHumanStroke } from "../../../../../packages/motions/src/compose/internal/motionHumanStroke";
+import { prepareHumanReachTrajectoryArm } from "../../../../../packages/motions/src/compose/internal/humanReachTrajectoryArm";
+import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
+import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -50,10 +62,13 @@ const AMPLITUDE: number = 0.04;
  * 5. A performer the meeting places in no role is refused on
  *    `stroke.meeting` with `participant`, and a stroke with no point on
  *    `effector`.
+ * 6. Standing partners 0.6 m apart share a 25 mm downward pump within both
+ *    wrist spans. A shoulder gap between the reserved and unreserved limits
+ *    is refused with the reserved limit reported.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the shared clock, the lift, the events, the start, the length and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares meeting strokes through the generator and the public Repeat members on two performers' contexts.
- * @evidence contracts/development/testing.md#independent-expectations Expected lifts are the minimum-jerk polynomial on equal cycles computed by hand; the expected start is the hand-built role frame.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares meeting strokes through the generator and the public Repeat members on two performers' contexts. Resolves the handshake through Meeting.share and reads both real wrist goals.
+ * @evidence contracts/development/testing.md#independent-expectations Computes the minimum-jerk lifts, the reserved shoulder gap from the waist plane's intersection with each reach sphere, and the span of each two-link wrist chain.
  */
 export async function test_motions_authoring_repeat_meeting(): Promise<void> {
   const body = await humanFixtureBody("m-average");
@@ -83,7 +98,7 @@ export async function test_motions_authoring_repeat_meeting(): Promise<void> {
       solid: true,
     },
     frames: { giver: frame(0.02), taker: frame(-0.02) },
-    at: AT,
+    time: AT,
   };
   const stroke: IAutoMovieMotionHumanRepeatMeeting = {
     type: "meeting",
@@ -94,19 +109,16 @@ export async function test_motions_authoring_repeat_meeting(): Promise<void> {
     (context: IAutoMovieMotionHumanActionContext<object>) =>
     (goal: IAutoMovieMotionHumanEffectorGoal) =>
     (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
-      const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-        target: goal.target,
-        seconds,
-      }).position;
+      const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(seconds).position;
       return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
     };
   const prepare = (context: IAutoMovieMotionHumanActionContext<object>) =>
-    motionHumanStroke.arm(context, {
+    humanStrokeArm(context, {
       stroke,
       effector: { type: "hand", side: "right" },
       count: COUNT,
-      at: AT,
-      until: UNTIL,
+      start: AT,
+      end: UNTIL,
       events: "pump",
       reader: reader(context),
     });
@@ -167,7 +179,7 @@ export async function test_motions_authoring_repeat_meeting(): Promise<void> {
       a.events.every(
         (e, n: number): boolean =>
           e.name === `pump${n + 1}` &&
-          nclose(e.seconds, AT + ((UNTIL - AT) / COUNT) * (n + 0.5), 1e-12),
+          nclose(e.time, AT + ((UNTIL - AT) / COUNT) * (n + 0.5), 1e-12),
       ),
   );
 
@@ -176,10 +188,7 @@ export async function test_motions_authoring_repeat_meeting(): Promise<void> {
   TestValidator.predicate(
     "a meeting stroke starts at the role's contact and is paced by its amplitude",
     vclose(
-      AutoMovieMotionHumanFrame.at(taker, {
-        target: AutoMovieMotionHumanRepeat.start(taker, { stroke }),
-        seconds: 0,
-      }).position,
+      AutoMovieMotionHumanFrame.prepareAt(taker, { target: AutoMovieMotionHumanRepeat.start(taker, { stroke }) })(0).position,
       shared.frames.taker!.position,
       1e-12,
     ) &&
@@ -204,13 +213,148 @@ export async function test_motions_authoring_repeat_meeting(): Promise<void> {
     outside?.kind === "participant" &&
       outside.axis === "stroke.meeting" &&
       captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        motionHumanStroke.arm(giver, {
+        humanStrokeArm(giver, {
           stroke,
           count: COUNT,
-          at: AT,
-          until: UNTIL,
+          start: AT,
+          end: UNTIL,
           reader: reader(giver),
         }),
       )?.axis === "effector",
   );
+
+  checkHandshakeReserve(body);
+}
+
+/** Check the standing handshake's placement and wrist goals. */
+function checkHandshakeReserve(body: IAutoMovieMotionHumanBody): void {
+  interface IHandshaker {
+    context: IAutoMovieMotionHumanActionContext;
+    role: IAutoMovieMotionMeetingRole;
+    shoulder: IAutoMovieVector3;
+  }
+  function partner(name: string, z: number, yaw: number): IHandshaker {
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      { subject: name, at: { x: 0, y: 0, z }, yaw },
+    );
+    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      context.entry.pose,
+    );
+    return {
+      context,
+      role: { name, subject: name, body, posture: context.entry.posture, bones },
+      shoulder: bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+    };
+  }
+  function share(
+    own: IHandshaker,
+    other: IHandshaker,
+  ): IAutoMovieMotionHumanMeeting.IShared {
+    return AutoMovieMotionHumanMeeting.share(
+      {
+        ...own.context,
+        meeting: (kind) =>
+          prepareMotionMeeting(kind)([own.role, other.role], { start: 0 }),
+      },
+      {
+        kind: "handshake",
+        roles: [own.role, other.role].map(({ name, subject }) => ({
+          name,
+          subject,
+          side: "right" as const,
+        })),
+      },
+    );
+  }
+  const amplitude: number = 0.025;
+  const gap: number = 0.6;
+  const a: IHandshaker = partner("initiator", 0, 0);
+  const b: IHandshaker = partner("responder", gap, 180);
+  const wristSpan: number = body.measure.upperArm + body.measure.forearm;
+  const band: number =
+    body.measure.waistHeight +
+    (a.role.posture.root.y + b.role.posture.root.y) / 2;
+  const span: number = wristSpan + body.measure.hand / 2;
+  function floorSpan(radius: number): number {
+    return [a, b].reduce(
+      (sum, { shoulder }): number =>
+        sum + Math.sqrt(radius ** 2 - (band - shoulder.y) ** 2),
+      0,
+    );
+  }
+  const maximum: number = floorSpan(span - amplitude);
+  const excess: number = (maximum + floorSpan(span)) / 2;
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    b.shoulder,
+    a.shoulder,
+  );
+  const far: IHandshaker = partner(
+    "responder",
+    gap + Math.sqrt(excess ** 2 - delta.x ** 2) - delta.z,
+    180,
+  );
+  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => share(a, far),
+  );
+  TestValidator.predicate(
+    "a gap inside the unreserved span exceeds the handshake's reserved limit",
+    refused?.kind === "reach" &&
+      refused.axis === "roles" &&
+      refused.feasible?.kind === "range" &&
+      refused.feasible.maximum !== null &&
+      nclose(refused.feasible.maximum, maximum, 1e-12),
+  );
+
+  const initiator: IAutoMovieMotionHumanMeeting.IShared = share(a, b);
+  const responder: IAutoMovieMotionHumanMeeting.IShared = share(b, a);
+  const point: IAutoMovieVector3 = initiator.frames.initiator!.position;
+  for (const [own, meeting] of [[a, initiator], [b, responder]] as const) {
+    const start: number = meeting.time;
+    const end: number = meeting.meeting.instants.relax;
+    const { hold } = humanStrokeArm(own.context, {
+      stroke: { type: "meeting", meeting, amplitude: -amplitude },
+      effector: { type: "hand", side: "right" },
+      count: 1,
+      start,
+      end,
+      reader: (goal: IAutoMovieMotionHumanEffectorGoal) =>
+        prepareHumanReachTrajectoryArm(own.context, {
+          side: "right",
+          goal,
+          shape: "relaxed",
+          opening: start,
+          contact: start,
+          back: 0,
+          uses: [],
+          variations: [],
+        }),
+    });
+    // The wrist traverses a line segment between the base and turn goals.
+    const keys: readonly (readonly [number, number])[] = [
+      [start, point.y],
+      [(start + end) / 2, point.y - amplitude],
+      [end, point.y],
+    ];
+    for (const [time, y] of keys) {
+      const wrist: IAutoMovieHumanLimbGoal = hold.read(
+        own.context.entry.posture,
+        time,
+      );
+      const palm: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        wrist.point,
+        AutoMovieEngineQuaternion.rotateVector(
+          wrist.rotation!,
+          body.surfaces.sockets.palmRight.point,
+        ),
+      );
+      TestValidator.predicate(
+        `${own.role.name} can reach the shared pump at ${time} s`,
+        vclose(palm, { ...point, y }, 1e-12) &&
+          AutoMovieEngineVector3.distance(own.shoulder, wrist.point) <= wristSpan,
+      );
+    }
+  }
 }

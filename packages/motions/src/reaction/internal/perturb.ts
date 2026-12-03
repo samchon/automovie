@@ -293,7 +293,7 @@ export namespace perturb {
         ? balanced
         : caught === null || landing === undefined
           ? { ...balanced, outcome: "fall" }
-          : decide(landing.ratio * caught.end);
+          : decide(landing.time);
     const requested: NonNullable<
       IAutoMovieMotionHumanPerturb.IParams["outcome"]
     > = context.params.outcome ?? "auto";

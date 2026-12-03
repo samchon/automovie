@@ -89,7 +89,12 @@ export function test_engine_physics_physical_icp_controller(): void {
     parameters?: Partial<AutoMovieEnginePhysicalIcpController.IParameters>;
     center?: IPlane;
   }): AutoMovieEnginePhysicalIcpController.IResult {
-    return AutoMovieEnginePhysicalIcpController.update({
+    return AutoMovieEnginePhysicalIcpController.prepareUpdate({
+      dt: DT,
+      ...(props.parameters === undefined
+        ? {}
+        : { parameters: props.parameters }),
+    })({
       state: props.state ?? AutoMovieEnginePhysicalIcpController.create(),
       support: props.support ?? square(1),
       desired: { x: 0, y: 0 },
@@ -97,10 +102,6 @@ export function test_engine_physics_physical_icp_controller(): void {
       capture: props.error,
       center: props.center ?? { x: 0, y: 0 },
       omega: OMEGA,
-      dt: DT,
-      ...(props.parameters === undefined
-        ? {}
-        : { parameters: props.parameters }),
     });
   }
   function split(

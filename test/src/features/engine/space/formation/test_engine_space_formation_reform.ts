@@ -108,13 +108,8 @@ function reform(
  */
 export function test_engine_space_formation_reform(): void {
   const cues: IAutoMovieFormationMotion[] = [reform(column)];
-  function at(time: number): IAutoMovieSampledFormationMotion {
-    return AutoMovieEnginePopulationFormation.sampleFormationMotion(
-      cues,
-      "block",
-      time,
-    );
-  }
+  const at: (time: number) => IAutoMovieSampledFormationMotion =
+    AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(cues, "block");
   function placed(
     formation: IAutoMovieFormationPlacement,
     slot: number,
@@ -245,15 +240,12 @@ export function test_engine_space_formation_reform(): void {
     dressing: { lateral: 0.4, depth: 0.6 },
   };
   const dressedCues: IAutoMovieFormationMotion[] = [reform(dressedColumn)];
+  const dressed = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(dressedCues, "block")(3);
   function dressedEnd(slot: number): IAutoMovieVector3 {
     return AutoMovieEnginePopulationFormation.formationSlotPosition(
       straight,
       slot,
-      AutoMovieEnginePopulationFormation.sampleFormationMotion(
-        dressedCues,
-        "block",
-        3,
-      ).reform,
+      dressed.reform,
     );
   }
   TestValidator.equals(
@@ -322,11 +314,7 @@ export function test_engine_space_formation_reform(): void {
     return AutoMovieEnginePopulationFormation.formationSlotPosition(
       straight,
       6,
-      AutoMovieEnginePopulationFormation.sampleFormationMotion(
-        sequential,
-        "block",
-        time,
-      ).reform,
+      AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(sequential, "block")(time).reform,
     );
   }
   for (const time of [3.5, 4])

@@ -25,8 +25,10 @@ import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHuman
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { operateInsert } from "./operateInsert";
 import { operateState } from "./operateState";
-import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
-import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandTargetFrame,
+  prepareHumanHandMovingTarget,
+} from "../../posture/internal/HumanHandTarget";
 import { prepareCheckHumanReach } from "../../compose/internal/checkHumanReach";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
@@ -103,8 +105,8 @@ export function operateHand(
       options.shape!,
     );
 
-  // Every part query retains the original adjacent-float inverse, including
-  // runtime queries: a ratio can map multiple times to the same value.
+  // A ratio-only query retains the original adjacent-float inverse. The
+  // displayed second may differ even at the same eased progress.
   const stroke: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
     props.clock,
     "strokeStart",
@@ -232,6 +234,14 @@ export function operateHand(
           });
         },
         wrist: (_posture, ratio) => wrist.place(rigid(ratio).point).point,
+        linearWrist: {
+          get origin(): IAutoMovieVector3 {
+            return props.place.point;
+          },
+          get travel(): number | undefined {
+            return mechanism.travel;
+          },
+        },
       };
     }
   }
@@ -545,6 +555,10 @@ type IOperateHandResult = {
     ratio: number,
     t?: number,
   ) => IAutoMovieVector3;
+  linearWrist?: {
+    readonly origin: IAutoMovieVector3;
+    readonly travel: number | undefined;
+  };
 };
 
 /*

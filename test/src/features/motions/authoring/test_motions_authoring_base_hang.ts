@@ -1,24 +1,22 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -91,7 +89,7 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
     ...placed,
     prop: (name: string): IAutoMovieMotionHumanPropReader => ({
       ...placed.prop(name),
-      site: (id: string): IAutoMovieRigidTransform => ({
+      prepareSite: (id: string) => (): IAutoMovieRigidTransform => ({
         position: AutoMovieEngineVector3.add(
           ladder.frame.position,
           ladder.affordances!.find(
@@ -133,7 +131,7 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
     hold({ type: "foot", side: "right" }, "rung1", -0.12),
   ];
   const on: IAutoMovieMotionHumanBase.IHangStance<string> = {
-    at: "on",
+    time: "on",
     holds: [
       hold({ type: "hand", side: "left" }, "rung4", 0.2),
       hold({ type: "hand", side: "right" }, "rung4", -0.2),
@@ -141,7 +139,7 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
     ],
   };
   const up: IAutoMovieMotionHumanBase.IHangStance<string> = {
-    at: "up",
+    time: "up",
     holds: [
       hold({ type: "hand", side: "left" }, "rung4", 0.2),
       hold({ type: "hand", side: "right" }, "rung5", -0.2),
@@ -149,25 +147,33 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
     ],
   };
 
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.hang(
+  const base = AutoMovieMotionHumanBase.hang(
     context,
     { phases, stances: [on, up] },
   );
+  const plan = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const native = base.tracks.find((track) => track.type === "posture");
+  if (native?.type !== "posture") throw new Error("Hang must supply its authored posture");
+  const readTerminal = native.read;
+  // The placed tracks own [0, end). The native posture also defines the
+  // terminal stance that follows the final active frame.
   TestValidator.predicate(
     "the hang lasts the phases, its last stance held 0.5 s past up",
-    nclose(plan.duration, phases.duration, 1e-9) &&
-      phases.duration - phases.at("up") > 0,
+    nclose(plan.end, phases.end, 1e-9) &&
+      phases.end - phases.time("up") > 0,
   );
   const windows = (
-    part: IAutoMovieMotionHumanContactWindow["part"],
-  ): IAutoMovieMotionHumanContactWindow[] =>
+    part: IAutoMovieMotionHumanPreparedContact["part"],
+  ): IAutoMovieMotionHumanPreparedContact[] =>
     plan.contacts.filter(
-      (w: IAutoMovieMotionHumanContactWindow): boolean => w.part === part,
+      (w: IAutoMovieMotionHumanPreparedContact): boolean => w.part === part,
     );
   const share = (instant: "on" | "up"): number =>
-    phases.at(instant) / phases.duration;
+    phases.time(instant) / phases.end;
   function onSite(
-    w: IAutoMovieMotionHumanContactWindow,
+    w: IAutoMovieMotionHumanPreparedContact,
     site: string,
   ): boolean {
     return (
@@ -179,57 +185,62 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
   TestValidator.predicate(
     "the left hand grips its rung and the feet stand on theirs from on to the end",
     windows("leftHand").some(
-      (w: IAutoMovieMotionHumanContactWindow): boolean =>
+      (w: IAutoMovieMotionHumanPreparedContact): boolean =>
         onSite(w, "rung4") &&
         w.kind === "grip" &&
-        nclose(w.from, share("on"), 1e-9) &&
-        w.to === 1,
+        nclose(w.start, share("on"), 1e-9) &&
+        w.end === 1,
     ) &&
       (["leftFoot", "rightFoot"] as const).every((part: "leftFoot" | "rightFoot"): boolean =>
         windows(part).some(
-          (w: IAutoMovieMotionHumanContactWindow): boolean =>
-            onSite(w, "rung1") && nclose(w.from, share("on"), 1e-9) && w.to === 1,
+          (w: IAutoMovieMotionHumanPreparedContact): boolean =>
+            onSite(w, "rung1") && nclose(w.start, share("on"), 1e-9) && w.end === 1,
         ),
       ),
   );
   TestValidator.predicate(
     "the right hand leaves the low rung at on and grips the high one by up",
     windows("rightHand").some(
-      (w: IAutoMovieMotionHumanContactWindow): boolean =>
-        onSite(w, "rung4") && nclose(w.to, share("on"), 1e-9),
+      (w: IAutoMovieMotionHumanPreparedContact): boolean =>
+        onSite(w, "rung4") && nclose(w.end, share("on"), 1e-9),
     ) &&
       windows("rightHand").some(
-        (w: IAutoMovieMotionHumanContactWindow): boolean =>
+        (w: IAutoMovieMotionHumanPreparedContact): boolean =>
           onSite(w, "rung5") &&
           w.kind === "grip" &&
-          w.from > share("on") &&
-          w.from <= share("up") &&
-          w.to === 1,
+          w.start > share("on") &&
+          w.start <= share("up") &&
+          w.end === 1,
       ),
   );
 
   // The support law sets a foot's toes and a hand's palm on the hold; the
   // wrist then lies about a palm's length from it.
+  const demand = body.poseResolution.prepareBones(["leftToes", "leftHand", "rightHand"]);
   function joint(
     seconds: number,
     bone: "leftToes" | "leftHand" | "rightHand",
   ): IAutoMovieVector3 {
-    return poseBones(body, resolveHumanPosture(body, plan.posture(seconds)).pose)
-      .get(bone)!.worldPosition;
+    const posture = seconds === plan.end
+      ? readTerminal(seconds)
+      : read(seconds, [], undefined, context.entry.posture);
+    return demand.map(display(posture))[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  }
+  for (const time of [phases.time("on"), plan.end - 1 / 120, plan.end]) {
+    const toes = joint(time, "leftToes");
+    TestValidator.predicate(
+      `the left toes stand on the rung at ${time} s, displayed at ${JSON.stringify(toes)}`,
+      vclose(toes, { x: 0.12, y: 0.3, z: 0.3 }, 0.01),
+    );
   }
   TestValidator.predicate(
-    "the left toes stand on their rung at on and at the end",
-    vclose(joint(phases.at("on"), "leftToes"), { x: 0.12, y: 0.3, z: 0.3 }, 0.01) &&
-      vclose(joint(plan.duration, "leftToes"), { x: 0.12, y: 0.3, z: 0.3 }, 0.01),
-  );
-  TestValidator.predicate(
     "each wrist lies within a palm's length of its hold",
-    AutoMovieEngineVector3.distance(joint(phases.at("on"), "leftHand"), {
+    AutoMovieEngineVector3.distance(joint(phases.time("on"), "leftHand"), {
       x: 0.2,
       y: 1.4,
       z: 0.3,
     }) < 0.12 &&
-      AutoMovieEngineVector3.distance(joint(plan.duration, "rightHand"), {
+      AutoMovieEngineVector3.distance(joint(plan.end, "rightHand"), {
         x: -0.2,
         y: 1.7,
         z: 0.3,
@@ -252,14 +263,14 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
   );
   TestValidator.predicate(
     "a stance with no hold is refused",
-    refused([{ at: "on", holds: [] }], "stances[0].holds"),
+    refused([{ time: "on", holds: [] }], "stances[0].holds"),
   );
   TestValidator.predicate(
     "a hold on the performer's own body is refused",
     refused(
       [
         {
-          at: "on",
+          time: "on",
           holds: [
             {
               effector: { type: "hand", side: "left" },

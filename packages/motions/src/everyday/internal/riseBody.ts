@@ -7,10 +7,10 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
+  IAutoMovieMotionHumanSeated,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -461,7 +461,7 @@ export namespace riseBody {
     /*
      * The seat's armrests the hands push on, if any.
      */
-    rests: IAutoMovieMotionHumanBase.ISeat["armrests"];
+    rests: IAutoMovieMotionHumanSeated.ISeat["armrests"];
 
     /*
      * The seated root from a socket (`prepareSeatedRoot`).

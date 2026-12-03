@@ -10,6 +10,7 @@ import {
   type IAutoMovieClip,
   type IAutoMovieFormationDesign,
   type IAutoMovieModel,
+  type IAutoMovieResolvedCamera,
   type IAutoMovieTransform,
   type IAutoMovieVector3,
 } from "@automovie/interface";
@@ -123,6 +124,16 @@ export function createFilmCameraWidthFixture(props: {
       depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
     };
   }
+  const lens: IAutoMovieCamera = camera();
+  const openingCameras = new WeakMap<IAutoMovieClip, IAutoMovieResolvedCamera>();
+  function openingCamera(motion: IAutoMovieClip): IAutoMovieResolvedCamera {
+    const known: IAutoMovieResolvedCamera | undefined = openingCameras.get(motion);
+    if (known !== undefined) return known;
+    const opening: IAutoMovieResolvedCamera =
+      AutoMovieEngineCamera.prepareResolveCameraAt(lens.transform, motion, lens.id)(0);
+    openingCameras.set(motion, opening);
+    return opening;
+  }
   const action: IAutoMovieCameraAction = {
     verb: "frame",
     actor: "cam",
@@ -210,16 +221,11 @@ export function createFilmCameraWidthFixture(props: {
     point: IAutoMovieVector3,
   ): boolean =>
     AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
-      camera: AutoMovieEngineCamera.resolveCameraAt(
-        camera().transform,
-        cameraMotion,
-        "cam",
-        0,
-      ),
+      camera: openingCamera(cameraMotion),
       min: { x: point.x - 0.05, y: point.y - 0.05, z: point.z - 0.05 },
       max: { x: point.x + 0.05, y: point.y + 0.05, z: point.z + 0.05 },
-      near: camera().near,
-      far: camera().far,
+      near: lens.near,
+      far: lens.far,
       halfY: props.halfY,
       aspect: props.aspect,
     });
@@ -227,12 +233,7 @@ export function createFilmCameraWidthFixture(props: {
     cameraMotion: IAutoMovieClip,
     aim: IAutoMovieVector3,
   ): number => {
-    const eye: IAutoMovieVector3 = AutoMovieEngineCamera.resolveCameraAt(
-      camera().transform,
-      cameraMotion,
-      "cam",
-      0,
-    ).position;
+    const eye: IAutoMovieVector3 = openingCamera(cameraMotion).position;
     return Math.hypot(eye.x - aim.x, eye.y - aim.y, eye.z - aim.z);
   };
   return {

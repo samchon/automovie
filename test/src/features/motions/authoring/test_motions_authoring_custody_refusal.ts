@@ -71,9 +71,9 @@ export async function test_motions_authoring_custody_refusal(): Promise<void> {
       prop: "cup",
       side: "left",
       target: rest,
-      from: "start",
-      at: "contact",
-      to: "end",
+      start: "start",
+      time: "contact",
+      end: "end",
     });
   });
   refused("place rest bond", "parameter", "bond", (): void => {
@@ -83,30 +83,30 @@ export async function test_motions_authoring_custody_refusal(): Promise<void> {
       side: "right",
       target: rest,
       bond: { to: { type: "link", link: "leftHand" }, length: 0.3 },
-      from: "start",
-      at: "contact",
-      to: "end",
+      start: "start",
+      time: "contact",
+      end: "end",
     });
   });
   refused("give left", "affordance", "prop", (): void => {
     AutoMovieMotionHumanCustody.give(context, {
       phases,
       side: "left",
-      meeting: meeting("a", phases.at("contact")),
+      meeting: meeting("a", phases.time("contact")),
     });
   });
   refused("give before the overlap", "parameter", "phases", (): void => {
     AutoMovieMotionHumanCustody.give(context, {
       phases,
       side: "right",
-      meeting: meeting("a", phases.at("release") - 0.05),
+      meeting: meeting("a", phases.time("release") - 0.05),
     });
   });
   refused("give without a role", "participant", "meeting", (): void => {
     AutoMovieMotionHumanCustody.give(context, {
       phases,
       side: "right",
-      meeting: meeting("someone else", phases.at("contact")),
+      meeting: meeting("someone else", phases.time("contact")),
     });
   });
   refused("move without keys", "parameter", "path", (): void => {
@@ -165,7 +165,7 @@ function meeting(
       solid: true,
     },
     frames: { giver: frame },
-    at,
+    time: at,
   };
 }
 

@@ -1,8 +1,27 @@
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareHumanGroundClearance, prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+
+/**
+ * Floor candidates below the performer. Horizontal-only floors collapse to
+ * their lowest elevation.
+ */
+export type HumanAuditFloor = number | readonly HumanAuditGroundSurface[];
+
+/** A plane's world pose and point expressed in its fixed frame. */
+interface IHumanAuditGroundPlane {
+  clearance: (world: IAutoMovieVector3) => number;
+  pose: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
+}
+
+type HumanAuditGroundSurface = number | IHumanAuditGroundPlane;
 
 /*
  * Contact-window, floor and sample-grid readers for the canonical motion-audit
@@ -99,20 +118,20 @@ export namespace AutoMovieMotionHumanAuditMotion {
    * Parameter motion: The motion.
    * Parameter subject: The person.
    * Parameter own: The person's contact windows (`windows`).
-   * Returns: The reader: world metres, or `null` where no floor is under the
-   * person.
+   * Returns: The reader of the lowest declared floor or `null`.
    */
   export function prepareFloors(
     motion: IAutoMovieMotionHumanAuditMotion,
     subject: string,
     own: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-  ): (t: number) => number | null {
+  ): (t: number) => HumanAuditFloor | null {
     function rest(
       w: IAutoMovieMotionHumanAuditMotion.IWindow,
     ): boolean {
       return (
         w.contact.support.kind === "ground" &&
         w.contact.socket !== undefined &&
+        w.contact.support.frame === undefined &&
         w.contact.support.height !== undefined
       );
     }
@@ -132,14 +151,14 @@ export namespace AutoMovieMotionHumanAuditMotion {
       );
     const water: ((t: number) => boolean) | undefined =
       motion.water === undefined ? undefined : motion.water(subject);
-    return (t: number): number | null => {
-      let lowest: number | null = null;
+    return (t: number): HumanAuditFloor | null => {
+      let lowest: HumanAuditFloor | null = null;
       let borne: boolean = false;
       let last: IBearing | undefined;
       for (const b of bearing) {
         if (b.holds(t)) {
           if (b.ground !== null)
-            lowest = Math.min(lowest ?? Infinity, b.ground);
+            lowest = lowest === null ? b.ground : below(lowest, b.ground);
           else borne = true;
         } else if (b.end <= t && (last === undefined || b.end > last.end))
           last = b;
@@ -163,14 +182,13 @@ export namespace AutoMovieMotionHumanAuditMotion {
    * Parameter side: The foot.
    * Parameter own: The person's contact windows (`windows`).
    * Returns: The reader of the floor, given the person's floor at that second
-   * (`prepareFloors`): world metres, or `null` where no floor is under the
-   * person.
+   * (`prepareFloors`), or `null` where no floor is under the person.
    */
   export function prepareFeet(
     motion: IAutoMovieMotionHumanAuditMotion,
     side: AutoMovieHumanSide,
     own: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-  ): (t: number, floor: number | null) => number | null {
+  ): (t: number, floor: HumanAuditFloor | null) => HumanAuditFloor | null {
     const part: FeetPart = side === "left" ? "leftFoot" : "rightFoot";
     const bearing: IBearing[] = own
       .filter(
@@ -181,18 +199,54 @@ export namespace AutoMovieMotionHumanAuditMotion {
         (w: IAutoMovieMotionHumanAuditMotion.IWindow): IBearing =>
           prepareBearing(motion, w),
       );
-    return (t: number, floor: number | null): number | null => {
+    return (t: number, floor: HumanAuditFloor | null): HumanAuditFloor | null => {
       if (floor === null) return null;
       let last: IBearing | undefined;
       let next: IBearing | undefined;
       for (const b of bearing) {
-        if (b.holds(t)) return Math.min(floor, b.ground ?? floor);
+        if (b.holds(t)) return below(floor, b.ground);
         if (b.end <= t && (last === undefined || b.end > last.end)) last = b;
         if (b.start > t && (next === undefined || b.start < next.start))
           next = b;
       }
-      return Math.min(floor, last?.ground ?? floor, next?.ground ?? floor);
+      return below(below(floor, last?.ground ?? null), next?.ground ?? null);
     };
+  }
+
+  /**
+   * Largest signed normal clearance over the floor candidates. At a seam,
+   * the point is below the floor when it is below each candidate.
+   */
+  export function above(floor: HumanAuditFloor, point: IAutoMovieVector3): number {
+    if (typeof floor === "number") return point.y - floor;
+    let clearance: number = -Infinity;
+    for (const surface of floor)
+      clearance = Math.max(
+        clearance,
+        typeof surface === "number" ? point.y - surface : surface.clearance(point),
+      );
+    return clearance;
+  }
+
+  /**
+   * Least penetration from the candidate planes' exact shape bounds, each
+   * measured along its own normal.
+   */
+  export function depth(
+    floor: HumanAuditFloor,
+    pose: IAutoMovieRigidTransform,
+    lowest: (pose: IAutoMovieRigidTransform) => number,
+  ): number {
+    if (typeof floor === "number") return floor - lowest(pose);
+    let penetration: number = Infinity;
+    for (const surface of floor)
+      penetration = Math.min(
+        penetration,
+        typeof surface === "number"
+          ? surface - lowest(pose)
+          : -lowest(surface.pose(pose)),
+      );
+    return penetration;
   }
 
   /*
@@ -255,9 +309,9 @@ interface IBearing {
   holds: (t: number) => boolean;
 
   /*
-   * The height of the ground it bears on; null for a prop or a person.
+   * The ground it bears on; null for a prop or a person.
    */
-  ground: number | null;
+  ground: HumanAuditFloor | null;
 }
 
 /*
@@ -272,8 +326,34 @@ function prepareBearing(
     start: window.start,
     end: window.end,
     holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, window),
-    ground: support.kind === "ground" ? (support.height ?? 0) : null,
+    ground: prepareGround(support),
   };
+}
+
+function prepareGround(
+  support: IAutoMovieMotionHumanContactWindow.ISupport,
+): HumanAuditFloor | null {
+  if (support.kind !== "ground") return null;
+  if (support.frame === undefined) return support.height ?? 0;
+  const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
+  return [{
+    clearance: prepareHumanGroundClearance(frame),
+    pose: AutoMovieEngineRigidTransform.prepareRelative(frame),
+  }];
+}
+
+/** Keep candidate planes and collapse equal or entirely horizontal floors. */
+function below(
+  a: HumanAuditFloor,
+  b: HumanAuditFloor | null,
+): HumanAuditFloor {
+  if (b === null) return a;
+  if (typeof a === "number" && typeof b === "number") return Math.min(a, b);
+  if (a === b) return a;
+  return [
+    ...(typeof a === "number" ? [a] : a),
+    ...(typeof b === "number" ? [b] : b),
+  ];
 }
 
 /*

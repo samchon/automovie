@@ -365,8 +365,8 @@ function plan(
   const plan: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
-      { name: "unseated", ratio: 0 },
-      { name: "drawn", ratio: 1 },
+      { name: "unseated", time: 0 },
+      { name: "drawn", time: duration },
     ],
     contacts: [
       // Both feet planted throughout; a stance's stepping foot leaves and

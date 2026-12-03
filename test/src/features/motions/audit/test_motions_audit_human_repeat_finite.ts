@@ -84,14 +84,14 @@ export async function test_motions_audit_human_repeat_finite(): Promise<void> {
   );
   assert.doesNotThrow(() =>
     motionHumanFrame(
-      film(origin, { ...origin, w: 1 + 5e-7 }).bones("a", 0),
+      film(origin, { ...origin, w: 1 + 5e-7 }).bones("a")(0),
       "control",
     ),
   );
   assert.throws(
     () =>
       motionHumanFrame(
-        film(origin, { ...origin, w: 1 + 2e-6 }).bones("a", 0),
+        film(origin, { ...origin, w: 1 + 2e-6 }).bones("a")(0),
         "control",
       ),
     /world rotation/u,
@@ -102,7 +102,7 @@ export async function test_motions_audit_human_repeat_finite(): Promise<void> {
       const bad = film({ ...origin, [axis]: value }, turn);
       const error = new RegExp(`hips: a nonfinite world position ${axis}`, "u");
       assert.throws(
-        () => motionHumanFrame(bad.bones("a", 0), "bad frame"),
+        () => motionHumanFrame(bad.bones("a")(0), "bad frame"),
         error,
       );
       assert.throws(() => motionHumanRepeat(initial, bad, "a", 4), error);
@@ -136,20 +136,17 @@ function film(
   read?: (seconds: number) => void,
 ): IAutoMovieMotionHumanAuditMotion {
   return {
-    duration,
-    bones: (_subject, seconds) => {
+    end: duration,
+    bones: () => (seconds) => {
       read?.(seconds);
-      return new Map([
-        [
-          "hips",
-          {
-            bone: "hips",
-            localRotation: { x: 0, y: 0, z: 0, w: 1 },
-            worldPosition: position,
-            worldRotation: rotation,
-          },
-        ],
-      ]);
+      return [
+        {
+          bone: "hips",
+          localRotation: { x: 0, y: 0, z: 0, w: 1 },
+          worldPosition: position,
+          worldRotation: rotation,
+        },
+      ];
     },
     segments: () => [],
   };
@@ -161,30 +158,49 @@ function filmAdmission(): void {
   const q: IAutoMovieQuaternion = { ...p, w: 1 };
   const reads: number[] = [];
   const source = film(p, q, 1, (seconds) => reads.push(seconds));
-  const performance = source as IAutoMovieMotionHumanPerformance.IView;
+  const unexpectedRead = (): never =>
+    assert.fail("Film admission requested an unused display projection.");
+  const performance: IAutoMovieMotionHumanPerformance.IView = {
+    end: source.end,
+    bones: source.bones,
+    segments: () => [],
+    schedule: { entries: [], end: 0 },
+    performers: [],
+    frame: unexpectedRead,
+    preparePerformer: unexpectedRead,
+    pose: unexpectedRead,
+    posture: unexpectedRead,
+    prop: unexpectedRead,
+    state: unexpectedRead,
+    flights: unexpectedRead,
+    hits: unexpectedRead,
+    fracture: unexpectedRead,
+    soft: unexpectedRead,
+    softLoad: unexpectedRead,
+    time: unexpectedRead,
+    overlays: unexpectedRead,
+    prepareAim: unexpectedRead,
+  };
   const checked = motionHumanLaw.film(performance);
-  assert.equal(checked.duration, 1);
-  const first = checked.bones("a", 0);
-  assert.equal(checked.bones("a", 0), first, "same admitted frame is reused");
-  checked.bones("a", 1);
+  assert.equal(checked.end, 1);
+  const first = checked.bones("a")(0);
+  assert.equal(checked.bones("a")(0), first, "same admitted frame is reused");
+  checked.bones("a")(1);
   for (const value of [NaN, Infinity, -Infinity]) {
     assert.throws(
-      () => motionHumanLaw.film({ ...performance, duration: value }),
+      () => motionHumanLaw.film({ ...performance, end: value }),
       /invalid film duration/u,
     );
     assert.throws(
-      () => checked.bones("a", value),
+      () => checked.bones("a")(value),
       /a has nonfinite film second/u,
     );
   }
   assert.throws(
-    () => motionHumanLaw.film({ ...performance, duration: -1 }),
+    () => motionHumanLaw.film({ ...performance, end: -1 }),
     /invalid film duration/u,
   );
-  assert.equal(
-    motionHumanLaw.film({ ...performance, duration: 0 }).duration,
-    0,
-  );
+  assert.equal(motionHumanLaw.film({ ...performance, end: 0 }).end, 0);
   assert.deepEqual(reads, [0, 1]);
 }
 

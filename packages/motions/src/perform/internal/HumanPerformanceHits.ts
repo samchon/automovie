@@ -208,18 +208,14 @@ export namespace HumanPerformanceHits {
     for (const { prop } of self.props) {
       const flown: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
         HumanPropFlight.prepareFlights(self, prop.subject)();
-      const bases: readonly string[] = flown.map(
-        (f: IAutoMovieMotionHumanPropFlight.IFlight): string =>
-          `flight:${f.prop}:${f.launch.toFixed(6)}`,
-      );
-      for (const [k, f] of flown.entries()) {
+      const occurrences: Map<string, number> = new Map();
+      for (const f of flown) {
         let contact: IAutoMovieMotionHumanPropFlight.IContact | undefined =
           f.contact;
         let time: number = f.end;
-        const base: string = bases[k]!;
-        const occurrence: number = bases
-          .slice(0, k)
-          .filter((other: string): boolean => other === base).length;
+        const base: string = `flight:${f.prop}:${f.launch.toFixed(6)}`;
+        const occurrence: number = occurrences.get(base) ?? 0;
+        occurrences.set(base, occurrence + 1);
         const id: string =
           occurrence === 0 ? base : `${base}:launch:${occurrence}`;
         for (let index: number = 0; contact !== undefined; ++index) {

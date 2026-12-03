@@ -4,9 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import {
-  mixHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../../../../packages/motions/src/posture/internal/mixHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -44,7 +42,7 @@ const TO: IAutoMovieMotionHumanPosture = {
   limbs: { leftArm: goal(1, false), rightArm: goal(-1, false) },
   rotation: {
     about: { x: 0, y: 1, z: 0 },
-    turn: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+    turn: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
   },
 };
 
@@ -69,17 +67,15 @@ const TO: IAutoMovieMotionHumanPosture = {
  * @evidence contracts/development/testing.md#independent-expectations Direct quarter interpolation gives root (0.25, 0.875, 0.5). Rotation follows the 90° input by 22.5°, and the shared goal retains source planting.
  */
 export function test_motions_posture_mix_posture(): void {
+  const mix = prepareMixHumanPosture(FROM, TO);
   // 1. The ends.
   TestValidator.predicate(
     "the postures themselves at and past the ends",
-    mixHumanPosture(FROM, TO, 0) === FROM &&
-      mixHumanPosture(FROM, TO, -1) === FROM &&
-      mixHumanPosture(FROM, TO, 1) === TO &&
-      mixHumanPosture(FROM, TO, 2) === TO,
+    mix(0) === FROM && mix(-1) === FROM && mix(1) === TO && mix(2) === TO,
   );
 
   // 2. Linear fields.
-  const q: IAutoMovieMotionHumanPosture = mixHumanPosture(FROM, TO, 0.25);
+  const q: IAutoMovieMotionHumanPosture = mix(0.25);
   TestValidator.predicate(
     "the root, heading and joints a quarter of the way",
     vclose(q.root, { x: 0.25, y: 0.875, z: 0.5 }, ROUNDING) &&

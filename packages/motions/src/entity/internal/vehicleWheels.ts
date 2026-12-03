@@ -28,6 +28,15 @@ import { vehicleRoll } from "./vehicleRoll";
  * grade's angle. Spin is the roll over the radius (`θ = s / r`), in degrees.
  */
 export namespace vehicleWheels {
+  /** Read rest frames in the entity sheet's bone order. */
+  export function restFrames<Link extends string>(
+    entity: IAutoMovieEntity<Link>,
+  ): readonly IAutoMovieTransform[] {
+    const rig = AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
+    const frames = rig.demand().read();
+    return entity.rig.bones.map(({ bone }) => frames[rig.bones.indexOf(bone)]!);
+  }
+
   /* The prepared wheels. */
   export interface IPrepared<Link extends string> {
     /* The vehicle's link frames at rest, in the root frame, in the rig's order. */
@@ -59,12 +68,19 @@ export namespace vehicleWheels {
     wheels: readonly IAutoMovieVehicle.IWheel<Link>[],
     rear: number,
     trajectory: IAutoMovieMotionTrajectory.IPlan,
+    sliding?: {
+      knots: readonly number[];
+      factor: (
+        centre: IAutoMovieVector3,
+        rolling: (state: vehicleRoll.ISample) => number,
+      ) => (state: vehicleRoll.ISample) => number;
+    },
   ): IPrepared<Link> {
-    const frames: readonly (IAutoMovieTransform | undefined)[] =
-      AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig)
-        .demand()
-        .read();
-    const grid: vehicleRoll.IPreparedGrid = vehicleRoll.prepareGrid(trajectory);
+    const frames = restFrames(entity);
+    const grid: vehicleRoll.IPreparedGrid = vehicleRoll.prepareGrid(
+      trajectory,
+      sliding?.knots,
+    );
     // Each wheel's joint, its signed roll and the path it covers.
     const rolling: IRolling<Link>[] = wheels.map(
       (wheel: IAutoMovieVehicle.IWheel<Link>): IRolling<Link> => {
@@ -72,10 +88,9 @@ export namespace vehicleWheels {
           (bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): boolean =>
             bone.bone === wheel.spin,
         );
-        const along: (state: vehicleRoll.ISample) => number = prepareFactor(
-          rear,
-          frames[at]!.translation,
-        );
+        const centre = frames[at]!.translation;
+        const rolling = prepareFactor(rear, centre);
+        const along = sliding?.factor(centre, rolling) ?? rolling;
         return {
           spin: wheel.spin,
           radius: wheel.radius,
@@ -93,11 +108,18 @@ export namespace vehicleWheels {
     }
     return {
       frames,
-      spins: (t: number): { link: Link; degrees: number }[] =>
-        rolling.map((each: IRolling<Link>): { link: Link; degrees: number } => ({
-          link: each.spin,
-          degrees: each.travel((each.roll.at(t) / each.radius) * DEGREES),
-        })),
+      spins: (t: number): { link: Link; degrees: number }[] => {
+        if (rolling.length === 0) return [];
+        const sample: vehicleRoll.IRollSample = grid.sample(t);
+        return rolling.map(
+          (each: IRolling<Link>): { link: Link; degrees: number } => ({
+            link: each.spin,
+            degrees: each.travel(
+              (each.roll.atSample(sample) / each.radius) * DEGREES,
+            ),
+          }),
+        );
+      },
       prepareRoll: (link: Link): ((t: number) => number) => of(link).at,
       prepareRate: (link: Link): ((t: number) => number) => of(link).rate,
       // A cycle's turns never decrease, so it counts the path covered: on a

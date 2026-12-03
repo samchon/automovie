@@ -1,32 +1,28 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSweepRotation,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
-import { motionHumanStroke } from "../../../../../packages/motions/src/compose/internal/motionHumanStroke";
+import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
+import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/humanStrokeAt";
+import { AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture, AutoMovieMotionHumanBase } from "@automovie/motions";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * How closely the arm's fit puts the palm on a goal it can meet, metres: a
@@ -58,22 +54,15 @@ const FIT: number = 1e-5;
  */
 export async function test_motions_authoring_repeat_arm(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const context: IAutoMovieMotionHumanActionContext<object> = motionActionContext(
-    body,
-    {},
-    { subject: "a", posture: rest },
-  );
-  const bones = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture).pose);
-  const palm = (posture: IAutoMovieMotionHumanPosture) =>
-    HumanHand.frame(body, bones(posture), "right", "palm");
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const demand = body.poseResolution.prepareBones(["rightHand", "rightLowerArm"]);
+  const bones = (posture: IAutoMovieMotionHumanPosture) => demand.map(display(posture));
+  const surface = HumanHand.prepareFrame(body, "right", "palm", "relaxed");
+  const palm = (posture: IAutoMovieMotionHumanPosture) => surface(bones(posture));
   const resting = bones(rest);
   const loose: IAutoMovieMotionHumanPosture = {
     ...rest,
@@ -81,11 +70,11 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
       ...rest.limbs,
       rightArm: {
         point: AutoMovieEngineVector3.add(
-          resting.get("rightHand")!.worldPosition,
+          resting[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
           { x: 0.05, y: 0.3, z: 0.25 },
         ),
         bend: AutoMovieEngineVector3.add(
-          resting.get("rightLowerArm")!.worldPosition,
+          resting[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
           { x: -0.1, y: 0, z: 0 },
         ),
       },
@@ -98,10 +87,11 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
       ...loose.limbs,
       rightArm: {
         ...loose.limbs.rightArm!,
-        rotation: bones(loose).get("rightHand")!.worldRotation,
+        rotation: bones(loose)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
       },
     },
   };
+  const context = motionActionContext(body, {}, { subject: "a", posture: held });
   const A = palm(held);
   const B: IAutoMovieVector3 = AutoMovieEngineVector3.add(A.point, {
     x: -0.15,
@@ -141,20 +131,15 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
       { name: "rest", length: 0.4, fixed: true },
     ],
   });
-  const act = (
-    base: IAutoMovieMotionHumanPosture,
-    part: IAutoMovieMotionHumanAuthoring.IPart,
-  ): IAutoMovieMotionHumanActionPlan =>
-    AutoMovieMotionHumanAuthoring.act(context, {
-      phases,
-      base: { ...syntheticHumanPlan({ duration: 2.6 }), posture: () => base },
-      parts: [part],
-    });
-  const clock: motionHumanStroke.IClock = motionHumanStroke.clock(context, {
-    count: 3,
-    at: 0.6,
-    until: 2.2,
-  });
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  function act(part: IAutoMovieMotionHumanPreparedPart) {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [part] });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time: number) => read(time, [], undefined, held);
+  }
+  const clock = humanStrokeClock(context, { count: 3, start: 0.6, end: 2.2 });
+  const sampleClock = prepareHumanStrokeAt(clock);
+  const segment = AutoMovieEngineVector3.prepareLerp(A.point, B);
 
   // 1. A between stroke over the hold.
   const between = AutoMovieMotionHumanRepeat.of(context, {
@@ -165,11 +150,11 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
       to: { effector: { type: "hand", side: "right" }, target: world(B) },
     },
     count: 3,
-    from: "wave",
-    to: "rest",
+    start: "wave",
+    end: "rest",
     events: "w",
   });
-  const waved: IAutoMovieMotionHumanActionPlan = act(held, between);
+  const waved = act(between);
   const turns: number[] = clock.amplitudes.map(
     (_: number, n: number) => (clock.bounds[n]! + clock.bounds[n + 1]!) / 2,
   );
@@ -177,17 +162,13 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
     "the palm follows the stroke from the held place",
     [0.6, 0.7, ...turns, 1.3, 1.9, 2.2].every((t: number): boolean =>
       vclose(
-        palm(waved.posture(t)).point,
-        AutoMovieEngineVector3.lerp(
-          A.point,
-          B,
-          motionHumanStroke.at(clock, t).swing,
-        ),
+        palm(waved(t)).point,
+        segment(sampleClock(t).swing),
         FIT,
       ),
     ) &&
       [0.3, 2.4].every((t: number): boolean =>
-        vclose(palm(waved.posture(t)).point, A.point, FIT),
+        vclose(palm(waved(t)).point, A.point, FIT),
       ),
   );
 
@@ -197,40 +178,37 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
     between.events.length === 3 &&
       between.events.every(
         (e, n: number) =>
-          e.name === `w${n + 1}` && Math.abs(e.share - turns[n]! / 2.6) < 1e-12,
+          e.name === `w${n + 1}` && Math.abs(e.time - turns[n]!) < 1e-12,
       ) &&
-      between.primitives.length === 0 &&
+      between.tracks.some((track) => track.type === "limb" && track.limb === "rightArm") &&
       between.claims.length === 0 &&
       (between.variations ?? []).length === 6,
   );
 
   // 3. A twist about the palm's normal.
-  const twisted: IAutoMovieMotionHumanActionPlan = act(
-    held,
+  const twisted = act(
     AutoMovieMotionHumanRepeat.of(context, {
       phases,
       stroke: { type: "twist", effector: { type: "hand", side: "right" }, angle: 30 },
       count: 3,
-      from: "wave",
-      to: "rest",
+      start: "wave",
+      end: "rest",
     }),
   );
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(A.normal);
+  const turnAboutNormal = AutoMovieEngineQuaternion.prepareAxisAngle(normal);
   TestValidator.predicate(
     "a twist keeps the palm and turns the hand about its normal",
     turns.every((t: number): boolean => {
-      const posed = bones(twisted.posture(t));
-      const turn = AutoMovieEngineQuaternion.fromAxisAngle(
-        normal,
-        30 * motionHumanStroke.at(clock, t).swing,
-      );
+      const posed = bones(twisted(t));
+      const turn = turnAboutNormal(30 * sampleClock(t).swing);
       const want = AutoMovieEngineQuaternion.multiply(
         turn,
-        bones(held).get("rightHand")!.worldRotation,
+        bones(held)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
       );
-      const got = posed.get("rightHand")!.worldRotation;
+      const got = posed[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
       return (
-        vclose(HumanHand.frame(body, posed, "right", "palm").point, A.point, FIT) &&
+        vclose(surface(posed).point, A.point, FIT) &&
         Math.abs(
           got.x * want.x + got.y * want.y + got.z * want.z + got.w * want.w,
         ) >

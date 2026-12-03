@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
@@ -215,7 +214,7 @@ export namespace rise {
     const yaw: number = context.entry.posture.yaw;
     const legged: ReturnType<ReturnType<typeof prepareStandingLegs>> =
       prepareStandingLegs(body)(yaw);
-    const rests: IAutoMovieMotionHumanBase.ISeat["armrests"] =
+    const rests: IAutoMovieMotionHumanSeated.ISeat["armrests"] =
       context.entry.base.kind === "seated"
         ? context.entry.base.seat?.armrests
         : undefined;
@@ -485,8 +484,8 @@ export namespace rise {
     }
 
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
-      { name: "seatOff", ratio: ratio(seatOff) },
-      { name: "standing", ratio: ratio(prepared + STOOD * rising) },
+      { name: "seatOff", time: seatOff },
+      { name: "standing", time: prepared + STOOD * rising },
     ];
     const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       context.params,

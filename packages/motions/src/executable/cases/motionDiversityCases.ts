@@ -416,9 +416,9 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
   const around: number[] = [a, b].flatMap(
     (take: AutoMovieMotionHumanPerformance, index: number): number[] =>
       take.segments("a").flatMap(({ offset, motion }): number[] =>
-        motion.events.flatMap(({ name, ratio }): number[] => {
+        motion.events.flatMap(({ name, time }): number[] => {
           if (!critical.includes(name)) return [];
-          const instant: number = offset + ratio * motion.end;
+          const instant: number = offset + time;
           const frame: number = Math.floor(instant * NATIVE_FPS);
           return [
             (frame - 1) / NATIVE_FPS,
@@ -627,9 +627,9 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
       ),
       instants: [a, b].map((take: AutoMovieMotionHumanPerformance): object =>
         take.segments("a").map(({ offset, motion }) =>
-          motion.events.map(({ name, ratio }) => ({
+          motion.events.map(({ name, time }) => ({
             name,
-            time: offset + ratio * motion.end,
+            time: offset + time,
           })),
         ),
       ),
@@ -653,9 +653,9 @@ function phaseMarks(
       .flatMap(({ offset, motion }, index): [string, number][] =>
         motion.events
           .filter(({ name }): boolean => selected.includes(name))
-          .map(({ name, ratio }): [string, number] => [
+          .map(({ name, time }): [string, number] => [
             `${name}#${index + 1}`,
-            offset + ratio * motion.end,
+            offset + time,
           ]),
       )
       .sort((x, y): number => x[1] - y[1]);
@@ -743,10 +743,9 @@ function outcome(
         .map(
           ({ motion }: IAutoMovieMotionHumanSegment): number =>
             (motion.events.find(({ name }): boolean => name === "strokeEnd")!
-              .ratio -
+              .time -
               motion.events.find(({ name }): boolean => name === "strokeStart")!
-                .ratio) *
-            motion.end,
+                .time),
         );
     }
     const lengths: number[] = strokes(a);
@@ -814,9 +813,9 @@ function outcome(
         equal(left.end, right.end) &&
         left.events.length === right.events.length &&
         left.events.every(
-          ({ name, ratio }: IAutoMovieMotionEvent, index: number): boolean =>
+          ({ name, time }: IAutoMovieMotionEvent, index: number): boolean =>
             name === right.events[index]!.name &&
-            equal(ratio * left.end, right.events[index]!.ratio * right.end),
+            equal(time, right.events[index]!.time),
         ),
       detail: `${left.events.length} instants in ${left.end.toFixed(3)} s and ${right.events.length} instants in ${right.end.toFixed(3)} s`,
     };

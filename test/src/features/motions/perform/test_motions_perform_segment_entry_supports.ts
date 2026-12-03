@@ -1,27 +1,26 @@
-import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanSegmentEntry } from "../../../../../packages/motions/src/perform/internal/HumanSegmentEntry";
+import { prepareReadHumanSupports } from "../../../../../packages/motions/src/perform/internal/readHumanSupports";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
 
 /** A contact window over shares of the plan. */
 function window(
-  part: IAutoMovieMotionHumanContactWindow["part"],
-  kind: IAutoMovieMotionHumanContactWindow["kind"],
-  from: number,
-  to: number,
-): IAutoMovieMotionHumanContactWindow {
-  return { part, kind, from, to, support: { kind: "ground" } };
+  part: IAutoMovieMotionHumanPreparedContact["part"],
+  kind: IAutoMovieMotionHumanPreparedContact["kind"],
+  start: number,
+  end: number,
+): IAutoMovieMotionHumanPreparedContact {
+  return { part, kind, start, end, support: { kind: "ground" } };
 }
 
 /**
- * `HumanSegmentEntry.supports` is what the body rests on as an action is left
- * at a second: the contact windows open at the second's share of the plan, `(t
- * − start) / duration` held within [0, 1], ends included, a grip and a strike
- * aside. Each open contact keeps its support frame and optional anatomical
- * region, sole socket and weight share. Before any action both feet are planted
- * on the ground.
+ * The prepared support reader returns the contacts open as an action is left
+ * at a film second. Interior windows release at their end share. A contact
+ * that reaches the last share remains open. Grips and strikes do not count.
+ * Each bearing contact retains its support frame, region, socket and load.
  *
  * A plan from 2 s lasting 4 s: the left foot planted over shares 0 to 0.5, the
  * right foot from 0.25 to 1, the right hand gripping and the left hand striking
@@ -31,22 +30,22 @@ function window(
  *
  * 1. Before any action, both feet on the ground.
  * 2. At 3 s, share 0.25: both feet, not the grip or the strike.
- * 3. At 4 s, share 0.5, the left foot's last share: both feet still.
+ * 3. Before 4 s both feet bear. At 4 s the left foot's window releases.
  * 4. At 5 s, share 0.75: the right foot alone.
  * 5. At 1 s and 9 s the share is held at 0 and 1: the left foot, then the right.
  * 6. The left foot keeps the named stirrup, sole region, ball socket and zero
  *    load. The right foot keeps its explicit foot-local offset and leaves its
  *    other optional fields unassigned.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names default feet, inclusive and clamped plan shares, grip and strike exclusion, and retained support frame and contact metadata.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `HumanSegmentEntry.supports` with no prior action and with a typed contact plan at five film seconds. It compares exact support membership and then reads the stirrup, offsets, region, socket, and load fields directly.
- * @evidence contracts/development/testing.md#independent-expectations With plan start 2 s and duration 4 s, film seconds 3, 4, and 5 give shares 0.25, 0.5, and 0.75. They include both feet, both feet again, and only the right foot. Times 1 and 9 clamp to shares 0 and 1.
+ * @evidence contracts/development/common.md#meaningful-documentation Names default feet, half-open interior shares and a retained terminal share, grip and strike exclusion, and retained contact metadata.
+ * @evidence contracts/development/testing.md#behavioral-verification Binds support readers with no prior action and with prepared contacts, then checks membership, the stirrup, foot offset, region, socket and load.
+ * @evidence contracts/development/testing.md#independent-expectations At film second 3, the right foot begins bearing at share 0.25. At second 4 the left foot releases at share 0.5. Seconds 1 and 9 clamp to shares 0 and 1.
  */
 export function test_motions_perform_segment_entry_supports(): void {
   // 1. No action.
   TestValidator.equals(
     "both feet on the ground before any action",
-    HumanSegmentEntry.supports(undefined, 0),
+    prepareReadHumanSupports(undefined)(0),
     [
       { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
       { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
@@ -54,10 +53,11 @@ export function test_motions_perform_segment_entry_supports(): void {
   );
 
   // 2 to 5. The windows open at a share.
-  const previous: HumanSegmentEntry.ISupportsPrevious = {
-    start: 2,
-    plan: {
-      duration: 4,
+  const supports = prepareReadHumanSupports({
+    offset: 2,
+    motion: {
+      ...preparedMotion.of([]),
+      end: 4,
       contacts: [
         {
           ...window("leftFoot", "plant", 0, 0.5),
@@ -74,26 +74,24 @@ export function test_motions_perform_segment_entry_supports(): void {
         window("leftHand", "strike", 0, 1),
       ],
     },
-  };
+  });
   function parts(seconds: number): string[] {
-    return HumanSegmentEntry.supports(previous, seconds).map(
-      (s: ReturnType<typeof HumanSegmentEntry.supports>[number]): string =>
-        s.part,
-    );
+    return supports(seconds).map(({ part }): string => part);
   }
   TestValidator.equals(
     "the open windows at each share",
-    [parts(3), parts(4), parts(5), parts(1), parts(9)],
+    [parts(3), parts(3.999), parts(4), parts(5), parts(1), parts(9)],
     [
       ["leftFoot", "rightFoot"],
       ["leftFoot", "rightFoot"],
+      ["rightFoot"],
       ["rightFoot"],
       ["leftFoot"],
       ["rightFoot"],
     ],
   );
 
-  const [left, right] = HumanSegmentEntry.supports(previous, 3);
+  const [left, right] = supports(3);
   TestValidator.predicate(
     "entry retains the material frame and the optional contact metadata",
     left !== undefined &&

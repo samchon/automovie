@@ -61,7 +61,7 @@ function clip(
     id,
     name: null,
     duration: 3,
-    loop: false,
+    loop: "none",
     tracks: [{ channel, times, values, interpolation }],
   };
 }

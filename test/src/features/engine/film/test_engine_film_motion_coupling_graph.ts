@@ -61,7 +61,8 @@ function marker(
       ),
   );
   assert.ok(clip);
-  return AutoMovieEngineSequence.sampleClip(clip, t).get(`node:${child}:translation`)!.value;
+  const { keys, sample } = AutoMovieEngineSequence.prepareSampleClip(clip);
+  return sample(t)[keys.indexOf(`node:${child}:translation`)]!.value;
 }
 function point(actual: readonly number[], expected: readonly number[]): void {
   assert.equal(actual.length, expected.length);

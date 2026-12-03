@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineViewLoft as AutoMovieViewLoft,
   AutoMovieEngineConstruction,
 } from "@automovie/engine";
@@ -106,22 +106,20 @@ namespace FamilyConicPorts {
       const free: number = digit.knots[0]!;
 
       // The digit's ring near its joint, from its fields carried back there, on the limb's chart.
+      const station: number = Number(ringAt);
       const probe: IAutoMovieViewLoft.IResult = AutoMovieViewLoft.create(
-        partOf({ ...digit, tips: undefined }, Number(ringAt)),
+        partOf({ ...digit, tips: undefined }, station),
       );
       if (probe.chain === null)
         throw new Error(name + " does not loft back to station " + ringAt);
-      const ring: [number, number][] = Array.from(
+      const point: (phase: number) => [number, number, number] =
+        AutoMovieEngineLoftPoint.sampler(probe.chain, station);
+      const worldRing: [number, number, number][] = Array.from(
         { length: 48 },
-        (_: unknown, j: number): [number, number] =>
-          chart(
-            AutoMovieEngineLoftChain.point(
-              probe.chain!,
-              Number(ringAt),
-              (2 * Math.PI * j) / 48,
-            ),
-          ),
+        (_: unknown, j: number): [number, number, number] =>
+          point((2 * Math.PI * j) / 48),
       );
+      const ring: [number, number][] = worldRing.map(chart);
       const middle: number = Math.atan2(
         ring.reduce(
           (sum: number, c: [number, number]): number => sum + Math.sin(c[1]),
@@ -141,15 +139,13 @@ namespace FamilyConicPorts {
       const stations: number[] = ring.map(
         (c: [number, number]): number => c[0],
       );
+      const first = worldRing[0]!;
+      const opposite = worldRing[worldRing.length / 2]!;
       const radius: number =
         Math.hypot(
-          ...AutoMovieEngineLoftChain.point(probe.chain, Number(ringAt), 0).map(
-            (x: number, c: number): number =>
-              x -
-              AutoMovieEngineLoftChain.point(probe.chain!, Number(ringAt), Math.PI)[
-                c
-              ]!,
-          ),
+          first[0] - opposite[0],
+          first[1] - opposite[1],
+          first[2] - opposite[2],
         ) / 2;
       const loop: IAutoMovieConstructionPortLoop = {
         centre: {

@@ -9,7 +9,7 @@ import { throwsError } from "../../internal/throwsError";
 const ROUNDING: number = 1e-9;
 
 /**
- * `solveTwoBoneIK` gives the joint bend and the lift of the upper bone for a
+ * `prepareSolveTwoBoneIK` prepares a reader that gives the joint bend and the lift of the upper bone for a
  * two-bone chain reaching a distance, by the law of cosines, clamping the
  * distance to `|upper - lower| .. upper + lower`.
  *
@@ -26,32 +26,33 @@ const ROUNDING: number = 1e-9;
  * @evidence contracts/development/testing.md#independent-expectations The 3-4-5 triangle gives bend 90 and lift acos(3/5). The feasible distance endpoints are one and seven, where folded and straight angles follow the collinear geometry.
  */
 export function test_engine_kinematics_solve_two_bone_ik(): void {
-  const right: IAutoMovieTwoBoneIK = AutoMovieEngineKinematics.solveTwoBoneIK(3, 4, 5);
+  const solve = AutoMovieEngineKinematics.prepareSolveTwoBoneIK(3, 4);
+  const right: IAutoMovieTwoBoneIK = solve(5);
   TestValidator.predicate(
     "the 3-4-5 triangle",
     nclose(right.bend, 90, ROUNDING) &&
       nclose(right.lift, (Math.acos(0.6) * 180) / Math.PI, ROUNDING) &&
       !right.clamped,
   );
-  const straight: IAutoMovieTwoBoneIK = AutoMovieEngineKinematics.solveTwoBoneIK(3, 4, 7);
+  const straight: IAutoMovieTwoBoneIK = solve(7);
   TestValidator.predicate(
     "stretched",
     nclose(straight.bend, 180, ROUNDING) &&
       nclose(straight.lift, 0, ROUNDING) &&
       !straight.clamped,
   );
-  const over: IAutoMovieTwoBoneIK = AutoMovieEngineKinematics.solveTwoBoneIK(3, 4, 10);
+  const over: IAutoMovieTwoBoneIK = solve(10);
   TestValidator.predicate(
     "clamped",
     over.clamped && nclose(over.bend, 180, ROUNDING),
   );
-  const folded: IAutoMovieTwoBoneIK = AutoMovieEngineKinematics.solveTwoBoneIK(3, 4, 1);
+  const folded: IAutoMovieTwoBoneIK = solve(1);
   TestValidator.predicate(
     "folded",
     nclose(folded.bend, 0, ROUNDING) && nclose(folded.lift, 180, ROUNDING),
   );
   TestValidator.predicate(
     "a zero bone",
-    throwsError(() => AutoMovieEngineKinematics.solveTwoBoneIK(0, 4, 2), "upper length must be > 0"),
+    throwsError(() => AutoMovieEngineKinematics.prepareSolveTwoBoneIK(0, 4), "upper length must be > 0"),
   );
 }

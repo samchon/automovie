@@ -7,6 +7,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { MOTION_MANNER_PRESETS } from "../../../../../packages/motions/src/compose/internal/MOTION_MANNER_PRESETS";
+import { motionMannerTime } from "../../../../../packages/motions/src/compose/internal/motionMannerTime";
 import { motionManner } from "../../../../../packages/motions/src/compose/internal/motionManner";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { nclose } from "../../internal/nclose";
@@ -24,17 +26,6 @@ const H: number = 1e-6;
  */
 const DIFFERENCE: number = 1e-6;
 
-/**
- * A stream that is never read: every manner here has no variation, so `resolve`
- * draws nothing from it.
- */
-const UNREAD: IAutoMovieRandom = {
-  seed: "unread",
-  block: (): [number, number, number, number] => [0, 0, 0, 0],
-  uint32: (): number => 0,
-  float: (): number => 0.5,
-  stream: (): IAutoMovieRandom => UNREAD,
-};
 
 /**
  * A manner's time scaling: `motionManner.resolve` turns a pace into the tempo
@@ -67,22 +58,26 @@ const UNREAD: IAutoMovieRandom = {
  */
 export function test_motions_compose_manner_pace(): void {
   const clock: IAutoMovieMotionClock = motionClock(3, [
-    { name: "lift", seconds: 1 },
-    { name: "plant", seconds: 2 },
+    { name: "lift", time: 1 },
+    { name: "plant", time: 2 },
   ]);
   function names(c: IAutoMovieMotionClock): string[] {
     return c.instants.map((i: IAutoMovieMotionClockInstant): string => i.name);
   }
 
+  const random: IAutoMovieRandom =
+    AutoMovieEngineRandom.createRandom("manner-axes");
+  const context: Parameters<typeof motionManner>[0] = {
+    skill: HumanSkill.resolve(
+      { type: "level", level: "trained", axes: { timing: 1, path: 0 } },
+      "manner-axes",
+    ),
+    random: (): IAutoMovieRandom => random,
+  };
+
   // 1. The tempo of a pace.
-  const fast: ReturnType<typeof motionManner.resolve> = motionManner.resolve(
-    { pace: 2 },
-    UNREAD,
-  );
-  const usual: ReturnType<typeof motionManner.resolve> = motionManner.resolve(
-    { pace: 1 },
-    UNREAD,
-  );
+  const fast: ReturnType<typeof motionManner> = motionManner(context, { pace: 2 });
+  const usual: ReturnType<typeof motionManner> = motionManner(context, { pace: 1 });
   TestValidator.predicate(
     "a pace's tempo",
     nclose(fast.tempo, 0.5, ROUNDING) &&
@@ -91,20 +86,20 @@ export function test_motions_compose_manner_pace(): void {
   );
 
   // 2. The scaled clock.
-  const played: IAutoMovieMotionClock = motionManner.time(clock, fast, {
+  const played: IAutoMovieMotionClock = motionMannerTime(clock, fast, {
     holds: [],
   });
   TestValidator.predicate(
     "the instants at half their seconds, in order",
-    nclose(played.duration, 1.5, ROUNDING) &&
-      nclose(played.at("lift"), 0.5, ROUNDING) &&
-      nclose(played.at("plant"), 1, ROUNDING) &&
+    nclose(played.end, 1.5, ROUNDING) &&
+      nclose(played.time("lift"), 0.5, ROUNDING) &&
+      nclose(played.time("plant"), 1, ROUNDING) &&
       names(played).join() === names(clock).join(),
   );
 
   // 3. Equal phase, doubled rate.
   function progress(c: IAutoMovieMotionClock, t: number): number {
-    return c.progress("lift", "plant", t);
+    return c.ratio("lift", "plant")(t);
   }
   function rate(c: IAutoMovieMotionClock, t: number): number {
     return (progress(c, t + H) - progress(c, t - H)) / (2 * H);
@@ -119,26 +114,15 @@ export function test_motions_compose_manner_pace(): void {
   );
 
   // 4. The weary preset.
-  const weary: ReturnType<typeof motionManner.resolve> = motionManner.resolve(
-    motionManner.PRESETS.weary,
-    UNREAD,
-  );
+  const weary: ReturnType<typeof motionManner> = motionManner(context, MOTION_MANNER_PRESETS.weary);
   TestValidator.predicate(
     "weary's tempo and hold, its instants kept",
     nclose(weary.tempo, 1.21 / 0.8, ROUNDING) &&
       nclose(weary.hold, (1.21 / 0.8) * 1.09, ROUNDING) &&
-      names(motionManner.time(clock, weary)).join() === names(clock).join(),
+      names(motionMannerTime(clock, weary)).join() === names(clock).join(),
   );
 
-  const random: IAutoMovieRandom =
-    AutoMovieEngineRandom.createRandom("manner-axes");
-  const context: Parameters<typeof motionManner>[0] = {
-    skill: HumanSkill.resolve(
-      { type: "level", level: "trained", axes: { timing: 1, path: 0 } },
-      "manner-axes",
-    ),
-    random: (): IAutoMovieRandom => random,
-  };
+
   const varied: ReturnType<typeof motionManner> = motionManner(context, {
     variation: 1,
   });

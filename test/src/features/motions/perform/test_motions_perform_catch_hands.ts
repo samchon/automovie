@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPerformanceState,
@@ -26,9 +27,9 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  *
  * 1. Only the exact launch and capture second reserve the hand. A release without
  *    a sphere, or a capture without a fitted approach, reserves none.
- * 2. A left-hand approach omits the hand and its fingers at both ends of the
- *    approach. The forearm and right hand remain. Before and after the window
- *    every bone participates.
+ * 2. A left-hand approach omits the hand and its fingers from its start until
+ *    capture. The forearm and right hand remain. Before the window and at
+ *    capture every bone participates.
  * 3. The capture accepts a sphere within hand reach and refuses one far away. A
  *    grip without a fitted approach does not request a hand collision test.
  *
@@ -41,17 +42,17 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
     prop: "ball",
     point: ZERO,
     velocity: ZERO,
-    seconds: 0,
+    time: 0,
     sphere: { centre: ZERO, radius: 0.1 },
   };
   const grip: IAutoMovieMotionHumanPerformanceState.IGrip = {
     subject: "actor",
     side: "left",
-    from: 1,
-    to: 2,
-    capture: {
+    start: 1,
+    end: 2,
+    caught: {
       launch: ball,
-      handContactFrom: 0.75,
+      handContactStart: 0.75,
       matches: (): boolean => true,
     },
   };
@@ -59,19 +60,19 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
     HumanPropCatchHands.forLaunch(
       ball,
       [
-        { ...grip, from: 0.875 },
-        { ...grip, capture: { ...grip.capture!, launch: { ...ball } } },
+        { ...grip, start: 0.875 },
+        { ...grip, caught: { ...grip.caught!, launch: { ...ball } } },
         grip,
-        { ...grip, capture: { launch: ball, matches: (): boolean => true } },
+        { ...grip, caught: { launch: ball, matches: (): boolean => true } },
       ],
       1,
     );
   TestValidator.equals("only one exact reception is reserved", approach, [
-    { subject: "actor", side: "left", from: 0.75, until: 1 },
+    { subject: "actor", side: "left", start: 0.75, end: 1 },
   ]);
   const plain: IAutoMovieMotionPropLaunch = {
     prop: "ball",
-    seconds: 0,
+    time: 0,
     point: ZERO,
     velocity: ZERO,
   };
@@ -79,7 +80,7 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
     "only a spherical prop with a capture can reserve a hand",
     HumanPropCatchHands.forLaunch(
       plain,
-      [{ ...grip, capture: { ...grip.capture!, launch: plain } }],
+      [{ ...grip, caught: { ...grip.caught!, launch: plain } }],
       1,
     ).length === 0 &&
       HumanPropCatchHands.forLaunch(ball, [grip], undefined).length === 0,
@@ -91,51 +92,44 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
     "leftRingProximal",
     "rightHand",
   ];
-  function omit(seconds: number): readonly AutoMovieHumanoidBone[] {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-      names.map(
-        (
-          bone: AutoMovieHumanoidBone,
-        ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-          bone,
-          {
-            bone,
-            localRotation: IDENTITY,
-            worldRotation: IDENTITY,
-            worldPosition: ZERO,
-          },
-        ],
-      ),
-    );
-    return [...HumanPropCatchHands.omit(bones, approach, seconds).keys()];
+  const omit = HumanPropCatchHands.prepareOmit(approach);
+  const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+  for (const bone of names)
+    bones[AutoMovieEngineBoneIndex[bone]] = {
+      bone,
+      localRotation: IDENTITY,
+      worldRotation: IDENTITY,
+      worldPosition: ZERO,
+    };
+  function kept(seconds: number): readonly AutoMovieHumanoidBone[] {
+    const shown = omit(seconds, bones);
+    return names.filter((bone) => shown[AutoMovieEngineBoneIndex[bone]] !== undefined);
   }
   const remaining: readonly AutoMovieHumanoidBone[] = [
     "leftLowerArm",
     "rightHand",
   ];
   TestValidator.equals(
-    "the approach is inclusive",
-    [omit(0.625), omit(0.75), omit(1), omit(1.125)],
-    [names, remaining, remaining, names],
+    "the approach includes its start and ends at capture",
+    [kept(0.625), kept(0.75), kept(1 - 1 / 1024), kept(1), kept(1.125)],
+    [names, remaining, remaining, names, names],
   );
 
   const { state } = await standingPerformanceState();
-  const point: IAutoMovieVector3 = HumanPerformanceRead.bones(
+  const point: IAutoMovieVector3 = HumanPerformanceRead.prepareBones(
     state,
     "actor",
-    grip.from,
-    new Set<AutoMovieHumanoidBone>(["leftHand"]),
-  ).get("leftHand")!.worldPosition;
+    ["leftHand"],
+  )(grip.start)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
   const near = { position: point, rotation: IDENTITY };
   const far = { ...near, position: { ...point, z: point.z + 2 } };
+  const closes = HumanPropCatchHands.prepareCloses(state, grip);
+  const ordinary = HumanPropCatchHands.prepareCloses(
+    state,
+    { subject: "actor", side: "left", start: 1, end: 2 },
+  );
   TestValidator.predicate(
     "only an observed sphere at the hand closes its fitted reception",
-    HumanPropCatchHands.closes(state, grip, near) &&
-      !HumanPropCatchHands.closes(state, grip, far) &&
-      HumanPropCatchHands.closes(
-        state,
-        { subject: "actor", side: "left", from: 1, to: 2 },
-        far,
-      ),
+    closes(near) && !closes(far) && ordinary(far),
   );
 }

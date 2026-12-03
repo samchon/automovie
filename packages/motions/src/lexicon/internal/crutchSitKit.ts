@@ -122,9 +122,8 @@ export function prepareCrutchSitKit(
       };
     },
     at: (plan: IAutoMovieMotionHumanActionPlan, name: string): number =>
-      plan.end *
       (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)
-        ?.ratio ?? 1),
+        ?.time ?? plan.end),
   };
 }
 

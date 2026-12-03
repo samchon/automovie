@@ -79,10 +79,12 @@ export function test_motions_posture_random_seeds(): void {
 
   // 2 and 3. The seeds.
   function agree(first: number): boolean {
-    const state: IHumanRandomSeedsState = createHumanRandomSeeds(first);
+    let state: IHumanRandomSeedsState = createHumanRandomSeeds(first);
     const expected: () => number = seeds(reference(first));
     return Array.from({ length: 200 }, (): boolean => {
-      const value: number = nextHumanRandomSeed(state);
+      const next = nextHumanRandomSeed(state);
+      state = next.state;
+      const value = next.value;
       return value === expected() && value >= 1 && value <= 1000000000;
     }).every((ok: boolean): boolean => ok);
   }

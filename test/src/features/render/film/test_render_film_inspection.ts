@@ -66,7 +66,7 @@ export async function test_render_film_inspection(): Promise<void> {
       id: "lantern-motion",
       name: null,
       duration: 1,
-      loop: false,
+      loop: "none",
       tracks: [
         {
           channel: { kind: "node", node: "lantern", path: "translation" },
@@ -87,7 +87,7 @@ export async function test_render_film_inspection(): Promise<void> {
     instance: 1,
     value: 0.05,
     limit: 0.01,
-    seconds: 0.2,
+    time: 0.2,
     where: "a/calf and b/calf",
   };
   let asked: number = 0;
@@ -261,7 +261,7 @@ export async function test_render_film_inspection(): Promise<void> {
           (measure: IAutoMovieInspectionDiagnostics.IMeasurement): boolean =>
             measure.name === "seconds",
         )?.value,
-        violation.seconds,
+        violation.time,
       );
       TestValidator.predicate(
         "the observation takes the packet's sample time",

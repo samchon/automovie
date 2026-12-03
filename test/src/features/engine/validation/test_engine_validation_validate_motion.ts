@@ -29,7 +29,7 @@ import { makePose } from "../../internal/makePose";
  * 2. Easing: linear with Bezier controls, and cubic without them, are type
  *    findings at `.bezier`; cubic X -1 or 2 (either X control) a range finding;
  *    X in [0, 1] with Y -2 and 3 passes.
- * 3. Identity: loop true and false pass; another rig is a type finding at
+ * 3. Identity: repeat and no repetition pass; another rig is a type finding at
  *    `$input.skeleton`.
  * 4. Keys: another pose rig (type, `[0].pose.skeleton`), elbow flexion 175 (rom,
  *    `[1].pose`), jaw weight 1.5 (range, `[1].expression`) and a shoulder
@@ -122,7 +122,7 @@ export function test_engine_validation_validate_motion(): void {
   );
 
   // 3.
-  for (const loop of [true, false])
+  for (const loop of ["repeat", "none"] as const)
     TestValidator.equals(`loop ${loop}`, validate({ loop }).success, true);
   refused(
     "other rig",

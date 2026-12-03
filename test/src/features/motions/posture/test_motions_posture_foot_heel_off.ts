@@ -15,8 +15,8 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
-import { humanFootPivot } from "../../../../../packages/motions/src/posture/internal/humanFootPivot";
-import { humanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/humanFootHeelOff";
+import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/humanFootPivot";
+import { prepareHumanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/humanFootHeelOff";
 
 /** Rounding of one quaternion rotation and a difference, metres or degrees. */
 const ROUNDING: number = 1e-9;
@@ -65,7 +65,11 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
         [0, 40].every((yaw: number): boolean => {
           const actual: IAutoMovieQuaternion = HumanFootRotation(yaw, reached);
           const off: IAutoMovieMotionHumanFoot.IHeelOffResult =
-            humanFootHeelOff(HumanFootRotation(yaw, ask), actual, ANCHOR, BALL);
+            prepareHumanFootHeelOff(BALL)(
+              HumanFootRotation(yaw, ask),
+              actual,
+              ANCHOR,
+            );
           return (
             nclose(off.toes, toes, ROUNDING) &&
             vclose(
@@ -83,36 +87,30 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
 
   // 2. The pivot about the ball.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const flat: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-    body,
-    "left",
-    { type: "socket", socket: "ball" },
-    ANCHOR,
-    0,
-    0,
-  );
-  const rocked: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-    body,
-    "left",
-    { type: "socket", socket: "ball" },
-    ANCHOR,
-    0,
-    -20,
-  );
+  const flat: IAutoMovieMotionHumanFoot.IPlacement =
+    prepareHumanFootPivotPlacement(body, "left", {
+      type: "socket",
+      socket: "ball",
+    })(ANCHOR, 0, 0);
+  const rocked: IAutoMovieMotionHumanFoot.IPlacement =
+    prepareHumanFootPivotPlacement(body, "left", {
+      type: "socket",
+      socket: "ball",
+    })(ANCHOR, 0, -20);
   const before: IAutoMovieVector3 = prepareHumanFootPoint(
     body,
     "left",
     "heel",
-  )(flat);
+  )()(flat);
   const after: IAutoMovieVector3 = prepareHumanFootPoint(
     body,
     "left",
     "heel",
-  )(rocked);
+  )()(rocked);
   TestValidator.predicate(
     "the ball stays and the heel rises on its circle",
     vclose(
-      prepareHumanFootPoint(body, "left", "ball")(rocked),
+      prepareHumanFootPoint(body, "left", "ball")()(rocked),
       ANCHOR,
       ROUNDING,
     ) &&

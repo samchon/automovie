@@ -150,11 +150,13 @@ export namespace kneel {
   /*
    * Plan a kneel.
    * Parameter context: The action's context.
+   * Parameter hands: Whether to fit the palms on the thighs.
    * Returns: The plan.
    * When the hold is negative.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
+    hands: "thigh" | "free" = "thigh",
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
@@ -426,14 +428,21 @@ export namespace kneel {
       ): IAutoMovieMotionHumanPosture => write(posture, t, undefined),
     };
 
-    const { hand, open }: kneelHands.IHands = kneelHands({
-      context,
-      body,
-      clock,
-      phases,
-      next,
-      duration,
-    });
+    const handParts: IAutoMovieMotionHumanPrimitive[] = [];
+    if (hands === "thigh") {
+      const { hand, open }: kneelHands.IHands = kneelHands({
+        context,
+        body,
+        clock,
+        phases,
+        next,
+        duration,
+      });
+      // Only the raised thigh is reachable in a half kneel.
+      const sides: readonly AutoMovieHumanSide[] =
+        kind === "one" ? [k === "left" ? "right" : "left"] : ["left", "right"];
+      handParts.push(...sides.map(hand), ...sides.map(open));
+    }
     const contacts: IAutoMovieMotionHumanContactWindow[] = kneelContacts(
       context,
       keys,
@@ -449,19 +458,7 @@ export namespace kneel {
       base: { ...base, contacts },
       clock,
       contact: marks[0]!,
-      // On both knees each hand rests on its thigh. On one knee the kneeling
-      // thigh stands nearly upright, its place above the knee down by the
-      // floor, so only the raised leg's hand rests on its thigh and the other
-      // arm hangs.
-      primitives: [
-        kneelBody,
-        ...(kind === "one"
-          ? [
-              hand(k === "left" ? "right" : "left"),
-              open(k === "left" ? "right" : "left"),
-            ]
-          : [hand("left"), hand("right"), open("left"), open("right")]),
-      ],
+      primitives: [kneelBody, ...handParts],
     });
     const physics = HumanPhysics.declared(context.params, window);
     const events = display.events();

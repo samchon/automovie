@@ -20,7 +20,7 @@ import {
 } from "./prepareHumanDrivenProp";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { prepareRefuseHumanMountCycle } from "./refuseHumanMountCycle";
-import { prepareSelectHumanCustody } from "./selectHumanCustody";
+import { prepareSelectFixedHumanCustody } from "./selectHumanCustody";
 import { prepareSelectHumanFlight } from "./selectHumanFlight";
 
 /*
@@ -54,8 +54,9 @@ export function prepareHumanPropFrame(
     (grip: IAutoMovieMotionHumanPerformanceState.IGrip): IHold =>
       prepareHold(self, grip),
   );
-  const custody: ReturnType<typeof prepareSelectHumanCustody> =
-    prepareSelectHumanCustody(grips);
+  const custody: ReturnType<typeof prepareSelectFixedHumanCustody> =
+    prepareSelectFixedHumanCustody(grips);
+  const pairedReleaseEnds: Set<number> = new Set();
   const paired: readonly (readonly (Place | undefined)[])[] = grips.map(
     (first, i): readonly (Place | undefined)[] => {
       const candidates: (Place | undefined)[] = [];
@@ -65,14 +66,15 @@ export function prepareHumanPropFrame(
         const next: IAutoMovieMotionHumanPerformanceState.IGrip = grips[j]!;
         if (!(next.start - first.start <= 1e-6) || next.start > first.end)
           break;
-        candidates.push(
+        if (
           next.bone === undefined &&
-            next.mount === undefined &&
-            next.subject === first.subject &&
-            next.side !== first.side
-            ? preparePair(holds[i]!, holds[j]!)
-            : undefined,
-        );
+          next.mount === undefined &&
+          next.subject === first.subject &&
+          next.side !== first.side
+        ) {
+          candidates.push(preparePair(holds[i]!, holds[j]!));
+          if (first.end === next.end) pairedReleaseEnds.add(first.end);
+        } else candidates.push(undefined);
       }
       return candidates;
     },
@@ -84,26 +86,22 @@ export function prepareHumanPropFrame(
   // Where each grip leaves the prop once it releases it. The same fitted pose
   // is frozen when a simultaneous two-hand grip ends, rather than changing to
   // one hand's implied pose at the release.
+  const releasePairs: Map<number, Place> = new Map();
+  for (const end of pairedReleaseEnds) {
+    const ending: IHumanCustody = custody(end, false);
+    if (ending.active?.end !== end || ending.steady?.end !== end) continue;
+    const place: Place | undefined = pair(ending);
+    if (place !== undefined) releasePairs.set(end, place);
+  }
   const releases: readonly IStage[] = grips.map(
-    (
-      released: IAutoMovieMotionHumanPerformanceState.IGrip,
-      i: number,
-    ): IStage => {
-      const end: number = released.end;
-      const ending: IHumanCustody | undefined =
-        released.bone === undefined && released.mount === undefined
-          ? custody(end, false)
-          : undefined;
-      const two: Place | undefined =
-        ending?.active?.end === end && ending.steady?.end === end
-          ? pair(ending)
-          : undefined;
-      return {
-        place: two ?? holds[i]!.place,
-        carried: false,
-        end,
-      };
-    },
+    ({ end, bone, mount }, i): IStage => ({
+      place:
+        (bone === undefined && mount === undefined
+          ? releasePairs.get(end)
+          : undefined) ?? holds[i]!.place,
+      carried: false,
+      end,
+    }),
   );
 
   // The hands a custody places the prop on; none where it rests in its

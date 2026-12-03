@@ -52,7 +52,7 @@ export namespace IAutoMovieMotionHumanGroup {
     /** Fixed obstacles steered around; none when absent. */
     obstacles?: readonly IAutoMovieMotionHumanObstacle[];
 
-    /** Members that keep together; none when absent. */
+    /** Disjoint groups that retain their world offsets and follow the first member's goals. */
     groups?: readonly IAutoMovieMotionHumanEnsemble.IGroup[];
   }
 

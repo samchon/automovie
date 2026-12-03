@@ -244,9 +244,7 @@ function verifyHookScope(
   const otherTip: number = collider("other", "tip").handle;
   TestValidator.equals(
     "the live public lookup keeps undeclared self contact",
-    AutoMovieEnginePhysics.isPhysicalPairExcluded(
-      input,
-      bound,
+    AutoMovieEnginePhysics.prepareIsPhysicalPairExcluded(input, bound)(
       otherRoot,
       otherTip,
     ),
@@ -259,9 +257,7 @@ function verifyHookScope(
   });
   TestValidator.equals(
     "the live public lookup observes mutable caller data",
-    AutoMovieEnginePhysics.isPhysicalPairExcluded(
-      input,
-      bound,
+    AutoMovieEnginePhysics.prepareIsPhysicalPairExcluded(input, bound)(
       otherRoot,
       otherTip,
     ),
@@ -274,16 +270,15 @@ function verifyHookScope(
     bone: string,
     shape?: string,
   ): AutoMovieEngineXpbdCollider {
-    for (const [key, side] of bound.colliders)
+    for (const candidate of world.colliders) {
+      const side = bound.colliders[candidate.handle];
       if (
-        side.body === id &&
+        side?.body === id &&
         side.bone === bone &&
         (shape === undefined || side.shape === shape)
       )
-        return world.colliders.find(
-          (candidate: AutoMovieEngineXpbdCollider): boolean =>
-            candidate.handle === key,
-        )!;
+        return candidate;
+    }
     throw new Error(`Missing test collider ${id}/${bone}/${shape ?? ""}`);
   }
 }

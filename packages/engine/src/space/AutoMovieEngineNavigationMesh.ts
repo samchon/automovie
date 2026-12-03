@@ -95,7 +95,7 @@ export namespace AutoMovieEngineNavigationMesh {
     /** Closed walkable rectangles in world metres. */
     polygons: readonly (readonly IAutoMovieVector3[])[];
 
-    /** Nearest mesh point within the given inclusive 3D distance in metres. */
+    /** Nearest mesh point to a finite query within an inclusive 3D distance. */
     nearest: (
       point: IAutoMovieVector3,
       within: number,
@@ -136,7 +136,8 @@ export namespace AutoMovieEngineNavigationMesh {
    * The search expands fixed nodes in XZ corner order, then authored link
    * endpoint order, when their accumulated costs tie.
    *
-   * @param props World-space geometry and body limits. Supply finite positions.
+   * @param props Finite world-space positions and body limits. An omitted
+   *   obstacle height bound is unbounded.
    * @returns The queries, or a refusal naming the input to change. The
    *   horizontal mesh cannot represent walking slopes or steps between levels.
    */
@@ -145,10 +146,20 @@ export namespace AutoMovieEngineNavigationMesh {
   ):
     | IAutoMovieMotionPreparationSuccess<IPrepared>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    if (!(props.radius > 0))
-      return refuse("radius", "radius", props.radius, "Use a positive radius.");
-    if (!(props.height > 0))
-      return refuse("area", "height", props.height, "Use a positive height.");
+    if (!Number.isFinite(props.radius) || props.radius <= 0)
+      return refuse(
+        "radius",
+        "radius",
+        props.radius,
+        "Use a finite positive radius.",
+      );
+    if (!Number.isFinite(props.height) || props.height <= 0)
+      return refuse(
+        "area",
+        "height",
+        props.height,
+        "Use a finite positive height.",
+      );
     const slope: number = props.slope ?? 45;
     const step: number = props.step ?? 0;
     if (!(slope >= 0 && slope <= 90))
@@ -158,8 +169,17 @@ export namespace AutoMovieEngineNavigationMesh {
         slope,
         "Use an incline from 0 to 90 degrees.",
       );
-    if (!(step >= 0))
-      return refuse("area", "step", step, "Use a nonnegative step.");
+    if (!Number.isFinite(step) || step < 0)
+      return refuse("area", "step", step, "Use a finite nonnegative step.");
+    const y: number = props.ground ?? 0;
+    const head: number = y + props.height;
+    if (!Number.isFinite(head))
+      return refuse(
+        "area",
+        "ground",
+        y,
+        "Use a ground elevation with finite headroom.",
+      );
     const outer: IRectangle | null = rectangle(props.area.outer.points);
     if (outer === null)
       return refuse("area", "area.outer", 0, "Use a rectangular XZ ring.");
@@ -182,13 +202,11 @@ export namespace AutoMovieEngineNavigationMesh {
         );
       cuts.push(offset(hole, props.radius));
     }
-    const y: number = props.ground ?? 0;
-    const head: number = y + props.height;
     for (const [index, obstacle] of (props.obstacles ?? []).entries()) {
       const base: number = obstacle.bottom ?? -Infinity;
       const top: number = obstacle.top ?? Infinity;
       const cut: IRectangle | null = rectangle(obstacle.footprint);
-      if (cut === null || base > top)
+      if (cut === null || !(base <= top))
         return refuse(
           "area",
           "obstacles[" + index + "]",
@@ -227,12 +245,12 @@ export namespace AutoMovieEngineNavigationMesh {
       const to: number = from + 1;
       const length: number = distance(link.from, link.to);
       const cost: number = link.cost ?? length;
-      if (!(cost >= 0))
+      if (!Number.isFinite(cost) || cost < 0)
         return refuse(
           "link",
           "links[" + index + "].cost",
           cost,
-          "Use a nonnegative link cost.",
+          "Use a finite nonnegative link cost.",
         );
       nodes.push({ ...link.from }, { ...link.to });
       crossings.push({ from, to, cost, length, link: link.id });
@@ -319,7 +337,9 @@ function rectangle(points: readonly IAutoMovieVector3[]): IRectangle | null {
   if (points.length !== 4) return null;
   const a: IAutoMovieVector3 = points[0]!;
   const c: IAutoMovieVector3 = points[2]!;
-  if (a.x === c.x || a.z === c.z) return null;
+  const x: number = c.x - a.x;
+  const z: number = c.z - a.z;
+  if (x === 0 || z === 0 || !Number.isFinite(Math.hypot(x, z))) return null;
   const b: IAutoMovieVector3 = points[1]!;
   const d: IAutoMovieVector3 = points[3]!;
   if (
@@ -472,6 +492,14 @@ function prepareNearest(
     point: IAutoMovieVector3,
     within: number,
   ): IAutoMovieVector3 | null => {
+    // dtNavMeshQuery::findNearestPoly (9f4ce64458df, zlib) validates its
+    // query centre before looking for a polygon.
+    if (
+      !Number.isFinite(point.x) ||
+      !Number.isFinite(point.y) ||
+      !Number.isFinite(point.z)
+    )
+      return null;
     let best: IAutoMovieVector3 | null = null;
     let budget: number = within;
     const dy: number = point.y - y;

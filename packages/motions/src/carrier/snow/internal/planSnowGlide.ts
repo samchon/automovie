@@ -70,7 +70,7 @@ export function planSnowGlide(
       ...base,
       events: [
         ...base.events,
-        { name: "edgeChange", ratio: transfer.time / base.end },
+        { name: "edgeChange", time: transfer.time },
       ].sort(byShare),
       posture: (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture =
@@ -276,5 +276,5 @@ function byShare(
   left: IAutoMovieMotionEvent,
   right: IAutoMovieMotionEvent,
 ): number {
-  return left.ratio - right.ratio;
+  return left.time - right.time;
 }

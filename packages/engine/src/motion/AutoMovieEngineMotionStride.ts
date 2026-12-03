@@ -9,6 +9,7 @@ import type {
   IAutoMovieWorldGroundSample,
 } from "@automovie/interface";
 
+import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -220,12 +221,25 @@ function prepareFoot(
 ): IAutoMovieMotionStride.ISuccess | IAutoMovieMotionStride.IFailure {
   const search: IAutoMovieMotionStride.IFootholdSearch | undefined =
     props.foothold;
-  if (search !== undefined && (search.radius < 0 || search.radius === Infinity))
-    return {
-      success: false,
-      reason: `the foothold radius ${search.radius} m must be finite and nonnegative`,
-    };
-  const stance: ReturnType<typeof prepareStance> = prepareStance(props, ground);
+  const minimum: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const spacing: number = search?.spacing ?? minimum;
+  if (search !== undefined) {
+    if (!Number.isFinite(search.radius) || search.radius < 0)
+      return {
+        success: false,
+        reason: `the foothold radius ${search.radius} m must be finite and nonnegative`,
+      };
+    if (!Number.isFinite(spacing) || spacing < minimum)
+      return {
+        success: false,
+        reason: `the foothold spacing ${spacing} m must be finite and at least ${minimum} m`,
+      };
+  }
+  const stance: ReturnType<typeof prepareStance> = prepareStance(
+    props,
+    ground,
+    spacing,
+  );
   const stances: IAutoMovieMotionStride.IStance[] = [];
   for (const window of windows) {
     const planted: IStanceResult = stance(window);
@@ -409,6 +423,7 @@ type IStanceResult =
 function prepareStance(
   props: IFrame,
   ground: IAutoMovieMotionGround,
+  spacing: number,
 ): (window: IIndexed) => IStanceResult {
   const plannedEnd: number = props.end;
   const readCarrier: IFrame["carrier"] = props.carrier;
@@ -434,6 +449,7 @@ function prepareStance(
       const heading: number = spatialFrame.heading(carrier.rotation) / DEGREE;
       const fitted: ReturnType<typeof findStrideFoothold> = findStrideFoothold(
         search,
+        spacing,
         ground,
         point,
         heading,

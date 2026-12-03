@@ -521,6 +521,73 @@ export namespace AutoMovieMotionHumanBend {
     return (moment: IMoment): IAutoMovieVector3 => solve(moment, false)(moment);
   }
 
+  /** One authored wrist and posture on the action clock. */
+  export interface ISolveKey extends IMoment {
+    /** Seconds from the action's start. */
+    readonly time: number;
+  }
+
+  /**
+   * Fit fixed wrist keys with the same strain, clearance and ROM as
+   * `prepareSolve`. Consecutive keys on the same placed posture and trunk
+   * share one prepared arm and collider sweep. Use `prepareSolve` for a
+   * wrist or posture still live.
+   *
+   * @param props The body, the arm and the fallback.
+   * @param keys Fixed requests in finite, strictly increasing action seconds.
+   * @returns A reader of the stored hint in world metres at an exact key, or
+   *   undefined elsewhere. Reading a key does not fit or interpolate it.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for non-finite or
+   *   non-increasing key times, or `reach` on `elbow` for a key without an
+   *   allowed hint or fallback.
+   */
+  export function prepareSolveKeys(
+    props: IFixed,
+    keys: readonly ISolveKey[],
+  ): (t: number) => IAutoMovieVector3 | undefined {
+    if (keys.length === 0) return (): undefined => undefined;
+    const times: readonly number[] = keys.map(
+      ({ time }: ISolveKey): number => time,
+    );
+    for (const [index, time] of times.entries())
+      if (!Number.isFinite(time) || (index > 0 && time <= times[index - 1]!))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: `keys[${index}].time`,
+          value: time,
+          reason: "Bend key times must be finite and strictly increase",
+          fix: "give each Bend key a distinct, finite, increasing action second",
+        });
+    const moments: readonly IMoment[] = keys.map(
+      ({ posture, trunk, point, rotation }: ISolveKey): IMoment => ({
+        posture,
+        trunk,
+        point,
+        rotation,
+      }),
+    );
+    const prepare: ReturnType<typeof prepareStrainBend> = prepareStrainBend(props);
+    const hints: Map<number, IAutoMovieVector3> = new Map();
+    for (let first: number = 0; first < moments.length;) {
+      const placed: IMoment = moments[first]!;
+      let end: number = first + 1;
+      while (
+        end < moments.length &&
+        moments[end]!.posture === placed.posture &&
+        moments[end]!.trunk === placed.trunk
+      )
+        ++end;
+      const solve: ReturnType<typeof prepare> = prepare(placed, end - first > 1);
+      for (let i: number = first; i < end; ++i)
+        hints.set(times[i]!, solve(moments[i]!));
+      first = end;
+    }
+    return (t: number): IAutoMovieVector3 | undefined => {
+      const hint: IAutoMovieVector3 | undefined = hints.get(t);
+      return hint === undefined ? undefined : { ...hint };
+    };
+  }
+
   /**
    * Prepare a fixed posture for several wrist goals on the same arm.
    *

@@ -38,30 +38,18 @@ export function test_engine_physics_floor_bounds(): void {
     max: { x: 2, z: 2 },
     thickness: 1,
   };
+  const inside = AutoMovieEnginePhysics.prepareInPhysicalFloorBounds(
+    shape,
+    floor,
+  );
   function at(x: number, z: number): IAutoMovieRigidTransform {
     return {
       position: { x, y: 0, z },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     };
   }
-  TestValidator.equals(
-    "origin",
-    AutoMovieEnginePhysics.inPhysicalFloorBounds(at(0, 0), shape, floor),
-    true,
-  );
-  TestValidator.equals(
-    "edge",
-    AutoMovieEnginePhysics.inPhysicalFloorBounds(at(1, 0), shape, floor),
-    true,
-  );
-  TestValidator.equals(
-    "past x",
-    AutoMovieEnginePhysics.inPhysicalFloorBounds(at(1.5, 0), shape, floor),
-    false,
-  );
-  TestValidator.equals(
-    "past z",
-    AutoMovieEnginePhysics.inPhysicalFloorBounds(at(0, -1.5), shape, floor),
-    false,
-  );
+  TestValidator.equals("origin", inside(at(0, 0)), true);
+  TestValidator.equals("edge", inside(at(1, 0)), true);
+  TestValidator.equals("past x", inside(at(1.5, 0)), false);
+  TestValidator.equals("past z", inside(at(0, -1.5)), false);
 }

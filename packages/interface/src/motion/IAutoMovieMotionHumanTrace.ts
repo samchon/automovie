@@ -29,7 +29,7 @@ export namespace IAutoMovieMotionHumanTrace {
    * An effector moved along a path over a window.
    *
    * Use it for a held tool's tip with a held effector: a conductor's beat
-   * figure timed by `shares`, a pen, a bow's hair along a string. Give the
+   * figure timed by `ratios`, a pen, a bow's hair along a string. Give the
    * window from `AutoMovieMotionHumanTrace.length` at the stroke's speed.
    * Use it for a touchscreen swipe with a fingertip pad and a slab `contact`.
    *
@@ -64,17 +64,16 @@ export namespace IAutoMovieMotionHumanTrace {
 
     /**
      * The share of the window, 0 to 1 and increasing, at which each of a
-     * polyline's points is passed (a beat figure on its beats). Timed by the
-     * hand's rate limits when absent.
-     *
-     * @todo Not implemented: a trace given `shares` throws.
+     * polyline's points is passed (a beat figure on its beats). A hand trace
+     * requires a window that meets the hand's rate limits. When absent, a
+     * hand uses its rate-limited timing and a tool uses constant path speed.
      */
     ratios?: readonly number[];
 
     /**
-     * The elbow's bend along the path; the bend it has at `from` when absent.
-     *
-     * @todo Not implemented: a trace given `elbow` throws.
+     * The elbow's bend along the path. The opening bend supplies the hint
+     * when absent. A hand-surface trace keeps the rule on the arm that
+     * displays the contact, subject to reach and clearance.
      */
     elbow?: IAutoMovieMotionHumanReach.IElbow;
   }

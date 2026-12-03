@@ -30,8 +30,8 @@ function scenario_test_motions_compose_joints_add(): void {
   };
   const part: IAutoMovieMotionHumanPrimitive = humanJointsAdd({
     channels: ["head"],
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     delta: (seconds: number) =>
       seconds === 0
         ? { head: [-3, 4, 1], neck: [1, -2, 3] }
@@ -60,8 +60,8 @@ function scenario_test_motions_compose_joints_add(): void {
  */
 function scenario_test_motions_compose_joints_pulse(): void {
   const clock: IAutoMovieMotionClock = motionClock(1, [
-    { name: "apex", seconds: 0.25 },
-    { name: "release", seconds: 0.75 },
+    { name: "apex", time: 0.25 },
+    { name: "release", time: 0.75 },
   ]);
   const entry: IAutoMovieMotionHumanPosture = {
     root: { x: 2, y: 0, z: -1 },

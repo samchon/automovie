@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSustainedForce,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -11,14 +12,15 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanForce } from "../../../../../packages/motions/src/perform/internal/HumanForce";
 import { HumanPerformanceForces } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceForces";
+import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /** A 120 N forward pull on the partner's right wrist, 0.4 to 1.4 s of the act. */
 const PULL: IAutoMovieMotionHumanForceSustainedInput = {
   kind: "sustained",
   subject: "uke",
   at: "wristRight",
-  from: 0.4,
-  to: 1.4,
+  start: 0.4,
+  end: 1.4,
   force: { x: 0, y: 0, z: 120 },
 };
 
@@ -27,8 +29,8 @@ const GROWING: IAutoMovieMotionHumanForceSustainedInput = {
   kind: "sustained",
   subject: "uke",
   at: "wristLeft",
-  from: 1.5,
-  to: 3,
+  start: 1.5,
+  end: 3,
   force: (seconds: number) => ({ x: 0, y: 0, z: 100 * seconds }),
 };
 
@@ -58,12 +60,39 @@ const GROWING: IAutoMovieMotionHumanForceSustainedInput = {
  * @evidence contracts/development/testing.md#behavioral-verification Resolves a probe placement through the delivery and reads the forces each placement receives and the refusals.
  * @evidence contracts/development/testing.md#independent-expectations The windows are the action's start plus each force's seconds, clipped to the action's 2 to 4 s by hand; the rule's value is 100 N per second at the act's 1.5 s.
  */
-export function test_motions_perform_forces(): void {
+export async function test_motions_perform_forces(): Promise<void> {
+  const { state: standing } = await standingPerformanceState();
+  const actor = standing.people[0]!;
+  const tori: IAutoMovieMotionHumanSegment.IPerson = {
+    ...actor,
+    performer: { ...actor.performer, subject: "tori" },
+    overlays: [],
+  };
+  const uke: IAutoMovieMotionHumanSegment.IPerson = {
+    ...actor,
+    performer: { ...actor.performer, subject: "uke" },
+    segments: [],
+    overlays: [],
+  };
   const input: IAutoMovieMotionHumanPerformance.IInput = {
     seed: "unit",
-    performers: [{ subject: "tori" } as never, { subject: "uke" } as never],
-    composition: { nodes: [] } as never,
+    performers: [tori.performer, uke.performer],
+    composition: { type: "sequence", parts: [] },
   };
+  function state(
+    forces: readonly IAutoMovieMotionHumanForceSustainedInput[],
+  ): IAutoMovieMotionHumanPerformanceState {
+    const stand = actor.segments[0]!;
+    const throwing: IAutoMovieMotionHumanSegment = {
+      ...stand,
+      name: "throw",
+      offset: 2,
+      entryTime: 2,
+      end: 4,
+      motion: { ...stand.motion, end: 2, forces },
+    };
+    return { ...standing, people: [{ ...tori, segments: [throwing] }, uke] };
+  }
   const given: (readonly IAutoMovieMotionHumanForce[])[] = [];
   HumanPerformanceForces.resolve(input, (exerted) => {
     given.push(exerted);
@@ -77,7 +106,7 @@ export function test_motions_perform_forces(): void {
   given.length = 0;
   HumanPerformanceForces.resolve(input, (exerted) => {
     given.push(exerted);
-    return state([PULL, GROWING, { ...PULL, from: 2.5, to: 3 }]);
+    return state([PULL, GROWING, { ...PULL, start: 2.5, end: 3 }]);
   });
   const second = given[1] as readonly IAutoMovieMotionHumanSustainedForce[];
   TestValidator.predicate(
@@ -88,12 +117,12 @@ export function test_motions_perform_forces(): void {
       second[0]!.subject === "uke" &&
       JSON.stringify(second[0]!.at) ===
         JSON.stringify({ type: "region", region: "wristRight" }) &&
-      Math.abs(second[0]!.from - 2.4) < 1e-12 &&
-      Math.abs(second[0]!.to - 3.4) < 1e-12 &&
-      HumanForce.at(second[0]!, 3).z === 120 &&
-      Math.abs(second[1]!.from - 3.5) < 1e-12 &&
-      second[1]!.to === 4 &&
-      Math.abs(HumanForce.at(second[1]!, 3.5).z - 150) < 1e-9,
+      Math.abs(second[0]!.start - 2.4) < 1e-12 &&
+      Math.abs(second[0]!.end - 3.4) < 1e-12 &&
+      HumanForce.prepareAt(second[0]!)(3).z === 120 &&
+      Math.abs(second[1]!.start - 3.5) < 1e-12 &&
+      second[1]!.end === 4 &&
+      Math.abs(HumanForce.prepareAt(second[1]!)(3.5).z - 150) < 1e-9,
   );
 
   const refusal = (run: () => unknown): IAutoMovieMotionHumanRefusal | null => {
@@ -108,7 +137,7 @@ export function test_motions_perform_forces(): void {
   let pass: number = 0;
   const shifting = refusal(() =>
     HumanPerformanceForces.resolve(input, () =>
-      state([{ ...PULL, to: 1 + ++pass * 0.1 }]),
+      state([{ ...PULL, end: 1 + ++pass * 0.1 }]),
     ),
   );
   const stray = refusal(() =>
@@ -140,44 +169,13 @@ export function test_motions_perform_forces(): void {
           (f: IAutoMovieMotionHumanSustainedForce) => [
             f.subject,
             f.at,
-            f.from,
-            f.to,
-            HumanForce.at(f, (f.from + f.to) / 2),
+            f.start,
+            f.end,
+            HumanForce.prepareAt(f)((f.start + f.end) / 2),
           ],
         ),
       ),
     );
   };
   TestValidator.equals("the delivery replays", delivered(), delivered());
-}
-
-/*
- * A placed state whose thrower performed one `throw` from film second 2 to 4,
- * exerting the forces.
- */
-function state(
-  forces: readonly IAutoMovieMotionHumanForceSustainedInput[],
-): IAutoMovieMotionHumanPerformanceState {
-  return {
-    people: new Map([
-      [
-        "tori",
-        {
-          performer: { subject: "tori", body: {} },
-          segments: [
-            { name: "throw", start: 2, entryTime: 2, end: 4, plan: { forces } },
-          ],
-          overlays: [],
-        },
-      ],
-      [
-        "uke",
-        {
-          performer: { subject: "uke", body: {} },
-          segments: [],
-          overlays: [],
-        },
-      ],
-    ]),
-  } as unknown as IAutoMovieMotionHumanPerformanceState;
 }

@@ -19,18 +19,15 @@ export function bakeEnvironmentPerformance(
   seconds: number,
 ): IAutoMovieMotion {
   const frameCount: number = Math.ceil(seconds * 24);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
-    -actor.facingDeg,
-  );
+  )(-actor.facingDeg);
+  const poseAt = film.pose(actor.node);
   const keyframes: IAutoMovieKeyframe[] = Array.from(
     { length: frameCount + 1 },
     (_unused: unknown, index: number): IAutoMovieKeyframe => {
       const time: number = (index * seconds) / frameCount;
-      const pose: IAutoMoviePose = film.pose(
-        actor.node,
-        Math.min(time, film.duration),
-      );
+      const pose: IAutoMoviePose = poseAt(Math.min(time, film.end));
       const root: IAutoMoviePose["root"] =
         pose.root === null
           ? null
@@ -55,7 +52,7 @@ export function bakeEnvironmentPerformance(
     id: `${actor.node}-environment-action`,
     skeleton: keyframes[0]!.pose.skeleton,
     duration: seconds,
-    loop: false,
+    loop: "none",
     keyframes,
   };
 }

@@ -154,8 +154,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
     ...observation(2),
     witness: {
       rank: 2,
-      time: { filmSeconds: 0.875, shot: { path: "room/shot", seconds: 0.375 } },
-      interval: { from: 0.75, to: 0.9375 },
+      time: { filmTime: 0.875, shot: { path: "room/shot", time: 0.375 } },
+      interval: { start: 0.75, end: 0.9375 },
       point: { x: 1, y: 2, z: 3 },
       measurements: [
         { name: "pts", value: "9007199254740993", unit: "1/48000 s" },
@@ -164,8 +164,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
   };
   const sparse: IAutoMovieInspectionDiagnostics.IAudit =
     AutoMovieRenderInspectionMarks.reduceEpisodes([
-      { ...frame(1, swept), time: { filmSeconds: 1 } },
-      { ...frame(2, observation(3)), time: { filmSeconds: 1.125 } },
+      { ...frame(1, swept), time: { filmTime: 1 } },
+      { ...frame(2, observation(3)), time: { filmTime: 1.125 } },
     ]);
   const witness: IAutoMovieInspectionDiagnostics.IObservation =
     sparse.episodes[0]!.first;
@@ -181,8 +181,8 @@ export function test_render_scene_reduce_inspection_episodes(): void {
   TestValidator.predicate(
     "actual witness keeps film and shot clocks",
     (): boolean =>
-      nclose(witness.time.filmSeconds, 0.875) &&
-      nclose(witness.time.shot?.seconds ?? -1, 0.375),
+      nclose(witness.time.filmTime, 0.875) &&
+      nclose(witness.time.shot?.time ?? -1, 0.375),
   );
   TestValidator.equals(
     "native decimal value survives",
@@ -234,7 +234,7 @@ export function test_render_scene_reduce_inspection_episodes(): void {
   });
   TestValidator.error("a negative output index is refused", () =>
     AutoMovieRenderInspectionMarks.reduceEpisodes(
-      [{ ...frame(0), time: { filmSeconds: 0, outputFrame: -1 } }],
+      [{ ...frame(0), time: { filmTime: 0, outputFrame: -1 } }],
       1,
     ),
   );
@@ -254,7 +254,7 @@ export function test_render_scene_reduce_inspection_episodes(): void {
         frame(1),
         {
           ...frame(1, undefined, "other/shot"),
-          time: { filmSeconds: 0.5, outputFrame: 1 },
+          time: { filmTime: 0.5, outputFrame: 1 },
         },
       ]);
     },
@@ -280,13 +280,13 @@ export function test_render_scene_reduce_inspection_episodes(): void {
     AutoMovieRenderInspectionMarks.reduceEpisodes(
       [28, 29, 30].map(
         (outputFrame: number): IAutoMovieInspectionDiagnostics => {
-          const filmSeconds: number = outputFrame / 24;
+          const filmTime: number = outputFrame / 24;
           return {
             ...frame(outputFrame, observation(1)),
             time: {
-              filmSeconds,
+              filmTime,
               outputFrame,
-              shot: { path: "room/shot", seconds: filmSeconds - 0.17 },
+              shot: { path: "room/shot", time: filmTime - 0.17 },
             },
           };
         },
@@ -314,7 +314,7 @@ function frame(
 ): IAutoMovieInspectionDiagnostics {
   return {
     scope,
-    time: { filmSeconds: outputFrame / 4, outputFrame },
+    time: { filmTime: outputFrame / 4, outputFrame },
     findings: finding === undefined ? [] : [finding],
     coverage,
   };

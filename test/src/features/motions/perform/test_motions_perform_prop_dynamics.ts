@@ -37,8 +37,8 @@ export function test_motions_perform_prop_dynamics(): void {
     force: (seconds: number) => number,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
     return HumanPropDynamics.slide({
-      from: 0,
-      to: 4,
+      start: 0,
+      end: 4,
       mass: 10,
       friction: 0.5,
       kinetic: 0.3,
@@ -88,8 +88,8 @@ export function test_motions_perform_prop_dynamics(): void {
   // + a² / (0.6 g)` along, exact to the integrator's rounding.
   const cut: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
     HumanPropDynamics.slide({
-      from: 0,
-      to: 4,
+      start: 0,
+      end: 4,
       mass: 10,
       friction: 0.5,
       kinetic: 0.3,

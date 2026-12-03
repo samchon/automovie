@@ -20,6 +20,9 @@ export interface IAutoMovieMotionHumanPreparedJoint
   /** Whether the track supplies the entered pose beneath the action's parts. */
   entered?: true;
 
+  /** False for incidental motion such as arm swing that yields to a hold. */
+  driven?: false;
+
   /** Whether it is a transition's decaying offset; false when absent. */
   transition?: boolean;
 }

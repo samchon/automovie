@@ -1,11 +1,13 @@
 import { AutoMovieArchetypeDoor } from "@automovie/archetypes";
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanObjectRigidPlacement,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -15,13 +17,22 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { HumanTravelLeaf } from "../../../../../packages/motions/src/lexicon/internal/HumanTravelLeaf";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
- * A standing actor holds a real plate handle through its full reachable turn.
- * The door supplies an authored 9-degree arc about its hinge, and the first
- * held wrist anchors the independent rigid-rotation expectation.
+ * A standing actor holds a stock plate handle through a 9-degree door swing.
+ *
+ * Scenarios:
+ *
+ * 1. The grip closes before the leaf begins to turn at 0.65 s, with the
+ *    first held wrist within 10 cm of the plate handle.
+ * 2. From 0.65 s to 6.65 s, the displayed wrist follows the rigid rotation
+ *    of its initial held position to within 5 mm at every 60 fps sample.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios give the door's travel, the event boundary and both wrist tolerances.
+ * @evidence contracts/development/testing.md#behavioral-verification Plays the door template against a seeded stock door and reads the grip event and displayed wrist on the film clock.
+ * @evidence contracts/development/testing.md#independent-expectations The seeded handle's transformed frame anchors the proximity check, and the minimum-jerk polynomial and a Y-axis rotation of the initial wrist give the sampled positions.
  */
 export async function test_motions_authoring_moving_door_grip(): Promise<void> {
   const from: number = 0.65;
@@ -39,11 +50,10 @@ export async function test_motions_authoring_moving_door_grip(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const pivot: IAutoMovieVector3 = { ...hinge.frame.translation, y: 0 };
+  const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function placement(angle: number): IAutoMovieMotionHumanObjectRigidPlacement {
-    const rotation = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      180 + angle,
-    );
+    const rotation = yaw(180 + angle);
     return {
       type: "rigid",
       position: AutoMovieEngineVector3.subtract(
@@ -64,19 +74,12 @@ export async function test_motions_authoring_moving_door_grip(): Promise<void> {
   );
   const film = new AutoMovieMotionHumanPerformance({
     seed: "hillside-door",
-    laws: [HumanTravelLeaf.openDoor],
     props: [
       AutoMovieMotionHumanObject.prop(
         "door",
         { affordances: [handle], shapes: () => shapes },
         initial,
-        (seconds) =>
-          placement(
-            degrees *
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (seconds - from) / (to - from),
-              ),
-          ),
+        (time) => placement(degrees * share((time - from) / (to - from))),
       ),
     ],
     performers: [
@@ -88,18 +91,21 @@ export async function test_motions_authoring_moving_door_grip(): Promise<void> {
         proficiency: { type: "level", level: "trained" },
       },
     ],
-    composition: AutoMovieMotionHumanChain.subject("opener").registered(
-      "openDoor",
-      { door: "door", handle: "pull", duration: to + 0.2 },
-      "open",
-    ).node,
+    composition: AutoMovieMotionHumanChain.subject("opener").play({
+      name: "openDoor",
+      template: HumanTravelLeaf.openDoor,
+      params: { door: "door", handle: "pull", duration: to + 0.2 },
+      anchor: "open",
+      reads: ["door"],
+    }).node,
   });
   TestValidator.predicate(
     "the grip closes before the door begins to turn",
-    film.instant({ of: "open", event: "gripClosed" }) < from,
+    film.time({ of: "open", event: "gripClosed" }) < from,
   );
-  function wrist(seconds: number): IAutoMovieVector3 {
-    return film.bones("opener", seconds).get("rightHand")!.worldPosition;
+  const bones: (time: number) => IAutoMovieResolvedBones = film.bones("opener");
+  function wrist(time: number): IAutoMovieVector3 {
+    return bones(time)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   }
   const start: IAutoMovieVector3 = wrist(from);
   TestValidator.predicate(

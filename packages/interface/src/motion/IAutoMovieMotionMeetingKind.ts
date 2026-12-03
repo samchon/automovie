@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionCoupling } from "./IAutoMovieMotionCoupling";
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
+import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionMeetingRole } from "./IAutoMovieMotionMeetingRole";
 import type { IAutoMovieMotionMeetingTiming } from "./IAutoMovieMotionMeetingTiming";
 
@@ -44,11 +45,17 @@ export interface IAutoMovieMotionMeetingKind {
 
   /**
    * Place oriented anatomical contacts once from the complete pair, giving
-   * their world points and outward normals.
+   * their world points, outward normals and any fitted turns.
    */
   surfaces?(
     roles: readonly IAutoMovieMotionMeetingRole[],
   ): Record<string, IAutoMovieMotionMeetingKind.ISurface>;
+
+  /** Admit a fixed tabletop pose once both seated entries and instants are known. */
+  tabletop?(
+    roles: readonly IAutoMovieMotionMeetingRole[],
+    instants: IAutoMovieMotionMeetingTiming,
+  ): IAutoMovieMotionMeeting.ITabletop;
   /**
    * The coupling of a kind in which one role bears another: the borne role's
    * contacts on the bearer with their load shares, and the mass the bearer
@@ -70,8 +77,11 @@ export namespace IAutoMovieMotionMeetingKind {
    * A contact's world point and outward normal before the meeting grants solid
    * contact.
    */
-  export type ISurface = Pick<
+  export interface ISurface extends Pick<
     IAutoMovieMotionHumanTarget.IPlace,
     "point" | "normal"
-  >;
+  > {
+    /** The turn about the outward normal, in degrees, when the kind fits one. */
+    turn?: number;
+  }
 }

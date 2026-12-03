@@ -66,8 +66,9 @@ export function test_motions_perform_obstacle(): void {
       plain.bottom === 0 &&
       plain.top === 2.5,
   );
+  const plainWall = HumanObstacle.prepareBlocking([plain], NEED);
   const block: IAutoMovieMotionHumanObstacle.IBlock | null =
-    HumanObstacle.blocking([plain], at(0, 0), at(0, 3), NEED);
+    plainWall(at(0, 0), at(0, 3));
   TestValidator.predicate(
     "a solid wall",
     block !== null &&
@@ -84,16 +85,15 @@ export function test_motions_perform_obstacle(): void {
     2.5,
     [DOOR],
   );
+  const doorway = HumanObstacle.prepareBlocking([doored], NEED);
+  const tall: IAutoMovieMotionHumanObstacle.INeed = { ...NEED, height: 2.2 };
   const edge: IAutoMovieMotionHumanObstacle.IBlock | null =
-    HumanObstacle.blocking([doored], at(0, 0), at(0, 3), NEED);
+    doorway(at(0, 0), at(0, 3));
   const low: IAutoMovieMotionHumanObstacle.IBlock | null =
-    HumanObstacle.blocking([doored], at(0.5, 0), at(0.5, 3), {
-      ...NEED,
-      height: 2.2,
-    });
+    HumanObstacle.prepareBlocking([doored], tall)(at(0.5, 0), at(0.5, 3));
   TestValidator.predicate(
     "the doorway",
-    HumanObstacle.blocking([doored], at(0.5, 0), at(0.5, 3), NEED) === null &&
+    doorway(at(0.5, 0), at(0.5, 3)) === null &&
       edge !== null &&
       edge.cause === "narrow" &&
       edge.aperture === "door" &&
@@ -106,16 +106,14 @@ export function test_motions_perform_obstacle(): void {
   const beam: IAutoMovieMotionHumanObstacle = { ...plain, bottom: 2 };
   TestValidator.predicate(
     "a beam",
-    HumanObstacle.blocking([beam], at(0, 0), at(0, 3), {
-      ...NEED,
-      height: 2.2,
-    })?.cause === "headroom" &&
-      HumanObstacle.blocking([beam], at(0, 0), at(0, 3), NEED) === null,
+    HumanObstacle.prepareBlocking([beam], tall)(at(0, 0), at(0, 3))?.cause ===
+      "headroom" &&
+      HumanObstacle.prepareBlocking([beam], NEED)(at(0, 0), at(0, 3)) === null,
   );
 
   TestValidator.predicate(
     "beside the wall",
-    HumanObstacle.blocking([plain], at(3, 0), at(3, 3), NEED) === null,
+    plainWall(at(3, 0), at(3, 3)) === null,
   );
   TestValidator.error("one end", () =>
     HumanObstacle.wall("wall", at(0, 1), at(0, 1), 0.2, 2.5),

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
@@ -14,6 +14,7 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -51,83 +52,52 @@ export async function test_motions_authoring_reach_posture_beneath(): Promise<vo
     share: 0.9,
     face: "front",
   };
-  const crouch: IAutoMovieMotionHumanAuthoring.IPart =
+  const crouch: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
-      from: "start",
-      to: "end",
+      start: "start",
+      end: "end",
       depth: { type: "knee", degrees: 100 },
       pitch: 30,
     });
-  function composed(parts: readonly IAutoMovieMotionHumanAuthoring.IPart[]): void {
-    AutoMovieMotionHumanAuthoring.act(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts,
-    }).posture(phases.at("contact"));
-  }
-  const reach: IAutoMovieMotionHumanAuthoring.IPart =
-    AutoMovieMotionHumanReach.arm(context, {
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const upright = AutoMovieMotionHumanAuthoring.over(context, [base]);
+  const lowered = AutoMovieMotionHumanAuthoring.over(context, [base, crouch]);
+  function reach(owner: IAutoMovieMotionHumanActionContext) {
+    return AutoMovieMotionHumanReach.arm(owner, {
       phases,
       side: "right",
-      stages: [
-        {
-          type: "goal",
-          goal: { effector: { type: "hand", side: "right" }, target: thigh },
-          at: "contact",
-          until: "release",
-        },
-      ],
-      from: "start",
+      stages: [{
+        type: "goal",
+        goal: { effector: { type: "hand", side: "right" }, target: thigh },
+        start: "contact",
+        end: "release",
+      }],
+      start: "start",
       back: "end",
       recourse: [],
       shape: "flat",
     });
-  let standing: boolean = false;
-  try {
-    composed([reach]);
-  } catch (error) {
-    standing =
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "reach" &&
-      error.axis === "stages[0].goal.target";
   }
-  TestValidator.predicate("standing, the thigh rest is refused", standing);
-  // Reach's own judgment: the composed act refuses nothing on the goal's
-  // reach. A refusal below it (the planner's) is not Reach's to judge here.
-  function reachRefusal(parts: readonly IAutoMovieMotionHumanAuthoring.IPart[]): boolean {
-    try {
-      composed(parts);
-      return false;
-    } catch (error) {
-      return (
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "reach" &&
-        error.axis === "stages[0].goal.target"
-      );
-    }
-  }
+  const denied = captureRefusal(AutoMovieMotionHumanRefusal, () => reach(upright));
   TestValidator.predicate(
-    "at the crouch, Reach admits the same rest",
-    !reachRefusal([crouch, reach]),
+    "standing, the thigh rest is refused",
+    denied?.kind === "reach" && denied.axis === "stages[0].goal.target",
   );
-  let climbed: string = "";
-  try {
-    composed([
-      crouch,
-      AutoMovieMotionHumanBearing.bear(context, {
-        phases,
-        effector: { type: "hand", side: "right" },
-        target: thigh,
-        from: "contact",
-        to: "release",
-      }),
-    ]);
-  } catch (error) {
-    climbed = error instanceof Error ? error.message : String(error);
-  }
+  const admitted = reach(lowered);
   TestValidator.predicate(
-    "a bear on the own thigh at the crouch climbs no recourse rung",
-    !climbed.includes("recourse") &&
-      !climbed.includes("stages[0].goal.target"),
-  );}
+    "the crouch brings the thigh within reach of the right hand",
+    admitted.tracks.some((track) => track.type === "limb" && track.limb === "rightArm"),
+  );
+  const bearing = AutoMovieMotionHumanBearing.bear(lowered, {
+    phases,
+    effector: { type: "hand", side: "right" },
+    target: thigh,
+    start: "contact",
+    end: "release",
+  });
+  TestValidator.predicate(
+    "the own thigh can bear the right hand over the crouch",
+    bearing.contacts.some((contact) => contact.part === "rightHand"),
+  );
+}

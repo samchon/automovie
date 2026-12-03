@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -11,6 +12,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 import { humanFrameForward } from "../../../../../packages/motions/src/posture/internal/humanFrameForward";
+import { swim } from "../../../../../packages/motions/src/sport/internal/swim";
 
 const ACTOR = "a";
 const CLEARANCE = 0.02;
@@ -24,6 +26,13 @@ const MOTOR: number = 0.025 + (0.01 - 0.025) * (20 / 27);
 /**
  * Surface backstroke and floating keep the mouth above the water across a
  * cycle.
+ *
+ * Scenarios:
+ *
+ * 1. Two backstroke cycles travel head-first at the authored distance per cycle.
+ * 2. Two float cycles hold the initial position. Both bouts keep the same
+ *    minimum breathing clearance, keep the hips submerged and publish no
+ *    support contacts.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines open-water contact absence, mouth clearance and root travel during backstroke and float across body fixtures.
  * @evidence contracts/development/testing.md#behavioral-verification Plays two complete cycles of each mode on six stored rigs at two water levels and samples resolved mouth and hips at a 240 Hz grid.
@@ -56,16 +65,17 @@ export function test_motions_sport_swim_supine_clearance(): void {
               proficiency: { type: "level", level: "trained" },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject(ACTOR).swim({
-            kind,
-            water,
-            count: 2,
+          composition: AutoMovieMotionHumanChain.subject(ACTOR).play({
+            name: "swim",
+            anchor: "bout",
+            template: swim.template,
+            params: { kind, water, count: 2 },
           }).node,
         });
       // A trained swimmer's two cycles at one rate: each the stroke's
       // authored cycle varied by the two-level timing law, so within four
       // spreads of it, and the hips cover one cycle's distance in one cycle.
-      const period: number = take.duration / 2;
+      const period: number = take.end / 2;
       const speed: number = (authored * nominal) / period;
       const spread: number = Math.sqrt(MOTOR ** 2 + (CV * nominal) ** 2);
       const segment = take.segments(ACTOR)[0]!;
@@ -73,24 +83,22 @@ export function test_motions_sport_swim_supine_clearance(): void {
         `${id} ${kind} clock and open water`,
         () =>
           Math.abs(period - nominal) < 4 * spread &&
-          Math.abs(FamilyCaseKit.event(take, "stroke2") - period) < 1e-9 &&
-          segment.plan.contacts.length === 0,
+          Math.abs(take.time({ of: "bout", event: "stroke2" }) - period) < 1e-9 &&
+          segment.motion.contacts.length === 0,
       );
 
-      function frames(t: number) {
-        return take.bones(ACTOR, t);
-      }
+      const frames = take.bones(ACTOR);
       const start = frames(0);
       const direction = humanFrameForward(yaw);
-      const hip = start.get("hips")!.worldPosition;
-      const steps: number = Math.ceil(take.duration * 240);
+      const hip = start[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      const steps: number = Math.ceil(take.end * 240);
       let clearance: number = Infinity;
       let hipDepth: number = Infinity;
       let drift: number = 0;
       for (let i: number = 0; i <= steps; ++i) {
-        const t: number = (take.duration * i) / steps;
+        const t: number = (take.end * i) / steps;
         const display = frames(t);
-        const head = display.get(mouth.bone)!;
+        const head = display[AutoMovieEngineBoneIndex[mouth.bone]]!;
         const lips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           head.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
@@ -99,7 +107,8 @@ export function test_motions_sport_swim_supine_clearance(): void {
           ),
         );
         clearance = Math.min(clearance, lips.y - water);
-        const moved: IAutoMovieVector3 = display.get("hips")!.worldPosition;
+        const moved: IAutoMovieVector3 =
+          display[AutoMovieEngineBoneIndex.hips]!.worldPosition;
         hipDepth = Math.min(hipDepth, water - moved.y);
         const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           hip,

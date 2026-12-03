@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
@@ -8,7 +8,8 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceGrips } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceGrips";
+import { collectHumanGrips } from "../../../../../packages/motions/src/perform/internal/collectHumanGrips";
+import { prepareReadHumanGrips } from "../../../../../packages/motions/src/perform/internal/readHumanGrips";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
@@ -19,7 +20,7 @@ const AT: IAutoMovieRigidTransform = {
 };
 
 /**
- * `HumanPerformanceGrips` lists every span carrying a prop in film order: the
+ * `prepareReadHumanGrips` lists every span carrying a prop in film order: the
  * performance's prepared spans, or those assembled from the placed actions'
  * hand grips, holds, wears and mounts and the prop's own declaration, each worn
  * or mounted span ending where the next carrier starts and each hand's span
@@ -71,34 +72,33 @@ export async function test_motions_perform_grips(): Promise<void> {
     },
     { ...plain("bench"), fixed: true },
   ]);
-  const person: IAutoMovieMotionHumanSegment.IPerson =
-    state.people.get("actor")!;
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
   const template: IAutoMovieMotionHumanSegment = person.segments[0]!;
   function action(
-    start: number,
+    offset: number,
     entryTime: number,
     end: number,
-    duration: number,
-    plan: Partial<IAutoMovieMotionHumanActionPlan>,
+    length: number,
+    motion: Partial<IAutoMovieMotionHumanPrepared>,
   ): IAutoMovieMotionHumanSegment {
     return {
       ...template,
-      start,
+      offset,
       entryTime,
       end,
-      plan: { ...template.plan, duration, contacts: [], ...plan },
+      motion: { ...template.motion, end: length, contacts: [], ...motion },
     };
   }
   function cupGrip(
     part: "leftHand" | "rightHand",
-    from: number,
-    to: number,
-  ): IAutoMovieMotionHumanActionPlan["contacts"][number] {
+    start: number,
+    end: number,
+  ): IAutoMovieMotionHumanPrepared["contacts"][number] {
     return {
       part,
       kind: "grip",
-      from,
-      to,
+      start,
+      end,
       support: { kind: "prop", subject: "cup" },
     };
   }
@@ -110,65 +110,64 @@ export async function test_motions_perform_grips(): Promise<void> {
         {
           part: "rightHand",
           kind: "grip",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "prop", subject: "cup", carries: false },
         },
         {
           part: "leftFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "prop", subject: "cup" },
         },
         {
           part: "rightHand",
           kind: "grip",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "prop", subject: "rack" },
         },
       ],
     }),
     action(3, 3.5, 4, 2, { contacts: [cupGrip("rightHand", 0, 1)] }),
-    action(5, 5, 6, 1, { wears: [{ prop: "cup", bone: "head", from: 0.5 }] }),
+    action(5, 5, 6, 1, { wears: [{ prop: "cup", bone: "head", start: 0.5 }] }),
     action(7, 7, 7.5, 1, {
       mounts: [
-        { prop: "cup", onto: "rack", point: "peg", from: 0, offset: AT },
-        { prop: "lid", onto: "rack", point: "peg", from: 0.25 },
+        { prop: "cup", onto: "rack", point: "peg", start: 0, offset: AT },
+        { prop: "lid", onto: "rack", point: "peg", start: 0.25 },
       ],
     }),
-    action(8, 8.5, 9, 1, { wears: [{ prop: "cup", bone: "head", from: 0 }] }),
+    action(8, 8.5, 9, 1, { wears: [{ prop: "cup", bone: "head", start: 0 }] }),
   ];
-  const self: IAutoMovieMotionHumanPerformanceState = {
-    ...state,
-    people: new Map([
-      [
-        "actor",
-        {
-          ...person,
-          segments,
-          overlays: [],
-          holds: [
-            {
-              side: "left",
-              prop: "cup",
-              fingers: {},
-              source: template,
-              from: 6.5,
-              until: 8,
-            },
-          ],
-        },
-      ],
-    ]),
-    grips: new Map(),
+  const self: Pick<IAutoMovieMotionHumanPerformanceState, "people" | "props"> = {
+    props: state.props.map(({ grips: _grips, ...prop }) => prop),
+    people: [
+      {
+        ...person,
+        segments,
+        overlays: [],
+        holds: [
+          {
+            side: "left",
+            prop: "cup",
+            fingers: {},
+            source: template,
+            start: 6.5,
+            end: 8,
+          },
+        ],
+      },
+    ],
   };
   function spans(subject: string) {
-    return HumanPerformanceGrips.assemble(self, subject).map((g) => [
+    const prop = self.props.find(
+      (candidate) => candidate.prop.subject === subject,
+    );
+    return collectHumanGrips(self, subject, prop?.prop).map((g) => [
       g.bone ?? g.mount?.point ?? g.side,
-      g.from,
-      g.to,
+      g.start,
+      g.end,
       g.mount?.seated === true,
       g.offset !== undefined,
     ]);
@@ -196,13 +195,18 @@ export async function test_motions_perform_grips(): Promise<void> {
 
   // 3. Prepared spans.
   const prepared: IAutoMovieMotionHumanPerformanceState.IGrip[] = [
-    { subject: "actor", side: "left", from: 0, to: 1 },
+    { subject: "actor", side: "left", start: 0, end: 1 },
   ];
   TestValidator.predicate(
     "prepared spans",
-    HumanPerformanceGrips(
-      { ...self, grips: new Map([["cup", prepared]]) },
+    prepareReadHumanGrips(
+      {
+        ...self,
+        props: state.props.map((prop) =>
+          prop.prop.subject === "cup" ? { ...prop, grips: prepared } : prop,
+        ),
+      },
       "cup",
-    ) === prepared && HumanPerformanceGrips(self, "cup").length === 6,
+    )() === prepared && prepareReadHumanGrips(self, "cup")().length === 6,
   );
 }

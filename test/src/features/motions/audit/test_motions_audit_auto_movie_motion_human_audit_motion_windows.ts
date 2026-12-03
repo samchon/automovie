@@ -31,31 +31,31 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_windows(
   const spans: IAutoMovieMotionHumanAuditMotion.ISpan[] = [
     {
       name: "wave",
-      start: 0,
+      offset: 0,
       entryTime: 0.5,
       end: 2,
       plan: {
-        duration: 2,
+        end: 2,
         contacts: [
           {
             part: "rightFoot",
             kind: "plant",
-            from: 0,
-            to: 0.5,
+            start: 0,
+            end: 0.5,
             support: { kind: "ground" },
           },
           {
             part: "leftHand",
             kind: "grip",
-            from: 0.9,
-            to: 1,
+            start: 0.9,
+            end: 1,
             support: { kind: "prop", subject: "cup" },
           },
           {
             part: "leftFoot",
             kind: "plant",
-            from: 0,
-            to: 0.1,
+            start: 0,
+            end: 0.1,
             support: { kind: "ground" },
           },
         ],
@@ -63,24 +63,24 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_windows(
     },
     {
       name: "nod",
-      start: 2,
+      offset: 2,
       entryTime: 2,
       end: 3,
       plan: {
-        duration: 1,
+        end: 1,
         contacts: [
           {
             part: "leftFoot",
             kind: "plant",
-            from: 0.5,
-            to: 1,
+            start: 0.5,
+            end: 1,
             support: { kind: "ground" },
           },
           {
             part: "rightFoot",
             kind: "plant",
-            from: 0,
-            to: 0.5,
+            start: 0,
+            end: 0.5,
             support: { kind: "ground" },
           },
         ],
@@ -91,8 +91,8 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_windows(
     of: readonly IAutoMovieMotionHumanAuditMotion.ISpan[],
   ): IAutoMovieMotionHumanAuditMotion {
     return {
-      duration: 5,
-      bones: () => new Map(),
+      end: 5,
+      bones: () => () => [],
       segments: () => of,
     };
   }
@@ -102,8 +102,8 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_windows(
       (w: IAutoMovieMotionHumanAuditMotion.IWindow) => [
         w.action,
         w.contact.part,
-        w.from,
-        w.to,
+        w.start,
+        w.end,
       ],
     ),
     [

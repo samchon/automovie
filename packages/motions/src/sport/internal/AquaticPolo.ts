@@ -309,11 +309,11 @@ export namespace AquaticPolo {
         ? { yields: ["leftArm", "leftHand", "rightArm", "rightHand"] }
         : {}),
       events: [
-        { name: "support", ratio: 0 },
-        { name: attack ? "draw" : "raise", ratio: draw / duration },
-        { name: attack ? "release" : "block", ratio: release / duration },
-        { name: "recover", ratio: relax / duration },
-        { name: "relax", ratio: 1 },
+        { name: "support", time: 0 },
+        { name: attack ? "draw" : "raise", time: draw },
+        { name: attack ? "release" : "block", time: release },
+        { name: "recover", time: relax },
+        { name: "relax", time: duration },
       ],
       contacts,
       launches,

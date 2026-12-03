@@ -299,7 +299,7 @@ export namespace lineWalk {
       const side: AutoMovieHumanSide = k % 2 === 1 ? first : other(first);
       const lands: number = (k - 1) * PERIOD + SWING * PERIOD;
       falls[side].push({ time: lands, place: print(side, start + k * step) });
-      events.push({ name: `step${k}`, ratio: lands / duration });
+      events.push({ name: `step${k}`, time: lands });
     }
     // The foot that does not step last closes beside the other.
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
@@ -498,13 +498,13 @@ export namespace lineWalk {
         };
       },
     });
-    events.push({ name: "relax", ratio: 1 });
+    events.push({ name: "relax", time: duration });
     const clock: IAutoMovieMotionClock = motionClock(
       duration,
       events.map(
         (e: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
           name: e.name,
-          time: e.ratio * duration,
+          time: e.time,
         }),
       ),
     );

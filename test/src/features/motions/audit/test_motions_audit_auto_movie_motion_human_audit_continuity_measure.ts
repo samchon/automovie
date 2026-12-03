@@ -1,10 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { resolvedBones } from "../../internal/resolvedBones";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditContinuity,
   IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -70,31 +67,17 @@ const CIRCLING: number = 1e-3;
  * @evidence contracts/development/testing.md#independent-expectations Taking the same 0.5 m/s slope from the hand and hips gives zero relative travel. Opposed displacements around the one-frame spike have shorter magnitude SPIKE minus SPEED/24. The step checks bound the extra continuous travel on the final subdivision.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_continuity_measure(): void {
-  function place(
-    name: AutoMovieHumanoidBone,
-    at: IAutoMovieVector3,
-  ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] {
-    return [
-      name,
-      {
-        bone: name,
-        localRotation: AutoMovieEngineQuaternion.identity(),
-        worldPosition: at,
-        worldRotation: AutoMovieEngineQuaternion.identity(),
-      },
-    ];
-  }
   function motion(
     hand: (t: number) => number,
     hips: (t: number) => number = () => 0,
   ): IAutoMovieMotionHumanAuditMotion {
     return {
-      duration: 2,
+      end: 2,
       segments: () => [],
-      bones: (_subject: string, t: number) =>
-        new Map([
-          place("hips", { x: hips(t), y: 1, z: 0 }),
-          place("leftHand", { x: hand(t), y: 1, z: 0.3 }),
+      bones: () => (t: number) =>
+        resolvedBones([
+          ["hips", { x: hips(t), y: 1, z: 0 }] as const,
+          ["leftHand", { x: hand(t), y: 1, z: 0.3 }] as const,
         ]),
     };
   }
@@ -134,8 +117,8 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_meas
     stepped.jump.value >= STEP &&
       stepped.jump.value <= STEP + FINEST &&
       stepped.jump.where === "leftHand" &&
-      stepped.jump.seconds >= 1 &&
-      stepped.jump.seconds <= 1.01,
+      stepped.jump.time >= 1 &&
+      stepped.jump.time <= 1.01,
   );
   const spiked: IAutoMovieMotionHumanAuditContinuity.IResult =
     AutoMovieMotionHumanAuditContinuity.measure(
@@ -148,23 +131,26 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_meas
   TestValidator.predicate(
     "a spike",
     nclose(spiked.reversal.value, SPIKE - SPEED / 24, ROUNDING) &&
-      nclose(spiked.reversal.seconds, 1, ROUNDING) &&
+      nclose(spiked.reversal.time, 1, ROUNDING) &&
       spiked.reversal.where === "leftHand",
   );
   function circling(step: number): IAutoMovieMotionHumanAuditMotion {
     return {
-      duration: 2,
+      end: 2,
       segments: () => [],
-      bones: (_subject: string, t: number) => {
+      bones: () => (t: number) => {
         const angle: number = 2 * 2 * Math.PI * t;
         const off: number = t >= 1.01 && t < 1.01 + 1 / 24 ? step : 0;
-        return new Map([
-          place("hips", { x: 0, y: 1, z: 0 }),
-          place("leftHand", {
-            x: Math.cos(angle) + off,
-            y: 1,
-            z: Math.sin(angle),
-          }),
+        return resolvedBones([
+          ["hips", { x: 0, y: 1, z: 0 }] as const,
+          [
+            "leftHand",
+            {
+              x: Math.cos(angle) + off,
+              y: 1,
+              z: Math.sin(angle),
+            },
+          ] as const,
         ]);
       },
     };

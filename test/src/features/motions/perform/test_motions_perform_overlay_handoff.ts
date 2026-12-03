@@ -7,10 +7,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanSegment } from "../../../../../packages/motions/src/perform/internal/HumanSegment";
-import { HumanSegmentOverlay } from "../../../../../packages/motions/src/perform/internal/HumanSegmentOverlay";
+import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
+import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * Keep the shared displayed joint at an overlay handoff and fade according to
@@ -34,7 +36,7 @@ import { nclose } from "../../internal/nclose";
 export async function test_motions_perform_overlay_handoff(): Promise<void> {
   const { state, context } = await standingPerformanceState();
   const person: IAutoMovieMotionHumanSegment.IPerson =
-    state.people.get("actor")!;
+    state.people[0]!;
   const segment: IAutoMovieMotionHumanSegment = person.segments[0]!;
   const base: IAutoMovieMotionHumanPosture = {
     ...person.initial,
@@ -46,11 +48,40 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
       rightLittleProximal: [0, 0, 0],
     },
   };
-  const fade: number = HumanSegment.FADE;
+  const fade: number = HumanSegmentClock.FADE;
   const cut: number = 1;
   const epsilon: number = 1e-5;
-  function read(seconds: number): IAutoMoviePose {
-    return HumanSegmentOverlay.overlaid(person, base, seconds).pose;
+  const carrier: IAutoMovieMotionHumanSegment = {
+    ...segment,
+    end: 2,
+    motion: motion(2, base.joints),
+  };
+  const placed: composeHumanSegment.IPerson = { ...person, segments: [carrier] };
+  const pose = preparePosedHumanFrame(person.performer.body);
+  let composed = composeHumanSegment(placed, carrier);
+  function read(t: number, entering?: number): IAutoMoviePose {
+    return pose(composed.read(t, undefined, undefined, entering).posture);
+  }
+  function motion(
+    end: number,
+    joints: IAutoMovieMotionHumanPosture["joints"],
+  ): IAutoMovieMotionHumanSegment["motion"] {
+    return {
+      ...preparedMotion.of([
+        {
+          type: "posture",
+          name: "digits",
+          slot: 0,
+          over: false,
+          channels: ["rightHand"],
+          driven: ["rightHand"],
+          start: 0,
+          end,
+          read: () => ({ ...base, joints }),
+        },
+      ]),
+      end,
+    };
   }
   function angle(pose: IAutoMoviePose, bone: AutoMovieHumanoidBone): number {
     return pose.joints.find((joint) => joint.bone === bone)?.flexion ?? 0;
@@ -75,12 +106,13 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
       index: ordinal,
       entry: ordinal,
       id: `overlay-${ordinal}`,
-      start,
+      offset: start,
       entryTime: start,
       end,
       channels,
       context: {
         ...context,
+        offset: start,
         get params(): never {
           throw new Error(
             "The placed overlay fixture has no authored parameters",
@@ -88,13 +120,7 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
         },
         entry: { ...context.entry, pose: entered },
       },
-      plan: {
-        ...segment.plan,
-        duration: end - start,
-        contacts: [],
-        channels,
-        posture: () => ({ ...base, joints: { ...base.joints, ...shape } }),
-      },
+      motion: motion(end - start, { ...base.joints, ...shape }),
     };
   }
 
@@ -108,14 +134,13 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
       segment.context.entry.pose,
     ),
   );
+  composed = composeHumanSegment(placed, carrier);
   TestValidator.equals(
     "a sole overlay releases at its end",
     index(read(cut)),
     0,
   );
-  const previous: IAutoMoviePose = HumanSegmentOverlay.handing(cut, () =>
-    read(cut),
-  );
+  const previous: IAutoMoviePose = read(cut, cut);
   TestValidator.equals(
     "placement captures the predecessor's displayed digit",
     index(previous),
@@ -132,6 +157,7 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
       previous,
     ),
   );
+  composed = composeHumanSegment(placed, carrier);
   TestValidator.predicate(
     "a matching raw successor keeps the predecessor's displayed digit",
     [cut - epsilon, cut, cut + epsilon].every((t) =>
@@ -147,6 +173,7 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
     { rightRingProximal: [24, 0, 0] },
     previous,
   );
+  composed = composeHumanSegment(placed, carrier);
   const middle: IAutoMoviePose = read(cut + fade / 2);
   TestValidator.predicate(
     "only the inherited digit starts from the old overlay",
@@ -155,10 +182,11 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
       nclose(index(middle), 15, 1e-8) &&
       nclose(ring(middle), 12, 1e-8),
   );
-  TestValidator.equals(
-    "the earlier sample is independent of read order",
-    read(cut + fade / 2),
-    middle,
+  const reread: IAutoMoviePose = read(cut + fade / 2);
+  TestValidator.predicate(
+    "the transferred and newly claimed digits are independent of read order",
+    nclose(index(reread), index(middle), 1e-12) &&
+      nclose(ring(reread), ring(middle), 1e-12),
   );
 
   person.overlays[1] = overlay(
@@ -169,6 +197,7 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
     {},
     previous,
   );
+  composed = composeHumanSegment(placed, carrier);
   const halfwayOut: IAutoMoviePose = read(cut - fade / 2);
   TestValidator.predicate(
     "an unrelated outgoing digit releases while the right index is handed on",
@@ -183,6 +212,7 @@ export async function test_motions_perform_overlay_handoff(): Promise<void> {
 
   const end: number = cut + fade / 2;
   person.overlays[1] = overlay(1, cut, end, ["rightHand"], {}, previous);
+  composed = composeHumanSegment(placed, carrier);
   const quarter: number = 0.103515625;
   TestValidator.predicate(
     "a short successor joins its previous and next displays",

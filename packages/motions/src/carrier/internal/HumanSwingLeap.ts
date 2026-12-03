@@ -221,8 +221,8 @@ export function HumanSwingLeap(
   return {
     end: end,
     events: [
-      { name: "release", ratio: 0 },
-      { name: "touchdown", ratio: flight / end },
+      { name: "release", time: 0 },
+      { name: "touchdown", time: flight },
     ],
     contacts,
     physicalWindow: null,

@@ -6,6 +6,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieClinicalAxis,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -32,6 +33,7 @@ import { HumanHandShape } from "./HumanHandShape";
 import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";
 import type { IHumanPinchSeed } from "./IHumanPinchSeed";
 import { preparePoseHumanJoints } from "./poseHumanJoints";
+import { prepareHumanPinchJacobian } from "./prepareHumanPinchJacobian";
 
 /*
  * The precision pinch: the thumb and index pads opposed along one axis, an
@@ -52,6 +54,9 @@ import { preparePoseHumanJoints } from "./poseHumanJoints";
  * leaves free, keeps the index's end joint following its middle joint
  * (`HUMAN_DIGIT_COUPLING`). The descent starts from the "ok" emblem with the
  * three idle fingers curled away, so the seed is deterministic for its input.
+ * Separable coordinates reuse the posed pad frames for analytic columns.
+ * Coupled range projections, including thumb opposition at the base, keep
+ * the descent's finite differences.
  *
  * `solveHumanPinch` places a box on the seed.
  * Parameter body: The body.
@@ -113,27 +118,24 @@ function prepareSeed(
   const indexPad: IAutoMovieHumanoidSurfaces.IFrame = pad(body, side, "index");
   const thumbPlace = preparePlace(thumbPad);
   const indexPlace = preparePlace(indexPad);
-  const frames: IHumanPoseBones = preparePoseBones(
-    body,
-    [
-      `${side}Hand`,
-      thumbPad.bone,
-      indexPad.bone,
-    ],
-  );
-
   // Every free axis of every joint of both digits, in the digits' order.
-  const variables: IVariable[] = digitBones.flatMap(
-    (bone: AutoMovieHumanoidBone, digit: number): IVariable[] => {
+  const constraints: (IAutoMovieJointConstraint | null)[] = digitBones.map(
+    (bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint | null => {
       const record: IAutoMovieBone | undefined = body.skeleton.bones.find(
         (b: IAutoMovieBone): boolean => b.bone === bone,
       );
-      const constraint: IAutoMovieJointConstraint | null =
-        AutoMovieEngineKinematics.getConstraint(bone, record?.constraint ?? null);
-      return AXES.filter(
-        (axis): boolean => constraint === null || constraint[axis] !== null,
-      ).map((axis): IVariable => ({ digit, axis }));
+      return AutoMovieEngineKinematics.getConstraint(
+        bone,
+        record?.constraint ?? null,
+      );
     },
+  );
+  const variables: IVariable[] = constraints.flatMap(
+    (constraint: IAutoMovieJointConstraint | null, digit: number): IVariable[] =>
+      AXES.filter(
+        (axis: AutoMovieClinicalAxis): boolean =>
+          constraint === null || constraint[axis] !== null,
+      ).map((axis: AutoMovieClinicalAxis): IVariable => ({ digit, axis })),
   );
   const digits = digitBones.map((bone: AutoMovieHumanoidBone, digit: number) => ({
     bone,
@@ -160,8 +162,8 @@ function prepareSeed(
       ({ digit, axis }: IVariable): number => list[digit]?.[axis] ?? 0,
     );
   }
-  function pose(x: readonly number[]): IAutoMoviePose {
-    return { ...start, joints: [...others, ...fitted(x)] };
+  function pose(list: readonly IAutoMovieJointPose[]): IAutoMoviePose {
+    return { ...start, joints: [...others, ...list] };
   }
   function pads(bones: IAutoMovieResolvedBones): IPads {
     return { thumb: thumbPlace(bones), index: indexPlace(bones) };
@@ -172,41 +174,7 @@ function prepareSeed(
     ),
   );
 
-  // The pinch, metres: the opposition of the normals as an arc on the
-  // distal phalanx, the pads' offset square to the index pad's normal, and
-  // the distance along it less the width.
   const lever: number = AutoMovieEngineVector3.length(indexPad.point);
-  function preparePinch(width: number): (x: readonly number[]) => number[] {
-    return (x: readonly number[]): number[] => {
-    const at: IPads = pads(frames(pose(x)));
-    const opposed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      at.thumb.normal,
-      at.index.normal,
-    );
-    const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      at.thumb.point,
-      at.index.point,
-    );
-    const along: number = AutoMovieEngineVector3.dot(
-      between,
-      at.index.normal,
-    );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      between,
-      at.index.normal,
-      -along,
-    );
-    return [
-      opposed.x * lever,
-      opposed.y * lever,
-      opposed.z * lever,
-      across.x,
-      across.y,
-      across.z,
-      along - width,
-    ];
-    };
-  }
   // The index's end joint following its middle joint, as an arc: its digits
   // stand last, after the thumb's.
   const index: number = digitBones.length - indexBones.length;
@@ -217,6 +185,75 @@ function prepareSeed(
       ((x[end]! - HUMAN_DIGIT_COUPLING * x[middle]!) * Math.PI * lever) /
         180,
     ];
+  }
+  const couplingScale: number = (Math.PI * lever) / 180;
+  const jacobian: ReturnType<typeof prepareHumanPinchJacobian> =
+    prepareHumanPinchJacobian(
+      body,
+      digitBones,
+      constraints,
+      variables,
+      thumbPad.bone,
+      indexPad.bone,
+      lever,
+      variables.map(
+        (_variable: IVariable, i: number): number =>
+          i === end
+            ? couplingScale
+            : i === middle
+              ? -HUMAN_DIGIT_COUPLING * couplingScale
+              : 0,
+      ),
+    );
+  const frames: IHumanPoseBones = preparePoseBones(body, [
+    `${side}Hand`,
+    thumbPad.bone,
+    indexPad.bone,
+    ...(jacobian?.requested ?? []),
+  ]);
+
+  // Residual rows are opposition, transverse offset, width, then coupling.
+  // Keep the candidate frames available so only an accepted read needs columns.
+  function preparePinch(
+    width: number,
+  ): IAutoMovieFitDigitDescent.IProps["read"] {
+    return (x: readonly number[]): IAutoMovieFitDigitDescent.IReading => {
+      const list: IAutoMovieJointPose[] = fitted(x);
+      const bones: IAutoMovieResolvedBones = frames(pose(list));
+      const at: IPads = pads(bones);
+      const opposed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        at.thumb.normal,
+        at.index.normal,
+      );
+      const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        at.thumb.point,
+        at.index.point,
+      );
+      const along: number = AutoMovieEngineVector3.dot(between, at.index.normal);
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        between,
+        at.index.normal,
+        -along,
+      );
+      return {
+        primary: [
+          opposed.x * lever,
+          opposed.y * lever,
+          opposed.z * lever,
+          across.x,
+          across.y,
+          across.z,
+          along - width,
+        ],
+        secondary: coupled(x),
+        ...(jacobian === undefined
+          ? {}
+          : {
+              jacobianColumns: (): (number[] | undefined)[] =>
+                jacobian.read(list, bones, { ...at, between, along }),
+            }),
+      };
+    };
   }
   const wristIndex: number = AutoMovieEngineBoneIndex[`${side}Hand`];
   const opposes = prepareOpposed(body, side);
@@ -243,19 +280,15 @@ function prepareSeed(
       ),
   };
   return (width: number): IHumanPinchSeed => {
-  const primary: ReturnType<typeof preparePinch> = preparePinch(width);
   const solved: number[] = AutoMovieEngineKinematics.prepareFitDigitDescent(
     variables.length,
     {
       ...descent,
-      read: (x: readonly number[]): IAutoMovieFitDigitDescent.IReading => ({
-        primary: primary(x),
-        secondary: coupled(x),
-      }),
+      read: preparePinch(width),
     },
   )(first);
 
-  const result: IAutoMoviePose = pose(solved);
+  const result: IAutoMoviePose = pose(fitted(solved));
   const bones: IAutoMovieResolvedBones = frames(result);
   const at: IPads = pads(bones);
   const wrist: IAutoMovieResolvedBone = bones[wristIndex]!;
@@ -309,16 +342,10 @@ interface IPads {
 }
 
 /* A pad's world point and unit normal. */
-interface IPlace {
-  point: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-}
+type IPlace = prepareHumanPinchJacobian.IPad;
 
 /* One free axis of one joint of the pinching digits, by the joint's place. */
-interface IVariable {
-  digit: number;
-  axis: "flexion" | "abduction" | "twist";
-}
+type IVariable = prepareHumanPinchJacobian.IVariable;
 
 /* The opposition at the wider pad of the two digits, a chain's refusal held
  * until the descent has ended. */
@@ -389,7 +416,7 @@ function preparePlace(
 }
 
 /* A joint's three axes, in order. */
-const AXES: readonly ["flexion", "abduction", "twist"] = [
+const AXES: readonly AutoMovieClinicalAxis[] = [
   "flexion",
   "abduction",
   "twist",

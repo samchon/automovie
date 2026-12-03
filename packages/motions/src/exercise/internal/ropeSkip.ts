@@ -12,7 +12,7 @@ import type {
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ropeSkipHop } from "./ropeSkipHop";
-import { planStand } from "../../compose/locomotion/stand";
+import { prepareStandKeys } from "../../compose/locomotion/prepareStand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
@@ -79,8 +79,8 @@ export const ropeSkip = {
     const takeoffShare: number = takeoff / duration;
     const landedShare: number = landed / duration;
 
-    const stance: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: takeoff, sway: 0 } })
-      .posture(takeoff);
+    const stance: IAutoMovieMotionHumanPosture =
+      prepareStandKeys(context, takeoff).settled();
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...stance.joints };
     joints.leftUpperArm = [0, 15, 0];
     joints.leftLowerArm = [80, 0, 0];

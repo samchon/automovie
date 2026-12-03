@@ -35,14 +35,14 @@ export namespace IAutoMovieMotionHumanIntercept {
      */
     time?: number;
 
+    /** Report a pinned geometric miss on `partner`, using the launch anchor. */
+    reachAxis?: "partner";
+
     /**
      * The prepared base that carries the receiver, such as a walk's or a run's
      * part. Each candidate second's reach is measured from the shoulder on it.
      * The palm's travel is counted relative to the carried body. The entry
      * posture when absent, or the carrier's under an overlay.
-     *
-     * @todo Not implemented: a solve given `beneath` throws until its body
-     *   lands.
      */
     beneath?: IAutoMovieMotionHumanPreparedPart;
   }
@@ -60,7 +60,8 @@ export namespace IAutoMovieMotionHumanIntercept {
 
     /**
      * The hand's travel from its entry place to the meeting point, metres: an
-     * aimed approach's reach.
+     * aimed approach's reach. A carried posture measures the travel in the
+     * root frame beneath the catch.
      */
     reach: number;
 

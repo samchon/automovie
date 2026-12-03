@@ -39,8 +39,8 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
   scene.add(actor, prop, unrelated);
   scene.updateMatrixWorld(true);
   const paths = ["actor/hand", "prop"] as const;
-  const first: Diagnostics.ITime = { filmSeconds: 0.5, outputFrame: 12 };
-  const second: Diagnostics.ITime = { filmSeconds: 14 / 24, outputFrame: 14 };
+  const first: Diagnostics.ITime = { filmTime: 0.5, outputFrame: 12 };
+  const second: Diagnostics.ITime = { filmTime: 14 / 24, outputFrame: 14 };
   const limits = {
     comparisons: 12_000,
     posedVertices: 100_000,
@@ -73,7 +73,7 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
         },
         observedContact: {
           success: false,
-          seconds: first.filmSeconds,
+          seconds: first.filmTime,
           reason: "no solver receipt",
         },
       },
@@ -88,7 +88,7 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
         {
           id: "main",
           root: scene,
-          localSeconds: first.filmSeconds,
+          localSeconds: first.filmTime,
           required: true,
           allowances: [
             {
@@ -139,7 +139,7 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
         {
           id: "main",
           root: scene,
-          localSeconds: second.filmSeconds,
+          localSeconds: second.filmTime,
           required: true,
         },
       ],

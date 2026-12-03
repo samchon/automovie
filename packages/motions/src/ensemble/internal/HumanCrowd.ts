@@ -1,6 +1,8 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
   AutoMovieEngineMotionCrowd,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieBodyMeasure,
@@ -162,9 +164,8 @@ export namespace HumanCrowd {
 
   /*
    * Plan the crowd's routes and sample all leaders together on the 24 Hz trajectory
-   * grid. A group shares its leader's route and arrival. The combined breadth
-   * disc is a steering proxy; placed members' clearances depend on their
-   * formation offsets and trajectory heading.
+   * grid. A group translates its authored marks along its leader's route. The
+   * steering disc encloses all of its members' shoulder discs.
    * Parameter ensemble: The ensemble.
    * Parameter request: The goals, the gait, the cue and the obstacles.
    * Returns: The trajectory frames and arrivals.
@@ -177,12 +178,8 @@ export namespace HumanCrowd {
   ): IAutoMovieMotionHumanCrowd.IResult {
     const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
       ensemble.members;
-    const grouped: (IAutoMovieMotionHumanEnsemble.IGroup | undefined)[] =
-      new Array<IAutoMovieMotionHumanEnsemble.IGroup | undefined>(
-        members.length,
-      ).fill(undefined);
-    for (const group of request.groups ?? [])
-      for (const index of group.members) grouped[index] = group;
+    const groups: ReadonlyMap<number, readonly IAutoMovieMotionHumanEnsemble.IMember[]> =
+      groupMembers(members, request.groups ?? []);
 
     const desire: ReturnType<typeof prepareDesired> = prepareDesired(
       ensemble,
@@ -193,21 +190,26 @@ export namespace HumanCrowd {
     // One agent per lone member and per group, led by its first member.
     const leaders: IAutoMovieMotionHumanEnsemble.IMember[] = members.filter(
       (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
-        (grouped[m.index]?.members[0] ?? m.index) === m.index,
+        (groups.get(m.index)?.[0]?.index ?? m.index) === m.index,
+    );
+    const placement: ICrowdPlacement[] = leaders.map(
+      (leader: IAutoMovieMotionHumanEnsemble.IMember): ICrowdPlacement =>
+        prepareCrowdPlacement(groups.get(leader.index) ?? [leader]),
     );
     const agents: IAutoMovieCrowdAgent[] = leaders.map(
-      (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieCrowdAgent => {
-        const group: IAutoMovieMotionHumanEnsemble.IGroup | undefined =
-          grouped[m.index];
-        const breadth: number = (group?.members ?? [m.index]).reduce(
-          (sum: number, i: number): number => sum + 2 * half(members[i]!),
-          0,
-        );
+      (m: IAutoMovieMotionHumanEnsemble.IMember, i: number): IAutoMovieCrowdAgent => {
+        const { at, radius }: ICrowdPlacement = placement[i]!;
+        const goal: ReturnType<IAutoMovieMotionHumanCrowd.IRequest["goals"]> = request.goals(m);
+        const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, m.place.at);
         const { speed, delay }: IAutoMovieMotionHumanCrowd.IDesired = desire(m);
         return {
-          at: m.place.at,
-          goal: request.goals(m),
-          radius: breadth / 2,
+          at,
+          goal: "x" in goal
+            ? AutoMovieEngineVector3.add(goal, shift)
+            : goal.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
+                AutoMovieEngineVector3.add(point, shift),
+              ),
+          radius,
           speed,
           start: request.start + delay,
           ...(request.flight === true
@@ -264,29 +266,28 @@ export namespace HumanCrowd {
         samples[a]!.push({ time: t, x: p.x, y: 0, z: p.z });
       }
     }
-    const frames: IAutoMovieMotionHumanFormationTrajectory[] = samples.map(
-      (
-        values: IAutoMovieMotionHumanFormation.ISample[],
-      ): IAutoMovieMotionHumanFormationTrajectory => ({
-        kind: "trajectory",
-        samples: values,
-      }),
-    );
     // The agent of each member, by its index: its own, or its group leader's.
     const byLeader: (number | undefined)[] = new Array<number | undefined>(
       members.length,
     ).fill(undefined);
     for (const [a, m] of leaders.entries()) byLeader[m.index] = a;
-    const agentOf: number[] = members.map(
-      (m: IAutoMovieMotionHumanEnsemble.IMember): number =>
-        byLeader[grouped[m.index]?.members[0] ?? m.index]!,
-    );
     return {
-      trajectories: agentOf.map(
-        (agent: number): IAutoMovieMotionHumanCrowd.ITrajectory => ({
-          frame: frames[agent]!,
-          arrival: pass.trajectories[agent]!.arrival,
-        }),
+      trajectories: members.map(
+        (member: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieMotionHumanCrowd.ITrajectory => {
+          const agent: number = byLeader[groups.get(member.index)?.[0]?.index ?? member.index]!;
+          const origin: IAutoMovieVector3 = placement[agent]!.at;
+          const dx: number = member.place.at.x - origin.x;
+          const dz: number = member.place.at.z - origin.z;
+          const frame: IAutoMovieMotionHumanFormationTrajectory = {
+            kind: "trajectory",
+            samples: groups.has(member.index)
+              ? samples[agent]!.map(({ time, x, y, z }): IAutoMovieMotionHumanFormation.ISample => ({
+                  time, x: x + dx, y, z: z + dz,
+                }))
+              : samples[agent]!,
+          };
+          return { frame, arrival: pass.trajectories[agent]!.arrival };
+        },
       ),
     };
   }
@@ -315,6 +316,87 @@ export namespace HumanCrowd {
       "shoulderHalfWidth" | "upperArmRadius"
     >;
   }
+}
+
+/** Resolve each group once and reject ambiguous or unknown member references. */
+function groupMembers(
+  members: readonly IAutoMovieMotionHumanEnsemble.IMember[],
+  authored: readonly IAutoMovieMotionHumanEnsemble.IGroup[],
+): ReadonlyMap<number, readonly IAutoMovieMotionHumanEnsemble.IMember[]> {
+  const assigned: Map<number, readonly IAutoMovieMotionHumanEnsemble.IMember[]> = new Map();
+  for (const [group, { members: indices }] of authored.entries()) {
+    const placed: IAutoMovieMotionHumanEnsemble.IMember[] = [];
+    for (const index of indices) {
+      const member: IAutoMovieMotionHumanEnsemble.IMember | undefined = members[index];
+      if (member === undefined || assigned.has(index))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: `groups[${group}].members`,
+          value: index,
+          reason: "each index must name one unique member of the ensemble",
+          fix: "assign each member to at most one group",
+        });
+      placed.push(member);
+      assigned.set(index, placed);
+    }
+    if (placed.length < 2)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: `groups[${group}].members`,
+        value: placed.length,
+        feasible: { kind: "range", minimum: 2, maximum: members.length, unit: "members" },
+        reason: "a walking group needs two or more members",
+        fix: "give each walking group at least two distinct members",
+      });
+  }
+  return assigned;
+}
+
+/** The centre and shoulder envelope represented by a single steering agent. */
+interface ICrowdPlacement {
+  at: IAutoMovieVector3;
+  radius: number;
+}
+
+/** Prepare the fixed world offsets of an authored group on level ground.
+ *
+ * gdx-ai 6726e34, `fma/Formation.java`, `updateSlots`: place local slots on a
+ * moving anchor. The crowd station translates its offsets in a fixed world
+ * orientation, so the authored opening marks and separation persist.
+ */
+function prepareCrowdPlacement(
+  members: readonly IAutoMovieMotionHumanEnsemble.IMember[],
+): ICrowdPlacement {
+  const at: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    members.reduce(
+      (sum: IAutoMovieVector3, member: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(sum, member.place.at),
+      AutoMovieEngineVector3.create(),
+    ),
+    1 / members.length,
+  );
+  const radii: readonly number[] = members.map(HumanCrowd.half);
+  let radius: number = 0;
+  for (const [i, member] of members.entries()) {
+    const { x, z }: IAutoMovieVector3 = member.place.at;
+    radius = Math.max(radius, Math.hypot(x - at.x, z - at.z) + radii[i]!);
+    for (let j: number = 0; j < i; ++j) {
+      const other: IAutoMovieMotionHumanEnsemble.IMember = members[j]!;
+      const depth: number = radii[i]! + radii[j]! - Math.hypot(
+        x - other.place.at.x, z - other.place.at.z,
+      );
+      if (depth > AutoMovieEngineFilmTolerance.REFINEMENT)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "participant",
+          performer: member.subject,
+          axis: "crowd",
+          value: other.subject,
+          reason: `${member.subject} and ${other.subject} overlap by ${(depth * 1000).toFixed(0)} mm in their group marks`,
+          fix: "increase the spacing between the members' opening marks",
+        });
+    }
+  }
+  return { at, radius };
 }
 
 /*

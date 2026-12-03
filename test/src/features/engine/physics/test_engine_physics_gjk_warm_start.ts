@@ -20,6 +20,8 @@ import { nclose } from "../../internal/nclose";
  * 2. A later feasible segment disproves a floor while the first axis still wins.
  * 3. Reversing a pair reverses its explicit axis. Interleaved reads own results.
  * 4. Zero and nonfinite seeds share the cold path, and a wrong-way seed stays safe.
+ * 5. Carry the measured axis through changed placements of the same pair.
+ *    Compare the resulting intervals to cold reads and exact cube gaps.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios pin the first support, proof retention, and independent read ownership.
  * @evidence contracts/development/testing.md#behavioral-verification Both prepared readers take ordered cube cores and explicit directions from the public Physics SDK.
@@ -133,6 +135,32 @@ export function test_engine_physics_gjk_warm_start(): void {
       "the wrong seed still encloses the gap",
       wrong.lower <= 1 && wrong.upper >= 1,
     );
+
+    let carried: IAutoMovieVector3 | undefined = cold.axis;
+    for (const next of [
+      { x: 2.125, y: -0.125, z: 0.25 },
+      { x: 1.75, y: 0.125, z: -0.25 },
+      { x: 2, y: 0.25, z: 0.5 },
+    ]) {
+      const warm: AutoMovieEnginePhysicsGjkTypes.IBound = read(
+        at(origin),
+        at(next),
+        carried,
+      );
+      const fresh: AutoMovieEnginePhysicsGjkTypes.IBound = read(
+        at(origin),
+        at(next),
+      );
+      carried = warm.axis;
+      const expected: number = next.x - 1;
+      TestValidator.predicate(
+        "the previous axis remains valid after the pair moves",
+        carried !== undefined && [warm, fresh].every(({ lower, upper }) =>
+          lower <= expected && upper >= expected &&
+          nclose(lower, expected, 1e-9) && nclose(upper, expected, 1e-9),
+        ),
+      );
+    }
 
     function prepare(
       limit?: number,

@@ -243,21 +243,21 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
   const onShare: number = transition / duration;
   const offShare: number = 1 - onShare;
   const events: IAutoMovieMotionEvent[] = [
-    { name: "lineOn", ratio: onShare },
-    { name: "lineOff", ratio: offShare },
+    { name: "lineOn", time: transition },
+    { name: "lineOff", time: duration - transition },
     ...(change === undefined
       ? []
       : [
-          { name: "changeHands", ratio: change / duration },
+          { name: "changeHands", time: change },
           {
             name: "whipPassed",
-            ratio: (change + 2 * transition) / duration,
+            time: (change + 2 * transition),
           },
         ]),
     ...schedule.steps.map(
       (pivot: HumanLungePivot.IStep, k: number): IAutoMovieMotionEvent => ({
         name: `pivot${k + 1}`,
-        ratio: pivot.start / duration,
+        time: pivot.start,
       }),
     ),
   ];

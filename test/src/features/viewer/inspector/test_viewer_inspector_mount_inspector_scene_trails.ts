@@ -33,7 +33,7 @@ export async function test_viewer_inspector_mount_inspector_scene_trails(): Prom
   const reads: number[] = [];
   subject.inspectMotionTrail = {
     read(query) {
-      reads.push(query.time.filmSeconds);
+      reads.push(query.time.filmTime);
       return { forwardAxis: { x: 0, y: 0, z: 1 } };
     },
   };
@@ -153,9 +153,9 @@ export async function test_viewer_inspector_mount_inspector_scene_trails(): Prom
           samples: [
             {
               time: {
-                filmSeconds: 1.5,
+                filmTime: 1.5,
                 outputFrame: 36,
-                shot: { path: "shot:a", seconds: 2.5 },
+                shot: { path: "shot:a", time: 2.5 },
               },
               entry: 0,
               forward: { x: 0, y: 0, z: 1 },
@@ -168,9 +168,9 @@ export async function test_viewer_inspector_mount_inspector_scene_trails(): Prom
           samples: [
             {
               time: {
-                filmSeconds: 2,
+                filmTime: 2,
                 outputFrame: 48,
-                shot: { path: "shot:b", seconds: 0 },
+                shot: { path: "shot:b", time: 0 },
               },
               entry: 1,
               forward: { x: 0, y: 0, z: 1 },
@@ -178,9 +178,9 @@ export async function test_viewer_inspector_mount_inspector_scene_trails(): Prom
             },
             {
               time: {
-                filmSeconds: 2.5,
+                filmTime: 2.5,
                 outputFrame: 60,
-                shot: { path: "shot:b", seconds: 0.5 },
+                shot: { path: "shot:b", time: 0.5 },
               },
               entry: 1,
               forward: { x: 0, y: 0, z: 1 },

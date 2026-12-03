@@ -61,10 +61,10 @@ export function test_motions_entity_vehicle_hull(): void {
       );
       TestValidator.predicate(
         `catch ${i + 1} at its distance`,
-        nclose(trajectory.at(instant.seconds).distance, 3 * (i + 1), 1e-6),
+        nclose(trajectory.at(instant.time).distance, 3 * (i + 1), 1e-6),
       );
       const travels: IAutoMovieMotionPose<vehicleEntities.BoatLink>["travels"] =
-        ride.pose(instant.seconds).travels;
+        ride.pose(instant.time).travels;
       TestValidator.predicate(
         `oars at the catch ${i + 1}`,
         nclose(travels.leftOarlock!, 62, 1e-4) &&
@@ -106,14 +106,14 @@ export function test_motions_entity_vehicle_hull(): void {
   for (const instant of catches)
     TestValidator.predicate(
       `square at ${instant.name}`,
-      nclose(ride.pose(instant.seconds).travels.leftBlade!, 0, 1e-3),
+      nclose(ride.pose(instant.time).travels.leftBlade!, 0, 1e-3),
     );
 
   // 3. The stroke cycle.
   const stroke: IAutoMovieMotionCycle = ride.cycles.find(
     (cycle: IAutoMovieMotionCycle): boolean => cycle.name === "stroke",
   )!;
-  TestValidator.equals("ten strokes", stroke.count(trajectory.duration), 10);
+  TestValidator.equals("ten strokes", stroke.count(trajectory.end), 10);
 
   // 4. Floating on a level surface.
   const surface: IAutoMovieMotionGround = { height: (): number => 0.2 };

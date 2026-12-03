@@ -18,7 +18,7 @@ function P(x: number, y: number, z: number): IAutoMovieVector3 {
  * Scenarios:
  *
  * 1. A 3 m line between two ends 2 m apart at one height runs from end to end
- *    through `SAMPLES + 1` points, and its middle's sag `s` is the symmetric
+ *    through an odd number of points, and its middle's sag `s` is the symmetric
  *    catenary's: with `a = ((L / 2)² − s²) / 2s`, the arc `2a sinh(h / 2a)` is
  *    the length.
  * 2. Ends one over the other, 1 m apart, hang a 2 m line folded half a metre under
@@ -37,14 +37,18 @@ export function test_motions_perform_tether_line(): void {
     P(2, 1, 0),
     3,
   );
-  const sag: number = 1 - points[humanTetherCatenary.SAMPLES / 2]!.y;
+  TestValidator.predicate(
+    "the catenary has a middle sample",
+    points.length > 2 && points.length % 2 === 1,
+  );
+  const middle: IAutoMovieVector3 = points[(points.length - 1) / 2]!;
+  const sag: number = 1 - middle.y;
   const a: number = (1.5 * 1.5 - sag * sag) / (2 * sag);
   TestValidator.predicate(
     "the catenary",
-    points.length === humanTetherCatenary.SAMPLES + 1 &&
-      vclose(points[0]!, P(0, 1, 0), 1e-12) &&
+    vclose(points[0]!, P(0, 1, 0), 1e-12) &&
       vclose(points.at(-1)!, P(2, 1, 0), 1e-9) &&
-      nclose(points[humanTetherCatenary.SAMPLES / 2]!.x, 1, 1e-12) &&
+      nclose(middle.x, 1, 1e-12) &&
       sag > 0 &&
       nclose(2 * a * Math.sinh(2 / (2 * a)), 3, 1e-9),
   );

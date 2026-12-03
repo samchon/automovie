@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
@@ -79,13 +80,16 @@ export function test_engine_physics_physical_leg_capacity(): void {
       ],
     };
   }
-  const profile: Pick<IAutoMoviePhysicalProfile, "joints"> = {
+  const piece = PhysicalFixtures.sphere().segments[0]!;
+  const profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments"> = {
+    segments: Array.from(segments.keys(), (bone) => ({ ...piece, bone })),
     joints: [joint("pelvis", "thigh", 80), joint("thigh", "shin", 60)],
   };
-  const force: number = AutoMovieEnginePhysicalLegCapacity.compute({
+  const force: number = AutoMovieEnginePhysicalLegCapacity.prepareCompute({
     profile,
-    segments,
     chain: ["thigh", "shin"],
+  })({
+    segments: Array.from(segments.values()),
     point: { x: 0, y: 0.1, z: 0.2 },
   });
   if (!(Math.abs(force - 500) < PhysicalTolerance.ACCUMULATED))
@@ -116,14 +120,16 @@ export function test_engine_physics_physical_leg_capacity(): void {
       failures.push(
         `the region spans ${back} to ${front} against -0.4 to 0.16`,
       );
-    const allocated = AutoMovieEnginePhysicalStanceAllocation.allocate({
-      capture: { x: 0, y: 0, z: 0.1 },
-      reference: zero,
-      command: { x: 0, y: 0, z: 0.5 },
-      offset: zero,
-      shrunken: region,
-      support: region,
-    });
+    const allocated = AutoMovieEnginePhysicalStanceAllocation.prepareAllocate()(
+      {
+        capture: { x: 0, y: 0, z: 0.1 },
+        reference: zero,
+        command: { x: 0, y: 0, z: 0.5 },
+        offset: zero,
+        shrunken: region,
+        support: region,
+      },
+    );
     const share: number = (allocated.pressure.z + 0.2) / (0.4 + 0.2);
     if (
       !(Math.abs(allocated.pressure.z - 0.16) < PhysicalTolerance.ROUNDING) ||

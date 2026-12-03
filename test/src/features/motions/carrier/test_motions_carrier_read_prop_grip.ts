@@ -4,14 +4,10 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  readPropGrip
-} from "../../../../../packages/motions/src/carrier/internal/readPropGrip";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareReadPropGrip } from "../../../../../packages/motions/src/carrier/internal/readPropGrip";
 import { vclose } from "../../internal/vclose";
 
 /** Rounding of one quarter turn, unit vector components. */
@@ -33,10 +29,10 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations Halving the declared aperture and composing the two given quarter turns supply the expected radius and axis.
  */
 export function test_motions_carrier_read_prop_grip(): void {
-  const quarter = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90);
+  const quarter = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   const asked: { target: IAutoMovieMotionTarget; seconds: number }[] = [];
-  const context: readPropGrip.IContext = {
-    prop: (): readPropGrip.IReader => ({
+  const context: prepareReadPropGrip.IContext = {
+    prop: (): prepareReadPropGrip.IReader => ({
       prop: {
         points: {
           grip: { point: { x: 0, y: 1, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
@@ -58,7 +54,7 @@ export function test_motions_carrier_read_prop_grip(): void {
       },
       frame: () => ({ rotation: quarter }),
     }),
-    aim: (target: IAutoMovieMotionTarget, seconds: number) => {
+    prepareAim: (target: IAutoMovieMotionTarget) => (seconds: number) => {
       asked.push({ target, seconds });
       return {
         point: { x: seconds, y: 1, z: 0 },
@@ -66,13 +62,12 @@ export function test_motions_carrier_read_prop_grip(): void {
       };
     },
   };
-  const grip: IAutoMovieMotionHumanMountRider.IHoldGrip = readPropGrip(
+  const grip: IAutoMovieMotionHumanMountRider.IHoldGrip = prepareReadPropGrip(
     context,
     "bar",
     "grip",
-    2,
     "bar",
-  );
+  )(2);
   TestValidator.predicate(
     "a handle",
     vclose(grip.point, { x: 2, y: 1, z: 0 }, ROUNDING) &&
@@ -85,13 +80,12 @@ export function test_motions_carrier_read_prop_grip(): void {
     subject: "bar",
     point: "grip",
   });
-  const tip: IAutoMovieMotionHumanMountRider.IHoldGrip = readPropGrip(
+  const tip: IAutoMovieMotionHumanMountRider.IHoldGrip = prepareReadPropGrip(
     context,
     "bar",
     "tip",
-    0,
     "bar",
-  );
+  )(0);
   const normal: IAutoMovieVector3 = tip.normal;
   TestValidator.predicate(
     "no affordance",
@@ -99,7 +93,7 @@ export function test_motions_carrier_read_prop_grip(): void {
   );
   let axis: string | undefined;
   try {
-    readPropGrip(context, "bar", "knob", 0, "bar");
+    prepareReadPropGrip(context, "bar", "knob", "bar");
   } catch (error: unknown) {
     if (error instanceof AutoMovieMotionHumanRefusal) axis = error.axis;
   }

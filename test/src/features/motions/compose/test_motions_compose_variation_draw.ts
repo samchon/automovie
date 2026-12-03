@@ -1,8 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanVariationDrawNormals } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawNormals";
-import { motionHumanVariation } from "../../../../../packages/motions/src/compose/internal/motionHumanVariation";
+import { prepareHumanVariationDrawNormals } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawNormals";
+import { humanVariationDrawDisc } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawDisc";
+import { prepareHumanVariationDrawCell } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawCell";
+import { humanVariationDrawBasis } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawBasis";
+import { humanVariationDrawQuantity } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawQuantity";
+import { humanVariationDrawScalar } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawScalar";
+import { HUMAN_VARIATION_SPREADS } from "../../../../../packages/motions/src/compose/internal/HUMAN_VARIATION_SPREADS";
 import { motionComplaints } from "../../internal/motionComplaints";
 import { motionVariationSource } from "../../internal/motionVariationSource";
 
@@ -36,11 +41,9 @@ import { motionVariationSource } from "../../internal/motionVariationSource";
  * @evidence contracts/development/testing.md#independent-expectations The truncated distributions give standard deviation 0.8796 and disc mass 0.455 within radius 1, checked against fixed tolerances. Named cell midpoints determine literal limits. Unit dot products and determinant 1 certify the basis, and explicit scalar caps set the offset bounds.
  */
 export function test_motions_compose_variation_draw(): void {
+  const normal = prepareHumanVariationDrawNormals(1);
   function sample(seed: string, key: string): number {
-    return humanVariationDrawNormals(
-      motionVariationSource({ seed }).series(key),
-      1,
-    )[0]!;
+    return normal(motionVariationSource({ seed }).series(key))[0]!;
   }
   const first: number = sample("same seed", "tempo");
   sample("same seed", "unrelated");
@@ -55,7 +58,6 @@ export function test_motions_compose_variation_draw(): void {
       sample("same seed", "stride") !== first,
   );
   const complaints: motionComplaints.IGatherer = motionComplaints();
-  const D = AutoMovieMotionHumanVariationDraw;
   const N: number = 400;
   function series(index: number) {
     return motionVariationSource({ index }).series("draw");
@@ -64,7 +66,7 @@ export function test_motions_compose_variation_draw(): void {
   // 1. Normals.
   const values: number[] = [];
   for (let i: number = 0; i < N; i++) {
-    const drawn: number[] = D.normals(series(i), 1);
+    const drawn: number[] = normal(series(i));
     values.push(...drawn);
   }
   const mean: number = values.reduce((a, b) => a + b, 0) / N;
@@ -73,7 +75,7 @@ export function test_motions_compose_variation_draw(): void {
   );
   complaints.check(
     `normals lie in [-2, 2] with mean ${mean.toFixed(4)} and deviation ${sd.toFixed(4)}`,
-    values.every((v) => Math.abs(v) <= D.TRUNCATE) &&
+    values.every((v) => Math.abs(v) <= 2) &&
       Math.abs(mean) <= 0.05 &&
       Math.abs(sd - 0.8796) <= 0.05,
   );
@@ -82,18 +84,18 @@ export function test_motions_compose_variation_draw(): void {
   let inside: number = 0;
   let widest: number = 0;
   for (let i: number = 0; i < N; i++) {
-    const [x, y] = D.disc(series(i));
+    const [x, y] = humanVariationDrawDisc(series(i));
     const r: number = Math.hypot(x, y);
     widest = Math.max(widest, r);
     if (r <= 1) inside++;
   }
   complaints.check(
     `the disc stays within radius 2 (widest ${widest.toFixed(4)}) with ${(inside / N).toFixed(3)} within radius 1`,
-    widest <= D.TRUNCATE + 1e-12 && Math.abs(inside / N - 0.455) <= 0.04,
+    widest <= 2 + 1e-12 && Math.abs(inside / N - 0.455) <= 0.04,
   );
 
   // 3. Cells.
-  const names: number[] = [3, 0, 1];
+  const cell = prepareHumanVariationDrawCell([3, 0, 1]);
   for (const [value, bound] of [
     [0.2, 0.24],
     [0.6, 0.08],
@@ -102,10 +104,10 @@ export function test_motions_compose_variation_draw(): void {
     [5, 0],
   ] as const)
     complaints.check(
-      `the cell of ${value} keeps ${D.cell(names, value)}, ${bound} expected`,
-      Math.abs(D.cell(names, value) - bound) <= 1e-12,
+      `the cell of ${value} keeps ${cell(value)}, ${bound} expected`,
+      Math.abs(cell(value) - bound) <= 1e-12,
     );
-  complaints.check("an axis of one name keeps nothing", D.cell([2], 2.3) === 0);
+  complaints.check("an axis of one name keeps nothing", prepareHumanVariationDrawCell([2])(2.3) === 0);
 
   // 4. Basis.
   function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
@@ -116,7 +118,7 @@ export function test_motions_compose_variation_draw(): void {
     { x: 0, y: 5, z: 0.01 },
     { x: 0, y: 0, z: 0 },
   ]) {
-    const [a, b, c] = D.basis(direction) as [
+    const [a, b, c] = humanVariationDrawBasis(direction) as [
       IAutoMovieVector3,
       IAutoMovieVector3,
       IAutoMovieVector3,
@@ -147,13 +149,13 @@ export function test_motions_compose_variation_draw(): void {
   }
 
   // 5. Quantity and scalar.
-  const spread = motionHumanVariation.SPREADS.place;
-  const novice: number = D.quantity(
+  const spread = HUMAN_VARIATION_SPREADS.place;
+  const novice: number = humanVariationDrawQuantity(
     motionVariationSource({ skill: 0 }),
     "path",
     spread,
   );
-  const elite: number = D.quantity(
+  const elite: number = humanVariationDrawQuantity(
     motionVariationSource({ skill: 1 }),
     "path",
     spread,
@@ -170,7 +172,7 @@ export function test_motions_compose_variation_draw(): void {
       largest = Math.max(
         largest,
         Math.abs(
-          D.scalar(
+          humanVariationDrawScalar(
             motionVariationSource({ index: i }),
             "slot",
             "path",
@@ -187,7 +189,7 @@ export function test_motions_compose_variation_draw(): void {
   }
   complaints.check(
     "no room gives no offset",
-    D.scalar(motionVariationSource(), "slot", "path", spread, 1, 0) === 0,
+    humanVariationDrawScalar(motionVariationSource(), "slot", "path", spread, 1, 0) === 0,
   );
   complaints.assert("every draw and bound rule is as documented");
 }

@@ -13,6 +13,14 @@ import type {
 
 import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
+import {
+  emptyHumanArmTrajectoryBox,
+  humanArmTrajectoryBoxGap,
+  humanArmTrajectoryProbeBox,
+  humanArmTrajectoryShapeBox,
+  includeHumanArmTrajectoryBall,
+  type HumanArmTrajectoryBox,
+} from "./HumanArmTrajectoryBoxes";
 import { prepareHumanArmTrajectoryClusters } from "./HumanArmTrajectoryClusters";
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
@@ -59,6 +67,7 @@ interface ICrossingArm {
 interface IClusterPart {
   part: number;
   offset: number;
+  bounds: HumanArmTrajectoryBox;
   certify: ReturnType<typeof prepareHumanLinkCertificateCertify>;
   related: readonly boolean[];
   shapes: readonly ReturnType<typeof HumanArmShapes.prepareFixedSolid>[];
@@ -154,7 +163,8 @@ export namespace HumanArmTrajectoryOverlap {
    * shapes at a waypoint, by the probe's segment and the shape.
    *
    * Each audit part of an arm is read against a shape of the other first as one
-   * link pair (`HumanAuditModel.certify`); a pair certified clear past the cut
+   * link pair (`HumanAuditModel.certify`), with a box check before GJK.
+   * A pair certified clear past the cut
    * is left unread with that bound, and the pairs left are read probe by probe,
    * each bounded first as `HumanArmTrajectoryPairs.deepest` bounds its probes.
    * Parameter c: The context.
@@ -242,13 +252,7 @@ export namespace HumanArmTrajectoryOverlap {
                 (gap: number): boolean => gap < HUMAN_ARM_TRAJECTORY_REACH,
               ),
           );
-          const solids: (AutoMovieEnginePhysicsGjkTypes.ISolid | undefined)[] =
-            theirs.map((_shape, i) =>
-              certifies &&
-              (screened[0]![i] || screened[1]![i] || screened[2]![i])
-                ? other.solid(i)
-                : undefined,
-            );
+          const bounds: (HumanArmTrajectoryBox | undefined)[] = [];
           const boxes: ((point: IAutoMovieVector3) => number)[] = theirs.map(
             (shape) => prepareHumanArmShapeBoxDistance(shape),
           );
@@ -258,6 +262,7 @@ export namespace HumanArmTrajectoryOverlap {
             theirs.map((): number => -1),
           );
           for (const link of arm.links(own, colliders?.[a])) {
+            let probeBox: HumanArmTrajectoryBox | undefined;
             const l: number = indexOf(link.owner);
             const mine: readonly boolean[] = screened[l]!;
             const gaps: readonly number[] = spaced[l]!;
@@ -300,10 +305,21 @@ export namespace HumanArmTrajectoryOverlap {
 
                 // The link pair's certificate: every allowance is no more than
                 // zero, so a bound past the cut leaves every probe beyond it.
-                if (certifies && !rested && link.solids.length !== 0) {
-                  const least: number = prepareHumanLinkCertificateCertify(
-                    link.offset,
-                  )(link.solids, solids[i]!, floor);
+                if (certifies && !rested) {
+                  const gap: number = humanArmTrajectoryBoxGap(
+                    (probeBox ??= humanArmTrajectoryProbeBox(own, link.probes)),
+                    (bounds[i] ??= humanArmTrajectoryShapeBox(shape)),
+                  );
+                  const least: number =
+                    gap > Math.max(0, floor)
+                      ? gap
+                      : link.solids.length === 0
+                        ? -Infinity
+                        : prepareHumanLinkCertificateCertify(link.offset)(
+                            link.solids,
+                            other.solid(i),
+                            floor,
+                          );
                   if (least > floor) {
                     if (row[i]! < 0)
                       keep(out, row, i, {
@@ -405,7 +421,8 @@ export namespace HumanArmTrajectoryOverlap {
    * parts sharing a joint are excluded.
    *
    * An own-body part is read against an arm shape first as one link pair
-   * (`HumanAuditModel.certify`); a pair certified clear past the cut is left
+   * (`HumanAuditModel.certify`), with boxes separating disjoint pairs before
+   * GJK. A pair certified clear past the cut is left
    * unread with that bound, and only the pairs left read their corners, each
    * bounded first as `HumanArmTrajectoryPairs.deepest` bounds its probes.
    * Parameter c: The context.
@@ -520,14 +537,23 @@ export namespace HumanArmTrajectoryOverlap {
         (_: unknown, row: number): number => row,
       );
       const fixed: IReverseFrame = prepareReverseFrame(frame);
+      const exterior: readonly (HumanArmTrajectoryBox | undefined)[] =
+        frame.shapes.map((s, i) =>
+          certifies && exact(i) ? humanArmTrajectoryShapeBox(s) : undefined,
+        );
       const parts: readonly IClusterPart[] = fixed.clusters.map(
         (cluster): IClusterPart => {
           const part: number = frame.body[cluster.start]!.part;
           const modelled: boolean = certifies && part < model.parts.length;
           const offset: number = modelled ? model.parts[part]!.offset : 0;
+          const bounds: HumanArmTrajectoryBox = emptyHumanArmTrajectoryBox();
+          if (certifies)
+            for (let i: number = cluster.start; i < cluster.end; ++i)
+              includeHumanArmTrajectoryBall(bounds, frame.body[i]!.point, 0);
           return {
             part,
             offset,
+            bounds,
             certify: prepareHumanLinkCertificateCertify(offset),
             related: colliders.map(
               (collider) => frame.related[part]?.[collider.part] === true,
@@ -556,9 +582,10 @@ export namespace HumanArmTrajectoryOverlap {
         const places: readonly number[][] = rows.map((): number[] =>
           mine.map((): number => -1),
         );
-        const solids: AutoMovieEnginePhysicsGjkTypes.ISolid[] = certifies
-          ? mine.map((_shape, i) => colliding.solid(i))
-          : [];
+        const boundsAt: (HumanArmTrajectoryBox | undefined)[] = [];
+        function shapeBounds(j: number): HumanArmTrajectoryBox {
+          return (boundsAt[j] ??= humanArmTrajectoryShapeBox(mine[j]!));
+        }
         const boxes: ((point: IAutoMovieVector3) => number)[] = mine.map(
           (shape) => prepareHumanArmShapeBoxDistance(shape),
         );
@@ -702,7 +729,12 @@ export namespace HumanArmTrajectoryOverlap {
 
             // The bounding spheres bound the distance from below, as the
             // corners' screen does.
-            const bound: number = 1000 * (allowance - apart);
+            const fixedBox: HumanArmTrajectoryBox | undefined = exterior[index];
+            const boxed: number = fixedBox === undefined
+              ? -Infinity
+              : humanArmTrajectoryBoxGap(fixedBox, shapeBounds(j));
+            const distance: number = boxed > 0 ? Math.max(boxed, apart) : apart;
+            const bound: number = 1000 * (allowance - distance);
             if (known !== undefined && bound <= known.short) return;
             if (bound < -cut && !rested) {
               note(excess, held[j]!, bound);
@@ -788,19 +820,21 @@ export namespace HumanArmTrajectoryOverlap {
                 !part.related[j] &&
                 reaches(shape.centre, shape.radius),
             );
-            const body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
-              reached.some((met: boolean): boolean => met)
-                ? part.shapes.map((solid) => solid())
-                : [];
+            let body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined;
             const certificates: (number | undefined)[] = reached.map(
-              (met: boolean, j: number): number | undefined =>
-                met
-                  ? Math.min(
-                      ...body.map((solid) =>
-                        part.certify([solids[j]!], solid, floor),
-                      ),
-                    )
-                  : undefined,
+              (met: boolean, j: number): number | undefined => {
+                if (!met) return undefined;
+                const gap: number = humanArmTrajectoryBoxGap(
+                  part.bounds,
+                  shapeBounds(j),
+                );
+                if (gap > Math.max(0, floor)) return gap;
+                body ??= part.shapes.map((solid) => solid());
+                const arm: AutoMovieEnginePhysicsGjkTypes.ISolid = colliding.solid(j);
+                return Math.min(
+                  ...body.map((solid) => part.certify([arm], solid, floor)),
+                );
+              },
             );
             for (let i: number = cluster.start; i < cluster.end; ++i)
               visit(frame.body[i]!, i, part, certificates);

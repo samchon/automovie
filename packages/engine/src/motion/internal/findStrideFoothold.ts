@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFilmTolerance";
 import type { AutoMovieEngineMotionFoothold } from "../AutoMovieEngineMotionFoothold";
 import { prepareFootholdAtPoint } from "./prepareFootholdAtPoint";
 
@@ -36,6 +35,7 @@ const MAX_CANDIDATES: number = 4_096;
  */
 export function findStrideFoothold(
   search: IAutoMovieMotionStride.IFootholdSearch,
+  spacing: number,
   ground: IAutoMovieMotionGround,
   near: IAutoMovieVector3,
   heading: number,
@@ -44,13 +44,6 @@ export function findStrideFoothold(
   | IAutoMovieMotionPreparationSuccess<IContact>
   | IAutoMovieMotionStride.IFailure {
   const { radius }: IAutoMovieMotionStride.IFootholdSearch = search;
-  const minimum: number = AutoMovieEngineFilmTolerance.REFINEMENT;
-  const spacing: number = search.spacing ?? minimum;
-  if (spacing < minimum || spacing === Infinity)
-    return {
-      success: false,
-      reason: `the foothold spacing ${spacing} m must be finite and at least ${minimum} m`,
-    };
   const prepared: ReturnType<typeof prepareFootholdAtPoint> =
     prepareFootholdAtPoint({ ...search, ground, heading });
   if (!prepared.success) return { success: false, reason: prepared.fix };

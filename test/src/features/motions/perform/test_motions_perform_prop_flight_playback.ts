@@ -1,14 +1,18 @@
+import { AutoMovieEngineAir } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieProjectile,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPropFlight } from "../../../../../packages/motions/src/perform/internal/HumanPropFlight";
+import { HumanPropFlightFrame } from "../../../../../packages/motions/src/perform/internal/HumanPropFlightFrame";
+import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/perform/internal/selectHumanFlight";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { vclose } from "../../internal/vclose";
 
@@ -37,7 +41,8 @@ const QUARTER: IAutoMovieQuaternion = {
  * Scenarios:
  *
  * 1. The first launch at 1 s owns its interval. A launch at its exact superseding
- *    instant, 2 s, owns the tie. A grip at 1.25 s excludes it.
+ *    instant, 2 s, owns the tie. A grip at 1.25 s excludes the first launch
+ *    from later reads. The second launch stops being eligible at 4 s.
  * 2. A constant-speed first flight centres advance 2 metres per second. Its
  *    displayed origin is 0.25 m toward +Z from its physical centre.
  * 3. An approach spanning two launches or ending before its own earlier sample
@@ -49,37 +54,43 @@ const QUARTER: IAutoMovieQuaternion = {
  * @evidence contracts/development/testing.md#independent-expectations At speed 2 m/s the first flight advances 0.5 and 1 m by 1.25 and 1.5 s. Its rotated local offset puts display Z at 0.25 m. The second launch wins at 2 s, the approach needs both timestamps on one flight in order, and the contact frame wins exactly at 3 s.
  */
 export async function test_motions_perform_prop_flight_playback(): Promise<void> {
-  const { state } = await standingPerformanceState();
+  const { state } = await standingPerformanceState([{
+    subject: "ball",
+    frame: { position: { x: 0, y: 1, z: 0.25 }, rotation: QUARTER },
+    points: {},
+  }]);
   const segment: IAutoMovieMotionHumanSegment =
-    state.people.get("actor")!.segments[0]!;
+    state.people[0]!.segments[0]!;
   const source: IAutoMovieMotionHumanPropFlight.IFlight["source"] = {
     ...segment,
     subject: "actor",
   };
   const origin: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const velocity: IAutoMovieVector3 = { x: 2, y: 0, z: 0 };
-  const first: IAutoMovieMotionHumanPropFlight.IFlight = {
+  const projectile: IAutoMovieProjectile = {
+    origin,
+    velocity,
+    gravity: { x: 0, y: 0, z: 0 },
+    attitude: { kind: "fixed", rotation: QUARTER },
+  };
+  const departure: Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame"> = {
     prop: "ball",
     launch: 1,
     source,
     published: {
       prop: "ball",
-      point: origin,
+      point: { ...origin, z: 0.25 },
       velocity,
-      seconds: 0,
+      time: 0,
       sphere: { centre: CENTRE, radius: 0.1 },
     },
-    projectile: {
-      origin,
-      velocity,
-      gravity: { x: 0, y: 0, z: 0 },
-      attitude: { kind: "fixed", rotation: QUARTER },
-    },
+    projectile,
+    at: AutoMovieEngineAir.prepareProjectile(projectile),
     end: Infinity,
     supersededAt: 2,
   };
-  const second: IAutoMovieMotionHumanPropFlight.IFlight = {
-    ...first,
+  const arrival: typeof departure = {
+    ...departure,
     launch: 2,
     end: 3,
     supersededAt: 4,
@@ -92,16 +103,24 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
       offset: { position: { x: 2, y: 0.1, z: 0.25 }, rotation: QUARTER },
     },
   };
+  const first: IAutoMovieMotionHumanPropFlight.IFlight = {
+    ...departure,
+    frame: HumanPropFlightFrame.prepareSample(state, departure),
+  };
+  const second: IAutoMovieMotionHumanPropFlight.IFlight = {
+    ...arrival,
+    frame: HumanPropFlightFrame.prepareSample(state, arrival),
+  };
+  const flights = [first, second];
   const self: IAutoMovieMotionHumanPerformanceState = {
     ...state,
-    flights: new Map([["ball", [first, second]]]),
+    props: [{
+      ...state.props[0]!,
+      activeFlight: prepareSelectHumanFlight(flights),
+      flights: () => flights,
+    }],
   };
-  function active(
-    seconds: number,
-    since?: number,
-  ): IAutoMovieMotionHumanPropFlight.IFlight | undefined {
-    return HumanPropFlight.active(self, "ball", seconds, since);
-  }
+  const active = HumanPropFlight.prepareActive(self, "ball");
   TestValidator.predicate(
     "the last eligible launch owns each instant",
     active(0.875) === undefined &&
@@ -109,12 +128,14 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
       active(1.5) === first &&
       active(1.5, 1.25) === undefined &&
       active(2) === second &&
-      active(4) === second &&
+      active(4 - 1 / 1024) === second &&
+      active(4) === undefined &&
       active(4.125) === undefined,
   );
 
+  const readApproach = HumanPropFlight.prepareApproach(self, "ball");
   const approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
-    HumanPropFlight.approach(self, "ball", 1.5, 1.25);
+    readApproach(1.5, 1.25);
   TestValidator.predicate(
     "the centre is turned back into the prop's frame at both reads",
     approach !== undefined &&
@@ -131,16 +152,16 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
       ),
   );
   const same: IAutoMovieMotionHumanPropReader.IFlightApproach =
-    HumanPropFlight.approach(self, "ball", 1.5, 1.5)!;
+    readApproach(1.5, 1.5)!;
   TestValidator.predicate(
     "only one launch can be read as an approach",
     same.frame === same.before &&
-      HumanPropFlight.approach(self, "ball", 2.25, 1.75) === undefined &&
-      HumanPropFlight.approach(self, "ball", 1.25, 1.5) === undefined,
+      readApproach(2.25, 1.75) === undefined &&
+      readApproach(1.25, 1.5) === undefined,
   );
 
   TestValidator.predicate(
     "ground contact takes ownership at the exact instant",
-    HumanPropFlight.frame(self, "ball", 3, 2) === second.contact!.offset,
+    HumanPropFlight.prepareFrame(self, "ball")(3, 2) === second.contact!.offset,
   );
 }

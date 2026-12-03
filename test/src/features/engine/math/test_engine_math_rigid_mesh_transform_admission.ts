@@ -18,21 +18,23 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Vertex 2 lies past a two-vertex buffer. The valid pair has target centroid (0.5, 1, 0), and selecting one vertex keeps its exact target.
  */
 export function test_engine_math_rigid_mesh_transform_admission(): void {
-  const valid: Parameters<typeof AutoMovieEngineMath.fitRigidMeshTransform>[0] =
-    {
-      reference: [0, 0, 0, 1, 0, 0],
-      target: [0, 1, 0, 1, 1, 0],
-      vertices: [0, 1],
-    };
-  const invalid: Parameters<
-    typeof AutoMovieEngineMath.fitRigidMeshTransform
-  >[0][] = [
+  interface IFixture {
+    reference: number[];
+    target: number[];
+    vertices: number[];
+  }
+  const valid: IFixture = {
+    reference: [0, 0, 0, 1, 0, 0],
+    target: [0, 1, 0, 1, 1, 0],
+    vertices: [0, 1],
+  };
+  const invalid: IFixture[] = [
     { ...valid, target: [0, 0, 0] },
     { ...valid, reference: [0], target: [0] },
     ...[[], [0, 0], [-1], [2]].map(
       (
         vertices: number[],
-      ): Parameters<typeof AutoMovieEngineMath.fitRigidMeshTransform>[0] => ({
+      ): IFixture => ({
         ...valid,
         vertices,
       }),
@@ -58,15 +60,21 @@ export function test_engine_math_rigid_mesh_transform_admission(): void {
     TestValidator.predicate(
       "invalid rigid fit refuses",
       throwsError(
-        (): ReturnType<typeof AutoMovieEngineMath.fitRigidMeshTransform> =>
-          AutoMovieEngineMath.fitRigidMeshTransform(input),
+        () =>
+          AutoMovieEngineMath.prepareFitRigidMeshTransform(
+            input.reference,
+            input.vertices,
+          )(input.target),
         "Rigid fitting",
       ),
     );
   TestValidator.predicate(
     "recovery centroid",
     equalGeometryTestValues(
-      AutoMovieEngineMath.fitRigidMeshTransform(valid).targetCenter,
+      AutoMovieEngineMath.prepareFitRigidMeshTransform(
+        valid.reference,
+        valid.vertices,
+      )(valid.target).targetCenter,
       {
         x: 0.5,
         y: 1,
@@ -77,11 +85,10 @@ export function test_engine_math_rigid_mesh_transform_admission(): void {
   TestValidator.predicate(
     "unused data is outside the correspondence",
     equalGeometryTestValues(
-      AutoMovieEngineMath.fitRigidMeshTransform({
-        reference: [1, 2, 3, 100, 200, 300],
-        target: [4, 5, 6, 400, 500, 600],
-        vertices: [0],
-      }).targetCenter,
+      AutoMovieEngineMath.prepareFitRigidMeshTransform(
+        [1, 2, 3, 100, 200, 300],
+        [0],
+      )([4, 5, 6, 400, 500, 600]).targetCenter,
       { x: 4, y: 5, z: 6 },
     ),
   );

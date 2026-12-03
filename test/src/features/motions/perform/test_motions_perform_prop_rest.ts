@@ -3,15 +3,18 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanSharedCarry,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { HumanPerformanceRest } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRest";
+import { prepareHumanPerformanceRest } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRest";
 import type { IHumanMaterialContactFace } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactSite";
-import { humanMaterialContactStill } from "../../../../../packages/motions/src/posture/internal/humanMaterialContactStill";
+import { prepareHumanMaterialContactStill } from "../../../../../packages/motions/src/posture/internal/humanMaterialContactStill";
+import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
  * A prop is certified at rest only until the first second a layer can move it,
@@ -21,9 +24,9 @@ import { humanMaterialContactStill } from "../../../../../packages/motions/src/p
  *
  * 1. An untouched box rests through any second, and its displayed frame is its
  *    placed frame at every sampled second.
- * 2. A grip, a kick's launch with no grip, an articulation writer and a shared
- *    carry end the certificate at their start; a tether or a motion callback
- *    gives none.
+ * 2. A grip, an unheld prop's launch and an articulation writer end the
+ *    certificate at their start. A shared carry ends it immediately after its
+ *    start. A tether or a motion callback gives no certificate.
  * 3. A landing site of a certified prop is read once up to the proven second, and
  *    read as before after it or when rest is not proven.
  *
@@ -31,15 +34,23 @@ import { humanMaterialContactStill } from "../../../../../packages/motions/src/p
  * @evidence contracts/development/testing.md#behavioral-verification Calls the rest certificate and the performance's own prop frame read on typed in-memory state.
  * @evidence contracts/development/testing.md#independent-expectations Each layer's start is declared in the fixture, so the last certified second is known before the call.
  */
-export function test_motions_perform_prop_rest(): void {
-  const performer = { subject: "ann" };
+export async function test_motions_perform_prop_rest(): Promise<void> {
   const frame: IAutoMovieRigidTransform = {
     position: { x: 1, y: 0.4, z: -2 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       0.3,
     ),
   };
+  const box: IAutoMovieMotionHumanProp = {
+    subject: "box",
+    frame,
+    points: {},
+  };
+  const { state: base } = await standingPerformanceState([box]);
+  const boxState: IAutoMovieMotionHumanPerformanceState.IPropState =
+    base.props[0]!;
+  const person: IAutoMovieMotionHumanSegment.IPerson = base.people[0]!;
+  const segment: IAutoMovieMotionHumanSegment = person.segments[1]!;
   function state(
     prop: Partial<IAutoMovieMotionHumanProp>,
     layers: Partial<{
@@ -50,85 +61,116 @@ export function test_motions_perform_prop_rest(): void {
       tethered: boolean;
     }> = {},
   ): IAutoMovieMotionHumanPerformanceState {
-    const box: IAutoMovieMotionHumanProp = {
-      subject: "box",
-      frame,
-      points: {},
-      ...prop,
-    } as IAutoMovieMotionHumanProp;
+    const { launch, writer, episode } = layers;
     return {
-      props: new Map([["box", box]]),
-      people: new Map([
-        [
-          performer.subject,
-          {
-            performer,
-            segments:
-              layers.launch === undefined
-                ? []
-                : [
-                    {
-                      start: 1,
-                      entryTime: 1,
-                      end: 4,
-                      plan: {
-                        launches: [{ prop: "box", seconds: layers.launch - 1 }],
-                      },
+      ...base,
+      people:
+        launch === undefined
+          ? base.people
+          : [
+              {
+                ...person,
+                segments: [
+                  {
+                    ...segment,
+                    motion: {
+                      ...segment.motion,
+                      launches: [
+                        {
+                          prop: box.subject,
+                          time: launch - segment.offset,
+                          point: frame.position,
+                          velocity: { x: 1, y: 0, z: 0 },
+                        },
+                      ],
                     },
-                  ],
-            overlays: [],
-          },
-        ],
-      ]),
-      grips: new Map([["box", layers.grips ?? []]]),
-      flights: new Map([["box", []]]),
-      writers: new Map([
-        [
-          "box",
-          layers.writer === undefined
+                  },
+                ],
+              },
+            ],
+      props: [
+        {
+          ...boxState,
+          prop: { ...box, ...prop },
+          grips: layers.grips ?? [],
+          writers: () =>
+            writer === undefined
+              ? []
+              : [
+                  {
+                    articulation: "lid",
+                    leader: "lid",
+                    start: writer,
+                    end: writer + 1,
+                    travel: (): number => 0,
+                  },
+                ],
+          tethered: layers.tethered === true
+            ? [
+                {
+                  owner: { ...box, subject: "post" },
+                  tether: {
+                    id: "line",
+                    from: "ring",
+                    to: { prop: box.subject, point: "ring" },
+                    length: { kind: "free", metres: 1 },
+                  },
+                },
+              ]
+            : [],
+          sharedCarry: episode === undefined
             ? []
             : [
                 {
-                  articulation: "lid",
-                  leader: "lid",
-                  from: layers.writer,
-                  to: layers.writer + 1,
-                  travel: (): number => 0,
+                  prop: box.subject,
+                  start: episode,
+                  settled: episode + 0.5,
+                  end: episode + 1,
+                  frame: (): IAutoMovieRigidTransform => frame,
+                  roles: [
+                    role(person.performer.subject, "right", episode),
+                    role("partner", "left", episode),
+                  ],
                 },
               ],
-        ],
-      ]),
-      tethered: new Map(layers.tethered === true ? [["box", [{}]]] : []),
-      ...(layers.episode === undefined
-        ? {}
-        : {
-            sharedCarry: new Map([
-              ["box", [{ from: layers.episode, to: layers.episode + 1 }]],
-            ]),
-          }),
-    } as unknown as IAutoMovieMotionHumanPerformanceState;
+        },
+      ],
+    };
+  }
+  function role(
+    subject: string,
+    hand: IAutoMovieMotionHumanSharedCarry.IPreparedRole["hand"],
+    start: number,
+  ): IAutoMovieMotionHumanSharedCarry.IPreparedRole {
+    return {
+      subject,
+      hand,
+      handle: hand,
+      anchor: subject,
+      start,
+      end: start + 1,
+    };
   }
 
   // 1. Untouched.
   const still: IAutoMovieMotionHumanPerformanceState = state({});
   TestValidator.predicate(
     "an untouched box rests",
-    HumanPerformanceRest(still, "box", 1e6),
+    prepareHumanPerformanceRest(still, box.subject)(1e6),
   );
+  const readFrame = HumanPerformanceRead.prepareProp(still, box.subject);
   for (const at of [0, 0.25, 1, 7.5])
     TestValidator.predicate(
       `the placed frame at ${at} s`,
-      HumanPerformanceRead.prop(still, "box", at) === frame,
+      readFrame(at) === frame,
     );
 
   // 2. Layers.
   function until(
     built: IAutoMovieMotionHumanPerformanceState,
   ): [boolean, boolean] {
-    return [
-      HumanPerformanceRest(built, "box", 1.999),
-      HumanPerformanceRest(built, "box", 2),
-    ];
+    const rests = prepareHumanPerformanceRest(built, box.subject);
+    return [rests(1.999), rests(2)];
   }
   TestValidator.equals(
     "a grip",
@@ -137,7 +179,7 @@ export function test_motions_perform_prop_rest(): void {
         {},
         {
           grips: [
-            { subject: performer.subject, side: "right", from: 2, to: 3 },
+            { subject: person.performer.subject, side: "right", start: 2, end: 3 },
           ],
         },
       ),
@@ -152,26 +194,25 @@ export function test_motions_perform_prop_rest(): void {
     true,
     false,
   ]);
-  TestValidator.equals(
-    "a shared carry",
-    [
-      HumanPerformanceRest(state({}, { episode: 2 }), "box", 2),
-      HumanPerformanceRest(state({}, { episode: 2 }), "box", 2.001),
-    ],
-    [true, false],
+  const sharedRest = prepareHumanPerformanceRest(
+    state({}, { episode: 2 }),
+    box.subject,
   );
+  TestValidator.equals("a shared carry", [sharedRest(2), sharedRest(2.001)], [
+    true,
+    false,
+  ]);
   TestValidator.equals(
     "a tether",
-    HumanPerformanceRest(state({}, { tethered: true }), "box", 0),
+    prepareHumanPerformanceRest(state({}, { tethered: true }), box.subject)(0),
     false,
   );
   TestValidator.equals(
     "a motion callback",
-    HumanPerformanceRest(
+    prepareHumanPerformanceRest(
       state({ motion: (): IAutoMovieRigidTransform => frame }),
-      "box",
-      0,
-    ),
+      box.subject,
+    )(0),
     false,
   );
 
@@ -179,6 +220,9 @@ export function test_motions_perform_prop_rest(): void {
   let reads: number = 0;
   const site: IHumanMaterialContactSite = {
     support: { kind: "prop", subject: "box", point: "top" },
+    prepareContact(): never {
+      throw new Error("Rest certification unexpectedly prepared shape contact");
+    },
     at: (time: number): IHumanMaterialContactFace => {
       ++reads;
       return { frame, outline: [{ x: time, y: 0, z: 0 }] };
@@ -186,17 +230,13 @@ export function test_motions_perform_prop_rest(): void {
   };
   function reader(rests?: boolean): IAutoMovieMotionHumanPropReader {
     return {
-      prop: { subject: "box" } as IAutoMovieMotionHumanProp,
+      prop: box,
       frame: (): IAutoMovieRigidTransform => frame,
       ...(rests === undefined ? {} : { restsThrough: (): boolean => rests }),
     };
   }
-  const certified: IHumanMaterialContactSite = humanMaterialContactStill(
-    reader(true),
-    site,
-    1,
-    3,
-  );
+  const certified: IHumanMaterialContactSite =
+    prepareHumanMaterialContactStill(reader(true), site)(1, 3);
   reads = 0;
   const faces: number[] = [1, 2, 3, 4].map(
     (time: number): number => certified.at(time).outline[0]!.x,
@@ -209,6 +249,6 @@ export function test_motions_perform_prop_rest(): void {
   for (const unproven of [reader(false), reader()])
     TestValidator.predicate(
       "an unproven site is read as before",
-      humanMaterialContactStill(unproven, site, 1, 3) === site,
+      prepareHumanMaterialContactStill(unproven, site)(1, 3) === site,
     );
 }

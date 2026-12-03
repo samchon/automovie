@@ -1,12 +1,13 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionCaseSocket } from "../../../../../packages/motions/src/executable/cases/internal/motionCaseSocket";
+import { prepareMotionCaseSocket } from "../../../../../packages/motions/src/executable/cases/internal/motionCaseSocket";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
+import { resolvedBones } from "../../internal/resolvedBones";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -30,27 +31,25 @@ export async function test_motions_executable_motion_case_socket(): Promise<void
   ).surfaces;
   const grip: IAutoMovieHumanoidSurfaces.IFrame = surfaces.sockets.gripRight;
   const asked: [string, number][] = [];
-  function bones(
-    subject: string,
-    seconds: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    asked.push([subject, seconds]);
-    return new Map([
-      [
-        grip.bone,
-        {
-          bone: grip.bone,
-          localRotation: { x: 0, y: 0, z: 0, w: 1 },
-          worldPosition: { x: 1, y: 2, z: 3 },
-          worldRotation: { x: 0, y: 0, z: 0, w: 1 },
-        },
-      ],
-    ]);
+  const shown: IAutoMovieResolvedBones = resolvedBones([
+    [grip.bone, { x: 1, y: 2, z: 3 }],
+  ]);
+  function bones(subject: string): (time: number) => IAutoMovieResolvedBones {
+    return (time: number): IAutoMovieResolvedBones => {
+      asked.push([subject, time]);
+      return shown;
+    };
   }
+  const socket: (time: number) => IAutoMovieVector3 = prepareMotionCaseSocket(
+    { surfaces },
+    { bones },
+    "b",
+    "gripRight",
+  );
   TestValidator.predicate(
     "the socket on its shown bone",
     vclose(
-      motionCaseSocket({ surfaces }, { bones }, "b", 0.5, "gripRight"),
+      socket(0.5),
       { x: 1 + grip.point.x, y: 2 + grip.point.y, z: 3 + grip.point.z },
       1e-12,
     ),

@@ -38,7 +38,7 @@ import { lieDownRollSide } from "./lieDownRollSide";
 import { prepareLieDownShift } from "./lieDownShift";
 import { floorEntryStart } from "./floorEntry";
 import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
-import { planStand } from "../locomotion/stand";
+import { standEntry } from "../locomotion/prepareStand";
 import { prepareFloorSeat } from "./floorSeat";
 import { prepareFloorArmRoom } from "./floorArmRoom";
 import { prepareFloorArmRoomCount } from "./floorArmRoom";
@@ -113,8 +113,7 @@ export function motionHumanLieDown<Instant extends string>(
     context,
     "lieDown",
     "hips",
-    (): IAutoMovieMotionHumanPosture =>
-      planStand({ ...context, params: { hold: 1 } }).posture(0),
+    (): IAutoMovieMotionHumanPosture => standEntry(context),
   );
   const folds: FloorSeatKind | undefined =
     position === "sitCrossed"

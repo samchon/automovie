@@ -1,3 +1,4 @@
+import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/audit/internal/prepareMotionHumanAuditDepths";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -9,11 +10,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanArmObstacleBones } from "../../../../../packages/motions/src/posture/internal/readHumanArmObstacleBones";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
  * The arm reading's broad phase only proves a pair clear
@@ -37,11 +38,26 @@ import { HumanColliderPlacement } from "../../../../../packages/motions/src/post
 export async function test_motions_audit_auto_movie_motion_human_audit_tangle_arm_bound(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-  const obstacles: ReadonlySet<AutoMovieHumanoidBone> = readHumanArmObstacleBones();
-  const standing: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const obstacles = new Set<AutoMovieHumanoidBone>(readHumanArmObstacleBones());
+  const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
+  );
+  const place = prepareHumanColliderPlacement(body);
+  const pose = preparePoseBones(body);
+  const resolve = prepareResolveHumanPosture(body);
+  const centres = m.parts.map(
+    AutoMovieMotionHumanAuditTangleModel.prepareCentre,
+  );
+  const depths = m.parts.map((part) =>
+    prepareMotionHumanAuditDepths(part.shapes),
+  );
+  const beyond = m.parts.map((_, i) =>
+    m.parts.map((__, j) =>
+      m.related[i]![j]
+        ? undefined
+        : AutoMovieMotionHumanAuditTangleModel.prepareBeyond(m, i, j),
+    ),
   );
   let proven: number = 0;
   let read: number = 0;
@@ -49,21 +65,18 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
   for (const flexion of FLEXIONS)
     for (const abduction of ABDUCTIONS)
       for (const elbow of ELBOWS) {
-        const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-          HumanColliderPlacement(
-            body,
-            poseBones(
-              body,
-              resolveHumanPosture(body, {
-                ...standing,
-                joints: {
-                  ...standing.joints,
-                  rightUpperArm: [flexion, abduction, 0],
-                  rightLowerArm: [elbow, 0, 0],
-                },
-              }).pose,
-            ),
-          );
+        const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] = place(
+          pose(
+            resolve({
+              ...standing,
+              joints: {
+                ...standing.joints,
+                rightUpperArm: [flexion, abduction, 0],
+                rightLowerArm: [elbow, 0, 0],
+              },
+            }).pose,
+          ),
+        );
         for (let i: number = 0; i < placed.length; i++) {
           if (!m.arms.right[i]) continue;
           for (let j: number = 0; j < placed.length; j++) {
@@ -71,14 +84,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
             if (!obstacles.has(placed[j]!.bone)) continue;
             const apart: number =
               AutoMovieEngineVector3.distance(
-                AutoMovieMotionHumanAuditTangleModel.centre(
-                  placed[i]!,
-                  m.parts[i]!,
-                ),
-                AutoMovieMotionHumanAuditTangleModel.centre(
-                  placed[j]!,
-                  m.parts[j]!,
-                ),
+                centres[i]!(placed[i]!),
+                centres[j]!(placed[j]!),
               ) -
               m.parts[i]!.radius -
               m.parts[j]!.radius;
@@ -91,13 +98,11 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
               [i, j],
               [j, i],
             ] as const)
-              for (const beyond of AutoMovieMotionHumanAuditTangleModel.beyond(
-                m,
-                placed,
-                a,
-                b,
+              for (const value of beyond[a]![b]!(
+                placed[a]!,
+                depths[b]!(placed[b]!),
               ))
-                worst = Math.max(worst, beyond);
+                worst = Math.max(worst, value);
           }
         }
       }

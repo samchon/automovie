@@ -74,7 +74,7 @@ export function test_engine_physics_physical_balance_assess(): void {
       past.outside === 0 &&
       past.step !== undefined &&
       Math.abs(
-        past.step.seconds! -
+        past.step.duration! -
           S.swing(distance(past.step.bone, past.step.target)),
       ) < TIME,
   );
@@ -120,7 +120,7 @@ export function test_engine_physics_physical_balance_assess(): void {
       Math.abs(step.target.x - aimed) < TARGET &&
       S.inside(S.hull([...staying.points, ...moved]), landing) >=
         S.INSET - TARGET &&
-      Math.abs(step.seconds! - S.swing(d)) < TIME,
+      Math.abs(step.duration! - S.swing(d)) < TIME,
   );
 
   // 3. The reach.

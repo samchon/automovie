@@ -38,7 +38,7 @@ const walk: IAutoMovieMotion = {
       ),
     ],
     1,
-    true,
+    "repeat",
   ),
   id: "walk",
 };
@@ -106,7 +106,7 @@ export function test_engine_film_beat_opening(): void {
   TestValidator.equals("opening names the walk clip", opening.motion, "walk");
   TestValidator.predicate(
     "opening local time is 0",
-    nclose(opening.localTime, 0),
+    nclose(opening.time, 0),
   );
 
   const end: IAutoMovieBeatEndActorState = AutoMovieEngineBeat.resolveBeatEnd({

@@ -36,7 +36,7 @@ function courtyardChannel(): IAutoMovieFluidDomain {
       solid,
       depth,
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: 8,
         drag: 0.25,
         dryDepth: 0,

@@ -48,13 +48,12 @@ export function test_engine_physics_physical_support_span_contacts(): void {
         capture: { x: number; y: number },
         reach: Contacts.IReach[],
       ) {
-        return Contacts.captureRegion({
+        return Contacts.prepareCaptureRegion({
           polygon: n === 3 ? Contacts.hull(contacts) : polygon,
           capture,
           omega: 3.3,
-          remaining: 0.1,
           reach,
-        });
+        })(0.1);
       }
       const disc: Contacts.IReach = { center: lift, radius: 0.6 };
       TestValidator.predicate(
@@ -83,7 +82,7 @@ export function test_engine_physics_physical_support_span_contacts(): void {
         0,
       );
     }
-    const even: number[] = Contacts.loads(contacts, { x: 0, z: 0 }).map(
+    const even: number[] = Contacts.prepareLoads(contacts)({ x: 0, z: 0 }).map(
       (load: Contacts.ILoad): number => load.share,
     );
     TestValidator.predicate(
@@ -99,7 +98,7 @@ export function test_engine_physics_physical_support_span_contacts(): void {
         : n === 6
           ? { x: 0.25 * Math.cos(Math.PI / 6), z: 0.25 * Math.sin(Math.PI / 6) }
           : { x: 0.05, z: -0.04 };
-    const shares: number[] = Contacts.loads(contacts, pivot).map(
+    const shares: number[] = Contacts.prepareLoads(contacts)(pivot).map(
       (load: Contacts.ILoad): number => load.share,
     );
     function at(key: "x" | "z"): number {
@@ -141,7 +140,7 @@ export function test_engine_physics_physical_support_span_contacts(): void {
     }),
   );
   function shares(pivot: { x: number; z: number }): number[] {
-    return Contacts.loads(corners, pivot).map(
+    return Contacts.prepareLoads(corners)(pivot).map(
       (load: Contacts.ILoad) => load.share,
     );
   }

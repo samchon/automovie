@@ -38,7 +38,7 @@ function rootAt(
 ): IAutoMovieTransform {
   return transform(
     translation,
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
   );
 }
 
@@ -86,7 +86,7 @@ const scene: IAutoMovieScene = {
       model: "guard",
       transform: transform(
         { x: 0, y: 0, z: 2 },
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 180),
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
       ),
       motion: null,
       pose: makePose([joint("leftLowerArm", { flexion: 45 })]),
@@ -163,7 +163,7 @@ export function test_engine_film_beat_end(): void {
 
   const hero: IAutoMovieBeatEndActorState = end.actors[0]!;
   TestValidator.equals("hero motion id", hero.motion, "walk");
-  TestValidator.predicate("hero local time", nclose(hero.localTime, 1));
+  TestValidator.predicate("hero clip-local time", nclose(hero.time, 1));
   TestValidator.predicate(
     "hero root folded into world position",
     vclose(hero.transform.translation, { x: 12, y: 0, z: 0 }),
@@ -189,7 +189,7 @@ export function test_engine_film_beat_end(): void {
 
   const crowd: IAutoMovieBeatEndActorState = end.actors[2]!;
   TestValidator.equals("scene-level motion is sampled", crowd.motion, "idle");
-  TestValidator.predicate("crowd local time", nclose(crowd.localTime, 2));
+  TestValidator.predicate("crowd clip-local time", nclose(crowd.time, 2));
   TestValidator.equals(
     "crowd clip clamps to last pose",
     {

@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanWalkPace } from "@automovie/interface";
 
 /*
@@ -220,30 +224,44 @@ export class WalkPace {
 
       // The pelvis's way by the second toe-off, in seconds of cruising.
       const lifts: number = first + T;
-      function gone(a: number): number {
+      const limit: number = trail * T;
+      function over(a: number): number {
         return (
-          a * WalkPace.integral(Math.min(1, lifts / a)) + Math.max(0, lifts - a)
+          a * WalkPace.integral(Math.min(1, lifts / a)) +
+          Math.max(0, lifts - a) -
+          limit
         );
       }
       accel = formula;
-      if (gone(formula) > trail * T) {
-        // `gone` falls as the ramp lengthens: double the ramp until it no
-        // longer carries the pelvis past the trail, then bisect, 40 halvings
-        // leaving 2^-40 of the bracket.
-        let low: number = formula;
+      const beyond: number = over(formula);
+      if (beyond > 0 && formula <= lifts && limit >= lifts / 2) {
+        // A ramp that ends by toe-off has covered half its own length
+        // plus the remaining cruise: lifts - accel / 2.
+        accel = Math.max(formula, 2 * (lifts - limit));
+      } else if (beyond > 0) {
+        // The longer ramp is still accelerating at toe-off. Keep the
+        // non-overshooting side of the bracket within the period resolution.
         let high: number = formula * 2;
+        let upper: number = over(high);
         for (
           let i: number = 0;
-          i < WalkPace.DOUBLINGS && gone(high) > trail * T;
+          i < WalkPace.DOUBLINGS && upper > 0;
           i++
-        )
+        ) {
           high *= 2;
-        for (let i: number = 0; i < 40; i++) {
-          const middle: number = (low + high) / 2;
-          if (gone(middle) > trail * T) low = middle;
-          else high = middle;
+          upper = over(high);
         }
-        accel = high;
+        accel =
+          upper > 0
+            ? high
+            : AutoMovieEngineMath.bracketedCrossing({
+                f: over,
+                past: (residual: number): boolean => residual <= 0,
+                low: formula,
+                high,
+                known: { low: beyond, high: upper },
+                tolerance: WalkPace.SETTLED,
+              }).high;
       }
       excess = accel - formula;
       if (
@@ -366,9 +384,7 @@ export class WalkPace {
   /*
    * The timing of a way set from outside: the asked period, and the fewest
    * steps, at least two, whose closing heel strike comes once the whole way is
-   * gone. The second the way is gone is found by bisection on the share, which
-   * never falls: 50 halvings of a bracket of at most `LONGEST` leave under a
-   * nanosecond.
+   * gone. Search the share at the closing strikes directly; it never falls.
    * Parameter props: The distance, the asked speed, the swing and the period law.
    * Parameter travel: The share of the way gone at a second of the plan.
    * Parameter longest: The longest step, metres.
@@ -382,18 +398,24 @@ export class WalkPace {
     const T: number = props.period(
       Math.max(longest, WalkPace.FLOOR) / props.speed,
     );
-    let low: number = 0;
-    let high: number = 1;
-    while (travel(high) < 1 - 1e-9 && high < WalkPace.LONGEST) high *= 2;
-    for (let i: number = 0; i < 50; i++) {
-      const middle: number = (low + high) / 2;
-      if (travel(middle) < 1 - 1e-9) low = middle;
-      else high = middle;
-    }
-    const steps: number = Math.max(
+    const complete: number = 1 - 1e-9;
+    const opening: number = WalkPace.FIRST + props.ratio * T;
+    const boundary: number = 1e-9;
+    let bound: number = 1;
+    while (travel(bound) < complete && bound < WalkPace.LONGEST) bound *= 2;
+    const latest: number = Math.max(
       2,
-      Math.ceil((high - WalkPace.FIRST - props.ratio * T) / T - 1e-9),
+      Math.ceil((bound - opening) / T - boundary),
     );
+    // A completion within the boundary share of a stride keeps that strike.
+    // The search returns the last candidate if no earlier strike qualifies.
+    const firstClosing: (share: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+        latest - 2,
+        (index: number): number =>
+          travel(opening + (index + 2 + boundary) * T),
+      );
+    const steps: number = 2 + firstClosing(complete);
     return new WalkPace({ ...props, steps, longest });
   }
 

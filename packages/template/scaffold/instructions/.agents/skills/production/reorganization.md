@@ -1,6 +1,6 @@
 # Reorganization
 
-Package upgrades never rewrite this production, and only part of its organization may change.
+A dependency update keeps production files in place. A scaffold refresh replaces the instruction paths it currently ships. Compare the active instruction tree with the refreshed index before relying on a retained page.
 
 ## Ownership
 

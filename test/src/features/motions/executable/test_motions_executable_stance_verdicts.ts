@@ -1,29 +1,12 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { StanceVerdicts } from "../../../../../packages/motions/src/executable/cases/StanceVerdicts";
 import { nclose } from "../../internal/nclose";
-
-/** A resolved bone at a world point, unturned. */
-function at(
-  bone: AutoMovieHumanoidBone,
-  worldPosition: IAutoMovieVector3,
-): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] {
-  return [
-    bone,
-    {
-      bone,
-      localRotation: { x: 0, y: 0, z: 0, w: 1 },
-      worldPosition,
-      worldRotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-  ];
-}
+import { resolvedBones } from "../../internal/resolvedBones";
 
 /**
  * The stance captures' verdicts: a joint's displayed clinical angles and the
@@ -42,7 +25,7 @@ function at(
  */
 export function test_motions_executable_stance_verdicts(): void {
   const shown: Pick<Parameters<typeof StanceVerdicts.joint>[0], "pose"> = {
-    pose: (): IAutoMoviePose => ({
+    pose: () => (): IAutoMoviePose => ({
       skeleton: "s",
       root: null,
       joints: [
@@ -61,24 +44,21 @@ export function test_motions_executable_stance_verdicts(): void {
       [0, 0, 0],
     ],
   );
+  const bones: IAutoMovieResolvedBones = resolvedBones([
+    ["leftUpperLeg", { x: 0, y: 1, z: 0 }],
+    ["leftLowerLeg", { x: 0, y: 0.5, z: 0 }],
+    ["leftFoot", { x: 0, y: 0.5, z: 0.5 }],
+  ]);
   TestValidator.predicate(
     "the right angle at the knee",
     nclose(
-      StanceVerdicts.included(
-        {
-          bones: (): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-            new Map([
-              at("leftUpperLeg", { x: 0, y: 1, z: 0 }),
-              at("leftLowerLeg", { x: 0, y: 0.5, z: 0 }),
-              at("leftFoot", { x: 0, y: 0.5, z: 0.5 }),
-            ]),
-        },
+      StanceVerdicts.prepareIncluded(
+        { bones: () => () => bones },
         "a",
         "leftUpperLeg",
         "leftLowerLeg",
         "leftFoot",
-        0,
-      ),
+      )(0),
       90,
       1e-9,
     ),

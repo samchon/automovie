@@ -99,8 +99,7 @@ export function dressCases(
         )!;
       const stroke: number =
         act.offset +
-        act.motion.events.find((e): boolean => e.name === "stroke")!.ratio *
-          act.motion.end;
+        act.motion.events.find((e): boolean => e.name === "stroke")!.time;
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");
       const propAt: ReturnType<typeof performance.prop> =

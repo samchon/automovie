@@ -24,7 +24,11 @@ export function test_engine_physics_balance_exhaustion(): void {
   const duration: number = 0.25;
   TestValidator.equals(
     "opens",
-    AutoMovieEnginePhysicalBalance.exhaustion({ unrecoverable: true, seconds: 1, duration }),
+    AutoMovieEnginePhysicalBalance.exhaustion({
+      unrecoverable: true,
+      time: 1,
+      duration,
+    }),
     { lostSince: 1, exhausted: false },
   );
   TestValidator.equals(
@@ -32,7 +36,7 @@ export function test_engine_physics_balance_exhaustion(): void {
     AutoMovieEnginePhysicalBalance.exhaustion({
       unrecoverable: true,
       lostSince: 1,
-      seconds: 1.24,
+      time: 1.24,
       duration,
     }),
     { lostSince: 1, exhausted: false },
@@ -42,7 +46,7 @@ export function test_engine_physics_balance_exhaustion(): void {
     AutoMovieEnginePhysicalBalance.exhaustion({
       unrecoverable: true,
       lostSince: 1,
-      seconds: 1.25,
+      time: 1.25,
       duration,
     }),
     { lostSince: 1, exhausted: true },
@@ -52,7 +56,7 @@ export function test_engine_physics_balance_exhaustion(): void {
     AutoMovieEnginePhysicalBalance.exhaustion({
       unrecoverable: false,
       lostSince: 1,
-      seconds: 2,
+      time: 2,
       duration,
     }),
     { lostSince: undefined, exhausted: false },
@@ -62,7 +66,7 @@ export function test_engine_physics_balance_exhaustion(): void {
     AutoMovieEnginePhysicalBalance.exhaustion({
       unrecoverable: false,
       failedLanding: true,
-      seconds: 2,
+      time: 2,
       duration,
     }),
     { lostSince: undefined, exhausted: true },

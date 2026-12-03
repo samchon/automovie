@@ -1,5 +1,6 @@
 import {
   AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysicalTargetInterval,
   AutoMovieEnginePhysicsCache,
   AutoMovieEngineXpbdWorld,
   type IAutoMovieEnginePhysicalBinding,
@@ -53,14 +54,14 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
     input.duration,
   );
   for (let step: number = 0; step <= 30; step++)
-    cache.frames.push({ seconds: step / input.rate, bodies: {} });
+    cache.frames.push({ time: step / input.rate, bodies: {} });
   const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
     input.gravity,
   );
   // A balance plan told apart by its step alone.
   function plan(
     step: number,
-  ): Parameters<IAutoMovieEnginePhysicalBinding["planned"]["set"]>[1] {
+  ): IAutoMovieEnginePhysicalBinding.IPlannedRecovery {
     return {
       step,
       revision: 0,
@@ -72,32 +73,29 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
       fromRootDrop: 0,
     };
   }
-  const planned: IAutoMovieEnginePhysicalBinding["planned"] = new Map([
-    ["ball", plan(10)],
-  ]);
-  const released: Set<string> = new Set();
-  const settled: IAutoMovieEnginePhysicalBinding["settled"] = new Map();
-  const still: IAutoMovieEnginePhysicalBinding["still"] = new Map();
-  // The binding's parts a checkpoint keeps; the run's other parts are not read.
+  const segment = world.createBody(true, HELD);
   const bound: IAutoMovieEnginePhysicalSimulationCheckpointCapture["bound"] = {
-    released,
-    contactReleased: new Set<string>(),
-    planned,
-    supportPlanned: new Map(),
-    contactTargets: new Map(),
-    handoffs: new Map(),
-    settled,
-    still,
+    ids: ["ball", "rock", "other"],
+    bones: [["root"], [], []],
+    segments: [[segment], [], []],
+    released: [],
+    contactReleaseOrder: [],
+    planned: [
+      AutoMovieEnginePhysicalTargetInterval.prepare(plan(10), input.rate),
+    ],
+    supportPlanned: [],
+    contactTargets: [],
+    handoffs: [],
+    settled: [],
+    still: [],
   };
-  const active: Map<string, IAutoMovieContactReceipt> = new Map();
-  const softened: Map<string, number> = new Map();
+  const active: IAutoMovieContactReceipt[] = [];
   function capture(step: number): void {
     return AutoMovieEnginePhysicalSimulation.captureCheckpoint({
       cache,
       world,
       bound,
       active,
-      softened,
       step,
     });
   }
@@ -114,7 +112,7 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
   cache.ownership.push({
     body: "ball",
     bone: "root",
-    seconds: 0,
+    time: 0,
     kind: "dynamic",
   });
   cache.recovery.ball = { last: "supported", steps: [], offsets: {} };
@@ -124,16 +122,19 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
   // Up to step 20: a second episode opens and stays open.
   const open: IAutoMovieContactReceipt = receipt("open", [12, 20]);
   cache.contacts.push(open);
-  active.set("floor/ball", open);
-  softened.set("ball/root", 0.3);
-  released.add("ball");
-  planned.set("ball", plan(20));
-  settled.set("rock", { root: structuredClone(HELD) });
-  still.set("ball", 3);
+  active.push(open);
+  segment.softened = 0.3;
+  bound.released[0] = true;
+  bound.planned[0] = AutoMovieEnginePhysicalTargetInterval.prepare(
+    plan(20),
+    input.rate,
+  );
+  bound.settled[1] = { root: structuredClone(HELD) };
+  bound.still[0] = 3;
   cache.ownership.push({
     body: "ball",
     bone: "root",
-    seconds: 0.15,
+    time: 0.15,
     kind: "return",
   });
   cache.recovery.ball.offsets = { root: { x: 0.1, y: 0, z: 0 } };
@@ -142,21 +143,24 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
 
   // After step 20, as later steps would.
   open.samples!.push(sample(24), sample(28));
-  open.endSeconds = 28 / 120;
+  open.end = 28 / 120;
   cache.contacts.push(receipt("later", [26]));
   cache.ownership.push({
     body: "ball",
     bone: "root",
-    seconds: 0.2,
+    time: 0.2,
     kind: "authored",
   });
   cache.recovery.ball.last = "recovery";
   cache.recovery.ball.offsets.root!.x = 0.5;
-  planned.set("ball", plan(99));
-  settled.get("rock")!.root!.position.x = 7;
-  still.set("ball", 9);
-  released.add("other");
-  softened.set("ball/root", 0.9);
+  bound.planned[0] = AutoMovieEnginePhysicalTargetInterval.prepare(
+    plan(99),
+    input.rate,
+  );
+  bound.settled[1]!.root!.position.x = 7;
+  bound.still[0] = 9;
+  bound.released[2] = true;
+  segment.softened = 0.9;
 
   const run: IAutoMoviePhysicalSimulation = {
     input,
@@ -180,7 +184,7 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
   const atTen: AutoMovieEnginePhysicsCache = restore(10);
   const atTwenty: AutoMovieEnginePhysicsCache = restore(20);
   const record: IAutoMoviePhysicalControllerCheckpoint =
-    atTwenty.controllerCheckpoints.get(20)!;
+    atTwenty.controllerCheckpoints[20]!;
   TestValidator.equals(
     "a restored capture is the run as it stood",
     {
@@ -207,7 +211,12 @@ export function test_engine_physics_capture_physical_simulation_checkpoint(): vo
       ten,
       twenty,
       record: JSON.stringify({
-        active: [["floor/ball", "open"]],
+        active: [
+          [
+            JSON.stringify([JSON.stringify(open.a), JSON.stringify(open.b)]),
+            "open",
+          ],
+        ],
         softened: [["ball/root", 0.3]],
         released: ["ball"],
         balanceTargets: { ball: plan(20) },
@@ -223,8 +232,8 @@ function receipt(id: string, steps: number[]): IAutoMovieContactReceipt {
   return {
     id,
     source: "solver",
-    seconds: steps[0]! / 120,
-    endSeconds: steps.at(-1)! / 120,
+    start: steps[0]! / 120,
+    end: steps.at(-1)! / 120,
     a: { body: "floor", bone: "floor", shape: "floor", material: "floor" },
     b: { body: "ball", bone: "root", shape: "surface", material: "solid" },
     point: { x: 0, y: 0, z: 0 },
@@ -241,8 +250,8 @@ function sample(
   step: number,
 ): NonNullable<IAutoMovieContactReceipt["samples"]>[number] {
   return {
-    seconds: step / 120,
-    duration: 1 / 120,
+    start: step / 120,
+    end: (step + 1) / 120,
     impulse: step,
     point: { x: 0, y: 0, z: 0 },
     normal: { x: 0, y: 1, z: 0 },

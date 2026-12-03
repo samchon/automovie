@@ -21,12 +21,13 @@ export function grappleMatRoll(
   const onset: number = plan.contacts.find(
     (contact) => contact.part === "seat",
   )!.start;
-  const landed: number = plan.events.find(
+  const landing: number = plan.events.find(
     (event) => event.name === "settled",
-  )!.ratio;
+  )!.time;
+  const landed: number = landing / plan.end;
   const span: { start: number; end: number } = {
     start: onset * plan.end,
-    end: landed * plan.end,
+    end: landing,
   };
   const length: number = span.end - span.start;
   const frozen: ReturnType<typeof GymnasticsFlight.prepareFrozen> =
@@ -60,10 +61,10 @@ export function grappleMatRoll(
   return {
     ...source,
     events: [
-      ...plan.events.filter((event) => event.ratio < onset),
-      { name: "matTransfer", ratio: onset },
-      { name: "settled", ratio: landed },
-      { name: "recoveredOnMat", ratio: 1 },
+      ...plan.events.filter((event) => event.time < span.start),
+      { name: "matTransfer", time: span.start },
+      { name: "settled", time: landing },
+      { name: "recoveredOnMat", time: plan.end },
     ],
     contacts: plan.contacts.map((contact) => {
       if (contact.part === "seat") return { ...contact, end: landed };

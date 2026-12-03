@@ -30,12 +30,12 @@ export namespace IAutoMovieEngineMotionChainWave {
     phase?: number;
   }
 
-  /** A wave prepared once, in the chain's own frame: +Z ahead, head at origin. */
+  /** A wave in the initial chain frame: +Z ahead, head at origin at second 0. */
   export interface IPrepared {
     /** The wave's speed along the chain, metres per second. */
     speed: number;
 
-    /** The chain's advance per wave period, metres, ahead positive. */
+    /** The chain's advance included in `at`, metres per period, ahead positive. */
     advance: number;
 
     /** Each link's frame at a film second, its leading point and +Z ahead. */

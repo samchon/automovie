@@ -1,17 +1,19 @@
+import {
+  prepareHumanArmTrajectoryContext,
+  windowHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmClearance,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { encodeHumanArm } from "../../../../../packages/motions/src/posture/internal/encodeHumanArm";
+import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/encodeHumanArm";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
-import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import { windowHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 
 /**
  * A trajectory that ends as its hold begins, where the law fixes the arm there, is
@@ -34,10 +36,12 @@ import { windowHumanArmTrajectoryContext } from "../../../../../packages/motions
 export async function test_motions_posture_arm_planner_end_hold(): Promise<void> {
   const loaded: armPlannerFixture.ILoaded =
     await armPlannerFixture.load("mugPickUp");
-  const trajectory: armPlannerFixture.IStoredTrajectory = loaded.stored.trajectory!;
+  const trajectory: armPlannerFixture.IStoredTrajectory =
+    loaded.stored.trajectory!;
   const grid: readonly number[] = loaded.stored.grid;
   const last: number = grid.length - 1;
-  const end: IAutoMovieMotionHumanArmClearance.IArm = trajectory.held[0]![last]!;
+  const end: IAutoMovieMotionHumanArmClearance.IArm =
+    trajectory.held[0]![last]!;
   const ended: HumanArmTrajectory.IProblem = {
     ...loaded.whole,
     arms: loaded.whole.arms.map(
@@ -69,10 +73,9 @@ export async function test_motions_posture_arm_planner_end_hold(): Promise<void>
     [fixed.open, fixed.back[0]],
     [
       false,
-      encodeHumanArm(
+      prepareEncodeHumanArm(
         prepareHumanArmSetup(ended.body, ended.arms[0]!.side),
-        end,
-      ),
+      )(end),
     ],
   );
 
@@ -93,9 +96,9 @@ export async function test_motions_posture_arm_planner_end_hold(): Promise<void>
   );
 
   // 4. No hold pose is solved at the fixed waypoint.
-  const holds: HumanArmSeed.IHolds = HumanArmSeed.holds(ended, fixed);
+  const holds: HumanArmSeed.IHolds = HumanArmSeed.prepareHolds(ended, fixed)();
   TestValidator.predicate(
     "the seed solves no hold pose at the fixed last waypoint",
-    !holds.has(grid[last]!),
+    holds[grid[last]!] === undefined,
   );
 }

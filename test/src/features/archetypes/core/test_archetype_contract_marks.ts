@@ -129,7 +129,9 @@ export function test_archetype_contract_marks(): void {
   ];
   const placement: IAutoMovieTransform = {
     translation: { x: 3, y: 0.5, z: -2 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      90,
+    ),
     scale: { x: 1, y: 1, z: 1 },
   };
   function placed(p: IAutoMovieVector3): IAutoMovieVector3 {

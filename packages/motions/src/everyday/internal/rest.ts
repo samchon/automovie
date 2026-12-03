@@ -1,7 +1,9 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
@@ -9,6 +11,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRest,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -16,10 +20,12 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { restGoal } from "./restGoal";
 
 /*
@@ -30,20 +36,26 @@ import { restGoal } from "./restGoal";
  * Every place is an effector goal on the performer's own body (`restGoal`), so
  * the place rides the body: breathing and sway carry the hands with it, and
  * the reaching command keeps each laid hand on the skin rather than in it. The
- * hands travel together over one phase timed by the farther hand's free-space
- * travel, since two hands sent at once to targets of unequal distance arrive
- * together (Kelso, Southard and Goodman 1979, Science 203:1029), then hold for
+ * hands travel together, timed by the farther hand's free-space travel, since
+ * two hands sent at once to targets of unequal distance arrive together
+ * (Kelso, Southard and Goodman 1979, Science 203:1029), then hold for
  * `hold` seconds. Two moving hands are fitted together (`Reach.both`), which
  * orders goals that lie on the other arm or hand; one moving hand reaches alone
  * (`Reach.arm`). Crossed arms, each palm on the other arm, are set together
- * before either moves (`restCrossedArms`), so neither place waits on the
- * other arm; once both palms lie on the arms, each hand's digits close round
- * the arm under it over the defaults key `grip.closure` before the hold
- * (`AutoMovieMotionHumanHand.close`). A hand at `side` is not moved. Over a
+ * before either moves (`Bend.crossed`), so neither place waits on the
+ * other arm. Each hand lifts beside its own elbow before it folds inward,
+ * with the right wrist taking a forward route past the left hand's fingers.
+ * The left palm approaches along its finger line while the right palm
+ * approaches diagonally from in front and on its own side. The two lines
+ * keep the right forearm forward as the left elbow folds under it.
+ * The digits open on the reach, close around the arm under them and hold.
+ * Each closure fits at `wrapped` over the prepared base and reaches
+ * (`AutoMovieMotionHumanHand.close`). A hand at `side` stays there. Over a
  * carrier the rest is an overlay on the carried body.
  *
  * Events: `reach` at the start, `placed` once both hands arrive; crossed arms
- * add `wrapped` and `gripClosed` once the digits have closed round the arms.
+ * add `lifted` at the turn inward, then `wrapped` and `gripClosed` once
+ * the digits have closed round the arms.
  */
 // Holding a rest place has no stroke, so it can be cut anywhere.
 const INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] = {
@@ -83,6 +95,59 @@ interface IMove {
   side: AutoMovieHumanSide;
   place: Moved;
   goal: IAutoMovieMotionHumanEffectorGoal;
+}
+
+/*
+ * The wrist lifts outside its own elbow and halfway along a forward forearm.
+ * The hand that folds over takes another handbreadth forward so its palm
+ * passes in front of the other hand's knuckles as the wrists cross. The
+ * fingers point forward and the palm faces inward. Both ports ride the chest.
+ */
+function crossingPort(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  elbow: IAutoMovieMotionHumanBend.ICrossedArm["elbow"],
+): IAutoMovieMotionHumanEffectorGoal {
+  const outward: number = side === "left" ? 1 : -1;
+  const ahead: number = side === "right" ? context.body.measure.handBreadth : 0;
+  const wrist: IAutoMovieMotionHumanEffectorGoal = {
+    effector: { type: "hand", side, surface: "wrist" },
+    target: {
+      type: "offset",
+      of: elbow,
+      transform: {
+        position: {
+          x: outward * context.body.measure.forearmRadius,
+          y: 0,
+          z: context.body.measure.forearm / 2 + ahead,
+        },
+        rotation: { x: 0, y: 0, z: outward * Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
+    },
+  };
+  if (side === "right") return wrist;
+  // The left wrist lifts past the same-side thigh as its fingers open. Move
+  // the lower mark half a forearm radius farther out around the lift point,
+  // keeping its depth and the length of the approach.
+  const halfForearm: number = context.body.measure.forearm / 2;
+  const radius: number = context.body.measure.forearmRadius;
+  const lateral: number = (3 * radius) / 4;
+  const setback: number = AutoMovieEngineVector3.length({
+    x: halfForearm,
+    y: lateral,
+    z: radius,
+  });
+  const clearance: number = lateral + radius / 2;
+  const approach: IAutoMovieVector3 = {
+    x: Math.sqrt(halfForearm ** 2 + lateral ** 2 - clearance ** 2),
+    y: clearance,
+    z: radius,
+  };
+  return {
+    ...wrist,
+    approach: AutoMovieEngineVector3.scale(approach, 1 / setback),
+    setback,
+  };
 }
 
 /*
@@ -179,19 +244,39 @@ export function rest(
       ? []
       : [{ side: "right" as const, place: right as Moved, goal: rightGoal }]),
   ];
-  // The farther hand's travel times the shared reach.
-  const reach: number = Math.max(
-    0,
-    ...moving.map(
-      ({ side, goal }: IMove): number =>
-        AutoMovieMotionHumanReach.prepareMeasure(context, {
-          limb: `${side}Arm`,
-          side,
-          target: goal.target,
-          effector: goal.effector,
-        })(0).travel,
-    ),
-  );
+  const ports:
+    | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanEffectorGoal>>
+    | undefined =
+    crossed === undefined
+      ? undefined
+      : {
+          left: crossingPort(context, "left", crossed.left.elbow),
+          right: crossingPort(context, "right", crossed.right.elbow),
+        };
+  // The farther hand's travel times each shared movement. The fold begins
+  // from the prepared lift, with its distance measured between the two marks.
+  let reach: number = 0;
+  let fold: number = 0;
+  for (const { side, goal } of moving) {
+    const port: IAutoMovieMotionHumanEffectorGoal | undefined = ports?.[side];
+    const first: IAutoMovieMotionHumanEffectorGoal = port ?? goal;
+    const measured: IAutoMovieMotionHumanReach.IMeasuredFrame =
+      AutoMovieMotionHumanReach.prepareMeasureFrame(context, {
+        limb: `${side}Arm`,
+        side,
+        target: first.target,
+        effector: first.effector,
+      })(0);
+    reach = Math.max(reach, measured.measured.travel);
+    if (port !== undefined) {
+      const placed: IAutoMovieRigidTransform =
+        AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(0);
+      fold = Math.max(
+        fold,
+        AutoMovieEngineVector3.distance(measured.frame.position, placed.position),
+      );
+    }
+  }
   // Crossed hands land on the arms at `placed` and wrap them as the hold
   // begins: their digits close only once the palm lies on the arm, as a grasp
   // closes after the hand's approach (Miller and Allen 2004), never on the way
@@ -209,6 +294,14 @@ export function rest(
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "reach", length: { type: "transport", reach } },
+        ...(ports === undefined
+          ? []
+          : [
+              {
+                name: "lifted" as const,
+                length: { type: "transport" as const, reach: fold },
+              },
+            ]),
         ...(crossed === undefined
           ? [{ name: "placed" as const, length: hold, still: true }]
           : [
@@ -222,20 +315,65 @@ export function rest(
     place,
     goal,
   }: IMove): IAutoMovieMotionHumanReach.IArm<RestInstant> {
+    const port: IAutoMovieMotionHumanEffectorGoal | undefined = ports?.[side];
+    const landing: IAutoMovieMotionHumanEffectorGoal =
+      place !== "crossed"
+        ? goal
+        : {
+            ...goal,
+            // Both marks set the wrists back toward their own sides.
+            // The right wrist also clears the left forearm in depth.
+            approach:
+              side === "right"
+                ? { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 }
+                : { x: 0, y: 0, z: 1 },
+            setback:
+              context.body.measure.forearmRadius +
+              context.body.measure.handBreadth / (side === "right" ? 1 : 2),
+          };
     const arm: IAutoMovieMotionHumanReach.IArm<RestInstant> = {
       phases,
       side,
-      stages: [{ type: "goal", goal, start: "placed", end: "end" }],
+      stages: [
+        ...(port === undefined
+          ? []
+          : [{ type: "goal" as const, goal: port, start: "lifted" as const }]),
+        {
+          type: "goal",
+          goal: landing,
+          start: "placed",
+          end: "end",
+        },
+      ],
     };
     if (place !== "crossed") {
       arm.shape = shapeOf(place);
       arm.elbow = { type: "preset", preset: elbowOf(place) };
     }
     // Crossed arms lay the right forearm over the left: that touch, from
-    // either forearm, is the pose. Each elbow bends toward the elbow the
-    // crossed arms were set with, which lies on its solution circle.
+    // either forearm, is the pose. The upper forearm's elbow bends a little
+    // farther forward to leave room for the displayed profiles at the hold.
     else {
-      arm.elbow = { type: "pole", target: crossed![side].elbow };
+      const elbow: IAutoMovieMotionHumanBend.ICrossedArm["elbow"] =
+        crossed![side].elbow;
+      arm.elbow = {
+        type: "pole",
+        target:
+          side === "left"
+            ? elbow
+            : {
+                type: "offset",
+                of: elbow,
+                transform: {
+                  position: {
+                    x: 0,
+                    y: 0,
+                    z: context.body.measure.forearmRadius / 3,
+                  },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              },
+      };
       arm.rests = [
         {
           part: "lowerArm",
@@ -261,6 +399,17 @@ export function rest(
           ): IAutoMovieMotionHumanPreparedPart =>
             AutoMovieMotionHumanReach.arm(context, arm),
         );
+  const base: IAutoMovieMotionHumanPreparedPart =
+    context.carrier === undefined
+      ? AutoMovieMotionHumanBase.stand(context, { phases })
+      : AutoMovieMotionHumanBase.entered(context, { phases });
+  // Fit both closures against the same base and reaching parts the take plays.
+  // The upper arms have folded by `wrapped`, where the hand and the contacted
+  // arm must be read together to preserve their relative placement.
+  const closing: IAutoMovieMotionHumanActionContext =
+    crossed === undefined
+      ? context
+      : AutoMovieMotionHumanAuthoring.over(context, [base, ...reaching]);
   // A crossed hand lies round the other upper arm: it opens on the way
   // (`open`, a reaching hand's aperture, Jeannerod 1984) and its digits then
   // close on the body until each touches (`AutoMovieMotionHumanHand.close`,
@@ -273,30 +422,49 @@ export function rest(
     crossed === undefined
       ? []
       : moving.map(
-          (
-            { side }: IMove,
-            index: number,
-          ): IAutoMovieMotionHumanPreparedPart => {
+          ({ side }: IMove): IAutoMovieMotionHumanPreparedPart => {
+            const peak: IAutoMovieMotionHumanDefault.INumbered | undefined =
+              side === "left"
+                ? AutoMovieMotionHumanDefaults.number(closing, {
+                    key: "grip.preshapePeak",
+                  })
+                : undefined;
             const part: IAutoMovieMotionHumanPreparedPart =
-              AutoMovieMotionHumanHand.close(context, {
-                phases,
-                side,
-                target: {
-                  type: "site",
-                  site: side === "left" ? "upperArmRight" : "upperArmLeft",
+              AutoMovieMotionHumanHand.close(
+                closing,
+                {
+                  phases,
+                  side,
+                  target: {
+                    type: "site",
+                    site: side === "left" ? "upperArmRight" : "upperArmLeft",
+                  },
+                  open: peak === undefined ? { start: "start" } : undefined,
+                  start: "wrapped",
                 },
-                open: { start: "start" },
-                start: "wrapped",
-              });
-            return index === 0 ? part : { ...part, events: [] };
+                peak === undefined
+                  ? undefined
+                  : {
+                      start: phases.time("start"),
+                      peakRatio: peak.value,
+                      joints: {
+                        ...HumanHandShape("left", "flat"),
+                        // Clinical adduction turns the little finger toward
+                        // the ring finger as the right forearm passes. On
+                        // f-small, 12 degrees carries the next joint about
+                        // 7 mm away from the straight finger's line.
+                        leftLittleProximal: [0, -12, 0],
+                      },
+                    },
+              );
+            return peak === undefined
+              ? { ...part, events: [] }
+              : { ...part, defaults: [...part.defaults, peak.use] };
           },
         );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base:
-      context.carrier === undefined
-        ? AutoMovieMotionHumanBase.stand(context, { phases })
-        : AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     decisive: "placed",
     parts: [...reaching, ...wrapping],
     interrupts: INTERRUPTS,
@@ -340,4 +508,4 @@ function admit(
 /*
  * The rest's instants.
  */
-type RestInstant = "start" | "reach" | "placed" | "wrapped" | "end";
+type RestInstant = "start" | "reach" | "lifted" | "placed" | "wrapped" | "end";

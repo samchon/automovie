@@ -215,14 +215,14 @@ function jacket(
   return {
     ...base,
     events: [
-      { name: "sleeveReady", ratio: arrival / end },
+      { name: "sleeveReady", time: arrival },
       {
         name: "sleeveOpening",
-        ratio: (arrival + across * reach.passage) / end,
+        time: (arrival + across * reach.passage),
       },
-      { name: "sleeveClear", ratio: over / end },
-      { name: "jacketWorn", ratio: worn },
-      { name: "relax", ratio: 1 },
+      { name: "sleeveClear", time: over },
+      { name: "jacketWorn", time: finish },
+      { name: "relax", time: end },
     ],
     hands: [hand, side],
     contacts: [
@@ -397,13 +397,13 @@ function thread(
     plan: {
       ...humanBaseUnder(context, end),
       events: [
-        { name: "sleeveReady", ratio: prepare / end },
+        { name: "sleeveReady", time: prepare },
         {
           name: "sleeveOpening",
-          ratio: (prepare + across * (reverse ? 1 - passage : passage)) / end,
+          time: (prepare + across * (reverse ? 1 - passage : passage)),
         },
-        { name: "sleeveClear", ratio: finish / end },
-        { name: "relax", ratio: total / end },
+        { name: "sleeveClear", time: finish },
+        { name: "relax", time: total },
       ],
       hands: [side],
       posture,

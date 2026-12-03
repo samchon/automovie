@@ -50,7 +50,7 @@ export const staticActor: (props: {
     id: `${props.node}-motion`,
     skeleton: skeleton.id,
     duration: 1,
-    loop: false,
+    loop: "none",
     keyframes: [
       {
         time: 0,

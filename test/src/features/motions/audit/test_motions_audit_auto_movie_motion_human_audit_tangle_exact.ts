@@ -1,6 +1,6 @@
+import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/audit/internal/prepareMotionHumanAuditDepths";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
@@ -113,56 +113,45 @@ export function test_motions_audit_auto_movie_motion_human_audit_tangle_exact():
       baseline: [0, 1, 2, 3].map((): Float64Array => new Float64Array(8)),
     };
   }
-  function key(a: AutoMovieHumanoidBone, b: AutoMovieHumanoidBone): string {
-    return a < b ? `${a}|${b}` : `${b}|${a}`;
-  }
   const crossed: IAutoMovieMotionHumanColliders.IPlaced[] = place(crossing);
   const free: IAutoMovieMotionHumanAuditTangleModel.IModel = model(
     place(crossing + 1),
   );
 
-  // 1.
+  const within = AutoMovieMotionHumanAuditTangleMargin.prepareWithin(free, []);
+  const depths = parts.map((part) =>
+    prepareMotionHumanAuditDepths(part.shapes),
+  );
   TestValidator.predicate(
     "no corner of either lies in the other",
-    AutoMovieMotionHumanAuditTangleModel.excess(free, crossed, 0, 1) === 0 &&
-      AutoMovieMotionHumanAuditTangleModel.excess(free, crossed, 1, 0) === 0,
+    [
+      [0, 1],
+      [1, 0],
+    ].every(
+      ([i, j]) =>
+        AutoMovieMotionHumanAuditTangleModel.prepareExcess(
+          free,
+          i!,
+          j!,
+        )(crossed[i!]!, depths[j!]!(crossed[j!]!)) === 0,
+    ),
   );
-  const read: IAutoMovieMotionHumanAuditTangle.IPair[] =
-    AutoMovieMotionHumanAuditTangleMargin.within(
-      free,
-      crossed,
-      new Set(),
-      new Map(),
-      key,
-    );
+  const pairs = within(crossed, []).flatMap((row) => row.pair ?? []);
   TestValidator.predicate(
-    `the pair reads its exact 8 mm (${read.map((p) => (p.depth * 1000).toFixed(4)).join(", ")} mm)`,
-    read.length === 1 && nclose(read[0]!.depth, depth, 1e-9),
+    "the two faces cross by 8 mm",
+    pairs.length === 1 && nclose(pairs[0]!.depth, depth, 1e-9),
   );
-
-  // 2.
   TestValidator.equals(
     "a metre apart, nothing is read",
-    AutoMovieMotionHumanAuditTangleMargin.within(
-      free,
-      place(crossing + 1),
-      new Set(),
-      new Map(),
-      key,
-    ),
+    within(place(crossing + 1), []).flatMap((row) => row.pair ?? []),
     [],
   );
-
-  // 3.
   TestValidator.equals(
     "the same overlap at rest is the pair's reference",
-    AutoMovieMotionHumanAuditTangleMargin.within(
-      model(crossed),
+    AutoMovieMotionHumanAuditTangleMargin.prepareWithin(model(crossed), [])(
       crossed,
-      new Set(),
-      new Map(),
-      key,
-    ),
+      [],
+    ).flatMap((row) => row.pair ?? []),
     [],
   );
 }

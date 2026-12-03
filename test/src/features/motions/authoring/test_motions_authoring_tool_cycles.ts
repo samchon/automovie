@@ -40,14 +40,8 @@ import { vclose } from "../../internal/vclose";
 export async function test_motions_authoring_tool_cycles(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const standing = motionActionContext(body, {});
-  const wrist: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-    standing,
-    { target: { type: "link", link: "rightHand" }, seconds: 0 },
-  );
-  const grip: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-    standing,
-    { target: { type: "site", site: "gripRight" }, seconds: 0 },
-  );
+  const wrist: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(standing, { target: { type: "link", link: "rightHand" } })(0);
+  const grip: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(standing, { target: { type: "site", site: "gripRight" } })(0);
   function tool(length: number): IAutoMovieMotionHumanProp {
     const handle: IAutoMovieAffordance = {
       id: "grip",
@@ -90,17 +84,19 @@ export async function test_motions_authoring_tool_cycles(): Promise<void> {
     holds: { right: "tool" },
     seed: "tool-authoring",
   });
-  const single: IAutoMovieMotionHumanUseTool.IPlan =
+  const single =
     AutoMovieMotionHumanTool.cycles(sawing, saw);
+  const track = single.tracks.find((candidate) => candidate.type === "posture");
+  if (track?.type !== "posture") throw new Error("The cycle must supply its working posture");
   const contacts: number[] = single.events
     .filter((event) => /^contact\d+$/u.test(event.name))
-    .map((event) => event.share * single.duration);
+    .map((event) => event.time);
   TestValidator.predicate(
     "the saw reaches the same work point on its fixed clock",
     contacts.length === 3 &&
       [2, 1, 0].every((index: number): boolean => {
         const seconds: number = contacts[index]!;
-        const hand = single.posture(seconds).limbs.rightArm!;
+        const hand = track.read(seconds).limbs.rightArm!;
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           hand.point,
           AutoMovieEngineQuaternion.rotateVector(hand.rotation!, hand.contact!),
@@ -112,11 +108,11 @@ export async function test_motions_authoring_tool_cycles(): Promise<void> {
       }),
   );
   TestValidator.predicate(
-    "working keeps the hand's hold, tool declaration and placed playback",
+    "working keeps the hand's hold, tool declaration through the final contact",
     single.holds?.[0]?.prop === "tool" &&
       single.holds[0].side === "right" &&
       single.wields?.tip === "face" &&
-      single.playback !== undefined,
+      track.start === 0 && track.end >= contacts[2]!,
   );
 
   const rake: IAutoMovieMotionHumanLongTool.IParams = {

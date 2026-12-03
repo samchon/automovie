@@ -213,16 +213,16 @@ export function prepareSurfboardPhrase(
   return {
     end: end,
     events: [
-      { name: "mount", ratio: phases.mount },
-      { name: "paddleEnd", ratio: phases.paddleEnd },
-      { name: "palms", ratio: phases.palms },
-      { name: "release", ratio: phases.release },
-      { name: "firstFoot", ratio: firstFoot },
-      { name: "feet", ratio: phases.feet },
-      { name: "settle", ratio: phases.settle },
+      { name: "mount", time: phases.mount * end },
+      { name: "paddleEnd", time: phases.paddleEnd * end },
+      { name: "palms", time: phases.palms * end },
+      { name: "release", time: phases.release * end },
+      { name: "firstFoot", time: firstFoot * end },
+      { name: "feet", time: phases.feet * end },
+      { name: "settle", time: phases.settle * end },
     ].sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-        a.ratio - b.ratio,
+        a.time - b.time,
     ),
     contacts,
     physicalWindow: null,

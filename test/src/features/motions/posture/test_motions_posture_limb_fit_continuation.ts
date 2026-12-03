@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,6 +13,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -20,63 +22,65 @@ import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture
 import { mirrorHumanPose } from "../../../../../packages/motions/src/posture/internal/mirrorHumanPose";
 import { HumanLimbPair } from "../../../../../packages/motions/src/posture/internal/HumanLimbPair";
 import { HumanLimbVanishedRefusal } from "../../../../../packages/motions/src/posture/internal/HumanLimbVanishedRefusal";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { fitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
 
 /** A shifted hip swivel interval still admits the mirrored free-leg targets. */
 function legs(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
-  const bones = poseBones(body, pose);
-  const foot = bones.get("rightFoot")!;
-  const quiet = fitHumanLimb(
-    body,
+  const bones = body.poseResolution.resolveMap(pose);
+  const foot = bones[AutoMovieEngineBoneIndex.rightFoot]!;
+  const quiet = prepareFitHumanLimb(body, "rightLeg")(
     pose,
-    "rightLeg",
     {
       point: foot.worldPosition,
-      bend: bones.get("rightLowerLeg")!.worldPosition,
+      bend: bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition,
       rotation: foot.worldRotation,
     },
     [],
   );
-  const hip: IAutoMovieVector3 = bones.get("rightUpperLeg")!.worldPosition;
+  const hip: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
   const start: IAutoMovieHumanLimbGoal = {
     point: AutoMovieEngineVector3.add(hip, { x: 0.55, y: -0.55, z: -0.15 }),
     bend: AutoMovieEngineVector3.add(hip, { x: 0, y: -0.4, z: 1 }),
-    rotation: poseBones(body, quiet.pose).get("rightFoot")!.worldRotation,
+    rotation: body.poseResolution.resolveMap(quiet.pose)[
+      AutoMovieEngineBoneIndex.rightFoot
+    ]!.worldRotation,
   };
   const interval: number = 0.0001;
   for (const side of ["right", "left"] as const) {
     const limb = `${side}Leg` as const;
     const end = `${side}Foot` as const;
     const goal = side === "right" ? start : mirrorHumanLimbGoal(start);
-    const previous = fitHumanLimb(body, pose, limb, goal, []);
+    const previous = prepareFitHumanLimb(body, limb)(pose, goal, []);
     const prior = previous.seed!;
-    const held = poseBones(body, previous.pose).get(end)!.worldRotation;
+    const held = body.poseResolution.resolveMap(previous.pose)[
+      AutoMovieEngineBoneIndex[end]
+    ]!.worldRotation;
     function sample(height: number): IAutoMovieResolvedBone {
       const point = AutoMovieEngineVector3.add(goal.point, {
         x: 0,
         y: height,
         z: 0,
       });
-      const cold = fitHumanLimb(
-        body,
+      const cold = prepareFitHumanLimb(body, limb)(
         pose,
-        limb,
         { ...goal, point, rotation: held },
         [],
       );
-      const rotation = poseBones(body, cold.pose).get(end)!.worldRotation;
-      const fitted = fitHumanLimb(
-        body,
+      const rotation = body.poseResolution.resolveMap(cold.pose)[
+        AutoMovieEngineBoneIndex[end]
+      ]!.worldRotation;
+      const fitted = prepareFitHumanLimb(body, limb)(
         pose,
-        limb,
         { ...goal, point, rotation },
         [],
         undefined,
         { ...prior, tolerance: 0.0001 },
       );
-      const shown = poseBones(body, fitted.pose).get(end)!;
+      const shown = body.poseResolution.resolveMap(fitted.pose)[
+        AutoMovieEngineBoneIndex[end]
+      ]!;
       TestValidator.predicate(
         `${limb} keeps its branch and meets the admitted ankle target`,
         fitted.seed?.vanished === true &&
@@ -111,7 +115,7 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
     twist: number,
   ): IAutoMovieHumanLimbGoal {
     const controlled = ["rightUpperArm", "rightLowerArm", "rightHand"];
-    const bones = poseBones(body, {
+    const bones = body.poseResolution.resolveMap({
       ...pose,
       joints: [
         ...pose.joints.filter((joint) => !controlled.includes(joint.bone)),
@@ -120,17 +124,23 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
         { bone: "rightHand", flexion: 0, abduction: 0, twist: 0 },
       ],
     });
-    const hand = bones.get("rightHand")!;
+    const hand = bones[AutoMovieEngineBoneIndex.rightHand]!;
     return {
       point: hand.worldPosition,
-      bend: bones.get("rightLowerArm")!.worldPosition,
+      bend: bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
       rotation: hand.worldRotation,
     };
   }
-  const first = fitHumanLimb(body, pose, "rightArm", goal(145, 110, 0), []);
+  const first = prepareFitHumanLimb(body, "rightArm")(
+    pose,
+    goal(145, 110, 0),
+    [],
+  );
   const next = goal(-20, 0, -80);
-  const cold = fitHumanLimb(body, pose, "rightArm", next, []);
-  const hand = poseBones(body, cold.pose).get("rightHand")!;
+  const cold = prepareFitHumanLimb(body, "rightArm")(pose, next, []);
+  const hand = body.poseResolution.resolveMap(cold.pose)[
+    AutoMovieEngineBoneIndex.rightHand
+  ]!;
   const near: IAutoMovieSwivelNear = { ...first.seed!, tolerance: 0.0001 };
   TestValidator.predicate(
     "the arm reaches the next hand turn cold",
@@ -144,7 +154,7 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
   TestValidator.predicate(
     "the arm's earlier wrist arc cannot continue to that turn",
     refused(() =>
-      fitHumanLimb(body, pose, "rightArm", next, [], undefined, near),
+      prepareFitHumanLimb(body, "rightArm")(pose, next, [], undefined, near),
     ) === "rightArm",
   );
 
@@ -166,22 +176,20 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
   }
   const image: IAutoMoviePose = mirrorHumanPose(pose);
   const reflected: IAutoMovieHumanLimbGoal = mirrorHumanLimbGoal(next);
-  const bones = poseBones(body, pose);
+  const bones = body.poseResolution.resolveMap(pose);
   const other: IAutoMovieHumanLimbGoal = {
-    point: bones.get("leftHand")!.worldPosition,
-    bend: bones.get("leftLowerArm")!.worldPosition,
+    point: bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+    bend: bones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition,
   };
   TestValidator.equals(
     "each refusal reports the arm in the caller's pose",
     [
       refused(() =>
-        fitHumanLimb(body, pose, "rightArm", next, [], undefined, near),
+        prepareFitHumanLimb(body, "rightArm")(pose, next, [], undefined, near),
       ),
       refused(() =>
-        fitHumanLimb(
-          body,
+        prepareFitHumanLimb(body, "leftArm")(
           image,
-          "leftArm",
           reflected,
           [],
           undefined,
@@ -189,16 +197,14 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
         ),
       ),
       refused(() =>
-        HumanLimbPair.fitted(
-          body,
+        HumanLimbPair.prepareFitted(body)(
           pose,
           { left: other, right: next },
           { right: near },
         ),
       ),
       refused(() =>
-        HumanLimbPair.fitted(
-          body,
+        HumanLimbPair.prepareFitted(body)(
           image,
           { left: reflected, right: mirrorHumanLimbGoal(other) },
           { left: near },
@@ -229,7 +235,7 @@ function unreachable(
     turn: number,
   ): IAutoMovieHumanLimbGoal {
     const controlled = ["rightUpperArm", "rightLowerArm", "rightHand"];
-    const bones = poseBones(body, {
+    const bones = body.poseResolution.resolveMap({
       ...pose,
       joints: [
         ...pose.joints.filter((joint) => !controlled.includes(joint.bone)),
@@ -238,13 +244,13 @@ function unreachable(
         { bone: "rightHand", flexion: 0, abduction: 0, twist: 0 },
       ],
     });
-    const hand = bones.get("rightHand")!;
+    const hand = bones[AutoMovieEngineBoneIndex.rightHand]!;
     return {
       point: hand.worldPosition,
-      bend: bones.get("rightLowerArm")!.worldPosition,
+      bend: bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
       rotation: AutoMovieEngineQuaternion.multiply(
         hand.worldRotation,
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, turn),
+        AutoMovieEngineQuaternion.prepareAxisAngle(axis)(turn),
       ),
     };
   }
@@ -257,25 +263,25 @@ function unreachable(
   ): {
     miss: number;
     asked: IAutoMovieHumanLimbGoal;
-    continued: () => ReturnType<typeof fitHumanLimb>;
+    continued: () => ReturnType<ReturnType<typeof prepareFitHumanLimb>>;
   } {
-    const first = fitHumanLimb(
-      body,
+    const first = prepareFitHumanLimb(body, "rightArm")(
       pose,
-      "rightArm",
       goal(flexion, abduction, elbow, axis, 0),
       [],
     );
     const asked = goal(flexion, abduction, elbow, axis, turn);
-    const cold = fitHumanLimb(body, pose, "rightArm", asked, []);
+    const cold = prepareFitHumanLimb(body, "rightArm")(pose, asked, []);
     return {
       miss: AutoMovieEngineQuaternion.angle(
-        poseBones(body, cold.pose).get("rightHand")!.worldRotation,
+        body.poseResolution.resolveMap(cold.pose)[
+          AutoMovieEngineBoneIndex.rightHand
+        ]!.worldRotation,
         asked.rotation!,
       ),
       asked,
       continued: () =>
-        fitHumanLimb(body, pose, "rightArm", asked, [], undefined, {
+        prepareFitHumanLimb(body, "rightArm")(pose, asked, [], undefined, {
           ...first.seed!,
           tolerance: 0.0001,
         }),
@@ -291,7 +297,9 @@ function unreachable(
       given.seed?.vanished === true &&
       given.seed.unreached === true &&
       AutoMovieEngineVector3.distance(
-        poseBones(body, given.pose).get("rightHand")!.worldPosition,
+        body.poseResolution.resolveMap(given.pose)[
+          AutoMovieEngineBoneIndex.rightHand
+        ]!.worldPosition,
         none.asked.point,
       ) <= 0.001,
   );
@@ -341,11 +349,13 @@ export async function test_motions_posture_limb_fit_continuation(): Promise<void
         proficiency: { type: "level", level: "trained" },
       },
     ],
-    composition: AutoMovieMotionHumanChain.subject("a").act("stand", {
-      hold: 1,
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 1 },
     }).node,
   });
-  const pose = performance.pose("a", 0);
+  const pose = performance.pose("a")(0);
   arm(body, pose);
   unreachable(body, pose);
   legs(body, pose);

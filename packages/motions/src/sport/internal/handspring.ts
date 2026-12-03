@@ -15,7 +15,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymnasticsWheel,
   IAutoMovieMotionHumanHandspring,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBones,
@@ -25,7 +24,6 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { GymnasticsFlight } from "./GymnasticsFlight";
@@ -34,7 +32,7 @@ import { handspringKeys } from "./handspringKeys";
 import { handspringLanding } from "./handspringLanding";
 import { prepareGymnasticsPlacement } from "./prepareGymnasticsPlacement";
 import { salto } from "./salto";
-import { planStand } from "../../compose/locomotion/stand";
+import { standEntry } from "../../compose/locomotion/prepareStand";
 import { JUMP_ABSORB } from "../../compose/airborne/jump";
 import { JUMP_RISE } from "../../compose/airborne/jump";
 
@@ -150,10 +148,7 @@ export namespace handspring {
     const model: IAutoMovieResolveCenterOfMass.IModel =
       GymnasticsFlight.model(body);
     const left: boolean = context.params.lead !== "right";
-    const standing: IAutoMovieMotionHumanPosture = planStand({
-      ...context,
-      params: { hold: 1 },
-    }).posture(0);
+    const standing: IAutoMovieMotionHumanPosture = standEntry(context);
     const yaw: number = standing.yaw;
     const makeKey = ExerciseKey.prepareFrom(body);
     const lunge: IAutoMovieMotionHumanExerciseKey.IKey =
@@ -390,13 +385,13 @@ export namespace handspring {
       ),
     ];
     const events: IAutoMovieMotionEvent[] = [
-      { name: "handsDown", ratio: ratio(down.angle) },
-      { name: "release", ratio: support / duration },
-      { name: "touchdown", ratio: touchdown / duration },
-      { name: "settled", ratio: settled / duration },
-      { name: "relax", ratio: 1 },
+      { name: "handsDown", time: (ratio(down.angle)) * duration },
+      { name: "release", time: support },
+      { name: "touchdown", time: touchdown },
+      { name: "settled", time: settled },
+      { name: "relax", time: duration },
     ];
-    const result: IAutoMovieMotionHumanActionPlan = {
+    return {
       end: duration,
       events,
       contacts,
@@ -408,35 +403,6 @@ export namespace handspring {
         return after(clamped - touchdown);
       },
     };
-
-    // Later branches own their opening second, as in the public reader.
-    HumanPreparedPlayback.attach(result, body, {
-      mode: "posture",
-      phases: [
-        {
-          start: touchdown,
-          end: duration,
-          sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: after(t - touchdown),
-          }),
-        },
-        {
-          start: support,
-          end: touchdown,
-          sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: flying(t - support),
-          }),
-        },
-        {
-          start: 0,
-          end: support,
-          sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: placedAt(angleAt(t)),
-          }),
-        },
-      ],
-    });
-    return result;
   }
 
   /*

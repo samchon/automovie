@@ -60,14 +60,13 @@ export function test_archetype_siege_launch_seed(): void {
       const { y: vy, z: vz } = a.velocity;
       const t: number = (vy + Math.sqrt(vy * vy + 2 * G * y0)) / G;
       const closed: number = z0 + vz * t;
-      const landed: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
+      const landed: IAutoMovieProjectileState = AutoMovieEngineAir.prepareProjectile(
         {
-          origin: a.origin,
-          velocity: a.velocity,
-          gravity: { x: 0, y: -G, z: 0 },
-        },
-        t,
-      );
+            origin: a.origin,
+            velocity: a.velocity,
+            gravity: { x: 0, y: -G, z: 0 },
+          },
+      )(t);
       const z: number = landed.position.z;
       if (Math.abs(landed.position.y) > 0.001)
         findings.push(

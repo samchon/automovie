@@ -7,7 +7,8 @@ import {
 import type {
   IAutoMovieEnvironment,
   IAutoMovieModel,
-  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSupportTransfer,
   IAutoMovieRigidTransform,
@@ -16,11 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanCarrier,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanActions,
-  AutoMovieMotionHumanSupport,
 } from "@automovie/motions";
 
 import { motionHumanBody } from "../internal/motionHumanBody";
@@ -37,13 +39,12 @@ export function railShuttlePassenger(
   const car: IAutoMovieModel = environment.runtime.props.find(
     (prop) => prop.node === carrier,
   )!.model;
+  const carrierAt = AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(
+    environment.runtime.objectMotions,
+    carrier,
+  );
   function placement(time: number): IAutoMovieRigidTransform {
-    const frame: IAutoMovieTransform =
-      AutoMovieEngineBeat.bakedTransformFromClipsAt(
-        environment.runtime.objectMotions,
-        carrier,
-        Math.max(0, time),
-      )!;
+    const frame: IAutoMovieTransform = carrierAt(Math.max(0, time))!;
     return { position: frame.translation, rotation: frame.rotation };
   }
   function point(contact: string, time: number, x: number): IAutoMovieVector3 {
@@ -68,26 +69,22 @@ export function railShuttlePassenger(
     position: { ...origin.center, x: origin.innerEdge + 0.29 },
     facingDeg,
   };
-  const crossing: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSupportTransfer> =
-    {
-      name: "railDockTransfer",
-      interrupts: AutoMovieMotionHumanActions.stand.interrupts,
-      plan: AutoMovieMotionHumanSupport.supportTransfer,
-    };
-  const wait: IAutoMovieMotionHumanActionLaw = {
-    name: "railCarWait",
-    interrupts: AutoMovieMotionHumanActions.stand.interrupts,
-    plan: (context) =>
-      AutoMovieMotionHumanActions.stand.plan({
-        ...context,
-        params: {
-          sway: 0,
-          hold: exitFrom - context.start,
-          on: { prop: carrier },
-        },
-      }),
+  function wait(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanEveryday.stand({
+      ...context,
+      params: {
+        sway: 0,
+        hold: exitFrom - context.offset,
+        on: { prop: carrier },
+      },
+    });
+  }
+  const threshold: IAutoMovieMotionHumanSupportTransfer.ISurface = {
+    prop: carrier,
+    surface: "threshold",
   };
-  const threshold = { prop: carrier, surface: "threshold" };
   const film: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed: "rail-passenger",
@@ -96,7 +93,6 @@ export function railShuttlePassenger(
         destination.prop,
         AutoMovieMotionHumanObject.prop(carrier, car, placement(0), placement),
       ],
-      laws: [crossing, wait],
       performers: [
         {
           subject: actor.node,
@@ -107,40 +103,63 @@ export function railShuttlePassenger(
         },
       ],
       composition: AutoMovieMotionHumanChain.subject(actor.node)
-        .stand({ hold: 0.8, sway: 0, on: { prop: origin.prop.subject } })
-        .registered(crossing.name, {
-          from: { prop: origin.prop.subject, surface: "floor" },
-          to: threshold,
-          landing: { x: 0.02, z: 0 },
-          lead: "left",
-          seconds: 2,
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.8, sway: 0, on: { prop: origin.prop.subject } },
         })
-        .walk({
-          to: point("aisle", 0, 0),
-          face: facingDeg,
-          pace: "normal",
-          on: { prop: carrier },
-        })
-        .registered(wait.name)
-        // Leave room for the outward-facing toes on the narrow step before crossing.
-        .walk({
-          to: point("threshold", exitFrom, -0.07),
-          face: -facingDeg,
-          pace: "normal",
-          on: { prop: carrier },
-        })
-        .registered(crossing.name, {
-          from: threshold,
-          to: { prop: destination.prop.subject, surface: "floor" },
-          landing: {
-            x: destination.innerEdge + 0.15 - destination.center.x,
-            z: 0,
+        .play({
+          name: "railDockTransfer",
+          template: AutoMovieMotionHumanCarrier.supportTransfer,
+          params: {
+            from: { prop: origin.prop.subject, surface: "floor" },
+            to: threshold,
+            landing: { x: 0.02, z: 0 },
+            lead: "left",
+            duration: 2,
           },
-          lead: "right",
-          seconds: 2,
         })
-        .stand({ hold: 0.8, sway: 0, on: { prop: destination.prop.subject } })
-        .node,
+        .play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: {
+            to: point("aisle", 0, 0),
+            face: facingDeg,
+            pace: "normal",
+            on: { prop: carrier },
+          },
+        })
+        .play({ name: "railCarWait", template: wait, params: {} })
+        // Leave room for the outward-facing toes on the narrow step before crossing.
+        .play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: {
+            to: point("threshold", exitFrom, -0.07),
+            face: -facingDeg,
+            pace: "normal",
+            on: { prop: carrier },
+          },
+        })
+        .play({
+          name: "railDockTransfer",
+          template: AutoMovieMotionHumanCarrier.supportTransfer,
+          params: {
+            from: threshold,
+            to: { prop: destination.prop.subject, surface: "floor" },
+            landing: {
+              x: destination.innerEdge + 0.15 - destination.center.x,
+              z: 0,
+            },
+            lead: "right",
+            duration: 2,
+          },
+        })
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.8, sway: 0, on: { prop: destination.prop.subject } },
+        }).node,
     });
   return { film, actor };
 }

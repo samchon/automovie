@@ -3,7 +3,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import {
-  prepareHumanPostureCorrection
+  prepareHumanPostureCorrection,
+  prepareHumanPostureCorrectionMarks
 } from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
 import { TestValidator } from "@nestia/e2e";
 
@@ -13,7 +14,7 @@ import { nclose } from "../../internal/nclose";
 const ROUNDING: number = 1e-9;
 
 /** Half a millimetre, a hundredth of a degree, a frame. */
-const REQUIREMENT: prepareHumanPostureCorrection.IRequirement = {
+const REQUIREMENT: Parameters<typeof prepareHumanPostureCorrection>[4] = {
   root: 5e-4,
   angle: 0.01,
   step: 1 / 30,
@@ -23,10 +24,10 @@ const REQUIREMENT: prepareHumanPostureCorrection.IRequirement = {
 const WINDOW: IAutoMovieMotionHumanBalanceWindow = {
   by: "hips",
   weight: 1,
-  from: 1,
-  to: 3,
+  start: 1,
+  end: 3,
   ramp: { in: 0.5, out: 0.5 },
-  phase: { from: 1.8, to: 2.4 },
+  phase: { start: 1.8, end: 2.4 },
 };
 
 /** The uncorrected posture: standing, its spine unset. */
@@ -65,7 +66,7 @@ export function test_motions_compose_posture_correction_change(): void {
   // 1. The forced knots.
   TestValidator.equals(
     "the forced knots",
-    prepareHumanPostureCorrection.marks(WINDOW, [2.4, 3.2, 1]),
+    prepareHumanPostureCorrectionMarks(WINDOW, [2.4, 3.2, 1]),
     [1.5, 1.8, 2.4, 2.5],
   );
 

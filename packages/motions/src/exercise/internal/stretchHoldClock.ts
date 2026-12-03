@@ -3,13 +3,11 @@ import type {
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionClock } from "../../compose/internal/motionClock";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { stretchHoldInputs } from "./stretchHoldInputs";
 
 /*
@@ -120,27 +118,14 @@ export namespace stretchHoldClock {
       ...original,
       posture: raw,
     };
-    HumanPreparedPlayback.attach(planned, context.body, {
-      mode: "bare-posture",
-      phases: [
-        {
-          start: 0,
-          end: clock.end,
-          sample: (
-            ...args: Parameters<Reader>
-          ): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: hold(...args),
-          }),
-        },
-      ],
-    });
-    const window: readonly [number, number] = [start, end];
+    const window: NonNullable<IAutoMovieMotionHumanActionPlan["still"]> = {
+      start,
+      end,
+    };
     Object.defineProperty(planned, "still", {
       configurable: true,
-      get: (): readonly [number, number] | undefined =>
-        HumanPreparedPlayback.owns(planned, planned.posture)
-          ? window
-          : undefined,
+      get: (): IAutoMovieMotionHumanActionPlan["still"] =>
+        planned.posture === raw ? window : undefined,
       set: (value: IAutoMovieMotionHumanActionPlan["still"]): void => {
         Object.defineProperty(planned, "still", {
           configurable: true,

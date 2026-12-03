@@ -44,7 +44,7 @@ export function test_motions_perform_soft_budget(): void {
     "a quotient a rounding above a whole number",
     HumanPerformanceSoftBudget(
       "cloth",
-      { ...domain, solver: { ...domain.solver, fixedStepSeconds: 0.1 } },
+      { ...domain, solver: { ...domain.solver, fixedStepDuration: 0.1 } },
       1.1,
     ),
     11,

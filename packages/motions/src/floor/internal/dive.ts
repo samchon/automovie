@@ -377,8 +377,8 @@ export namespace dive {
     return {
       end: duration,
       events: [
-        { name: "takeOff", ratio: ratio(crouch) },
-        { name: "landed", ratio: ratio(landingTime) },
+        { name: "takeOff", time: crouch },
+        { name: "landed", time: landingTime },
       ],
       contacts,
       physicalWindow: { start: crouch, end: landingTime },

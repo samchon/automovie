@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionHumanActionContext,
@@ -11,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { DanceFootwork } from "./DanceFootwork";
 import { balletJete } from "./balletJete";
@@ -26,7 +27,7 @@ import { prepareDanceBeats } from "./prepareDanceBeats";
  * (`balletPirouette`) and a grand jeté (`balletJete`).
  *
  * Each step reads the dancer's hips: a turnout beyond the hip's external
- * rotation (`prepareHumanRangeLimit`) is refused with that limit, and
+ * rotation (`AutoMovieMotionHumanLimits.limit`) is refused with that limit, and
  * a jeté's split beyond the leading hip's flexion and the other's extension is
  * refused with their sum. The turnout is `TURNOUT` degrees when absent, a
  * trained dancer's hip share of a working turnout (provisional).
@@ -132,39 +133,44 @@ export namespace balletStep {
       });
     return { turnout, position, turns };
   }
-  /*
-   * Plan a ballet step.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the turnout exceeds the hip's external
-   * rotation, the split exceeds the hips' flexion and extension, the position
-   * is not one to five, the turns are not one or two, or the tempo or beat
-   * count is not admitted.
+  /**
+   * Plan a ballet position, pirouette or grand jeté to an authored beat.
+   *
+   * Positions use the five numbered stances. Turns use one or two rotations.
+   * Turnout and the leap's split are bounded by signed default hip limits in
+   * degrees. Hip turnout is one component of whole-leg turnout, as measured
+   * by Quanbeck et al. (2017, DOI 10.1080/02640414.2016.1164335).
+   *
+   * @param context The dancer, figure parameters and optional cue track.
+   * @returns The plan with its beat events and bearing contacts.
+   * @throws {AutoMovieMotionHumanRefusal} For turnout or split outside the hip
+   *   limits, position outside one to five, turns outside one or two, or
+   *   inadmissible beat timing.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallet.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanBallet.IParams = context.params;
-    const hips: Record<
-      AutoMovieHumanSide,
-      ReturnType<typeof prepareHumanRangeLimit>
-    > = {
-      left: prepareHumanRangeLimit("leftUpperLeg"),
-      right: prepareHumanRangeLimit("rightUpperLeg"),
+    const hips: Record<AutoMovieHumanSide, AutoMovieHumanoidBone> = {
+      left: "leftUpperLeg",
+      right: "rightUpperLeg",
     };
     const outward: number = Math.min(
-      hips.left("external") ?? 0,
-      hips.right("external") ?? 0,
+      AutoMovieMotionHumanLimits.limit({ bone: hips.left, motion: "external" }) ?? 0,
+      AutoMovieMotionHumanLimits.limit({ bone: hips.right, motion: "external" }) ?? 0,
     );
     const { turnout, turns }: balletStep.IAdmitted = admit(p, outward);
     if (p.kind === "grandJete") {
       const leading: AutoMovieHumanSide = p.side ?? "right";
       const reach: number =
-        (hips[leading]("flexion") ?? 0) +
+        (AutoMovieMotionHumanLimits.limit({ bone: hips[leading], motion: "flexion" }) ?? 0) +
         // The extension's limit is signed (the range's low end): the split
         // adds its magnitude.
         Math.abs(
-          hips[leading === "left" ? "right" : "left"]("extension") ?? 0,
+          AutoMovieMotionHumanLimits.limit({
+            bone: hips[leading === "left" ? "right" : "left"],
+            motion: "extension",
+          }) ?? 0,
         );
       const split: number = p.split ?? 150;
       if (split <= 0 || split > reach)

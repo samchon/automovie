@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionVehicle,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
@@ -358,7 +357,6 @@ export namespace AutoMovieEngineMotionVehicle {
    *   `ackermann` refuses: widen the bend; `friction` (axis `speed`) under the
    *   bend's demand: slow into `feasible`; `angle` (axis `angle`) the steer
    *   cannot hold: use one in `feasible`.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function prepareSlip(
     vehicle: Pick<
@@ -373,6 +371,11 @@ export namespace AutoMovieEngineMotionVehicle {
   ) =>
     | IAutoMovieMotionPreparationSuccess<ISlipResult>
     | IAutoMovieEngineRefusal<SlipRefusal> {
+    const ackermann = prepareAckermann(vehicle);
+    const grip: number = vehicle.friction * AutoMovieEngineGravity.STANDARD;
+    const halfTrack: number = vehicle.track / 2;
+    const rearToMass: number = vehicle.wheelbase - vehicle.front;
+    const { rear, front, peak } = vehicle;
     return (
       path: Omit<
         ISlip,
@@ -380,8 +383,99 @@ export namespace AutoMovieEngineMotionVehicle {
       >,
     ):
       | IAutoMovieMotionPreparationSuccess<ISlipResult>
-      | IAutoMovieEngineRefusal<SlipRefusal> =>
-      pendingKernel("AutoMovieEngineMotionVehicle.slip", [vehicle, path]);
+      | IAutoMovieEngineRefusal<SlipRefusal> => {
+      const geometry = ackermann(path);
+      const bend: number = Math.abs(path.curvature);
+      if (!geometry.success)
+        return {
+          success: false,
+          type: "radius",
+          axis: "curvature",
+          value: path.curvature,
+          feasible: {
+            type: "range",
+            minimum: -1 / rear,
+            maximum: 1 / rear,
+            unit: "1/m",
+          },
+          fix: geometry.reason,
+        };
+      const longitudinal: number = Math.abs(path.acceleration);
+      const lateral: number = path.speed * path.speed * bend;
+      if (Math.hypot(longitudinal, lateral) > grip)
+        return {
+          success: false,
+          type: "friction",
+          axis: "speed",
+          value: path.speed,
+          feasible:
+            longitudinal > grip
+              ? null
+              : {
+                  type: "range",
+                  minimum: 0,
+                  maximum: Math.sqrt(
+                    Math.sqrt((grip - longitudinal) * (grip + longitudinal)) /
+                      bend,
+                  ),
+                  unit: "m/s",
+                },
+          fix:
+            longitudinal > grip
+              ? "reduce the longitudinal acceleration"
+              : "lower the speed on the bend",
+        };
+      const turn: number = path.reverse ? -path.curvature : path.curvature;
+      const offset: number = rear * bend;
+      const forward: number = Math.sqrt((1 - offset) * (1 + offset));
+      // Rotate the mass centre's velocity into the yawed chassis frame.
+      // Rigid-body point velocities then give each axle's contact direction.
+      const angle: number = path.angle * DEGREE;
+      const cos: number = Math.cos(angle);
+      const sin: number = Math.sin(angle);
+      const side: number = rearToMass * turn;
+      const z: number = forward * cos + side * sin;
+      const x: number = side * cos - forward * sin;
+      const rearSlip: number = Math.atan2(x - rearToMass * turn, z) / DEGREE;
+      const frontSide: number = x + front * turn;
+      const massHeading: number = Math.atan2(side, forward) / DEGREE;
+      if (path.angle !== 0 && Math.abs(path.angle - massHeading) >= 90)
+        return {
+          success: false,
+          type: "angle",
+          axis: "angle",
+          value: path.angle,
+          feasible: {
+            type: "range",
+            minimum: massHeading - 90,
+            maximum: massHeading + 90,
+            unit: "deg",
+          },
+          fix: "keep the longitudinal component of the axle velocity positive",
+        };
+      const steer =
+        path.angle === 0
+          ? geometry.value
+          : {
+              mean: Math.atan2(frontSide, z) / DEGREE,
+              left: Math.atan2(frontSide, z - halfTrack * turn) / DEGREE,
+              right: Math.atan2(frontSide, z + halfTrack * turn) / DEGREE,
+              radius:
+                turn === 0
+                  ? Infinity
+                  : Math.hypot(z, x - rearToMass * turn) / bend,
+            };
+      return {
+        success: true,
+        value: {
+          steer,
+          front: 0,
+          rear: rearSlip,
+          wheel: path.handbrake ? 0 : (path.reverse ? -1 : 1) * path.speed * z,
+          held: Math.abs(rearSlip) <= peak && !(path.handbrake && lateral > 0),
+        },
+      };
+    };
   }
 }
 

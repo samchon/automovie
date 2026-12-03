@@ -17,10 +17,11 @@ import { TestValidator } from "@nestia/e2e";
  * 2. A pass/stop join gives the supported rate on each side and matches batch playback.
  * 3. A genuine log-chart jump stays readable and has no continuous speed bound.
  * 4. Unevaluable stop rates retain the value and exact zero endpoint rates.
+ * 5. Identical signed controls prove a constant pass span on a nonuniform clock.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the stop, chart-cut and numeric-domain conditions.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares and samples public standalone and mixed rotation channels.
- * @evidence contracts/development/testing.md#independent-expectations Signed arcs give the parent-frame rates. The principal-log change across the fixed axis case gives a 22.5-degree jump.
+ * @evidence contracts/development/testing.md#independent-expectations Signed arcs give the parent-frame rates. The principal-log change gives a 22.5-degree jump, and identical signed controls make every log offset zero.
  */
 export function test_engine_motion_key_curve_rotation(): void {
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -188,5 +189,45 @@ export function test_engine_motion_key_curve_rotation(): void {
       tooFast.value.segments[0]!.speedBound === undefined &&
       tooFast.value.rate(0)?.y === 0 &&
       tooFast.value.rateBefore(8 * Number.MIN_VALUE)?.y === 0,
+  );
+  const constant = Channels.prepare({
+    times: [2, 3, 7],
+    channels: [
+      {
+        type: "rotation",
+        values: [
+          quarter,
+          { x: 0, y: -quarter.y, z: 0, w: -quarter.w },
+          quarter,
+        ],
+        interpolation: [{ type: "pass" }, { type: "pass" }, { type: "pass" }],
+      },
+    ],
+  });
+  if (!constant.success) throw new Error(constant.fix);
+  const [held] = constant.value.channels;
+  const heldRead = constant.value.prepareRead([
+    { channel: 0, demand: "sample" },
+    { channel: 0, demand: "incomingRate" },
+  ]);
+  if (!heldRead.success) throw new Error(heldRead.fix);
+  const still = (rate: IAutoMovieVector3 | undefined): boolean =>
+    rate !== undefined && rate.x === 0 && rate.y === 0 && rate.z === 0;
+  for (const t of [6, 3, 2, 2.25, 7]) {
+    const [sample, incoming] = heldRead.value(t);
+    TestValidator.predicate(
+      "the held orientation has zero rate on either side and inside",
+      Math.abs(sample.value.y - quarter.y) < 2e-15 &&
+        Math.abs(sample.value.w - quarter.w) < 2e-15 &&
+        still(sample.rate) &&
+        still(incoming),
+    );
+  }
+  TestValidator.predicate(
+    "both constant pass segments publish zero peak and speed bound",
+    held.segments.every(
+      (segment: Curve.ISegment, i: number): boolean =>
+        segment.speedBound === 0 && held.peak(i) === 0,
+    ),
   );
 }

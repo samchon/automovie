@@ -2,9 +2,9 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTargetLink,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import {
@@ -17,6 +17,7 @@ import { TestValidator } from "@nestia/e2e";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
 
 /**
  * A placed prop stays in its hand until the requested release.
@@ -58,8 +59,8 @@ export async function test_motions_authoring_custody_place_hold(): Promise<void>
     link: "chest",
   };
   const parts = (
-    until?: IAutoMovieMotionHumanPhases.Instant,
-  ): IAutoMovieMotionHumanAuthoring.IPart =>
+    holdEnd?: IAutoMovieMotionHumanPhases.Instant,
+  ): IAutoMovieMotionHumanPreparedPart =>
     AutoMovieMotionHumanCustody.place(context, {
       phases,
       prop: prop.subject,
@@ -67,7 +68,7 @@ export async function test_motions_authoring_custody_place_hold(): Promise<void>
       target: {
         type: "wear",
         on: chest,
-        offset: AutoMovieMotionHumanFrame.relative(context, {
+        offset: AutoMovieMotionHumanFrame.prepareRelative(context, {
           target: {
             type: "world",
             transform: {
@@ -76,28 +77,30 @@ export async function test_motions_authoring_custody_place_hold(): Promise<void>
             },
           },
           in: chest,
-          seconds: 0,
-        }),
+        })(0),
       },
-      from: "start",
-      at: "contact",
-      to: "end",
+      start: "start",
+      time: "contact",
+      end: "end",
       setback: 0,
-      ...(until === undefined ? {} : { until }),
+      ...(holdEnd === undefined ? {} : { holdEnd }),
     });
 
   function handoff(
-    part: IAutoMovieMotionHumanAuthoring.IPart,
+    part: IAutoMovieMotionHumanPreparedPart,
     when: IAutoMovieMotionHumanPhases.Instant,
   ): void {
-    const share: number = phases.at(when) / phases.duration;
-    const wear: IAutoMovieMotionHumanAuthoring.IAttachment =
-      part.attachments[0]!;
+    const share: number = phases.time(when) / phases.end;
+    const grip = part.contacts.find(
+      (contact) => contact.kind === "grip" && contact.part === "rightHand",
+    );
+    const [wear] = part.wears;
     TestValidator.predicate(
       `grip ends and chest wear starts at ${when}`,
-      part.contacts?.[0]?.to === share &&
-        wear.type === "wear" &&
-        wear.from === share &&
+      grip !== undefined &&
+        nclose(grip.end, share) &&
+        wear?.prop === prop.subject &&
+        nclose(wear.start, share) &&
         wear.bone === "chest",
     );
   }

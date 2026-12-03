@@ -28,14 +28,13 @@ export function test_motions_next_acrobatics_window(): void {
     y: AutoMovieEngineGravity.STANDARD,
     z: 3,
   };
-  const apex: IAutoMovieVector3 =
-    GymnasticsFlight.at(from, velocity, 1);
-  const landing: IAutoMovieVector3 =
-    GymnasticsFlight.at(from, velocity, 2);
+  const at: (t: number) => IAutoMovieVector3 =
+    GymnasticsFlight.prepareAt(from, velocity);
+  const apex: IAutoMovieVector3 = at(1);
+  const landing: IAutoMovieVector3 = at(2);
   for (let index = 0; index <= 20; index++) {
     const t: number = index / 10;
-    const point: IAutoMovieVector3 =
-      GymnasticsFlight.at(from, velocity, t);
+    const point: IAutoMovieVector3 = at(t);
     const belowApex: number = (AutoMovieEngineGravity.STANDARD / 2) * (t - 1) ** 2;
     TestValidator.predicate(
       `free-flight position in metres at ${t}s`,

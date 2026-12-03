@@ -4,6 +4,7 @@ import {
   AutoMovieEnginePhysicalIcpController,
   AutoMovieEnginePhysicalRootTracking,
   AutoMovieEngineXpbdBody,
+  AutoMovieEngineXpbdJoint,
   AutoMovieEngineXpbdWorld,
 } from "@automovie/engine";
 import type {
@@ -12,6 +13,7 @@ import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMoviePhysicalSupportWrench,
   IAutoMovieQuaternion,
   IAutoMovieSamplePhysicalTarget,
   IAutoMovieVector3,
@@ -28,10 +30,9 @@ import { repositoryRoot } from "./repositoryRoot";
 /**
  * The balance controller's recorded calls and their golden outputs, replayed
  * without a simulation: each fixture holds one disturbance case's key frames,
- * the complete inputs of `AutoMovieEnginePhysicalBalance.advance` and
- * `AutoMovieEnginePhysicalRootTracking` at that substep and what they returned
- * and wrote, recorded once from the simulation; a replay rebuilds the bodies
- * the controller reads and compares its outputs to the recording bit for bit.
+ * the inputs and outputs of a balance controller and root tracker substep
+ * recorded once from the simulation. Replay rebuilds the bodies and passes
+ * the recorded inputs to the prepared controllers.
  *
  * Format (`physicalBalanceReplay/<case>.json`, one per case, `IFile`):
  *
@@ -89,15 +90,16 @@ export namespace PhysicalBalanceReplay {
 
   /** A recorded `advance` call's input, its segments unpacked. */
   export type IAdvanceInput = Pick<
-    Parameters<typeof AutoMovieEnginePhysicalBalance.advance>[0],
+    AutoMovieEnginePhysicalBalance.IAdvanceInput,
     | "targets"
     | "velocities"
     | "unavailable"
-    | "seconds"
     | "dt"
     | "gravity"
     | "floor"
   > & {
+    /** Film second as stored in the recording. */
+    seconds: number;
     /** The supports' measured contacts. */
     supports: IAutoMovieCollectPhysicalSupports.ISupport[];
     /** The state before the call; absent before the first. */
@@ -129,10 +131,11 @@ export namespace PhysicalBalanceReplay {
     | "recoveryBones"
     | "requested"
     | "step"
-    | "seconds"
-    | "dt"
     | "goals"
   > & {
+    /** Film second and integration step as stored in the recording. */
+    seconds: number;
+    dt: number;
     /** The root segment's bone. */
     base: string;
     /** Each segment's recorded state, by bone. */
@@ -171,7 +174,7 @@ export namespace PhysicalBalanceReplay {
     integral: IRootInput["integral"];
 
     /** The support wrenches written by the call, in recording order. */
-    supportWrenches: AutoMovieEnginePhysicalRootTracking.IInput["bound"]["supportWrenches"];
+    supportWrenches: IAutoMoviePhysicalSupportWrench[];
 
     /** The accumulated actuation by bone, when recording was enabled. */
     actuation: [string, IAutoMovieVector3][] | undefined;
@@ -221,7 +224,7 @@ export namespace PhysicalBalanceReplay {
     /** The push's impulse, N s. */
     impulse: number;
     /** The simulation's gravity, floor, rate and substeps. */
-    settings: AutoMovieEnginePhysicalRootTracking.IInput["settings"];
+    settings: AutoMovieEnginePhysicalRootTracking.IPrepareInput["settings"];
     /** The simulated body without its profile, which its digest names. */
     body: Omit<IAutoMoviePhysicalSimulationInput.IBody, "profile"> & {
       profileDigest: string;
@@ -476,27 +479,39 @@ export namespace PhysicalBalanceReplay {
     return result;
   }
 
-  /** The recorded segments as bodies, by bone. */
+  /** The recorded segments as bodies in the provider's native segment order. */
   export function segments(
     recorded: Record<string, ISegment>,
-  ): Map<string, AutoMovieEngineXpbdBody> {
-    return new Map(
-      Object.entries(recorded).map(
-        ([bone, state]: [string, ISegment], handle: number) => [
-          bone,
-          body(state, handle),
-        ],
-      ),
+    profile: IAutoMoviePhysicalProfile,
+  ): AutoMovieEngineXpbdBody[] {
+    return profile.segments.map(
+      ({ bone }: IAutoMoviePhysicalSegment, handle: number) =>
+        body(recorded[bone]!, handle),
     );
   }
 
   function clone<T>(value: T): T {
     return value === undefined ? value : structuredClone(value);
   }
-  function entries(
-    map: Map<string, IAutoMovieVector3> | undefined,
+  function jointTorques(
+    profile: IAutoMoviePhysicalProfile,
+    recorded: [string, IAutoMovieVector3][] | undefined,
+  ): (IAutoMovieVector3 | undefined)[] | undefined {
+    if (recorded === undefined) return undefined;
+    const byBone: Map<string, IAutoMovieVector3> = new Map(clone(recorded));
+    return profile.joints.map((joint) => byBone.get(joint.child));
+  }
+
+  function torqueEntries(
+    profile: IAutoMoviePhysicalProfile,
+    torques: readonly (IAutoMovieVector3 | undefined)[] | undefined,
   ): [string, IAutoMovieVector3][] | undefined {
-    return map ? [...map].map(([k, v]) => [k, { ...v }]) : undefined;
+    return torques?.flatMap(
+      (torque, index): [string, IAutoMovieVector3][] =>
+        torque === undefined
+          ? []
+          : [[profile.joints[index]!.child, { ...torque }]],
+    );
   }
 
   /** Replay one `advance` record: what the controller returns and writes. */
@@ -511,25 +526,26 @@ export namespace PhysicalBalanceReplay {
       steps: [],
       offsets: Object.create(null),
     };
-    const actuation: Map<string, IAutoMovieVector3> | undefined =
-      input.actuation ? new Map(clone(input.actuation)) : undefined;
-    const output = AutoMovieEnginePhysicalBalance.advance({
+    const advanceAt = AutoMovieEnginePhysicalBalance.prepareAdvance({
       // The controller reads no solver state but the recorded segments.
       world: new AutoMovieEngineXpbdWorld(fixture.settings.gravity),
       body: fixture.body.id,
       profile: built,
-      segments: segments(input.segments),
-      colliders: new Map(),
-      contacts: [],
+      segments: segments(input.segments, built),
+      colliders: [],
       policy: clone(fixture.body.balance)!,
+      dt: input.dt,
+      gravity: input.gravity,
+      floor: input.floor,
+    });
+    const actuation = jointTorques(built, input.actuation);
+    const output = advanceAt({
+      contacts: [],
       state,
       targets: clone(input.targets),
       ...(input.velocities ? { velocities: clone(input.velocities) } : {}),
       ...(input.unavailable ? { unavailable: clone(input.unavailable) } : {}),
-      seconds: input.seconds,
-      dt: input.dt,
-      gravity: input.gravity,
-      floor: input.floor,
+      time: input.seconds,
       ...(actuation ? { actuation } : {}),
       supports: clone(input.supports),
     });
@@ -538,8 +554,8 @@ export namespace PhysicalBalanceReplay {
       ...(output.rootShift ? { rootShift: clone(output.rootShift) } : {}),
       goals: clone(output.goals),
       ...(output.swing ? { swing: clone(output.swing) } : {}),
-      state: clone(state),
-      actuation: entries(actuation),
+      state: clone(output.state),
+      actuation: torqueEntries(built, output.actuation),
     };
   }
 
@@ -557,18 +573,20 @@ export namespace PhysicalBalanceReplay {
     state: IAutoMoviePhysicalRecoveryState;
   } {
     const input: IAdvanceInput = record.input;
+    const prepared = AutoMovieEnginePhysicalBalance.prepareSense({
+      profile: built,
+      segments: segments(input.segments, built),
+      policy: clone(fixture.body.balance)!,
+      dt: input.dt,
+      gravity: input.gravity,
+      floor: input.floor,
+    });
     return {
-      sense: AutoMovieEnginePhysicalBalance.sense({
-        profile: built,
-        segments: segments(input.segments),
-        policy: clone(fixture.body.balance)!,
+      sense: prepared.read({
         targets: clone(input.targets),
         ...(input.velocities ? { velocities: clone(input.velocities) } : {}),
         ...(input.unavailable ? { unavailable: clone(input.unavailable) } : {}),
-        seconds: input.seconds,
-        dt: input.dt,
-        gravity: input.gravity,
-        floor: input.floor,
+        time: input.seconds,
         supports: clone(input.supports),
       }),
       state: clone(input.state) ?? {
@@ -586,36 +604,41 @@ export namespace PhysicalBalanceReplay {
     built: IAutoMoviePhysicalProfile,
   ): IRootReplay {
     const input: IRootInput = record.input;
-    const bodies: Map<string, AutoMovieEngineXpbdBody> = segments(
-      input.segments,
+    const bodies: AutoMovieEngineXpbdBody[] = segments(input.segments, built);
+    const bones: string[] = built.segments.map(({ bone }) => bone);
+    const children: Set<string> = new Set(
+      built.joints.map((joint): string => joint.child),
     );
-    const names: Map<AutoMovieEngineXpbdBody, string> = new Map(
-      [...bodies].map(([bone, body]: [string, AutoMovieEngineXpbdBody]) => [
-        body,
-        bone,
-      ]),
+    const rootIndex: number = bones.findIndex((bone): boolean => !children.has(bone));
+    const byBone: Map<string, AutoMovieEngineXpbdBody> = new Map(
+      bones.map((bone, index) => [bone, bodies[index]!]),
     );
-    const rootSegment: IAutoMoviePhysicalSegment = built.segments.find(
-      (segment): boolean =>
-        !built.joints.some((joint): boolean => joint.child === segment.bone),
-    )!;
-    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
-      fixture.settings.gravity,
+    const joints: AutoMovieEngineXpbdJoint[] = built.joints.map((joint, index) =>
+      new AutoMovieEngineXpbdJoint(
+        bodies.length + index,
+        byBone.get(joint.parent)!,
+        byBone.get(joint.child)!,
+        joint,
+      ),
     );
-    const bound: AutoMovieEnginePhysicalRootTracking.IInput["bound"] = {
-      segments: new Map([[fixture.body.id, bodies]]),
-      order: new Map([[fixture.body.id, [rootSegment]]]),
-      supportWrenches: [],
+    const bound: AutoMovieEnginePhysicalRootTracking.IPrepareInput["bound"] = {
+      ids: [fixture.body.id],
+      bones: [bones],
+      segments: [bodies],
+      joints: [joints],
+      order: [[rootIndex]],
     };
     const integral = clone(input.integral);
-    const actuation: Map<string, IAutoMovieVector3> | undefined =
-      input.actuation ? new Map(clone(input.actuation)) : undefined;
-    const base: AutoMovieEngineXpbdBody = bodies.get(input.base)!;
-    AutoMovieEnginePhysicalRootTracking.track({
+    const actuation = jointTorques(built, input.actuation);
+    const base: AutoMovieEngineXpbdBody = byBone.get(input.base)!;
+    const trackAt = AutoMovieEnginePhysicalRootTracking.prepareTrack({
       settings: clone(fixture.settings),
       body: { ...clone(fixture.body), profile: built },
       bound,
       base,
+      dt: input.dt,
+    });
+    const tracked = trackAt({
       rootDynamic: input.rootDynamic,
       rootIntent: clone(input.rootIntent),
       target: clone(input.target),
@@ -643,19 +666,16 @@ export namespace PhysicalBalanceReplay {
         : {}),
       ...(input.requested ? { requested: clone(input.requested) } : {}),
       step: input.step,
-      seconds: input.seconds,
-      dt: input.dt,
-      world,
+      t: input.seconds,
       goals: clone(input.goals),
     });
-    const task: AutoMovieEngineXpbdWorld.IRootTask | undefined =
-      world.rootTasks.get(base);
+    const task: AutoMovieEngineXpbdWorld.IRootTask | undefined = base.rootTask;
     function named(
       list: Iterable<AutoMovieEngineXpbdBody> | undefined,
     ): string[] | undefined {
       return list
         ? [...list].map(
-            (body: AutoMovieEngineXpbdBody): string => names.get(body) ?? "?",
+            (body: AutoMovieEngineXpbdBody): string => bones[body.handle]!,
           )
         : undefined;
     }
@@ -703,9 +723,9 @@ export namespace PhysicalBalanceReplay {
               : {}),
           }
         : null,
-      integral: clone(integral),
-      supportWrenches: clone(bound.supportWrenches),
-      actuation: entries(actuation),
+      integral: clone(tracked.integral ?? integral),
+      supportWrenches: tracked.supportWrench ? [clone(tracked.supportWrench)] : [],
+      actuation: torqueEntries(built, actuation),
     };
   }
 }

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -13,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { refitHumanPosture } from "../../../../../packages/motions/src/posture/internal/refitHumanPosture";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareRefitHumanPosture } from "../../../../../packages/motions/src/posture/internal/refitHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { humanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /**
  * A leg goal that carries its planned seed keeps the ball of the foot on its
@@ -36,17 +37,20 @@ import { humanFootSockets } from "../../../../../packages/motions/src/posture/in
  */
 export async function test_motions_posture_seeded_contact_pivot(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
   const level: IAutoMovieHumanLimbGoal = standing.limbs.leftLeg!;
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     level.rotation ?? AutoMovieEngineQuaternion.identity(),
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -70),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-70),
   );
-  const contact: IAutoMovieVector3 = humanFootOffset(body, "left", "ball");
+  const contact: IAutoMovieVector3 = prepareHumanFootOffset(
+    body,
+    "left",
+    "ball",
+  )();
   const goal: IAutoMovieHumanLimbGoal = {
     ...level,
     rotation,
@@ -57,18 +61,20 @@ export async function test_motions_posture_seeded_contact_pivot(): Promise<void>
     goal.point,
     AutoMovieEngineQuaternion.rotateVector(rotation, contact),
   );
+  const bones = preparePoseBones(body);
+  const sockets = prepareHumanFootSockets(body, "left");
+  const resolve = prepareResolveHumanPosture(body);
   function ball(pose: IAutoMoviePose): IAutoMovieVector3 {
-    return humanFootSockets(body, poseBones(body, pose), "left").find(
+    return sockets(bones(pose)).find(
       (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
         socket.socket === "ball",
     )!.point;
   }
 
-  const searched: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    resolveHumanPosture(body, {
-      ...standing,
-      limbs: { ...standing.limbs, leftLeg: goal },
-    });
+  const searched: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve({
+    ...standing,
+    limbs: { ...standing.limbs, leftLeg: goal },
+  });
   const seed: IAutoMovieSwivelSeed | null | undefined = searched.seeds.leftLeg;
   if (seed === undefined || seed === null)
     throw new Error("the searched fit gives the left leg no seed");
@@ -77,15 +83,15 @@ export async function test_motions_posture_seeded_contact_pivot(): Promise<void>
     AutoMovieEngineVector3.distance(ball(searched.pose), anchor) < 5e-4,
   );
 
-  const base: IAutoMoviePose = resolveHumanPosture(body, {
+  const base: IAutoMoviePose = resolve({
     ...standing,
     limbs: {},
   }).pose;
   const refitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    refitHumanPosture(body, base, { leftLeg: { ...goal, seed } }, {});
-  const reached: IAutoMovieQuaternion = poseBones(body, refitted.pose).get(
-    "leftFoot",
-  )!.worldRotation;
+    prepareRefitHumanPosture(body)(base, { leftLeg: { ...goal, seed } }, {});
+  const reached: IAutoMovieQuaternion = bones(refitted.pose)[
+    AutoMovieEngineBoneIndex.leftFoot
+  ]!.worldRotation;
   TestValidator.predicate(
     "the asked turn lies outside the ankle's range",
     AutoMovieEngineQuaternion.angle(reached, rotation) >

@@ -1,19 +1,15 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanVerdicts,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 
 /**
  * `AutoMovieMotionHumanVerdicts` reads every physical bound on a performance:
@@ -41,55 +37,24 @@ export async function test_motions_audit_human_verdicts(): Promise<void> {
   // Runs every check: every collider, the tangle model, the soles and the mass model, a whole-body read.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context = motionActionContext(body, {});
-  const plan: IAutoMovieMotionHumanActionPlan = syntheticHumanPlan({
-    duration: 1,
-    posture: context.entry.posture,
-    contacts: [
-      {
-        part: "leftFoot",
-        kind: "plant",
-        support: { kind: "ground" },
-        from: 0,
-        to: 1,
-      },
-      {
-        part: "rightFoot",
-        kind: "plant",
-        support: { kind: "ground" },
-        from: 0,
-        to: 1,
-      },
-    ],
-  });
-  const still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    context.entry.pose,
-  );
+  const motion = {
+    ...prepareHumanPlan({
+      end: 1,
+      posture: () => context.entry.posture,
+      contacts: auditStanceMotion.plants(),
+      events: [],
+    }),
+    end: 1,
+    interrupts: {},
+  };
   function performance(
     shift: (seconds: number) => IAutoMovieVector3,
   ): IAutoMovieMotionHumanVerdicts.IPerformance {
     return {
-      duration: 1,
+      end: 1,
       performers: [{ subject: "a", body }],
-      pose: () => context.entry.pose,
-      bones: (_subject: string, seconds: number) =>
-        new Map(
-          [...still].map(
-            ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-              AutoMovieHumanoidBone,
-              IAutoMovieResolvedBone,
-            ] => [
-              name,
-              {
-                ...bone,
-                worldPosition: AutoMovieEngineVector3.add(
-                  bone.worldPosition,
-                  shift(seconds),
-                ),
-              },
-            ],
-          ),
-        ),
+      pose: () => () => context.entry.pose,
+      bones: auditStanceMotion(body, { duration: 1, shift }).bones,
       prop: () => {
         throw new Error("No props");
       },
@@ -99,12 +64,11 @@ export async function test_motions_audit_human_verdicts(): Promise<void> {
           id: "stand",
           index: 0,
           name: "stand",
-          start: 0,
+          offset: 0,
           entryTime: 0,
           end: 1,
           params: {},
-          plan,
-          law: {},
+          motion,
         },
       ],
     };

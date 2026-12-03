@@ -148,7 +148,7 @@ export function handoverCases(): IMotionCaptureCase[] {
     function event(s: typeof giving, n: string): number {
       return (
         s.offset +
-        s.motion.events.find((e) => e.name === n)!.ratio * s.motion.end
+        s.motion.events.find((e) => e.name === n)!.time
       );
     }
     const closed: number = event(taking, "gripClosed");

@@ -419,24 +419,30 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * probe because acceleration is constant. The halving stops at the 52 bits of
    * a double's mantissa, past which a step cannot shrink.
    *
-   * The flight is integrated in chunks of `CHUNK` steps, each started from the
-   * previous chunk's end, so a read far along the flight integrates only up to
-   * its chunk, and every chunk depends on the launch alone: reads in any order
-   * give the same values. Times before launch read the launch state; an
-   * unbounded request throws before any chunks are allocated. Projectile data
+   * The flight is integrated in chunks of `DRAG_CHUNK` steps, each started
+   * from the previous chunk's end. With `through`, preparation retains dense
+   * output through the chunk containing that second, and subsequent reads
+   * select the stored interval by time. Omitting `through` retains the launch
+   * chunk and permits reads at any finite second. Reads in any order give the
+   * same values. Times before launch read the launch state. Projectile data
    * must remain unchanged while its reader is used.
    *
    * @param projectile A projectile with drag.
+   * @param through Last prepared second since launch, when known. A negative
+   *   horizon prepares the launch only.
    * @returns The flight's reader.
    * @throws {RangeError} When launch vectors, speed/gravity norms, drag
    *   coefficients or their derived positive-drag bound are invalid or
-   *   unrepresentable; reader methods also reject an unbounded time.
+   *   unrepresentable, or when the horizon is unbounded. Reader methods also
+   *   reject an unbounded time or a time beyond an explicit horizon.
    */
   export function dragFlight(
     projectile: IAutoMovieProjectile,
+    through?: number,
   ): IAutoMovieProjectileFlight {
     return ProjectileDragFlightImplementation.prepareProjectileDragFlight(
       projectile,
+      through,
     );
   }
 
@@ -449,8 +455,8 @@ export namespace AutoMovieEnginePhysicalProjectile {
     PROJECTILE_DRAG_INTEGRATION.tolerance;
 
   /**
-   * Steps per chunk: a memory bound no flight reads, about a thousand knots of
-   * six numbers per chunk.
+   * Integration steps per chunk. A finite reader keeps the chunks through its
+   * horizon; a reader with no horizon keeps its first chunk.
    */
   export const DRAG_CHUNK: number =
     PROJECTILE_DRAG_INTEGRATION.chunk;
@@ -514,6 +520,59 @@ export namespace AutoMovieEnginePhysicalProjectile {
     colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
     span: IAutoMovieProjectileFirstContact.ISpan,
     options: IAutoMovieProjectileFirstContact.IOptions,
+  ): IAutoMovieHit | null {
+    return findFirstContact(projectile, colliders, span, options);
+  }
+
+  /** A contact result with the flight used to find it. */
+  export interface IFlightContact {
+    /** The first contact in the search span, if any. */
+    readonly hit: IAutoMovieHit | null;
+
+    /** The projectile with prepared drag output through the resolved leg. */
+    readonly projectile: IAutoMovieProjectile;
+  }
+
+  /**
+   * Find first contact and retain drag output for playback of the same leg.
+   *
+   * A finite search with colliders retains built-in drag chunks through the
+   * hit, or through the span end when clear. Reads within this prefix use
+   * only its stored Hermite intervals. Later reads can integrate from the last
+   * retained chunk without changing the reader. A supplied flight from another
+   * implementation is used as given.
+   *
+   * @param projectile The launch state.
+   * @param colliders Colliders to sweep against.
+   * @param span The search span, seconds since launch.
+   * @param options The swept shape and contact settings.
+   * @returns The same hit as `firstContact` and the projectile for playback.
+   */
+  export function firstContactFlight(
+    projectile: IAutoMovieProjectile,
+    colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
+    span: IAutoMovieProjectileFirstContact.ISpan,
+    options: IAutoMovieProjectileFirstContact.IOptions,
+  ): IFlightContact {
+    let prepared: IAutoMovieProjectile = projectile;
+    const hit: IAutoMovieHit | null = findFirstContact(
+      projectile,
+      colliders,
+      span,
+      options,
+      (flown: IAutoMovieProjectile): void => {
+        prepared = flown;
+      },
+    );
+    return { hit, projectile: prepared };
+  }
+
+  function findFirstContact(
+    projectile: IAutoMovieProjectile,
+    colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
+    span: IAutoMovieProjectileFirstContact.ISpan,
+    options: IAutoMovieProjectileFirstContact.IOptions,
+    retain?: (projectile: IAutoMovieProjectile) => void,
   ): IAutoMovieHit | null {
     /*
      * A projectile's first contact with any of several colliders over a span of its
@@ -607,17 +666,25 @@ export namespace AutoMovieEnginePhysicalProjectile {
       if (round !== undefined) return round;
     }
 
-    // The flight is solved once and read at every second of the scan.
+    // A finite scan shares its dense output between grid samples, refinements
+    // and the departure certificate. Only a caller preparing playback keeps
+    // the portion through the resolved end.
+    const search: ProjectileDragFlightImplementation.ISearch | undefined =
+      projectile.drag === undefined || span.end === Infinity
+        ? undefined
+        : ProjectileDragFlightImplementation.prepareSearch(projectile, span.end);
+    const flight: IAutoMovieProjectileFlight | undefined =
+      search?.flight ??
+      projectile.flight ??
+      (projectile.drag === undefined
+        ? undefined
+        : ProjectileDragFlightImplementation.prepareProjectileDragFlight(
+            projectile,
+          ));
     const flown: IAutoMovieProjectile =
-      projectile.drag === undefined || projectile.flight !== undefined
+      flight === undefined || flight === projectile.flight
         ? projectile
-        : {
-            ...projectile,
-            flight:
-              ProjectileDragFlightImplementation.prepareProjectileDragFlight(
-                projectile,
-              ),
-          };
+        : { ...projectile, flight };
     const at: (t: number) => IAutoMovieProjectileState =
       AutoMovieEngineAir.prepareProjectile(flown);
 
@@ -726,7 +793,12 @@ export namespace AutoMovieEnginePhysicalProjectile {
         step,
       })(span.start, span.end);
     const first: IAutoMovieResolveContactEvents.IEvent | undefined = events[0];
-    if (first === undefined) return null;
+    function finish(hit: IAutoMovieHit | null): IAutoMovieHit | null {
+      if (retain !== undefined && search !== undefined)
+        retain({ ...projectile, flight: search.finish(hit?.time ?? span.end) });
+      return hit;
+    }
+    if (first === undefined) return finish(null);
     const collider: IAutoMovieProjectileFirstContact.ICollider = colliders.find(
       (c: IAutoMovieProjectileFirstContact.ICollider): boolean =>
         c.id === first.against,
@@ -737,12 +809,12 @@ export namespace AutoMovieEnginePhysicalProjectile {
       tail === undefined ? met.position : tail(met),
       first.time,
     );
-    return {
+    return finish({
       time: first.time,
       point: near.point,
       normal: near.normal,
       collider: collider.id,
-    };
+    });
   }
 
   /**

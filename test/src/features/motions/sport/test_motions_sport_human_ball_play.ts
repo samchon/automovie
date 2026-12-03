@@ -1,3 +1,4 @@
+import { AutoMovieEngineAir } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanPerformance,
@@ -10,11 +11,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { stockCourtBall } from "../../internal/fixtures/stockCourtBall";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
-import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
 
 /**
  * How near the crossing's second comes to the true one, seconds: the 1/240 s
@@ -27,7 +29,7 @@ function flying(
   x: number,
 ): Pick<IAutoMovieMotionHumanPerformance.IView, "prop"> {
   return {
-    prop: (_subject: string, seconds: number): IAutoMovieRigidTransform => ({
+    prop: () => (seconds: number): IAutoMovieRigidTransform => ({
       position: { x, y: 1, z: 2 * seconds },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     }),
@@ -82,7 +84,7 @@ export async function test_motions_sport_human_ball_play(): Promise<void> {
   TestValidator.predicate(
     "through the disc's centre",
     scored !== undefined &&
-      nclose(scored.seconds, 0.5, BISECTION + 1e-12) &&
+      nclose(scored.time, 0.5, BISECTION + 1e-12) &&
       vclose(scored.point, { x: 0, y: 1, z: 1 }, 2 * 2 * BISECTION + 1e-12),
   );
   TestValidator.predicate(
@@ -96,44 +98,53 @@ export async function test_motions_sport_human_ball_play(): Promise<void> {
       throwsError(() => crossing(flying(0), "ball", disc, 1, 1)),
   );
 
+  const ball = stockCourtBall();
   const { state }: standingPerformanceState.IResult =
-    await standingPerformanceState();
-  const segment: IAutoMovieMotionHumanSegment =
-    state.people.get("actor")!.segments[0]!;
+    await standingPerformanceState([ball]);
+  const segment: IAutoMovieMotionHumanSegment = state.people[0]!.segments[0]!;
   const origin: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  const projectile = { origin, velocity, gravity: { x: 0, y: 0, z: 0 } };
+  const at = AutoMovieEngineAir.prepareProjectile(projectile);
+  const published = { prop: ball.subject, time: 0, point: origin, velocity };
+  function flight(
+    subject: string,
+    launch: number,
+    end: number,
+  ): IAutoMovieMotionHumanPropFlight.IFlight {
+    return {
+      prop: ball.subject,
+      launch,
+      end,
+      source: { ...segment, subject },
+      published: { ...published },
+      projectile,
+      at,
+      frame: (time: number): IAutoMovieRigidTransform => ({
+        position: at(time - launch).position,
+        rotation: ball.frame.rotation,
+      }),
+    };
+  }
   const pass: IAutoMovieMotionHumanPropFlight.IFlight = {
-    prop: "ball",
-    launch: 1,
-    end: 1.4,
+    ...flight("passer", 1, 1.4),
     capturedAt: 1.4,
-    source: { ...segment, subject: "passer" },
-    published: { prop: "ball", seconds: 0, point: origin, velocity },
-    projectile: { origin, velocity, gravity: { x: 0, y: 0, z: 0 } },
   };
-  const shot: IAutoMovieMotionHumanPropFlight.IFlight = {
-    prop: "ball",
-    launch: 3,
-    end: 4,
-    source: { ...segment, subject: "receiver" },
-    published: { prop: "ball", seconds: 0, point: origin, velocity },
-    projectile: pass.projectile,
-  };
+  const shot = flight("receiver", 3, 4);
   const capture: IAutoMovieMotionPropHold.ICapture = {
     launch: pass.published,
     matches: (): boolean => true,
   };
   const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] = [
-    { subject: "receiver", side: "right", from: 1.4, to: 2, capture },
-    { subject: "receiver", side: "left", from: 1.4, to: 2, capture },
-    { subject: "receiver", side: "right", from: 2, to: 3 },
-    { subject: "receiver", side: "left", from: 2, to: 3 },
+    { subject: "receiver", side: "right", start: 1.4, end: 2, caught: capture },
+    { subject: "receiver", side: "left", start: 1.4, end: 2, caught: capture },
+    { subject: "receiver", side: "right", start: 2, end: 3 },
+    { subject: "receiver", side: "left", start: 2, end: 3 },
   ];
   const { events }: IAutoMovieMotionHumanBallPlay = read(
     {
       ...state,
-      grips: new Map([["ball", grips]]),
-      flights: new Map([["ball", [pass, shot]]]),
+      props: [{ ...state.props[0]!, grips, flights: () => [pass, shot] }],
     },
     "ball",
   );
@@ -148,10 +159,10 @@ export async function test_motions_sport_human_ball_play(): Promise<void> {
       possession.subject === "receiver" &&
       possession.caught &&
       possession.hands.join() === "left,right" &&
-      possession.from === 1.4 &&
-      possession.to === 3 &&
+      possession.start === 1.4 &&
+      possession.end === 3 &&
       release?.kind === "launch" &&
       release.subject === "receiver" &&
-      release.seconds === 3,
+      release.time === 3,
   );
 }

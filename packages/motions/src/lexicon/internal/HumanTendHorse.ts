@@ -190,8 +190,8 @@ function planHumanTendHorse(
     enteredChannels: channels,
     hands: [side],
     events: [
-      { name: "careOn", ratio: onShare },
-      { name: "careOff", ratio: offShare },
+      { name: "careOn", time: onShare * duration },
+      { name: "careOff", time: offShare * duration },
     ],
     contacts: [
       {

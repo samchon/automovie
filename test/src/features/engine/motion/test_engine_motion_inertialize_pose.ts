@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   IAutoMovieJointPose,
   IAutoMoviePose,
@@ -71,8 +74,8 @@ export function test_engine_motion_inertialize_pose(): void {
     return {
       pose: pose(flexion, x),
       velocity: {
-        joints: new Map(),
-        spins: new Map(),
+        joints: [],
+        spins: [],
         linear: { x: rate, y: 0, z: 0 },
         angular: { x: 0, y: 0, z: 0 },
       },
@@ -102,12 +105,23 @@ export function test_engine_motion_inertialize_pose(): void {
     return shown.root!.translation;
   }
 
+  const codec = AutoMovieEngineKinematics.preparePoseJointCodec();
+  function prepareBlend(
+    source: IAutoMoviePoseState,
+    target: IAutoMoviePoseState,
+    through: boolean = false,
+  ): Blend {
+    return AutoMovieEngineMotionSampling.prepareInertializePose(
+      source,
+      target,
+      DECAY,
+      through,
+      codec,
+    );
+  }
+
   // 1. The knee's rotation offset.
-  const knees: Blend = AutoMovieEngineMotionSampling.inertializePose(
-    state(40, 0, 0),
-    state(10, 0, 0),
-    DECAY,
-  );
+  const knees: Blend = prepareBlend(state(40, 0, 0), state(10, 0, 0));
   TestValidator.predicate(
     "the cut shows the source",
     bent(knees(0, pose(10, 0)), 40),
@@ -128,22 +142,12 @@ export function test_engine_motion_inertialize_pose(): void {
   // 2. No joint offset.
   TestValidator.equals(
     "equal joints show the target at once",
-    knee(
-      AutoMovieEngineMotionSampling.inertializePose(
-        state(10, 0, 0),
-        state(10, 0, 0),
-        DECAY,
-      )(0, pose(25, 0)),
-    ),
+    knee(prepareBlend(state(10, 0, 0), state(10, 0, 0))(0, pose(25, 0))),
     [25, 0, 0],
   );
 
   // 3. The root moving away from its target.
-  const away: Blend = AutoMovieEngineMotionSampling.inertializePose(
-    state(10, 0.2, 1.5),
-    state(10, 0, 0),
-    DECAY,
-  );
+  const away: Blend = prepareBlend(state(10, 0.2, 1.5), state(10, 0, 0));
   const h: number = 1e-6;
   TestValidator.predicate(
     "the root starts at the source's place and slope",
@@ -162,12 +166,10 @@ export function test_engine_motion_inertialize_pose(): void {
   // 4. The root closing on its target.
   function closing(through: boolean): number {
     return root(
-      AutoMovieEngineMotionSampling.inertializePose(
-        state(10, 0.01, -24),
-        state(10, 0, 0),
-        DECAY,
-        through,
-      )(0.01, pose(10, 0)),
+      prepareBlend(state(10, 0.01, -24), state(10, 0, 0), through)(
+        0.01,
+        pose(10, 0),
+      ),
     ).x;
   }
   TestValidator.predicate(

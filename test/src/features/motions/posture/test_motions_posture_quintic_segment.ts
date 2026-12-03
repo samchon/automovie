@@ -5,8 +5,8 @@ import type { IHumanQuinticSegmentBoundary } from "../../../../../packages/motio
 import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
 import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPrepare";
-import { humanQuinticSegmentPosition } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPosition";
-import { humanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentState";
+import { prepareHumanQuinticSegmentPosition } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPosition";
+import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentState";
 
 /** Rounding of a quintic's Horner evaluation, coordinate units. */
 const ROUNDING: number = 1e-12;
@@ -37,13 +37,14 @@ export function test_motions_posture_quintic_segment(): void {
     { position: [1], velocity: [0], acceleration: [0] },
     2,
   );
-  const middle: IHumanQuinticSegmentState = humanQuinticSegmentState(rest, 1);
+  const middle: IHumanQuinticSegmentState =
+    prepareHumanQuinticSegmentState(rest)(1);
   TestValidator.predicate(
     "the rest-to-rest middle state",
     nclose(middle.position[0]!, 0.5, ROUNDING) &&
       nclose(middle.velocity[0]!, 0.9375, ROUNDING) &&
       nclose(middle.acceleration[0]!, 0, ROUNDING) &&
-      nclose(humanQuinticSegmentState(rest, 0).jerk[0]!, 7.5, ROUNDING),
+      nclose(prepareHumanQuinticSegmentState(rest)(0).jerk[0]!, 7.5, ROUNDING),
   );
 
   // 2. Every boundary condition.
@@ -75,14 +76,14 @@ export function test_motions_posture_quintic_segment(): void {
   }
   TestValidator.predicate(
     "both ends take their boundary states",
-    matches(humanQuinticSegmentState(bent, 0), start) &&
-      matches(humanQuinticSegmentState(bent, 1.5), end),
+    matches(prepareHumanQuinticSegmentState(bent)(0), start) &&
+      matches(prepareHumanQuinticSegmentState(bent)(1.5), end),
   );
 
   // 3. Held to the ends.
   TestValidator.predicate(
     "a second outside the segment is held to its end",
-    nclose(humanQuinticSegmentPosition(bent, -1)[0]!, 1, ROUNDING) &&
-      nclose(humanQuinticSegmentPosition(bent, 9)[0]!, 4, 1e-9),
+    nclose(prepareHumanQuinticSegmentPosition(bent)(-1)[0]!, 1, ROUNDING) &&
+      nclose(prepareHumanQuinticSegmentPosition(bent)(9)[0]!, 4, 1e-9),
   );
 }

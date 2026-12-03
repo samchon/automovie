@@ -74,7 +74,7 @@ export async function test_viewer_inspector_mount_inspector_scene_transition(): 
       calls.push({
         name: "inspect",
         shot: null,
-        numbers: [sample.time.filmSeconds, sample.place === undefined ? 0 : 1],
+        numbers: [sample.time.filmTime, sample.place === undefined ? 0 : 1],
       });
       return {
         scope: "film",

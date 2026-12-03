@@ -71,32 +71,36 @@ export async function test_engine_physics_plan_physical_balance_targets(): Promi
       structuredClone(reference[bone]!.position),
     ]),
   );
-  const floorTargets: Poses = structuredClone(reference);
-  tilt(floorTargets, planted[0]!, 6);
-  tilt(floorTargets, planted[1]!, -5);
+  let floorTargets: Poses = structuredClone(reference);
+  floorTargets = tilt(floorTargets, planted[0]!, 6);
+  floorTargets = tilt(floorTargets, planted[1]!, -5);
   const original: string = JSON.stringify({ goals, pattern });
-  const fitted: ReturnType<typeof AutoMovieEnginePhysics.planPhysicalFloorSupportTargets> =
-    AutoMovieEnginePhysics.planPhysicalFloorSupportTargets({
-      profile,
-      targets: floorTargets,
-      pattern,
-      goals,
-      planted,
-      endpointHeights: Object.fromEntries(
-        planted.map((bone: string): [string, number] => [bone, goals[bone]!.y]),
-      ),
-      floor: plane,
-      maximumRootDrop: 0,
-      passes: 4,
-      iterations: 48,
-      tolerance,
-    });
+  const fitted: ReturnType<
+    ReturnType<
+      typeof AutoMovieEnginePhysics.preparePlanPhysicalFloorSupportTargets
+    >
+  > = AutoMovieEnginePhysics.preparePlanPhysicalFloorSupportTargets({
+    profile,
+    pattern,
+    floor: plane,
+    maximumRootDrop: 0,
+    passes: 4,
+    iterations: 48,
+    tolerance,
+  })({
+    targets: floorTargets,
+    goals,
+    planted,
+    endpointHeights: Object.fromEntries(
+      planted.map((bone: string): [string, number] => [bone, goals[bone]!.y]),
+    ),
+  });
 
   const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
     await AutoMovieEnginePhysicalGeometry.prepare();
-  const contactTargets: Poses = structuredClone(fitted.targets);
-  tilt(contactTargets, planted[0]!, -5);
-  tilt(contactTargets, planted[1]!, 6);
+  let contactTargets: Poses = structuredClone(fitted.targets);
+  contactTargets = tilt(contactTargets, planted[0]!, -5);
+  contactTargets = tilt(contactTargets, planted[1]!, 6);
   const supports: IAutoMoviePhysicalContactSupportRows.ISupport[] =
     pattern.limbs.map(
       (
@@ -130,36 +134,40 @@ export async function test_engine_physics_plan_physical_balance_targets(): Promi
       };
     },
   );
-  const contacted: ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> =
-    contact(bounds);
+  const contacted: ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+  > = contact(bounds);
   const invalid: IAutoMoviePhysicalPointBound = {
     ...bounds[0]!,
     minimum: bounds[0]!.minimum! + 2,
     maximum: undefined,
   };
-  const missed: ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> = contact([
-    invalid,
-  ]);
+  const missed: ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+  > = contact([invalid]);
 
   const elevated: Poses = translated(0.0004);
   const limb: IAutoMovieFootfallPattern["limbs"][number] = pattern.limbs[0]!;
   const elevatedGoal: IAutoMovieVector3 = { ...elevated[limb.bone]!.position };
-  const elevatedFit: ReturnType<typeof AutoMovieEnginePhysicalBalance.planTargets> =
-    AutoMovieEnginePhysicalBalance.planTargets({
-      profile,
-      pattern: {
-        ...pattern,
-        limbs: [{ ...limb, floorPoints: undefined }],
-      },
-      targets: elevated,
-      root: { bone: "body", pose: elevated.body! },
-      goals: { [limb.bone]: { ...elevatedGoal } },
-      planted: [limb.bone],
-      floor: 0,
-      maximumRootDrop: 0,
-      iterations: 12,
-      tolerance,
-    });
+  const elevatedFit: ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysicalBalance.preparePlanTargets>
+  > = AutoMovieEnginePhysicalBalance.preparePlanTargets({
+    profile,
+    pattern: {
+      ...pattern,
+      limbs: [{ ...limb, floorPoints: undefined }],
+    },
+    root: "body",
+    floor: 0,
+    maximumRootDrop: 0,
+    iterations: 12,
+    tolerance,
+  })({
+    pose: elevated.body!,
+    targets: elevated,
+    goals: { [limb.bone]: { ...elevatedGoal } },
+    planted: [limb.bone],
+  });
 
   const findings: string[] = [];
   const observations: {
@@ -213,17 +221,20 @@ export async function test_engine_physics_plan_physical_balance_targets(): Promi
   /** Forward a prepared pose without rebinding the original support goals. */
   function contact(
     pointBounds: readonly IAutoMoviePhysicalPointBound[],
-  ): ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> {
-    return AutoMovieEnginePhysics.planPhysicalContactTargets({
+  ): ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+  > {
+    return AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
       body,
       profiles: { [body]: profile },
+      geometry,
+      floor: plane,
+    })({
       targets: contactTargets,
       actual: { [body]: reference },
       bindings: [],
       pointBounds,
       supports,
-      geometry,
-      floor: plane,
     });
   }
 
@@ -274,15 +285,15 @@ export async function test_engine_physics_plan_physical_balance_targets(): Promi
    * Tilt only one support about its admitted joint anchor by an angle in
    * degrees.
    */
-  function tilt(poses: Poses, bone: string, angle: number): void {
+  function tilt(poses: Poses, bone: string, angle: number): Poses {
     const joint: IAutoMoviePhysicalJoint = profile.joints.find(
       (candidate: IAutoMoviePhysicalJoint): boolean => candidate.child === bone,
     )!;
-    AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
+    return AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(joint, [
+      bone,
+    ])(
       poses,
-      joint,
-      [bone],
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, angle),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(angle),
     );
   }
 

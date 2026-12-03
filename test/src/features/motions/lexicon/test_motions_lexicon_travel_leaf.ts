@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeDoor } from "@automovie/archetypes";
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -46,11 +47,10 @@ export async function test_motions_lexicon_travel_leaf(): Promise<void> {
   const shapes = door.shapes().filter((shape) => mobile.has(shape.id));
   const body = await humanFixtureBody("m-average");
   const pivot: IAutoMovieVector3 = { ...hinge.frame.translation, y: 0 };
+  const aboutY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function placement(angle: number): IAutoMovieMotionHumanObjectRigidPlacement {
-    const rotation = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      180 + angle,
-    );
+    const rotation = aboutY(180 + angle);
     return {
       type: "rigid",
       position: AutoMovieEngineVector3.scale(
@@ -72,19 +72,13 @@ export async function test_motions_lexicon_travel_leaf(): Promise<void> {
   function film(to: number): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({
       seed: "travel-leaf",
-      laws: [HumanTravelLeaf.openDoor],
       props: [
         AutoMovieMotionHumanObject.prop(
           "door",
           { affordances: [handle], shapes: () => shapes },
           initial,
           (seconds) =>
-            placement(
-              90 *
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (seconds - from) / (to - from),
-                ),
-            ),
+            placement(90 * share((seconds - from) / (to - from))),
         ),
       ],
       performers: [
@@ -96,25 +90,27 @@ export async function test_motions_lexicon_travel_leaf(): Promise<void> {
           proficiency: { type: "level", level: "trained" },
         },
       ],
-      composition: AutoMovieMotionHumanChain.subject("opener").registered(
-        "openDoor",
-        { door: "door", handle: "pull", duration: to + 0.2 },
-        "open",
-      ).node,
+      composition: AutoMovieMotionHumanChain.subject("opener").play({
+        name: "openDoor",
+        template: HumanTravelLeaf.openDoor,
+        params: { door: "door", handle: "pull", duration: to + 0.2 },
+        anchor: "open",
+      }).node,
     });
   }
 
   // 1. A quarter turn over 6 s.
   const to: number = 6.65;
   const opened: AutoMovieMotionHumanPerformance = film(to);
+  const bonesAt = opened.bones("opener");
   function pelvis(seconds: number): IAutoMovieVector3 {
-    return opened.bones("opener", seconds).get("hips")!.worldPosition;
+    return bonesAt(seconds)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   }
   function heading(seconds: number): number {
-    const bones = opened.bones("opener", seconds);
+    const bones = bonesAt(seconds);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      bones.get("leftUpperLeg")!.worldPosition,
-      bones.get("rightUpperLeg")!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition,
     );
     // The body faces its left-to-right axis turned a quarter turn back.
     return (Math.atan2(-across.z, across.x) * 180) / Math.PI;
@@ -132,9 +128,8 @@ export async function test_motions_lexicon_travel_leaf(): Promise<void> {
     Math.hypot(end.x - expected.x, end.z - expected.z) < 0.01 &&
       Math.abs(turn - 90) < 1,
   );
-  const first: IAutoMovieVector3 = opened
-    .bones("opener", from)
-    .get("rightHand")!.worldPosition;
+  const first: IAutoMovieVector3 =
+    bonesAt(from)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   let worst: number = 0;
   const samples: number = (to - from) * 24;
   for (let i: number = samples; i >= 0; --i) {
@@ -148,7 +143,7 @@ export async function test_motions_lexicon_travel_leaf(): Promise<void> {
     worst = Math.max(
       worst,
       AutoMovieEngineVector3.distance(
-        opened.bones("opener", from + u * (to - from)).get("rightHand")!
+        bonesAt(from + u * (to - from))[AutoMovieEngineBoneIndex.rightHand]!
           .worldPosition,
         carried,
       ),
@@ -162,7 +157,7 @@ export async function test_motions_lexicon_travel_leaf(): Promise<void> {
   // 2. A quarter turn in 1 s.
   let refused: unknown = null;
   try {
-    film(from + 1).bones("opener", from + 0.5);
+    film(from + 1).bones("opener")(from + 0.5);
   } catch (error) {
     refused = error;
   }

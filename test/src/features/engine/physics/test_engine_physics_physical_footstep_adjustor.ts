@@ -49,11 +49,12 @@ export function test_engine_physics_physical_footstep_adjustor(): void {
     x: number,
     within: readonly Polygon.IPoint[] = region,
   ): AutoMovieEnginePhysicalFootstepAdjustor.IResult {
-    return AutoMovieEnginePhysicalFootstepAdjustor.adjust({
-      position: { x, y: 0 },
-      outline: outline(x),
+    return AutoMovieEnginePhysicalFootstepAdjustor.prepareAdjust({
       support: { x: -1, y: 0 },
       region: within,
+    })({
+      position: { x, y: 0 },
+      outline: outline(x),
     });
   }
 

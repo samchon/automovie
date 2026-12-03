@@ -47,9 +47,7 @@ import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
 import { prepareHumanSettle } from "./prepareHumanSettle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
@@ -61,7 +59,6 @@ import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCo
 import { prepareHumanCarriedCouplingLoadLean } from "./humanCarriedCouplingLoadLean";
 import { prepareHumanCarriedCouplingPoseBones } from "./humanCarriedCouplingPoseBones";
 import { prepareCarriedHoldGeometry } from "./resolveCarriedHoldGeometry";
-import { prepareHumanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
 import { prepareHumanCarriedCouplingPoseStance } from "./humanCarriedCouplingPoseStance";
 import { prepareHumanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
 import { prepareHumanCarriedCouplingPosePosture } from "./prepareHumanCarriedCouplingPosePosture";
@@ -669,60 +666,16 @@ function bearer(
   // coupling's frame of the second bearer. Both bearers are upright there,
   // and the clasp is fixed in the frames they keep, so neither reads the
   // other live and the two plans stay in order.
-  //
-  // A clasp or an own grip that closes under a borne region (`at`) goes to
-  // that region's place on the key instead, palm up beneath it: both hands of
-  // a clasp meet there, a meeting point the key fixes for both bearers.
   const frame: IAutoMovieMotionCoupling.IBearerFrame | undefined =
     coupling.bearers?.second;
-  function beneath(region: AutoMovieHumanoidRegion): IAutoMovieMotionHumanCarriedCouplingPose.IHold {
-    const borne: IAutoMovieMotionHumanBody = members.borne.body;
-    const keyed: IAutoMovieMotionHumanPosture =
-      prepareHumanCarriedCouplingPoseKey(row(props.key))(coupling.key.legs);
-    const surface: Surface = borne.surfaces.regions[region];
-    const placed: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-        surface,
-      )(
-        preparePoseBones(borne)(prepareResolveHumanPosture(borne)(keyed).pose)[
-          AutoMovieEngineBoneIndex[surface.bone]
-        ]!,
-      );
-    // The key's region in the first bearer's anchor frame, and the world's
-    // down there with that bearer in its key stance.
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      coupling.key.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        coupling.key.rotation,
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(humanPostureHeading(keyed)),
-          placed.point,
-        ),
-      ),
-    );
-    const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(
-        prepareHumanCarriedCouplingPoseStood(members.bearer.body)(
-          coupling.bearers === undefined
-            ? coupling.key.stance
-            : { incline: 0, depth: 0 },
-        )[AutoMovieEngineBoneIndex[coupling.anchor]]!.worldRotation,
-      ),
-      { x: 0, y: -1, z: 0 },
-    );
-    if (props.role !== "second" || frame === undefined)
-      return { point, normal: down };
-    const undo: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      frame.rotation,
-    );
-    return {
-      point: AutoMovieEngineQuaternion.rotateVector(
-        undo,
-        AutoMovieEngineVector3.subtract(point, frame.position),
-      ),
-      normal: AutoMovieEngineQuaternion.rotateVector(undo, down),
-    };
-  }
+  // The coupling already places a named lock's palm under its borne region.
+  // Keep that point and its clearance, with the palm facing up in the stance.
+  const lockFrame: IAutoMovieQuaternion | undefined =
+    seated(key).length === 0
+      ? undefined
+      : AutoMovieEngineQuaternion.inverse(
+          anchorBones(gripStance)[anchorIndex]!.worldRotation,
+        );
   // A region's place in the frame of its bearer's anchor, that bearer in the
   // stance.
   function anchoredPlace(
@@ -750,7 +703,6 @@ function bearer(
     grip: IAutoMovieMotionHumanBearing.ICoupleGrip | undefined,
   ): IAutoMovieMotionHumanCarriedCouplingPose.IHold | null {
     if (grip === undefined || grip.type === "borne") return null;
-    if (grip.at !== undefined) return beneath(grip.at);
     // The own region where it lies with the bearer in its stance.
     if (grip.type === "own")
       return anchoredPlace(body, stance, coupled.anchor, grip.region);
@@ -787,13 +739,34 @@ function bearer(
       side === "left" ? "leftHand" : "rightHand";
     const region: AutoMovieHumanoidRegion =
       side === "left" ? "palmLeft" : "palmRight";
+    const bearing: IAutoMovieMotionHumanCarriedCouplingPose.IGrip | null =
+      held !== null &&
+      grip !== undefined &&
+      grip.type !== "borne" &&
+      grip.at !== undefined
+        ? {
+            ...held,
+            normal: AutoMovieEngineQuaternion.rotateVector(lockFrame!, {
+              x: 0,
+              y: -1,
+              z: 0,
+            }),
+            forward:
+              held.forward ??
+              AutoMovieEngineQuaternion.rotateVector(lockFrame!, {
+                x: 0,
+                y: 0,
+                z: 1,
+              }),
+          }
+        : held;
     const clasped: IAutoMovieMotionHumanCarriedCouplingPose.IHold | null =
-      held === null ? clasp(grip) : null;
+      bearing === null ? clasp(grip) : null;
     const local: IAutoMovieMotionHumanCarriedCouplingPose.IHold | null =
-      held ?? clasped;
+      bearing ?? clasped;
     if (hold === null || local === null) return;
     const tangent: IAutoMovieVector3 | undefined =
-      held === null
+      bearing === null
         ? undefined
         : prepareHumanCarriedGrip(
             body,
@@ -801,7 +774,7 @@ function bearer(
             coupled.anchor,
             hold,
             freeOther,
-          )(gripStance, held);
+          )(gripStance, bearing);
     const palm: ReturnType<typeof prepareHumanHandGoal> =
       prepareHumanHandGoal(body, side, {
         bend:
@@ -860,7 +833,7 @@ function bearer(
                   ),
                 }),
             on: coupled.anchor,
-            ...(held === null ? {} : { clearanceOn: held.clearance }),
+            ...(bearing === null ? {} : { clearanceOn: bearing.clearance }),
           };
         },
         weight,

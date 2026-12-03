@@ -1,5 +1,7 @@
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPreparedAim,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
@@ -13,37 +15,44 @@ import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
  */
 export function prepareReadsPreparedTrack(
   track: IAutoMovieMotionHumanPreparedTrack,
+  terminal?: number,
 ): (
   t: number,
   channels: readonly AutoMovieMotionHumanChannel[] | undefined,
 ) => boolean {
   if (track.type === "prop") return (): boolean => false;
-  const start: number = track.start;
-  const end: number = track.end;
+  const { start, end }: IAutoMovieMotionHumanPreparedTrack = track;
+  const contains: (t: number) => boolean =
+    end === terminal && start < end
+      ? (t: number): boolean => start <= t && t <= end
+      : AutoMovieEngineMotionSampling.prepareContains(track);
   if (
     track.type === "root" ||
     track.type === "posture" ||
     track.type === "goals"
   )
-    return (t: number): boolean => start <= t && t < end;
-  const written: AutoMovieMotionHumanChannel =
-    track.type === "limb"
-      ? track.limb
-      : track.type === "compression"
-        ? "trunk"
-        : motionHumanChannel(
-            track.type === "aim"
-              ? track.chain[track.chain.length - 1]!.bone
-              : track.bone,
-          );
+    return contains;
+  const written: readonly AutoMovieMotionHumanChannel[] =
+    track.type === "aim"
+      ? track.chain.map(
+          ({ bone }: IAutoMovieMotionHumanPreparedAim.ILink): AutoMovieMotionHumanChannel =>
+            motionHumanChannel(bone),
+        )
+      : [
+          track.type === "limb"
+            ? track.limb
+            : track.type === "compression"
+              ? "trunk"
+              : motionHumanChannel(track.bone),
+        ];
+  const carries: boolean = written.includes("trunk");
   return (
     t: number,
     channels: readonly AutoMovieMotionHumanChannel[] | undefined,
   ): boolean =>
-    start <= t &&
-    t < end &&
+    contains(t) &&
     (channels === undefined ||
       channels.some((channel: AutoMovieMotionHumanChannel): boolean =>
-        written === "trunk" ? channel !== "root" : channel === written,
+        carries ? channel !== "root" : written.includes(channel),
       ));
 }

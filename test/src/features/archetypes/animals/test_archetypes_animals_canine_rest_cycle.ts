@@ -1,5 +1,6 @@
 import {
   AutoMovieArchetypeDog,
+  type AutoMovieArchetypeQuadrupedBody,
   AutoMovieArchetypeQuadrupedRest,
   type AutoMovieArchetypeQuadrupedRestPlan,
   AutoMovieArchetypeRefusal,
@@ -66,8 +67,12 @@ export function test_archetypes_animals_canine_rest_cycle(): void {
       fore: { startShare: 0, endShare: 1 },
       hind: { startShare: 0, endShare: 1 },
     },
-    parts: { withers: "trunk", leftEar: "head", rightEar: "head" },
-    contacts: {},
+    parts: dog.parts.map(({ id }): AutoMovieArchetypeQuadrupedBody.Bone | undefined => {
+      if (id === "withers") return "trunk";
+      if (id === "leftEar" || id === "rightEar") return "head";
+      return undefined;
+    }),
+    contacts: [],
   };
   const clipped = AutoMovieArchetypeQuadrupedRest.plan(dog, params);
   assert.equal(clipped.duration, 5);

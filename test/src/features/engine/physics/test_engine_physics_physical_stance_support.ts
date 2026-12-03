@@ -10,7 +10,6 @@ import {
 import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalProfile,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -89,13 +88,13 @@ export function test_engine_physics_physical_stance_support(): void {
     offset: { forward: 0, left: 0 },
     stride: [{ speed: 0, length: 0 }],
   };
+  const footprint = AutoMovieEnginePhysics.prepareSupportFootprint(
+    profile,
+    limb,
+    0,
+  );
   function at(pose: IAutoMovieRigidTransform): IAutoMovieVector3[] {
-    return AutoMovieEnginePhysics.supportFootprint(
-      profile,
-      { [bone]: pose },
-      limb,
-      0,
-    );
+    return footprint({ [bone]: pose });
   }
 
   const flat: IAutoMovieVector3[] = at({
@@ -111,35 +110,20 @@ export function test_engine_physics_physical_stance_support(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: AutoMovieEngineQuaternion.identity(),
   };
-  const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-    0,
-    false,
-    origin.position,
-    origin.rotation,
-  );
-  const backing: ReadonlyMap<string, AutoMovieEngineXpbdBody> = new Map([
-    [bone, body],
-  ]);
-  const adapter: ReadonlyMap<string, AutoMovieEngineXpbdBody> = {
-    size: backing.size,
-    get: backing.get.bind(backing),
-    has: backing.has.bind(backing),
-    entries: backing.entries.bind(backing),
-    keys: backing.keys.bind(backing),
-    values: backing.values.bind(backing),
-    forEach: backing.forEach.bind(backing),
-    [Symbol.iterator]: backing[Symbol.iterator].bind(backing),
-  };
+  const native = profile.segments.map((segment, index) => {
+    const pose = segment.bone === bone ? origin : segment.neutral;
+    return new AutoMovieEngineXpbdBody(
+      index,
+      false,
+      pose.position,
+      pose.rotation,
+    );
+  });
   function lookup(name: string): IAutoMovieRigidTransform | undefined {
     return name === bone ? origin : undefined;
   }
-  for (const reader of [lookup, adapter, backing]) {
-    const posed: IAutoMovieVector3[] = AutoMovieEnginePhysics.supportFootprint(
-      profile,
-      reader,
-      limb,
-      0,
-    );
+  for (const reader of [lookup, native, { [bone]: origin }]) {
+    const posed: IAutoMovieVector3[] = footprint(reader);
     TestValidator.predicate(
       "each pose source exposes the same four bearing vertices",
       posed.length === flat.length &&
@@ -152,17 +136,16 @@ export function test_engine_physics_physical_stance_support(): void {
   // 3. The shared support polygon is that face shrunk by the margin, and its
   // ray from the centre along +x meets it WIDTH - MARGIN away.
   const polygon: IAutoMovieVector3[] =
-    AutoMovieEnginePhysicalStanceSupport.polygon(
+    AutoMovieEnginePhysicalStanceSupport.preparePolygon(
       profile,
-      {
-        [bone]: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        },
-      },
       [limb],
       0,
-    );
+    )({
+      [bone]: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    });
   if (
     polygon.length !== 4 ||
     !polygon.every(
@@ -177,8 +160,7 @@ export function test_engine_physics_physical_stance_support(): void {
     )
   )
     failures.push(`the shared polygon is ${JSON.stringify(polygon)}`);
-  const ray: number = AutoMovieEnginePhysicalStanceSwing.reach(
-    polygon,
+  const ray: number = AutoMovieEnginePhysicalStanceSwing.prepareReach(polygon)(
     { x: 0, y: 0, z: 0 },
     { x: 1, y: 0, z: 0 },
   );
@@ -226,22 +208,15 @@ export function test_engine_physics_physical_stance_support(): void {
       );
     mass += segment.mass;
   }
-  const effective: number = AutoMovieEnginePhysicalStanceSwing.swingMass(
+  const effective = AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg(
     base,
-    // The neutral pose as the rigid poses the swing reads.
-    new Map(
-      Object.entries(neutral).map(
-        ([bone, at]: [string, IAutoMovieRigidTransform]) => [
-          bone,
-          {
-            translation: (): IAutoMovieVector3 => at.position,
-            rotation: (): IAutoMovieQuaternion => at.rotation,
-          },
-        ],
-      ),
-    ),
     leg,
-  );
+  )(
+    base.segments.map(({ bone }) => ({
+      translation: () => neutral[bone]!.position,
+      rotation: () => neutral[bone]!.rotation,
+    })),
+  ).mass;
   const expected: number =
     moment /
     AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(end, hip));
@@ -256,7 +231,9 @@ export function test_engine_physics_physical_stance_support(): void {
   // Rolled 10 degrees about z: the corners at x = -WIDTH drop, the others rise.
   const rolled: IAutoMovieVector3[] = at({
     position: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 10),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      10,
+    ),
   });
   const low: number = -WIDTH * Math.cos((10 * Math.PI) / 180);
   if (
@@ -285,7 +262,7 @@ export function test_engine_physics_physical_stance_support(): void {
     { x: -0.1, y: 0, z: 0.1 },
   ];
   const shrunk: IAutoMovieVector3[] =
-    AutoMovieEnginePhysicalStanceSupport.shrink(square, 0.02);
+    AutoMovieEnginePhysicalStanceSupport.prepareShrink(0.02)(square);
   near("shrunk vertices", shrunk.length, 4);
   for (const vertex of shrunk) {
     near("shrunk |x|", Math.abs(vertex.x), 0.08);
@@ -296,7 +273,8 @@ export function test_engine_physics_physical_stance_support(): void {
     { x: 0.13, y: 0, z: 0.15 },
     { x: 0.07, y: 0, z: 0.15 },
   ];
-  const borne = AutoMovieEnginePhysicalStanceSupport.support([
+  const supportOf = AutoMovieEnginePhysicalStanceSupport.prepareSupport();
+  const borne = supportOf([
     {
       limb: "left",
       outline: narrow,
@@ -346,7 +324,7 @@ export function test_engine_physics_physical_stance_support(): void {
           `command vertex ${JSON.stringify(vertex)} inside the margin`,
         );
     });
-  const edged = AutoMovieEnginePhysicalStanceSupport.support([
+  const edged = supportOf([
     {
       limb: "edge",
       outline: square,
@@ -360,7 +338,7 @@ export function test_engine_physics_physical_stance_support(): void {
   ]);
   near("edge-borne points", edged.feet[0]!.points.length, 2);
   near("edge-borne x", edged.feet[0]!.points[0]!.x, 0.1);
-  const two = AutoMovieEnginePhysicalStanceSupport.support([
+  const two = supportOf([
     {
       limb: "toe",
       outline: square,
@@ -384,7 +362,7 @@ export function test_engine_physics_physical_stance_support(): void {
   ]);
   if (!(two.polygon.length >= 3))
     failures.push(`two edge-borne feet give ${two.polygon.length} vertices`);
-  const stepping = AutoMovieEnginePhysicalStanceSupport.support([
+  const stepping = supportOf([
     {
       limb: "landed",
       outline: [

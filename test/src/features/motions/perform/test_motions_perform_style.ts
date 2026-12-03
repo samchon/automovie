@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformer,
@@ -7,6 +8,8 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanStyle,
 } from "@automovie/motions";
@@ -93,15 +96,15 @@ export async function test_motions_perform_style(): Promise<void> {
     take: AutoMovieMotionHumanPerformance,
     axis: "x" | "z",
   ): number {
+    const bones = take.bones("actor");
+    const pose = take.pose("actor");
     let low: number = Infinity;
     let high: number = -Infinity;
     for (let k: number = 0; k <= 60; ++k) {
-      const at: number = (take.duration * k) / 60;
-      const wrist: IAutoMovieVector3 = take
-        .bones("actor", at)
-        .get("rightHand")!.worldPosition;
-      const local: number =
-        wrist[axis] - take.pose("actor", at).root!.translation[axis];
+      const at: number = (take.end * k) / 60;
+      const wrist: IAutoMovieVector3 =
+        bones(at)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      const local: number = wrist[axis] - pose(at).root!.translation[axis];
       low = Math.min(low, local);
       high = Math.max(high, local);
     }
@@ -111,24 +114,33 @@ export async function test_motions_perform_style(): Promise<void> {
     a: AutoMovieMotionHumanPerformance,
     b: AutoMovieMotionHumanPerformance,
   ): boolean {
+    const first = a.bones("actor");
+    const second = b.bones("actor");
     return (
-      nclose(a.duration, b.duration, 1e-12) &&
-      [0.25, 0.5, 0.75, 1].every((share: number): boolean =>
-        [...a.bones("actor", a.duration * share)].every(
-          ([bone, resolved]): boolean =>
-            vclose(
-              b.bones("actor", b.duration * share).get(bone)!.worldPosition,
-              resolved.worldPosition,
-              1e-12,
-            ),
-        ),
-      )
+      nclose(a.end, b.end, 1e-12) &&
+      [0.25, 0.5, 0.75, 1].every((share) => {
+        const left = first(a.end * share);
+        const right = second(b.end * share);
+        return (
+          left.length === right.length &&
+          left.every((bone, index) => {
+            const other = right[index];
+            return bone === undefined || other === undefined
+              ? bone === other
+              : vclose(bone.worldPosition, other.worldPosition, 1e-12);
+          })
+        );
+      })
     );
   }
 
   // 2. Walk.
-  const walk = AutoMovieMotionHumanChain.subject("actor").walk({
-    to: { x: 0, y: 0, z: 3 },
+  const walk = AutoMovieMotionHumanChain.subject("actor").play({
+    name: "walk",
+    template: AutoMovieMotionHumanGait.walk,
+    params: {
+      to: { x: 0, y: 0, z: 3 },
+    },
   });
   const swinging: AutoMovieMotionHumanPerformance = play(
     performer(loose),
@@ -136,17 +148,21 @@ export async function test_motions_perform_style(): Promise<void> {
   );
   const held: AutoMovieMotionHumanPerformance = play(performer(bound), walk);
   function end(take: AutoMovieMotionHumanPerformance): IAutoMovieVector3 {
-    return take.pose("actor", take.duration).root!.translation;
+    return take.pose("actor")(take.end).root!.translation;
   }
   TestValidator.predicate(
     "the arm-swing style changes the swing only",
     travel(swinging, "z") > travel(held, "z") + 0.05 &&
-      nclose(swinging.duration, held.duration, 1e-12) &&
+      nclose(swinging.end, held.end, 1e-12) &&
       vclose(end(swinging), end(held), 1e-6),
   );
-  const explicit = AutoMovieMotionHumanChain.subject("actor").walk({
-    to: { x: 0, y: 0, z: 3 },
-    armSwing: 1,
+  const explicit = AutoMovieMotionHumanChain.subject("actor").play({
+    name: "walk",
+    template: AutoMovieMotionHumanGait.walk,
+    params: {
+      to: { x: 0, y: 0, z: 3 },
+      armSwing: 1,
+    },
   });
   TestValidator.predicate(
     "an explicit armSwing supersedes the style",
@@ -157,15 +173,19 @@ export async function test_motions_perform_style(): Promise<void> {
   );
 
   // 3. Wave.
-  const wave = AutoMovieMotionHumanChain.subject("actor").gesture({
-    kind: "wave",
+  const wave = AutoMovieMotionHumanChain.subject("actor").play({
+    name: "gesture",
+    template: AutoMovieMotionHumanEveryday.gesture,
+    params: {
+      kind: "wave",
+    },
   });
   const free: AutoMovieMotionHumanPerformance = play(performer(loose), wave);
   const tight: AutoMovieMotionHumanPerformance = play(performer(bound), wave);
   TestValidator.predicate(
     "the effort style changes the wave's travel at the same duration",
     travel(free, "x") > travel(tight, "x") + 0.005 &&
-      nclose(free.duration, tight.duration, 1e-12),
+      nclose(free.end, tight.end, 1e-12),
   );
 
   // 4. Inactive and absent styles.
@@ -185,8 +205,12 @@ export async function test_motions_perform_style(): Promise<void> {
   );
 
   // 5. Family skill.
-  const standing = AutoMovieMotionHumanChain.subject("actor").stand({
-    hold: 2,
+  const standing = AutoMovieMotionHumanChain.subject("actor").play({
+    name: "stand",
+    template: AutoMovieMotionHumanEveryday.stand,
+    params: {
+      hold: 2,
+    },
   });
   const novice: IAutoMovieProficiency = { type: "level", level: "novice" };
   const elite: IAutoMovieProficiency = { type: "level", level: "elite" };

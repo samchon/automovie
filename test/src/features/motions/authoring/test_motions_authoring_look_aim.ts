@@ -1,25 +1,23 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanFrame, AutoMovieMotionHumanPosture } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLook } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { authoredHumanTrunkPose } from "../../../../../packages/motions/src/posture/internal/authoredHumanTrunkPose";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -62,21 +60,17 @@ export async function test_motions_authoring_look_aim(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
   const tolerance: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "contact.turn",
   }).value;
 
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const demand = body.poseResolution.prepareBones(["head"]);
   function head(posture: IAutoMovieMotionHumanPosture): {
     position: IAutoMovieVector3;
     rotation: IAutoMovieQuaternion;
   } {
-    const read = poseBones(
-      body,
-      authoredHumanTrunkPose(body, posture, posture.joints),
-      undefined,
-      new Set<AutoMovieHumanoidBone>(["head"]),
-    ).get("head")!;
+    const read = demand.map(display(posture))[AutoMovieEngineBoneIndex.head]!;
     return { position: read.worldPosition, rotation: read.worldRotation };
   }
   const standing = head(entry);
@@ -95,11 +89,11 @@ export async function test_motions_authoring_look_aim(): Promise<void> {
   }
   function build(
     props: Partial<IAutoMovieMotionHumanLook.IAim<IAutoMovieMotionHumanPhases.Instant>>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return AutoMovieMotionHumanLook.aim(context, {
       phases,
-      from: "start",
-      to: "end",
+      start: "start",
+      end: "end",
       effector: { type: "bone", bone: "head" },
       axis,
       root: "neck",
@@ -114,15 +108,15 @@ export async function test_motions_authoring_look_aim(): Promise<void> {
     });
   }
 
-  const part: IAutoMovieMotionHumanAuthoring.IPart = build({});
-  const modifier: IAutoMovieMotionHumanModifier = part.modifiers[0]!;
-  modifier.prepare?.({ before });
-  const middle: number = phases.duration / 2;
-  const aimed: IAutoMovieMotionHumanPosture = modifier.write({
-    posture: entry,
-    seconds: middle,
-    before,
+  const part: IAutoMovieMotionHumanPreparedPart = build({});
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases, base: preparedMotion.part(), parts: [part],
   });
+  const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+  const inputs = motion.inputs.map(({ target, delay }) =>
+    AutoMovieMotionHumanFrame.prepareSample(context, { target, ...(delay === undefined ? {} : { delay }) }));
+  const read = (t: number) => evaluate(t, inputs.map((input) => input(t)), undefined, entry);
+  const aimed = read(phases.end / 2);
   const turned = head(aimed);
   const pointing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     turned.rotation,
@@ -145,7 +139,6 @@ export async function test_motions_authoring_look_aim(): Promise<void> {
   TestValidator.predicate(
     "only the neck and the head change",
     JSON.stringify(aimed.root) === JSON.stringify(entry.root) &&
-      JSON.stringify(aimed.limbs) === JSON.stringify(entry.limbs) &&
       (
         Object.keys({ ...entry.joints, ...aimed.joints }) as AutoMovieHumanoidBone[]
       ).every(
@@ -159,12 +152,12 @@ export async function test_motions_authoring_look_aim(): Promise<void> {
 
   const seconds: readonly number[] = [0.2, 0.5, 0.9, 1.2, 1.4];
   const forward: string[] = seconds.map((s: number): string =>
-    JSON.stringify(modifier.write({ posture: entry, seconds: s, before })),
+    JSON.stringify(read(s)),
   );
   const shuffled: string[] = new Array<string>(seconds.length);
   for (const i of [4, 1, 3, 0, 2])
     shuffled[i] = JSON.stringify(
-      modifier.write({ posture: entry, seconds: seconds[i]!, before }),
+      read(seconds[i]!),
     );
   TestValidator.equals("shuffled sampling matches forward", shuffled, forward);
 
@@ -198,7 +191,7 @@ export async function test_motions_authoring_look_aim(): Promise<void> {
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
         },
-      }).modifiers[0]!.prepare?.({ before }),
+      }),
   );
   TestValidator.equals(
     "a target behind the head joint alone is refused as out of reach",
@@ -207,12 +200,8 @@ export async function test_motions_authoring_look_aim(): Promise<void> {
   );
 
   TestValidator.predicate(
-    "the part is one aim-stage look.aim modifier on the head reporting contact.turn",
-    part.primitives.length === 0 &&
-      part.modifiers.length === 1 &&
-      modifier.stage === "aim" &&
-      modifier.name.startsWith("look.aim") &&
-      JSON.stringify(modifier.channels) === JSON.stringify(["head"]) &&
+    "head aim reports its angular tolerance",
+    part.tracks.length > 0 &&
       JSON.stringify(
         part.defaults.map(
           (use: IAutoMovieMotionHumanDefault.IUse): string => use.key,

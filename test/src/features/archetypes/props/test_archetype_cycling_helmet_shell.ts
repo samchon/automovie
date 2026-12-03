@@ -242,12 +242,9 @@ function separation(
   for (const shape of shapes)
     nearest = Math.min(
       nearest,
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
         IDENTITY,
-        shape,
-        from,
-        to,
-      ),
+      )(from, to),
     );
   return nearest;
 }
@@ -297,11 +294,9 @@ function touches(
   second: IAutoMoviePhysicalShape,
 ): boolean {
   return nclose(
-    AutoMovieEnginePhysics.physicalShapePairDistance(
+    AutoMovieEnginePhysics.preparePhysicalShapePairDistance(first, second)(
       IDENTITY,
-      first,
       IDENTITY,
-      second,
     ),
     0,
   );

@@ -1,4 +1,6 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEvaluator,
@@ -9,6 +11,7 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
+import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import type { IPreparedPostureClosed } from "./internal/IPreparedPostureClosed";
 import type { IPreparedPostureLaid } from "./internal/IPreparedPostureLaid";
 import { prepareClosePreparedPosture } from "./internal/closePreparedPosture";
@@ -48,9 +51,10 @@ export namespace AutoMovieMotionHumanEvaluator {
    * - A compression track presses the chest wall.
    * - A prop track writes no joint, so this read passes over it.
    *
-   * A track writes from its `from` to its `to`, both included. A track whose
-   * weight is below 1 blends from what lies beneath, a ball joint along its
-   * rotations. Angles that a blend, a sum, an aim or a limb produces are clamped
+   * A track writes from its `start` to its `end`, excluding `end` except on
+   * the motion's final second. A track whose weight is below 1 blends from
+   * what lies beneath, a ball joint along its rotations. Angles that a blend,
+   * a sum, an aim or a limb produces are clamped
    * into the body's range, and every joint into the ranges the motion's `limits`
    * narrow then. The posture's `limbs` is empty, since every limb's
    * joints are written.
@@ -85,10 +89,11 @@ export namespace AutoMovieMotionHumanEvaluator {
     channels?: readonly AutoMovieMotionHumanChannel[],
     beneath?: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture {
-    const sample: ReturnType<typeof prepareSample> = prepareSample(
+    const sample: Sample = prepareEvaluation(
       body,
       motion,
       false,
+      motion.end === Infinity ? undefined : motion.end,
     );
     const plant: ReturnType<typeof preparePlantPreparedPosture> =
       preparePlantPreparedPosture(body);
@@ -122,40 +127,77 @@ export namespace AutoMovieMotionHumanEvaluator {
     body: IAutoMovieMotionHumanBody,
     motion: IAutoMovieMotionHumanPrepared,
     still: boolean,
-  ): (
-    t: number,
-    inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
-    channels?: readonly AutoMovieMotionHumanChannel[],
-    beneath?: IAutoMovieMotionHumanPosture,
-    near?: Near,
-  ) => IHumanEvaluated {
-    const steps: readonly IStep[] = prepareSteps(body, motion, still);
-    return (
-      t: number,
-      inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      beneath?: IAutoMovieMotionHumanPosture,
-      near?: Near,
-    ): IHumanEvaluated => {
-      let read: IRead = {
-        posture: {
-          ...(beneath ?? {
-            root: { x: 0, y: 0, z: 0 },
-            yaw: 0,
-            pitch: 0,
-            roll: 0,
-          }),
-          joints: { ...beneath?.joints },
-          limbs: {},
-        },
-        laid: [],
-        closed: [],
-      };
+  ): Sample {
+    return prepareEvaluation(body, motion, still);
+  }
+}
+
+type Sample = (
+  t: number,
+  inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
+  channels?: readonly AutoMovieMotionHumanChannel[],
+  beneath?: IAutoMovieMotionHumanPosture,
+  near?: Near,
+) => IHumanEvaluated;
+
+/* Bind the tracks and each aim's joint-frame dependencies before reading. */
+function prepareEvaluation(
+  body: IAutoMovieMotionHumanBody,
+  motion: IAutoMovieMotionHumanPrepared,
+  still: boolean,
+  terminal?: number,
+): Sample {
+  const steps: readonly IStep[] = prepareSteps(body, motion, still, terminal);
+  const coupled: boolean = steps.some(
+    (step: IStep): boolean => step.dependencies !== undefined,
+  );
+  return (t, inputs, channels, beneath, near): IHumanEvaluated => {
+    let read: IRead = {
+      posture: {
+        ...(beneath ?? {
+          root: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          pitch: 0,
+          roll: 0,
+        }),
+        joints: { ...beneath?.joints },
+        limbs: {},
+      },
+      laid: [],
+      closed: [],
+    };
+    if (channels !== undefined && coupled) {
+      for (const { lay } of projectedSteps(steps, t, channels))
+        read = lay(read, t, inputs, near);
+    } else {
       for (const { reads, lay } of steps)
         if (reads(t, channels)) read = lay(read, t, inputs, near);
-      return { posture: read.posture, closed: read.closed };
-    };
+    }
+    return { posture: read.posture, closed: read.closed };
+  };
+}
+
+/*
+ * An aim needs the pose before its write, including the terminal bone's
+ * ancestors. Walk the selected tracks backward to keep those dependencies
+ * only before the active aim, then execute them in their prepared order.
+ */
+function projectedSteps(
+  steps: readonly IStep[],
+  t: number,
+  channels: readonly AutoMovieMotionHumanChannel[],
+): readonly IStep[] {
+  const selected: IStep[] = [];
+  const demand: AutoMovieMotionHumanChannel[] = [...channels];
+  for (let i: number = steps.length - 1; i >= 0; --i) {
+    const step: IStep = steps[i]!;
+    if (!step.reads(t, demand)) continue;
+    selected.push(step);
+    if (step.dependencies === undefined) continue;
+    for (const channel of step.dependencies)
+      if (!demand.includes(channel)) demand.push(channel);
   }
+  return selected.reverse();
 }
 
 /*
@@ -189,6 +231,9 @@ interface IStep {
   /* Whether a read needs it. */
   reads: ReturnType<typeof prepareReadsPreparedTrack>;
 
+  /* Channels containing joints the aim's terminal frame depends on. */
+  dependencies?: readonly AutoMovieMotionHumanChannel[];
+
   /* What it lays over the tracks so far. */
   lay: Lay;
 }
@@ -210,6 +255,7 @@ function prepareSteps(
   body: IAutoMovieMotionHumanBody,
   motion: IAutoMovieMotionHumanPrepared,
   still: boolean,
+  terminal?: number,
 ): IStep[] {
   const postures: IAutoMovieMotionHumanPreparedPosture[] = [];
   const steps: IStep[] = [];
@@ -221,10 +267,33 @@ function prepareSteps(
       track.type === "goals" ? postures[track.slot] : undefined,
       still,
     );
-    if (lay !== undefined)
-      steps.push({ reads: prepareReadsPreparedTrack(track), lay });
+    if (lay === undefined) continue;
+    steps.push({
+      reads: prepareReadsPreparedTrack(track, terminal),
+      lay,
+      ...(track.type === "aim"
+        ? { dependencies: aimDependencies(body, track.chain.at(-1)!.bone) }
+        : {}),
+    });
   }
   return steps;
+}
+
+/* The same ancestor walk as the aim's sparse forward kinematics. */
+function aimDependencies(
+  body: IAutoMovieMotionHumanBody,
+  tip: AutoMovieHumanoidBone,
+): readonly AutoMovieMotionHumanChannel[] {
+  const channels: AutoMovieMotionHumanChannel[] = [];
+  for (
+    let bone: AutoMovieHumanoidBone | null = tip;
+    bone !== null;
+    bone = body.bones[AutoMovieEngineBoneIndex[bone]]!.parent
+  ) {
+    const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
+    if (!channels.includes(channel)) channels.push(channel);
+  }
+  return channels;
 }
 
 /*

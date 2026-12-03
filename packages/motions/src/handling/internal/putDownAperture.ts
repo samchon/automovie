@@ -224,7 +224,7 @@ function plan(
   function share(name: string): number {
     return plan.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    )!.ratio;
+    )!.time / plan.end;
   }
   const entry: number = share("aperture");
   const placed: number = share("placed");

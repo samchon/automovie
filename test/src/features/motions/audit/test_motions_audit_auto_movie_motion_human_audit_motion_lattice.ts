@@ -1,6 +1,4 @@
-import {
-  AutoMovieMotionHumanAuditMotion
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
@@ -23,17 +21,17 @@ import { throwsError } from "../../internal/throwsError";
  */
 export function test_motions_audit_auto_movie_motion_human_audit_motion_lattice(): void {
   const between: AutoMovieMotionHumanAuditMotion.IGrid =
-    AutoMovieMotionHumanAuditMotion.lattice(1, 1.9, 4);
+    AutoMovieMotionHumanAuditMotion.prepareLattice(1, 1.9, 4);
   TestValidator.equals(
     "between ticks",
     [between.length, between.at(2), between.at(4)],
     [5, 1.5, 1.9],
   );
   const on: AutoMovieMotionHumanAuditMotion.IGrid =
-    AutoMovieMotionHumanAuditMotion.lattice(0, 1, 4);
+    AutoMovieMotionHumanAuditMotion.prepareLattice(0, 1, 4);
   TestValidator.equals("on the end", [on.length, on.at(4)], [5, 1]);
   TestValidator.predicate(
     "a negative rate",
-    throwsError(() => AutoMovieMotionHumanAuditMotion.lattice(0, 1, -1)),
+    throwsError(() => AutoMovieMotionHumanAuditMotion.prepareLattice(0, 1, -1)),
   );
 }

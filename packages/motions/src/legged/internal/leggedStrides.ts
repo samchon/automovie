@@ -382,16 +382,23 @@ export namespace leggedStrides {
     reading: leggedTable.IReading<Gait, Effector>,
     gait: Gait,
   ): (slots: readonly leggedTable.ISlot[]) => number {
-    const limbs: readonly { pair: "fore" | "hind" }[] = reading.table.limbs;
+    if (!reading.quadruped)
+      return (slots: readonly leggedTable.ISlot[]): number =>
+        slots.reduce(
+          (earliest: number, slot: leggedTable.ISlot): number =>
+            Math.min(earliest, slot.touchdown + slot.duty - 1),
+          Infinity,
+        );
+    const limbs: readonly { pair: string }[] = reading.table.limbs;
     // The hinds of a leaded gait, whose earliest touchdown moves first, or
     // the reference fore of a symmetrical one.
     const hinds: number[] = [];
-    limbs.forEach((limb: { pair: "fore" | "hind" }, e: number): void => {
+    limbs.forEach((limb: { pair: string }, e: number): void => {
       if (limb.pair === "hind") hinds.push(e);
     });
     const leaded: boolean = leggedTable.leaded(reading, gait);
     const fore: number = limbs.findIndex(
-      (limb: { pair: "fore" | "hind" }): boolean => limb.pair === "fore",
+      (limb: { pair: string }): boolean => limb.pair === "fore",
     );
     return (slots: readonly leggedTable.ISlot[]): number => {
       let first: number = fore;

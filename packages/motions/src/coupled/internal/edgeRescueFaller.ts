@@ -270,14 +270,14 @@ export function edgeRescueFaller(
   return {
     end,
     events: [
-      { name: "release", ratio: ratio(scene.release) },
+      { name: "release", time: Math.min(end, scene.release) },
       ...(scene.holds
         ? [
-            { name: "catch", ratio: ratio(scene.caught) },
-            { name: "haul", ratio: ratio(scene.haul) },
-            { name: "over", ratio: ratio(scene.kneel) },
+            { name: "catch", time: Math.min(end, scene.caught) },
+            { name: "haul", time: Math.min(end, scene.haul) },
+            { name: "over", time: Math.min(end, scene.kneel) },
           ]
-        : [{ name: "ground", ratio: ratio(scene.release + missFall) }]),
+        : [{ name: "ground", time: Math.min(end, scene.release + missFall) }]),
     ],
     contacts,
     base: { kind: scene.holds ? "kneeling" : "lying" },

@@ -41,10 +41,6 @@ import { vclose } from "../../internal/vclose";
  *    props on their authored bones.
  * 4. A prop following the exact hand shares the current pose over its grip.
  *    After release it stays at the hand's earlier placement.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the shared worn-prop read, seek replay, simulated root projection, and the exact-hand grip and release reads.
- * @evidence contracts/development/testing.md#behavioral-verification Binds public `frame` demands for a person with two worn props, reversed prop-only rows, and a separate recorded performer layer. An authored posture callback records every sample. Public `preparePerformer().prepareBones()` and `prop` supply comparison reads. A separate batch requests the person's pose with a token that follows the displayed right hand.
- * @evidence contracts/development/testing.md#independent-expectations Composes the authored head and chest world bones with their declared offsets, checking positions and signed quaternion components within 1e-9. The 1 m simulated root delta is supplied by the layer fixture. Props still use the authored bones. The batch exposes only the requested head or no person row. Each batch read at film seconds 0.75, 0.25 and 0.75 records exactly that one posture second on this one-second action. The token batch reads 0.5, then 0.875 and the 0.75 release, then 0.5 again. Its active and settled transforms are checked against standalone `prop` reads at 0.5 and 0.75.
  */
 export async function test_motions_perform_display_carrier_reads(): Promise<void> {
   const subject: string = "actor";

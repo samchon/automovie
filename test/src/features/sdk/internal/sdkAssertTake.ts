@@ -31,15 +31,15 @@ export function sdkAssertTake(
   prepared: number,
 ): void {
   const seconds: number[] = [];
-  for (let i: number = 0; i / 30 <= take.duration; ++i) seconds.push(i / 30);
-  const subjects: string[] = take.performers.map(
-    (performer: { subject: string }): string => performer.subject,
+  for (let i: number = 0; i / 30 <= take.end; ++i) seconds.push(i / 30);
+  const subjects = take.performers.map(
+    ({ subject }) => ({ subject, poseAt: take.pose(subject) }),
   );
   const read = (order: readonly number[]): Map<string, string> => {
     const poses: Map<string, string> = new Map();
     for (const t of order)
-      for (const subject of subjects) {
-        const pose: IAutoMoviePose = take.pose(subject, t);
+      for (const { subject, poseAt } of subjects) {
+        const pose: IAutoMoviePose = poseAt(t);
         poses.set(`${subject}@${t}`, JSON.stringify(pose));
       }
     return poses;
@@ -57,7 +57,7 @@ export function sdkAssertTake(
   const mixed: Map<string, string> = read(shuffled);
   const frames: number = seconds.length * subjects.length;
   console.log(
-    `${label}: prepare ${prepared.toFixed(0)} ms, ${frames} samples ${sampled.toFixed(0)} ms (${((sampled / frames) * 1000).toFixed(0)} us each), take ${take.duration.toFixed(2)} s, real-time ratio ${((prepared + sampled) / 1000 / take.duration).toFixed(3)}`,
+    `${label}: prepare ${prepared.toFixed(0)} ms, ${frames} samples ${sampled.toFixed(0)} ms (${((sampled / frames) * 1000).toFixed(0)} us each), take ${take.end.toFixed(2)} s, real-time ratio ${((prepared + sampled) / 1000 / take.end).toFixed(3)}`,
   );
 
   const differing: string[] = [...forward]
@@ -74,8 +74,8 @@ export function sdkAssertTake(
 
   const report: IAutoMovieMotionHumanVerdicts.IReport =
     AutoMovieMotionHumanVerdicts.read(take, 24, {
-      from: 0,
-      to: take.duration,
+      start: 0,
+      end: take.end,
     });
   TestValidator.predicate(
     `${label} passes the take verdicts: ${report.clean ? "clean" : AutoMovieMotionHumanVerdicts.describe(report)}`,

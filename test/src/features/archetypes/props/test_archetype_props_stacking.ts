@@ -38,11 +38,9 @@ function apart(
     for (const q of b.shapes())
       least = Math.min(
         least,
-        AutoMovieEnginePhysics.physicalShapePairDistance(
+        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(p, q)(
           pose(at),
-          p,
           pose(bt),
-          q,
         ),
       );
   return least;

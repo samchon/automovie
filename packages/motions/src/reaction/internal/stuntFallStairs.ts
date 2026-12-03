@@ -282,12 +282,12 @@ export function stuntFallStairs(
   return {
     end: duration,
     events: [
-      { name: "fall", ratio: 0 },
+      { name: "fall", time: 0 },
       ...below.map((tread: ITread, i: number) => ({
         name: `${tread.id}Contact`,
-        ratio: times[i + 1]! / duration,
+        time: times[i + 1]!,
       })),
-      { name: "rest", ratio: end / duration },
+      { name: "rest", time: end },
     ],
     contacts,
     base: { kind: p.slide === true ? "seated" : "lying" },

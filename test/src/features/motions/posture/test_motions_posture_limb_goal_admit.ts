@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -6,12 +7,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { applyHumanLimbFit } from "../../../../../packages/motions/src/posture/internal/applyHumanLimbFit";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareApplyHumanLimbFit } from "../../../../../packages/motions/src/posture/internal/applyHumanLimbFit";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { fitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
 
 /**
  * A limb goal that misses a required field, or places the limb by a number that
@@ -34,19 +34,18 @@ import { fitHumanLimb } from "../../../../../packages/motions/src/posture/intern
  */
 export async function test_motions_posture_limb_goal_admit(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const pose: IAutoMoviePose = resolveHumanPosture(
-    body,
-    standPosture(body, { x: 0, y: 0, z: 0 }, 0),
+  const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(
+    prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0),
   ).pose;
-  const bones = poseBones(body, pose);
+  const bones = body.poseResolution.resolveMap(pose);
   const resting: IAutoMovieHumanLimbGoal = {
-    point: bones.get("rightHand")!.worldPosition,
-    bend: bones.get("rightLowerArm")!.worldPosition,
-    rotation: bones.get("rightHand")!.worldRotation,
+    point: bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+    bend: bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
+    rotation: bones[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
   };
   const doors: ((goal: IAutoMovieHumanLimbGoal) => unknown)[] = [
-    (goal) => applyHumanLimbFit(body, pose, "rightArm", goal, []),
-    (goal) => fitHumanLimb(body, pose, "rightArm", goal, []),
+    (goal) => prepareApplyHumanLimbFit(body, "rightArm")(pose, goal, []),
+    (goal) => prepareFitHumanLimb(body, "rightArm")(pose, goal, []),
   ];
 
   // 1. A finite goal fits.

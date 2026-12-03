@@ -20,6 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { DanceFootwork } from "./DanceFootwork";
 import { ExerciseKey } from "./ExerciseKey";
 import { dance } from "./dance";
@@ -29,7 +30,6 @@ import { tapDanceSteps } from "./tapDanceSteps";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { WALK_LEG_ANKLE } from "../../compose/locomotion/walkLeg";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
@@ -105,12 +105,16 @@ export namespace tapDance {
    */
   export const CROUCH: number = 0.03;
 
-  /*
-   * Plan tap steps.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the tempo is not positive, the repeat count is
-   * not a positive whole number, or the locked track has too few beats.
+  /**
+   * Plan a tap figure from its quarter-beat strike score.
+   *
+   * Repeats alternate the leading foot. Bearing strikes take weight after
+   * contact. Brushes touch in passing, and the time step includes a hop.
+   *
+   * @param context The tapper, step, repeat count and optional cue track.
+   * @returns The plan with beat and sounding strike events and foot contacts.
+   * @throws {AutoMovieMotionHumanRefusal} For inadmissible repeats or beat
+   *   timing, including a first cue too early to accommodate a pickup.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTapDance.IParams>,
@@ -142,10 +146,10 @@ export namespace tapDance {
     }
     const travel: number = TRAVEL * beats.period;
     const lift: number = LIFT * body.measure.stature;
-    const forward: IAutoMovieVector3 = prepareHumanFramePoint({
-      origin: { x: 0, y: 0, z: 0 },
-      yaw: entry.yaw,
-    })({ x: 0, y: 0, z: 1 });
+    const forward: IAutoMovieVector3 = AutoMovieMotionHumanFrame.floor(
+      entry.root,
+      entry.yaw,
+    ).forward;
     const reach: number = REACH * body.measure.footLength;
     const set: ReturnType<typeof prepareSet> = prepareSet(body);
 

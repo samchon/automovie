@@ -6,7 +6,6 @@ import type {
 
 import { HumanGestureStroke } from "../compose/internal/HumanGestureStroke";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import type { gesturePlanned } from "../everyday/internal/gesturePlanned";
 
 /** Commands for timing and fitting communicative strokes. */
 export namespace AutoMovieMotionHumanGesture {
@@ -34,7 +33,8 @@ export namespace AutoMovieMotionHumanGesture {
       bind(
         phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>,
       ): IAutoMovieMotionHumanGesture.IBoundStroke {
-        const plan: gesturePlanned.IPlan = stroke.bind(phases);
+        const plan: ReturnType<typeof stroke.bind> = stroke.bind(phases);
+        if ("part" in plan) return plan;
         return {
           part: prepareHumanPlan(
             plan,

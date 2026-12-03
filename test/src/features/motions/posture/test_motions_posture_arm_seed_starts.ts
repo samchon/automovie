@@ -1,6 +1,4 @@
-import {
-  HumanArmSeedStarts
-} from "../../../../../packages/motions/src/posture/internal/HumanArmSeedStarts";
+import { prepareHumanArmSeedStarts } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedStarts";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -22,11 +20,11 @@ export function test_motions_posture_arm_seed_starts(): void {
   const given: number[][] = [[1, 2, 3]];
   const guesses: number[][] = [[4, 5, 6]];
   const rest: number[][] = [[0, 0, 0]];
-  const all: number[][][] = HumanArmSeedStarts(given, guesses, rest);
+  const all: number[][][] = prepareHumanArmSeedStarts(guesses, rest)(given);
   TestValidator.equals("given, guesses, rest", all, [given, guesses, rest]);
   TestValidator.equals(
     "the rest alone",
-    HumanArmSeedStarts(undefined, undefined, rest),
+    prepareHumanArmSeedStarts(undefined, rest)(undefined),
     [rest],
   );
   all[0]![0]![0] = 9;

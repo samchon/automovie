@@ -27,9 +27,9 @@ function observe(
   seconds: number,
   expected: readonly number[],
 ): void {
-  const point: number[] = AutoMovieEngineSequence.sampleClip(clip, seconds).get(
-    "node:marker:translation",
-  )!.value;
+  const { keys, sample } = AutoMovieEngineSequence.prepareSampleClip(clip);
+  const point: number[] =
+    sample(seconds)[keys.indexOf("node:marker:translation")]!.value;
   assert.ok(
     point.every(
       (v: number, i: number): boolean => Math.abs(v - expected[i]!) <= 1e-9,
@@ -74,9 +74,9 @@ export function test_engine_film_motion_attachment_frames(): void {
   }
   observe(rest, args.start, [1, 1.4, 1.25]);
   observe(rest, args.start + args.duration, [1, 1.4, 1.25]);
-  const q: number[] = AutoMovieEngineSequence.sampleClip(rest, args.start).get(
-    "node:marker:rotation",
-  )!.value;
+  const { keys, sample } = AutoMovieEngineSequence.prepareSampleClip(rest);
+  const q: number[] =
+    sample(args.start)[keys.indexOf("node:marker:rotation")]!.value;
   assert.ok(
     q.every(
       (v: number, i: number): boolean =>

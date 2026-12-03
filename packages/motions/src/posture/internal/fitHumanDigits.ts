@@ -31,8 +31,9 @@ import { readHumanDigitBones } from "./readHumanDigitBones";
 /*
  * A posture's digit goals fitted on a pose whose arms are already placed: each
  * digit with a goal, in `HUMAN_POSTURE_DIGITS` order, brings its tip or pad to
- * its point by the engine's digit inverse kinematics (`fitDigitToTarget`), the
- * rest of the body held as the pose has it.
+ * its point by the engine's digit inverse kinematics, with the rest of the
+ * body held fixed. The engine uses analytic columns for separable clinical
+ * joints and feasible differences for coupled projections.
  *
  * The arm's goal never depends on a digit's (it places a hand frame from a
  * task, a grip socket or a palm), so fitting the digits after every limb is not

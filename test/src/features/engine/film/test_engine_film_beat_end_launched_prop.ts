@@ -53,7 +53,7 @@ function drives(
     // The launch pass stretches its clip over the whole shot, so a sample past
     // contact clamps to the landed value rather than falling off the clip.
     duration: 5,
-    loop: false,
+    loop: "none",
     tracks: rotation ? [translation, upright] : [translation],
   };
 }
@@ -198,8 +198,8 @@ export function test_engine_film_beat_end_launched_prop(): void {
       (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
     )!;
   TestValidator.predicate(
-    "performer offset changes only the actor's pose-local clock",
-    nclose(offsetEnd.localTime, 2, 1e-12),
+    "performer offset shifts only the actor's pose-local sample time",
+    nclose(offsetEnd.time, 2, 1e-12),
   );
   TestValidator.predicate(
     "performer offset does not rewind a landed object's shot clock",

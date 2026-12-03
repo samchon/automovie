@@ -8,9 +8,9 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanGrip } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanGrip } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanGrip";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -87,7 +87,7 @@ export async function test_motions_authoring_grip_freedom(): Promise<void> {
   };
   const turned: IAutoMovieRigidTransform = {
     position: { x: -0.3, y: 1.1, z: 0.5 },
-    rotation: Q.fromAxisAngle(V.normalize({ x: 0.2, y: 1, z: -0.1 }), 40),
+    rotation: Q.prepareAxisAngle(V.normalize({ x: 0.2, y: 1, z: -0.1 }))(40),
   };
   function context(
     frame: IAutoMovieRigidTransform,

@@ -10,12 +10,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { jumpAirborneTurning } from "../../../../../packages/motions/src/compose/airborne/jumpAirborneTurning";
+import { motionHumanBody } from "../../internal/motionHumanBody";
+import { prepareJumpAirborneTurning, type IJumpAirborneTurningTurning } from "../../../../../packages/motions/src/compose/airborne/jumpAirborneTurning";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-import { jumpFlightSolve } from "../../../../../packages/motions/src/compose/airborne/jumpFlight";
-import type { IJumpFlightFlight } from "../../../../../packages/motions/src/compose/airborne/jumpFlight";
-import type { IJumpAirborneTurningTurning } from "../../../../../packages/motions/src/compose/airborne/jumpAirborneTurning";
+import { prepareJumpFlightSolve, type IJumpFlightFlight } from "../../../../../packages/motions/src/compose/airborne/jumpFlight";
 
 /** Rounding of a few square roots and products. */
 const ROUNDING: number = 1e-12;
@@ -58,16 +57,16 @@ const STILL: IAutoMovieMotionHumanPosture = {
  * @evidence contracts/development/testing.md#independent-expectations Gravity, apex and horizontal range give independent launch and landing values. The known touchdown quaternion and absorption endpoints distinguish a carried turn from a discontinuity.
  */
 export function test_motions_actions_jump_flight(): void {
+  const body = motionHumanBody("m-average");
   const g: number = AutoMovieEngineGravity.STANDARD;
 
   // 1. The projectile.
-  const flight: IJumpFlightFlight = jumpFlightSolve(
+  const flight: IJumpFlightFlight = prepareJumpFlightSolve(
     { x: 0, y: 1, z: 0 },
-    { x: 1, y: 1, z: 0 },
     0.5,
     0.9,
     0,
-  );
+  )({ x: 1, y: 1, z: 0 });
   const vy: number = Math.sqrt(g);
   TestValidator.predicate(
     "the drag-free projectile",
@@ -81,55 +80,53 @@ export function test_motions_actions_jump_flight(): void {
   TestValidator.predicate(
     "the default apex clears the climb; a lower one is refused",
     nclose(
-      jumpFlightSolve(
+      prepareJumpFlightSolve(
         { x: 0, y: 1, z: 0 },
-        { x: 1, y: 1.2, z: 0 },
         undefined,
         0.9,
         0.2,
-      ).apex,
+      )({ x: 1, y: 1.2, z: 0 }).apex,
       0.054 + 0.1 + 0.2,
       ROUNDING,
     ) &&
       throwsError((): unknown =>
-        jumpFlightSolve(
+        prepareJumpFlightSolve(
           { x: 0, y: 1, z: 0 },
-          { x: 1, y: 1.2, z: 0 },
           0.1,
           0.9,
           0.2,
-        ),
+        )({ x: 1, y: 1.2, z: 0 }),
       ),
   );
 
   // 3. The declared members.
-  const backward: IJumpAirborneTurningTurning = jumpAirborneTurning(
+  const backward: IJumpAirborneTurningTurning = prepareJumpAirborneTurning(
+    body,
     { somersault: 1, way: "backward" },
     0.5,
     1.2,
     2,
     1.6,
   );
-  const left: IJumpAirborneTurningTurning = jumpAirborneTurning(
+  const left: IJumpAirborneTurningTurning = prepareJumpAirborneTurning(
+    body,
     { somersault: 1, way: "left" },
     0.5,
     1.2,
     2,
     1.6,
   );
-  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    90,
-  );
+  const quarter: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   const momentum: NonNullable<
-    IJumpAirborneTurningTurning["declared"]["flight"]
-  >["momentum"] = left.declared.flight!.momentum;
+    IJumpAirborneTurningTurning["flight"]
+  >["momentum"] = left.flight!.momentum;
   TestValidator.predicate(
     "the declared turns",
-    jumpAirborneTurning(undefined, 0.5, 1.2, 2, 1.6).declared.flight ===
+    prepareJumpAirborneTurning(body, undefined, 0.5, 1.2, 2, 1.6).flight ===
       undefined &&
-      backward.declared.flight?.momentum.kind === "turns" &&
-      backward.declared.flight.momentum.somersault === -1 &&
+      backward.flight?.momentum.kind === "turns" &&
+      backward.flight.momentum.somersault === -1 &&
       momentum.kind === "turns" &&
       momentum.frame !== undefined &&
       Math.abs(
@@ -146,23 +143,23 @@ export function test_motions_actions_jump_flight(): void {
   const asked: number[] = [];
   const turn: IAutoMovieHumanPostureRotation = {
     about: { x: 0, y: 1, z: 1 },
-    turn: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 60),
+    turn: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(60),
   };
-  backward.declared.airborne!(
+  const readers = backward.turned(
     (seconds: number): IAutoMovieHumanPostureRotation => {
       asked.push(seconds);
       return turn;
     },
   );
   function at(t: number): IAutoMovieMotionHumanPosture {
-    return backward.landed(STILL, t);
+    return readers.landed(STILL, t);
   }
-  const decayed: number = AutoMovieEngineMotionSampling.inertializeOffset(
-    60,
-    0,
-    0.4,
-    0.2,
-  ).value;
+  const decayed: number =
+    AutoMovieEngineMotionSampling.prepareInertializeOffset(
+      60,
+      0,
+      0.4,
+    )(0.2).value;
   const mid: IAutoMovieMotionHumanPosture = at(1.4);
   TestValidator.predicate(
     "the touchdown turn read once and carried away",

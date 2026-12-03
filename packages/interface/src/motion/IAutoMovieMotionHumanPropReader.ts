@@ -105,6 +105,15 @@ export interface IAutoMovieMotionHumanPropReader {
   ): IAutoMovieMotionHumanPropReader.IHolder | undefined;
 
   /**
+   * The performer and bone carrying this prop as worn at a film second.
+   * Reads the displayed custody history, including wear from earlier actions.
+   * At a hand's capture second the outgoing wear still supplies the frame.
+   */
+  wearerAt?(
+    t: number,
+  ): Pick<IAutoMovieMotionHumanProp.IWorn, "subject" | "bone"> | undefined;
+
+  /**
    * The travel of each of its articulations an act or its own track has moved
    * by a film second (`AutoMovieMotionHumanPerformance.state`); an articulation
    * absent from the record is at rest. Read at plan time like `frame`, so an

@@ -47,7 +47,7 @@ export function test_service_wet_zone_supply_units(): void {
       origin: { x: 0, y: 0, z: 0 },
     },
     solver: {
-      fixedStepSeconds: 0.0625,
+      fixedStepDuration: 0.0625,
       gravity: 8,
       drag: 0,
       dryDepth: 0,

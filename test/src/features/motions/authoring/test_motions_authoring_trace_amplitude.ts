@@ -1,11 +1,9 @@
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,8 +12,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrace } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrace";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -76,11 +73,8 @@ export async function test_motions_authoring_trace_amplitude(): Promise<void> {
         { name: "after", length: 0.5, still: true },
       ],
     });
-  const entry: IAutoMovieMotionHumanPosture = context("novice").entry.posture;
-  const before: IAutoMovieMotionHumanPrimitive.Reader = (): IAutoMovieMotionHumanPosture => entry;
-  const shoulder: IAutoMovieVector3 = poseBones(body, resolveHumanPosture(body, entry).pose).get(
-    "rightUpperArm",
-  )!.worldPosition;
+  const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
+    .map(context("novice").entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const frame: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: { position: shoulder, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -89,21 +83,19 @@ export async function test_motions_authoring_trace_amplitude(): Promise<void> {
     ctx: IAutoMovieMotionHumanActionContext,
     points: IAutoMovieVector3[],
     phases: IAutoMovieMotionHumanPhases<string> = window(1),
-  ): IAutoMovieMotionHumanAuthoring.IPart =>
+  ): IAutoMovieMotionHumanPreparedPart =>
     AutoMovieMotionHumanTrace.along(ctx, {
       phases,
       effector: { type: "hand", side: "right", surface: "palm" },
       path: { type: "polyline", points } satisfies IAutoMovieMotionHumanTracePolyline,
       frame,
-      from: "trace",
-      to: "after",
+      start: "trace",
+      end: "after",
     });
-  const size = (part: IAutoMovieMotionHumanAuthoring.IPart): number =>
+  const size = (part: IAutoMovieMotionHumanPreparedPart): number =>
     part.variations!.find((u) => u.key === "trace.amplitude")!.value;
-  const refusal = (make: () => IAutoMovieMotionHumanAuthoring.IPart): AutoMovieMotionHumanRefusal | undefined =>
-    captureRefusal(AutoMovieMotionHumanRefusal, (): void =>
-      make().primitives[0]!.prepare?.(before),
-    ) ?? undefined;
+  const refusal = (make: () => IAutoMovieMotionHumanPreparedPart): AutoMovieMotionHumanRefusal | undefined =>
+    captureRefusal(AutoMovieMotionHumanRefusal, make) ?? undefined;
 
   const near: IAutoMovieVector3[] = [
     { x: 0, y: 0, z: 0.2 },

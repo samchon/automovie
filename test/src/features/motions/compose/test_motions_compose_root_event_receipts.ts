@@ -24,9 +24,9 @@ import { motionClock } from "../../../../../packages/motions/src/compose/interna
  */
 export function test_motions_compose_root_event_receipts(): void {
   const clock: IAutoMovieMotionClock = motionClock(4, [
-    { name: "release", seconds: 3 },
-    { name: "depart", seconds: 1 },
-    { name: "signal", seconds: 1 },
+    { name: "release", time: 3 },
+    { name: "depart", time: 1 },
+    { name: "signal", time: 1 },
   ]);
   const posture: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
@@ -52,12 +52,12 @@ export function test_motions_compose_root_event_receipts(): void {
     contact: "signal",
   });
   TestValidator.equals(
-    "both event identities appear at the same share",
+    "both event identities appear at the same action second",
     unmarked.events,
     [
-      { name: "depart", share: 1 / 4 },
-      { name: "signal", share: 1 / 4 },
-      { name: "release", share: 3 / 4 },
+      { name: "depart", time: 1 },
+      { name: "signal", time: 1 },
+      { name: "release", time: 3 },
     ],
   );
   TestValidator.predicate(

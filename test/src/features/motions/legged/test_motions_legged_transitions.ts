@@ -192,7 +192,7 @@ function plan(
       mass: 400,
     },
     trajectory,
-    ...(gait === undefined ? {} : { cues: [{ from: -1, to: 1_000, gait }] }),
+    ...(gait === undefined ? {} : { cues: [{ start: -1, end: 1_000, gait }] }),
   });
   if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);
   return planned.value;

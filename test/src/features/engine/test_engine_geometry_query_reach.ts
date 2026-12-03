@@ -222,9 +222,9 @@ function measure(
 export function test_engine_geometry_query_reach(): void {
   const skeleton: IAutoMovieSkeleton = createSkeleton();
   const near: IAutoMovieVector3 = { x: 0.5, y: 1.4, z: 0 };
+  const reach = AutoMovieEngineKinematics.prepareReachPose(skeleton, "left");
   function expectedLeftRom(target: IAutoMovieVector3): boolean {
-    const pose: ReturnType<typeof AutoMovieEngineKinematics.reachPose> =
-      AutoMovieEngineKinematics.reachPose(skeleton, "left", target);
+    const pose = reach(target);
     if (pose === null) return false;
     const validation = AutoMovieEngineValidation.validatePoseResult(
       pose,

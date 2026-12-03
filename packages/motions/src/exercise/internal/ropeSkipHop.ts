@@ -89,10 +89,10 @@ export function ropeSkipHop(
     under,
     landed,
     events: [
-      { name: "ropeOverhead", ratio: 0 },
-      { name: "takeoff", ratio: takeoff / duration },
-      { name: "ropeUnder", ratio: under / duration },
-      { name: "landed", ratio: landed / duration },
+      { name: "ropeOverhead", time: 0 },
+      { name: "takeoff", time: takeoff },
+      { name: "ropeUnder", time: under },
+      { name: "landed", time: landed },
     ],
     lift: (t: number): number => {
       const clamped: number = Math.min(duration, Math.max(0, t));

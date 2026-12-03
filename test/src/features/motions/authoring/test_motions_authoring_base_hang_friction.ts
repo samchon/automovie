@@ -74,7 +74,7 @@ export async function test_motions_authoring_base_hang_friction(): Promise<void>
     ...placed,
     prop: (name: string): IAutoMovieMotionHumanPropReader => ({
       ...placed.prop(name),
-      site: (): IAutoMovieRigidTransform => wall.frame,
+      prepareSite: () => (): IAutoMovieRigidTransform => wall.frame,
     }),
   };
   // Each phase opens at the instant it is named by: the feet are set by 0.4 s
@@ -101,9 +101,9 @@ export async function test_motions_authoring_base_hang_friction(): Promise<void>
       },
     });
     return [
-      { at: "set", holds: [floor("left"), floor("right")] },
+      { time: "set", holds: [floor("left"), floor("right")] },
       {
-        at: "step",
+        time: "step",
         holds: [
           {
             effector: { type: "foot", side: "left" },
@@ -128,7 +128,7 @@ export async function test_motions_authoring_base_hang_friction(): Promise<void>
   TestValidator.predicate(
     "a wide cone admits the wall step",
     AutoMovieMotionHumanBase.hang(context, { phases, stances: wallStep(1000) })
-      .duration > 0,
+      .tracks.length > 0,
   );
   const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,

@@ -409,9 +409,9 @@ export namespace relayPass {
     const plan: IAutoMovieMotionHumanActionPlan = {
       end: duration,
       events: [
-        { name: "ready", ratio: Math.max(0, at - REACH) / duration },
-        { name: "pass", ratio: at / duration },
-        { name: "relax", ratio: relax / duration },
+        { name: "ready", time: Math.max(0, at - REACH) },
+        { name: "pass", time: at },
+        { name: "relax", time: relax },
       ],
       contacts: base.contacts,
       prepare: (): IAutoMovieMotionHumanActionPlan => {

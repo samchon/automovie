@@ -141,7 +141,7 @@ function lightClip(overrides: Partial<IAutoMovieTrack> = {}): IAutoMovieClip {
     id: "key-fade",
     name: null,
     duration: 2,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: {
@@ -160,7 +160,7 @@ function lightClip(overrides: Partial<IAutoMovieTrack> = {}): IAutoMovieClip {
 
 /** An empty object clip with the given id. */
 function objectClip(id: string): IAutoMovieClip {
-  return { id, name: null, duration: 1, loop: false, tracks: [] };
+  return { id, name: null, duration: 1, loop: "none", tracks: [] };
 }
 
 function pathsOf(validation: IAutoMovieValidation): string[] {

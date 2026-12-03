@@ -586,7 +586,7 @@ export namespace IAutoMovieMotionHumanReach {
     /** Putting the prop on or taking it off; `on` when absent. */
     direction?: "on" | "off";
 
-    /** The performer whose head takes the prop; the actor when absent. */
+    /** The wearer. Removal uses the actor, as does donning when absent. */
     partner?: string;
   }
 
@@ -597,10 +597,10 @@ export namespace IAutoMovieMotionHumanReach {
     /** The prop is lifted above the head. */
     lifted: Instant;
 
-    /** The prop sits on its wear site. */
+    /** Donning seats the shell here. Removal closes both grips here. */
     placed: Instant;
 
-    /** The hands let go. */
+    /** Donning releases here. Removal marks the retained carry here. */
     release: Instant;
   }
 

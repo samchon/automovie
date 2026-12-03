@@ -33,10 +33,10 @@ export function test_engine_film_lens_pull(): void {
     focalLength: null,
     fNumber: 2,
   };
-  function depth(seconds: number): number | undefined {
+  function depth(time: number): number | undefined {
     return AutoMovieEngineCamera.resolveAutoMovieLensAt({
       intents: [intent],
-      seconds,
+      time,
       position: { x: 0, y: 0, z: 0 },
       forward: { x: 0, y: 0, z: -1 },
     })?.focusDistance;

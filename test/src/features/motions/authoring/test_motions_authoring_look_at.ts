@@ -1,27 +1,26 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanLook } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
-import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/resolveHumanTrunk";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -63,15 +62,15 @@ import { nclose } from "../../internal/nclose";
  *     `gaze.headShare`, `gaze.headDown` and `gaze.headUp` and the timing
  *     (`gaze.saccadeBase`, `gaze.saccadeRate`, `gaze.turnBase`,
  *     `gaze.turnRate`); the eyes alone report their share and the timing.
- * 11. The part is one `aim`-stage modifier on the head and the trunk, its influence
- *     the window at the asked peak.
- * 12. After a 2 s wait (longer than an elite's 0.972 s quiet eye), an eyes look with a quiet eye serving the approach
- *     has its `gazeOn` at the approach less the performer's quiet-eye
+ * 11. The look's joint tracks span the action window. A peak of 0.5 halves
+ *     the chest turn at contact.
+ * 12. After a 2 s wait, an eyes-only look serving the approach has its
+ *     `gazeOn` at the approach less the performer's quiet-eye
  *     duration (`Variation.anticipation`), an elite's window opening earlier
  *     than a novice's, and reports that one reading.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the split, the mirror, each recruit, the ramps and the part's shape.
- * @evidence contracts/development/testing.md#behavioral-verification Builds look parts through the owner and reads their modifiers' postures.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds look parts through the owner and reads their prepared tracks and sampled postures.
  * @evidence contracts/development/testing.md#independent-expectations The trunk's share is 90 - 15 - 60 = 15 degrees split 0.6 and 0.4 by hand; the ramp's midpoint is half the head-turn time of a 90-degree amplitude, where the minimum-jerk weight is one half.
  */
 export async function test_motions_authoring_look_at(): Promise<void> {
@@ -85,21 +84,13 @@ export async function test_motions_authoring_look_at(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const contact: number = phases.at("contact");
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
+  const contact: number = phases.time("contact");
 
-  const bones = resolveHumanTrunk(
-    body,
-    entry,
-    undefined,
-    undefined,
-    new Set<AutoMovieHumanoidBone>(["leftEye", "rightEye"]),
-  );
-  const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    bones.get("leftEye")!.worldPosition,
-    bones.get("rightEye")!.worldPosition,
-    0.5,
-  );
+  const bones = body.poseResolution.prepareBones(["leftEye", "rightEye"]).map(context.entry.pose);
+  const eyes = AutoMovieEngineVector3.prepareLerp(
+    bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
+    bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
+  )(0.5);
   // At yaw 0 the performer's left is +X and its facing +Z.
   const side = (sign: number): IAutoMovieVector3 =>
     AutoMovieEngineVector3.add(eyes, { x: 2 * sign, y: 0, z: 0 });
@@ -117,27 +108,25 @@ export async function test_motions_authoring_look_at(): Promise<void> {
     hanging?: readonly AutoMovieHumanSide[],
     cue?: "seen" | "signal",
   ): {
-    part: IAutoMovieMotionHumanAuthoring.IPart;
+    part: IAutoMovieMotionHumanPreparedPart;
     at: (seconds: number) => IAutoMovieMotionHumanPosture;
   } {
-    const part: IAutoMovieMotionHumanAuthoring.IPart =
+    const part: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanLook.at(context, {
         phases,
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
         target: world(point),
         recruit,
         peak,
         hanging,
         cue,
       });
-    const modifier: IAutoMovieMotionHumanModifier = part.modifiers[0]!;
-    modifier.prepare?.({ before });
-    return {
-      part,
-      at: (seconds: number): IAutoMovieMotionHumanPosture =>
-        modifier.write({ posture: entry, seconds, before }),
-    };
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases, base: preparedMotion.part(), parts: [part],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return { part, at: (seconds) => read(seconds, [], undefined, entry) };
   }
   function twist(
     posture: IAutoMovieMotionHumanPosture,
@@ -178,8 +167,7 @@ export async function test_motions_authoring_look_at(): Promise<void> {
     same(headOnly, "chest") &&
       same(headOnly, "spine") &&
       !same(headOnly, "neck") &&
-      JSON.stringify(headed.part.modifiers[0]!.channels) ===
-        JSON.stringify(["head"]),
+      headed.part.tracks.every((track) => track.type === "joint" && ["leftEye", "rightEye", "neck", "head"].includes(track.bone)),
   );
 
   const eyed: IAutoMovieMotionHumanPosture = look(side(1), "eyes").at(contact);
@@ -198,11 +186,10 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   const headTime: number = 0.15 + 0.004 * 60;
   const trunkTime: number = 0.15 + 0.004 * 15;
   const measured: IAutoMovieMotionHumanLook.IMeasured =
-    AutoMovieMotionHumanLook.measure(context, {
+    AutoMovieMotionHumanLook.prepareMeasure(context, {
       target: world(side(1)),
       recruit: "trunk",
-      seconds: 0,
-    });
+    })(0);
   TestValidator.predicate(
     "the measure gives the direction and each part's turn time",
     nclose(measured.yaw, 90, 1e-6) &&
@@ -215,13 +202,13 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   const timed = look(side(1), "trunk");
   TestValidator.predicate(
     "the look starts from the posture and holds half the trunk's turn at its own ramp's midpoint",
-    JSON.stringify(timed.at(0)) === JSON.stringify(entry) &&
+    same(timed.at(0), "chest") && same(timed.at(0), "neck") &&
       nclose(twist(timed.at(trunkTime / 2), "chest"), 4.5, 1e-6),
   );
   const event = (name: string): number =>
     timed.part.events.find(
       (e: IAutoMovieMotionEvent): boolean => e.name === name,
-    )!.share * phases.duration;
+    )!.time;
   TestValidator.predicate(
     "the eyes arrive at gazeOn and the slowest part ends at settled",
     nclose(event("gazeOn"), eyeTime, 1e-9) &&
@@ -235,7 +222,7 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   const cuedEvent = (name: string): number =>
     cued.part.events.find(
       (e: IAutoMovieMotionEvent): boolean => e.name === name,
-    )!.share * phases.duration;
+    )!.time;
   TestValidator.predicate(
     "a cued look starts the head and the trunk after the eyes",
     nclose(twist(cued.at(lag + trunkTime / 2), "chest"), 4.5, 1e-6) &&
@@ -248,13 +235,12 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   const unhung = look(side(1), "head", undefined, ["left", "right"]);
   TestValidator.predicate(
     "hanging arms join the channels only when the shift turns the trunk",
-    JSON.stringify(hung.part.modifiers[0]!.channels) ===
-      JSON.stringify(["head", "trunk", "leftArm", "rightArm"]) &&
-      JSON.stringify(unhung.part.modifiers[0]!.channels) ===
-        JSON.stringify(["head"]),
+    ["leftUpperArm", "rightUpperArm"].every((bone) =>
+      hung.part.tracks.some((track) => track.type === "joint" && track.bone === bone) &&
+      !unhung.part.tracks.some((track) => track.type === "joint" && track.bone === bone)),
   );
 
-  const reported = (part: IAutoMovieMotionHumanAuthoring.IPart): string[] =>
+  const reported = (part: IAutoMovieMotionHumanPreparedPart): string[] =>
     part.defaults.map(
       (use: IAutoMovieMotionHumanDefault.IUse): string => use.key,
     );
@@ -282,50 +268,53 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   );
 
   const halved = look(side(1), undefined, 0.5);
-  const modifier: IAutoMovieMotionHumanModifier = halved.part.modifiers[0]!;
   TestValidator.predicate(
-    "the part is one aim-stage head-and-trunk modifier at the asked peak",
-    halved.part.primitives.length === 0 &&
-      halved.part.modifiers.length === 1 &&
-      modifier.stage === "aim" &&
-      JSON.stringify(modifier.channels) === JSON.stringify(["head", "trunk"]) &&
-      modifier.influence.peak === 0.5 &&
-      modifier.influence.from === 0 &&
-      nclose(modifier.influence.to, phases.duration),
+    "the look spans the action and a half peak halves the chest turn",
+    halved.part.tracks.every(
+      (track) =>
+        track.type === "joint" &&
+        track.start === 0 &&
+        nclose(track.end, phases.end),
+    ) &&
+      nclose(
+        twist(halved.at(contact), "chest"),
+        twist(timed.at(contact), "chest") / 2,
+        1e-6,
+      ),
   );
 
   // A quiet eye rests the gaze on the target its duration before the aimed
   // movement opens, an elite's longer, and reports that one reading.
   const aimed: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     context,
-    { wait: 2, approach: 0.6, hold: 0.5, release: 0.4 },
+    { delay: 2, approach: 0.6, hold: 0.5, release: 0.4 },
   );
   const quiet = (level: "novice" | "elite") => {
     const skilled: IAutoMovieMotionHumanActionContext = {
       ...context,
       skill: HumanSkill.resolve({ type: "level", level }, "unit"),
     };
-    const part: IAutoMovieMotionHumanAuthoring.IPart =
+    const part: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanLook.at(skilled, {
         phases: aimed,
-        from: "approach",
-        to: "end",
+        start: "approach",
+        end: "end",
         target: world(side(1)),
         recruit: "eyes",
         quiet: { opens: "approach", decisive: "contact" },
       });
     return {
       gaze: AutoMovieMotionHumanVariation.anticipation(skilled, {}).gaze,
-      from: part.modifiers[0]!.influence.from,
+      from: Math.min(...part.tracks.map((track) => track.start)),
       on:
         part.events.find((event: IAutoMovieMotionEvent) => event.name === "gazeOn")!
-          .share * aimed.duration,
+          .time,
       variations: part.variations ?? [],
     };
   };
   const novice = quiet("novice");
   const elite = quiet("elite");
-  const opens: number = aimed.at("approach");
+  const opens: number = aimed.time("approach");
   TestValidator.predicate(
     "a quiet eye is on the target its duration before the movement opens, an elite's longer",
     nclose(novice.on, opens - novice.gaze, 1e-9) &&

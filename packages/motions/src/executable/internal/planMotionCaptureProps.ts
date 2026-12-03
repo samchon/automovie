@@ -1,4 +1,4 @@
-import type { IAutoMoviePose } from "@automovie/interface";
+import type { IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
 
 import { markMotionCaptureCase } from "../../capture/internal/markMotionCaptureCase";
 import { planMotionCaptureInstants } from "../../capture/internal/planMotionCaptureInstants";
@@ -54,6 +54,16 @@ export function planMotionCaptureProps(
     instants: planMotionCaptureInstants(capture.times),
     raster,
     performers: capture.performers.map(figure),
+    ...(capture.spheres === undefined ? {} : {
+      spheres: capture.spheres.map(
+        ({ id, radius, color, centre }: IMotionCaptureCase.ISphere): IMotionCaptureProps.ISphere => ({
+          id,
+          radius,
+          color,
+          centres: times.map((t: number): IAutoMovieVector3 => centre(t)),
+        }),
+      ),
+    }),
     ghosts: (capture.ghosts ?? []).map(
       (
         ghost: IMotionCaptureCase.IGhost,

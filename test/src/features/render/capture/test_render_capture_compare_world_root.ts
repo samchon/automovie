@@ -316,12 +316,12 @@ async function capture(props: ICapture): Promise<Root.IInput> {
         const second: number = cell.time.seconds;
         const sample: IAutoMovieInspectionTrail.ISample = {
           time: {
-            filmSeconds: second,
+            filmTime: second,
             ...(cell.time.frame === null
               ? {}
               : { outputFrame: cell.time.frame }),
             ...(cue?.globalTime === second
-              ? { shot: { path: cue.shot, seconds: cue.shotTime } }
+              ? { shot: { path: cue.shot, time: cue.shotTime } }
               : {}),
           },
           entry: cue?.globalTime === second ? cue.entry : null,

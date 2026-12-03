@@ -15,6 +15,7 @@ import type {
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanGetUp,
@@ -43,6 +44,7 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { turnHumanPosture } from "../posture/internal/turnHumanPosture";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { prepareCarryHumanPosture } from "../posture/internal/carryHumanPosture";
@@ -64,20 +66,18 @@ import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import { GET_UP_POSES_POSES } from "../compose/floor/getUpPoses";
 import { LIE_DOWN_POSES_POSES } from "../compose/floor/lieDownPoses";
 import { prepareHumanBodyFitFit } from "../posture/internal/HumanBodyFit";
+import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "./AutoMovieMotionHumanCustody";
+import { prepareHumanExerciseKeys } from "./internal/prepareHumanExerciseKeys";
 
 /**
  * Poses the whole body: key postures on the act's clock, angles added over
  * the posture before them, the root's keyed rigid placement off the feet, and
  * a lying body's attitude.
  *
- * These commands move the body; a base (`AutoMovieMotionHumanBase`) holds what
- * carries it. Keyed values move on the minimum-jerk path through the keys at
- * their instants (Flash and Hogan 1985): continuous in position, rate and
- * acceleration at every interior key a value passes through, so a body moving
- * through several keys does not stop at each, and at rest at the first and
- * the last key and wherever a value stops or turns back, so it never
- * overshoots a key. A law that wants a stop at a key gives two keys of the
- * same posture.
+ * These commands move the body. A base (`AutoMovieMotionHumanBase`) holds
+ * what carries it. Keyed channels pass through their values at the named
+ * instants with a continuous rate. A key marked `stop` has zero tangent.
  *
  * Use it when no mechanism owner states the movement: a stage pose, a startle,
  * a body tipping off its feet. Prefer the owner that names the mechanism, since
@@ -351,12 +351,9 @@ export namespace AutoMovieMotionHumanPose {
    * them.
    *
    * The root's position, the heading and tips (yaw, pitch, roll) and every
-   * joint any key names move on the minimum-jerk path through the keys at
-   * their instants, at rest at the first and the last key and wherever a value
-   * stops or turns back (a joint held over two keys, an extremum), so no value
-   * overshoots a key; a joint a key
-   * leaves out is read as zero there, and the whole-body rotation turns the
-   * short way between keys. Keys that state a `lying` attitude move its
+   * joint any key names pass through their values at the named instants.
+   * The first and last keys and any key marked `stop` have zero tangent.
+   * A joint a key leaves out is zero there. Keys that state a `lying` attitude move its
    * heading (the short way) and its turn (as far as the keys say) instead:
    * the rotation is keyed at each key's {@link lying} attitude and at even
    * seconds between keys where the heading or the turn would move more than a
@@ -485,15 +482,16 @@ export namespace AutoMovieMotionHumanPose {
       });
       return held;
     }
-    const spline: IViaPoints = prepareViaPoints(times, coordinates);
+    const last: number = times.length - 1;
+    // The range bound and each prepared track use the same stops.
+    const types: readonly ("stop" | "pass")[] = props.keys.map(
+      (key: IAutoMovieMotionHumanPose.IKey<Instant>, k: number): "stop" | "pass" =>
+        k === 0 || k === last || key.stop === true ? "stop" : "pass",
+    );
+    const spline: IViaPoints = prepareViaPoints(times, coordinates, types);
     admitRanges(context.body, times, spline, bones, props.keys);
     const channels: readonly AutoMovieMotionHumanChannel[] =
       props.channels ?? HUMAN_CHANNEL_ORDER;
-    const last: number = times.length - 1;
-    // At rest at the first and the last key, as the range bound reads them.
-    function type(k: number): "stop" | "pass" {
-      return k === 0 || k === last ? "stop" : "pass";
-    }
     // Each key's whole posture, its root rested on the support and kept over
     // the pivot, read on the key's own posture once.
     const rest:
@@ -520,7 +518,7 @@ export namespace AutoMovieMotionHumanPose {
         };
         const rested: IPrepareHumanFloorRestRest | undefined = rest?.(posture);
         return {
-          type: type(k),
+          type: types[k]!,
           time: times[k]!,
           posture:
             rested === undefined
@@ -568,7 +566,7 @@ export namespace AutoMovieMotionHumanPose {
               const time: number =
                 times[k]! + (((times[k + 1] ?? times[k]!) - times[k]!) * j) / pieces;
               return {
-                type: j === 0 ? type(k) : "pass",
+                type: j === 0 ? types[k]! : "pass",
                 time,
                 value: turnHumanPosture({
                   ...postures[k]!.posture,
@@ -615,7 +613,7 @@ export namespace AutoMovieMotionHumanPose {
                   x: readonly number[],
                   k: number,
                 ): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-                  type: type(k),
+                  type: types[k]!,
                   time: times[k]!,
                   value: { x: x[6 + 3 * i]!, y: x[7 + 3 * i]!, z: x[8 + 3 * i]! },
                 }),
@@ -633,6 +631,72 @@ export namespace AutoMovieMotionHumanPose {
         ),
       ],
     });
+  }
+
+  /**
+   * Prepare exercise postures, bearing windows and an existing one-hand grip.
+   *
+   * Without support, key the body over its entry root using clinical degrees
+   * and a vertical lift scaled by stature. Omitted joints retain their entry
+   * angles. With support, the postures guide Base's fit at keys and contact
+   * boundaries. The fitted joint curves can drift from a station between keys.
+   * Supply supported exercise parts as the action's base.
+   *
+   * A load follows the hand throughout the action. Its fingers keep their
+   * entry grip, including at posture keys that author those digits.
+   *
+   * @see AutoMovieMotionHumanBase.support
+   * @see AutoMovieMotionHumanCustody.carry
+   * @param context The performer, displayed entry and staged prop readers.
+   * @param props Keys and optional supports and load, on one action clock.
+   * @returns Prepared tracks, contact windows and the retained hold.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for invalid key timing,
+   *   a free curve outside its joint range or an invalid support window.
+   *   `reach` or `base` for an infeasible support fit. `affordance` when the
+   *   hand does not hold the load at entry. `participant` for a missing hand.
+   */
+  export function exercise<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanPose.IExercise<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    const { phases, support, load }: IAutoMovieMotionHumanPose.IExercise<Instant> = props;
+    const carry: IAutoMovieMotionHumanPreparedPart | undefined =
+      load === undefined
+        ? undefined
+        : AutoMovieMotionHumanCustody.carry<Instant | "start" | "end">(context, {
+            phases,
+            prop: load.prop,
+            sides: [load.hand ?? "right"],
+            start: "start",
+            end: "end",
+          });
+    // Source: AutoMovie f49a2d2e0, exercise/workout/WorkoutLoad.ts (one hand).
+    const fingers: IAutoMovieMotionHumanPosture["joints"] | undefined =
+      carry?.holds[0]?.fingers;
+    const shapes: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[] =
+      fingers === undefined
+        ? props.keys
+        : props.keys.map(
+            (key: IAutoMovieMotionHumanBase.ISupportKey<Instant>): IAutoMovieMotionHumanBase.ISupportKey<Instant> => ({
+              ...key,
+              posture: {
+                ...key.posture,
+                joints: { ...key.posture.joints, ...fingers },
+              },
+            }),
+          );
+    const posed: IAutoMovieMotionHumanPreparedPart =
+      support === undefined
+        ? keys(context, {
+            phases,
+            keys: prepareHumanExerciseKeys(context, shapes),
+          })
+        : AutoMovieMotionHumanBase.support(context, {
+            ...support,
+            phases,
+            keys: shapes,
+          });
+    return carry === undefined ? posed : joinHumanParts([posed, carry]);
   }
 
   /**
@@ -1376,8 +1440,8 @@ function timed<Instant extends string>(
 
 /*
  * The path through key coordinates at their seconds, one prepared key curve
- * per coordinate (`AutoMovieEngineMotionKeyCurve`): at rest at the first and
- * the last key, through the others on modified Akima tangents limited to the
+ * per coordinate (`AutoMovieEngineMotionKeyCurve`): at rest at stops and
+ * through pass keys on modified Akima tangents limited to the
  * Fritsch-Carlson region, so every segment between two keys is monotone and a
  * coordinate never overshoots a key it turns back at (`primitives/evaluation.md`,
  * "Curves between keys"; Fritsch and Carlson 1980). Planned once; each read
@@ -1386,13 +1450,11 @@ function timed<Instant extends string>(
 function prepareViaPoints(
   times: readonly number[],
   coordinates: readonly (readonly number[])[],
+  types: readonly ("stop" | "pass")[],
 ): IViaPoints {
-  const last: number = times.length - 1;
   type Interpolation = IAutoMovieEngineMotionKeyChannelScalar["interpolation"];
-  const interpolation: Interpolation = times.map(
-    (_: number, k: number): Interpolation[number] => ({
-      type: k === 0 || k === last ? "stop" : "pass",
-    }),
+  const interpolation: Interpolation = types.map(
+    (type: "stop" | "pass"): Interpolation[number] => ({ type }),
   );
   const channels: IAutoMovieEngineMotionKeyChannelScalar[] = (
     coordinates[0] ?? []

@@ -301,12 +301,6 @@ export interface IWalkPoleFramePlant {
 }
 
 /*
- * The halvings the plant's bisection takes: a half turn to a millionth of a
- * degree.
- */
-export const WALK_POLE_FRAME_SPLITS: number = 28;
-
-/*
  * Each holding hand's goal for the prop placed by its line.
  * Parameter pole: The prop and its hands.
  * Returns: One goal per holding hand, the carrying one first, read at the
@@ -553,18 +547,16 @@ export function walkPoleFramePower(
 }
 
 /*
- * The straight carrying arm's elevation at a plant, and the grip's height and
- * the pole's elevation it gives: the arm raised so the forearm meets the pole
- * at the grip's neutral angle (`neutral`), the pole running from the grip to
- * its end on the floor ahead. With the grip at height h(e) = s + r·sin e and
- * the pole at −asin(h / ℓ) below the horizontal, the angle between them, e +
- * asin(h(e) / ℓ), rises with e, so it meets the neutral angle at one
- * elevation, found by bisection on that monotone function, no higher than
- * lets the pole lean `lean` from upright.
+ * Place the straight carrying arm and pole at a plant.
+ *
+ * The arm meets the pole at the grip's neutral angle when the pole can
+ * reach the floor with at least the requested lean from upright. The grip
+ * height is s + r sin(e) at arm elevation e, and the angle between arm
+ * and pole increases with e over the allowed elevations.
  * Parameter shoulder: The carrying shoulder's height above the floor, metres.
  * Parameter reach: The carrying arm's shoulder-to-wrist length, metres.
  * Parameter length: The carrying grip's distance from the pole's end, metres.
- * Parameter neutral: The grip's neutral angle, degrees (`neutral`).
+ * Parameter neutral: The grip's neutral angle, degrees in [0, 180].
  * Parameter lean: The pole's least lean from upright, degrees.
  * Returns: The plant; undefined when the pole is too short to reach the floor
  * from the lowest grip.
@@ -581,18 +573,26 @@ export function walkPoleFramePlant(
   if (top < -1) return undefined;
   const angle: (e: number) => number = prepareAngle(shoulder, reach, length);
   const want: number = (neutral * Math.PI) / 180;
-  let low: number = -Math.PI / 2;
-  let high: number = Math.asin(Math.min(1, top));
-  if (angle(high) <= want) low = high;
-  else if (angle(low) < want)
-    for (let k: number = 0; k < WALK_POLE_FRAME_SPLITS; k++) {
-      const middle: number = (low + high) / 2;
-      if (angle(middle) < want) low = middle;
-      else high = middle;
-    }
-  const grip: number = shoulder + reach * Math.sin(low);
+  const low: number = -Math.PI / 2;
+  const high: number = Math.asin(Math.min(1, top));
+  let elevation: number = low;
+  if (angle(high) <= want) elevation = high;
+  else if (angle(low) < want) {
+    // At the root, length sin(want - e) = shoulder + reach sin(e).
+    // Expand the sine into a single phased sine, radius sin(phase - e).
+    const across: number = length * Math.sin(want);
+    const along: number = length * Math.cos(want) + reach;
+    const phase: number = Math.atan2(across, along);
+    const radius: number = Math.hypot(across, along);
+    // At an interior root both cos(want - e) and cos(e) are nonnegative.
+    // Their length-weighted sum is radius cos(phase - e), strictly positive
+    // there. With phase in [0, pi], this selects the principal arcsine.
+    const share: number = Math.max(-1, Math.min(1, shoulder / radius));
+    elevation = Math.max(low, Math.min(high, phase - Math.asin(share)));
+  }
+  const grip: number = shoulder + reach * Math.sin(elevation);
   return {
-    arm: (low * 180) / Math.PI,
+    arm: (elevation * 180) / Math.PI,
     high: grip,
     pole: (-Math.asin(Math.min(1, grip / length)) * 180) / Math.PI,
   };

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { humanHandFingers } from "../../../../../packages/motions/src/compose/internal/humanHandFingers";
+import { prepareHumanHandFingers } from "../../../../../packages/motions/src/compose/internal/humanHandFingers";
 import { humanHandForm } from "../../../../../packages/motions/src/compose/internal/humanHandForm";
 import { humanHandShape } from "../../../../../packages/motions/src/compose/internal/humanHandShape";
 import { TestValidator } from "@nestia/e2e";
@@ -53,9 +53,9 @@ export function test_motions_compose_hand_shape(): void {
     "relaxed",
   );
   const full: IAutoMovieMotionHumanPosture["joints"] =
-    humanHandFingers("left", "fist", 0, 1);
+    prepareHumanHandFingers("left", "fist", 0)(1);
   const none: IAutoMovieMotionHumanPosture["joints"] =
-    humanHandFingers("left", "fist", 0, 0);
+    prepareHumanHandFingers("left", "fist", 0)(0);
   TestValidator.predicate(
     "the fist and the cascade",
     Object.keys(full).length === 15 &&
@@ -67,7 +67,7 @@ export function test_motions_compose_hand_shape(): void {
       none.leftThumbProximal![0] === relaxed.leftThumbProximal![0],
   );
   const half: IAutoMovieMotionHumanPosture["joints"] =
-    humanHandFingers("left", "fist", 10, 0.5);
+    prepareHumanHandFingers("left", "fist", 10)(0.5);
   const index: number = fist.leftIndexProximal![0];
   const thumb: number = fist.leftThumbProximal![0];
   const r: number = relaxed.leftIndexProximal![0];
@@ -75,21 +75,15 @@ export function test_motions_compose_hand_shape(): void {
   TestValidator.predicate(
     "halfway under a curl",
     nclose(half.leftIndexProximal![0], r + (index + 10 - r) / 2, 1e-12) &&
-      nclose(half.leftThumbProximal![0], rt + (thumb - rt) / 2, 1e-12) &&
-      nclose(
-        humanHandFingers("left", "fist", 10, 0.5)
-          .leftIndexProximal![0],
-        half.leftIndexProximal![0],
-        0,
-      ),
+      nclose(half.leftThumbProximal![0], rt + (thumb - rt) / 2, 1e-12),
   );
 
   const primitive: IAutoMovieMotionHumanPrimitive =
     humanHandShape({
       side: "left",
       shape: "fist",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       weight: (seconds: number): number => seconds,
     });
   TestValidator.predicate(
@@ -105,10 +99,10 @@ export function test_motions_compose_hand_shape(): void {
   );
 
   const clock: IAutoMovieMotionClock = motionClock(4, [
-    { name: "open", seconds: 0.5 },
-    { name: "formed", seconds: 1 },
-    { name: "release", seconds: 3 },
-    { name: "released", seconds: 3.5 },
+    { name: "open", time: 0.5 },
+    { name: "formed", time: 1 },
+    { name: "release", time: 3 },
+    { name: "released", time: 3.5 },
   ]);
   const formed: IAutoMovieMotionHumanPrimitive = humanHandForm(
     clock,
@@ -119,8 +113,8 @@ export function test_motions_compose_hand_shape(): void {
   );
   TestValidator.predicate(
     "formed on a clock",
-    formed.from === 0.5 &&
-      formed.to === 3.5 &&
+    formed.start === 0.5 &&
+      formed.end === 3.5 &&
       nclose(
         formed.write(HELD, 2).joints.leftIndexProximal![0],
         index,

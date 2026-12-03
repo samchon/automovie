@@ -225,6 +225,8 @@ export namespace AutoMovieEngineMotionFrame {
    * `prepareTransform`.
    *
    * Positions blend by weight, and rotations by the weighted mean quaternion.
+   * Two active parents in a two-parent attachment use a closed form when
+   * their mean is unique.
    * Where the weights sum to 0 the child's own frame holds. A weight that steps
    * makes the frame jump: ramp it.
    *
@@ -270,7 +272,39 @@ export namespace AutoMovieEngineMotionFrame {
     const budget = { maxEntries: Math.max(16, parents.length * 4),
       maxSweeps: 32, orthogonalityTolerance: 64 * Number.EPSILON };
     const difference = prepareDifference(STEP);
-    function transform(t: number): IAutoMovieRigidTransform {
+    const transform: IAttached["transform"] =
+      readers.length === 2 ? readPair : readMany;
+    function readPair(t: number): IAutoMovieRigidTransform {
+      const left = readers[0]!;
+      const right = readers[1]!;
+      const leftWeight: number = left.weight(t);
+      const rightWeight: number = right.weight(t);
+      const maximum: number = Math.max(leftWeight, rightWeight);
+      if (maximum === 0) return child(t);
+      const leftScaled: number = leftWeight / maximum;
+      const rightScaled: number = rightWeight / maximum;
+      if (leftScaled === 0) return right.compose(right.frame(t));
+      if (rightScaled === 0) return left.compose(left.frame(t));
+      const total: number = leftScaled + rightScaled;
+      const a: number = leftScaled / total;
+      const b: number = rightScaled / total;
+      const first: IAutoMovieRigidTransform = left.compose(left.frame(t));
+      const second: IAutoMovieRigidTransform = right.compose(right.frame(t));
+      return {
+        position: {
+          x: a * first.position.x + b * second.position.x,
+          y: a * first.position.y + b * second.position.y,
+          z: a * first.position.z + b * second.position.z,
+        },
+        rotation:
+          meanAttachedPair(first.rotation, a, second.rotation, b) ??
+          readRotation([
+            weightedQuaternionRow(first.rotation, a),
+            weightedQuaternionRow(second.rotation, b),
+          ]),
+      };
+    }
+    function readMany(t: number): IAutoMovieRigidTransform {
       const weights = readers.map((reader) => reader.weight(t));
       const maximum = weights.reduce((a, b) => Math.max(a, b), 0);
       if (maximum === 0) return child(t);
@@ -283,17 +317,57 @@ export namespace AutoMovieEngineMotionFrame {
         const frame = reader.compose(reader.frame(t));
         if (share === 1 && weights.every((w, j) => j === i || w === 0)) return frame;
         position = AutoMovieEngineVector3.add(position, AutoMovieEngineVector3.scale(frame.position, share));
-        const { x, y, z, w } = frame.rotation;
-        const scale = Math.sqrt(share);
-        rows.push([scale * x, scale * y, scale * z, scale * w]);
+        rows.push(weightedQuaternionRow(frame.rotation, share));
       }
+      return { position, rotation: readRotation(rows) };
+    }
+    function readRotation(rows: number[][]): IAutoMovieQuaternion {
       // The leading right singular vector maximizes Markley's weighted squared dot products.
-      const [x, y, z, w] = AutoMovieEngineMath.decomposeSingularMatrix(rows, budget).rightColumns[0]!;
-      return { position, rotation: { x, y, z, w } };
+      const [x, y, z, w] = AutoMovieEngineMath.decomposeSingularMatrix(
+        rows,
+        budget,
+      ).rightColumns[0]!;
+      return { x, y, z, w };
     }
     return { success: true, value: { offsets, transform,
       sample: (t) => difference(transform(t - STEP), transform(t), transform(t + STEP)) } };
   }
+}
+
+/** Markley et al. (2007), NASA NTRS 20070017872, Eq. 18. */
+function meanAttachedPair(
+  first: IAutoMovieQuaternion,
+  a: number,
+  second: IAutoMovieQuaternion,
+  b: number,
+): IAutoMovieQuaternion | undefined {
+  const dot = AutoMovieEngineQuaternion.dot;
+  // Keep the norms in the diagonal difference, so rounding during frame
+  // composition has the same effect as on the singular-value path.
+  const difference: number = a * dot(first, first) - b * dot(second, second);
+  const cross: number = dot(first, second);
+  const gap: number = Math.hypot(difference, 2 * Math.sqrt(a * b) * cross);
+  if (gap === 0) return undefined;
+  // Use the formula based on the stronger diagonal to avoid cancellation.
+  const dominant: IAutoMovieQuaternion = difference >= 0 ? first : second;
+  const other: IAutoMovieQuaternion = difference >= 0 ? second : first;
+  const dominantScale: number = gap + Math.abs(difference);
+  const otherScale: number = 2 * (difference >= 0 ? b : a) * cross;
+  return AutoMovieEngineQuaternion.normalize({
+    x: dominantScale * dominant.x + otherScale * other.x,
+    y: dominantScale * dominant.y + otherScale * other.y,
+    z: dominantScale * dominant.z + otherScale * other.z,
+    w: dominantScale * dominant.w + otherScale * other.w,
+  });
+}
+
+/** A quaternion observation weighted for the singular-value decomposition. */
+function weightedQuaternionRow(
+  { x, y, z, w }: IAutoMovieQuaternion,
+  share: number,
+): number[] {
+  const scale: number = Math.sqrt(share);
+  return [scale * x, scale * y, scale * z, scale * w];
 }
 
 type IAt<Value, Input> = (t: number, input?: Input) => Value;

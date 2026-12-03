@@ -183,7 +183,7 @@ export function test_engine_film_motion_object_admission(): void {
       [
         {
           ...continuous,
-          loop: true,
+          loop: "repeat",
           duration: 0.001,
           tracks: [{ ...turn, times: [0, 0.001] }],
         },

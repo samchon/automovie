@@ -17,6 +17,12 @@ import { nclose } from "../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The first bottom endpoint and last top endpoint are equally weighted. The two-metre penetration moves them one metre each in opposite directions and leaves the other particles still.
  */
 export function test_soft_cord_self_contact_grid(): void {
+  const project = AutoMovieEngineSoftBody.prepareProjectSoftCordSelfContact({
+    count: 4,
+    radius: 2,
+    friction: 0,
+  });
+  const inverseMass = Float64Array.of(1, 1, 1, 1);
   for (const boundary of [0, -(2 ** 34), 2 ** 34]) {
     const position: Float64Array = Float64Array.of(
       boundary,
@@ -33,16 +39,7 @@ export function test_soft_cord_self_contact_grid(): void {
       -boundary,
     );
     const predicted: Float64Array = position.slice();
-    const contacts: number = AutoMovieEngineSoftBody.projectSoftCordSelfContact(
-      {
-        count: 4,
-        position,
-        predicted,
-        inverseMass: Float64Array.of(1, 1, 1, 1),
-        radius: 2,
-        friction: 0,
-      },
-    );
+    const contacts: number = project({ position, predicted, inverseMass });
     TestValidator.equals(`one contact across ${boundary}`, contacts, 1);
     TestValidator.predicate(
       `only the closest endpoints move at ${boundary}`,

@@ -71,9 +71,9 @@ export function bowlingSlideSchedule(
     trail,
     settle,
     events: [
-      { name: "slideStarted", ratio: from / duration },
-      { name: "slideStopped", ratio: to / duration },
-      { name: "recoveryPlant", ratio: settle / duration },
+      { name: "slideStarted", time: from },
+      { name: "slideStopped", time: to },
+      { name: "recoveryPlant", time: settle },
     ],
     contacts: [
       window(lead, "plant", 0, from),

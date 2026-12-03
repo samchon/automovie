@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieVector3,
@@ -6,12 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { humanFrameForward } from "../../../../../packages/motions/src/posture/internal/humanFrameForward";
-import { humanFrameHeading } from "../../../../../packages/motions/src/posture/internal/humanFrameHeading";
-import { humanFramePoint } from "../../../../../packages/motions/src/posture/internal/humanFramePoint";
-import { humanFrameLocal } from "../../../../../packages/motions/src/posture/internal/humanFrameLocal";
-import { humanFramePrepare } from "../../../../../packages/motions/src/posture/internal/humanFramePrepare";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 
 /** Rounding of one rotation about +Y and one sum, metres or degrees. */
 const ROUNDING: number = 1e-12;
@@ -37,43 +32,43 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations A quarter turn sends +Z to +X and +X to −Z. Applying that rotation and translation to (0.3, 0.1, 0.5) gives (1.5, 0.1, 1.7).
  */
 export function test_motions_posture_frame(): void {
-  const frame: IAutoMovieMotionHumanFrame = {
-    origin: { x: 1, y: 0, z: 2 },
-    yaw: 90,
-  };
+  const frame: IAutoMovieMotionHumanFrame.IFloor =
+    AutoMovieMotionHumanFrame.floor({ x: 1, y: 0, z: 2 }, 90);
   const local: IAutoMovieVector3 = { x: 0.3, y: 0.1, z: 0.5 };
-  const world: IAutoMovieVector3 = humanFramePoint(frame, local);
+  const world: IAutoMovieVector3 = frame.point(local);
 
   // 1. There and back.
   TestValidator.predicate(
     "a quarter turn and back",
     vclose(world, { x: 1.5, y: 0.1, z: 1.7 }, ROUNDING) &&
-      vclose(humanFrameLocal(frame, world), local, ROUNDING),
+      vclose(frame.local(world), local, ROUNDING),
   );
 
   // 2. Forward.
   TestValidator.predicate(
     "forward at a quarter turn is +X",
-    vclose(humanFrameForward(90), { x: 1, y: 0, z: 0 }, ROUNDING),
+    vclose(frame.forward, { x: 1, y: 0, z: 0 }, ROUNDING),
   );
 
   // 3. A heading read back.
   TestValidator.predicate(
     "a turn's heading",
-    nclose(humanFrameHeading(humanFrameTurn(30)), 30, 1e-9),
+    nclose(
+      AutoMovieMotionHumanFrame.heading(
+        AutoMovieMotionHumanFrame.floor(frame.origin, 30).turn,
+      ),
+      30,
+      1e-9,
+    ),
   );
 
   // 4. Prepared.
   TestValidator.predicate(
     "a prepared frame converts the same",
-    vclose(humanFramePrepare(frame).point(local), world, ROUNDING) &&
-      vclose(
-        humanFramePrepare(frame).point(
-          { x: 0, y: 0, z: 2 },
-          { x: 0, y: 0, z: 1 },
-        ),
-        { x: 2, y: 0, z: 1 },
-        ROUNDING,
-      ),
+    vclose(
+      frame.point({ x: 0, y: 0, z: 2 }, { x: 0, y: 0, z: 1 }),
+      { x: 2, y: 0, z: 1 },
+      ROUNDING,
+    ),
   );
 }

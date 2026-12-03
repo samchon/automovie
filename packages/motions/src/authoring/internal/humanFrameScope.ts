@@ -608,8 +608,18 @@ function other(
         prop.prop.affordances?.find(
           (a: IAutoMovieAffordance): boolean => a.id === site,
         );
-      if (declared === undefined)
-        throw new Error(`The prop ${entity} reads no site ${site}`);
+      if (declared === undefined) {
+        const point: IAutoMovieVector3 | undefined = prop.prop.points[site]?.point;
+        if (point === undefined)
+          throw new Error(`The prop ${entity} reads no site ${site}`);
+        return (t: number): IAutoMovieRigidTransform => {
+          const frame: IAutoMovieRigidTransform = prop.frame(t);
+          return {
+            position: AutoMovieEngineRigidTransform.preparePoint(frame)(point),
+            rotation: AutoMovieEngineQuaternion.normalize(frame.rotation),
+          };
+        };
+      }
       return (t: number): IAutoMovieRigidTransform => {
         const frame: IAutoMovieRigidTransform = prop.frame(t);
         return {

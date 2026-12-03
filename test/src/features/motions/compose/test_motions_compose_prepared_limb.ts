@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -5,7 +6,6 @@ import type {
   IAutoMovieMotionHumanWork,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,11 +13,11 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimbTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanLimbTrack";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { fitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
 
 /**
  * `prepareHumanLimbTrack` fits each key once and holds the hand's goals and
@@ -38,7 +38,7 @@ import { fitHumanLimb } from "../../../../../packages/motions/src/posture/intern
  */
 export async function test_motions_compose_prepared_limb(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const pose: IAutoMoviePose = resolveHumanPosture(body, {
+  const pose: IAutoMoviePose = prepareResolveHumanPosture(body)({
     root: { x: 0, y: body.measure.hipHeight, z: 0 },
     yaw: 0,
     pitch: 0,
@@ -46,10 +46,10 @@ export async function test_motions_compose_prepared_limb(): Promise<void> {
     joints: {},
     limbs: {},
   }).pose;
-  const bones: Map<string, IAutoMovieResolvedBone> = poseBones(body, pose);
-  const rest: IAutoMovieVector3 = bones.get("leftHand")!.worldPosition;
-  const rotation: IAutoMovieQuaternion = bones.get("leftHand")!.worldRotation;
-  const elbow: IAutoMovieVector3 = bones.get("leftLowerArm")!.worldPosition;
+  const bones = preparePoseBones(body, ["leftHand", "leftLowerArm"])(pose);
+  const rest: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+  const rotation: IAutoMovieQuaternion = bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation;
+  const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
   function goal(
     lift: number,
     reach: number,
@@ -64,8 +64,8 @@ export async function test_motions_compose_prepared_limb(): Promise<void> {
   const track: IAutoMovieMotionHumanPreparedLimb = prepareHumanLimbTrack({
     body,
     limb: "leftArm",
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     command: "test",
     work: (work: IAutoMovieMotionHumanWork): void => {
       works.push(work);
@@ -97,10 +97,7 @@ export async function test_motions_compose_prepared_limb(): Promise<void> {
   );
 
   // 3. The first key's swivel.
-  const direct: IAutoMovieSeededChainFit = fitHumanLimb(
-    body,
-    pose,
-    "leftArm",
+  const direct: IAutoMovieSeededChainFit = prepareFitHumanLimb(body, "leftArm")(pose,
     goal(0.15, 0.2),
     [],
   );
@@ -120,8 +117,8 @@ export async function test_motions_compose_prepared_limb(): Promise<void> {
       prepareHumanLimbTrack({
         body,
         limb: "leftArm",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         command: "test",
         input: "cup",
         keys: [{ type: "stop", time: 0, goal: goal(0.15, 0.2), pose }],
@@ -137,8 +134,8 @@ export async function test_motions_compose_prepared_limb(): Promise<void> {
       prepareHumanLimbTrack({
         body,
         limb: "leftArm",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         command: "test",
         keys: [
           { type: "stop", time: 0, goal: goal(0.15, 0.2), pose },

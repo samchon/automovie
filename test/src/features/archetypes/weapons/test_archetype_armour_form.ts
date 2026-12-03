@@ -172,7 +172,11 @@ export function test_archetype_armour_form(): void {
         return Math.min(
           ...shapes.map(
             (shape: IAutoMoviePhysicalShape): number =>
-              AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, a, b)
+              AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape)(
+                pose,
+                a,
+                b,
+              )
                 .distance,
           ),
         );

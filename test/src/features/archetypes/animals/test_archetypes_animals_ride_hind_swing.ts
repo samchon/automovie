@@ -39,8 +39,8 @@ export function test_archetypes_animals_ride_hind_swing(): void {
   const ride = AutoMovieArchetypeQuadruped.ride(
     horse,
     AutoMovieArchetypeTrajectory.timed("horse", [
-      { seconds: 0, x: 0, z: 0 },
-      { seconds: 6, x: 0, z: 36 },
+      { time: 0, x: 0, z: 0 },
+      { time: 6, x: 0, z: 36 },
     ]),
     "canter",
   );
@@ -57,7 +57,9 @@ export function test_archetypes_animals_ride_hind_swing(): void {
       if (shape.id === "leftHindPastern" || shape.id === "rightHindPastern")
         (heights[shape.id] ??= []).push({
           seconds,
-          y: AutoMovieEnginePhysics.physicalShapeBounds(placement, shape).min.y,
+          y: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+            placement,
+          ).min.y,
         });
   }
   // The swings: runs above the stance's ground by more than a planted

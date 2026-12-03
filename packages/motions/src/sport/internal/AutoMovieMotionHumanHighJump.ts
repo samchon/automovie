@@ -388,11 +388,11 @@ export namespace AutoMovieMotionHumanHighJump {
       },
     ];
     const events: IAutoMovieMotionEvent[] = [
-      { name: "takeoff", ratio: off / duration },
-      { name: "apex", ratio: (off + rising) / duration },
-      { name: "touchdown", ratio: touchdown / duration },
-      { name: "settled", ratio: settled / duration },
-      { name: "relax", ratio: settled / duration },
+      { name: "takeoff", time: off },
+      { name: "apex", time: (off + rising) },
+      { name: "touchdown", time: touchdown },
+      { name: "settled", time: settled },
+      { name: "relax", time: settled },
     ];
     // A ballistic flight has constant horizontal velocity, so the plane
     // time is exact even when the authored apex falls before or after it.
@@ -422,10 +422,10 @@ export namespace AutoMovieMotionHumanHighJump {
         Math.abs(along) <=
           (cross.length * AutoMovieEngineVector3.dot(axis, axis)) / 2
       ) {
-        events.push({ name: "barCrossing", ratio: (off + seconds) / duration });
+        events.push({ name: "barCrossing", time: (off + seconds) });
         events.sort(
           (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-            a.ratio - b.ratio,
+            a.time - b.time,
         );
       }
     }

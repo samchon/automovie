@@ -38,6 +38,7 @@ import type {
 import { AutoMovieMotionHumanAuditGround } from "../../audit/internal/AutoMovieMotionHumanAuditGround";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
+import { prepareHumanGroundClearance, prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -911,10 +912,7 @@ function prepareDisplayBatch(
               },
       });
     } else {
-      const frame: IAutoMovieRigidTransform = {
-        position: { x: 0, y: declared.height ?? 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      };
+      const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(declared);
       const support: ISupportSample = {
         frame,
         point:
@@ -1518,10 +1516,16 @@ function prepareDisplayEffector(
       if (slots.some((slot) => body.rest[slot] === undefined))
         return (): ContactPoint => unavailable("unsupportedGeometry");
       owner.world.push(...required);
+      const support = contact.support;
+      const clearance: ReturnType<typeof prepareHumanGroundClearance> | undefined =
+        support.kind !== "ground" || support.frame === undefined
+          ? undefined
+          : prepareHumanGroundClearance(prepareHumanGroundFrame(support));
       const held = AutoMovieMotionHumanAuditGround.prepareHeld(
         body,
         side,
         contact.socket,
+        clearance,
       );
       return (bones): ContactPoint =>
         slots.some((slot) => bones[slot] === undefined)

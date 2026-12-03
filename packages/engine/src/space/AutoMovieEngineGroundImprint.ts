@@ -1,18 +1,19 @@
 import type {
   IAutoMovieMotionGround,
   IAutoMovieMotionInterval,
-  IAutoMovieFootprintRing,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
   IAutoMovieWorldGroundSample,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { AutoMovieEngineSpace } from "./AutoMovieEngineSpace";
+import {
+  type IGroundImprintBounds as IBounds,
+  prepareGroundImprintGrid,
+} from "./internal/prepareGroundImprintGrid";
 
-/** Prepare persistent impressions from stationary contacts on soft ground. */
+/** Prepare persistent footprints, wheel-track sections and other presses. */
 export namespace AutoMovieEngineGroundImprint {
   /** A uniformly compliant material with a fixed sample spacing. */
   export interface IMaterial {
@@ -34,7 +35,7 @@ export namespace AutoMovieEngineGroundImprint {
 
   /** An imposed step of constant load on a fixed footprint. */
   export interface IContact extends IAutoMovieMotionInterval {
-    /** The stationary outline, read once at start for a loaded soft contact. */
+    /** The world XZ outline in metres, read at the start of a loaded soft contact. */
     outline: (t: number) => readonly IAutoMovieVector3[];
 
     /** A nonnegative vertical load in newtons, uniform over the outline. */
@@ -83,11 +84,12 @@ export namespace AutoMovieEngineGroundImprint {
   /**
    * Permanently lower the sample columns under each admitted press.
    *
-   * Positive-depth presses require full compression and stationary rectangular
-   * XZ footprints with disjoint interiors. Corners lie on the sample grid
-   * and each side spans at least two cells. The boundary samples stay at the
-   * original height. Bilinear interpolation gives a one-cell inner transition.
-   * In the transition and under the imprint the ground normal is unknown.
+   * Positive-depth presses require full compression and disjoint, simple
+   * rectilinear XZ outlines. Supply each corner as an integer times the grid
+   * spacing. Each outline encloses an interior grid vertex. Boundary vertices
+   * keep their original height. Bilinear interpolation blends each lowered
+   * vertex with its neighbours. The normal is unknown on the closed outline.
+   * Author a wheel track as fixed sections with their own start times.
    *
    * Uniform pressure times compliance gives depth up to the material cap
    * (FHWA NHI-05-037 §4.4, Winkler foundation). That depth prescribes the
@@ -186,23 +188,28 @@ export namespace AutoMovieEngineGroundImprint {
           compression,
           "Use full compression for loaded imprints.",
         );
-      const bounds: IBounds | null = rectangle(contact.outline(start), spacing);
-      if (bounds === null)
+      const outline: readonly IAutoMovieVector3[] = contact.outline(start);
+      const box: IBounds | null = rectangle(outline, spacing);
+      const grid: ReturnType<typeof prepareGroundImprintGrid> =
+        box === null ? prepareGroundImprintGrid(outline, spacing) : null;
+      const bounds: IBounds | undefined = box ?? grid?.bounds;
+      if (bounds === undefined)
         return refuse(
           "contact",
           prefix + ".outline",
           0,
-          "Use a grid-aligned rectangular outline at least two cells wide and long.",
+          "Use a simple grid-aligned rectilinear outline with an interior grid vertex.",
         );
       const area: number =
-        (bounds.right - bounds.left) * (bounds.far - bounds.near);
+        grid?.area ?? (bounds.right - bounds.left) * (bounds.far - bounds.near);
       const penetration: number = Math.min(depth, compliance * (load / area));
       if (penetration === 0) {
         sinks.push(zero);
         continue;
       }
+      const parts: readonly IBounds[] | undefined = grid?.parts;
       if (
-        stamps.some((stamp: IStamp): boolean => overlaps(stamp.bounds, bounds))
+        stamps.some((stamp: IStamp): boolean => stampOverlaps(stamp, bounds, parts))
       )
         return refuse(
           "contact",
@@ -222,12 +229,19 @@ export namespace AutoMovieEngineGroundImprint {
       sinks.push((t: number): number =>
         holds(t) === undefined ? 0 : penetration,
       );
-      const read: (x: number, z: number) => number = prepareStamp(
-        bounds,
-        inverseSpacing,
-        penetration,
-      );
-      stamps.push({ bounds, time: start, read });
+      if (grid === null)
+        stamps.push({
+          bounds,
+          time: start,
+          read: prepareStamp(bounds, inverseSpacing, penetration),
+        });
+      else
+        stamps.push({
+          bounds,
+          time: start,
+          parts: grid.parts,
+          read: (x: number, z: number): number => penetration * grid.weight(x, z),
+        });
       prints.push({ contact: index, depth: penetration, time: start });
     }
 
@@ -247,16 +261,10 @@ export namespace AutoMovieEngineGroundImprint {
   }
 }
 
-interface IBounds {
-  left: number;
-  right: number;
-  near: number;
-  far: number;
-}
-
 interface IStamp {
   bounds: IBounds;
   time: number;
+  parts?: readonly IBounds[];
   read: (x: number, z: number) => number;
 }
 
@@ -272,28 +280,22 @@ function rectangle(
   spacing: number,
 ): IBounds | null {
   if (outline.length !== 4) return null;
-  const ring: IAutoMovieFootprintRing =
-    AutoMovieEngineSpace.footprintRing(outline);
-  if (AutoMovieEnginePlanarRegion.failure({ outer: ring.plan }) !== null)
-    return null;
-  const xs: number[] = outline.map(
-    (point: IAutoMovieVector3): number => point.x,
-  );
-  const zs: number[] = outline.map(
-    (point: IAutoMovieVector3): number => point.z,
-  );
-  const left: number = Math.min(...xs);
-  const right: number = Math.max(...xs);
-  const near: number = Math.min(...zs);
-  const far: number = Math.max(...zs);
+  const a = outline[0]!;
+  const b = outline[1]!;
+  const c = outline[2]!;
+  const d = outline[3]!;
+  // Opposite corners determine the other two in either winding.
   if (
-    !outline.every(
-      (point: IAutoMovieVector3): boolean =>
-        (point.x === left || point.x === right) &&
-        (point.z === near || point.z === far),
+    !(
+      (b.x === a.x && b.z === c.z && d.x === c.x && d.z === a.z) ||
+      (b.x === c.x && b.z === a.z && d.x === a.x && d.z === c.z)
     )
   )
     return null;
+  const left: number = Math.min(a.x, c.x);
+  const right: number = Math.max(a.x, c.x);
+  const near: number = Math.min(a.z, c.z);
+  const far: number = Math.max(a.z, c.z);
   const columnStart: number = Math.round(left / spacing);
   const columnEnd: number = Math.round(right / spacing);
   const rowStart: number = Math.round(near / spacing);
@@ -318,6 +320,29 @@ function overlaps(a: IBounds, b: IBounds): boolean {
   return (
     a.left < b.right && b.left < a.right && a.near < b.far && b.near < a.far
   );
+}
+
+/** Use the decomposed interiors when an outline is concave. */
+function stampOverlaps(
+  stamp: IStamp,
+  bounds: IBounds,
+  parts: readonly IBounds[] | undefined,
+): boolean {
+  if (!overlaps(stamp.bounds, bounds)) return false;
+  if (stamp.parts === undefined && parts === undefined) return true;
+  const prior: readonly IBounds[] = stamp.parts ?? [stamp.bounds];
+  const next: readonly IBounds[] = parts ?? [bounds];
+  return prior.some((a: IBounds): boolean =>
+    next.some((b: IBounds): boolean => overlaps(a, b)),
+  );
+}
+
+function covers(
+  { left, right, near, far }: IBounds,
+  x: number,
+  z: number,
+): boolean {
+  return left <= x && x <= right && near <= z && z <= far;
 }
 
 /** Factor the uniform rectangular node mask into two linear interpolants. */
@@ -391,20 +416,26 @@ function prepareIndex(stamps: readonly IStamp[]): IStampTree {
  */
 function findStamp(
   { bounds, first, children }: IStampTree,
+  stamps: readonly IStamp[],
   x: number,
   z: number,
   before: number,
 ): number {
-  if (
-    first >= before ||
-    x < bounds.left ||
-    x > bounds.right ||
-    z < bounds.near ||
-    z > bounds.far
-  )
-    return before;
-  if (children === undefined) return first;
-  return findStamp(children[1], x, z, findStamp(children[0], x, z, before));
+  if (first >= before || !covers(bounds, x, z)) return before;
+  if (children === undefined) {
+    const parts: readonly IBounds[] | undefined = stamps[first]!.parts;
+    return parts === undefined ||
+      parts.some((part: IBounds): boolean => covers(part, x, z))
+      ? first
+      : before;
+  }
+  return findStamp(
+    children[1],
+    stamps,
+    x,
+    z,
+    findStamp(children[0], stamps, x, z, before),
+  );
 }
 
 /** Prepare one spatial history and bind its time cutoff on demand. */
@@ -430,7 +461,7 @@ function prepareHistory(
     const count: number = countAt(t);
     if (count === 0) return ground;
     const stampAt = (x: number, z: number): IStamp | undefined => {
-      const index: number = findStamp(tree, x, z, count);
+      const index: number = findStamp(tree, stamps, x, z, count);
       return index === count ? undefined : stamps[index]!;
     };
     return {

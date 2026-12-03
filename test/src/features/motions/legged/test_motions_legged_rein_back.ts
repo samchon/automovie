@@ -103,7 +103,7 @@ export function test_motions_legged_rein_back(): void {
   const from: number = backing[0]!.start;
   const to: number = Math.min(
     backing[backing.length - 1]!.end,
-    trajectory.plan.duration,
+    trajectory.plan.end,
   );
   let grounded: boolean = true;
   for (let t: number = from; t < to; t += 0.002) {

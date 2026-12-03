@@ -129,6 +129,7 @@ function met(
     | undefined = solid ? kind.surfaces?.(ordered) : undefined;
   let world: Record<string, IAutoMovieVector3>;
   let normals: Record<string, IAutoMovieVector3> | undefined;
+  let turns: Record<string, number> | undefined;
   if (surfaces !== undefined) {
     const axes: IAutoMovieMotionHumanFrame = {
       origin: { x: 0, y: 0, z: 0 },
@@ -141,6 +142,7 @@ function met(
     for (const [name, surface] of Object.entries(surfaces)) {
       world[name] = surface.point;
       normals[name] = turned(surface.normal);
+      if (surface.turn !== undefined) (turns ??= {})[name] = surface.turn;
     }
   } else if (solid && kind.place !== undefined) world = kind.place(ordered);
   else
@@ -205,6 +207,8 @@ function met(
     stroke,
     relax: window?.end ?? relaxed!.end + shift,
   };
+  const tabletop: IAutoMovieMotionMeeting.ITabletop | undefined =
+    kind.tabletop?.(ordered, instants);
 
   // A coupling is the kind's, from the ordered roles, and only when every
   // role is present.
@@ -218,6 +222,8 @@ function met(
     kind: kind.name,
     frame,
     ...(normals === undefined ? {} : { normals }),
+    ...(turns === undefined ? {} : { turns }),
+    ...(tabletop === undefined ? {} : { tabletop }),
     contacts: Object.fromEntries(
       Object.entries(world).map(
         ([name, point]: [string, IAutoMovieVector3]): [

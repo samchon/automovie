@@ -1,7 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
-import {
-  prepareHumanPostureTrajectory
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
+import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -74,8 +75,8 @@ export function test_motions_posture_prepare_human_posture_trajectory(): void {
   };
   const at: (seconds: number) => IAutoMovieMotionHumanPosture =
     prepareHumanPostureTrajectory([
-      { seconds: 0, posture: first },
-      { seconds: 2, posture: last },
+      { time: 0, posture: first },
+      { time: 2, posture: last },
     ]);
 
   // 1. Held outside the knots.

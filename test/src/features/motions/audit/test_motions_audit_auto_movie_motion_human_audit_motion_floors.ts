@@ -35,48 +35,52 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_floors()
     {
       part: "leftFoot",
       kind: "plant",
-      from: 0.0625,
-      to: 0.25,
+      start: 0.0625,
+      end: 0.25,
       support: { kind: "ground", height: 0.3 },
     },
     {
       part: "rightFoot",
       kind: "plant",
-      from: 0.125,
-      to: 0.25,
+      start: 0.125,
+      end: 0.25,
       support: { kind: "ground", height: 0.1 },
     },
     {
       part: "rightFoot",
       kind: "plant",
-      from: 0,
-      to: 0.25,
+      start: 0,
+      end: 0.25,
       socket: "ball",
       support: { kind: "ground", height: 0.5 },
     },
     {
       part: "seat",
       kind: "seat",
-      from: 0.5,
-      to: 0.75,
+      start: 0.5,
+      end: 0.75,
       support: { kind: "prop", subject: "stool" },
     },
   ];
   const motion: IAutoMovieMotionHumanAuditMotion = {
-    duration: 4,
-    bones: () => new Map(),
+    end: 4,
+    bones: () => () => [],
     segments: () => [
       {
         name: "climb",
-        start: 0,
+        offset: 0,
         entryTime: 0,
         end: 4,
-        plan: { duration: 4, contacts },
+        plan: { end: 4, contacts },
       },
     ],
   };
-  const floor: (seconds: number) => number | null =
-    AutoMovieMotionHumanAuditMotion.floors(motion, "a");
+  const floor: ReturnType<typeof AutoMovieMotionHumanAuditMotion.prepareFloors> =
+    AutoMovieMotionHumanAuditMotion.prepareFloors(
+      motion,
+      "a",
+      AutoMovieMotionHumanAuditMotion.windows(motion, "a"),
+    );
   TestValidator.equals(
     "the floor over the film",
     [0.1, 0.4, 0.75, 1.5, 2.5, 3.5].map(floor),
@@ -84,17 +88,17 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_floors()
   );
   function bare(water: boolean): IAutoMovieMotionHumanAuditMotion {
     return {
-      duration: 1,
-      bones: () => new Map(),
+      end: 1,
+      bones: () => () => [],
       segments: () => [],
-      water: () => water,
+      water: () => () => water,
     };
   }
   TestValidator.equals(
     "water without a ground contact",
     [
-      AutoMovieMotionHumanAuditMotion.floors(bare(true), "a")(0.5),
-      AutoMovieMotionHumanAuditMotion.floors(bare(false), "a")(0.5),
+      AutoMovieMotionHumanAuditMotion.prepareFloors(bare(true), "a", [])(0.5),
+      AutoMovieMotionHumanAuditMotion.prepareFloors(bare(false), "a", [])(0.5),
     ],
     [null, 0],
   );

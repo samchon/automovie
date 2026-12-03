@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanDance,
   IAutoMovieMotionHumanDanceBeats,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -19,6 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
@@ -27,14 +30,12 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { danceAsynchrony } from "./danceAsynchrony";
 import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareDanceSteps } from "./prepareDanceSteps";
 import { prepareWaltzBox } from "./prepareWaltzBox";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A solo dance step locked to a declared beat: the bounce, the side-to-side
@@ -103,12 +104,18 @@ export namespace dance {
    */
   export const BOUNCE: number = 0.01;
 
-  /*
-   * Plan a dance step.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the tempo is not positive or the beat count is
-   * not a positive whole number.
+  /**
+   * Plan a bounce, sway, step-touch or box step on an authored beat grid.
+   *
+   * The default grid is eight beats at 120 BPM with a one-beat lead and a
+   * one-beat exit. `beat1` onward and `relax` stay on the score. Seeded
+   * anticipation moves the step and its contact windows relative to the score.
+   * A waltz uses a box step and defaults to exact cue timing.
+   *
+   * @param context The dancer, figure and optional cue track.
+   * @returns The plan with its score events and performed foot contacts.
+   * @throws {AutoMovieMotionHumanRefusal} For inadmissible beat timing or a
+   *   waltz requested with a figure other than the box step.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDance.IParams>,
@@ -163,10 +170,6 @@ export namespace dance {
             beatAt(beats),
             duration,
           );
-    const framePoint: ReturnType<typeof prepareHumanFramePoint> =
-      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw });
-    const leftward: IAutoMovieVector3 = framePoint({ x: 1, y: 0, z: 0 });
-    const forward: IAutoMovieVector3 = framePoint({ x: 0, y: 0, z: 1 });
     const stance: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
@@ -226,6 +229,9 @@ export namespace dance {
         break;
       }
       case "sway": {
+        const floor: IAutoMovieMotionHumanFrame.IFloor =
+          AutoMovieMotionHumanFrame.floor(entry.root, entry.yaw);
+        const leftward: IAutoMovieVector3 = floor.direction({ x: 1, y: 0, z: 0 });
         const half: number =
           (AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
@@ -276,6 +282,10 @@ export namespace dance {
       }
       case "stepTouch":
       case "boxStep": {
+        const floor: IAutoMovieMotionHumanFrame.IFloor =
+          AutoMovieMotionHumanFrame.floor(entry.root, entry.yaw);
+        const leftward: IAutoMovieVector3 = floor.direction({ x: 1, y: 0, z: 0 });
+        const forward: IAutoMovieVector3 = floor.forward;
         const { paths, trajectories }: ReturnType<typeof prepareDanceSteps> =
           prepareDanceSteps({
             kind: p.kind,
@@ -349,8 +359,8 @@ export namespace dance {
             rightLeg: goalOf.right(entry, trajectories.right.placed(t), true),
           }),
         });
-        const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
-          prepareLowerHumanPosture(body)();
+        const lower: ReturnType<typeof AutoMovieMotionHumanPose.prepareLower> =
+          AutoMovieMotionHumanPose.prepareLower(context);
         primitives.push(
           waltz === undefined
             ? sway

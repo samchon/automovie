@@ -28,10 +28,10 @@ export namespace AutoMovieEngineMotionBrachiation {
     /** Arm length from hold to centre of mass in metres, positive. */
     arm: number;
 
-    /** Requested transfer mode. The periodic model admits ricochetal flight. */
+    /** Fly between holds or transfer at rest while bearing continuously. */
     mode: "ricochetal" | "continuous";
 
-    /** Release angle from hanging in degrees, strictly between 0 and 90. */
+    /** Swing endpoint angle from hanging, in degrees, strictly between 0 and 90. */
     angle: number;
   }
 
@@ -43,10 +43,10 @@ export namespace AutoMovieEngineMotionBrachiation {
 
   /** A plan beginning at the first grasp and ending at the last grasp. */
   export interface IPlan extends IAutoMovieEngineMotionPlan {
-    /** Bearing intervals in order, with an open-ended terminal hold. */
+    /** Half-open bearing intervals in order, with an open-ended terminal hold. */
     holds: readonly IHold[];
 
-    /** The flights on the plan clock, from release to grasp. */
+    /** Flights on the plan clock from release to grasp. Empty for continuous contact. */
     flights: readonly IFlight[];
   }
 
@@ -57,18 +57,27 @@ export namespace AutoMovieEngineMotionBrachiation {
   export type RefusalKind = "holds" | "arm" | "angle" | "mode" | "reach";
 
   /**
-   * Prepare a straight, level ricochetal course with equally spaced holds.
+   * Prepare a straight, level course with equally spaced holds.
    *
-   * Each held swing runs from the incoming catch angle to the outgoing
-   * release angle. The intervening parabola is tangent to both swings.
-   * The first displacement sets the timing. Adjacent displacements may differ
-   * by coordinate roundoff within film refinement. Each swing is placed at
-   * its authored hold, and each flight needs positive horizontal separation
-   * both in the course plane and after placement in world coordinates.
-   * Entry and exit are cuts on the periodic point-mass orbit. Body
-   * orientation is fixed because the model has no rotational body state.
+   * The point mass swings from the negative to the positive endpoint angle
+   * at each hold. Ricochetal spacing exceeds `2 * arm * sin(angle)` and the
+   * intervening flight is tangent to both swings. Continuous contact requires
+   * that spacing within roundoff, below twice the arm length. Each swing then
+   * lasts half a pendulum period and transfers at zero speed. Its release and
+   * the next grasp share one second, owned by the incoming hold.
    *
-   * Bertram et al. 1999, J. Exp. Biol. 202:2609–2617, Fig. 1B and equations 1–5.
+   * The first displacement sets the course direction and ricochetal timing.
+   * Adjacent displacements may differ by coordinate roundoff within film
+   * refinement. Each swing uses its authored hold. World placement must
+   * preserve a positive flight gap or keep a continuous transfer within film
+   * refinement. Samples use world metres and seconds with identity rotation.
+   * Reads outside the plan hold its endpoints at rest.
+   *
+   * Bertram et al. (1999), doi:10.1242/jeb.202.19.2609, Fig. 1 and Eqs. 1–5.
+   *
+   * @param props The authored holds, arm length, transfer mode and endpoint angle.
+   * @returns The prepared course, or a refusal for the hold geometry, arm length,
+   *   angle, continuous spacing (`mode`), or insufficient flight span (`reach`).
    */
   export function prepare(
     props: IProps,
@@ -86,13 +95,6 @@ export namespace AutoMovieEngineMotionBrachiation {
       );
     if (arm <= 0)
       return refuseKernel("arm", "arm", arm, "give a positive arm length");
-    if (mode === "continuous")
-      return refuseKernel(
-        "mode",
-        "mode",
-        0,
-        "choose ricochetal or provide a continuous-contact transfer plan",
-      );
     if (angle <= 0 || angle >= 90)
       return refuseKernel(
         "angle",
@@ -109,11 +111,37 @@ export namespace AutoMovieEngineMotionBrachiation {
     const sine: number = Math.sin(radians);
     const cosine: number = Math.cos(radians);
     const reach: number = arm * sine;
-    const minimumSpacing: number = 2 * reach;
+    const swingSpan: number = 2 * reach;
+    const flightGap: number = spacing - swingSpan;
     const reachFix: string =
-      "space the holds farther than " + minimumSpacing + " m or reduce the angle";
-    if (spacing <= minimumSpacing)
+      "space the holds farther than " + swingSpan + " m or reduce the angle";
+    if (mode === "ricochetal" && flightGap <= 0)
       return refuseKernel("reach", "holds[1]", spacing, reachFix);
+    const stepRoundoffX: number = displacementRoundoff(first.x, second.x, stepX);
+    const stepRoundoffZ: number = displacementRoundoff(first.z, second.z, stepZ);
+    if (mode === "continuous") {
+      if (spacing <= 0 || spacing >= 2 * arm)
+        return refuseKernel(
+          "mode",
+          "holds[1]",
+          spacing,
+          "give distinct holds less than twice the arm length apart",
+        );
+      const gap: number = Math.abs(flightGap);
+      const roundoff: number =
+        Math.hypot(stepRoundoffX, stepRoundoffZ) +
+        displacementRoundoff(swingSpan, spacing, flightGap);
+      if (
+        gap > AutoMovieEngineFilmTolerance.REFINEMENT ||
+        gap > roundoff
+      )
+        return refuseKernel(
+          "mode",
+          "holds[1]",
+          spacing,
+          "match the spacing to twice the horizontal arm reach at the endpoint angle",
+        );
+    }
     const horizontal: IAutoMovieVector3 = {
       x: stepX / spacing,
       y: 0,
@@ -121,8 +149,6 @@ export namespace AutoMovieEngineMotionBrachiation {
     };
     const offsetX: number = reach * horizontal.x;
     const offsetZ: number = reach * horizontal.z;
-    const stepRoundoffX: number = displacementRoundoff(first.x, second.x, stepX);
-    const stepRoundoffZ: number = displacementRoundoff(first.z, second.z, stepZ);
     let previous: IAutoMovieVector3 = first;
     for (let index: number = 1; index < holds.length; ++index) {
       const hold: IAutoMovieVector3 = holds[index]!;
@@ -141,7 +167,9 @@ export namespace AutoMovieEngineMotionBrachiation {
         const errorZ: number = Math.abs(z - stepZ);
         if (errorX !== 0 || errorZ !== 0) {
           const error: number = Math.hypot(errorX, errorZ);
+          const across: number = x * horizontal.x + z * horizontal.z;
           if (
+            (mode === "continuous" && across <= 0) ||
             error > AutoMovieEngineFilmTolerance.REFINEMENT ||
             errorX > stepRoundoffX + displacementRoundoff(previous.x, hold.x, x) ||
             errorZ > stepRoundoffZ + displacementRoundoff(previous.z, hold.z, z)
@@ -152,8 +180,7 @@ export namespace AutoMovieEngineMotionBrachiation {
               error,
               "give collinear holds with equal spacing",
             );
-          const across: number = x * horizontal.x + z * horizontal.z;
-          if (across <= minimumSpacing)
+          if (mode === "ricochetal" && across <= swingSpan)
             return refuseKernel(
               "reach",
               "holds[" + index + "]",
@@ -162,49 +189,51 @@ export namespace AutoMovieEngineMotionBrachiation {
             );
         }
       }
-      const placedGap: number =
-        (hold.x - offsetX - (previous.x + offsetX)) * horizontal.x +
-        (hold.z - offsetZ - (previous.z + offsetZ)) * horizontal.z;
-      if (placedGap <= 0)
-        return refuseKernel(
-          "holds",
-          "holds[" + index + "]",
-          placedGap,
-          "place the course nearer the world origin or increase the flight span",
-        );
+      const placedX: number = hold.x - offsetX - (previous.x + offsetX);
+      const placedZ: number = hold.z - offsetZ - (previous.z + offsetZ);
+      if (mode === "ricochetal") {
+        const placedGap: number =
+          placedX * horizontal.x + placedZ * horizontal.z;
+        if (placedGap <= 0)
+          return refuseKernel(
+            "holds",
+            "holds[" + index + "]",
+            placedGap,
+            "place the course nearer the world origin or increase the flight span",
+          );
+      } else {
+        const error: number = Math.hypot(placedX, placedZ);
+        if (error > AutoMovieEngineFilmTolerance.REFINEMENT)
+          return refuseKernel(
+            "holds",
+            "holds[" + index + "]",
+            error,
+            "place the course nearer the world origin or match the spacing to the swing",
+            { maximum: AutoMovieEngineFilmTolerance.REFINEMENT, unit: "m" },
+          );
+      }
       previous = hold;
     }
 
-    const g: number = AutoMovieEngineGravity.STANDARD;
     const verticalDrop: number = arm * cosine;
     // Equal-height endpoints are separated by D - 2 L sin(angle). Newtonian
     // flight over that distance fixes the tangent speed (Bertram Fig. 1B).
-    const flightSpeed: number = Math.sqrt(
-      (g * (spacing - minimumSpacing)) / (2 * sine * cosine),
-    );
-    const across: number = flightSpeed * cosine;
-    const up: number = flightSpeed * sine;
-    const flightDuration: number = (2 * up) / g;
-    const swing: ISwing = prepareSwing(arm, radians, flightSpeed / arm);
-    const flight: AutoMovieEngineMotionBallistic.IPrepared =
-      AutoMovieEngineMotionBallistic.prepare({
-        origin: { x: reach, y: -verticalDrop, z: 0 },
-        velocity: { x: across, y: up, z: 0 },
-        gravity: AutoMovieEngineGravity.DOWN,
-        radius: 0,
-        end: flightDuration,
-      });
-    const air: (t: number) => ICourseSample = (t: number): ICourseSample => {
-      const state: AutoMovieEngineMotionBallistic.IState = flight.at(t);
-      return {
-        x: state.position.x,
-        y: state.position.y,
-        vx: state.velocity.x,
-        vy: state.velocity.y,
-        ax: 0,
-        ay: -g,
-      };
-    };
+    const flightSpeed: number =
+      mode === "continuous"
+        ? 0
+        : Math.sqrt(
+            (AutoMovieEngineGravity.STANDARD * flightGap) / (2 * sine * cosine),
+          );
+    const swing: ICoursePhase = prepareSwing(arm, radians, flightSpeed / arm);
+    const flight: ICoursePhase | null =
+      mode === "continuous"
+        ? null
+        : prepareFlight(
+            reach,
+            verticalDrop,
+            flightSpeed * cosine,
+            flightSpeed * sine,
+          );
     const place: ReturnType<typeof prepareCourseFrame> =
       prepareCourseFrame(horizontal);
     const segments: ISegment[] = [];
@@ -214,19 +243,19 @@ export namespace AutoMovieEngineMotionBrachiation {
     let start: number = 0;
     for (let index: number = 0; index < holds.length - 1; ++index) {
       const release: number = start + swing.end;
-      const next: number = release + flightDuration;
       const frame: ReturnType<typeof place> = place(holds[index]!);
-      segments.push(
-        prepareSegment(start, frame, swing.at),
-        prepareSegment(release, frame, air),
-      );
+      segments.push(prepareSegment(start, frame, swing.at));
       spans.push({ hold: index, start, end: release });
-      flights.push({ start: release, end: next });
       instants.push(
         { time: start, label: "grasp" + (index + 1) },
         { time: release, label: "release" + (index + 1) },
       );
-      start = next;
+      start = release;
+      if (flight !== null) {
+        segments.push(prepareSegment(release, frame, flight.at));
+        start += flight.end;
+        flights.push({ start: release, end: start });
+      }
     }
     const end: number = start;
     spans.push({ hold: holds.length - 1, start: end, end: Infinity });
@@ -294,8 +323,8 @@ interface ICourseSample {
   ay: number;
 }
 
-/** A bearing phase on its own clock. */
-interface ISwing {
+/** A swing or flight on its own clock. */
+interface ICoursePhase {
   end: number;
   at: (t: number) => ICourseSample;
 }
@@ -319,24 +348,62 @@ function prepareSegment(
 }
 
 /**
- * Prepare the symmetric pendulum arc by energy and invert its endpoint phase.
+ * Prepare a symmetric pendulum arc from its endpoint speed and angle.
+ *
+ * With zero endpoint speed, the endpoint phase is the turning point K(m).
+ * Otherwise invert the requested endpoint angle on the forward arc.
  * NIST DLMF 22.19.2, 22.19.3 and 22.17 give libration and reciprocal modulus.
  */
 function prepareSwing(
   arm: number,
   angle: number,
   incomingRate: number,
-): ISwing {
+): ICoursePhase {
   const omegaSquared: number = AutoMovieEngineGravity.STANDARD / arm;
   const omega: number = Math.sqrt(omegaSquared);
   const halfSine: number = Math.sin(angle / 2);
   const energy: number = halfSine ** 2 + (incomingRate / (2 * omega)) ** 2;
-  const k: number = Math.sqrt(Math.min(1, energy));
+  const startsAtRest: boolean = incomingRate === 0;
+  const k: number = startsAtRest ? halfSine : Math.sqrt(Math.min(1, energy));
   const parameter: number = Math.min(energy, 1 / energy);
   const phaseRate: number = omega * Math.sqrt(Math.max(1, energy));
   const jacobi: (u: number) => AutoMovieEngineEllipticFunctions.IJacobi =
     AutoMovieEngineEllipticFunctions.prepareJacobi(parameter);
-  const target: number = Math.min(1, halfSine / k);
+  const halfPhase: number = startsAtRest
+    ? AutoMovieEngineEllipticFunctions.firstKind(1 - parameter)
+    : resolveSwingEndpointPhase(
+        arm,
+        parameter,
+        Math.min(1, halfSine / k),
+        jacobi,
+      );
+  const end: number = (2 * halfPhase) / phaseRate;
+  const fromAngle: (theta: number, rate: number) => ICourseSample =
+    preparePendulumFrame(arm, omegaSquared);
+  const ready: ICourseSample = fromAngle(-angle, incomingRate);
+  const angularScale: number = 2 * k * phaseRate;
+  const librates: boolean = energy <= 1;
+  return {
+    end,
+    at: (t: number): ICourseSample => {
+      if (t === 0) return ready;
+      const sample: AutoMovieEngineEllipticFunctions.IJacobi = jacobi(
+        t * phaseRate - halfPhase,
+      );
+      const theta: number = 2 * Math.asin(k * sample.sn);
+      const rate: number = angularScale * (librates ? sample.cn : sample.dn);
+      return fromAngle(theta, rate);
+    },
+  };
+}
+
+/** Find the endpoint phase for a swing with nonzero tangent speed. */
+function resolveSwingEndpointPhase(
+  arm: number,
+  parameter: number,
+  target: number,
+  jacobi: (u: number) => AutoMovieEngineEllipticFunctions.IJacobi,
+): number {
   // The incomplete elliptic integral of the first kind is bounded by its
   // amplitude times the integrand at the endpoint, and by the complete integral.
   const high: number = Math.min(
@@ -356,23 +423,38 @@ function prepareSwing(
           AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * (Math.PI / 180),
         ) / 2,
     });
-  const halfPhase: number = (bracket.low + bracket.high) / 2;
-  const end: number = (2 * halfPhase) / phaseRate;
-  const fromAngle: (theta: number, rate: number) => ICourseSample =
-    preparePendulumFrame(arm, omegaSquared);
-  const ready: ICourseSample = fromAngle(-angle, incomingRate);
-  const angularScale: number = 2 * k * phaseRate;
-  const librates: boolean = energy <= 1;
+  return (bracket.low + bracket.high) / 2;
+}
+
+/** Read a prepared ballistic arc in the vertical course plane. */
+function prepareFlight(
+  reach: number,
+  drop: number,
+  across: number,
+  up: number,
+): ICoursePhase {
+  const ay: number = -AutoMovieEngineGravity.STANDARD;
+  const end: number = (2 * up) / -ay;
+  const flight: AutoMovieEngineMotionBallistic.IPrepared =
+    AutoMovieEngineMotionBallistic.prepare({
+      origin: { x: reach, y: -drop, z: 0 },
+      velocity: { x: across, y: up, z: 0 },
+      gravity: AutoMovieEngineGravity.DOWN,
+      radius: 0,
+      end,
+    });
   return {
     end,
     at: (t: number): ICourseSample => {
-      if (t === 0) return ready;
-      const sample: AutoMovieEngineEllipticFunctions.IJacobi = jacobi(
-        t * phaseRate - halfPhase,
-      );
-      const theta: number = 2 * Math.asin(k * sample.sn);
-      const rate: number = angularScale * (librates ? sample.cn : sample.dn);
-      return fromAngle(theta, rate);
+      const state: AutoMovieEngineMotionBallistic.IState = flight.at(t);
+      return {
+        x: state.position.x,
+        y: state.position.y,
+        vx: state.velocity.x,
+        vy: state.velocity.y,
+        ax: 0,
+        ay,
+      };
     },
   };
 }

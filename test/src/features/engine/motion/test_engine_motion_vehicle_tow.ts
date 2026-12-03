@@ -81,20 +81,16 @@ export function test_engine_motion_vehicle_tow(): void {
   const h: number = 1e-4;
   for (const curvature of [0.1, -0.3, 0.5, -0.5, 0.75, -1.2])
     for (const start of [-150, -20, 0, 35, 170]) {
+      const read = AutoMovieEngineMotionVehicle.prepareTow({
+        drawbar: 2,
+        angle: start,
+        curvature,
+      });
       let previous: number = start;
       for (let k: number = 1; k <= 120; ++k) {
         const s: number = k * 0.25;
-        const props: Omit<IAutoMovieMotionVehicle.ITow, "distance"> = {
-          drawbar: 2,
-          angle: start,
-          curvature,
-        };
-        const at: number = tow({ ...props, distance: s }) / DEG;
-        const rate: number =
-          (tow({ ...props, distance: s + h }) -
-            tow({ ...props, distance: s - h })) /
-          DEG /
-          (2 * h);
+        const at: number = read(s) / DEG;
+        const rate: number = (read(s + h) - read(s - h)) / DEG / (2 * h);
         if (Math.abs(rate - (curvature - Math.sin(at) / 2)) > 1e-6)
           TestValidator.predicate(
             `equation at κ ${curvature}, start ${start}°, s ${s} m`,
@@ -112,18 +108,13 @@ export function test_engine_motion_vehicle_tow(): void {
   // 4. Flow, mirror, scale and determinism.
   for (const curvature of [0.1, 0.5, 0.9])
     for (const start of [-80, 25, 120]) {
-      const whole: number = tow({
+      const read = AutoMovieEngineMotionVehicle.prepareTow({
         drawbar: 2,
         angle: start,
         curvature,
-        distance: 5.5,
       });
-      const first: number = tow({
-        drawbar: 2,
-        angle: start,
-        curvature,
-        distance: 2,
-      });
+      const whole: number = read(5.5);
+      const first: number = read(2);
       TestValidator.predicate(
         `flow property at κ ${curvature} from ${start}°`,
         nclose(
@@ -169,5 +160,6 @@ export function test_engine_motion_vehicle_tow(): void {
  * The hitch angle, degrees.
  */
 function tow(props: IAutoMovieMotionVehicle.ITow): number {
-  return AutoMovieEngineMotionVehicle.tow(props);
+  const { distance, ...fixed } = props;
+  return AutoMovieEngineMotionVehicle.prepareTow(fixed)(distance);
 }

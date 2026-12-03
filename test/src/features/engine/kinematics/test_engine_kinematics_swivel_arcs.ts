@@ -93,15 +93,16 @@ export function test_engine_kinematics_swivel_arcs(): void {
     ],
     [-90, null],
   );
+  const lowest = AutoMovieEngineSwivelArcs.prepareLowest(cos);
   TestValidator.predicate(
     "lowest ends",
-    near(AutoMovieEngineSwivelArcs.lowest(cos, -30, 30), Math.cos(Math.PI / 6)),
+    near(lowest(-30, 30), Math.cos(Math.PI / 6)),
   );
   TestValidator.equals(
     "lowest trough",
     [
-      AutoMovieEngineSwivelArcs.lowest(cos, 90, 270),
-      AutoMovieEngineSwivelArcs.lowest(cos, 0, 400),
+      lowest(90, 270),
+      lowest(0, 400),
     ],
     [-1, -1],
   );
@@ -161,25 +162,27 @@ export function test_engine_kinematics_swivel_arcs(): void {
   );
 
   // 6.
+  const covers = AutoMovieEngineSwivelArcs.prepareCovers(M);
   TestValidator.equals(
     "covers",
     [
-      AutoMovieEngineSwivelArcs.covers(M, 355, 365),
-      AutoMovieEngineSwivelArcs.covers(M, 715, 718),
-      AutoMovieEngineSwivelArcs.covers(M, 25, 30),
-      AutoMovieEngineSwivelArcs.covers("all", 0, 1),
+      covers(355, 365),
+      covers(715, 718),
+      covers(25, 30),
+      AutoMovieEngineSwivelArcs.prepareCovers("all")(0, 1),
     ],
     [true, true, false, true],
   );
 
   // 7.
+  const nearest = AutoMovieEngineSwivelArcs.prepareNearest(M);
   TestValidator.equals(
     "nearest",
     [
-      AutoMovieEngineSwivelArcs.nearest(M, 0),
-      AutoMovieEngineSwivelArcs.nearest(M, 15),
-      AutoMovieEngineSwivelArcs.nearest(M, 100),
-      AutoMovieEngineSwivelArcs.nearest("all", 5),
+      nearest(0),
+      nearest(15),
+      nearest(100),
+      AutoMovieEngineSwivelArcs.prepareNearest("all")(5),
     ],
     [-10, 20, 100, null],
   );
@@ -205,11 +208,12 @@ export function test_engine_kinematics_swivel_arcs(): void {
   );
 
   // 9.
+  const holding = AutoMovieEngineSwivelArcs.prepareHolding([{ from: 10, to: 20 }]);
   TestValidator.equals(
     "holding",
     [
-      AutoMovieEngineSwivelArcs.holding([{ from: 10, to: 20 }], 375),
-      AutoMovieEngineSwivelArcs.holding([{ from: 10, to: 20 }], 25),
+      holding(375),
+      holding(25),
     ],
     [{ from: 370, to: 380 }, null],
   );

@@ -313,10 +313,10 @@ export namespace AutoMovieMotionHumanClearance {
   }
 
   /**
-   * Parts kept at least a margin from subjects over a window: joint tracks on
-   * the parts' free joints, keyed where the least change that restores the
-   * margin (`clearance.margin`, or `clearance.partner` for a performer) was
-   * solved.
+   * Prepare joint tracks that keep parts clear over a half-open window.
+   * The start is included and the end hands back to the tracks beneath.
+   * The margin defaults to `clearance.margin`, or `clearance.partner` for a
+   * performer.
    *
    * A part's free joints are its bone's chain from the spine (the trunk, the
    * neck, the head, a shoulder) or from the hip joint (a leg): the hips go
@@ -334,8 +334,9 @@ export namespace AutoMovieMotionHumanClearance {
    * (`AutoMovieEngineMotionChain.prepareReach`, FABRIK, Aristidou and Lasenby 2011),
    * so the joints turn as little as the reach needs. Each restoration is
    * measured again, up to `ROUNDS` times. A posture already clear is left as
-   * it is, so a part moves only where a margin needs restoring. The keyed
-   * angles replace those beneath over the window.
+   * it is. A joint whose angles stay at their entry values across the keys
+   * has no track. For each joint that changes, playback replaces its angles
+   * over the window. The reach and distance queries run during preparation.
    *
    * A measured range in metres sets the minimum at the performer's proficiency.
    * The seed can choose a larger target, recorded in `variations`. First the
@@ -412,10 +413,22 @@ export namespace AutoMovieMotionHumanClearance {
           context.body,
           bones,
         );
+        const measured: IMeasuredPart = prepareMeasuredPart(
+          context,
+          part,
+          props.subjects,
+        );
         return {
-          ...prepareMeasuredPart(context, part, props.subjects),
+          ...measured,
           prepared,
           place: prepareHumanChainPlace(context.body, prepared),
+          reach: prepareFirstHumanBinding(() =>
+            AutoMovieEngineMotionChain.prepareReach({
+              chain: prepared.links,
+              point: measured.profile[0]!.offset,
+              solver: KEEP_SOLVER,
+            }),
+          ),
           write: prepareHumanChainWrite(context.body, prepared),
           held:
             leg === null
@@ -523,9 +536,7 @@ export namespace AutoMovieMotionHumanClearance {
           all: readonly AutoMovieHumanoidBone[],
         ): boolean => all.indexOf(bone) === i,
       );
-    // The kept joints at a second, in units of the angle refinement, so one
-    // absolute tolerance is each angle's own: the restoration runs only at
-    // the knots AutoKnots places.
+    // Fit clinical angles at the knots AutoKnots places.
     const kept: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
@@ -542,47 +553,62 @@ export namespace AutoMovieMotionHumanClearance {
       end,
       evaluate: (t: number): number[] => {
         const posture: IAutoMovieMotionHumanPosture = kept(entry, t);
-        return bones.flatMap((bone: AutoMovieHumanoidBone): number[] =>
-          (posture.joints[bone] ?? ZERO).map(
-            (angle: number): number =>
-              angle / AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
-          ),
+        return bones.flatMap(
+          (bone: AutoMovieHumanoidBone): readonly number[] =>
+            posture.joints[bone] ?? ZERO,
         );
       },
-      tolerance: { kind: "absolute", absolute: 1 },
+      tolerance: {
+        kind: "absolute",
+        absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+      },
       maxKnots: humanSampledKnotLimit(end - start, HUMAN_ARM_TRAJECTORY_STEP),
     });
     const last: number = knots.times.length - 1;
     return prepareHumanPart({
-      tracks: bones.map(
+      tracks: bones.flatMap(
         (
           bone: AutoMovieHumanoidBone,
           b: number,
-        ): IAutoMovieMotionHumanPreparedJoint =>
-          prepareHumanJointTrack({
-            start,
-            end,
-            bone,
-            blend: "replace",
-            angles: knots.times.map(
-              (
-                time: number,
-                k: number,
-              ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-                const values: readonly number[] = knots.values[k]!;
-                const scale: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
-                return {
-                  type: k === 0 || k === last ? "stop" : "pass",
-                  time,
-                  value: {
-                    x: values[3 * b]! * scale,
-                    y: values[3 * b + 1]! * scale,
-                    z: values[3 * b + 2]! * scale,
-                  },
-                };
-              },
-            ),
-          }),
+        ): IAutoMovieMotionHumanPreparedJoint[] => {
+          const offset: number = 3 * b;
+          const original: readonly [number, number, number] =
+            entry.joints[bone] ?? ZERO;
+          if (
+            knots.values.every(
+              (values: readonly number[]): boolean =>
+                values[offset] === original[0] &&
+                values[offset + 1] === original[1] &&
+                values[offset + 2] === original[2],
+            )
+          )
+            return [];
+          return [
+            prepareHumanJointTrack({
+              start,
+              end,
+              bone,
+              blend: "replace",
+              angles: knots.times.map(
+                (
+                  time: number,
+                  k: number,
+                ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+                  const values: readonly number[] = knots.values[k]!;
+                  return {
+                    type: k === 0 || k === last ? "stop" : "pass",
+                    time,
+                    value: {
+                      x: values[offset]!,
+                      y: values[offset + 1]!,
+                      z: values[offset + 2]!,
+                    },
+                  };
+                },
+              ),
+            }),
+          ];
+        },
       ),
       defaults: [general, partner].flatMap(
         (
@@ -651,6 +677,7 @@ type IFramedSubjects = readonly (
 interface IKeptChain extends IMeasuredPart {
   prepared: IHumanChainPrepared;
   place: ReturnType<typeof prepareHumanChainPlace>;
+  reach: () => ReturnType<typeof AutoMovieEngineMotionChain.prepareReach>;
   write: ReturnType<typeof prepareHumanChainWrite>;
   held: (posture: IAutoMovieMotionHumanPosture) => boolean;
 }
@@ -682,8 +709,8 @@ interface IStopped {
 const ZERO: readonly [number, number, number] = [0, 0, 0];
 
 /*
- * The FABRIK budget a restoration reaches by: the engine's aim budget and its
- * two-link tolerance, as the head's reach takes them.
+ * The FABRIK budget for fitting a clearance key: the engine's key-fit pass
+ * count and reach tolerance.
  */
 const KEEP_SOLVER: IAutoMovieMotionChainFabrik = {
   type: "fabrik",
@@ -867,11 +894,12 @@ function prepareKept(
     minimum,
     chains,
     requested,
+    context.work,
   );
   const keepExtra: IRestore | undefined =
     preferred === undefined
       ? undefined
-      : prepareRestore(context.body, preferred, chains, requested);
+      : prepareRestore(context.body, preferred, chains, requested, context.work);
   const framed: readonly (IHumanClearanceFramedReader | undefined)[] =
     prepareFramedSubjects(context, subjects);
   const readExternal: (readonly (IReadExternalSubject | undefined)[])[] =
@@ -926,6 +954,7 @@ function prepareRestore(
   margins: readonly number[],
   chains: readonly IKeptChain[],
   requested: readonly AutoMovieHumanoidBone[],
+  work: IAutoMovieMotionHumanActionContext["work"],
 ): IRestore {
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
@@ -1016,17 +1045,14 @@ function prepareRestore(
         };
       const away: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(gradient);
       const placed: IHumanChainPlaced = worst.chain.place(now);
-      const tip: IAutoMovieRigidTransform = placed.frames[placed.frames.length - 1]!;
       const centre: IAutoMovieVector3 = worst.segments[0]!.pose.position;
+      work?.({
+        kind: "solve",
+        operation: "AutoMovieEngineMotionChain.reach",
+        command: "AutoMovieMotionHumanClearance.keep",
+      });
       const reached: IAutoMovieMotionChain.IReachResult =
-        AutoMovieEngineMotionChain.prepareReach({
-          chain: worst.chain.prepared.links,
-          point: AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(tip.rotation),
-            AutoMovieEngineVector3.subtract(centre, tip.position),
-          ),
-          solver: KEEP_SOLVER,
-        })({
+        worst.chain.reach()({
           base: placed.base,
           parent: placed.parent,
           target: AutoMovieEngineVector3.add(

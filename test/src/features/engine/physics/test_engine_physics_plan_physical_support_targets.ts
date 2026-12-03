@@ -41,14 +41,12 @@ function articulated(
   return profile.joints.every(
     (joint: IProfile["joints"][number]): boolean =>
       AutoMovieEngineVector3.distance(
-        AutoMovieEnginePhysics.physicalSupportPoint(
-          targets[joint.parent]!,
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(
           joint.parentFrame.position,
-        ),
-        AutoMovieEnginePhysics.physicalSupportPoint(
-          targets[joint.child]!,
+        )(targets[joint.parent]!),
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(
           joint.childFrame.position,
-        ),
+        )(targets[joint.child]!),
       ) <= ANCHOR,
   );
 }
@@ -110,19 +108,20 @@ export function test_engine_physics_plan_physical_support_targets(): void {
     })),
   };
   const moving = biped.limbs[0]!;
-  const start: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-    standing[moving.bone]!,
-    moving.localPoint!,
-  );
+  const start: IAutoMovieVector3 =
+    AutoMovieEnginePhysics.preparePhysicalSupportPoint(moving.localPoint!)(
+      standing[moving.bone]!,
+    );
   const goal: IAutoMovieVector3 = { ...start, z: start.z + 0.18 };
-  const stepped = AutoMovieEnginePhysics.planPhysicalSupportTargets({
+  const stepped = AutoMovieEnginePhysics.preparePlanPhysicalSupportTargets({
     profile: stickman,
     pattern: biped,
+    iterations: 64,
+    tolerance: 0.0001,
+  })({
     targets: standing,
     goals: { [moving.bone]: goal },
     maximumRootDrop: MAXIMUM_DROP,
-    iterations: 64,
-    tolerance: 0.0001,
   });
   TestValidator.predicate(
     "the stickman's shin tips",
@@ -131,16 +130,14 @@ export function test_engine_physics_plan_physical_support_targets(): void {
       biped.limbs.every(
         (limb): boolean =>
           AutoMovieEngineVector3.distance(
-            AutoMovieEnginePhysics.physicalSupportPoint(
-              stepped.targets[limb.bone]!,
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(
               limb.localPoint!,
-            ),
+            )(stepped.targets[limb.bone]!),
             limb === moving
               ? goal
-              : AutoMovieEnginePhysics.physicalSupportPoint(
-                  standing[limb.bone]!,
+              : AutoMovieEnginePhysics.preparePhysicalSupportPoint(
                   limb.localPoint!,
-                ),
+                )(standing[limb.bone]!),
           ) <= ENDPOINT,
       ) &&
       articulated(stickman, stepped.targets),
@@ -168,10 +165,9 @@ export function test_engine_physics_plan_physical_support_targets(): void {
   };
   function anchor(child: string): IAutoMovieVector3 {
     const joint = quadrupod.joints.find((j) => j.child === child)!;
-    return AutoMovieEnginePhysics.physicalSupportPoint(
-      rest[joint.parent]!,
+    return AutoMovieEnginePhysics.preparePhysicalSupportPoint(
       joint.parentFrame.position,
-    );
+    )(rest[joint.parent]!);
   }
   let reached: boolean = true;
   for (const reach of [0.2, 0.45]) {
@@ -179,14 +175,15 @@ export function test_engine_physics_plan_physical_support_targets(): void {
       ...rest["support-0"]!.position,
       x: rest["support-0"]!.position.x + reach,
     };
-    const planned = AutoMovieEnginePhysics.planPhysicalSupportTargets({
+    const planned = AutoMovieEnginePhysics.preparePlanPhysicalSupportTargets({
       profile: quadrupod,
       pattern: quadruped,
+      iterations: 48,
+      tolerance: 0.0001,
+    })({
       targets: rest,
       goals: { "support-0": target },
       maximumRootDrop: MAXIMUM_DROP,
-      iterations: 48,
-      tolerance: 0.0001,
     });
     const drop: number = Math.max(
       0,

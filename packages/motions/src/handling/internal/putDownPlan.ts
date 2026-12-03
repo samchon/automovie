@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPutDown,
@@ -25,6 +26,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -40,7 +42,6 @@ import { admitPutDown } from "./admitPutDown";
 import { humanReachStance } from "./humanReachStance";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
-import { putDown } from "./putDown";
 import { putDownTravel } from "./putDownTravel";
 import { preparePutDownWrist } from "./putDownWrist";
 import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
@@ -74,6 +75,12 @@ export function putDownPlan(
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const body: IAutoMovieMotionHumanBody = context.body;
   const held: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const setback: IAutoMovieMotionHumanDefault.INumbered | undefined =
+    aperture === undefined
+      ? AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" })
+      : undefined;
+  const opening: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "grip.open" });
 
   // The hanging hand the return ends on.
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
@@ -100,7 +107,7 @@ export function putDownPlan(
       },
       { position: wrist.chosen.point, rotation: wrist.chosen.rotation },
       { position: home.worldPosition, rotation: home.worldRotation },
-      putDown.SETBACK,
+      setback?.value ?? 0,
       aperture === undefined
         ? undefined
         : AutoMovieEngineVector3.add(wrist.chosen.point, aperture),
@@ -206,8 +213,8 @@ export function putDownPlan(
     stance === null && initial !== undefined ? initial : travelOf(laid);
   const down: number = travel.carry.duration;
   const back: number = travel.retreat.duration;
-  // The second the fingers have opened and the hand lets go.
-  const opened: number = down + putDown.OPEN;
+  // The fingers finish opening here. Custody ends at placement.
+  const opened: number = down + opening.value;
   const duration: number = opened + back;
   const free: number = travel.free === undefined ? down : travel.free.carry;
   const reaches: ReturnType<
@@ -316,10 +323,11 @@ export function putDownPlan(
     events: [
       ...(travel.aperture === undefined
         ? []
-        : [{ name: "aperture", ratio: travel.aperture / duration }]),
-      { name: "placed", ratio: down / duration },
-      { name: "release", ratio: opened / duration },
+        : [{ name: "aperture", time: travel.aperture }]),
+      { name: "placed", time: down },
+      { name: "release", time: opened },
     ],
+    defaults: [...(setback === undefined ? [] : [setback.use]), opening.use],
     contacts: [
       // Each foot keeps the contact the entry has it in, on the frame it
       // bears on: a seated body's hanging foot is planted on no floor. A
@@ -392,9 +400,9 @@ export function putDownPlan(
       } else if (read < opened) {
         wrist = place;
         turned = rotation;
-        digits = openAt((read - down) / putDown.OPEN);
+        digits = openAt((read - down) / opening.value);
       } else {
-        const r: number = read - down - putDown.OPEN;
+        const r: number = read - opened;
         wrist = travel.retreat.wrist(back - r);
         turned = travel.retreat.turn(back - r);
         digits = returnShape(r / back);

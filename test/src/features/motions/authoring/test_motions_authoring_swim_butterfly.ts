@@ -118,7 +118,7 @@ export async function test_motions_authoring_swim_butterfly(): Promise<void> {
   );
   TestValidator.predicate(
     "the first stroke opens at zero",
-    base.events[0]!.ratio === 0,
+    base.events[0]!.time === 0,
   );
 
   const poseAt: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
@@ -144,7 +144,7 @@ export async function test_motions_authoring_swim_butterfly(): Promise<void> {
     const time: number = share * seconds;
     TestValidator.predicate(
       `${name} matches the V50 phase second`,
-      nclose(base.events[index + 1]!.ratio * motion.end, time, 1e-12),
+      nclose(base.events[index + 1]!.time, time, 1e-12),
     );
     const posture: IAutoMovieMotionHumanPosture = poseAt(time, []);
     TestValidator.predicate(

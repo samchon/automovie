@@ -47,10 +47,10 @@ export async function test_motions_authoring_step_called_gait(): Promise<void> {
       firstStrikes.every((second: number, i: number): boolean =>
         nclose(second, secondStrikes[i]!, 1e-9),
       ) &&
-      nclose(first.duration, second.duration, 1e-9) &&
+      nclose(first.end, second.end, 1e-9) &&
       vclose(
-        first.posture(first.duration).root,
-        second.posture(second.duration).root,
+        first.posture(first.end).root,
+        second.posture(second.end).root,
         1e-9,
       ),
   );
@@ -59,8 +59,8 @@ export async function test_motions_authoring_step_called_gait(): Promise<void> {
     "a shuffled read does not shift the gait",
     [0.75, 0.25, 0.5, 0.25].every((share: number): boolean =>
       vclose(
-        first.posture(first.duration * share).root,
-        replay.posture(replay.duration * share).root,
+        first.posture(first.end * share).root,
+        replay.posture(replay.end * share).root,
         1e-9,
       ),
     ),
@@ -78,6 +78,6 @@ function strikes(plan: IAutoMovieMotionHumanActionPlan): number[] {
     .filter((event: IAutoMovieMotionEvent): boolean =>
       /HeelStrike\d+$/.test(event.name),
     )
-    .map((event: IAutoMovieMotionEvent): number => event.share * plan.duration)
+    .map((event: IAutoMovieMotionEvent): number => event.time)
     .sort((a: number, b: number): number => a - b);
 }

@@ -35,7 +35,7 @@ import { TestValidator } from "@nestia/e2e";
  *    by exactly that, and its projection keeps the swing and clamps the twist
  *    to the bound.
  * 5. Blending two inside rotations meets each end at shares 0 and 1, charts to the
- *    midpoint at 0.5, and the prepared blend equals the blend.
+ *    midpoint at 0.5.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers frame lookup, radius interpolation, chart placement, swing and twist projection and prepared blending.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public SwingTwistRange chart and region methods on a default gated stock frame, using named chart places and bounded twist distances.
@@ -83,12 +83,18 @@ export function test_engine_kinematics_swing_twist_chart(): void {
     AutoMovieEngineSwingTwistRange.humanoid(bone, range) === joint,
   );
 
+  const radius = AutoMovieEngineSwingTwistRange.prepareRadius(joint);
+  const placed = AutoMovieEngineSwingTwistRange.preparePlaced(joint);
+  const chart = AutoMovieEngineSwingTwistRange.prepareChart(range, joint);
+  const project = AutoMovieEngineSwingTwistRange.prepareProject(range, joint);
+  const overshoot = AutoMovieEngineSwingTwistRange.prepareOvershoot(range, joint);
+
   // 2.
   const table: Float64Array = joint.region.table;
   const step: number = 360 / table.length;
   TestValidator.equals(
     "ray",
-    AutoMovieEngineSwingTwistRange.radius(joint, 0),
+    radius(0),
     table[0],
   );
   const k: number = Array.from(table).findIndex(
@@ -99,17 +105,14 @@ export function test_engine_kinematics_swing_twist_chart(): void {
     "between",
     k >= 0 &&
       Math.abs(
-        AutoMovieEngineSwingTwistRange.radius(joint, (k + 0.5) * step) -
+        radius((k + 0.5) * step) -
           (table[k]! + table[(k + 1) % table.length]!) / 2,
       ) <= 1e-9,
   );
 
   // 3.
-  const inside: IAutoMovieQuaternion = AutoMovieEngineSwingTwistRange.placed(
-    { x: 0.3, y: 0.2, twist: T },
-    joint,
-  );
-  const back = AutoMovieEngineSwingTwistRange.chart(inside, range, joint);
+  const inside: IAutoMovieQuaternion = placed({ x: 0.3, y: 0.2, twist: T });
+  const back = chart(inside);
   TestValidator.predicate(
     "round trip",
     Math.abs(back.x - 0.3) <= 1e-9 &&
@@ -118,33 +121,22 @@ export function test_engine_kinematics_swing_twist_chart(): void {
   );
   TestValidator.predicate(
     "inside",
-    AutoMovieEngineSwingTwistRange.overshoot(inside, range, joint) <= 1e-9,
+    overshoot(inside) <= 1e-9,
   );
   TestValidator.predicate(
     "kept",
-    AutoMovieEngineSwingTwistRange.project(inside, range, joint) === inside ||
-      same(
-        AutoMovieEngineSwingTwistRange.project(inside, range, joint),
-        inside,
-      ),
+    same(project(inside), inside),
   );
 
   // 4.
-  const outside: IAutoMovieQuaternion = AutoMovieEngineSwingTwistRange.placed(
-    { x: 1.2, y: 0, twist: T },
-    joint,
-  );
+  const outside: IAutoMovieQuaternion = placed({ x: 1.2, y: 0, twist: T });
   TestValidator.predicate(
     "outside",
-    AutoMovieEngineSwingTwistRange.overshoot(outside, range, joint) > 1,
+    overshoot(outside) > 1,
   );
   TestValidator.predicate(
     "projected",
-    AutoMovieEngineSwingTwistRange.overshoot(
-      AutoMovieEngineSwingTwistRange.project(outside, range, joint),
-      range,
-      joint,
-    ) <= 1e-9,
+    overshoot(project(outside)) <= 1e-9,
   );
 
   const { min, max } = range.swingTwist!.twist;
@@ -152,60 +144,29 @@ export function test_engine_kinematics_swing_twist_chart(): void {
     ["above", max + 10, 10, max],
     ["below", min - 7, 7, min],
   ] satisfies [string, number, number, number][]) {
-    const twisted: IAutoMovieQuaternion = AutoMovieEngineSwingTwistRange.placed(
-      { x: 0.3, y: 0.2, twist },
-      joint,
-    );
-    const kept = AutoMovieEngineSwingTwistRange.chart(
-      AutoMovieEngineSwingTwistRange.project(twisted, range, joint),
-      range,
-      joint,
-    );
+    const twisted: IAutoMovieQuaternion = placed({ x: 0.3, y: 0.2, twist });
+    const kept = chart(project(twisted));
     TestValidator.predicate(
       `twist ${label}`,
-      Math.abs(
-        AutoMovieEngineSwingTwistRange.overshoot(twisted, range, joint) - past,
-      ) <= 1e-6 &&
+      Math.abs(overshoot(twisted) - past) <= 1e-6 &&
         Math.abs(kept.twist - bound) <= 1e-6 &&
         Math.abs(kept.x - 0.3) <= 1e-6,
     );
   }
 
   // 5.
-  const other: IAutoMovieQuaternion = AutoMovieEngineSwingTwistRange.placed(
-    { x: -0.4, y: 0.1, twist: T + 5 },
-    joint,
-  );
+  const other: IAutoMovieQuaternion = placed({ x: -0.4, y: 0.1, twist: T + 5 });
+  const blend = AutoMovieEngineSwingTwistRange.prepareBlend(range, joint)(inside, other);
   TestValidator.predicate(
     "ends",
-    same(
-      AutoMovieEngineSwingTwistRange.blend(inside, other, 0, range, joint),
-      inside,
-    ) &&
-      same(
-        AutoMovieEngineSwingTwistRange.blend(inside, other, 1, range, joint),
-        other,
-      ),
+    same(blend(0), inside) &&
+      same(blend(1), other),
   );
-  const middle = AutoMovieEngineSwingTwistRange.chart(
-    AutoMovieEngineSwingTwistRange.blend(inside, other, 0.5, range, joint),
-    range,
-    joint,
-  );
+  const middle = chart(blend(0.5));
   TestValidator.predicate(
     "midpoint",
     Math.abs(middle.x + 0.05) <= 1e-9 &&
       Math.abs(middle.y - 0.15) <= 1e-9 &&
       Math.abs(middle.twist - (T + 2.5)) <= 1e-9,
-  );
-  TestValidator.equals(
-    "prepared",
-    AutoMovieEngineSwingTwistRange.prepareBlend(
-      inside,
-      other,
-      range,
-      joint,
-    )(0.5),
-    AutoMovieEngineSwingTwistRange.blend(inside, other, 0.5, range, joint),
   );
 }

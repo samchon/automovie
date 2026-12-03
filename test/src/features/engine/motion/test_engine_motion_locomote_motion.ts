@@ -35,7 +35,7 @@ const DIRECTION: IAutoMovieVector3 = { x: 3, y: 0, z: 4 };
  * @evidence contracts/development/testing.md#independent-expectations Normalizing (3, 0, 4) yields (0.6, 0, 0.8), which determines both expected position and forward bearing. Distances 0.2, 0.5, and 3.49 m use the expected duration choices 0.4, 1, and 3 s and periods capped at one second.
  */
 export function test_engine_motion_locomote_motion(): void {
-  const gait: IAutoMovieMotion = { ...createValidMotion(), loop: true };
+  const gait: IAutoMovieMotion = { ...createValidMotion(), loop: "repeat" };
 
   // 1. Whole cycles to the exact end.
   const cases: readonly (readonly [number, number])[] = [

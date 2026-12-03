@@ -4,18 +4,19 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
-  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
@@ -24,7 +25,6 @@ import { TestValidator } from "@nestia/e2e";
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 /**
  * A pick up of a round rail whose untilted grasp the arm can only take with
@@ -77,22 +77,25 @@ export function test_motions_handling_pick_up_round_rail_reach(): void {
       ],
       props: [carton, bench],
       composition: AutoMovieMotionHumanChain.subject("carrier")
-        .pickUp(
-          { prop: "carton", handle: "right", hand: "left", lift: 0 },
-          "take",
-        )
-        .stand({ hold: 0.2 }).node,
+        .play({
+          name: "pickUp",
+          anchor: "take",
+          template: AutoMovieMotionHumanHandling.pickUp,
+          params: { prop: "carton", handle: "right", hand: "left", lift: 0 },
+        })
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.2 },
+        }).node,
     });
-  const closed: number = film.instant({ of: "take", event: "gripClosed" });
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    film.bones("carrier", closed);
-  const palm: ReturnType<typeof HumanHand.frame> = HumanHand.frame(
+  const closed: number = film.time({ of: "take", event: "gripClosed" });
+  const palm = HumanHand.prepareFrame(
     body,
-    bones,
     "left",
     "palm",
-  );
-  const placed: IAutoMovieRigidTransform = film.prop("carton", closed);
+  )(film.bones("carrier")(closed));
+  const placed: IAutoMovieRigidTransform = film.prop("carton")(closed);
   const rail: IAutoMovieAffordance = model.affordances.find(
     (a: IAutoMovieAffordance): boolean => a.id === "right",
   )!;

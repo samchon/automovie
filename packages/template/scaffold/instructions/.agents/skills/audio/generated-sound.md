@@ -1,17 +1,15 @@
 # Generated sound
 
-For sound made by the video model, take the shot's spoken lines, effects and ambience from the film's sound choices and required screenplay cues. Write them into the request under [video prompts](../video/diffusion/prompts.md#sound).
+<!-- @reference [Seedance task creation](https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api) and [Veo 3.1 capabilities](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate) distinguish native sound output from the ability to take audio as an input. -->
 
-The model times and lip-syncs speech inside the clip it generates. Keep each request's lines speakable at a natural pace within its length, about one or two short exchanges per four seconds.
+When the selected video endpoint supplies commissioned sound, specify its lines, effects and ambience under [video prompts](../video/diffusion/prompts.md#sound). Check its audio input roles separately from native sound output.
+
+If sound is outside scope, use the endpoint's mute option when available. Check the [delivered tracks](../production/project-context.md#the-delivery-profile).
+
+When the model generates speech, allow time for the words, pauses and reaction. Check the speaker, wording and timing against the moving picture.
 
 A description and seed can yield different voices across requests. Define each voice once in the [shared description](../video/diffusion/prompts.md#shared-description). Supply the user's accepted reference where speaker binding is supported.
 
-Ask the user to listen across takes for a voice that drifts, and re-voice a drifted line through [performance conversion](diffusion/cloning.md#performance-conversion) in the accepted voice.
+Compare voices across cuts under [listening](listening.md#listening-and-acceptance). For drift, consider a retake or [performance conversion](diffusion/cloning.md#performance-conversion) if it preserves the approved performance and voice.
 
-When the chosen model or mode cannot supply commissioned sound, report it to the user with these choices, and record theirs in [project context](../production/project-context.md):
-
-- a sound-generating model or mode;
-- video-to-audio on the accepted take for effects and ambience without speech
-- speech made apart from the take.
-
-Source separate speech under [acquisition](acquisition.md) and sync it under [partial repair](../video/finishing.md#partial-repair). Check each video-to-audio or lip-sync model's [terms](acquisition.md#source-choice).
+Keep the native take when its sound meets the commission. If a cue fails, keep the usable material and choose between a retake, a localized repair and a separate [source](acquisition.md). Record the choice and [sync the repair](../video/diffusion/finishing.md#partial-repair).

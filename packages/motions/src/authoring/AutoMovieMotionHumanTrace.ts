@@ -6,13 +6,17 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorHand,
+  IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrace,
+  IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanVariation,
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -22,39 +26,32 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
-import type { IHumanPathKey } from "../compose/prepared/IHumanPathKey";
-import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { prepareHumanPathKeys } from "../compose/prepared/prepareHumanPathKeys";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../posture/internal/HumanHand";
-import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
-import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import type { IHumanTracePathTimed } from "../compose/internal/IHumanTracePathTimed";
-import { humanTracePathLayout } from "../compose/internal/humanTracePathLayout";
-import { humanTracePathLength } from "../compose/internal/humanTracePathLength";
-import { humanTracePathTime } from "../compose/internal/humanTracePathTime";
-import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
 import type { IHumanTraceSize } from "../compose/internal/IHumanTraceSize";
+import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
 import { prepareHumanTraceContacts } from "../compose/internal/humanTraceContacts";
 import { prepareHumanTraceDefaulted } from "../compose/internal/humanTraceDefaulted";
 import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
 import { humanTraceLimits } from "../compose/internal/humanTraceLimits";
+import { humanTracePathLayout } from "../compose/internal/humanTracePathLayout";
+import { humanTracePathLength } from "../compose/internal/humanTracePathLength";
+import { humanTracePathTime } from "../compose/internal/humanTracePathTime";
 import { humanTracePlace } from "../compose/internal/humanTracePlace";
-import {
-  type IHumanTraceSurface,
-  humanTraceStops,
-  prepareHumanTraceSurfaces,
-} from "../compose/internal/humanTraceSurfaces";
+import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
 import { prepareHumanTraceTimed } from "../compose/internal/humanTraceTimed";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanHand } from "../posture/internal/HumanHand";
+import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
+import { prepareHumanHandTraceTrack } from "./internal/prepareHumanHandTraceTrack";
+import { prepareHumanToolTrace } from "./internal/prepareHumanToolTrace";
+import { prepareHumanTraceSwipe } from "./internal/prepareHumanTraceSwipe";
 
 /**
- * Moves a hand surface along a path: writing, wiping, sawing, stirring, a
- * swipe across a screen, a sleeve drawn along an arm.
+ * Moves a hand surface or a held tool's material point along a path.
  *
  * Use `along` for a hand that is already on the path's start when the window
  * opens. For a hand that must first reach the path and leave it afterwards, use
@@ -63,8 +60,11 @@ import { prepareHumanTraceTimed } from "../compose/internal/humanTraceTimed";
  * return with matched rates. For a stroke repeated back and forth, use
  * `AutoMovieMotionHumanRepeat`.
  *
- * The path is the minimum-jerk path through its points, at rest at both ends
- * and at every pen transition, so a pen-down stretch stays on its surface
+ * A held tool follows a polyline. Use {@link tool} for a pace in metres per
+ * second or {@link along} for an authored window or beat ratios.
+ *
+ * A hand surface follows a minimum-jerk path through its points, at rest at
+ * both ends and at every pen transition, so a pen-down stretch stays on its surface
  * (Flash and Hogan 1985, J Neurosci 5:1688), timed by time-optimal path
  * parameterisation under the hand's rate limits (TOPP-RA, Pham and Pham 2018,
  * IEEE T-RO 34:645; the defaults keys `trace.velocity` and
@@ -83,6 +83,62 @@ import { prepareHumanTraceTimed } from "../compose/internal/humanTraceTimed";
  * cycle.
  */
 export namespace AutoMovieMotionHumanTrace {
+  /** A straight index-pad swipe over a named screen. */
+  export interface ISwipe<Instant extends string> {
+    /** The action's phase clock. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** Contact opening and closing instants, in that order. */
+    at: readonly [start: Instant, end: Instant];
+
+    /** The free hand that swipes. */
+    side: AutoMovieHumanSide;
+
+    /** A named surface affordance on a fixed prop. */
+    screen: IAutoMovieMotionFrameTargetSite & { entity: string };
+
+    /** Opening position as a share of the screen's full width from its centre. */
+    from: number;
+
+    /** Closing position in the same units as `from`. */
+    to: number;
+  }
+
+  /**
+   * Slide the index pad along the centreline of a fixed screen.
+   *
+   * `from` and `to` are distinct shares in [-0.5, 0.5] along the screen's
+   * local X. The pad faces the glass and travels between them at minimum jerk,
+   * without amplitude variation. Preparation chooses one in-plane wrist
+   * turn for both endpoints and checks the displayed pad against the glass.
+   * The arm and fingers are driven over the half-open `at` window, with one
+   * unloaded bearing contact. Compose the approach and withdrawal in the
+   * surrounding phases.
+   *
+   * @param context The occurrence and its props and entry supports.
+   * @param props The clock, contact instants, hand, screen and width shares.
+   * @returns The prepared arm, finger and contact tracks.
+   * @throws {AutoMovieMotionHumanRefusal} For an occupied hand, an unsuitable
+   *   screen, coincident or out-of-range shares, a window too short for the
+   *   trace rate limits, or a screen the hand cannot reach with its pad
+   *   seated and facing the glass.
+   */
+  export function swipe<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ISwipe<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    const [start, end] = props.at;
+    return prepareHumanTraceSwipe(context, {
+      screen: props.screen,
+      side: props.side,
+      from: props.from,
+      to: props.to,
+      start: props.phases.time(start),
+      end: props.phases.time(end),
+      duration: props.phases.end,
+    });
+  }
+
   /**
    * How much a traced path's size differs from pass to pass and from person to
    * person: the scale {@link along} draws for one pass through
@@ -105,8 +161,51 @@ export namespace AutoMovieMotionHumanTrace {
   };
 
   /**
-   * A hand surface, or a point of a held prop, moved along a path over a
-   * window, the hand held at the turn it had when the window opened.
+   * Trace a held tool's point along a polyline at a specified pace.
+   *
+   * The prop must already be held when the action enters. The named material
+   * point, or the prop's origin when no site is named, starts at the first
+   * waypoint at `start`. Travel ends after course length divided by `speed`.
+   * Speed is in metres per second relative to the course's live frame. A corner
+   * changes direction at its waypoint. The tool keeps its opening turn
+   * relative to the course frame. The elbow uses its opening bend or the
+   * requested hint fitted at the waypoints. Place the tool at the first point
+   * before the stroke and compose any follow-through from the final waypoint.
+   * The part writes the holding arm.
+   *
+   * @param context The occurrence and its displayed entry grip.
+   * @param props The phases, start, rigid held effector, polyline, frame, speed
+   *   and optional elbow rule.
+   * @returns A prepared arm track spanning the stroke.
+   * @throws {AutoMovieMotionHumanRefusal} For an unheld effector, a missing
+   *   site, a held axis request, a course on the same prop, an invalid path
+   *   or pace, a stroke that
+   *   outlasts the action, or an arm key that cannot be fitted.
+   */
+  export function tool<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: Pick<
+      IAutoMovieMotionHumanTrace.IAlong<Instant>,
+      "phases" | "start" | "frame" | "elbow"
+    > & {
+      effector: IAutoMovieMotionHumanEffectorHeld;
+      path: IAutoMovieMotionHumanTracePolyline;
+      speed: number;
+    },
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanToolTrace(context, {
+      effector: props.effector,
+      path: props.path,
+      frame: props.frame,
+      start: props.phases.time(props.start),
+      clock: { type: "pace", speed: props.speed, limit: props.phases.end },
+      ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
+      command: "AutoMovieMotionHumanTrace.tool",
+    });
+  }
+
+  /**
+   * Move a hand surface or a point of a held prop along a path over a window.
    *
    * Use it for writing, wiping, a bow on a string, a brush, a baton or a
    * fingertip swiped along a screen (`indexPad` with a slab `contact`). Use
@@ -114,22 +213,33 @@ export namespace AutoMovieMotionHumanTrace {
    *
    * Inputs: `effector` is the hand surface that follows the path (the palm
    * when the surface is absent), or a held prop's site, which the hand follows
-   * rigidly; `ratios` times a polyline's points instead of the hand's limits;
-   * `elbow` bends the arm along it; `path` is points in `frame`, metres, or a
+   * rigidly; `ratios` fixes the seconds of a polyline's points; `elbow` sets
+   * the bend rule for a held prop; `path` is points in `frame`, metres, or a
    * circle in the frame's XZ plane; `frame` is read at every second; `contact`
    * marks the path as lying on the frame's entity, so the part opens a contact
    * window on it; `start` and `end` are the phases' instants the path starts and
    * ends at. A pen-up segment is written as points off the surface (positive
    * Y in the frame).
    *
-   * Result: one limb track on the hand's arm (`leftArm` or `rightArm`) from
+   * A held prop follows the authored polyline at constant frame-local speed
+   * over the window, or at its point ratios when supplied. It keeps the turn
+   * at the opening in the frame and uses the opening elbow bend or the
+   * supplied rule at the waypoints. See {@link tool} to give an explicit speed.
+   * Use the course itself to place a held tool on a surface.
+   *
+   * A hand-surface trace writes one limb track (`leftArm` or `rightArm`) from
    * `start` to `end`, held in the frame read live as the input
    * `trace.<side>`, keyed at rest at both ends and at every pen transition and
    * passing through the knots placed between them where the keyed curve would
    * stray more than a film refinement from the path (AutoKnots, Vitenti et al.
-   * 2024); the hand keeps the turn and the elbow the place they have in the
-   * frame when the window opens, and the arm is fitted once on the displayed
-   * body beneath each key.
+   * 2024). With `ratios`, it fits each point at the authored beat and uses
+   * the common stop/pass interpolation, subject to the hand's coordinate
+   * rate and acceleration limits. The opening elbow supplies the bend hint.
+   * Preparation prefers the
+   * opening hand turn and checks the displayed contact after joint
+   * projection. When the opening turn takes the surface off the path, it
+   * tries turns toward the hand's neutral placement on the stroke. The
+   * selected turn stays fixed in the path frame over the half-open window.
    * When `contact` is given, a `bear` contact window of no load on a
    * site frame's entity over each stretch the path lies on the surface (its
    * height within `contact.touch`), none while the pen is up; the defaults
@@ -155,9 +265,10 @@ export namespace AutoMovieMotionHumanTrace {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `effector`) for an
    *   effector that is neither a hand surface nor a held prop's point: for a
    *   foot or another body part, use `AutoMovieMotionHumanReach`. `parameter`
-   *   (axis `ratios`) for ratios that do not match the points or increase. `parameter` (axis `end`)
+   *   (axis `ratios`) for ratios on a circle or ratios that do not match the
+   *   points or increase from 0 to 1. `parameter` (axis `end`)
    *   when `end` is not after `start`, or when the window is shorter than the
-   *   path's time-optimal timing, with `feasible` the shortest window: lengthen
+   *   path's timing at the rate limits, with `feasible` the shortest window: lengthen
    *   the phase, or shorten the path. `parameter` (axis `path.points[i]`) for a
    *   point that repeats the one before it, or a polyline of fewer than two
    *   points: remove the repeat. `affordance` (axis `path.radius.site`) for a
@@ -169,22 +280,41 @@ export namespace AutoMovieMotionHumanTrace {
    *   (novice) or 14 % (elite) of the path's extent of the arm's limit is
    *   refused this way although the nominal path would reach it.
    *   A key the arm cannot take refuses with the limb fit's kind, its axis
-   *   under `keys[i]`.
-   * @todo A held prop's point, `ratios` and `elbow` throw.
+   *   under `keys[i]`. The path also refuses when no tried turn places the
+   *   displayed hand surface within the film contact bounds.
+   *   Held strokes also refuse a non-polyline path, an effector axis or a
+   *   `contact` request.
+   *   An explicit hand elbow rule refuses on `elbow` when the displayed arm
+   *   cannot keep it and clear the body along the course. The fitted wrist
+   *   and elbow are checked together at keys and along the interpolated path.
    */
   export function along<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.IAlong<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    if (
-      props.effector.type === "held" ||
-      props.ratios !== undefined ||
-      props.elbow !== undefined
-    )
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanTrace.along (held, shares, elbow)",
-        [context, props],
-      );
+    if (props.effector.type === "held") {
+      if (props.contact !== undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "contact",
+          value: props.contact,
+          reason: "a bearing contact window can name a hand surface only",
+          fix: "place the tool's material point with the course and its frame",
+        });
+      return prepareHumanToolTrace(context, {
+        effector: props.effector,
+        path: props.path,
+        frame: props.frame,
+        start: props.phases.time(props.start),
+        clock: {
+          type: "window",
+          end: props.phases.time(props.end),
+          ...(props.ratios === undefined ? {} : { ratios: props.ratios }),
+        },
+        ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
+        command: "AutoMovieMotionHumanTrace.along",
+      });
+    }
     const hand: IAutoMovieMotionHumanEffectorHand = handOf(props.effector);
     const side: AutoMovieHumanSide = hand.side;
     const surface: IAutoMovieMotionHumanHand.Surface = hand.surface ?? "palm";
@@ -197,16 +327,26 @@ export namespace AutoMovieMotionHumanTrace {
       end: ends,
       axis: "end",
       label: String(props.end),
+      ...(props.ratios === undefined ? {} : { ratios: props.ratios }),
     });
     const size: IHumanTraceSize = traced.size;
-    const beneath: (t: number) => IAutoMovieMotionHumanPosture =
+    const readBeneath: (t: number) => IAutoMovieMotionHumanPosture =
       prepareHumanBeneath(context);
-    const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-      prepareAssembleHumanPosture(context.body);
-    const poseAt: (t: number) => IAutoMoviePose =
+    const postures: Map<number, IAutoMovieMotionHumanPosture> = new Map();
+    function beneath(time: number): IAutoMovieMotionHumanPosture {
+      const known: IAutoMovieMotionHumanPosture | undefined = postures.get(time);
+      if (known !== undefined) return known;
+      const posture: IAutoMovieMotionHumanPosture = readBeneath(time);
+      postures.set(time, posture);
+      return posture;
+    }
+    const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
       context.beneath?.length
-        ? (t: number): IAutoMoviePose => assemble(beneath(t)).pose
-        : (): IAutoMoviePose => context.entry.pose;
+        ? prepareAssembleHumanPosture(context.body)
+        : undefined;
+    function poseAt(time: number): IAutoMoviePose {
+      return assemble?.(beneath(time)).pose ?? context.entry.pose;
+    }
     const frame: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
       context,
       props.frame,
@@ -222,45 +362,29 @@ export namespace AutoMovieMotionHumanTrace {
       humanTraceExtremes(traced),
       traced.points.length,
     );
-    const spans: IHumanTraceSurface[] = prepareHumanTraceSurfaces(traced)(
+    const spans: readonly humanTraceSurfaces.ISpan[] = humanTraceSurfaces.prepare(traced)(
       begins,
       ends,
     );
-    // The path is at rest at both ends and at every pen transition, so those
-    // are stop keys; the knots placed between them where the key curve would
-    // stray from the path (AutoKnots) are passed through.
-    // The surface's point from the wrist, in the frame, as the hand is held.
-    const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      held.rotation,
-      held.offset,
-    );
     const input: string = side === "left" ? "trace.left" : "trace.right";
-    const path: readonly IHumanPathKey[] = prepareHumanPathKeys(
-      (time: number): IAutoMovieRigidTransform => ({
-        position: AutoMovieEngineVector3.subtract(traced.local(time), lever),
-        rotation: held.rotation,
-      }),
-      humanTraceStops(spans, begins, ends),
-    );
     return prepareHumanPart({
       tracks: [
-        prepareHumanLimbTrack({
-          start: begins,
-          end: ends,
-          body: context.body,
-          limb: side === "left" ? "leftArm" : "rightArm",
+        prepareHumanHandTraceTrack(context, {
+          side,
+          surface,
+          ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
+          held,
           input,
-          keys: path.map(
-            ({ type, time, point, rotation }: IHumanPathKey): IHumanLimbKey => ({
-              type,
-              time,
-              goal: { point, rotation, bend: held.elbow },
-              pose: time === begins ? opened : poseAt(time),
-              frame: time === begins ? opening : frame(time),
-            }),
-          ),
-          command: "AutoMovieMotionHumanTrace.along",
-          ...(context.work === undefined ? {} : { work: context.work }),
+          stops: traced.beats?.stops ?? humanTraceSurfaces.stops(spans, begins, ends),
+          ...(traced.beats === undefined ? {} : { beats: traced.beats.times }),
+          touch: traced.uses.find((use) => use.key === "contact.touch")!
+            .value as number,
+          point: traced.local,
+          beneath,
+          pose: (time: number): IAutoMoviePose =>
+            time === begins ? opened : poseAt(time),
+          frame: (time: number): IAutoMovieRigidTransform =>
+            time === begins ? opening : frame(time),
         }),
       ],
       inputs: [{ name: input, target: props.frame }],

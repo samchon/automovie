@@ -1,6 +1,9 @@
 import { AutoMovieArchetypeAssembly, AutoMovieArchetypeFrame, AutoMovieArchetypeBar, AutoMovieArchetypeSeat, AutoMovieArchetypeWall } from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
+
+const headingRotation: (degrees: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 /**
  * A test carriage: three benches facing along `+Z` down its middle, a rail along each side and a low wall across its front, as one assembly.
  *
@@ -102,7 +105,7 @@ export namespace archetypeCarriage {
   ): IAutoMovieTransform {
     return {
       translation: { x, y, z },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, heading),
+      rotation: headingRotation(heading),
       scale: { ...AutoMovieArchetypeFrame.UNIT },
     };
   }

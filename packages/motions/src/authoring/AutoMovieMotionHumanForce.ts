@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineGravity,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
@@ -45,6 +45,8 @@ import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { readHumanPushImpulse } from "./internal/readHumanPushImpulse";
 import { prepareReadHumanStance } from "./internal/readHumanStance";
 
 /**
@@ -417,7 +419,7 @@ export namespace AutoMovieMotionHumanForce {
       events: [
         {
           name: answered.outcome === "resist" ? "braced" : "kuzushi",
-          ratio: decided / props.phases.end,
+          time: decided,
         },
       ],
     });
@@ -599,8 +601,8 @@ export namespace AutoMovieMotionHumanForce {
         },
       ],
       events: [
-        { name: "release", ratio: (broken + thrown.release) / end },
-        { name: "land", ratio: land / end },
+        { name: "release", time: (broken + thrown.release) },
+        { name: "land", time: land },
       ],
     });
   }
@@ -611,7 +613,8 @@ export namespace AutoMovieMotionHumanForce {
    *
    * Use it to size a reaction before planning one. Use `response` for a pull
    * through grips. A sustained push counts its force over the part of the window
-   * it lasts, and an instantaneous one counts when it falls inside.
+   * it lasts, and an instantaneous one counts in the half-open window.
+   * Push timestamps are film seconds. Pass explicit pushes for another performer.
    *
    * The impulse is world newton seconds. No push gives a zero impulse. Nothing
    * moves, and skill and seed change nothing.
@@ -622,9 +625,8 @@ export namespace AutoMovieMotionHumanForce {
    *
    * @param context The occurrence's context.
    * @param props The pushed performer, its pushes and the window.
-   * @returns The impulse, or `parameter` (axis `to`) for a window that does not
+   * @returns The impulse, or `parameter` (axis `end`) for a window that does not
    *   close after it opens, or `participant` (axis `subject`) for an absent one.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function impulse(
     context: IAutoMovieMotionHumanActionContext,
@@ -632,10 +634,7 @@ export namespace AutoMovieMotionHumanForce {
   ):
     | IAutoMovieMotionHumanForceImpulsed
     | IAutoMovieMotionHumanMeasureFailure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanForce.impulse",
-      [context, props],
-    );
+    return readHumanPushImpulse(context, props);
   }
 
   /**
@@ -653,7 +652,6 @@ export namespace AutoMovieMotionHumanForce {
    * @param props The impulse and the second the heading is read.
    * @returns The quarter, its angle and the horizontal size, or `parameter`
    *   (axis `impulse`) for one with no horizontal part.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function direction(
     context: IAutoMovieMotionHumanActionContext,
@@ -661,10 +659,34 @@ export namespace AutoMovieMotionHumanForce {
   ):
     | IAutoMovieMotionHumanForceDirected
     | IAutoMovieMotionHumanMeasureFailure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanForce.direction",
-      [context, props],
-    );
+    const { impulse } = props;
+    const size: number = Math.hypot(impulse.x, impulse.z);
+    if (size === 0)
+      return {
+        success: false,
+        kind: "parameter",
+        axis: "impulse",
+        value: impulse,
+        feasible: null,
+        reason: "a vertical or zero impulse has no heading on the floor",
+        fix: "give the impulse a horizontal component",
+      };
+    const posture: IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath(context)(props.time ?? 0);
+    const yaw: number = (posture.yaw * Math.PI) / 180;
+    const left: number = impulse.x * Math.cos(yaw) - impulse.z * Math.sin(yaw);
+    const ahead: number = impulse.x * Math.sin(yaw) + impulse.z * Math.cos(yaw);
+    const degrees: number = (Math.atan2(left, ahead) * 180) / Math.PI;
+    const angle: number = degrees === -180 ? 180 : degrees;
+    const toward: IAutoMovieMotionHumanForceDirected["toward"] =
+      Math.abs(angle) <= 45
+        ? "front"
+        : Math.abs(angle) >= 135
+          ? "back"
+          : angle > 0
+            ? "left"
+            : "right";
+    return { success: true, toward, angle, size };
   }
 
   /**
@@ -696,7 +718,8 @@ export namespace AutoMovieMotionHumanForce {
    *   stance holds, with the greatest force: widen the stance or lower it.
    *   `parameter` (axis `set`) for instants out of order: order `from`, `set`,
    *   `to`.
-   * @todo Not implemented: the call throws until its body lands.
+   * @todo Requires a prepared contact certificate for both performers' grip
+   *   sites over the force window. A target point supplies the moment arm.
    */
   export function paired<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

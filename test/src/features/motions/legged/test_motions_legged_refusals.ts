@@ -48,8 +48,8 @@ export function test_motions_legged_refusals(): void {
   };
   const timed: IAutoMovieMotionTrajectory.IResult =
     AutoMovieEngineMotionTrajectoryPlanner.timed([
-      { seconds: 0, x: 0, z: 0 },
-      { seconds: 4, x: 0, z: 12 },
+      { time: 0, x: 0, z: 0 },
+      { time: 4, x: 0, z: 12 },
     ]);
   if (!timed.success) throw new Error(timed.reason);
   axis("a timed trajectory", { ...base, trajectory: timed.plan }, "trajectory");
@@ -88,7 +88,7 @@ export function test_motions_legged_refusals(): void {
     {
       ...base,
       trajectory: backward.plan,
-      cues: [{ from: -1, to: 1_000, gait: "trot" }],
+      cues: [{ start: -1, end: 1_000, gait: "trot" }],
     },
     "cues[0].gait",
   );
@@ -113,7 +113,7 @@ export function test_motions_legged_refusals(): void {
     "a cue for a gait the table lacks",
     {
       ...base,
-      cues: [{ from: 0, to: 1, gait: "tolt" }],
+      cues: [{ start: 0, end: 1, gait: "tolt" }],
     },
     "cues[0].gait",
   );
@@ -122,8 +122,8 @@ export function test_motions_legged_refusals(): void {
     {
       ...base,
       cues: [
-        { from: 0, to: 2, gait: "walk" },
-        { from: 1, to: 3, gait: "trot" },
+        { start: 0, end: 2, gait: "walk" },
+        { start: 1, end: 3, gait: "trot" },
       ],
     },
     "cues[1].from",

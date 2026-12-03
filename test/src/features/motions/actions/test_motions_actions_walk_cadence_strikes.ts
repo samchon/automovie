@@ -11,8 +11,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-import { walkCadenceStrikes } from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
-import type { IWalkCadenceContext } from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
+import {
+  walkCadenceStrikes,
+  type IWalkCadenceContext,
+} from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
 
 /**
  * The closed-form recurrence and two log-normal transformations stay below 16
@@ -45,21 +47,21 @@ export function test_motions_actions_walk_cadence_strikes(): void {
   };
   const context: IWalkCadenceContext = {
     attributes: { discipline: 1 },
-    start: 10.1,
+    offset: 10.1,
     skill: HumanSkill.resolve({ type: "level", level: "elite" }, "pace"),
     random: (): IAutoMovieRandom => centered,
     cue: (): readonly IAutoMovieScheduleCue[] => [
-      { name: "beat", seconds: 10 },
-      { name: "accent", seconds: 10.25 },
-      { name: "beat", seconds: 10.5 },
-      { name: "beat", seconds: 11 },
+      { name: "beat", time: 10 },
+      { name: "accent", time: 10.25 },
+      { name: "beat", time: 10.5 },
+      { name: "beat", time: 11 },
     ],
   };
   const strikes: IAutoMovieMotionHumanWalkCadence.IStrikesStrikes = [
-    { side: "right", seconds: 0 },
-    { side: "left", seconds: 0.5 },
-    { side: "right", seconds: 1 },
-    { side: "left", seconds: 1.5 },
+    { side: "right", time: 0 },
+    { side: "left", time: 0.5 },
+    { side: "right", time: 1 },
+    { side: "left", time: 1.5 },
   ];
   const cadence: IAutoMovieMotionHumanWalkCadence.ICadence = {
     cue: "pulse",
@@ -91,9 +93,9 @@ export function test_motions_actions_walk_cadence_strikes(): void {
           {
             ...context,
             cue: (): readonly IAutoMovieScheduleCue[] => [
-              { name: "beat", seconds: 10 },
-              { name: "beat", seconds: 11 },
-              { name: "beat", seconds: 12 },
+              { name: "beat", time: 10 },
+              { name: "beat", time: 11 },
+              { name: "beat", time: 12 },
             ],
           },
           cadence,

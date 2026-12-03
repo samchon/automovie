@@ -10,7 +10,7 @@ Where the model takes multiple videos with roles, pass the accepted take's endin
 
 Choose a chain frame before end-of-take drift. Record it and state the pose and state at the seam. Use the model's lossless or high-bit-depth format when available.
 
-If extension takes only prior frames, place it under placement in time. If continuation cannot use the hint, end at a cut. Report overlong continuous shots to the user for model choice.
+If continuation cannot use the hint, plan a cut that preserves the beat. Refer a required unbroken shot to the model or scope owner.
 
 ## Across the film
 
@@ -20,4 +20,4 @@ Bind recurring character references as elements where supported. Check photoreal
 
 ## Seams
 
-Check every seam on the consecutive frames of both takes under [comparison](../../visual-debugging/comparison.md). Repair a failed seam by regenerating its time range under [partial repair](../finishing.md#partial-repair) before regenerating either whole request.
+Check every seam on the consecutive frames of both takes under [comparison](../../visual-debugging/comparison.md). Use [partial repair](finishing.md#partial-repair) when the endpoint can isolate the failed seam. Recheck both sides with the altered take.

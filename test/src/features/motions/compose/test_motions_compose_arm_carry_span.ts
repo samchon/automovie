@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanArmCarrySpan } from "../../../../../packages/motions/src/compose/internal/motionHumanArmCarrySpan";
+import { prepareHumanArmCarrySpan } from "../../../../../packages/motions/src/compose/internal/motionHumanArmCarrySpan";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /** The rest angles of a member's arm. */
@@ -46,8 +46,8 @@ export async function test_motions_compose_arm_carry_span(): Promise<void> {
     return {
       body,
       side: "left",
-      from: 0,
-      to: 3,
+      start: 0,
+      end: 3,
       rest: REST,
       goal: (): IAutoMovieHumanLimbGoal => ({
         point: { x: 0, y: 1, z: 0 },
@@ -67,32 +67,26 @@ export async function test_motions_compose_arm_carry_span(): Promise<void> {
   // 1. The group's span.
   TestValidator.predicate(
     "no own spans, the group's",
-    motionHumanArmCarrySpan([member(), member()], span) === span,
+    prepareHumanArmCarrySpan([member(), member()])(span) === span,
   );
 
   // 2. The knots merged.
   TestValidator.equals(
     "every member's knots once, sorted",
-    motionHumanArmCarrySpan(
-      [
-        member({ ...span, knots: [2, 0.5] }),
-        member({ ...span, knots: [0.5, 1.5] }),
-      ],
-      span,
-    ),
+    prepareHumanArmCarrySpan([
+      member({ ...span, knots: [2, 0.5] }),
+      member({ ...span, knots: [0.5, 1.5] }),
+    ])(span),
     { ...span, knots: [0.5, 1.5, 2] },
   );
 
   // 3. A hold handed over.
   TestValidator.equals(
     "the hull of the members' spans",
-    motionHumanArmCarrySpan(
-      [
-        member({ start: 0, ready: 1, relax: 1.5, end: 2 }),
-        member({ start: 0.5, ready: 1.2, relax: 2.5, end: 3 }),
-      ],
-      span,
-    ),
+    prepareHumanArmCarrySpan([
+      member({ start: 0, ready: 1, relax: 1.5, end: 2 }),
+      member({ start: 0.5, ready: 1.2, relax: 2.5, end: 3 }),
+    ])(span),
     { start: 0, ready: 1, relax: 2.5, end: 3 },
   );
 }

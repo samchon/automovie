@@ -1,7 +1,7 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanObstacle,
@@ -12,6 +12,8 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanClearance,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVariation,
@@ -19,12 +21,11 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { vclose } from "../../internal/vclose";
 
 /**
  * The shortfall `keep` leaves, metres: it restores until the worst pair lies
@@ -33,25 +34,22 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
 const SHORTFALL: number = 1e-4;
 
 /**
- * `AutoMovieMotionHumanClearance.keep` is a `clear`-stage modifier that turns
- * only a part's free joints, by the least change that brings it back to its
- * margin, inside its window, and refuses what it cannot keep.
+ * A prepared head clearance keeps its margin by turning free joints.
  *
  * The average man stands upright facing +Z; a wall rises from the floor 0.15 m
  * ahead of his head's joint. Fixed phases `a` (0.5 s), `b` (1 s) and `c`
- * (0.5 s) give the window from 0.5 to 1.5 s.
+ * (0.5 s) give the half-open window [0.5, 1.5) s.
  *
  * Scenarios:
  *
- * 1. Kept 30 mm farther than he stands, the head's distance to the wall read by
- *    `query` on the composed posture is at least that margin, less the
- *    shortfall, inside the window, and only the trunk and head channels are
- *    declared.
- * 2. Outside the window the composed posture is the base's own, exactly.
+ * 1. The displayed head stays 30 mm farther from the wall within the
+ *    shortfall, including at the first key. The joint tracks are confined to
+ *    the trunk and head, and the root stays fixed.
+ * 2. At the end of the window and outside it the composed posture is the base's.
  * 3. A margin smaller than the gap he stands at leaves the posture as it is.
  * 4. Refusals: an arm's bone on `parts` (`parameter`), the hips on `parts`
  *    (`parameter`), and a margin of 2 m, beyond any reach of the spine, on
- *    `parts` (`reach`) when the second is read.
+ *    `parts` (`reach`) during preparation.
  * 5. The same act composed twice reads the same posture at every sampled
  *    second, read forward and backward.
  * 6. A margin given as a skill range (8 cm for a novice, 2 cm for an elite)
@@ -61,9 +59,9 @@ const SHORTFALL: number = 1e-4;
  *    increase opens the gap further and an increase beyond the spine's reach
  *    leaves the nominal posture in place.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the kept margin, the window's identity outside, the untouched clear posture, each refusal and determinism.
- * @evidence contracts/development/testing.md#behavioral-verification Composes the owner's part into an act on a stored body with a scene obstacle and reads the plan's posture and the owner's query.
- * @evidence contracts/development/testing.md#independent-expectations The margin is the measured gap plus 30 mm, the window's seconds are the fixed phase sums, and outside it the base plan's own posture is the oracle.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the kept margin, the handoff to the base, the untouched clear posture, each refusal and deterministic reads.
+ * @evidence contracts/development/testing.md#behavioral-verification Composes the part into an act on a stored body with a scene obstacle and measures the evaluator's posture with the public clearance query.
+ * @evidence contracts/development/testing.md#independent-expectations The margin is the measured gap plus 30 mm, the window's seconds are the fixed phase sums, and at the end the base posture is the oracle.
  */
 export async function test_motions_authoring_clearance_keep(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -75,9 +73,9 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const head: number = poseBones(body, resolveHumanPosture(body, standing).pose).get(
-    "head",
-  )!.worldPosition.z;
+  const head = body.poseResolution.prepareBones(["head"]).map(
+    AutoMovieMotionHumanPosture.prepareDisplay(body)(standing),
+  )[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
   const near: number = head + 0.15;
   const wall: IAutoMovieMotionHumanObstacle = {
     subject: "wall",
@@ -91,7 +89,7 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     top: 3,
   };
   const context: IAutoMovieMotionHumanActionContext = {
-    ...motionActionContext(body, {}),
+    ...motionActionContext(body, {}, { posture: standing }),
     obstacles: (): readonly IAutoMovieMotionHumanObstacle[] => [wall],
   };
   const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(
@@ -104,65 +102,78 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
       ],
     },
   );
-  const base: IAutoMovieMotionHumanActionPlan = syntheticHumanPlan({
-    duration: 2,
-    posture: standing,
-  });
+  const base = preparedMotion.part();
   const subjects: readonly IAutoMovieMotionHumanClearance.ISubject[] = [
     { type: "obstacles" },
   ];
-  const gap = (posture: IAutoMovieMotionHumanPosture, seconds: number): number =>
-    AutoMovieMotionHumanClearance.query(context, {
-      parts: ["head"],
-      subjects,
-      posture,
-      seconds,
-    })[0]!.distance;
+  const query = AutoMovieMotionHumanClearance.prepareQuery(context, {
+    parts: ["head"], subjects,
+  });
+  const gap = (posture: IAutoMovieMotionHumanPosture, time: number) =>
+    query(posture, time)[0]!.distance;
   const standingGap: number = gap(standing, 1);
   const keep = (
     props: Partial<IAutoMovieMotionHumanClearance.IKeep<string>>,
-  ): IAutoMovieMotionHumanAuthoring.IPart =>
+  ): IAutoMovieMotionHumanPreparedPart =>
     AutoMovieMotionHumanClearance.keep(context, {
       phases,
       parts: ["head"],
       subjects,
-      from: "b",
-      to: "c",
+      start: "b",
+      end: "c",
       ...props,
     });
-  const act = (part: IAutoMovieMotionHumanAuthoring.IPart): IAutoMovieMotionHumanActionPlan =>
-    AutoMovieMotionHumanAuthoring.act(context, { phases, base, parts: [part] });
+  function act(part: IAutoMovieMotionHumanPreparedPart, owner = context) {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(owner, { phases, base, parts: [part] });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time: number) => read(time, [], undefined, standing);
+  }
+  const unchanged = act(base);
 
   // 1. The margin is kept inside the window.
   const margin: number = standingGap + 0.03;
-  const part: IAutoMovieMotionHumanAuthoring.IPart = keep({ margin });
-  const plan: IAutoMovieMotionHumanActionPlan = act(part);
-  const inside: number[] = [0.5, 1, 1.5];
+  const part: IAutoMovieMotionHumanPreparedPart = keep({ margin });
+  const plan = act(part);
+  const inside: number[] = [0.5, 1, 1.5 - 1 / 30];
   TestValidator.predicate(
-    "the head keeps its margin inside the window, writing only the trunk and the head",
-    standingGap > 0 &&
-      inside.every(
-        (s: number): boolean => gap(plan.posture(s), s) >= margin - SHORTFALL,
-      ) &&
-      part.modifiers[0]!.channels.length === 2 &&
-      part.modifiers[0]!.channels.includes("head") &&
-      part.modifiers[0]!.channels.includes("trunk"),
+    "the clearance writes only trunk and head joints",
+    part.tracks.length > 0 &&
+      part.tracks.every(
+        (track): boolean =>
+          track.type === "joint" &&
+          ["spine", "chest", "upperChest", "neck", "head"].includes(track.bone),
+      ),
   );
-
-  // 2. Outside the window, the base's own posture.
   TestValidator.predicate(
-    "outside the window the posture is the base's",
-    [0, 0.25, 1.75, 2].every(
+    "the standing head starts clear of the wall",
+    standingGap > 0,
+  );
+  for (const s of inside) {
+    const posture: IAutoMovieMotionHumanPosture = plan(s);
+    TestValidator.predicate(
+      `the head keeps its margin with a fixed root at ${s} s`,
+      gap(posture, s) >= margin - SHORTFALL &&
+        vclose(posture.root, standing.root, 0) &&
+        posture.yaw === standing.yaw &&
+        posture.pitch === standing.pitch &&
+        posture.roll === standing.roll,
+    );
+  }
+
+  // 2. Hand back to the base at the end of the window.
+  TestValidator.predicate(
+    "the end of the window and the seconds outside it show the base posture",
+    [0, 0.25, 1.5, 1.75, 2].every(
       (s: number): boolean =>
-        JSON.stringify(plan.posture(s)) === JSON.stringify(base.posture(s)),
+        JSON.stringify(plan(s)) === JSON.stringify(unchanged(s)),
     ),
   );
 
   // 3. Already clear.
-  const clear: IAutoMovieMotionHumanActionPlan = act(keep({ margin: standingGap / 2 }));
+  const clear = act(keep({ margin: standingGap / 2 }));
   TestValidator.predicate(
     "a posture already clear is left as it is",
-    JSON.stringify(clear.posture(1)) === JSON.stringify(base.posture(1)),
+    JSON.stringify(clear(1)) === JSON.stringify(unchanged(1)),
   );
 
   // 4. Refusals.
@@ -172,8 +183,7 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     keep({ parts: ["leftLowerArm"] }),
   );
   const hips: AutoMovieMotionHumanRefusal | null = refused(() => keep({ parts: ["hips"] }));
-  const far: IAutoMovieMotionHumanActionPlan = act(keep({ margin: 2 }));
-  const unreachable: AutoMovieMotionHumanRefusal | null = refused(() => far.posture(1));
+  const unreachable = refused(() => keep({ margin: 2 }));
   TestValidator.predicate(
     "an arm and the hips are refused on parts",
     arm?.kind === "parameter" &&
@@ -182,7 +192,7 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
       hips.axis === "parts",
   );
   TestValidator.predicate(
-    "a margin beyond the spine's reach is refused on parts when read",
+    "a margin beyond the spine's reach is refused on parts during preparation",
     unreachable?.kind === "reach" && unreachable.axis === "parts",
   );
 
@@ -196,10 +206,10 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     source: { type: "provisional", missing: "a test's own range" },
     scatter: [0.2, 0.05],
   };
-  const at = (level: "novice" | "elite"): IAutoMovieMotionHumanAuthoring.IPart =>
+  const at = (level: "novice" | "elite"): IAutoMovieMotionHumanPreparedPart =>
     AutoMovieMotionHumanClearance.keep(
       { ...context, skill: HumanSkill.resolve({ type: "level", level }, "unit") },
-      { phases, parts: ["head"], subjects, from: "b", to: "c", margin: range },
+      { phases, parts: ["head"], subjects, start: "b", end: "c", margin: range },
     );
   const novice: number | undefined = at("novice").variations?.[0]?.value;
   const elite: number | undefined = at("elite").variations?.[0]?.value;
@@ -230,7 +240,7 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     };
     for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
       const trial: IAutoMovieMotionHumanActionContext = {
-        ...motionActionContext(body, {}, { seed }),
+        ...motionActionContext(body, {}, { seed, posture: standing }),
         obstacles: context.obstacles,
       };
       const draw: number = AutoMovieMotionHumanVariation.quantity(trial, {
@@ -241,20 +251,10 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     throw new Error("The fixture needs a seed with the requested margin draw");
   }
   function variedPosture(trial: ReturnType<typeof sampled>): IAutoMovieMotionHumanPosture {
-    return AutoMovieMotionHumanAuthoring.act(trial.context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanClearance.keep(trial.context, {
-          phases,
-          parts: ["head"],
-          subjects,
-          from: "b",
-          to: "c",
-          margin: trial.range,
-        }),
-      ],
-    }).posture(1);
+    const part = AutoMovieMotionHumanClearance.keep(trial.context, {
+      phases, parts: ["head"], subjects, start: "b", end: "c", margin: trial.range,
+    });
+    return act(part, trial.context)(1);
   }
   const below = sampled(margin, 0.35, (value: number): boolean => value < margin - 0.01);
   TestValidator.predicate(
@@ -272,15 +272,15 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
   TestValidator.equals(
     "an unreachable extra margin returns the minimum-clearance posture",
     JSON.stringify(variedPosture(excessive)),
-    JSON.stringify(plan.posture(1)),
+    JSON.stringify(plan(1)),
   );
 
   // 5. Determinism and sample order.
-  const again: IAutoMovieMotionHumanActionPlan = act(keep({ margin }));
-  const forward: string[] = inside.map((s: number): string => JSON.stringify(plan.posture(s)));
+  const again = act(keep({ margin }));
+  const forward: string[] = inside.map((s: number): string => JSON.stringify(plan(s)));
   const backward: string[] = [...inside]
     .reverse()
-    .map((s: number): string => JSON.stringify(again.posture(s)))
+    .map((s: number): string => JSON.stringify(again(s)))
     .reverse();
   TestValidator.predicate(
     "the same act reads the same postures in either order",

@@ -1,19 +1,15 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuditContact,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuditContact } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
 import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** Rounding of a few quotients, metres and metres per second. */
 const ROUNDING: number = 1e-9;
@@ -95,15 +91,15 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
           {
             part: "rightFoot",
             kind: "plant",
-            from: 0,
-            to: 0.5,
+            start: 0,
+            end: 0.5,
             support: { kind: "prop", subject: "tread" },
           },
           {
             part: "leftFoot",
             kind: "plant",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support: { kind: "ground" },
           },
         ],
@@ -140,46 +136,46 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
     "a planted slide",
     nclose(loose.loose.value, SLIDE, ROUNDING) &&
       loose.loose.where === "stand leftFoot" &&
-      nclose(loose.loose.seconds, 0.25, ROUNDING) &&
+      nclose(loose.loose.time, 0.25, ROUNDING) &&
       loose.skate.value === 0 &&
       loose.share === 0,
   );
-  const still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
-  );
-  const heldNamed = AutoMovieMotionHumanAuditGround.held(body, still, "left", {
+  const still = auditStanceMotion(body).bones("a")(0);
+  const heldNamed = AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", {
     type: "named",
     name: "heel",
-  });
+  })(still);
   TestValidator.equals(
     "the named heel checks the same sole point as the saved heel",
     heldNamed,
-    AutoMovieMotionHumanAuditGround.held(body, still, "left", "heel"),
+    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", "heel")(still),
   );
   const ankle: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const heldPoint = AutoMovieMotionHumanAuditGround.held(body, still, "left", {
+  const heldPoint = AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", {
     type: "point",
     point: ankle,
-  });
+  })(still);
   TestValidator.equals(
     "a local ankle point follows the displayed joint",
     heldPoint,
     {
       key: "contact",
-      point: still.get("leftFoot")!.worldPosition,
+      point: still[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
     },
   );
   TestValidator.equals(
     "the saved local vector holds the same material point",
-    AutoMovieMotionHumanAuditGround.held(body, still, "left", ankle),
+    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", ankle)(still),
     heldPoint,
   );
   const quiet: number = Math.max(
     ...(["left", "right"] as const).map(
       (side: "left" | "right"): number =>
-        AutoMovieMotionHumanAuditGround.held(body, still, side, undefined).point
-          .y,
+        AutoMovieMotionHumanAuditGround.prepareHeld(
+          body,
+          side,
+          undefined,
+        )(still).point.y,
     ),
   );
   const raised: IAutoMovieMotionHumanAuditContact.IResult =

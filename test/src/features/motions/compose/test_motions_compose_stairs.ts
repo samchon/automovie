@@ -1,31 +1,32 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClimbStairsFlight,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
-import { climbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/climbStairsPelvis";
+import { prepareClimbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/climbStairsPelvis";
 import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
-import { climbStairsToes } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
+import {
+  prepareClimbStairsToes,
+  preparePlaceClimbStairsToes,
+  type IClimbStairsToesFrame,
+  type IClimbStairsToesScope,
+} from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
-import { placeClimbStairsToes } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
-import { climbStairsFlightFlight } from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
-import { climbStairsFlightSurface } from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
+import {
+  prepareClimbStairsFlightFlight,
+  prepareClimbStairsFlightSurface,
+} from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
-import type { IClimbStairsToesFrame } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
-import type { IClimbStairsToesScope } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 namespace part_climb_stairs_pelvis {
@@ -33,7 +34,7 @@ namespace part_climb_stairs_pelvis {
   const ROUNDING: number = 1e-9;
 
   /**
-   * `climbStairsPelvis` is a stair climb's root: its height rises by each
+   * `prepareClimbStairsPelvis` is a stair climb's root: its height rises by each
    * step's riser from the step's toe-off to its tread contact on the clock's
    * own progress, and its ground point travels from one stance root to the next
    * by a minimum-jerk share between the middles of neighbouring tread contacts,
@@ -56,15 +57,9 @@ namespace part_climb_stairs_pelvis {
       { x: 0, y: 1.07, z: 0.3 },
       { x: 0, y: 1.24, z: 0.6 },
     ];
-    const root: (seconds: number) => IAutoMovieVector3 = climbStairsPelvis(
+    const root: (seconds: number) => IAutoMovieVector3 = prepareClimbStairsPelvis(
       stance,
-      motionClock(3, [
-        { name: "toeOff1", seconds: 0.2 },
-        { name: "treadContact1", seconds: 1 },
-        { name: "toeOff2", seconds: 1.2 },
-        { name: "treadContact2", seconds: 2 },
-      ]),
-      2,
+      [{ start: 0.2, end: 1 }, { start: 1.2, end: 2 }],
       3,
     );
     TestValidator.predicate(
@@ -102,20 +97,19 @@ namespace part_climb_stairs_plants {
    * 3. On a prop named `deck` the right foot's second plant bears on it.
    */
   export function verify(): void {
-    const clock: IAutoMovieMotionClock = motionClock(2, [
-      { name: "toeOff1", seconds: 0.2 },
-      { name: "treadContact1", seconds: 1 },
-    ]);
+    const placement = {
+      ankle: { x: 0, y: 0, z: 0 },
+      rotation: HumanFootRotation(0, 0),
+    };
     const prints: Parameters<typeof climbStairsPlants>[0] = {
-      left: [{ print: { level: 0 }, step: 0 }],
+      left: [{ print: { level: 0, placement } }],
       right: [
-        { print: { level: 0 }, step: 0 },
-        { print: { level: 1 }, step: 1 },
+        { print: { level: 0, placement } },
+        { print: { level: 1, placement }, move: { side: "right", level: 1, start: 0.2, end: 1 } },
       ],
     };
     const fixed: IAutoMovieMotionHumanContactWindow[] = climbStairsPlants(
       prints,
-      clock,
       2,
       { floor: 0.05, riser: 0.17, sign: 1 },
     );
@@ -123,8 +117,8 @@ namespace part_climb_stairs_plants {
       "the plants",
       fixed.map((w: IAutoMovieMotionHumanContactWindow): unknown[] => [
         w.part,
-        w.from,
-        w.to,
+        w.start,
+        w.end,
         w.support,
       ]),
       [
@@ -135,7 +129,6 @@ namespace part_climb_stairs_plants {
     );
     const carried: IAutoMovieMotionHumanContactWindow[] = climbStairsPlants(
       prints,
-      clock,
       2,
       { floor: 0.05, riser: 0.17, sign: 1, on: "deck" },
     );
@@ -151,7 +144,7 @@ namespace part_climb_stairs_toes {
   const ROUNDING: number = 1e-9;
 
   /**
-   * `climbStairsToes` trajectories a stair climb's toe extension: the rocker's
+   * `prepareClimbStairsToes` trajectories a stair climb's toe extension: the rocker's
    * heel-rise search runs at knots AutoKnots places, each foot's trajectory split
    * at its own toe-offs and tread contacts; `place` pivots a scheduled foot
    * about its ball by the extension.
@@ -172,84 +165,60 @@ namespace part_climb_stairs_toes {
   export function verify(
     surfaces: IAutoMovieMotionHumanBody["surfaces"],
   ): void {
-    const body: IHumanFootOffsetBody = {
-      rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
-        ["leftFoot", { x: 0.09, y: 0.08, z: 0 }],
-        ["leftToes", { x: 0.09, y: 0.02, z: 0.13 }],
-      ]),
-      surfaces,
-    };
+    const rest: IAutoMovieVector3[] = [];
+    rest[AutoMovieEngineBoneIndex.leftFoot] = { x: 0.09, y: 0.08, z: 0 };
+    rest[AutoMovieEngineBoneIndex.leftToes] = { x: 0.09, y: 0.02, z: 0.13 };
+    const body: IHumanFootOffsetBody = { rest, surfaces };
 
     // 1. The placement.
     const scheduled: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: { x: 0.1, y: 0.25, z: 0.4 },
       rotation: HumanFootRotation(0, 0),
     };
-    const raised: IAutoMovieMotionHumanFoot.IPlacement = placeClimbStairsToes(
-      body,
-      "left",
-      scheduled,
-      25,
-    );
+    const place = preparePlaceClimbStairsToes(body, "left");
+    const raised = place(scheduled, 25);
     TestValidator.predicate(
       "no extension",
-      placeClimbStairsToes(body, "left", scheduled, 0) === scheduled,
+      place(scheduled, 0) === scheduled,
     );
     TestValidator.predicate(
       "about the ball",
       nclose(humanFootHeadingPitch(raised.rotation).pitch, -25, ROUNDING) &&
         vclose(
-          prepareHumanFootPoint(body, "left", "mtp")(raised),
-          prepareHumanFootPoint(body, "left", "mtp")(scheduled),
+          prepareHumanFootPoint(body, "left", "mtp")()(raised),
+          prepareHumanFootPoint(body, "left", "mtp")()(scheduled),
           ROUNDING,
         ),
     );
 
     // 2. The trajectory.
-    const standing: IAutoMovieMotionHumanPosture = {
-      root: { x: 0, y: 0.9, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    };
     function at(y: number): IAutoMovieVector3 {
       return { x: 0, y, z: 0 };
     }
     const reads: number[] = [];
-    const toes: ReturnType<typeof climbStairsToes> = climbStairsToes({
-      duration: 2,
-      clock: motionClock(2, [
-        { name: "toeOff1", seconds: 0.2 },
-        { name: "treadContact1", seconds: 1 },
-      ]),
-      steps: [{ side: "right" }],
-      frameAt: (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IClimbStairsToesFrame => {
+    const rock = (hip: IAutoMovieVector3) => ({ placement: scheduled, flexion: hip.y });
+    const rocker: IClimbStairsToesScope["rockers"]["left"] = { prints: [rock], swinging: () => rock };
+    const toes: ReturnType<typeof prepareClimbStairsToes> = prepareClimbStairsToes({
+      end: 2,
+      prints: {
+        left: [{ print: { level: 0, placement: scheduled } }],
+        right: [{
+          print: { level: 1, placement: scheduled },
+          move: { side: "right", level: 1, start: 0.2, end: 1 },
+        }],
+      },
+      frameAt: (seconds: number): IClimbStairsToesFrame => {
         reads.push(seconds);
         return {
-          placed: posture,
           feet: {
-            left: { placement: scheduled, planted: true },
-            right: { placement: scheduled, planted: true },
+            left: { placement: scheduled, print: 0 },
+            right: { placement: scheduled, print: 0 },
           },
-          root: posture.root,
           hips: { left: at(5 * seconds), right: at(10 * seconds) },
         };
       },
       rightLoad: (): number => 0.5,
-      rock: (
-        _side: "left" | "right",
-        placement: IAutoMovieMotionHumanFoot.IPlacement,
-        hip: IAutoMovieVector3,
-      ): ReturnType<IClimbStairsToesScope["rock"]> => ({
-        placement,
-        flexion: hip.y,
-      }),
-      standing,
+      rockers: { left: rocker, right: rocker },
     });
     TestValidator.predicate(
       "exact at the knots",
@@ -286,17 +255,17 @@ namespace part_climb_stairs_flight {
   ): void {
     const left: IAutoMovieVector3 = { x: 0.125, y: 0, z: 0 };
     const right: IAutoMovieVector3 = { x: -0.125, y: 0, z: 0 };
-    const body: Parameters<typeof climbStairsFlightFlight>[0] = {
+    const rest: IAutoMovieVector3[] = [];
+    rest[AutoMovieEngineBoneIndex.leftFoot] = left;
+    rest[AutoMovieEngineBoneIndex.rightFoot] = right;
+    rest[AutoMovieEngineBoneIndex.leftToes] = { ...left, z: 0.125 };
+    rest[AutoMovieEngineBoneIndex.rightToes] = { ...right, z: 0.125 };
+    const body: Parameters<typeof prepareClimbStairsFlightFlight>[0] = {
       surfaces,
-      rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
-        ["leftFoot", left],
-        ["rightFoot", right],
-        ["leftToes", { ...left, z: 0.125 }],
-        ["rightToes", { ...right, z: 0.125 }],
-      ]),
+      rest,
       measure: { hipHeight: 0.75, footLength: 0.25 },
     };
-    const posture: Parameters<typeof climbStairsFlightFlight>[1] = {
+    const posture: Parameters<ReturnType<typeof prepareClimbStairsFlightFlight>>[0] = {
       yaw: 0,
       limbs: {
         leftLeg: { point: left, bend: left },
@@ -315,18 +284,18 @@ namespace part_climb_stairs_flight {
         tread: 0.25,
       };
       const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
-        climbStairsFlightFlight(body, posture, stairs, START);
+        prepareClimbStairsFlightFlight(body)(posture, stairs, START);
       const crutches: crutchStairsFlight.IClimb = crutchStairsFlight.resolve(
-        { ...stairs, left: "left", right: "right", seconds: 2 },
+        { ...stairs, left: "left", right: "right", duration: 2 },
         body.measure.hipHeight,
         body.measure.footLength,
       );
       TestValidator.predicate(
         `both readers finish after ${treads} whole treads`,
         flight.count === treads &&
-          climbStairsFlightSurface(flight, flight.first + 1) === height &&
+          prepareClimbStairsFlightSurface(flight)(flight.first + 1) === height &&
           crutches.moves.length === treads &&
-          crutches.moves.at(-1)?.to === end,
+          crutches.moves.at(-1)?.end === end,
       );
     }
   }
@@ -338,10 +307,10 @@ namespace part_climb_stairs_flight {
  *
  * Its parts, each documented with its own scenarios:
  *
- * - `climb_stairs_pelvis`: `climbStairsPelvis` is a stair climb's root:
+ * - `climb_stairs_pelvis`: `prepareClimbStairsPelvis` is a stair climb's root:
  * - `climb_stairs_plants`: `climbStairsPlants` plants each foot of a stair climb
  *   between its swings:
- * - `climb_stairs_toes`: `climbStairsToes` trajectories a stair climb's toe extension:
+ * - `climb_stairs_toes`: `prepareClimbStairsToes` trajectories a stair climb's toe extension:
  * - `climb_stairs_flight`: The flight and crutch clock share the rounded count.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines stair pelvis, planted phases, toe articulation, hand rail and coordinated flight-scale timing.

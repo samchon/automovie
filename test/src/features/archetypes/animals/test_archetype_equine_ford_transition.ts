@@ -165,8 +165,8 @@ export function test_archetype_equine_ford_transition(): void {
     "both markers are kept at the coincident time",
     coincident.instants
       .filter(
-        ({ seconds, label }): boolean =>
-          seconds === shared && (label === "swim" || label === "land"),
+        ({ time, label }): boolean =>
+          time === shared && (label === "swim" || label === "land"),
       )
       .map(({ label }): string => label),
     ["swim", "land"],

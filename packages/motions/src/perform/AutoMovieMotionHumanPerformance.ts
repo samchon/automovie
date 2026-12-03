@@ -316,9 +316,17 @@ export class AutoMovieMotionHumanPerformance
   }
 
   /**
-   * A prop's world frame at a film second: its rest frame until a hand grips
-   * it, then carried by the gripping hand with the offset it had when the grip
-   * closed, and left where the last grip released it.
+   * A prop's world frame at a film second. A movable rigid prop's independent
+   * prepared root track places it before the hands fit its handles. The track
+   * uses world coordinates or a fixed world frame and retains the transform
+   * at its placed stop or cut. Another root track may begin at that boundary.
+   * A retained hand takes over with the prop's transform relative to the
+   * displayed hand at that stop or cut. A later grip, flight or shared carry
+   * can take over after the track.
+   *
+   * Without a root track, the prop stays in its rest frame until a hand grips
+   * it. It then follows the gripping hand with the offset it had at closure
+   * and stays where the last grip released it.
    *
    * A grip is any action's contact window of kind `grip` on a hand whose
    * support is this prop. The hand's grip socket rides the hand bone, so the

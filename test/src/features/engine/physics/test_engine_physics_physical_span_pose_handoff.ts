@@ -53,11 +53,11 @@ export function test_engine_physics_physical_span_pose_handoff(): void {
     poses: Record<string, IAutoMovieRigidTransform>,
     limit: number,
   ): boolean {
-    return AutoMovieEnginePhysicalSpanPose.admissible({
-      joints: [knee],
-      poses,
+    return AutoMovieEnginePhysicalSpanPose.prepareAdmissible(
+      [knee],
+      ["thigh", "shank"],
       limit,
-    });
+    )([poses.thigh, poses.shank]);
   }
 
   // 1. Meeting anchors.

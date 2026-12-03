@@ -40,7 +40,7 @@ export function test_engine_physics_sample_physical_recovery_goal(): void {
   function sample(
     seconds: number,
   ): IAutoMovieSamplePhysicalRecoveryGoal.IResult {
-    return AutoMovieEnginePhysics.samplePhysicalRecoveryGoal({
+    return AutoMovieEnginePhysics.prepareSamplePhysicalRecoveryGoal({
       swing: {
         bone: "foot",
         kind: "swing",
@@ -49,10 +49,11 @@ export function test_engine_physics_sample_physical_recovery_goal(): void {
         from: { point: [0, 0], yaw: 0, pitch: 0, clearance: 0 },
         to: { point: [dx, dz], yaw: 0, pitch: 0, clearance: 0 },
       },
+      height: 0.05,
+    })({
       point: { x: 0, y: 0, z: 0 },
       velocity: { x: 0, y: 0, z: 0 },
-      height: 0.05,
-      seconds,
+      time: seconds,
     });
   }
   const h: number = 1e-6;

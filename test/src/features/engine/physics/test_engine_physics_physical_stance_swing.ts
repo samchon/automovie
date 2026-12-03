@@ -201,10 +201,11 @@ export function test_engine_physics_physical_stance_swing(): void {
   function angleOf(q: { x: number; y: number; z: number; w: number }) {
     return 2 * Math.atan2(Math.hypot(q.x, q.y, q.z), Math.abs(q.w));
   }
-  const small = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    ((TORSO_ERROR / 2) * 180) / Math.PI,
-  );
+  const small = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 1,
+    y: 0,
+    z: 0,
+  })(((TORSO_ERROR / 2) * 180) / Math.PI);
   const kept = AutoMovieEnginePhysicalStanceBalance.saturate(
     identity,
     small,
@@ -214,10 +215,11 @@ export function test_engine_physics_physical_stance_swing(): void {
     !(Math.abs(angleOf(kept) - TORSO_ERROR / 2) < PhysicalTolerance.ACCUMULATED)
   )
     failures.push(`a small error became ${angleOf(kept)}`);
-  const large = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 0, z: 1 },
-    60,
-  );
+  const large = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 0,
+    z: 1,
+  })(60);
   const cut = AutoMovieEnginePhysicalStanceBalance.saturate(
     identity,
     large,

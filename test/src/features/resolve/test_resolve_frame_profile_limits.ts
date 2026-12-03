@@ -45,7 +45,7 @@ function clipTo(x: number): IAutoMovieClip {
     id: "clip",
     name: null,
     duration: 1,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: translation("slider"),

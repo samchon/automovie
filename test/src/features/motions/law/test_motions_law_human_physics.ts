@@ -1,4 +1,3 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieVector3,
@@ -77,29 +76,32 @@ export function test_motions_law_human_physics(): void {
   const window: NonNullable<IAutoMovieMotionHumanBalance.Window> = {
     by: "hips",
     weight: 0.8,
-    from: 1,
-    to: 3,
+    start: 1,
+    end: 3,
     ramp: { in: 0.5, out: 0.5 },
   };
-  const edge: number =
-    0.8 * AutoMovieEngineMotionSampling.minimumJerkShare(0.5);
+  // A minimum-jerk ramp is at half weight at its midpoint.
+  const edge: number = 0.4;
+  const weightAt = HumanPhysics.prepareWeightAt(window);
+  const supported = HumanPhysics.prepareWeightAt(
+    HumanPhysics.prepareDuring(window)(1.5, 2.5),
+  );
   TestValidator.predicate(
     "eased over the ramps, none outside or off the phase",
-    nclose(HumanPhysics.weightAt(window, 1.25), edge, ROUNDING) &&
-      nclose(HumanPhysics.weightAt(window, 2.75), edge, ROUNDING) &&
-      HumanPhysics.weightAt(window, 2) === 0.8 &&
-      HumanPhysics.weightAt(window, 0.5) === 0 &&
-      HumanPhysics.weightAt(window, 3.5) === 0 &&
-      HumanPhysics.weightAt(HumanPhysics.during(window, 1.5, 2.5), 1.25) ===
-        0 &&
-      HumanPhysics.weightAt(HumanPhysics.during(window, 1.5, 2.5), 2) === 0.8,
+    nclose(weightAt(1.25), edge, ROUNDING) &&
+      nclose(weightAt(2.75), edge, ROUNDING) &&
+      weightAt(2) === 0.8 &&
+      weightAt(0.5) === 0 &&
+      weightAt(3.5) === 0 &&
+      supported(1.25) === 0 &&
+      supported(2) === 0.8,
   );
 
   // 4. The support offset.
   function square(
     x: number,
     z: number,
-  ): Parameters<typeof HumanPhysics.supportOffset>[0] {
+  ): IAutoMovieMotionHumanBalance.ISupport {
     return {
       centre: { x, y: 0.9, z },
       points: [
@@ -111,10 +113,11 @@ export function test_motions_law_human_physics(): void {
     };
   }
   const left: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
+  const supportOffset = HumanPhysics.prepareSupportOffset();
   TestValidator.predicate(
     "the least move onto the hull",
-    nclose(HumanPhysics.supportOffset(square(0.3, 0), left)!, 0.2, ROUNDING) &&
-      HumanPhysics.supportOffset(square(0, 0), left) === 0 &&
-      HumanPhysics.supportOffset(square(0.3, 0.5), left) === null,
+    nclose(supportOffset(square(0.3, 0), left)!, 0.2, ROUNDING) &&
+      supportOffset(square(0, 0), left) === 0 &&
+      supportOffset(square(0.3, 0.5), left) === null,
   );
 }

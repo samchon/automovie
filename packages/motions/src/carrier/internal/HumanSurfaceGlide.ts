@@ -382,12 +382,12 @@ export namespace HumanSurfaceGlide {
     return {
       end: end,
       events: [
-        { name: "glide", ratio: ACQUIRE },
+        { name: "glide", time: ACQUIRE * end },
         ...(braking === 0
           ? []
           : [
-              { name: "brake", ratio: 1 - BRAKE },
-              { name: "stop", ratio: 1 },
+              { name: "brake", time: (1 - BRAKE) * end },
+              { name: "stop", time: end },
             ]),
       ],
       contacts,

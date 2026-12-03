@@ -51,18 +51,18 @@ export interface IAutoMovieMotionFrameTargetPlace {
    *   only; the palm's own standoff is the reaching command's.
    * - `presented`: the back of that side's forearm held across the front
    *   of the waist, palm down, at its middle, +Y outward: where a self
-   *   touch of one's own forearm lands.
+   *   touch of one's own forearm lands. The entry fit rides the root.
    * - `lap`: the top of the seated `entity`'s thighs between their middles,
-   *   +Z from the hips toward the knees, +Y up.
+   *   +Z along the floor from the mean hip to the mean knee, +Y world up.
+   *   Reads the displayed thighs at the requested second.
    * - `shoulder`: that side's shoulder joint, +Y the trunk's up and +Z the
    *   trunk's forward: hand keys placed relative to the shoulder.
-   * - `hipSeat`: the top of that side's hip crest, +Y up and +Z the trunk's
-   *   forward, where a child or a basket sits.
-   * - `boxCarry`: midway between both hands' `carry` sockets, +Y up and +Z the
-   *   trunk's forward, where a two-hand load is centred. It takes no side.
-   *
-   * @todo `presented`, `lap`, `shoulder`, `hipSeat` and `boxCarry` are not
-   *   implemented: reading one throws until its body lands.
+   * - `hipSeat`: the upper outer support point of the pelvis collider on
+   *   that side, where a child or basket sits. The frame follows the displayed
+   *   pelvis at that point, with +Y up and +Z forward in the displayed chest.
+   * - `boxCarry`: midway between the two `carry` grip sockets on the posture
+   *   so far, with +Y up and +Z forward in the displayed chest. The sockets
+   *   use the default carry arm angles. This place takes no side.
    */
   name:
     | IAutoMovieMotionHumanTarget.Name
@@ -81,7 +81,7 @@ export interface IAutoMovieMotionFrameTargetPlace {
   /**
    * The side a place by one limb is taken on; the place's own, or the
    * midline, when absent. `carry`, `hang`, `clasp`, `behindHead`,
-   * `chinOnFists` and `aboveKnee` need one.
+   * `chinOnFists`, `aboveKnee`, `presented`, `shoulder` and `hipSeat` need one.
    */
   side?: AutoMovieHumanSide;
 

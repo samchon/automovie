@@ -228,6 +228,19 @@ export function test_engine_fluid_water_surface_gerstner(): void {
     level: 0,
     wind: { x: 4, y: 0, z: 0 },
   };
+  const windSea = AutoMovieEngineWaterSurface.prepare(spectrum);
+  const repeated = AutoMovieEngineWaterSurface.prepare({ ...spectrum });
+  const other = AutoMovieEngineWaterSurface.prepare({ ...spectrum, seed: "gust" });
+  if (!windSea.success || !repeated.success || !other.success)
+    throw new Error("The wind sea should admit this band.");
+  const windy = windSea.value.at(2, -1, 3);
+  TestValidator.predicate("the wind seed replays moving water", () =>
+    Number.isFinite(windy.height) && windy.normal.y > 0 &&
+    Math.abs(windy.height) <= windSea.value.crest &&
+    windy.height === repeated.value.at(2, -1, 3).height &&
+    windy.height !== other.value.at(2, -1, 3).height &&
+    windy.height !== windSea.value.at(2, -1, 0).height,
+  );
   for (const [params, axis] of [
     [{ level: Infinity }, "level"],
     [{ wind: { x: 0, y: 4, z: 0 } }, "wind"],

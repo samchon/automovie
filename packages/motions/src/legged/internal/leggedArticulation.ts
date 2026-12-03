@@ -157,7 +157,10 @@ export namespace leggedArticulation {
   /*
    * The chain's articulation with its tip link's joint on `tip` and the tip
    * link at `rotation`, from guides on a free chain of three links or more.
-   * With three, the first two links reach the tip's joint directly.
+   * With three, the first two links reach the tip's joint directly. A supplied
+   * world bend direction chooses the intermediate joint's side independently
+   * of how the parent is tilted. A world attitude can also guide the bent link
+   * above the tip while the proximal links change their bend.
    */
   export function prepareClose(
     chain: readonly IAutoMovieMotionChain.ILink[],
@@ -167,6 +170,7 @@ export namespace leggedArticulation {
     guides: readonly IAutoMovieQuaternion[],
     tip: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
+    guide?: IClosureGuide,
   ) => IAutoMovieQuaternion[] {
     const n: number = chain.length;
     if (n === 3) return prepareReachTip(chain, side);
@@ -197,6 +201,7 @@ export namespace leggedArticulation {
       guides: readonly IAutoMovieQuaternion[],
       tip: IAutoMovieVector3,
       rotation: IAutoMovieQuaternion,
+      guide?: IClosureGuide,
     ): IAutoMovieQuaternion[] => {
       const frames: IAutoMovieRigidTransform[] = [];
       let frame: IAutoMovieRigidTransform = parent;
@@ -207,7 +212,7 @@ export namespace leggedArticulation {
       const base: IAutoMovieRigidTransform =
         first === 0 ? parent : frames[first - 1]!;
       const root: IAutoMovieVector3 = frames[first]!.position;
-      let attitude: IAutoMovieQuaternion = frames[bent]!.rotation;
+      let attitude: IAutoMovieQuaternion = guide?.distal ?? frames[bent]!.rotation;
       let target: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         tip,
         AutoMovieEngineQuaternion.rotateVector(attitude, offset),
@@ -242,6 +247,7 @@ export namespace leggedArticulation {
         base,
         root,
         target,
+        guide?.bend,
       );
       if (pair !== null) {
         rotations[first] = pair[0]!;
@@ -275,6 +281,12 @@ export namespace leggedArticulation {
       );
       return rotations;
     };
+  }
+
+  /** World guides for the proximal bend and the link immediately above the tip. */
+  export interface IClosureGuide {
+    bend: IAutoMovieVector3 | undefined;
+    distal: IAutoMovieQuaternion | undefined;
   }
 
   /*
@@ -492,6 +504,7 @@ function prepareBend(
   parent: IAutoMovieRigidTransform,
   root: IAutoMovieVector3,
   target: IAutoMovieVector3,
+  bendDirection?: IAutoMovieVector3,
 ) => readonly IAutoMovieQuaternion[] | null {
   const reach: ReturnType<typeof AutoMovieEngineMotionChain.prepareReach> =
     AutoMovieEngineMotionChain.prepareReach({
@@ -504,15 +517,14 @@ function prepareBend(
     parent: IAutoMovieRigidTransform,
     root: IAutoMovieVector3,
     target: IAutoMovieVector3,
+    bendDirection?: IAutoMovieVector3,
   ): readonly IAutoMovieQuaternion[] | null => {
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       target,
       root,
     );
-    const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      parent.rotation,
-      bend,
-    );
+    const side: IAutoMovieVector3 = bendDirection ??
+      AutoMovieEngineQuaternion.rotateVector(parent.rotation, bend);
     const squared: number = AutoMovieEngineVector3.dot(line, line);
     if (
       !(squared > 0) ||
@@ -546,6 +558,7 @@ function prepareReachTip(
   guides: readonly IAutoMovieQuaternion[],
   tip: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
+  guide?: leggedArticulation.IClosureGuide,
 ) => IAutoMovieQuaternion[] {
   const bending: ReturnType<typeof prepareBend> = prepareBend(
     [chain[0]!, chain[1]!],
@@ -563,6 +576,7 @@ function prepareReachTip(
     guides: readonly IAutoMovieQuaternion[],
     tip: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
+    guide?: leggedArticulation.IClosureGuide,
   ): IAutoMovieQuaternion[] => {
     const first: IAutoMovieRigidTransform = advanceFirst(parent, guides[0]!);
     const rotations: IAutoMovieQuaternion[] = [...guides];
@@ -571,6 +585,7 @@ function prepareReachTip(
       parent,
       first.position,
       tip,
+      guide?.bend,
     );
     if (pair !== null) {
       rotations[0] = pair[0]!;

@@ -40,7 +40,7 @@ export namespace IAutoMovieMotionHumanAuditTiming {
     /** The action's own length, seconds. */
     end: number;
 
-    /** The named instants, shares of the duration. */
+    /** The named instants in seconds from the plan start. */
     events: readonly IAutoMovieMotionEvent[];
 
     /** The declared contact windows, shares of the duration. */

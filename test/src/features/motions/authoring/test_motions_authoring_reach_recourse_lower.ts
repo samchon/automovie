@@ -1,9 +1,8 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
@@ -14,7 +13,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { AutoMovieMotionHumanEvaluator } from "@automovie/motions";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -50,9 +49,8 @@ export async function test_motions_authoring_reach_recourse_lower(): Promise<voi
     hold: 0.5,
     release: 0.8,
   });
-  const shoulder: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
-    "rightUpperArm",
-  )!.worldPosition;
+  const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
+    .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const point: IAutoMovieVector3 = {
     x: shoulder.x,
     y: shoulder.y - 0.85,
@@ -69,32 +67,30 @@ export async function test_motions_authoring_reach_recourse_lower(): Promise<voi
       {
         type: "goal",
         goal: { effector: { type: "hand", side: "right" }, target, align: "contact" },
-        at: "contact",
-        until: "release",
+        start: "contact",
+        end: "release",
       },
     ],
-    from: "start",
+    start: "start",
     back: "end",
   };
-  const part: IAutoMovieMotionHumanAuthoring.IPart =
+  const part: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanReach.arm(context, props);
   TestValidator.predicate(
-    "the part adds a crouch and lists no lean",
-    part.leans.length === 0 &&
-      part.primitives.some((primitive) => primitive.channels.includes("root")),
+    "the part recruits a root track for the crouch",
+    part.tracks.some((track) => track.type === "root"),
   );
   const measured: IAutoMovieMotionHumanReach.IMeasured =
-    AutoMovieMotionHumanReach.measure(context, {
+    AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: "rightArm",
       side: "right",
       target,
-      seconds: phases.at("contact"),
       effector: { type: "hand", side: "right" },
-    });
+    })(phases.time("contact"));
   const across: number = (point.x - shoulder.x) ** 2 + (point.z - shoulder.z) ** 2;
   const drop: number =
     -(point.y - shoulder.y) - Math.sqrt(measured.reach ** 2 - across);
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(
+  const plan = AutoMovieMotionHumanAuthoring.prepare(
     context,
     {
       phases,
@@ -102,12 +98,14 @@ export async function test_motions_authoring_reach_recourse_lower(): Promise<voi
       parts: [part],
     },
   );
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+  const atContact = read(phases.time("contact"), [], ["root"], context.entry.posture);
   TestValidator.predicate(
     "the root has sunk by the closed-form drop at the contact",
     nclose(
-      context.entry.posture.root.y - plan.posture(phases.at("contact")).root.y,
+      context.entry.posture.root.y - atContact.root.y,
       drop,
       1e-3,
-    ),
+    ) && nclose(atContact.pitch, context.entry.posture.pitch, 1e-6),
   );
 }

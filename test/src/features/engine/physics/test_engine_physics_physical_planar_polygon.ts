@@ -85,45 +85,53 @@ export function test_engine_physics_physical_planar_polygon(): void {
     { x: 1, y: 1 },
     { x: -1, y: 1 },
   ]);
-  TestValidator.equals("visible", Polygon.visible(square, { x: 3, y: 0 }), [
-    { x: 1, y: -1 },
-    { x: 1, y: 1 },
-  ]);
+  TestValidator.equals(
+    "visible",
+    Polygon.prepareVisible(square)({ x: 3, y: 0 }),
+    [
+      { x: 1, y: -1 },
+      { x: 1, y: 1 },
+    ],
+  );
   TestValidator.equals(
     "none visible",
-    Polygon.visible(square, { x: 0, y: 0 }),
+    Polygon.prepareVisible(square)({ x: 0, y: 0 }),
     undefined,
   );
 
   // 4. Inside, signed distance and projection.
   TestValidator.predicate(
     "boundary inside",
-    Polygon.inside(square, { x: 1, y: 0.5 }),
+    Polygon.prepareInside(square)({ x: 1, y: 0.5 }),
   );
   TestValidator.predicate(
     "outside",
-    !Polygon.inside(square, { x: 1.01, y: 0 }),
+    !Polygon.prepareInside(square)({ x: 1.01, y: 0 }),
   );
   TestValidator.predicate(
     "signed distances",
     nclose(
-      Polygon.signedDistance(square, { x: 0, y: 0 }),
+      Polygon.prepareSignedDistance(square)({ x: 0, y: 0 }),
       -1,
       PhysicalTolerance.ROUNDING,
     ) &&
       nclose(
-        Polygon.signedDistance(square, { x: 3, y: 0 }),
+        Polygon.prepareSignedDistance(square)({ x: 3, y: 0 }),
         2,
         PhysicalTolerance.ROUNDING,
       ),
   );
-  TestValidator.equals("projection", Polygon.project(square, { x: 3, y: 0 }), {
-    x: 1,
-    y: 0,
-  });
+  TestValidator.equals(
+    "projection",
+    Polygon.prepareProject(square)({ x: 3, y: 0 }),
+    {
+      x: 1,
+      y: 0,
+    },
+  );
   TestValidator.equals(
     "projection inside",
-    Polygon.project(square, { x: 0.5, y: 0 }),
+    Polygon.prepareProject(square)({ x: 0.5, y: 0 }),
     {
       x: 0.5,
       y: 0,
@@ -207,13 +215,12 @@ export function test_engine_physics_physical_planar_polygon(): void {
     origin: { x: 0, z: 0 },
     forward: { x: 0, z: 1 },
   };
-  TestValidator.equals("left", Polygon.local(frame, { x: 1, z: 0 }), {
+  TestValidator.equals("left", Polygon.prepareLocal(frame)({ x: 1, z: 0 }), {
     x: 0,
     y: 1,
   });
-  const back: { x: number; z: number } = Polygon.world(
-    frame,
-    Polygon.local(frame, { x: 0.3, z: -0.7 }),
+  const back: { x: number; z: number } = Polygon.prepareWorld(frame)(
+    Polygon.prepareLocal(frame)({ x: 0.3, z: -0.7 }),
   );
   TestValidator.predicate(
     "round trip",

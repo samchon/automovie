@@ -43,7 +43,7 @@ export function test_engine_composition_audit_outcome(): void {
     return {
       a: { subject: "b", region: "head" },
       b: { subject: "a", region },
-      seconds,
+      time: seconds,
       impulse,
     };
   }

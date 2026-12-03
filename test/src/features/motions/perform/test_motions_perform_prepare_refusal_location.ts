@@ -1,22 +1,30 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAudit,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMoviePose,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { prepareAssembleHumanPosture } from "../../../../../packages/motions/src/posture/internal/assembleHumanPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
-import { assembleHumanPosture } from "../../../../../packages/motions/src/posture/internal/assembleHumanPosture";
 
 /**
  * A refusal raised while preparing a wrist trajectory locates the action that asks
@@ -45,8 +53,8 @@ import { assembleHumanPosture } from "../../../../../packages/motions/src/postur
  *    `continueWrist`, its first instance), not the outer `reader.observe#3`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a held wrist trajectory from a disconnected turn whose refusal passes through an outer location.
- * @evidence contracts/development/testing.md#behavioral-verification Builds a performance over a stored body, reads its held hand on both sides of the event, audits both arms as clear of the body, and checks the physical refusal and its action identity for the disconnected trajectory.
- * @evidence contracts/development/testing.md#independent-expectations The hold asks for one world point after acquisition. Both arms are clear (the generic audit reads no tangle on either held alone), so the refusal belongs to the turn, not to either goal. The failing action is the first continueWrist placed for actor, so the refusal belongs to that occurrence even inside reader.observe#3. The axis follows from the planner's documented readings: a sweep inside a body refuses on region, by its depth past the planner's tolerance.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds a performance over a stored body, reads its held hand on both sides of the event, audits both arms as clear of the body, and checks the reach shortfall and the refusing action's identity.
+ * @evidence contracts/development/testing.md#independent-expectations The hold asks for one world point after acquisition. Both goals are independently clear. The exact failing goal extends the shoulder-to-wrist line 0.1 m past the arm's measured chain length. The scene places actor's first continueWrist inside reader.observe#3.
  */
 export async function test_motions_perform_prepare_refusal_location(): Promise<void> {
   const { state } = await standingPerformanceState();
@@ -57,10 +65,18 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
   // corner probes read as clear and their exact depth does not.
   const TURNED: IArm = { upper: [-10, 20, 0], lower: [90, 0, -80] };
   function play(arm: IArm, turn?: IArm): AutoMovieMotionHumanPerformance {
-    const law: IAutoMovieMotionHumanActionLaw = {
+    const chain = AutoMovieMotionHumanChain.subject(performer.subject).play({
       name: "continueWrist",
-      interrupts: {},
-      plan(context) {
+      params: {},
+      template(
+        context: IAutoMovieMotionHumanActionContext,
+      ): IAutoMovieMotionHumanPrepared {
+        const assemble = prepareAssembleHumanPosture(context.body);
+        const readBones = preparePoseBones(context.body, [
+          "rightUpperArm",
+          "rightLowerArm",
+          "rightHand",
+        ]);
         function posed(at: IArm): IAutoMovieMotionHumanPosture {
           return {
             ...context.entry.posture,
@@ -74,10 +90,11 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
           };
         }
         function goal(at: IArm): IAutoMovieHumanLimbGoal {
-          const pose: IAutoMoviePose = assembleHumanPosture(context.body, posed(at)).pose;
-          const bones = poseBones(context.body, pose);
-          const wrist = bones.get("rightHand")!;
-          const elbow = bones.get("rightLowerArm")!.worldPosition;
+          const pose: IAutoMoviePose = assemble(posed(at)).pose;
+          const bones = readBones(pose);
+          const wrist = bones[AutoMovieEngineBoneIndex.rightHand]!;
+          const elbow =
+            bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
           if (at.past === undefined)
             return {
               point: wrist.worldPosition,
@@ -85,7 +102,8 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
               rotation: wrist.worldRotation,
             };
           // The same line from the shoulder, `past` beyond the arm's reach.
-          const shoulder = bones.get("rightUpperArm")!.worldPosition;
+          const shoulder =
+            bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
           const reach: number =
             AutoMovieEngineVector3.distance(shoulder, elbow) +
             AutoMovieEngineVector3.distance(elbow, wrist.worldPosition);
@@ -111,10 +129,14 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
         const held: IAutoMovieHumanLimbGoal = goal(arm);
         const turned: IAutoMovieHumanLimbGoal | undefined =
           turn === undefined ? undefined : goal(turn);
-        return {
-          duration: 1,
-          events: [{ name: "turn", share: 0.5 }],
+        const phases = AutoMovieMotionHumanPhases.sequence(context, {
+          phases: [{ name: "held", length: 1, fixed: true, event: false }],
+        });
+        const part = prepareHumanPlan({
+          end: 1,
+          events: [{ name: "turn", time: 0.5 }],
           contacts: [],
+          hands: ["right"],
           posture: (seconds) =>
             seconds < 0.1
               ? base
@@ -125,20 +147,21 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
                       turned !== undefined && seconds >= 0.5 ? turned : held,
                   },
                 },
-        };
+        });
+        return AutoMovieMotionHumanAuthoring.prepare(context, {
+          phases,
+          base: part,
+          parts: [],
+        });
       },
-    };
+    });
     return AutoMovieMotionHumanRefusal.located(
       { performer: "reader", act: "observe", instance: 3 },
       () =>
         new AutoMovieMotionHumanPerformance({
           seed: "prepare-refusal-location",
           performers: [performer],
-          laws: [law],
-          composition: {
-            type: "intent",
-            intent: { subject: performer.subject, capability: law.name },
-          },
+          composition: chain.node,
         }),
     );
   }
@@ -146,20 +169,17 @@ export async function test_motions_perform_prepare_refusal_location(): Promise<v
     film: AutoMovieMotionHumanPerformance,
     rate: number,
   ): boolean {
-    return AutoMovieMotionHumanAudit.run(
-      film,
-      performer.subject,
-      performer.body,
-      { rate },
-    ).findings.every(
-      (finding: IAutoMovieMotionHumanAudit.IFinding): boolean =>
-        finding.check !== "tangle",
+    return AutoMovieMotionHumanVerdicts.read(film, rate).findings.every(
+      ({ check }) => check !== "tangle",
     );
   }
 
-  function wrist(film: AutoMovieMotionHumanPerformance, seconds: number) {
-    return film.bones(performer.subject, seconds).get("rightHand")!
-      .worldPosition;
+  function wrist(
+    film: AutoMovieMotionHumanPerformance,
+    seconds: number,
+  ): IAutoMovieVector3 {
+    const bones = film.bones(performer.subject)(seconds);
+    return bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   }
 
   // 1. The held goal.

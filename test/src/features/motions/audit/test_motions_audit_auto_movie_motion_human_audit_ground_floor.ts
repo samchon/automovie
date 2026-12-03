@@ -53,7 +53,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_fl
   }
   TestValidator.equals("raised", read(0.5), {
     value: 0,
-    seconds: 0,
+    time: 0,
     where: "none",
   });
   const deep: IAutoMovieMotionHumanAuditMeasure = read(-0.2);

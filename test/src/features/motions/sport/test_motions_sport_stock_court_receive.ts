@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAir,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -19,12 +20,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanActions } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { stockCourtPassFixture } from "../../internal/fixtures/stockCourtPassFixture";
+
+import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
+import { stageCatch } from "../../../../../packages/motions/src/throwing/internal/stageCatch";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { stockCourtBall } from "../../internal/fixtures/stockCourtBall";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 
 /**
  * The staged two-hand catch reserves its ball at the observed interception.
@@ -42,12 +45,15 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  * @evidence contracts/development/testing.md#independent-expectations The source releases at 0.4 s and arrives 0.4 s later by the gravity equation; the stock sphere's measured radius bounds each posed hand.
  */
 export async function test_motions_sport_stock_court_receive(): Promise<void> {
-  const {
-    body,
-    ball,
-    catchParams,
-  }: Awaited<ReturnType<typeof stockCourtPassFixture>> =
-    await stockCourtPassFixture();
+  const body = await humanFixtureBody("m-average");
+  const ball = stockCourtBall();
+  const intercept: number = 0.4;
+  const catchParams: IAutoMovieMotionHumanCatchObject.IStageParams = {
+    partner: "pass",
+    ball: ball.subject,
+    hands: "two",
+    intercept,
+  };
   const shape: IAutoMoviePhysicalShapeSphere = ball.shapes!.find(
     (
       candidate: IAutoMoviePhysicalShape,
@@ -63,7 +69,6 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
     sphere.centre,
   );
   const release: number = 0.4;
-  const intercept: number = catchParams.intercept;
   const start: number = 0.29;
   const velocity: IAutoMovieVector3 = {
     x: 0,
@@ -72,17 +77,19 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
   };
   const launch: IAutoMovieMotionPropLaunch = {
     prop: "ball",
-    seconds: release,
+    time: release,
     point: origin,
     velocity,
     sphere,
   };
+  const projectile = AutoMovieEngineAir.prepareProjectile({
+    origin,
+    velocity,
+    gravity: AutoMovieEngineGravity.DOWN,
+  });
   function frame(seconds: number): IAutoMovieRigidTransform {
     return {
-      position: AutoMovieEngineAir.projectileAt(
-        { origin, velocity, gravity: AutoMovieEngineGravity.DOWN },
-        Math.max(0, seconds - release),
-      ).position,
+      position: projectile(Math.max(0, seconds - release)).position,
       rotation: ball.frame.rotation,
     };
   }
@@ -94,7 +101,7 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
         subject: "receiver",
         at: { x: 0, y: 0, z: 1.57 },
         yaw: 180,
-        start,
+        offset: start,
         seed: "court-witness",
         props: [ball],
         actions: {
@@ -103,20 +110,19 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
             name: "ballSport",
             family: "ballSport",
             params: { kind: "chestPass" },
-            start: 0,
+            offset: 0,
             entryTime: 0,
             end: 1,
-            plan: {
-              ...syntheticHumanPlan({ duration: 1 }),
-              launches: [launch],
+            motion: {
+              ...prepareHumanPart({ launches: [launch] }),
+              end: 1,
+              interrupts: {},
             },
           },
         },
       },
     );
-  const law: IAutoMovieMotionHumanCatchObject.IStageLaw =
-    AutoMovieMotionHumanActions.stageCatch as IAutoMovieMotionHumanCatchObject.IStageLaw;
-  const plan: IAutoMovieMotionHumanCatchObject.IPlan = law.plan({
+  const plan: IAutoMovieMotionHumanCatchObject.IPlan = stageCatch.plan({
     ...context,
     prop: (name: string): IAutoMovieMotionHumanPropReader => ({
       ...context.prop(name),
@@ -136,7 +142,7 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
     return (
       plan.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === name,
-      )!.share * plan.duration
+      )!.time
     );
   }
   const contact: number = at("contact");
@@ -159,28 +165,38 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
     holds.every(
       (hold: IAutoMovieMotionPropHold): boolean =>
         hold.prop === "ball" &&
-        nclose(hold.from * plan.duration, contact, 1e-10) &&
+        nclose(hold.start * plan.end, contact, 1e-10) &&
         hold.capture?.launch === launch &&
         hold.capture?.reception === "palms" &&
-        hold.capture?.handContactFrom === contactAt &&
+        hold.capture?.handContactStart === contactAt &&
         hold.capture.matches(frame(contactAt)),
     ),
   );
 
+  const display = motionActionContext.prepareDisplay(body);
+  const hands = (["left", "right"] as const).map((side) => ({
+    side,
+    colliders: body.colliders.segments
+      .filter((segment) => handSegment(segment, side))
+      .map((segment) => ({
+        segment,
+        distances: segment.shapes.map(
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance,
+        ),
+      })),
+  }));
   for (const seconds of [contact - 1 / 48, contact]) {
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frame(start + seconds).position,
       sphere.centre,
     );
-    const { bones }: ReturnType<typeof motionActionContext.display> =
-      motionActionContext.display(body, plan.posture(seconds));
-    for (const side of ["left", "right"] as const) {
+    const { bones } = display(plan.posture(seconds));
+    for (const { side, colliders } of hands) {
       let distance: number = Infinity;
-      for (const segment of body.colliders.segments) {
-        if (!handSegment(segment, side)) continue;
-        const bone: IAutoMovieResolvedBone = bones.get(
-          segment.bone as IAutoMovieResolvedBone["bone"],
-        )!;
+      for (const { segment, distances } of colliders) {
+        const index: number =
+          AutoMovieEngineBoneIndex[segment.bone as IAutoMovieResolvedBone["bone"]];
+        const bone: IAutoMovieResolvedBone = bones[index]!;
         const pose: IAutoMovieRigidTransform = {
           position: AutoMovieEngineVector3.add(
             bone.worldPosition,
@@ -194,16 +210,8 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
             segment.rotation,
           ),
         };
-        for (const collider of segment.shapes)
-          distance = Math.min(
-            distance,
-            AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-              pose,
-              collider,
-              centre,
-              centre,
-            ),
-          );
+        for (const place of distances)
+          distance = Math.min(distance, place(pose)(centre, centre));
       }
       TestValidator.predicate(
         `${side} hand stays clear on approach and touches at interception`,

@@ -83,12 +83,7 @@ export namespace putDown {
   };
 
   /*
-   * The final vertical stretch of the placing transport, metres; provisional.
-   */
-  export const SETBACK: number = 0.05;
-
-  /*
-   * Time the fingers take to open at the release, seconds; provisional.
+   * Selective set-down's finger opening, seconds; provisional.
    */
   export const OPEN: number = 0.2;
 

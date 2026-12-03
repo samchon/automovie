@@ -7,12 +7,19 @@ import type {
   IAutoMovieMotionHumanRepeatBetween,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/compose/internal/HUMAN_VARIATION_DRAW_TRUNCATE";
-import { motionHumanStroke } from "../../../../../packages/motions/src/compose/internal/motionHumanStroke";
+import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
+import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
+import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/humanStrokeAt";
+import { humanStrokeSide } from "../../../../../packages/motions/src/compose/internal/humanStrokeSide";
+import { humanStrokeDecisive } from "../../../../../packages/motions/src/compose/internal/humanStrokeDecisive";
+import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -72,11 +79,12 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
   const jerk = (u: number): number => u * u * u * (10 - 15 * u + 6 * u * u);
 
   // 1. The clock and the swing.
-  const clock: motionHumanStroke.IClock = motionHumanStroke.clock(novice, {
+  const clock: IHumanStrokeClock = humanStrokeClock(novice, {
     count: COUNT,
-    at: AT,
-    until: UNTIL,
+    start: AT,
+    end: UNTIL,
   });
+  const readClock = prepareHumanStrokeAt(clock);
   TestValidator.predicate(
     "the cycles fill the window in order",
     clock.bounds.length === COUNT + 1 &&
@@ -92,7 +100,7 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
       const start: number = clock.bounds[n]!;
       const end: number = clock.bounds[n + 1]!;
       const at = (u: number): number =>
-        motionHumanStroke.at(clock, start + (end - start) * u).swing;
+        readClock(start + (end - start) * u).swing;
       return (
         nclose(at(0), 0, 1e-12) &&
         nclose(at(0.5), amplitude, 1e-12) &&
@@ -100,17 +108,17 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
         nclose(at(0.85), amplitude * jerk(0.3), 1e-12)
       );
     }) &&
-      motionHumanStroke.at(clock, 0.1).swing === 0 &&
-      motionHumanStroke.at(clock, 3).swing === 0,
+      readClock(0.1).swing === 0 &&
+      readClock(3).swing === 0,
   );
 
   // 2. The scatter only shortens, less for an elite.
-  const spread = (c: motionHumanStroke.IClock): number =>
+  const spread = (c: IHumanStrokeClock): number =>
     Math.max(...c.amplitudes.map((a: number) => 1 - a));
   const many = (context: IAutoMovieMotionHumanActionContext<object>) =>
-    motionHumanStroke.clock(context, { count: 40, at: 0, until: 20 });
-  const loose: motionHumanStroke.IClock = many(novice);
-  const tight: motionHumanStroke.IClock = many(elite);
+    humanStrokeClock(context, { count: 40, start: 0, end: 20 });
+  const loose: IHumanStrokeClock = many(novice);
+  const tight: IHumanStrokeClock = many(elite);
   TestValidator.predicate(
     "amplitudes lie in (0, 1], the elite nearer the nominal stroke",
     [loose, tight].every((c) =>
@@ -122,16 +130,16 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
   );
 
   // 3. The envelope.
-  const shaped: motionHumanStroke.IClock = motionHumanStroke.clock(elite, {
+  const shaped: IHumanStrokeClock = humanStrokeClock(elite, {
     count: COUNT,
-    at: AT,
-    until: UNTIL,
+    start: AT,
+    end: UNTIL,
     envelope: "sine2",
   });
-  const flat: motionHumanStroke.IClock = motionHumanStroke.clock(elite, {
+  const flat: IHumanStrokeClock = humanStrokeClock(elite, {
     count: COUNT,
-    at: AT,
-    until: UNTIL,
+    start: AT,
+    end: UNTIL,
   });
   TestValidator.predicate(
     "the sine2 envelope scales each cycle",
@@ -148,13 +156,17 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
   // target's origin.
   const reader =
     (context: IAutoMovieMotionHumanActionContext<object>) =>
-    (goal: IAutoMovieMotionHumanEffectorGoal) =>
-    (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
-      const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    (goal: IAutoMovieMotionHumanEffectorGoal) => {
+      const frame = AutoMovieMotionHumanFrame.prepareAt(context, {
         target: goal.target,
-        seconds,
-      }).position;
-      return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
+      });
+      return (
+        _posture: IAutoMovieMotionHumanPosture,
+        time: number,
+      ): IAutoMovieHumanLimbGoal => {
+        const point: IAutoMovieVector3 = frame(time).position;
+        return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
+      };
     };
   const world = (p: IAutoMovieVector3) =>
     ({
@@ -166,38 +178,40 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
     from: { effector: { type: "hand", side: "right" }, target: world(A) },
     to: { effector: { type: "hand", side: "right" }, target: world(B) },
   };
-  const stroked = motionHumanStroke.arm(elite, {
+  const stroked = humanStrokeArm(elite, {
     stroke: between,
     count: COUNT,
-    at: AT,
-    until: UNTIL,
+    start: AT,
+    end: UNTIL,
     events: "cut",
     reader: reader(elite),
   });
-  const timing: motionHumanStroke.IClock = motionHumanStroke.clock(elite, {
+  const timing: IHumanStrokeClock = humanStrokeClock(elite, {
     count: COUNT,
-    at: AT,
-    until: UNTIL,
+    start: AT,
+    end: UNTIL,
   });
+  const readTiming = prepareHumanStrokeAt(timing);
+  const segment = AutoMovieEngineVector3.prepareLerp(A, B);
   const posture: IAutoMovieMotionHumanPosture = elite.entry.posture;
   TestValidator.predicate(
     "a between stroke moves the wrist from A toward B by the swing",
     [0.5, 0.9, 1.37, 2.2, 2.5].every((t: number): boolean =>
       vclose(
         stroked.hold.read(posture, t).point,
-        AutoMovieEngineVector3.lerp(A, B, motionHumanStroke.at(timing, t).swing),
+        segment(readTiming(t).swing),
         1e-12,
       ),
     ) &&
-      stroked.hold.from === AT &&
-      stroked.hold.to === UNTIL,
+      stroked.hold.start === AT &&
+      stroked.hold.end === UNTIL,
   );
-  const slid = motionHumanStroke.arm(elite, {
+  const slid = humanStrokeArm(elite, {
     stroke: { type: "slide", goal: world(A), along: { x: 2, y: 0, z: 0 }, travel: 0.14 },
     effector: { type: "hand", side: "right" },
     count: COUNT,
-    at: AT,
-    until: UNTIL,
+    start: AT,
+    end: UNTIL,
     reader: reader(elite),
   });
   TestValidator.predicate(
@@ -206,7 +220,7 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
       vclose(
         slid.hold.read(posture, t).point,
         AutoMovieEngineVector3.add(A, {
-          x: 0.14 * motionHumanStroke.at(timing, t).swing,
+          x: 0.14 * readTiming(t).swing,
           y: 0,
           z: 0,
         }),
@@ -222,10 +236,9 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
       stroked.events.every(
         (e, n: number): boolean =>
           e.name === `cut${n + 1}` &&
-          nclose(e.seconds, (timing.bounds[n]! + timing.bounds[n + 1]!) / 2, 1e-12),
+          nclose(e.time, (timing.bounds[n]! + timing.bounds[n + 1]!) / 2, 1e-12),
       ) &&
-      motionHumanStroke
-        .decisive({ type: "pivot", goal: world(A), about: "wrist", angle: 30 }, timing)
+      humanStrokeDecisive({ type: "pivot", goal: world(A), about: "wrist", angle: 30 }, timing)
         .every((s: number, n: number) => s === timing.bounds[n + 1]),
   );
 
@@ -234,11 +247,11 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
   const forward: string[] = times.map((t: number) =>
     JSON.stringify(stroked.hold.read(posture, t)),
   );
-  const again = motionHumanStroke.arm(elite, {
+  const again = humanStrokeArm(elite, {
     stroke: between,
     count: COUNT,
-    at: AT,
-    until: UNTIL,
+    start: AT,
+    end: UNTIL,
     reader: reader(elite),
   });
   const backward: string[] = [...times]
@@ -254,30 +267,30 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
     from: { effector: left, target: world(A) },
     to: { effector: left, target: world(B) },
   };
-  const footed = motionHumanStroke.arm(elite, {
+  const footed = humanStrokeArm(elite, {
     stroke: kicked,
     count: COUNT,
-    at: AT,
-    until: UNTIL,
+    start: AT,
+    end: UNTIL,
     reader: reader(elite),
   });
   TestValidator.predicate(
     "a foot strokes between two goals on its own side, and does not pivot",
-    motionHumanStroke.side(elite, kicked, undefined) === "left" &&
+    humanStrokeSide(elite, kicked, undefined) === "left" &&
       [0.9, 1.6].every((t: number): boolean =>
         vclose(
           footed.hold.read(posture, t).point,
-          AutoMovieEngineVector3.lerp(A, B, motionHumanStroke.at(timing, t).swing),
+          segment(readTiming(t).swing),
           1e-12,
         ),
       ) &&
       captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        motionHumanStroke.arm(elite, {
+        humanStrokeArm(elite, {
           stroke: { type: "pivot", goal: world(A), about: "wrist", angle: 30 },
           effector: left,
           count: COUNT,
-          at: AT,
-          until: UNTIL,
+          start: AT,
+          end: UNTIL,
           reader: reader(elite),
         }),
       )?.axis === "effector",
@@ -289,20 +302,20 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
   TestValidator.predicate(
     "a fractional or zero count, a still window and a pointless slide are refused",
     refused("count", () =>
-      motionHumanStroke.clock(elite, { count: 2.5, at: AT, until: UNTIL }),
+      humanStrokeClock(elite, { count: 2.5, start: AT, end: UNTIL }),
     ) &&
       refused("count", () =>
-        motionHumanStroke.clock(elite, { count: 0, at: AT, until: UNTIL }),
+        humanStrokeClock(elite, { count: 0, start: AT, end: UNTIL }),
       ) &&
       refused("until", () =>
-        motionHumanStroke.clock(elite, { count: 2, at: AT, until: AT }),
+        humanStrokeClock(elite, { count: 2, start: AT, end: AT }),
       ) &&
       refused("effector", () =>
-        motionHumanStroke.arm(elite, {
+        humanStrokeArm(elite, {
           stroke: { type: "slide", goal: world(A), along: { x: 1, y: 0, z: 0 }, travel: 0.1 },
           count: 2,
-          at: AT,
-          until: UNTIL,
+          start: AT,
+          end: UNTIL,
           reader: reader(elite),
         }),
       ),

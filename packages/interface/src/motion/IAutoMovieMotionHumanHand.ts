@@ -822,6 +822,47 @@ export namespace IAutoMovieMotionHumanHand {
     | IAutoMovieMotionHumanHandFastenButton
     | IAutoMovieMotionHumanHandFastenZip;
 
+  /** Work the pin and pull of a one-way separating zipper on a fixed fixture. */
+  export interface ISeparatingZip<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The action's clock. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The hand on the pull. The other hand works the pin. */
+    side: AutoMovieHumanSide;
+
+    /** The pull's opposed faces and slider. Positive travel closes the teeth. */
+    pull: Omit<IAutoMovieMotionHumanHandFastenZip, "type" | "travel">;
+
+    /** The pin's opposed faces and slider. Positive travel seats the pin. */
+    pin: Omit<IAutoMovieMotionHumanHandFastenZip, "type" | "travel">;
+
+    /** The circular entrance to the stationary straight retainer guide. */
+    mouth: string;
+
+    /** The stationary socket at the bottom of the retainer guide. */
+    seat: string;
+
+    /** The socket on the pull slider that meets the guide at its open stop. */
+    dock: string;
+
+    /** Close from fully separated or open from engaged. */
+    direction: "close" | "open";
+
+    /** Both hands leave the entry pose. */
+    start: Instant;
+
+    /** The first pinch closes and its slider starts. */
+    first: Instant;
+
+    /** The first slider reaches its stop and the second starts. */
+    transfer: Instant;
+
+    /** The second slider reaches its stop. Both pinches are then held. */
+    finish: Instant;
+  }
+
   /** Notes voiced on an instrument. */
   export interface IMeasureVoice {
     /** The instrument. */
@@ -853,6 +894,9 @@ export namespace IAutoMovieMotionHumanHand {
 
     /** The hands are back; they stay when absent. */
     end?: Instant;
+
+    /** Optional approach and follow-through boundaries for selected strum chords. */
+    strums?: readonly IVoiceStrum[];
   }
 
   /** What `voice` plays. */
@@ -869,7 +913,10 @@ export namespace IAutoMovieMotionHumanHand {
     /** Its onset, seconds since the passage starts, 0 or more. */
     time: number;
 
-    /** How long it sounds, seconds, positive. */
+    /**
+     * Seconds from onset to the stopping finger's release or the key's rise.
+     * Positive, or zero for an explicitly timed key without a hold.
+     */
     duration: number;
 
     /** The hand that plays it; chosen when absent. */
@@ -877,5 +924,44 @@ export namespace IAutoMovieMotionHumanHand {
 
     /** The digit that plays it; chosen when absent. */
     digit?: DigitSurface;
+
+    /** When the fingertip joins the key at rest and when the key returns to rest. */
+    keyTiming?: IVoiceKeyTiming;
+
+    /** An alternate stopping time, sounding time or string for a fretted note. */
+    fretTiming?: IVoiceFretTiming;
+  }
+
+  /** A keyboard note's physical boundaries in seconds from the passage origin. */
+  export interface IVoiceKeyTiming {
+    /** First touch with the key at rest, before the note's onset at full depression. */
+    attack: number;
+
+    /** The key is back at rest, strictly after onset plus duration. */
+    released: number;
+  }
+
+  /** A fretted note's physical assignment and boundaries in passage seconds. */
+  export interface IVoiceFretTiming {
+    /** When the finger stops the string, at or before the note's onset. */
+    stop: number;
+
+    /** When the other hand sounds the string, at or after onset and before release. */
+    sound?: number;
+
+    /** A specific site in the instrument's tuning. */
+    site?: string;
+  }
+
+  /** A strum's hover boundaries around the sounding crossings, in passage seconds. */
+  export interface IVoiceStrum {
+    /** The shared note onset identifying the chord. */
+    time: number;
+
+    /** The sounding fingertip is above the first crossing before descending. */
+    start: number;
+
+    /** The sounding fingertip is above the last crossing after lifting. */
+    end: number;
   }
 }

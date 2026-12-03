@@ -202,7 +202,7 @@ function deliver(
   if (from === undefined || from.family !== "kick") return delivery;
   const contact: number | undefined = from.motion.events.find(
     (event): boolean => event.name === "impact",
-  )?.ratio;
+  )?.time;
   if (contact === undefined) return delivery;
-  return Math.max(SHORTEST, (contact - from.share) * from.motion.end);
+  return Math.max(SHORTEST, contact - from.share * from.motion.end);
 }

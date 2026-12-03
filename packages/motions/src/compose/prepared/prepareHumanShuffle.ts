@@ -78,7 +78,7 @@ export function prepareHumanShuffle<Instant extends string>(
       { length: shuffle.count },
       (_unused: unknown, k: number): IAutoMovieMotionEvent => ({
         name: `step${k + 1}`,
-        ratio: (shuffle.lift + (k + 1) * shuffle.span) / shuffle.end,
+        time: shuffle.lift + (k + 1) * shuffle.span,
       }),
     ),
   });

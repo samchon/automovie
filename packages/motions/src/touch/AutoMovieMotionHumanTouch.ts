@@ -219,5 +219,5 @@ export namespace AutoMovieMotionHumanTouch {
  * Each high five variant's meeting kind.
  */
 const HIGH_FIVE_KINDS: Readonly<
-  Record<IAutoMovieMotionHumanHighFive.Kind, IAutoMovieMotionHumanMeeting.Kind>
+  Record<IAutoMovieMotionHumanHighFive.Kind, IAutoMovieMotionHumanMeeting.IShareOrdinary["kind"]>
 > = { high: "highFive", low: "lowFive", fist: "fistBump" };

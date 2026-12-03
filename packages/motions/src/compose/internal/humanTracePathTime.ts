@@ -42,20 +42,12 @@ export function humanTracePathTime(
   limit: IHumanKnotTimingLimit,
   touch: number,
 ): IHumanTracePathTimed {
-  // Whether each point lies on the surface.
-  const on: readonly boolean[] = points.map(
-    (p: IAutoMovieVector3): boolean => Math.abs(p.y) <= touch,
-  );
-  const cuts: number[] = [0];
-  for (let k: number = 1; k + 1 < points.length; ++k)
-    if (on[k]! && (!on[k - 1]! || !on[k + 1]!)) cuts.push(k);
-  cuts.push(points.length - 1);
   const pieces: IPiece[] = [];
-  for (let i: number = 0; i + 1 < cuts.length; ++i) {
+  for (const section of humanTracePathTime.sections(points, touch)) {
     const start: number = pieces.at(-1)?.end ?? 0;
     const knots: readonly IAutoMovieVector3[] = points.slice(
-      cuts[i]!,
-      cuts[i + 1]! + 1,
+      section.first,
+      section.last + 1,
     );
     const trajectory: IPrepareHumanKnotTrajectoryTrajectory =
       prepareHumanKnotTrajectory(
@@ -71,9 +63,7 @@ export function humanTracePathTime(
       start,
       end: start + (trajectory.end - trajectory.start),
       trajectory,
-      surface: on
-        .slice(cuts[i]!, cuts[i + 1]! + 1)
-        .every((lies: boolean): boolean => lies),
+      surface: section.surface,
     });
   }
   const begun: (t: number) => number =
@@ -99,6 +89,33 @@ export function humanTracePathTime(
       return { x: p[0]!, y: p[1]!, z: p[2]! };
     },
   };
+}
+
+interface ITraceSection {
+  first: number;
+  last: number;
+  surface: boolean;
+}
+
+export namespace humanTracePathTime {
+  /** Split at every surface point adjacent to a lift, with each section's contact status. */
+  export function sections(
+    points: readonly IAutoMovieVector3[],
+    touch: number,
+  ): ITraceSection[] {
+    const on: boolean[] = points.map(
+      (p: IAutoMovieVector3): boolean => Math.abs(p.y) <= touch,
+    );
+    const cuts: number[] = [0];
+    for (let k: number = 1; k + 1 < points.length; ++k)
+      if (on[k]! && (!on[k - 1]! || !on[k + 1]!)) cuts.push(k);
+    cuts.push(points.length - 1);
+    return cuts.slice(1).map((last: number, i: number): ITraceSection => ({
+      first: cuts[i]!,
+      last,
+      surface: on.slice(cuts[i]!, last + 1).every((lies: boolean): boolean => lies),
+    }));
+  }
 }
 
 /*

@@ -1,14 +1,15 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 
@@ -48,6 +49,8 @@ const SWAY: readonly IAutoMovieVector3[] = [
  */
 export async function test_motions_posture_plant_hold(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const poseBones = preparePoseBones(body);
+  const resolve = prepareResolveHumanPosture(body);
   const standing: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: body.measure.hipHeight, z: 0 },
     yaw: 0,
@@ -56,12 +59,9 @@ export async function test_motions_posture_plant_hold(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, standing).pose,
-  );
+  const rest: IAutoMovieResolvedBones = poseBones(resolve(standing).pose);
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return rest.get(bone)!.worldPosition;
+    return rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   }
   const foot: IAutoMovieVector3 = at("leftFoot");
   const knee: IAutoMovieVector3 = at("leftLowerLeg");
@@ -72,13 +72,10 @@ export async function test_motions_posture_plant_hold(): Promise<void> {
     y: wrist.y + 0.1,
     z: wrist.z + 0.2,
   };
-  const swayed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>[] = SWAY.map(
-    (
-      d: IAutoMovieVector3,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+  const swayed: IAutoMovieResolvedBones[] = SWAY.map(
+    (d: IAutoMovieVector3): IAutoMovieResolvedBones =>
       poseBones(
-        body,
-        resolveHumanPosture(body, {
+        resolve({
           ...standing,
           root: {
             x: standing.root.x + d.x,
@@ -104,18 +101,24 @@ export async function test_motions_posture_plant_hold(): Promise<void> {
   // 1. The planted foot.
   TestValidator.predicate(
     "the planted foot does not slip",
-    swayed.every(
-      (bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>): boolean =>
-        vclose(bones.get("leftFoot")!.worldPosition, foot, SLIP),
+    swayed.every((bones: IAutoMovieResolvedBones): boolean =>
+      vclose(
+        bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+        foot,
+        SLIP,
+      ),
     ),
   );
 
   // 2. The held hand.
   TestValidator.predicate(
     "the held hand does not slip",
-    swayed.every(
-      (bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>): boolean =>
-        vclose(bones.get("leftHand")!.worldPosition, held, SLIP),
+    swayed.every((bones: IAutoMovieResolvedBones): boolean =>
+      vclose(
+        bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+        held,
+        SLIP,
+      ),
     ),
   );
 }

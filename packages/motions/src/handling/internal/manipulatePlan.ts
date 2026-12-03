@@ -194,7 +194,7 @@ export function manipulatePlan(
         index: number,
       ): IAutoMovieMotionHumanActionPlan["events"][number] => ({
         name: `press${index + 1}`,
-        ratio: press.time / duration,
+        time: press.time,
       }),
     ),
     contacts,

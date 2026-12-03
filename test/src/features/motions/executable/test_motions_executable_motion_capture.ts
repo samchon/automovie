@@ -35,8 +35,7 @@ function at(x: number, y: number, z: number): IAutoMovieVector3 {
  * 2. Two instants 5e-16 s apart, `grip closed` and `release starts`, become one
  *    named by both; instants a millisecond apart stay two.
  * 3. A red trail, a green target and drift of 2 mm and 9 mm against a 5 mm limit
- *    give a polyline, a point and two drift marks, the 9 mm one flagged; a
- *    trail and a target sharing red are one kind, `trail and target d04040`.
+ *    give a polyline, a point and two drift marks, the 9 mm one flagged.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines capture frame grid, coalescing of nearly equal instants, ghost styling and marks for trails, targets and drift.
  * @evidence contracts/development/testing.md#behavioral-verification Builds capture with unordered requested times and nearly coincident labeled instants, then produces shape marks with distinct colors and drift levels.
@@ -61,8 +60,8 @@ export async function test_motions_executable_motion_capture(): Promise<void> {
   const capture: IMotionCaptureCase = {
     name: "probe",
     times: [
-      { seconds: 0.1, label: "a" },
-      { seconds: 0.05, label: "b" },
+      { time: 0.1, label: "a" },
+      { time: 0.05, label: "b" },
     ],
     performers: [{ id: "a", body, pose }],
     ghosts: [{ id: "g", body, pose, opacity: 0.4, color: 0xff0000 }],
@@ -73,7 +72,7 @@ export async function test_motions_executable_motion_capture(): Promise<void> {
   });
   TestValidator.equals(
     "the instants, the grid and the ghost",
-    [props.seconds, props.durationSeconds, props.ghosts[0]!.opacity],
+    [props.times, props.end, props.ghosts[0]!.opacity],
     [[0.1, 0.05, 0, 1 / 32, 2 / 32, 3 / 32], 4 / 32, 0.4],
   );
 
@@ -82,16 +81,16 @@ export async function test_motions_executable_motion_capture(): Promise<void> {
     "coinciding instants named by both",
     [
       planMotionCaptureInstants([
-        { seconds: 1.886634915062088, label: "grip closed" },
-        { seconds: 1.8866349150620885, label: "release starts" },
+        { time: 1.886634915062088, label: "grip closed" },
+        { time: 1.8866349150620885, label: "release starts" },
       ]),
       planMotionCaptureInstants([
-        { seconds: 1, label: "a" },
-        { seconds: 1.001, label: "b" },
+        { time: 1, label: "a" },
+        { time: 1.001, label: "b" },
       ]).length,
     ],
     [
-      [{ seconds: 1.886634915062088, label: "grip closed / release starts" }],
+      [{ time: 1.886634915062088, label: "grip closed / release starts" }],
       2,
     ],
   );
@@ -112,29 +111,18 @@ export async function test_motions_executable_motion_capture(): Promise<void> {
       },
     ],
   });
-  const shared: IAutoMovieMark[] = markMotionCaptureCase({
-    trails: [{ color: 0xd04040, points: [at(0, 0, 0), at(1, 0, 0)] }],
-    targets: [{ at: at(1, 0, 0), radius: 0.02, color: 0xd04040 }],
-    drift: [],
-  });
   TestValidator.equals(
-    "shapes, flags and a shared kind",
+    "shapes and flags",
+    marks.map((mark: IAutoMovieMark): [string, string, boolean] => [
+      mark.path,
+      mark.shape.type,
+      mark.flagged,
+    ]),
     [
-      marks.map((mark: IAutoMovieMark): [string, string, boolean] => [
-        mark.path,
-        mark.shape.type,
-        mark.flagged,
-      ]),
-      [...new Set(shared.map((mark: IAutoMovieMark): string => mark.label))],
-    ],
-    [
-      [
-        ["case/trail/0", "polyline", false],
-        ["case/target/0", "points", false],
-        ["case/drift/0/within", "points", false],
-        ["case/drift/0/beyond", "points", true],
-      ],
-      ["trail and target d04040"],
+      ["case/trail/0", "polyline", false],
+      ["case/target/0", "points", false],
+      ["case/drift/0/within", "points", false],
+      ["case/drift/0/beyond", "points", true],
     ],
   );
 }

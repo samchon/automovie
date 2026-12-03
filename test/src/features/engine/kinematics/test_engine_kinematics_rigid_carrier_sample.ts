@@ -39,18 +39,21 @@ export function test_engine_kinematics_rigid_carrier_sample(): void {
     ++calls;
     return frame;
   }
-  function point(): IAutoMovieTransform {
+  function point(): ReturnType<AutoMovieEngineRigidCarrierSample.Point> {
     ++calls;
-    return transform;
+    return (): IAutoMovieTransform => {
+      ++calls;
+      return transform;
+    };
   }
   const interval: {
-    from: number;
-    to: number;
+    start: number;
+    end: number;
     contains: AutoMovieEngineRigidCarrierSample.IHold["contains"];
   } = {
-    from: 0.5,
-    to: 1.25,
-    contains: (seconds: number): boolean => seconds >= 0.5 && seconds < 1.25,
+    start: 0.5,
+    end: 1.25,
+    contains: (t: number): boolean => t >= 0.5 && t < 1.25,
   };
   const playback: IAutoMovieMotionPlayback<AutoMovieEngineRigidCarrierSample.IRead> =
     {
@@ -67,54 +70,51 @@ export function test_engine_kinematics_rigid_carrier_sample(): void {
       [interval],
       playback,
     );
-  function prop(): IAutoMovieMotionHumanProp &
-    AutoMovieEngineRigidCarrierSample.IAdaptable {
+  function prop(): IAutoMovieMotionHumanProp {
     return {
       subject: "lift",
       frame,
       points: {},
       motion: (): IAutoMovieRigidTransform => frame,
-      point: (): IAutoMovieMotionHumanProp.IPlacedPoint => ({
-        point: frame.position,
-        normal: { x: 0, y: 1, z: 0 },
-      }),
+      point: () =>
+        (): IAutoMovieMotionHumanProp.IPlacedPoint => ({
+          point: frame.position,
+          normal: { x: 0, y: 1, z: 0 },
+        }),
     };
   }
-  const accepted = prop();
-  AutoMovieEngineRigidCarrierSample.adapt(
-    accepted,
+  const accepted = AutoMovieEngineRigidCarrierSample.adapt(
+    prop(),
     model,
     source.motion,
     source.point,
   );
-  interval.to = 99;
+  interval.end = 99;
   const hold: AutoMovieEngineRigidCarrierSample.IHold | undefined =
     AutoMovieEngineRigidCarrierSample.holds(accepted)?.[0];
   TestValidator.predicate(
     "the clock and interval are borrowed without reading motion",
     hold !== undefined &&
       hold !== interval &&
-      hold.from === 0.5 &&
-      hold.to === 1.25 &&
+      hold.start === 0.5 &&
+      hold.end === 1.25 &&
       hold.contains(0.5) &&
       !hold.contains(1.25) &&
       AutoMovieEngineRigidCarrierSample.playback(accepted) === playback &&
       calls === 0,
   );
 
-  const wrongModel = prop();
-  const wrongSocket = prop();
-  AutoMovieEngineRigidCarrierSample.adapt(
-    wrongModel,
+  const wrongModel = AutoMovieEngineRigidCarrierSample.adapt(
+    prop(),
     { ...model },
     source.motion,
     source.point,
   );
-  AutoMovieEngineRigidCarrierSample.adapt(
-    wrongSocket,
+  const wrongSocket = AutoMovieEngineRigidCarrierSample.adapt(
+    prop(),
     model,
     source.motion,
-    (): IAutoMovieTransform => transform,
+    (): ReturnType<typeof point> => point(),
   );
   TestValidator.predicate(
     "a different identity or source reader carries no domains",
@@ -123,22 +123,20 @@ export function test_engine_kinematics_rigid_carrier_sample(): void {
       calls === 0,
   );
 
-  const changedPoint = prop();
-  const independent = prop();
-  AutoMovieEngineRigidCarrierSample.adapt(
-    changedPoint,
+  const changedPoint = AutoMovieEngineRigidCarrierSample.adapt(
+    prop(),
     model,
     source.motion,
     source.point,
   );
-  AutoMovieEngineRigidCarrierSample.adapt(
-    independent,
+  const independent = AutoMovieEngineRigidCarrierSample.adapt(
+    prop(),
     model,
     source.motion,
     source.point,
   );
   accepted.motion = (): IAutoMovieRigidTransform => frame;
-  changedPoint.point = (): undefined => undefined;
+  changedPoint.point = () => (): undefined => undefined;
   TestValidator.predicate(
     "either wrapper replacement revokes its own adapter's metadata",
     AutoMovieEngineRigidCarrierSample.holds(accepted) === undefined &&

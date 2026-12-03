@@ -47,29 +47,27 @@ export function test_engine_physics_restore_physical_simulation_checkpoint(): vo
     input.duration,
   );
   for (let step: number = 0; step <= 30; step++)
-    previous.frames.push({ seconds: step / input.rate, bodies: {} });
+    previous.frames.push({ time: step / input.rate, bodies: {} });
   for (const step of [0, 10, 20, 30]) {
-    previous.checkpoints.set(
-      step,
+    previous.checkpoints[step] =
       step === START
         ? new AutoMovieEngineXpbdWorld(input.gravity).takeSnapshot()
-        : new Uint8Array([step]),
-    );
+        : new Uint8Array([step]);
     if (step === 0) continue;
-    previous.balanceCheckpoints.set(step, {
+    previous.balanceCheckpoints[step] = {
       ball: {
         last: "supported",
         steps: [],
         offsets: { root: { x: step, y: 0, z: 0 } },
       },
-    });
+    };
   }
   function sample(
     seconds: number,
   ): NonNullable<IAutoMovieContactReceipt["samples"]>[number] {
     return {
-      seconds,
-      duration: 1 / input.rate,
+      start: seconds,
+      end: seconds + 1 / input.rate,
       impulse: seconds,
       point: { x: 0, y: 0, z: 0 },
       normal: { x: 0, y: 1, z: 0 },
@@ -85,8 +83,8 @@ export function test_engine_physics_restore_physical_simulation_checkpoint(): vo
     return {
       id,
       source: "solver",
-      seconds,
-      endSeconds: end,
+      start: seconds,
+      end,
       a: { body: "floor", bone: "floor", shape: "floor", material: "floor" },
       b: { body: "ball", bone: "root", shape: "surface", material: "solid" },
       point: { x: 0, y: 0, z: 0 },
@@ -108,7 +106,7 @@ export function test_engine_physics_restore_physical_simulation_checkpoint(): vo
   );
   const grown: IAutoMovieContactReceipt = {
     ...open,
-    endSeconds: 28 / 120,
+    end: 28 / 120,
     impulse: 28 / 120,
     samples: [12, 20, 24, 28].map((step: number) => sample(step / 120)),
   };
@@ -118,23 +116,23 @@ export function test_engine_physics_restore_physical_simulation_checkpoint(): vo
   };
   previous.contacts.push(ended, grown, later);
   for (const step of [10, 20, 30])
-    previous.controllerCheckpoints.set(step, {
+    previous.controllerCheckpoints[step] = {
       contactCount: step === START ? 2 : step === 10 ? 1 : 3,
       episodes: step === START ? [{ receipt: open, sampleCount: 2 }] : [],
       active: [],
       softened: [],
       ownershipCount: step === START ? 1 : 2,
-    });
+    };
   previous.ownership.push(
-    { body: "ball", bone: "root", seconds: 0, kind: "dynamic" },
-    { body: "ball", bone: "root", seconds: 25 / 120, kind: "authored" },
+    { body: "ball", bone: "root", time: 0, kind: "dynamic" },
+    { body: "ball", bone: "root", time: 25 / 120, kind: "authored" },
   );
   function wrench(
     seconds: number,
   ): AutoMovieEnginePhysicsCache["supportWrenches"][number] {
     return {
       body: "ball",
-      seconds,
+      time: seconds,
       origin: { x: 0, y: 1, z: 0 },
       requested: {
         force: { x: 0, y: seconds, z: 0 },
@@ -153,7 +151,7 @@ export function test_engine_physics_restore_physical_simulation_checkpoint(): vo
     seconds: number,
   ): IAutoMoviePhysicalSimulationInput.IDiagnostic {
     return {
-      seconds,
+      time: seconds,
       body: "ball",
       joint: "root",
       error: seconds,
@@ -181,31 +179,32 @@ export function test_engine_physics_restore_physical_simulation_checkpoint(): vo
     START,
     diagnostics,
   );
-  function sorted(map: Map<number, unknown>): number[] {
-    return [...map.keys()].sort((a: number, b: number): number => a - b);
+  function occupied(records: readonly unknown[]): number[] {
+    return records.flatMap((record, step) =>
+      record === undefined ? [] : [step],
+    );
   }
   TestValidator.equals(
     "the restored ledgers",
     JSON.stringify({
-      checkpoints: sorted(cache.checkpoints),
-      copied: [...cache.checkpoints].every(
-        ([step, bytes]: [number, Uint8Array]): boolean =>
-          bytes !== previous.checkpoints.get(step),
+      checkpoints: occupied(cache.checkpoints),
+      copied: cache.checkpoints.every(
+        (bytes, step): boolean => bytes !== previous.checkpoints[step],
       ),
-      controller: sorted(cache.controllerCheckpoints),
-      balance: sorted(cache.balanceCheckpoints),
+      controller: occupied(cache.controllerCheckpoints),
+      balance: occupied(cache.balanceCheckpoints),
       recovery: cache.recovery.ball?.offsets.root?.x ?? null,
       detached:
-        cache.recovery.ball !== previous.balanceCheckpoints.get(START)!.ball,
+        cache.recovery.ball !== previous.balanceCheckpoints[START]!.ball,
       contacts: cache.contacts.map((contact: IAutoMovieContactReceipt) => ({
         id: contact.id,
         kept: contact === ended,
-        endSeconds: contact.endSeconds,
-        samples: contact.samples!.map((s): number => s.seconds),
+        endSeconds: contact.end,
+        samples: contact.samples!.map((s): number => s.start),
       })),
-      wrenches: cache.supportWrenches.map((entry): number => entry.seconds),
-      diagnostics: diagnostics.map((entry): number => entry.seconds),
-      ownership: cache.ownership.map((entry): number => entry.seconds),
+      wrenches: cache.supportWrenches.map((entry): number => entry.time),
+      diagnostics: diagnostics.map((entry): number => entry.time),
+      ownership: cache.ownership.map((entry): number => entry.time),
     }),
     JSON.stringify({
       checkpoints: [0, 10, 20],

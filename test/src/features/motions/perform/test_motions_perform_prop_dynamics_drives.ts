@@ -129,8 +129,8 @@ export function test_motions_perform_prop_dynamics_drives(): void {
   const push = {
     direction: { x: 3, y: 0, z: 4 },
     force: (): number => 60,
-    from: 1,
-    to: 2,
+    start: 1,
+    end: 2,
   };
   const slid: IAutoMovieMotionHumanProp = HumanPropDynamics.slideProp(
     crate,

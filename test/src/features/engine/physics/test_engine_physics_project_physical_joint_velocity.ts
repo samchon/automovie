@@ -68,27 +68,21 @@ export function test_engine_physics_project_physical_joint_velocity(): void {
       }),
     ),
   ];
-  const projected: IAutoMovieVector3 =
-    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-      current,
-      axes,
-      requested,
-      dt,
-    );
-  const opposite: IAutoMovieVector3 =
-    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-      { x: -current.x, y: -current.y, z: -current.z, w: -current.w },
-      axes,
-      requested,
-      dt,
-    );
+  const project = AutoMovieEnginePhysics.prepareProjectPhysicalJointVelocity(
+    axes,
+    dt,
+  );
+  const projected: IAutoMovieVector3 = project(current, requested);
+  const opposite: IAutoMovieVector3 = project(
+    { x: -current.x, y: -current.y, z: -current.z, w: -current.w },
+    requested,
+  );
   function advance(velocity: IAutoMovieVector3): number {
     const speed: number = AutoMovieEngineVector3.length(velocity);
     const after: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.scale(velocity, 1 / speed),
-        (speed * dt * 180) / Math.PI,
-      ),
+      )((speed * dt * 180) / Math.PI),
       current,
     );
     return 2 * Math.atan2(after.y, after.w);
@@ -109,18 +103,14 @@ export function test_engine_physics_project_physical_joint_velocity(): void {
     ) < PhysicalTolerance.ACCUMULATED,
   );
   const free: IAutoMovieVector3 =
-    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-      AutoMovieEngineQuaternion.identity(),
+    AutoMovieEnginePhysics.prepareProjectPhysicalJointVelocity(
       [{ ...axis, minimum: -Math.PI, maximum: Math.PI }],
-      requested,
       dt,
-    );
+    )(AutoMovieEngineQuaternion.identity(), requested);
   const interior: IAutoMovieVector3 =
-    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
+    AutoMovieEnginePhysics.prepareProjectPhysicalJointVelocity([axis], dt)(
       AutoMovieEngineQuaternion.identity(),
-      [axis],
       requested,
-      dt,
     );
   TestValidator.predicate(
     "interior and full-turn intent stay unchanged",

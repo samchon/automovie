@@ -56,6 +56,9 @@ export interface IMotionCaptureProps
    */
   performers: IMotionCaptureProps.IFigure[];
 
+  /** Spherical props, with their displayed centres aligned with `times`. */
+  spheres?: IMotionCaptureProps.ISphere[];
+
   /*
    * Translucent figures.
    */
@@ -72,6 +75,14 @@ export interface IMotionCaptureProps
 }
 
 export namespace IMotionCaptureProps {
+  /** A sampled spherical prop. */
+  export interface ISphere {
+    id: string;
+    radius: number;
+    color: number;
+    centres: IAutoMovieVector3[];
+  }
+
   /*
    * One figure: its body, its colour and its pose at every instant.
    */

@@ -56,7 +56,7 @@ export async function test_render_scene_assembly_groups(): Promise<void> {
   function pairs(): string[] {
     root.updateMatrixWorld(true);
     return AutoMovieRenderInspection.observePlacedSceneCollisions({
-      time: { filmSeconds: 0 },
+      time: { filmTime: 0 },
       layers: [{ id: "main", root, localSeconds: 0 }],
       geometry,
       limits: {

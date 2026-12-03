@@ -10,10 +10,14 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceSite } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
+import {
+  prepareHumanPerformanceSite,
+  prepareHumanPropSites,
+} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
 import { drivenDoorState } from "../../internal/fixtures/drivenDoorState";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
+import { preparedCurve } from "../../internal/prepared/preparedCurve";
 
 /**
  * How far a site may stand from its closed form: a quarter turn of a metre, far
@@ -35,7 +39,7 @@ const ROLL: IAutoMovieQuaternion = {
 };
 
 /**
- * `HumanPerformanceSite` places a prop's named point in the world at a second:
+ * A prepared site reader places a prop's named point in the world at a second:
  * where the prop itself places a part it moves, else the prop's displayed frame
  * composed with the point's frame on the posed or resting prop.
  *
@@ -53,21 +57,21 @@ const ROLL: IAutoMovieQuaternion = {
  *    the prop explicitly positions in world space keeps its own frame.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names rigid frame composition, an object's explicit moving point, an articulated point, unknown site refusals, and a caller-supplied frame.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `HumanPerformanceSite` on crate, cart and door fixtures with authored rotations, points and drive. It compares keys of the actual world transforms and checks distinct typed refusal axes.
+ * @evidence contracts/development/testing.md#behavioral-verification Uses the prepared site readers on crate, cart and door fixtures with authored rotations, points and drive. It compares keys of the actual world transforms and checks distinct typed refusal axes.
  * @evidence contracts/development/testing.md#independent-expectations A +Y quarter turn sends crate-local +X to world -Z. The tag's local +Z roll sends +Y to -X, which crate yaw sends to +Z. The cart callback yields (6, 0.3, 0) at 1 s. The override at (4, 2, 0.5) adds one metre in X for the crate tag.
  */
 export async function test_motions_perform_site(): Promise<void> {
   const crate: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "crate",
     { affordances: [testAffordance("tag", "handle", P(1, 0, 0), ROLL)] },
-    { at: P(0, 0, 0), yaw: 90 },
+    { type: "floor", at: P(0, 0, 0), yaw: 90 },
   );
   const cart: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "cart",
     { affordances: [testAffordance("pedal", "pedal", P(0, 0.3, 0))] },
-    { at: P(5, 0, 0), yaw: 0 },
+    { type: "floor", at: P(5, 0, 0), yaw: 0 },
     undefined,
-    (_id: string, seconds: number) => ({
+    () => (seconds: number) => ({
       translation: P(5 + seconds, 0.3, 0),
       rotation: ROLL,
       scale: P(1, 1, 1),
@@ -76,12 +80,8 @@ export async function test_motions_perform_site(): Promise<void> {
   const { state } = await standingPerformanceState([crate, cart]);
 
   // 1. A turned point on a turned prop.
-  const tag: IAutoMovieRigidTransform = HumanPerformanceSite(
-    state,
-    "crate",
-    "tag",
-    0.5,
-  );
+  const tag: IAutoMovieRigidTransform =
+    prepareHumanPerformanceSite(state, "crate", "tag")(0.5);
   TestValidator.predicate(
     "the prop's frame then the point's",
     near(tag.position, P(0, 0, -1)) &&
@@ -89,12 +89,8 @@ export async function test_motions_perform_site(): Promise<void> {
   );
 
   // 2. A placed part.
-  const pedal: IAutoMovieRigidTransform = HumanPerformanceSite(
-    state,
-    "cart",
-    "pedal",
-    1,
-  );
+  const pedal: IAutoMovieRigidTransform =
+    prepareHumanPerformanceSite(state, "cart", "pedal")(1);
   TestValidator.predicate(
     "a part the prop places",
     near(pedal.position, P(6, 0.3, 0)) &&
@@ -111,23 +107,30 @@ export async function test_motions_perform_site(): Promise<void> {
         {
           prop: "door",
           articulation: "hinge",
-          from: 0,
-          to: 1,
-          travel: (seconds: number): number => 10 * seconds,
+          travel: preparedCurve.line(2, [0], [20]),
         },
       ],
     },
   ]);
   TestValidator.predicate(
     "a posed point",
-    near(HumanPerformanceSite(self, "door", "pull", 2).position, P(10, 1, 0)),
+    near(
+      prepareHumanPerformanceSite(self, "door", "pull")(2).position,
+      P(10, 1, 0),
+    ),
   );
 
   // 4. Refusals.
   TestValidator.predicate(
     "unknown props and points",
-    refused(() => HumanPerformanceSite(state, "ghost", "tag", 0), "support") &&
-      refused(() => HumanPerformanceSite(state, "crate", "lid", 0), "point"),
+    refused(
+      () => prepareHumanPerformanceSite(state, "ghost", "tag")(0),
+      "support",
+    ) &&
+      refused(
+        () => prepareHumanPerformanceSite(state, "crate", "lid")(0),
+        "point",
+      ),
   );
 
   // 5. A named point shares the displayed prop frame of its caller.
@@ -137,19 +140,15 @@ export async function test_motions_perform_site(): Promise<void> {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     };
   }
-  const carried: IAutoMovieRigidTransform = HumanPerformanceSite(
-    state,
-    "crate",
-    "tag",
-    0.5,
-    onBase,
-  );
+  const [crateState, cartState] = state.props;
+  const carried: IAutoMovieRigidTransform =
+    prepareHumanPropSites(crateState!, onBase)("tag")(0.5);
   TestValidator.predicate(
     "the caller's frame carries a resting point and a world point stays placed",
     near(carried.position, P(5, 2, 0.5)) &&
       near(turn(carried.rotation, P(0, 1, 0)), P(-1, 0, 0)) &&
       near(
-        HumanPerformanceSite(state, "cart", "pedal", 1, onBase).position,
+        prepareHumanPropSites(cartState!, onBase)("pedal")(1).position,
         pedal.position,
       ),
   );

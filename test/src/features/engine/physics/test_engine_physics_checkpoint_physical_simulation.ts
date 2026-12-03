@@ -73,8 +73,16 @@ function previous(
     input.rate,
     input.duration,
   );
-  for (let step: number = 0; step <= COUNT; step += every)
-    cache.checkpoints.set(step, new Uint8Array());
+  for (let step: number = 0; step <= COUNT; step += every) {
+    cache.checkpoints[step] = new Uint8Array();
+    cache.controllerCheckpoints[step] = {
+      contactCount: 0,
+      episodes: [],
+      active: [],
+      softened: [],
+    };
+    cache.balanceCheckpoints[step] = {};
+  }
   if (protocol !== undefined) Reflect.set(cache, "protocol", protocol);
   return {
     input,

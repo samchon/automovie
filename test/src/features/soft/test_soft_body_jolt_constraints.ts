@@ -90,7 +90,7 @@ function tethersBoundStretch(): void {
       spacing: { u: spacing, v: spacing },
       overrides: {
         solver: {
-          fixedStepSeconds: 1 / 60,
+          fixedStepDuration: 1 / 60,
           gravity: { x: 0, y: -4 * G, z: 0 },
           drag: 0,
           iterations: 1,
@@ -106,10 +106,9 @@ function tethersBoundStretch(): void {
           : {}),
       },
     });
-    const positions: number[] = AutoMovieEngineSoftBody.simulateSoftBody(
+    const positions: number[] = AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       domain,
-      120,
-    ).positions;
+    )(120).positions;
     // The worst ratio of a particle's distance from its column's anchor to
     // the geodesic rest distance down the column, which is the shortest.
     let worst: number = 0;
@@ -178,7 +177,7 @@ function dihedralIgnoresRestCurvature(): void {
     const domain: IAutoMovieSoftBodyDomain = {
       ...softPanel({ columns: 3, rows: 2 }),
       solver: {
-        fixedStepSeconds: dt,
+        fixedStepDuration: dt,
         gravity: { x: 0, y: 0, z: 0 },
         drag: 0,
         iterations: 1,
@@ -196,10 +195,9 @@ function dihedralIgnoresRestCurvature(): void {
       mass: new Array(6).fill(1),
       anchors,
     };
-    const positions: number[] = AutoMovieEngineSoftBody.simulateSoftBody(
+    const positions: number[] = AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       domain,
-      1,
-    ).positions;
+    )(1).positions;
     let turned: number = 0;
     for (const particle of [2, 5])
       turned +=
@@ -243,7 +241,7 @@ function backStopKeepsClothOutOfBody(): void {
     axisV: { x: 0, y: 0, z: -1 },
     overrides: {
       solver: {
-        fixedStepSeconds: 1 / 60,
+        fixedStepDuration: 1 / 60,
         gravity: { x: 0, y: -4 * G, z: 0 },
         drag: 0,
         iterations: 4,
@@ -255,14 +253,12 @@ function backStopKeepsClothOutOfBody(): void {
     },
   });
   /** The chest lifts 0.05 m and turns 20 degrees about x over ten steps. */
+  const tilt = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   function chest(step: number): IChestPose {
     const ramp: number = Math.min(1, step / 10);
     return {
       position: { x: 0, y: chestAtBind.y + 0.05 * ramp, z: 0 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 1, y: 0, z: 0 },
-        20 * ramp,
-      ),
+      rotation: tilt(20 * ramp),
     };
   }
   // An arm lies on the chest across the sheet's middle column, its capsule's
@@ -356,15 +352,16 @@ function backStopKeepsClothOutOfBody(): void {
       AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain }).success,
     );
     let deepest: number = -Infinity;
+    const simulate = AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
+      domain,
+      subjectIndex: 0,
+      maxSubjects: 1,
+    });
     for (let step: number = 1; step <= steps; ++step) {
-      const positions: number[] =
-        AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
-          domain,
-          step,
-          frames: frames.slice(0, step + 1),
-          subjectIndex: 0,
-          maxSubjects: 1,
-        }).state.positions;
+      const positions: number[] = simulate({
+        step,
+        frames: frames.slice(0, step + 1),
+      }).state.positions;
       const pose: IChestPose = chest(step);
       // A rigid chest carries the flat sheet's up normal and every rest point.
       const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -613,34 +610,28 @@ function heldLoadsCountTethersAndBends(): void {
    * the held x2 with (0, 0, 1) N, and the tether's lambda of -0.5 pulls the
    * root down with -lambda n / dt^2 = (0, -2, 0) N.
    */
-  const loads: ReadonlyMap<number, IAutoMovieVector3> =
-    AutoMovieEngineSoftBody.softBodyHeldLoads({
-      columns: 6,
-      rows: 1,
-      position: new Float64Array([
-        0, 0, 0, 1, 0, 0, 0.5, 1, 0, 0.5, -1, 0, 3, 0, 0, 3, -2, 0,
-      ]),
-      inverseMass: new Float64Array([0, 1, 0, 1, 0, 1]),
-      restLength: new Float64Array(6 * 12).fill(-1),
-      lambda: new Float64Array(6 * 12),
-      dt: 0.5,
-      tethers: {
-        root: new Int32Array([-1, -1, -1, -1, -1, 4]),
-        lambda: new Float64Array([0, 0, 0, 0, 0, -0.5]),
-      },
-      bends: {
-        vertices: new Int32Array([0, 1, 2, 3]),
-        lambda: new Float64Array([0.25]),
-      },
-    });
+  const readLoads = AutoMovieEngineSoftBody.prepareSoftBodyHeldLoads({
+    columns: 6,
+    rows: 1,
+    restLength: new Float64Array(6 * 12).fill(-1),
+    dt: 0.5,
+    vertices: new Int32Array([0, 1, 2, 3]),
+  });
+  const loads = readLoads({
+    position: new Float64Array([
+      0, 0, 0, 1, 0, 0, 0.5, 1, 0, 0.5, -1, 0, 3, 0, 0, 3, -2, 0,
+    ]),
+    inverseMass: new Float64Array([0, 1, 0, 1, 0, 1]),
+    lambda: new Float64Array(6 * 12),
+    tethers: {
+      root: new Int32Array([-1, -1, -1, -1, -1, 4]),
+      lambda: new Float64Array([0, 0, 0, 0, 0, -0.5]),
+    },
+    bendLambda: new Float64Array([0.25]),
+  });
   TestValidator.equals(
     "the held particles bear their tether and dihedral shares",
-    [...loads.entries()].sort(
-      (
-        a: [number, IAutoMovieVector3],
-        b: [number, IAutoMovieVector3],
-      ): number => a[0] - b[0],
-    ),
+    Array.from(loads.entries()).filter(([, load]) => load !== undefined),
     [
       [0, { x: 0, y: 0, z: -1 }],
       [2, { x: 0, y: 0, z: 1 }],
@@ -665,7 +656,7 @@ function heldLoadsCountTethersAndBends(): void {
     spacing: { u: 0.1, v: 0.1 },
     overrides: {
       solver: {
-        fixedStepSeconds: dt,
+        fixedStepDuration: dt,
         gravity: { x: 0, y: -G, z: 0 },
         drag,
         iterations: 1,
@@ -680,16 +671,20 @@ function heldLoadsCountTethersAndBends(): void {
     },
   });
   let last: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  AutoMovieEngineSoftBody.simulateSoftBodyCore(cord, 600, null, null, {
-    step: (
-      _index: number,
-      _positions: Float64Array<ArrayBufferLike>,
-      _velocities: Float64Array<ArrayBufferLike>,
-      held: ReadonlyMap<number, IAutoMovieVector3>,
-    ): void => {
-      last = held.get(0) ?? { x: 0, y: 0, z: 0 };
-    },
-  });
+  AutoMovieEngineSoftBody.prepareSimulateSoftBodyCore(cord, null)(
+    600,
+    null,
+    {
+        step: (
+          _index: number,
+          _positions: Float64Array<ArrayBufferLike>,
+          _velocities: Float64Array<ArrayBufferLike>,
+          held: readonly (IAutoMovieVector3 | undefined)[],
+        ): void => {
+          last = held[0] ?? { x: 0, y: 0, z: 0 };
+        },
+      },
+  );
   const weight: number = ((rows - 1) * G) / (1 + dt * drag);
   TestValidator.predicate(
     `the tethered anchor bears the settled cord (${last.y} N of ${-weight} N)`,
@@ -814,13 +809,18 @@ function budgetsCountTheNewWork(): void {
     }),
   );
   const worn: IAutoMovieWearableSoftBudget =
-    AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
-      domain: { ...sheet, skin },
-      step: 2,
-      frames,
-      subjectIndex: 0,
-      maxSubjects: 1,
-    }).budget;
+    AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody(
+      {
+        domain: { ...sheet, skin },
+        subjectIndex: 0,
+        maxSubjects: 1,
+      },
+    )(
+      {
+        step: 2,
+        frames,
+      },
+    ).budget;
   TestValidator.equals(
     "the wearable budget counts the skin bones of every step",
     [worn.bonesPerStep, worn.boundaryRecords],

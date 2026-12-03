@@ -12,9 +12,9 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformanceTether } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceTether";
-import { humanTetherCatenary } from "../../../../../packages/motions/src/perform/internal/humanTetherCatenary";
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
+import { preparedCurve } from "../../internal/prepared/preparedCurve";
 
 /**
  * How far a line's end, length or pulled place may stand from its closed form,
@@ -28,10 +28,9 @@ function P(x: number, y: number, z: number): IAutoMovieVector3 {
 }
 
 /**
- * `HumanPerformanceTether` lays the lines between props: `span` reads a line's
- * ends, length, tautness and drawn points; `pull` draws a resting far prop to
- * its lines' lengths; `stretch` reads how far a line is past its length; and
- * `index` lists the lines by far prop.
+ * Prepared tether readers show a line's ends, length, tautness and drawn
+ * points. A prepared pull draws a resting far prop to its lines' lengths.
+ * Each far prop records its incoming lines in declaration order.
  *
  * A reel at the origin has its tip at (0, 1, 0), a free `line` of 2 m and a
  * `wind` of 3 m that the reel's spool takes in at 1 cm a degree; a lure rests
@@ -44,16 +43,17 @@ function P(x: number, y: number, z: number): IAutoMovieVector3 {
  *    m; the wind is out its full 3 m, taut and unstretched.
  * 2. At 2 s the spool has turned 50 degrees: the wind is 2.5 m out; turned past
  *    its length it is out no line, never less.
- * 3. A lure 1 m off hangs a slack line as the catenary of its length.
+ * 3. A lure 1 m off hangs a 2 m line whose middle lies below and halfway
+ *    between its anchors.
  * 4. A resting lure is pulled to the free line's 2 m, keeping its height, to (0,
  *    1, 2); the wind pulls it only once paid in, to (0, 1, 2.5) at 2 s; a lure
  *    in a hand, or a prop no line holds, is where it rests.
- * 5. `index` lists the lure's two lines with their reel, in declaration order.
+ * 5. The lure owns two incoming lines from the reel, in declaration order.
  * 6. Refused: an unknown line, prop or point, and a line of no metres.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Reeling and slack, line-driven pulls and manual custody, reverse lookup and malformed line references each have a separate case.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the tether span, stretch, pull and index owners on staged reel and lure fixtures. It observes rest and rewound lengths, slack point samples, and refused prop or line records.
- * @evidence contracts/development/testing.md#independent-expectations A 3 m gap against 2 m of free line produces one metre of stretch. Fifty degrees at 0.01 m per degree reels a 3 m line down to 2.5 m. The pull retains the lure's Y of 1 m and reduces its Z to the paid-out length when no hand owns it.
+ * @evidence contracts/development/testing.md#behavioral-verification Binds span and pull readers on staged reel and lure fixtures and checks the lure's stored incoming lines. Reads rest and rewound lengths, slack point samples and refused references.
+ * @evidence contracts/development/testing.md#independent-expectations A 3 m gap against 2 m of free line produces one metre of stretch. At equal anchor heights the slack line sags below their midpoint. Fifty degrees at 0.01 m per degree reels a 3 m line down to 2.5 m. The pull retains the lure's Y of 1 m and reduces its Z to the paid-out length when no hand owns it.
  */
 export async function test_motions_perform_tether(): Promise<void> {
   const line: IAutoMovieMotionHumanTether = {
@@ -95,19 +95,17 @@ export async function test_motions_perform_tether(): Promise<void> {
       { at, yaw: 0 },
     );
   }
-  const reeling = [
+  const reeling: readonly actingPerformanceState.IAction[] = [
     {
       start: 1,
       end: 3,
       duration: 2,
-      plan: {
+      motion: {
         drives: [
           {
             prop: "reel",
             articulation: "spool",
-            from: 0,
-            to: 1,
-            travel: (seconds: number): number => 50 * seconds,
+            travel: preparedCurve.line(2, [0], [100]),
           },
         ],
       },
@@ -115,21 +113,24 @@ export async function test_motions_perform_tether(): Promise<void> {
   ];
   const self: IAutoMovieMotionHumanPerformanceState =
     await actingPerformanceState([reel, lure(P(0, 1, 3))], reeling);
-  function frame(prop: string): IAutoMovieRigidTransform {
-    return self.props.get(prop)!.frame;
-  }
+  const [reelState, lureState] = self.props;
   function span(
     id: string,
     seconds: number,
     within: IAutoMovieMotionHumanPerformanceState = self,
+    subject: string = "reel",
   ): IAutoMovieMotionHumanTether.ISpan {
-    return HumanPerformanceTether.span(
-      within,
-      "reel",
+    return HumanPerformanceTether.prepareSpan(
+      {
+        ...within,
+        props: within.props.map((state) => ({
+          ...state,
+          display: { frame: () => state.prop.frame },
+        })),
+      },
+      subject,
       id,
-      seconds,
-      (prop) => within.props.get(prop)!.frame,
-    );
+    )(seconds);
   }
 
   // 1. Taut lines.
@@ -176,37 +177,43 @@ export async function test_motions_perform_tether(): Promise<void> {
   // 3. A slack line.
   const near1 = await actingPerformanceState([reel, lure(P(0, 1, 1))], reeling);
   const slack = span("line", 0.5, near1);
+  const middle: IAutoMovieVector3 | undefined =
+    slack.points[(slack.points.length - 1) / 2];
   TestValidator.predicate(
     "a slack line hangs",
     !slack.taut &&
-      slack.points.length === humanTetherCatenary.SAMPLES + 1 &&
-      slack.points[humanTetherCatenary.SAMPLES / 2]!.y < 1,
+      slack.length === 2 &&
+      slack.points.length > 2 &&
+      near(slack.points[0]!, P(0, 1, 0)) &&
+      near(slack.points.at(-1)!, P(0, 1, 1)) &&
+      middle !== undefined &&
+      Math.abs(middle.x) <= LINE &&
+      Math.abs(middle.z - 0.5) <= LINE &&
+      middle.y < 1,
   );
 
   // 4. Pulls.
-  const rest: IAutoMovieRigidTransform = frame("lure");
+  const rest: IAutoMovieRigidTransform = lureState!.prop.frame;
   function tethered(
-    lines: IAutoMovieMotionHumanPerformanceState.ITethered[],
-    within: IAutoMovieMotionHumanPerformanceState = self,
+    lines: readonly IAutoMovieMotionHumanPerformanceState.ITethered[],
+    grips: IAutoMovieMotionHumanPerformanceState.IGrip[] = [],
   ): IAutoMovieMotionHumanPerformanceState {
     return {
-      ...within,
-      tethered: new Map([["lure", lines]]),
+      ...self,
+      props: [reelState!, { ...lureState!, tethered: lines, grips }],
     };
   }
   function pulled(
     within: IAutoMovieMotionHumanPerformanceState,
     seconds: number,
   ): IAutoMovieVector3 {
-    return HumanPerformanceTether.pull(within, "lure", seconds, rest, frame)
-      .position;
+    return HumanPerformanceTether.preparePull(within, within.props[1]!)
+      .apply(seconds, rest, undefined, []).position;
   }
-  const held: IAutoMovieMotionHumanPerformanceState = {
-    ...tethered([{ owner: reel, tether: line }]),
-    grips: new Map([
-      ["lure", [{ subject: "actor", side: "right", from: 0, to: 5 }]],
-    ]),
-  };
+  const held: IAutoMovieMotionHumanPerformanceState = tethered(
+    [{ owner: reel, tether: line }],
+    [{ subject: "actor", side: "right", start: 0, end: 5 }],
+  );
   TestValidator.predicate(
     "pulled to the lines",
     near(pulled(tethered([{ owner: reel, tether: line }]), 0.5), P(0, 1, 2)) &&
@@ -219,19 +226,19 @@ export async function test_motions_perform_tether(): Promise<void> {
         P(0, 1, 2.5),
       ) &&
       near(pulled(held, 0.5), P(0, 1, 3)) &&
-      HumanPerformanceTether.pull(self, "reel", 0.5, frame("reel"), frame) ===
-        frame("reel"),
+      HumanPerformanceTether.preparePull(self, reelState!)
+        .apply(0.5, reel.frame, undefined, []) === reel.frame,
   );
 
-  // 5. The index.
-  const index = HumanPerformanceTether.index(self.props);
+  // 5. Lines by far prop.
+  const incoming = lureState!.tethered;
   TestValidator.predicate(
     "lines by far prop",
-    index.size === 1 &&
-      index.get("lure")!.length === 2 &&
-      index.get("lure")![0]!.owner === reel &&
-      index.get("lure")![0]!.tether === line &&
-      index.get("lure")![1]!.tether === wind,
+    reelState!.tethered.length === 0 &&
+      incoming.length === 2 &&
+      incoming[0]!.owner === reel &&
+      incoming[0]!.tether === line &&
+      incoming[1]!.tether === wind,
   );
 
   // 6. Refusals.
@@ -251,10 +258,7 @@ export async function test_motions_perform_tether(): Promise<void> {
   TestValidator.predicate(
     "refused lines",
     refused(() => span("cast", 0.5), "cast") &&
-      refused(
-        () => HumanPerformanceTether.span(self, "rod", "line", 0.5, frame),
-        "rod",
-      ) &&
+      refused(() => span("line", 0.5, self, "rod"), "rod") &&
       refused(() => span("line", 0.5, blind), "butt") &&
       refused(() => span("line", 0.5, none), 0),
   );

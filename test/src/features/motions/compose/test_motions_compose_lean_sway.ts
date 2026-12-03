@@ -1,19 +1,20 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { humanTrunkPoseSway } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseSway";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** Rounding of the hips' placed shift, metres. */
 const ROUNDING: number = 1e-6;
@@ -53,21 +54,21 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   function bones(
     posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, resolveHumanPosture(body, posture).pose);
+  ): IAutoMovieResolvedBones {
+    return preparePoseBones(body)(prepareResolveHumanPosture(body)(posture).pose);
   }
   function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return bones(posture).get("hips")!.worldPosition;
+    return bones(posture)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   }
   const standing: IAutoMovieMotionHumanPosture =
-    standPosture(body, { x: 0, y: 0, z: 0 }, 0);
+    prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
 
   // 1. Claims and reads.
   const asked: number[] = [];
-  const sway: IAutoMovieMotionHumanPrimitive = HumanTrunkPose.sway({
+  const sway: IAutoMovieMotionHumanPrimitive = humanTrunkPoseSway({
     body,
-    from: 0.5,
-    to: 2,
+    start: 0.5,
+    end: 2,
     angles: (seconds: number): IAutoMovieMotionHumanLean.IAngles => {
       asked.push(seconds);
       return { pitch: 0, roll: -6 };
@@ -80,7 +81,7 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
   const swayed: IAutoMovieMotionHumanPosture = sway.write(standing, 1.25);
   TestValidator.equals(
     "the root and the trunk over the span",
-    [sway.channels, sway.from, sway.to],
+    [sway.channels, sway.start, sway.end],
     [["root", "trunk"], 0.5, 2],
   );
   TestValidator.predicate(
@@ -102,15 +103,15 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
   );
 
   // 3. The feet.
-  const before: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const before: IAutoMovieResolvedBones =
     bones(standing);
-  const after: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const after: IAutoMovieResolvedBones =
     bones(swayed);
   TestValidator.predicate(
     "both feet on their plants, the goals and joints kept",
     FEET.every((bone: AutoMovieHumanoidBone): boolean => {
-      const a: IAutoMovieVector3 = after.get(bone)!.worldPosition;
-      const b: IAutoMovieVector3 = before.get(bone)!.worldPosition;
+      const a: IAutoMovieVector3 = after[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      const b: IAutoMovieVector3 = before[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= SLIP;
     }),
   );
@@ -122,11 +123,11 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
 
   // 4. The performer's frame.
   const facing: IAutoMovieMotionHumanPosture =
-    standPosture(body, { x: 0, y: 0, z: 0 }, 90);
-  const ahead: IAutoMovieMotionHumanPosture = HumanTrunkPose.sway({
+    prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 90);
+  const ahead: IAutoMovieMotionHumanPosture = humanTrunkPoseSway({
     body,
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     angles: (): IAutoMovieMotionHumanLean.IAngles => ({ pitch: 0, roll: 0 }),
     shift: (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0.05 }),
   }).write(facing, 0.5);

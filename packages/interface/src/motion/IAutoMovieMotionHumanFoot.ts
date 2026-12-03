@@ -309,28 +309,52 @@ export namespace IAutoMovieMotionHumanFoot {
     /** The foot. */
     side: AutoMovieHumanSide;
 
-    /** The pedal's face, on the entity whose articulation it drives. */
+    /** A named pedal site on a fixed prop, sized in its local XZ plane. */
     target: IAutoMovieMotionFrameTarget;
 
-    /** The pedal's articulation on that entity. */
+    /** The pedal's own travel, or the independent hinge or slider it rides. */
     articulation: string;
 
-    /** The presses in time order, seconds since the act's start, at least one. */
+    /** Ordered presses with gaps between them and room at both action ends. */
     presses: readonly IPedalPress[];
 
-    /** Where the foot pivots; the heel on the floor when absent. */
+    /** The pivot held fixed in world space throughout the strokes, heel when absent. */
     pivot?: "heel" | "ankle";
+
+    /** The transfer from the entry plant and back. The ball starts on the plate when absent. */
+    staging?: IPedalStaging;
   }
 
   /** One press of a pedal. */
   export interface IPedalPress {
-    /** The second the pedal is fully down. */
+    /** Ramp start in action seconds. Defaults to the previous `released`, the gap midpoint, or zero. */
+    attack?: number;
+
+    /** The action second at which the pedal reaches the requested travel. */
     start: number;
 
-    /** The second it starts up, after `at`. */
+    /** The action second at which release begins, at or after `start`. */
     end: number;
+
+    /** Ramp end in action seconds. Defaults to the next `attack`, the gap midpoint, or the action end. */
+    released?: number;
 
     /** The share of the pedal's travel, 0 to 1; 1 when absent. */
     share?: number;
+  }
+
+  /** A raised transfer from a fixed ground support to the released plate and back. */
+  export interface IPedalStaging {
+    /** The foot leaves its entry plant at this action second, before the first attack. */
+    start: number;
+
+    /** The foot returns to its entry plant at this action second, after the last released key. */
+    end: number;
+
+    /** Metres above the midpoint between the entry and released ankle positions, positive. */
+    clearance: number;
+
+    /** The released foot placement. By default, stage its heel on the floor by the level plate. */
+    at?: IPlacement;
   }
 }

@@ -92,7 +92,7 @@ export function test_engine_film_effect_compiled_streams(): void {
         kind: stream.kind,
         event: stream.event ?? null,
         window: [stream.start, stream.end],
-        step: stream.fixedStepSeconds,
+        step: stream.fixedStepDuration,
       }),
     ),
     [
@@ -166,7 +166,7 @@ export function test_engine_film_effect_compiled_streams(): void {
     })[0]!;
   TestValidator.equals(
     "film streams follow the film seed protocol and the supplied step",
-    [film.seed, film.fixedStepSeconds, film.digest],
+    [film.seed, film.fixedStepDuration, film.digest],
     [
       Number.parseInt(
         nodeCanonicalDigest({

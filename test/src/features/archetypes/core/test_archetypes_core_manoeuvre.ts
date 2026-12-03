@@ -41,9 +41,9 @@ function trajectory(
     kind: "plan",
     trajectory: {
       kind: "timed",
-      samples: [{ seconds: 0, ...root(0) }, { seconds: 2, ...root(2) }],
+      samples: [{ time: 0, ...root(0) }, { time: 2, ...root(2) }],
     },
-    duration: 2,
+    end: 2,
     length: 4,
     peak: 2,
     bends: [],
@@ -60,7 +60,9 @@ function trajectory(
         reverse: false,
         placement: {
           translation: root(t),
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw(t)),
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
+            { x: 0, y: 1, z: 0 },
+          )(yaw(t)),
           scale: { x: 1, y: 1, z: 1 },
         },
       };
@@ -76,7 +78,7 @@ function atPoint(
 ): boolean {
   return (
     sample !== undefined &&
-    sample.seconds === seconds &&
+    sample.time === seconds &&
     vclose({ x: sample.x, y: sample.y ?? 0, z: sample.z }, point, ROUNDING)
   );
 }

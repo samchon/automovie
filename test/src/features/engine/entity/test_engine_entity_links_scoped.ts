@@ -30,8 +30,8 @@ type Link = "trunk" | "shoulder" | "arm" | "hand" | "tail";
  *    component.
  * 2. The hand's position is the closed-form chain: the trunk's 1 m, then the
  *    shoulder's 0.5 m and the arm's 0.3 m turned 30 + 40 degrees about +Z.
- * 3. The same requested set read again at another pose gives that pose's frames,
- *    and a requested link the rig lacks is refused.
+ * 3. The same prepared read at another pose gives that pose's frames, and
+ *    preparing a read of a link the rig lacks is refused.
  * 4. A tail travel outside its limit is refused by a read that does not compose
  *    the tail, as by the whole pose: every travel is resolved before any
  *    frame.
@@ -39,15 +39,15 @@ type Link = "trunk" | "shoulder" | "arm" | "hand" | "tail";
 export function test_engine_entity_links_scoped(): void {
   const prepared: IAutoMovieEntity.IPrepared<Link, never> =
     AutoMovieEngineEntity.prepare(entity());
-  const scoped: NonNullable<typeof prepared.links> = prepared.links!;
-  const hand: ReadonlySet<Link> = new Set<Link>(["hand"]);
+  const scoped: ReturnType<NonNullable<typeof prepared.links>> =
+    prepared.links!(["hand"]);
 
   // 1.
   const at: IAutoMovieMotionPose<Link> = pose(30, 40, 40);
   const whole: Readonly<Record<Link, IAutoMovieRigidTransform>> =
     prepared.pose(at).links;
   const read: Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> =
-    scoped(at, hand);
+    scoped(at);
   TestValidator.equals(
     "the hand's chain alone is composed",
     Object.keys(read).sort((a: string, b: string): number =>
@@ -81,15 +81,15 @@ export function test_engine_entity_links_scoped(): void {
   // 3.
   const other: IAutoMovieMotionPose<Link> = pose(-20, 10, 0);
   TestValidator.equals(
-    "the same set at another pose reads that pose",
-    scoped(other, hand).hand,
+    "the same reader at another pose reads that pose",
+    scoped(other).hand,
     prepared.pose(other).links.hand,
   );
   TestValidator.predicate(
     "a link the rig lacks is refused",
     (() => {
       try {
-        scoped(at, new Set(["wing" as Link]));
+        prepared.links!(["wing" as Link]);
         return false;
       } catch (error) {
         return error instanceof RangeError;
@@ -101,7 +101,7 @@ export function test_engine_entity_links_scoped(): void {
   const bent: IAutoMovieMotionPose<Link> = pose(0, 0, 120);
   for (const [label, read4] of [
     ["the whole pose", (): unknown => prepared.pose(bent)],
-    ["a read of the hand", (): unknown => scoped(bent, hand)],
+    ["a read of the hand", (): unknown => scoped(bent)],
   ] as const)
     TestValidator.predicate(
       `${label} refuses the tail past its limit`,
@@ -127,10 +127,7 @@ export function test_engine_entity_links_scoped(): void {
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
       links: {
-        shoulder: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 0, z: 1 },
-          shoulderDeg,
-        ),
+        shoulder: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(shoulderDeg),
       },
       travels: { arm: armDeg, tail: tailDeg },
     };

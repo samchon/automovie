@@ -1,23 +1,22 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 import { humanLimbChain } from "../../../../../packages/motions/src/posture/internal/humanLimbChain";
-import { fitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
-import { readHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/readHumanLimbSeed";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
+import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/readHumanLimbSeed";
 import type { IHumanLimbPlaced } from "../../../../../packages/motions/src/posture/internal/IHumanLimbPlaced";
 import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
 import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
@@ -68,17 +67,17 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const pose: IAutoMoviePose = resolveHumanPosture(body, standing).pose;
+  const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
   function hand(of: IAutoMoviePose): IAutoMovieVector3 {
-    return poseBones(body, of).get("leftHand" satisfies AutoMovieHumanoidBone)!
-      .worldPosition;
+    return body.poseResolution.resolveMap(of)[
+      AutoMovieEngineBoneIndex.leftHand
+    ]!.worldPosition;
   }
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    pose,
-  );
-  const rest: IAutoMovieVector3 = bones.get("leftHand")!.worldPosition;
-  const elbow: IAutoMovieVector3 = bones.get("leftLowerArm")!.worldPosition;
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
+  const rest: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+  const elbow: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
   const goal: IAutoMovieHumanLimbGoal = {
     point: {
       x: rest.x + SHIFT.x,
@@ -99,28 +98,23 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
   );
 
   // 2. The fit.
-  const fitted: IAutoMovieSeededChainFit = fitHumanLimb(
-    body,
+  const fitted: IAutoMovieSeededChainFit = prepareFitHumanLimb(body, "leftArm")(
     pose,
-    "leftArm",
     goal,
     ["left", "right"],
   );
-  const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
+  const seed: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
     body,
-    fitted.pose,
     "leftArm",
-  );
+  )(fitted.pose);
   TestValidator.predicate(
     "the hand lies on its goal",
     vclose(hand(fitted.pose), goal.point, REACH) && seed !== null,
   );
 
   // 3. Posed at the seed.
-  const posed: IHumanLimbPlaced | null = prepareHumanLimbAt(
-    body,
+  const posed: IHumanLimbPlaced | null = prepareHumanLimbAt(body, "leftArm")(
     pose,
-    "leftArm",
     goal,
   )(goal.point, seed!.swivel, seed!.branch);
   TestValidator.predicate(
@@ -149,7 +143,7 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
     "the posture's resolve fits the same hand",
     vclose(
       hand(
-        resolveHumanPosture(body, {
+        prepareResolveHumanPosture(body)({
           ...standing,
           limbs: { leftArm: goal },
         }).pose,

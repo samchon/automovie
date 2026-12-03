@@ -196,7 +196,7 @@ export function test_fluid_water_feature_binding(): void {
     domains: [
       pondDomain({
         solver: {
-          fixedStepSeconds: 1,
+          fixedStepDuration: 1,
           gravity: 8,
           drag: 0,
           dryDepth: 0,
@@ -407,7 +407,7 @@ export function test_fluid_water_feature_binding(): void {
       still.state.step === 0 &&
       Object.is(still.state.sourceVolume, 0) &&
       nclose(still.state.sourceVolume, 0, 0) &&
-      solved.state.step === Math.round(4 / domain.solver.fixedStepSeconds) &&
+      solved.state.step === Math.round(4 / domain.solver.fixedStepDuration) &&
       solved.state.sourceVolume > 0 &&
       flowing.state.step === solved.state.step &&
       solved.feature === "atrium-pond" &&

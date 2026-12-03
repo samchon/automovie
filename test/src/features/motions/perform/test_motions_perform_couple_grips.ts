@@ -1,76 +1,43 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { coupleHumanSimulationGrips } from "../../../../../packages/motions/src/perform/internal/coupleHumanSimulationGrips";
-
-/** A grip of one performer on another over steps. */
-function grip(
-  subject: string,
-  partner: string,
-  from: number,
-  to: number,
-): coupleHumanSimulationGrips.IGrip {
-  return { subject, partner, from, to };
-}
+import { prepareCoupleHumanSimulationGrips } from "../../../../../packages/motions/src/perform/internal/coupleHumanSimulationGrips";
 
 /**
- * `coupleHumanSimulationGrips` groups performers gripping each other while both
- * still track, each connected set of mutual grips one group labelled by its
- * members; a one-way grip makes none.
+ * Mutual grips couple simulated performers while both still track.
  *
- * Scenarios, `a` and `b` gripping each other over steps 1 to 3, `b` and `c`
- * over 2 to 4, `c` released at step 3, and `d` gripping `a` one way
- * throughout:
+ * Scenarios with mutual grips between a and b over [1, 4), between b and c
+ * over [2, 5), and a one-way grip by d throughout:
  *
- * 1. At step 1 `a` and `b` are one group.
- * 2. At step 2 `c` joins them through `b`.
- * 3. At step 3, `c` released, `a` and `b` are left.
- * 4. At step 4 no mutual grip holds, so the step has no group; `d` is never in
- *    one.
+ * 1. At step 1 only a and b are coupled.
+ * 2. At step 2 c joins through b.
+ * 3. At step 3 c releases, leaving a and b coupled.
+ * 4. At step 4 the a/b contact ends and nobody is coupled.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Mutual tracking connects groups by simulation step. Release removes a member and unilateral grips leave their actor outside.
- * @evidence contracts/development/testing.md#behavioral-verification The grouping owner receives typed directed grips with overlapping active ranges, and the test compares complete group maps for four consecutive steps.
- * @evidence contracts/development/testing.md#independent-expectations At step 1 only a and b connect. Step 2 adds a path through b to c. After c releases, step 3 leaves a and b. The final step has no group because the remaining grips are unilateral or expired.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the connected grip group, the release step and the unilateral grip.
+ * @evidence contracts/development/testing.md#behavioral-verification Binds one grouping reader per performer from the directed windows and samples all four at each step.
+ * @evidence contracts/development/testing.md#independent-expectations The mutual pairs are a-b at step 1, a-b and b-c at step 2 and a-b at step 3. The half-open endpoint removes a-b at step 4, and d has no mutual pair.
  */
 export function test_motions_perform_couple_grips(): void {
-  const groups: Map<number, Map<string, string>> = coupleHumanSimulationGrips(
-    [
-      grip("a", "b", 1, 3),
-      grip("b", "a", 1, 3),
-      grip("b", "c", 2, 4),
-      grip("c", "b", 2, 4),
-      grip("d", "a", 1, 4),
-    ],
-    new Map([
-      ["a", 10],
-      ["b", 10],
-      ["c", 3],
-      ["d", 10],
-    ]),
-    4,
+  const grips: readonly prepareCoupleHumanSimulationGrips.IGrip[] = [
+    { gripper: 0, gripped: 1, start: 1, end: 4 },
+    { gripper: 1, gripped: 0, start: 1, end: 4 },
+    { gripper: 1, gripped: 2, start: 2, end: 5 },
+    { gripper: 2, gripped: 1, start: 2, end: 5 },
+    { gripper: 3, gripped: 0, start: 1, end: 5 },
+  ];
+  const members = ["a", "b", "c", "d"].map((subject) => ({ subject }));
+  const releases: readonly number[] = [10, 10, 3, 10];
+  const group = members.map((_, i) =>
+    prepareCoupleHumanSimulationGrips(grips, releases, members, i),
   );
   TestValidator.equals(
-    "the groups",
-    [1, 2, 3, 4].map((step: number): [string, string][] =>
-      [...(groups.get(step) ?? new Map<string, string>()).entries()].sort(
-        ([a], [b]): number => a.localeCompare(b),
-      ),
-    ),
+    "the group of each member, in a, b, c, d order",
+    [1, 2, 3, 4].map((step) => group.map((at) => at(step))),
     [
-      [
-        ["a", "grip:a,b"],
-        ["b", "grip:a,b"],
-      ],
-      [
-        ["a", "grip:a,b,c"],
-        ["b", "grip:a,b,c"],
-        ["c", "grip:a,b,c"],
-      ],
-      [
-        ["a", "grip:a,b"],
-        ["b", "grip:a,b"],
-      ],
-      [],
+      ["grip:a,b", "grip:a,b", undefined, undefined],
+      ["grip:a,b,c", "grip:a,b,c", "grip:a,b,c", undefined],
+      ["grip:a,b", "grip:a,b", undefined, undefined],
+      [undefined, undefined, undefined, undefined],
     ],
   );
-  TestValidator.predicate("step 4 is absent", !groups.has(4));
 }

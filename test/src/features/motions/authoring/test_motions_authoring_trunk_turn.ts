@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanTrunkYaw,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
@@ -53,23 +54,20 @@ export async function test_motions_authoring_trunk_turn(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const contact: number = phases.at("contact");
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
+  const contact: number = phases.time("contact");
 
   function turned(
     by: IAutoMovieMotionHumanTrunk.ITurnAmount,
     righting?: boolean,
   ): IAutoMovieMotionHumanPosture {
-    const primitive: IAutoMovieMotionHumanPrimitive =
-      AutoMovieMotionHumanTrunk.turn(context, {
-        phases,
-        from: "start",
-        to: "end",
-        by,
-        righting,
-      }).primitives[0]!;
-    primitive.prepare?.(before);
-    return primitive.write(entry, contact, before);
+    const part = AutoMovieMotionHumanTrunk.turn(context, {
+      phases, start: "start", end: "end", by,
+      ...(righting === undefined ? {} : { righting }),
+    });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases, base: preparedMotion.part(), parts: [part],
+    });
+    return AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(contact, [], undefined, entry);
   }
   function twist(
     posture: IAutoMovieMotionHumanPosture,

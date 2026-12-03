@@ -66,82 +66,59 @@ export function test_engine_physics_physical_joint_chart(): void {
   const rest: { position: IAutoMovieVector3; rotation: IAutoMovieQuaternion } =
     { position: zero, rotation: identity };
 
+  const compose = AutoMovieEnginePhysicalJointChart.prepareCompose(order);
+  const measure =
+    AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint);
+  const project = AutoMovieEnginePhysics.prepareProjectPhysicalJointVelocity(
+    joint.axes,
+    dt,
+    order,
+  );
+
   // 1. Inside the chart box, past it in the independent reading.
-  const inside: IAutoMovieQuaternion =
-    AutoMovieEnginePhysicalJointChart.compose(order, [1.2, 0.9, 0.4]);
+  const inside: IAutoMovieQuaternion = compose([1.2, 0.9, 0.4]);
   const twist: number = 2 * Math.atan2(inside.y, inside.w);
   if (!(twist > 1))
     failures.push(`the independent y reads ${twist}, not past its end`);
-  const measured = AutoMovieEnginePhysics.measurePhysicalJointLimits(
-    joint,
-    rest,
-    {
-      position: zero,
-      rotation: inside,
-    },
-  );
+  const measured = measure(rest, {
+    position: zero,
+    rotation: inside,
+  });
   if (measured.some((c): boolean => c.violation > PhysicalTolerance.ROUNDING))
     failures.push(
       `the solver measures an excess inside: ${JSON.stringify(measured)}`,
     );
-  const still: IAutoMovieVector3 =
-    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-      inside,
-      joint.axes,
-      zero,
-      dt,
-      order,
-    );
+  const still: IAutoMovieVector3 = project(inside, zero);
   if (Math.hypot(still.x, still.y, still.z) > PhysicalTolerance.ACCUMULATED)
     failures.push(`a zero request inside projects to ${JSON.stringify(still)}`);
-  const command = AutoMovieEnginePhysics.physicalJointMotorCommand({
+  const command = AutoMovieEnginePhysics.preparePhysicalJointMotorCommand({
     joint,
+    timestep: dt,
+  })({
     current: inside,
     target: inside,
     velocity: zero,
     targetVelocity: zero,
     strength: 1,
-    timestep: dt,
   });
   for (const commanded of command.axes)
     if (Math.abs(commanded.speed) > PhysicalTolerance.ACCUMULATED)
       failures.push(
         `the PD at its target commands ${commanded.speed} rad/s on ${commanded.axis}`,
       );
-  const held: IAutoMovieVector3 =
-    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-      inside,
-      joint.axes,
-      { x: 0, y: 0.5 / dt, z: 0 },
-      dt,
-      order,
-    );
+  const held: IAutoMovieVector3 = project(inside, { x: 0, y: 0.5 / dt, z: 0 });
   if (Math.abs(held.y * dt - 0.1) > PhysicalTolerance.ACCUMULATED)
     failures.push(
       `a request past y's end is held to ${held.y * dt} rad over the substep, not 0.1`,
     );
 
   // 2. Past the chart box on y.
-  const past: IAutoMovieQuaternion = AutoMovieEnginePhysicalJointChart.compose(
-    order,
-    [1.2, 1.1, 0.4],
-  );
-  const excess: number = AutoMovieEnginePhysics.measurePhysicalJointLimits(
-    joint,
-    rest,
-    {
-      position: zero,
-      rotation: past,
-    },
-  ).find((c): boolean => c.axis === "y")!.violation;
-  const back: IAutoMovieVector3 =
-    AutoMovieEnginePhysics.projectPhysicalJointVelocity(
-      past,
-      joint.axes,
-      zero,
-      dt,
-      order,
-    );
+  const past: IAutoMovieQuaternion = compose([1.2, 1.1, 0.4]);
+  const excess: number = measure(rest, {
+    position: zero,
+    rotation: past,
+  }).find((c): boolean => c.axis === "y")!.violation;
+  const back: IAutoMovieVector3 = project(past, zero);
   if (Math.abs(excess - 0.1) > PhysicalTolerance.ACCUMULATED)
     failures.push(`the solver measures y's excess ${excess}, not 0.1`);
   if (Math.abs(back.y * dt + excess) > PhysicalTolerance.ACCUMULATED)

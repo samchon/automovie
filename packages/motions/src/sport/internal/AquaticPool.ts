@@ -307,14 +307,14 @@ export namespace AquaticPool {
     return {
       end: duration,
       events: [
-        { name: "takeOff", ratio: flight.release / duration },
-        { name: "waterEntry", ratio: flight.entry / duration },
-        { name: "breakout", ratio: tBreakout / duration },
-        { name: breast ? "twoHandTouch" : "tumble", ratio: tTouch / duration },
-        { name: "wallPlant", ratio: tPlant / duration },
-        { name: "pushOff", ratio: tPush / duration },
-        { name: "resumeStroke", ratio: tResume / duration },
-        { name: "relax", ratio: 1 },
+        { name: "takeOff", time: flight.release },
+        { name: "waterEntry", time: flight.entry },
+        { name: "breakout", time: tBreakout },
+        { name: breast ? "twoHandTouch" : "tumble", time: tTouch },
+        { name: "wallPlant", time: tPlant },
+        { name: "pushOff", time: tPush },
+        { name: "resumeStroke", time: tResume },
+        { name: "relax", time: duration },
       ],
       contacts: [
         ...flight.contacts.map(

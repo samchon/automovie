@@ -59,7 +59,7 @@ export function test_archetypes_vehicles_sheets(): void {
   });
   const driven: IAutoMovieMotionEntityPlan<string> = drive(car, sheet, arc);
   const Rr: number = Math.sqrt(R * R - (L / 2) ** 2);
-  const seconds: number = arc.duration * 0.6;
+  const seconds: number = arc.end * 0.6;
   const pose: IAutoMovieMotionPose<string> = driven.pose(seconds);
   const column: number = pose.travels.wheel!;
   TestValidator.predicate(
@@ -108,7 +108,7 @@ export function test_archetypes_vehicles_sheets(): void {
     straight,
   );
   const D: number = bicycle.dimensions.wheelDiameter!;
-  for (const t of [straight.duration * 0.7, 1.3, straight.duration * 0.2]) {
+  for (const t of [straight.end * 0.7, 1.3, straight.end * 0.2]) {
     const s: number = straight.at(t).distance;
     const travels: Partial<Record<string, number>> = ridden.pose(t).travels;
     TestValidator.predicate(
@@ -138,7 +138,7 @@ export function test_archetypes_vehicles_sheets(): void {
     AutoMovieArchetypeMotorcycle.vehicle(machine),
     bend,
   );
-  const t: number = bend.duration / 2;
+  const t: number = bend.end / 2;
   const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     leaned.pose(t).root.rotation,
     { x: 0, y: 1, z: 0 },

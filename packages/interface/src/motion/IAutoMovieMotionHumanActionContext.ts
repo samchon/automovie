@@ -146,10 +146,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   entity?(id: string): IAutoMovieMotionEntityReader;
 
   /**
-   * The discipline the action belongs to, whose cited skill differences the
-   * common layer reads (`AutoMovieMotionHumanVariation`): an authored law's
-   * own (`IAutoMovieMotionHumanAuthoring.ILaw.discipline`), set before its
-   * plan runs. The generic ranges apply when absent.
+   * The discipline supplied by `IAutoMovieMotionHumanPlaying.discipline`.
+   * `AutoMovieMotionHumanVariation` reads its cited skill differences and
+   * uses the generic ranges when absent.
    */
   discipline?: IAutoMovieMotionHumanVariation.IDiscipline;
 

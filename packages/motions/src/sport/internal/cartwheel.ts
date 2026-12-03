@@ -13,20 +13,18 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymnasticsWheel,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { GymnasticsWheel } from "./GymnasticsWheel";
 import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planStand } from "../../compose/locomotion/stand";
+import { standEntry } from "../../compose/locomotion/prepareStand";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
@@ -123,10 +121,7 @@ export namespace cartwheel {
       "s",
     );
     const sign: number = context.params.to === "right" ? 1 : -1;
-    const standing: IAutoMovieMotionHumanPosture = planStand({
-      ...context,
-      params: { hold: 1 },
-    }).posture(0);
+    const standing: IAutoMovieMotionHumanPosture = standEntry(context);
     // The shape leaves the body as the entry shows it, its stance and its
     // feet, and closes on the relaxed stand.
     const wheeled: IAutoMovieMotionHumanExerciseKey.IKey = wheel(body);
@@ -217,19 +212,19 @@ export namespace cartwheel {
       );
     }
     const events: IAutoMovieMotionEvent[] = [
-      { name: "handsDown", ratio: first("Hand", 0) },
-      { name: "inverted", ratio: inverted / duration },
+      { name: "handsDown", time: (first("Hand", 0)) * duration },
+      { name: "inverted", time: inverted },
       {
         name: "feetDown",
-        ratio: first(
+        time: (first(
           "Foot",
           contacts.findIndex(
             (window: IAutoMovieMotionHumanContactWindow): boolean =>
               window.part.endsWith("Hand"),
           ),
-        ),
+        )) * duration,
       },
-      { name: "relax", ratio: 1 },
+      { name: "relax", time: duration },
     ];
     /*
      * Read the current wheel angle and its interpolated support root.
@@ -272,7 +267,8 @@ export namespace cartwheel {
       { ...shaped(360), roll: 0, root: rolling.rows.at(-1)!.root },
       duration,
     );
-    const goals: IAutoMovieMotionHumanActionPlan = {
+    // Lay the hand goals on the trajectory the displayed arms follow.
+    return {
       end: duration,
       events,
       contacts: borne,
@@ -280,29 +276,6 @@ export namespace cartwheel {
       posture: (t: number): IAutoMovieMotionHumanPosture =>
         t >= duration ? landed : turning(t),
     };
-    // The laid hands are goals the displayed arms follow on one coherent
-    // trajectory (the performance's arm trajectory), so the law sets no arm path.
-    const result: IAutoMovieMotionHumanActionPlan = goals;
-    HumanPreparedPlayback.attach(result, body, {
-      mode: "posture",
-      phases: [
-        {
-          start: duration,
-          end: duration,
-          sample: (): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: result.posture(duration),
-          }),
-        },
-        {
-          start: 0,
-          end: duration,
-          sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: result.posture(t),
-          }),
-        },
-      ],
-    });
-    return result;
   }
 
   /*

@@ -22,7 +22,7 @@ function breeze(props: {
     overrides: {
       id: "streamer",
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: { x: 0, y: 0, z: 0 },
         drag: 0,
         iterations: 2,
@@ -70,7 +70,7 @@ export function test_soft_body_wind_gust(): void {
     gustHz: 4,
   });
   const blown: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(gusting, 4);
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(gusting)(4);
   TestValidator.equals(
     "a triangular gust integrates to its own closed form exactly",
     namedFacts([
@@ -96,15 +96,14 @@ export function test_soft_body_wind_gust(): void {
   );
 
   const scaled: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       breeze({
-        direction: { x: 2, y: 0, z: 0 },
-        acceleration: 0,
-        gustAcceleration: 2,
-        gustHz: 4,
-      }),
-      4,
-    );
+          direction: { x: 2, y: 0, z: 0 },
+          acceleration: 0,
+          gustAcceleration: 2,
+          gustHz: 4,
+        }),
+    )(4);
   TestValidator.equals(
     "a non-unit draught direction is normalized, not amplified",
     namedFacts([
@@ -119,8 +118,8 @@ export function test_soft_body_wind_gust(): void {
 
   TestValidator.equals(
     "the gust reverses rather than pushing forever",
-    AutoMovieEngineSoftBody.simulateSoftBody(gusting, 12).velocities[0] <
-      AutoMovieEngineSoftBody.simulateSoftBody(gusting, 4).velocities[0],
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(gusting)(12).velocities[0] <
+      AutoMovieEngineSoftBody.prepareSimulateSoftBody(gusting)(4).velocities[0],
     true,
   );
 
@@ -131,7 +130,7 @@ export function test_soft_body_wind_gust(): void {
     gustHz: 0,
   });
   const ramp: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(steady, 4);
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(steady)(4);
   TestValidator.equals(
     "a zero gust frequency holds the gust at its peak",
     namedFacts([
@@ -149,25 +148,24 @@ export function test_soft_body_wind_gust(): void {
   );
 
   const still: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
       softPanel({
-        columns: 1,
-        rows: 2,
-        overrides: {
-          id: "still",
-          solver: {
-            fixedStepSeconds: 0.015625,
-            gravity: { x: 0, y: 0, z: 0 },
-            drag: 0,
-            iterations: 2,
-            stiffness: { structural: 1, shear: 1, bend: 1 },
-            referenceSpeed: 4,
-            maxSteps: 256,
+          columns: 1,
+          rows: 2,
+          overrides: {
+            id: "still",
+            solver: {
+              fixedStepDuration: 0.015625,
+              gravity: { x: 0, y: 0, z: 0 },
+              drag: 0,
+              iterations: 2,
+              stiffness: { structural: 1, shear: 1, bend: 1 },
+              referenceSpeed: 4,
+              maxSteps: 256,
+            },
           },
-        },
-      }),
-      4,
-    );
+        }),
+    )(4);
   TestValidator.equals(
     "still air moves nothing",
     still.velocities.every((value: number): boolean => Object.is(value, 0)),

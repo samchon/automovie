@@ -1,12 +1,12 @@
 # Narrative rounds
 
-The narrative route sets the rounds and what follows. Independent review closes a pass.
+The narrative route sets the rounds and what follows.
 
 ## Records
 
-Keep current reviews in the review locations of the [document layout](../story/document-layout.md#documents), mirroring every authored file and H2, with one verdict document for whole-pass duties. Keep raw independent reads and sentence tables.
+Keep current reviews at the [review locations](../story/document-layout.md#documents). Mirror each authored file and H2 and keep one verdict document for the whole pass. Keep the locked first reads and any sentence classifications.
 
-When a unit review is carried forward, the installed Evidence package checks its body-text fingerprint. A whole-work review reads every selected body afresh.
+Carry a unit review forward only if its body and cited context are unchanged. Compare them with the recorded revision. A whole-work review reads every selected body afresh.
 
 ## Reviewers
 

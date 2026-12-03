@@ -55,14 +55,16 @@ export function test_archetypes_sport_basketball_hoop_opening(): void {
   };
   const placement: IAutoMovieTransform = {
     translation: { x: 2, y: 4, z: -3 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      90,
+    ),
     scale: { x: 1, y: 1, z: 1 },
   };
   for (const [hoop, expectedRadius] of [
     [small, 0.225],
     [large, 0.2295],
   ] as const) {
-    const rings: IAutoMoviePhysicalShape[] = hoop
+    const rings: readonly IAutoMoviePhysicalShape[] = hoop
       .shapes()
       .filter((shape) => shape.id.startsWith("ring-"));
     const front: IAutoMoviePhysicalShape | undefined = rings.find(
@@ -74,17 +76,19 @@ export function test_archetypes_sport_basketball_hoop_opening(): void {
     if (front === undefined || rear === undefined)
       throw new Error("The hoop needs opposing rim tubes.");
 
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       front.transform.position,
       rear.transform.position,
-      0.5,
+    )(0.5);
+    const surfaces: readonly ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+    >[] = rings.map((shape) =>
+      AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape),
     );
     function nearest(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
       return Math.min(
-        ...rings.map(
-          (shape): number =>
-            AutoMovieEnginePhysics.physicalShapeNearest(atRest, shape, a, b)
-              .distance,
+        ...surfaces.map(
+          (query): number => query(atRest, a, b).distance,
         ),
       );
     }

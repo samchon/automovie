@@ -1,26 +1,44 @@
 import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionFrameTarget as IFrame,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHandExplicitDirection,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFrame as Frame,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanHandFrame,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { handReach } from "../../../../../packages/motions/src/everyday/internal/handReach";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * The frame owner reads the body-relative hand places from the body's own
@@ -30,8 +48,8 @@ import { standPosture } from "../../../../../packages/motions/src/compose/locomo
  *
  * 1. `behindHead`: a flat hand laid on each palm's place (fingers along its +Z,
  *    palm against its +Y) reaches the midline through the `headBack` region
- *    within 1 mm and no farther (`handReach`, read on the hand's own
- *    colliders), so the two hands' fingertips meet there; each place lies
+ *    within 1 mm and no farther, measured from the posed colliders, so the
+ *    two hands' fingertips meet there; each place lies
  *    behind the head link on its own side, +Y pointing back (against the body's
  *    heading) and +Z toward the midline and up the head (its link's +Y).
  * 2. `chinOnFists`: the right fist's place is the `chin` region's point with its
@@ -53,23 +71,59 @@ import { standPosture } from "../../../../../packages/motions/src/compose/locomo
 export async function test_motions_authoring_frame_place_body(): Promise<void> {
   for (const name of humanFixture.NAMES) {
     const body = await humanFixtureBody(name);
-    const rest: IAutoMovieMotionHumanPosture = standPosture(
-      body,
-      { x: 0, y: 0, z: 0 },
-      0,
-    );
-    const context: IAutoMovieMotionHumanActionContext<object> =
+    const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(ZERO, 0);
+    const entry: IAutoMovieMotionHumanActionContext<object> =
       motionActionContext(body, {}, { subject: "a", posture: rest });
+    const crouched: IAutoMovieMotionHumanPosture = {
+      ...rest,
+      limbs: {},
+      joints: {
+        ...rest.joints,
+        leftUpperLeg: [70, 0, 0],
+        rightUpperLeg: [70, 0, 0],
+        leftLowerLeg: [100, 0, 0],
+        rightLowerLeg: [100, 0, 0],
+      },
+    };
+    const context: IAutoMovieMotionHumanActionContext<object> = {
+      ...entry,
+      carrier: {
+        name: "stand",
+        posture: (t) => (t < 0.5 ? rest : crouched),
+        frame: () => ({
+          transform: {
+            position: rest.root,
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
+          velocity: ZERO,
+          acceleration: ZERO,
+          angularVelocity: ZERO,
+        }),
+      },
+      beneath: [
+        prepareHumanPart({
+          tracks: [
+            {
+              type: "posture",
+              name: "crouch",
+              slot: 0,
+              over: false,
+              channels: ["leftLeg", "rightLeg"],
+              driven: ["leftLeg", "rightLeg"],
+              start: 0.5,
+              end: 2,
+              read: () => crouched,
+            },
+          ],
+        }),
+      ],
+    };
     const m = body.measure;
     const read = (
-      target: Parameters<typeof AutoMovieMotionHumanFrame.at>[1]["target"],
-      posture: IAutoMovieMotionHumanPosture = rest,
+      target: IFrame,
+      time: number = 0,
     ): IAutoMovieRigidTransform =>
-      AutoMovieMotionHumanFrame.at(context, {
-        target,
-        seconds: 0,
-        before: () => posture,
-      });
+      Frame.prepareAt(context, { target })(time);
     const axis = (
       frame: IAutoMovieRigidTransform,
       v: IAutoMovieVector3,
@@ -98,7 +152,7 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
     });
     // How far a flat hand laid on a place reaches past the midline, metres.
     const past = (
-      side: "left" | "right",
+      side: AutoMovieHumanSide,
       frame: IAutoMovieRigidTransform,
     ): number => {
       const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -106,17 +160,13 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
         side === "left" ? -1 : 1,
       );
       return (
-        handReach(
-          body,
-          rest,
+        flatHandReach(
+          entry,
           side,
-          HumanHand.rotation(side, {
-            fingers: axis(frame, Z),
-            palm: AutoMovieEngineVector3.scale(axis(frame, Y), -1),
-          }),
-          "palm",
-          "flat",
-        )(inward) -
+          inward,
+          axis(frame, Z),
+          AutoMovieEngineVector3.scale(axis(frame, Y), -1),
+        ) -
         AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(frame.position, midline.position),
           AutoMovieEngineVector3.scale(inward, -1),
@@ -169,32 +219,29 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
 
     // 3. and 4. Above the knee, standing and crouched.
     const braced = (
-      posture: IAutoMovieMotionHumanPosture,
-      side: "left" | "right",
+      time: number,
+      side: AutoMovieHumanSide,
     ): boolean => {
-      const hip: IAutoMovieVector3 = read(
+      const thigh: IAutoMovieRigidTransform = read(
         { type: "link", link: `${side}UpperLeg` },
-        posture,
-      ).position;
+        time,
+      );
       const knee: IAutoMovieVector3 = read(
         { type: "link", link: `${side}LowerLeg` },
-        posture,
+        time,
       ).position;
       const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(knee, hip),
+        AutoMovieEngineVector3.subtract(knee, thigh.position),
       );
       const skin: IAutoMovieRigidTransform = read(
         { type: "place", name: "aboveKnee", side },
-        posture,
+        time,
       );
       const pressed: IAutoMovieRigidTransform = read(
         { type: "place", name: "aboveKnee", side, normal: "up" },
-        posture,
+        time,
       );
-      const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        read({ type: "link", link: `${side}UpperLeg` }, posture).rotation,
-        Z,
-      );
+      const facing: IAutoMovieVector3 = axis(thigh, Z);
       // The ray onto the skin runs along the thigh link's own front axis, so
       // the station holds to the link's tilt off the hip-knee line: 2 mm.
       return (
@@ -213,27 +260,16 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
         nclose(AutoMovieEngineVector3.dot(axis(pressed, Z), Y), 0, 1e-9)
       );
     };
-    const crouched: IAutoMovieMotionHumanPosture = {
-      ...rest,
-      limbs: {},
-      joints: {
-        ...rest.joints,
-        leftUpperLeg: [70, 0, 0],
-        rightUpperLeg: [70, 0, 0],
-        leftLowerLeg: [100, 0, 0],
-        rightLowerLeg: [100, 0, 0],
-      },
-    };
     TestValidator.predicate(
       `${name}: the brace lies half a hand above the knee on the thigh's front`,
-      braced(rest, "left") && braced(rest, "right"),
+      braced(0, "left") && braced(0, "right"),
     );
     TestValidator.predicate(
       `${name}: the brace rides the bent thigh`,
-      braced(crouched, "left") &&
-        braced(crouched, "right") &&
+      braced(1, "left") &&
+        braced(1, "right") &&
         !vclose(
-          read({ type: "place", name: "aboveKnee", side: "left" }, crouched)
+          read({ type: "place", name: "aboveKnee", side: "left" }, 1)
             .position,
           read({ type: "place", name: "aboveKnee", side: "left" }).position,
           1e-3,
@@ -254,14 +290,14 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
     const names = ["aboveKnee", "chinOnFists", "behindHead"] as const;
     const first: string[] = names.map((place) =>
       JSON.stringify(
-        read({ type: "place", name: place, side: "left" }, crouched),
+        read({ type: "place", name: place, side: "left" }, 1),
       ),
     );
     const reversed: string[] = [...names]
       .reverse()
       .map((place) =>
         JSON.stringify(
-          read({ type: "place", name: place, side: "left" }, crouched),
+          read({ type: "place", name: place, side: "left" }, 1),
         ),
       )
       .reverse();
@@ -272,22 +308,85 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
     );
 
     // 5. Refusals.
-    const refused = (axisName: string, run: () => unknown): boolean =>
-      captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axisName;
-    TestValidator.predicate(
-      `${name}: a sideless body place and a leg at a hand's place are refused`,
-      refused("target.side", () =>
-        read({ type: "place", name: "behindHead" }),
-      ) &&
-        refused("target.side", () =>
-          read({ type: "place", name: "chinOnFists" }),
-        ) &&
-        refused("target.side", () =>
-          read({ type: "place", name: "aboveKnee" }),
-        ) &&
-        refused("target.limb", () =>
-          read({ type: "place", name: "aboveKnee", side: "left", limb: "leg" }),
-        ),
-    );
+    for (const [target, axisName, value] of [
+      [{ type: "place", name: "behindHead" }, "target.side", "behindHead"],
+      [{ type: "place", name: "chinOnFists" }, "target.side", "chinOnFists"],
+      [{ type: "place", name: "aboveKnee" }, "target.side", "aboveKnee"],
+      [
+        { type: "place", name: "aboveKnee", side: "left", limb: "leg" },
+        "target.limb",
+        "leg",
+      ],
+    ] as const) {
+      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => read(target));
+      TestValidator.equals(`${name}: ${target.name} refuses ${axisName}`, {
+        kind: refusal?.kind,
+        axis: refusal?.axis,
+        value: refusal?.value,
+        feasible: refusal?.feasible,
+      }, { kind: "parameter", axis: axisName, value, feasible: null });
+    }
   }
+}
+
+/** Measure the farthest flat-hand collider from the palm along the laid direction. */
+function flatHandReach(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  direction: IAutoMovieVector3,
+  fingers: IAutoMovieVector3,
+  palm: IAutoMovieVector3,
+): number {
+  const { body, entry } = context;
+  const phases = AutoMovieMotionHumanPhases.of(context, { approach: 1 });
+  const flat = AutoMovieMotionHumanHand.shape(context, {
+    phases,
+    side,
+    shape: "flat",
+    start: "start",
+  });
+  const flattened = AutoMovieMotionHumanEvaluator.prepareRead(body, {
+    ...flat,
+    end: phases.end,
+    interrupts: {},
+  })(phases.time("contact"), [], undefined, entry.posture);
+  const pose: IAutoMoviePose = AutoMovieMotionHumanPose.prepareResolve(context)({
+    ...entry.posture,
+    joints: flattened.joints,
+  });
+  const bones = body.poseResolution.resolveMap(pose);
+  const wrist = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  const point = AutoMovieMotionHumanHandFrame.prepareOf(body, side, "palm", "flat")(
+    bones,
+  ).point;
+  const explicit = (axis: IAutoMovieVector3): IAutoMovieMotionHumanHandExplicitDirection => ({
+    type: "explicit",
+    explicit: { out: side === "left" ? axis.x : -axis.x, up: axis.y, forward: axis.z },
+    source: "provisional: flat hand on the behind-head place",
+  });
+  const laid: IAutoMovieQuaternion = AutoMovieMotionHumanHand.facing({
+    side,
+    facing: { fingers: explicit(fingers), palm: explicit(palm) },
+  });
+  const posedDirection: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    wrist.worldRotation,
+    AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(laid), direction),
+  );
+  const hand = new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
+  for (const digit of ["Thumb", "Index", "Middle", "Ring", "Little"] as const)
+    for (const bone of AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`))
+      hand.add(bone);
+  let farthest: number = -Infinity;
+  for (const segment of body.colliders.segments) {
+    const bone = segment.bone as AutoMovieHumanoidBone;
+    if (!hand.has(bone)) continue;
+    const { worldPosition, worldRotation } = bones[AutoMovieEngineBoneIndex[bone]]!;
+    const frame = AutoMovieEngineRigidTransform.prepareCompose({
+      position: worldPosition,
+      rotation: worldRotation,
+    })({ position: segment.offset, rotation: segment.rotation });
+    for (const shape of segment.shapes)
+      farthest = Math.max(farthest, AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(frame, posedDirection)[1]);
+  }
+  return farthest - AutoMovieEngineVector3.dot(point, posedDirection);
 }

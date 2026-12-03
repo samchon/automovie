@@ -6334,10 +6334,9 @@ export namespace AutoMovieEngineKinematics {
    * under any pose is the bone's world position plus its world rotation applied
    * to them.
    *
-   * The left side is the mirror of the right: a left region or socket (and the
-   * spleen, the liver's twin) is its right twin's frame mirrored in the median
-   * plane (`mirrored`), on the opposite bone, so a left act reads a frame that is
-   * the mirror of the right one to the bit, as the rig's own rest is.
+   * Bilateral regions and sockets (and the spleen, the liver's twin) use the
+   * exact median reflection of their right twin. Stock feet whose plant sites
+   * differ across sides retain the frames measured on each foot's own hulls.
    * @param skeleton The canonical rig.
    * @param profile Its physical profile, segments keyed by rig bones.
    * @param neutral Optional genuine internal unchanged-profile bounds epoch,
@@ -6515,10 +6514,41 @@ export namespace AutoMovieEngineKinematics {
       );
     for (const name of Object.keys(regions) as AutoMovieHumanoidRegion[])
       regions[name] = { ...regions[name], radius: radii[name] };
-    // The body's left is the mirror of its right: each left region and socket
-    // is its right twin's frame mirrored, so the two sides are mirror images
-    // to the bit, whatever the rounding of the rays that placed the right.
+    // The stock profile names its visible heel hull from the subtalar module.
+    // These feet admit independent dimensions. Use their own sites when the
+    // difference exceeds surface rounding, and retain exact mirrors otherwise.
+    const leftFootSites: readonly AutoMovieHumanoidSocket[] = [
+      "heelLeft",
+      "ballLeft",
+      "toeLeft",
+      "soleLeft",
+    ];
+    const stockFoot: boolean = profile.segments.some(
+      (segment: IAutoMoviePhysicalSegment): boolean =>
+        segment.bone === "leftFoot" &&
+        segment.shapes.some(
+          (shape: IAutoMoviePhysicalShape): boolean =>
+            shape.kind === "hull" &&
+            (shape.id === "leftSubtalar" ||
+              shape.id.startsWith("leftSubtalar.")),
+        ),
+    );
+    const sidedFeet: boolean =
+      stockFoot &&
+      leftFootSites.some((name: AutoMovieHumanoidSocket): boolean => {
+        const left: IAutoMovieVector3 = sockets[name].point;
+        const twin: AutoMovieHumanoidSocket = name.replace(
+          /Left$/,
+          "Right",
+        ) as AutoMovieHumanoidSocket;
+        const right: IAutoMovieVector3 = sockets[twin].point;
+        return (
+          Math.hypot(left.x + right.x, left.y - right.y, left.z - right.z) >
+          SURFACE_BOUNDARY
+        );
+      });
     for (const name of Object.keys(regions) as AutoMovieHumanoidRegion[]) {
+      if (sidedFeet && (name === "heelLeft" || name === "soleLeft")) continue;
       const right: AutoMovieHumanoidRegion | undefined =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceTwin(name);
       if (right !== undefined)
@@ -6528,7 +6558,10 @@ export namespace AutoMovieEngineKinematics {
           );
     }
     for (const name of Object.keys(sockets) as AutoMovieHumanoidSocket[])
-      if (name.endsWith("Left"))
+      if (
+        name.endsWith("Left") &&
+        (!sidedFeet || !leftFootSites.includes(name))
+      )
         sockets[name] =
           AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceMirrored(
             sockets[name.replace(/Left$/, "Right") as AutoMovieHumanoidSocket],
@@ -8552,20 +8585,20 @@ function prepareCrankSliderTurn(
   const near: number = Math.sqrt((l - r) * (l - r) - e * e) - far;
   const dead: number = Math.asin(e / (l + r));
   return (slider: number): number => {
-  const x: number = slider + far;
-  const d: number = Math.hypot(x, e);
-  const cosine: number = (r * r + d * d - l * l) / (2 * r * d);
-  // A slider within its stroke gives a cosine within ±1 in exact arithmetic.
-  // The expression's few roundings can carry a dead centre's ±1 a few units
-  // of the last place past it, so only a cosine beyond that rounding lies
-  // outside the stroke.
-  if (Math.abs(cosine) - 1 > 8 * Number.EPSILON)
-    throw new RangeError(
-      `Crank-slider value ${slider} lies outside its stroke [${near}, 0]`,
+    const x: number = slider + far;
+    const d: number = Math.hypot(x, e);
+    const cosine: number = (r * r + d * d - l * l) / (2 * r * d);
+    // The rod constraint selects one root, as in MuJoCo da8449a's
+    // engine_core_smooth.c slider-crank transmission. The positive root keeps
+    // the pin ahead of the axis. Its distance d also fits the reflected pin.
+    // Allow a few units of roundoff at the dead centres' cosine of ±1.
+    if (x <= 0 || Math.abs(cosine) - 1 > 8 * Number.EPSILON)
+      throw new RangeError(
+        `Crank-slider value ${slider} lies outside its stroke [${near}, 0]`,
+      );
+    return (
+      Math.atan2(e, x) + Math.acos(Math.min(1, Math.max(-1, cosine))) - dead
     );
-  return (
-    Math.atan2(e, x) + Math.acos(Math.min(1, Math.max(-1, cosine))) - dead
-  );
   };
 }
 

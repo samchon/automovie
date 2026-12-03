@@ -20,7 +20,7 @@ import { nclose } from "../internal/predicates";
  */
 export function test_fluid_source_window_ledger(): void {
   const steps: number = 400;
-  const dt: number = fountain({}).solver.fixedStepSeconds;
+  const dt: number = fountain({}).solver.fixedStepDuration;
   const windowed: ReturnType<typeof fountain> = fountain({
     sources: [{ ...SOURCE, end: 1 }],
   });

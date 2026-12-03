@@ -27,7 +27,7 @@ function symmetric(): IAutoMovieSoftBodyDomain {
     overrides: {
       id: "mirror",
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: { x: 0, y: -8, z: 0 },
         drag: 0.5,
         iterations: 3,
@@ -100,7 +100,7 @@ function reflected(values: number[]): boolean {
 export function test_soft_body_mirror_symmetry(): void {
   const domain: IAutoMovieSoftBodyDomain = symmetric();
   const solved: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(domain, 128);
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(128);
   TestValidator.equals(
     "a symmetric panel stays exactly symmetric",
     namedFacts([
@@ -134,7 +134,7 @@ export function test_soft_body_mirror_symmetry(): void {
   TestValidator.equals(
     "breaking the authored symmetry breaks the reflection",
     reflected(
-      AutoMovieEngineSoftBody.simulateSoftBody(lopsided, 128).positions,
+      AutoMovieEngineSoftBody.prepareSimulateSoftBody(lopsided)(128).positions,
     ),
     false,
   );

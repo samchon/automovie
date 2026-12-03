@@ -9,16 +9,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { motionActionContext } from "./motionActionContext";
-import { syntheticHumanPlan } from "./synthetic/syntheticHumanPlan";
-import { standPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
- * A typed synthetic context for one performer of a cast whose members each
- * stand still at their own floor point and heading: every other member is a
- * partner holding its quiet stance, and the meeting solves a coupling kind
- * (`AutoMovieMotionHumanBearing.couple`) as the performance would, recording
- * each solve, so a unit test can plan any role of a body borne on others
- * without a performance.
+ * Build a quiet-standing context for one performer in a coupling test.
+ *
+ * Each partner holds the stand prepared for its own body, floor point and
+ * heading. A meeting resolves the requested roles in the law's order and
+ * records the resulting coupling without staging a film.
  *
  * @param subject The performer whose context this is.
  * @param cast Each member's body and floor point, by subject.
@@ -34,19 +32,32 @@ export function motionCoupleContext<P extends object>(
   solves: IAutoMovieMotionCoupling[],
   params: P = {} as P,
 ): IAutoMovieMotionHumanActionContext<P> {
-  const standing = (who: string): IAutoMovieMotionHumanPosture =>
-    standPosture(cast[who]!.body, cast[who]!.at, cast[who]!.yaw ?? 0);
+  const standing = ({
+    body,
+    at,
+    yaw = 0,
+  }: motionCoupleContext.IMember): IAutoMovieMotionHumanPosture =>
+    prepareStandPosture(body)(at, yaw);
   return motionActionContext(cast[subject]!.body, params, {
     subject,
     at: cast[subject]!.at,
-    posture: standing(subject),
+    posture: standing(cast[subject]!),
     partners: Object.keys(cast)
       .filter((who: string): boolean => who !== subject)
-      .map((who: string) => ({
-        subject: who,
-        body: cast[who]!.body,
-        plan: syntheticHumanPlan({ duration: 10, posture: standing(who) }),
-      })),
+      .map((who: string): motionActionContext.IPartner => {
+        const member: motionCoupleContext.IMember = cast[who]!;
+        const posture: IAutoMovieMotionHumanPosture = standing(member);
+        return {
+          subject: who,
+          body: member.body,
+          plan: {
+            end: 10,
+            events: [],
+            contacts: [],
+            posture: (): IAutoMovieMotionHumanPosture => posture,
+          },
+        };
+      }),
     meeting: (kind: IAutoMovieMotionMeetingKind): IAutoMovieMotionMeeting => {
       const members: IAutoMovieMotionMeetingRole[] = kind.roles.map(
         (name: string) =>

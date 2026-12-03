@@ -146,13 +146,13 @@ export namespace HumanIceGlide {
           ? base.events
           : [
               ...base.events,
-              { name: "bladeRelease", ratio: released },
-              { name: "bladeAcquire", ratio: acquired },
+              { name: "bladeRelease", time: released * base.end },
+              { name: "bladeAcquire", time: acquired * base.end },
             ].sort(
               (
                 left: IAutoMovieMotionEvent,
                 right: IAutoMovieMotionEvent,
-              ): number => left.ratio - right.ratio,
+              ): number => left.time - right.time,
             ),
       contacts:
         step === undefined
@@ -285,9 +285,9 @@ export namespace HumanIceGlide {
     > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return {
       ...base,
-      events: [...base.events, { name: "delivery", ratio: CURL_DELIVERY }].sort(
+      events: [...base.events, { name: "delivery", time: CURL_DELIVERY * base.end }].sort(
         (left: IAutoMovieMotionEvent, right: IAutoMovieMotionEvent): number =>
-          left.ratio - right.ratio,
+          left.time - right.time,
       ),
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture = base.posture(t);

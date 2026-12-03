@@ -43,6 +43,10 @@ export function assertFootprintVoidGeometry(
   }: typeof props = props;
   const drawn: IAutoMovieTessellation =
     AutoMovieEngineGeometry.tessellateSurface(plate)!;
+  const placeInHole = AutoMovieEngineSpace.prepareFootprintRingPlacement(
+    holed.holes[0]!,
+  );
+  const containsHoled = AutoMovieEngineSpace.prepareFootprintContains(holed);
   TestValidator.equals(
     "the drawn plate has the void open, exactly where the query says it is",
     namedFacts([
@@ -53,8 +57,7 @@ export function assertFootprintVoidGeometry(
           Array.from(
             { length: drawn.positions.length / 3 },
             (_: unknown, index: number): boolean =>
-              AutoMovieEngineSpace.footprintRingPlacement(
-                holed.holes[0]!,
+              placeInHole(
                 drawn.positions[index * 3]!,
                 drawn.positions[index * 3 + 2]!,
               ) !== "inside",
@@ -71,8 +74,7 @@ export function assertFootprintVoidGeometry(
               x += drawn.positions[at]! / 3;
               z += drawn.positions[at + 2]! / 3;
             }
-            if (AutoMovieEngineSpace.footprintContains(holed, x, z) === false)
-              return false;
+            if (containsHoled(x, z) === false) return false;
           }
           return true;
         },
@@ -91,27 +93,21 @@ export function assertFootprintVoidGeometry(
       [
         "collinearHoldsNothing",
         (): boolean =>
-          AutoMovieEngineSpace.footprintContains(
-            {
-              outer: AutoMovieEngineSpace.footprintRing([
-                v(0, 0),
-                v(1, 1),
-                v(2, 2),
-              ]),
-              holes: [],
-            },
-            1,
-            1,
-          ) === false,
+          AutoMovieEngineSpace.prepareFootprintContains({
+            outer: AutoMovieEngineSpace.footprintRing([
+              v(0, 0),
+              v(1, 1),
+              v(2, 2),
+            ]),
+            holes: [],
+          })(1, 1) === false,
       ],
       [
         "twoPointsHoldNothing",
         (): boolean =>
-          AutoMovieEngineSpace.footprintRingPlacement(
+          AutoMovieEngineSpace.prepareFootprintRingPlacement(
             AutoMovieEngineSpace.footprintRing([v(0, 0), v(1, 0)]),
-            0.5,
-            0,
-          ) === "outside",
+          )(0.5, 0) === "outside",
       ],
       [
         "noPiecesFromNoArea",
@@ -149,10 +145,12 @@ export function assertFootprintVoidGeometry(
     },
   );
 
+  const diamondFootprint: IAutoMovieFootprint =
+    AutoMovieEngineSpace.surfaceFootprint(diamond);
   const diamondPieces: IAutoMovieVector3[][] =
-    AutoMovieEngineSpace.footprintConvexPieces(
-      AutoMovieEngineSpace.surfaceFootprint(diamond),
-    );
+    AutoMovieEngineSpace.footprintConvexPieces(diamondFootprint);
+  const containsDiamond =
+    AutoMovieEngineSpace.prepareFootprintContains(diamondFootprint);
   TestValidator.equals(
     "a band that closes to a point is the triangle it is",
     namedFacts([
@@ -194,8 +192,7 @@ export function assertFootprintVoidGeometry(
         "everyPieceStandsOnTheDiamond",
         (): boolean =>
           diamondPieces.every((piece: IAutoMovieVector3[]): boolean =>
-            AutoMovieEngineSpace.footprintContains(
-              AutoMovieEngineSpace.surfaceFootprint(diamond),
+            containsDiamond(
               piece.reduce(
                 (sum: number, point: IAutoMovieVector3): number =>
                   sum + point.x,
@@ -220,6 +217,7 @@ export function assertFootprintVoidGeometry(
 
   const relieved: IAutoMovieTessellation =
     AutoMovieEngineGeometry.tessellateSurface(relief)!;
+  const reliefHeightAt = AutoMovieEngineSpace.prepareSurfaceHeightAt(relief);
   TestValidator.equals(
     "relief over a holed plate keeps both the lattice and the void",
     namedFacts([
@@ -231,8 +229,7 @@ export function assertFootprintVoidGeometry(
             (_: unknown, index: number): boolean =>
               nclose(
                 relieved.positions[index * 3 + 1]!,
-                AutoMovieEngineSpace.surfaceHeightAt(
-                  relief,
+                reliefHeightAt(
                   relieved.positions[index * 3]!,
                   relieved.positions[index * 3 + 2]!,
                 ),
@@ -250,8 +247,7 @@ export function assertFootprintVoidGeometry(
           Array.from(
             { length: relieved.positions.length / 3 },
             (_: unknown, index: number): boolean =>
-              AutoMovieEngineSpace.footprintRingPlacement(
-                holed.holes[0]!,
+              placeInHole(
                 relieved.positions[index * 3]!,
                 relieved.positions[index * 3 + 2]!,
               ) !== "inside",
@@ -396,7 +392,8 @@ export function assertFootprintVoidGeometry(
       [
         "theNotchIsStillOut",
         (): boolean =>
-          AutoMovieEngineSpace.footprintContains(skewed, 3, 3) === false,
+          AutoMovieEngineSpace.prepareFootprintContains(skewed)(3, 3) ===
+          false,
       ],
     ]),
     {

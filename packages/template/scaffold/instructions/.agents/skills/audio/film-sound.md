@@ -1,12 +1,18 @@
 # Film sound
 
-Finish generated takes' sound together and verify it with the user. Follow the loudness target for any film with sound. Source beds, effects and score through [acquisition](acquisition.md) and sound effects.
+Finish the film's sound across takes. Source any additional beds, effects and score through [acquisition](acquisition.md).
+
+## Sound across cuts
+
+<!-- @reference [Vimeo's guide to film cuts](https://vimeo.com/blog/post/guide-to-film-cuts) on J-cuts and L-cuts. -->
+
+When sound drives a reveal or response, track when the character hears it, when the audience hears it and when its source appears. Check that order in the delivered cut with picture and sound together.
 
 ## Separation
 
 <!-- @reference [Sound Demixing Challenge 2023](https://arxiv.org/html/2308.06981v4) evaluates film stems. [AudioShake](https://www.audioshake.ai/products/dialogue-music-effects-separation) is a commercial implementation. -->
 
-Separate speech from the mix before replacing lines or beds. Change the required stem and remix. Choose a separator by these criteria:
+When a mixed take needs a line or bed replaced, isolate the affected material and remix it. Choose a separator by the following criteria.
 
 - separates dialogue, music and effects stems
   - A voice-only tool discards the bed.
@@ -16,11 +22,11 @@ Separate speech from the mix before replacing lines or beds. Change the required
 - is licensed for commercial use in its weights, not only its code;
 - supports the film's sample rate and channels.
 
-Test it on the production's own takes, shouts and breaths included, and have the user listen to the separated speech.
+Test it on the affected take. [Listen](listening.md#listening-and-acceptance) for lost expression, residual sound and damage to the bed in the repaired mix.
 
-## One bed and one score per scene
+## Ambience and score
 
-Keep per-clip generated audio for close effects. Run one ambience bed across scene cuts, ducking or replacing take ambience and filling gaps with room tone. Keep the score on a separate track.
+For a continuous space, carry its ambience across cuts. Keep usable take audio and replace or bridge a discontinuity only where the edit calls for it. When adding a score, keep it on its own track.
 
 ## Loudness
 
@@ -28,6 +34,6 @@ Record the release's integrated loudness target and tolerance, measurement scope
 
 A direct 3D film sets these targets in its render loudness record.
 
-Measure on the decoded mix that loudness and true peak meet the target and that every spoken line rises over the bed. Measure by [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770), with dialogue gating where the target asks for it.
+Measure loudness and true peak on the decoded mix. [Listen](listening.md#listening-and-acceptance) for the intelligibility and masking the beat requires. Measure by [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770), with dialogue gating where the target asks for it.
 
-Keep dialogue, music and effects on separate tracks through the whole mix. The stems and any music-and-effects mix the profile asks for can then be exported. A generated take's speech reaches its own track only through separation.
+When editing sound separately or delivering stems, keep dialogue, music and effects on separate tracks. Separate a generated mix when those tracks are needed.

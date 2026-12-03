@@ -67,7 +67,7 @@ export function test_render_scene_observe_camera_inspection(): void {
         width: 80,
         height: 60,
         mode: "viewer",
-        time: { filmSeconds: 0 },
+        time: { filmTime: 0 },
       },
       target,
     ),

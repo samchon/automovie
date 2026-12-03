@@ -28,14 +28,18 @@ const ROUNDING: number = 1e-9;
  * 2. At 1 s the curve is at 0.20703125, and at the middle knot's second at 1 with
  *    the quintic's peak velocity 15/8 · 2/2.
  * 3. After the end, the last knot at rest.
- * 4. An interior hold: knots 0, 1 and 2 arriving at 0, 1 and 2.25, the middle one
- *    held a quarter second; at 0.5 s the curve is ½ moving at 15/8, in the hold
- *    it is 1, and it ends at 2.25.
+ * 4. Five knots form two pieces around a quarter-second hold at the middle
+ *    knot. At 0.5 and 1.75 s, the curve is at ½ and 1½, moving at 15/8
+ *    in each piece. In the hold it is at 1 and the curve ends at 2.25 s.
  * 5. Through 0, 1 and 0 at 0, 1 and 2 s the path is symmetric about 1 s: at 1
  *    there at rest, equal at 0.5 and 1.5 s.
  * 6. Optimal timing 0 → 1, held 0.4 s, → 0 under 1 m/s² alone: each piece takes
  *    from bang-bang's 2 s to the minimum-jerk timing's √(10 / √3) ≈ 2.4028 s,
  *    so the curve ends between 4.4 and 5.2056 s; mid-hold it is at 1 at rest.
+ * 7. Dwells at the first and last knots leave one continuous motion from
+ *    0.5 s to 2 s, at rest before it and until the end at 2.25 s.
+ * 8. One knot without a dwell has a zero-length interval and always reads
+ *    the same position at rest.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines fixed and optimal timing of rest-to-rest knot pieces with boundary and interior holds.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares fixed, symmetric and optimized trajectories, samples holds, knot times and outside the path and observes velocity.
@@ -80,16 +84,20 @@ export function test_motions_posture_knot_trajectory(): void {
   const held: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     [
       { position: [0], dwell: 0 },
+      { position: [0.5], dwell: 0 },
       { position: [1], dwell: 0.25 },
+      { position: [1.5], dwell: 0 },
       { position: [2], dwell: 0 },
     ],
-    { kind: "fixed", times: [0, 1, 2.25] },
+    { kind: "fixed", times: [0, 0.5, 1, 1.75, 2.25] },
   );
   TestValidator.predicate(
     "an interior hold parts two rest-to-rest pieces",
     nclose(held.position(0.5)[0]!, 0.5, ROUNDING) &&
       nclose(held.state(0.5).velocity[0]!, 1.875, ROUNDING) &&
       held.position(1.1)[0] === 1 &&
+      nclose(held.position(1.75)[0]!, 1.5, ROUNDING) &&
+      nclose(held.state(1.75).velocity[0]!, 1.875, ROUNDING) &&
       held.end === 2.25,
   );
 
@@ -131,5 +139,47 @@ export function test_motions_posture_knot_trajectory(): void {
       timed.end <= 0.4 + 2 * jerk &&
       timed.position(timed.end / 2)[0] === 1 &&
       timed.state(timed.end / 2).velocity[0] === 0,
+  );
+
+  // 7. End dwells leave one continuous quintic.
+  const endDwells: IPrepareHumanKnotTrajectoryTrajectory =
+    prepareHumanKnotTrajectory(
+      [
+        { position: [0], dwell: 0.5 },
+        { position: [1], dwell: 0 },
+        { position: [2], dwell: 0.25 },
+      ],
+      { kind: "fixed", times: [0, 1.25, 2] },
+    );
+  const halfway: IHumanQuinticSegmentState = endDwells.state(1.25);
+  TestValidator.predicate(
+    "end dwells leave the middle arrival moving at the whole quintic's peak",
+    endDwells.start === 0 &&
+      nclose(endDwells.position(0.25)[0]!, 0, ROUNDING) &&
+      nclose(endDwells.state(0.25).velocity[0]!, 0, ROUNDING) &&
+      nclose(halfway.position[0]!, 1, ROUNDING) &&
+      nclose(halfway.velocity[0]!, (15 / 8) * (2 / 1.5), ROUNDING) &&
+      nclose(endDwells.position(2.125)[0]!, 2, ROUNDING) &&
+      nclose(endDwells.state(2.125).velocity[0]!, 0, ROUNDING) &&
+      endDwells.end === 2.25,
+  );
+
+  // 8. One knot has no movement interval.
+  const single: IPrepareHumanKnotTrajectoryTrajectory =
+    prepareHumanKnotTrajectory(
+      [{ position: [7], dwell: 0 }],
+      { kind: "fixed", times: [3] },
+    );
+  TestValidator.predicate(
+    "one knot holds its position before, at and after the key",
+    single.start === 3 &&
+      single.end === 3 &&
+      [2, 3, 4].every((time: number): boolean => {
+        const state: IHumanQuinticSegmentState = single.state(time);
+        return (
+          nclose(state.position[0]!, 7, ROUNDING) &&
+          nclose(state.velocity[0]!, 0, ROUNDING)
+        );
+      }),
   );
 }

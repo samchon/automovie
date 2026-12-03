@@ -3,9 +3,13 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionCycle,
   AutoMovieEngineMotionProfile,
+  AutoMovieEnginePhysicalProp,
+  AutoMovieEngineWind,
+  type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRigReader,
+  IAutoMovieEntity,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionHumanBilliards,
@@ -16,12 +20,15 @@ import type {
   IAutoMovieMotionHumanSheath,
   IAutoMovieMotionHumanWaterPolo,
   IAutoMovieMotionPose,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionProfile,
   IAutoMovieMotionProp,
   IAutoMovieRigidTransform,
+  IAutoMovieWind,
 } from "@automovie/interface";
 
 import { bakeDeck } from "./internal/bakeDeck";
+import { bindEntityRootMotion } from "./internal/bindEntityRootMotion";
 import { hangProp } from "./internal/hangProp";
 import { prepareMonotoneInverse } from "./internal/monotoneInverse";
 import { readGoals } from "./internal/readGoals";
@@ -41,6 +48,153 @@ import { sheatheProp } from "./internal/sheatheProp";
  * elliptic functions.
  */
 export namespace AutoMovieMotionProp {
+  /** A rigid entity and the physical inputs for moving its root. */
+  export interface IRootMotion<Link extends string, Motion> {
+    /** The displayed prop, placed by the physical plan's root frame. */
+    entity: IAutoMovieEntity<Link>;
+
+    /** The selected kernel's inputs on the film clock. */
+    motion: Motion;
+  }
+
+  /** A placed prop plan or the physical kernel's original refusal. */
+  export type IRootResult<Link extends string> =
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
+    | IAutoMovieEngineRefusal<AutoMovieEnginePhysicalProp.RefusalKind>;
+
+  /**
+   * Stage a rolling ball, barrel or wheel over its declared support.
+   *
+   * The prop origin is at the roll centre. The physical plan supplies any
+   * `rolling` and `rest` cues and holds the final pose after its end.
+   *
+   * @param props The entity and the centre, surface and release inputs.
+   * @returns The entity plan or the unchanged support or roll refusal.
+   * @see AutoMovieEnginePhysicalProp.roll
+   */
+  export function roll<Link extends string>(
+    props: IRootMotion<Link, AutoMovieEnginePhysicalProp.IRoll>,
+  ): IRootResult<Link> {
+    const roll: ReturnType<typeof AutoMovieEnginePhysicalProp.roll> =
+      AutoMovieEnginePhysicalProp.roll(props.motion);
+    return roll.success ? bindEntityRootMotion(props.entity, roll.value) : roll;
+  }
+
+  /**
+   * Stage a released prop sliding along a plane with its orientation held.
+   *
+   * The movement publishes `rest` if the prop comes to a permanent stop.
+   * The plan keeps that endpoint, including when it falls outside the
+   * requested slide window.
+   *
+   * @param props The entity and the release frame, velocity and surface.
+   * @returns The entity plan or the unchanged slide refusal.
+   * @see AutoMovieEnginePhysicalProp.slide
+   */
+  export function slide<Link extends string>(
+    props: IRootMotion<Link, AutoMovieEnginePhysicalProp.ISlide>,
+  ): IRootResult<Link> {
+    const slide: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
+      AutoMovieEnginePhysicalProp.slide(props.motion);
+    return slide.success ? bindEntityRootMotion(props.entity, slide.value) : slide;
+  }
+
+  /**
+   * Stage a coin or disc precessing on its rim.
+   *
+   * Place the prop's centre at its rig origin and align its disc axis with
+   * local +Y. The physical plan publishes `flat` when the disc settles.
+   *
+   * @param props The entity and its disc, tilt and support inputs.
+   * @returns The entity plan or the unchanged spin-down refusal.
+   * @see AutoMovieEnginePhysicalProp.spinDown
+   */
+  export function spinDown<Link extends string>(
+    props: IRootMotion<Link, AutoMovieEnginePhysicalProp.ISpinDown>,
+  ): IRootResult<Link> {
+    const spin: ReturnType<typeof AutoMovieEnginePhysicalProp.spinDown> =
+      AutoMovieEnginePhysicalProp.spinDown(props.motion);
+    return spin.success ? bindEntityRootMotion(props.entity, spin.value) : spin;
+  }
+
+  /**
+   * Stage a leaf, card or sheet of paper falling from a release frame.
+   *
+   * Align the chord with local +X and the span with +Z. The generated
+   * `landing` cue marks the first ground contact and the end of the descent.
+   *
+   * @param props The entity and the plate, release and air inputs.
+   * @returns The entity plan or the unchanged flutter refusal.
+   * @see AutoMovieEnginePhysicalProp.flutter
+   */
+  export function flutter<Link extends string>(
+    props: IRootMotion<Link, AutoMovieEnginePhysicalProp.IFlutter>,
+  ): IRootResult<Link> {
+    const fall: ReturnType<typeof AutoMovieEnginePhysicalProp.flutter> =
+      AutoMovieEnginePhysicalProp.flutter(props.motion);
+    return fall.success ? bindEntityRootMotion(props.entity, fall.value) : fall;
+  }
+
+  /** A falling plate-shaped prop in the shot's authored wind. */
+  export interface IWindFlutter<Link extends string> extends IRootMotion<
+    Link,
+    Omit<AutoMovieEnginePhysicalProp.IFlutter, "wind">
+  > {
+    /** The world wind, with optional shear and seeded gusts. */
+    wind: IAutoMovieWind;
+  }
+
+  /**
+   * Stage a falling leaf, card or sheet in the shot's wind field.
+   *
+   * Prepare the wind once and use its world position and film-second reader
+   * throughout the fall. The displayed plan retains the fall's `landing` cue.
+   *
+   * @param props The entity, plate and release, and the shot's wind.
+   * @returns The plan or the original wind or fall refusal.
+   * @see AutoMovieEngineWind.prepare
+   * @see flutter
+   */
+  export function flutterInWind<Link extends string>(
+    props: IWindFlutter<Link>,
+  ): IRootResult<Link> | IAutoMovieEngineRefusal<AutoMovieEngineWind.RefusalKind> {
+    const { entity, motion, wind }: IWindFlutter<Link> = props;
+    const field: ReturnType<typeof AutoMovieEngineWind.prepare> =
+      AutoMovieEngineWind.prepare(wind);
+    return field.success
+      ? flutter({ entity, motion: { ...motion, wind: field.value.at } })
+      : field;
+  }
+
+  /** One branch placed in the wind on the film clock. */
+  export interface IVegetation {
+    /** The branch's world placement and material. */
+    branch: AutoMovieEngineWind.IBranch;
+
+    /** The mean wind and any shear or seeded gusts for the shot. */
+    wind: IAutoMovieWind;
+  }
+
+  /**
+   * Stage a branch, stalk or blade of grass bending in the shot's wind.
+   *
+   * Read the result in film seconds. It supplies the world bend axis,
+   * the tip offset in metres and the local turn in degrees at any fraction
+   * of the branch length. Reuse the wind seed for adjoining shots.
+   *
+   * @param props The placed branch and the shot's wind.
+   * @returns The prepared bend or the original wind or branch refusal.
+   * @see AutoMovieEngineWind.prepare
+   * @see AutoMovieEngineWind.sway
+   */
+  export function vegetation(
+    props: IVegetation,
+  ): ReturnType<typeof AutoMovieEngineWind.sway> {
+    const wind: ReturnType<typeof AutoMovieEngineWind.prepare> =
+      AutoMovieEngineWind.prepare(props.wind);
+    return wind.success ? AutoMovieEngineWind.sway(props.branch, wind.value) : wind;
+  }
+
   /**
    * Plan an entity's own joint movements.
    *

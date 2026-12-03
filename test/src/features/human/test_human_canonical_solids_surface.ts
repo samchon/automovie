@@ -106,11 +106,13 @@ export function test_human_canonical_solids_surface(): void {
     solid: IAutoMovieHumanCanonicalSolids.ISolid,
     p: IAutoMovieVector3,
   ): number {
-    return AutoMovieEnginePhysicalHull.nearest(solid.points, {
-      x: p.x - solid.centre.x,
-      y: p.y - solid.centre.y,
-      z: p.z - solid.centre.z,
-    }).distance;
+    return AutoMovieEnginePhysicalHull.prepareNearest(solid.points)(
+      {
+          x: p.x - solid.centre.x,
+          y: p.y - solid.centre.y,
+          z: p.z - solid.centre.z,
+        },
+    ).distance;
   }
 
   const drawing: AutoMovieRenderHumanPolygon.IDrawing =

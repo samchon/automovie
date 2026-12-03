@@ -2,9 +2,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import {
-  prepareHumanPostureTrajectory
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
+import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -87,7 +85,7 @@ export function test_motions_posture_posture_trajectory_unwrap(): void {
     prepareHumanPostureTrajectory(
       YAWS.map(
         (yaw: number, k: number): IPrepareHumanPostureTrajectoryKnot => ({
-          seconds: k,
+          time: k,
           posture: posture(yaw, TWISTS[k]!, k % 2 === 0 ? IDENTITY : OPPOSITE),
         }),
       ),
@@ -108,7 +106,8 @@ export function test_motions_posture_posture_trajectory_unwrap(): void {
   // 2. No jump.
   const reads: IAutoMovieMotionHumanPosture[] = Array.from(
     { length: 301 },
-    (_: unknown, i: number): IAutoMovieMotionHumanPosture => trajectory(i / 100),
+    (_: unknown, i: number): IAutoMovieMotionHumanPosture =>
+      trajectory(i / 100),
   );
   TestValidator.predicate(
     "no read jumps a turn",

@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline as O } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline as O,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type { IAutoMovieViewOutline } from "@automovie/interface";
 
 import type { PartConicFields as F } from "./PartConicFields";
@@ -51,8 +54,10 @@ export namespace PartConicJoins {
     for (const row of part.rows)
       for (const contact of contacts) {
         try {
-          const a: ReturnType<typeof O.at> = O.at(fields[contact[0]]!, row.s);
-          const b: ReturnType<typeof O.at> = O.at(fields[contact[1]]!, row.s);
+          const a: ReturnType<typeof AutoMovieEngineViewOutlineRead.at> =
+            AutoMovieEngineViewOutlineRead.at(fields[contact[0]]!, row.s);
+          const b: ReturnType<typeof AutoMovieEngineViewOutlineRead.at> =
+            AutoMovieEngineViewOutlineRead.at(fields[contact[1]]!, row.s);
           if (
             !a.success ||
             !b.success ||

@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { HumanPerformancePropSnapshot } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePropSnapshot";
-import { HumanPerformanceSite } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
+import { prepareHumanPerformancePropSnapshot } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePropSnapshot";
+import { prepareHumanPropSites } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /** The neutral rotation, exact in binary64. */
@@ -33,7 +33,7 @@ export function test_motions_perform_prop_snapshot(): void {
   const modelReads: number[] = [];
   const drivenReads: number[] = [];
   const composed: Readonly<Record<string, number>>[] = [];
-  function travel(seconds: number): Readonly<Record<string, number>> {
+  function travel(seconds: number): Record<string, number> {
     return { slide: seconds / 4 };
   }
   const atRest: IAutoMovieMotionHumanObject.IPlacement = { at: x(0), yaw: 0 };
@@ -45,7 +45,12 @@ export function test_motions_perform_prop_snapshot(): void {
   };
   const moving: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "moving",
-    stateful,
+    {
+      ...stateful,
+      articulate: () => {
+        throw new Error("external models own their posed geometry");
+      },
+    },
     atRest,
     (seconds: number): IAutoMovieMotionHumanObject.IPlacement => ({
       at: x(4 + seconds),
@@ -77,11 +82,9 @@ export function test_motions_perform_prop_snapshot(): void {
       rotation: NEUTRAL,
     };
   }
-  function driven(
-    seconds: number,
-  ): IAutoMovieMotionHumanProp.IPosed | undefined {
+  function driven(seconds: number): Record<string, number> {
     drivenReads.push(seconds);
-    return articulated.articulate?.({ slide: seconds / 2 });
+    return { slide: seconds / 2 };
   }
 
   moving.motion?.(2);
@@ -91,10 +94,9 @@ export function test_motions_perform_prop_snapshot(): void {
     [],
   );
 
-  const tracked: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(moving, 2, frame, driven, travel);
-  const absent: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(moving, 3, frame, driven, travel);
+  const snapshot = prepareHumanPerformancePropSnapshot(moving, frame, travel);
+  const tracked: IAutoMovieMotionHumanPropReader.ISnapshot = snapshot(2);
+  const absent: IAutoMovieMotionHumanPropReader.ISnapshot = snapshot(3);
   TestValidator.equals(
     "the carrier view and posed geometry share film time",
     [
@@ -120,16 +122,10 @@ export function test_motions_perform_prop_snapshot(): void {
     composed,
     [{ slide: 1 / 2 }, { slide: 3 / 4 }],
   );
-  TestValidator.equals(
-    "the external pose bypasses articulation",
-    drivenReads,
-    [],
-  );
-
   const swung: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(articulated, 2, frame, driven, travel);
+    prepareHumanPerformancePropSnapshot(articulated, frame, driven)(2);
   const still: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(rigid, 2, frame, () => undefined, travel);
+    prepareHumanPerformancePropSnapshot(rigid, frame, driven)(2);
   TestValidator.equals(
     "driven and rigid geometry stay in prop space",
     [
@@ -141,7 +137,7 @@ export function test_motions_perform_prop_snapshot(): void {
     [1, 5 / 4, 1 / 8, 3 / 8],
   );
   TestValidator.equals(
-    "articulation uses the requested film time",
+    "only the driven model reads articulation travel",
     drivenReads,
     [2],
   );
@@ -149,63 +145,37 @@ export function test_motions_perform_prop_snapshot(): void {
   const override: IAutoMovieMotionHumanProp = {
     ...moving,
     subject: "override",
-    point: (_id, seconds) => ({
+    point: () => (seconds) => ({
       point: x(32 + seconds),
       normal: { x: 0, y: 1, z: 0 },
       rotation: NEUTRAL,
     }),
   };
-  const state: IAutoMovieMotionHumanPerformanceState = {
-    props: new Map([
-      [moving.subject, moving],
-      [override.subject, override],
-    ]),
-    schedule: { entries: [], duration: 4 },
-    duration: 4,
-    performers: [],
-    people: new Map(),
-    entities: new Map(),
-    tethered: new Map(),
-    anchors: new Map(),
-    grips: new Map(),
-    meetings: new Map(),
-    laws: new Map(),
-    riding: new Set(),
-    obstacles: [],
-    forces: [],
-    cues: {},
-    clipped: new Map(),
-    layered: new Map(),
-    intended: new Map(),
-    blasts: [],
-    strikes: [],
-    resolving: false,
-    demand: undefined,
-    horizon: undefined,
-    meeting: undefined,
-    demandAnchor: undefined,
-    flight: "staged",
-    placements: 0,
-    trial: undefined,
-    handovers: new Map(),
-    soft: new Map(),
-    writers: new Map(),
-    flights: new Map(),
-    flying: new Map(),
-    hits: undefined,
-  };
+  function siteOf(prop: IAutoMovieMotionHumanProp) {
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState = {
+      prop,
+      sharedCarry: [],
+      tethered: [],
+      writers: () => [],
+      travel,
+      flights: () => [],
+      frame,
+    };
+    return prepareHumanPropSites(state, frame)("saddle");
+  }
+  const site = siteOf(moving);
   TestValidator.equals(
     "the named site shares the snapshot's film time and carrier frame",
-    HumanPerformanceSite(state, moving.subject, "saddle", 2, frame).position,
+    site(2).position,
     x(18 + 1 / 4),
   );
   TestValidator.equals(
     "an explicit world point owns the named site",
-    HumanPerformanceSite(state, override.subject, "saddle", 3, frame).position,
+    siteOf(override)(3).position,
     x(35),
   );
   TestValidator.error("the external payload can remove the named site", () =>
-    HumanPerformanceSite(state, moving.subject, "saddle", 4, frame),
+    site(4),
   );
   TestValidator.equals(
     "one pose per demanded external site",

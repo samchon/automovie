@@ -1,12 +1,12 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
@@ -21,8 +21,7 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -62,8 +61,9 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.6 },
   );
-  const bones = poseBones(body, context.entry.pose);
-  const shoulder: IAutoMovieVector3 = bones.get("rightUpperArm")!.worldPosition;
+  const demand = body.poseResolution.prepareBones(["rightUpperArm", "rightHand"]);
+  const bones = demand.map(context.entry.pose);
+  const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   function world(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
     return {
       type: "world",
@@ -86,21 +86,19 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
   const props: IAutoMovieMotionHumanReach.IArm<string> = {
     phases,
     side: "right",
-    stages: [{ type: "goal", goal, at: "contact", until: "release" }],
-    from: "start",
+    stages: [{ type: "goal", goal, start: "contact", end: "release" }],
+    start: "start",
     back: "end",
   };
-  const part: IAutoMovieMotionHumanAuthoring.IPart =
+  const part: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanReach.arm(context, props);
   TestValidator.predicate(
     "the part writes the right arm, lists no lean and reports its margin",
-    part.primitives.length === 1 &&
-      JSON.stringify(part.primitives[0]!.channels) ===
-        JSON.stringify(["rightArm"]) &&
-      part.leans.length === 0 &&
+    part.tracks.length === 1 &&
+      part.tracks[0]!.type === "limb" && part.tracks[0]!.limb === "rightArm" &&
       part.defaults.some((use) => use.key === "reach.margin"),
   );
-  const toleranced: IAutoMovieMotionHumanAuthoring.IPart =
+  const toleranced: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanReach.arm(context, {
       ...props,
       stages: [
@@ -110,8 +108,8 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
             ...goal,
             tolerance: { position: { type: "ball", radius: 0.01 } },
           },
-          at: "contact",
-          until: "release",
+          start: "contact",
+          end: "release",
         },
       ],
     });
@@ -122,86 +120,73 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
         use.key.startsWith("reach.hand.scatter"),
       ),
   );
-  const shaped: IAutoMovieMotionHumanAuthoring.IPart =
+  const shaped: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanReach.arm(context, { ...props, shape: "flat" });
   TestValidator.predicate(
-    "a named shape adds the hand's primitive",
-    shaped.primitives.length === 2 &&
-      JSON.stringify(shaped.primitives[1]!.channels) ===
-        JSON.stringify(["rightHand"]),
+    "a named shape drives the right fingers",
+    shaped.tracks.some((track) => track.type === "joint" && track.bone.startsWith("rightIndex")) &&
+      shaped.tracks.every((track) => track.type !== "joint" || track.bone.startsWith("right")),
   );
 
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(
-    context,
-    {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [part],
-    },
-  );
-  function palm(seconds: number): IAutoMovieVector3 {
-    const placed = poseBones(
-      body,
-      resolveHumanPosture(body, plan.posture(seconds)).pose,
-    );
-    return HumanHand.frame(body, placed, "right", "palm", "relaxed").point;
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  function sampled(command: IAutoMovieMotionHumanPreparedPart) {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [command] });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time: number) => read(time, [], undefined, context.entry.posture);
   }
-  function wrist(seconds: number): IAutoMovieVector3 {
-    return poseBones(body, resolveHumanPosture(body, plan.posture(seconds)).pose)
-      .get("rightHand")!.worldPosition;
+  const read = sampled(part);
+  const surface = HumanHand.prepareFrame(body, "right", "palm", "relaxed");
+  function palm(time: number): IAutoMovieVector3 {
+    return surface(demand.map(display(read(time)))).point;
   }
-  const hung: IAutoMovieVector3 = bones.get("rightHand")!.worldPosition;
+  function wrist(time: number): IAutoMovieVector3 {
+    return demand.map(display(read(time)))[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+  }
+  const hung: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   TestValidator.predicate(
     "the palm is on the point at the contact, and the arm hangs again at the end",
     AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(palm(phases.at("contact")), point),
+      AutoMovieEngineVector3.subtract(palm(phases.time("contact")), point),
     ) < 0.01 &&
       AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(wrist(phases.duration), hung),
+        AutoMovieEngineVector3.subtract(wrist(phases.end * (1 - Number.EPSILON)), hung),
       ) < 0.01,
   );
 
-  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: "rightArm",
     side: "right",
     target: world(point),
-    seconds: 0,
-  }).reach;
+  })(0).reach;
   const far: IAutoMovieMotionHumanEffectorGoal = {
     ...goal,
     target: world({ x: shoulder.x, y: shoulder.y, z: shoulder.z + 1.3 * reach }),
   };
-  const leaning: IAutoMovieMotionHumanAuthoring.IPart =
+  const leaning: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanReach.arm(context, {
       ...props,
-      stages: [{ type: "goal", goal: far, at: "contact", until: "release" }],
+      stages: [{ type: "goal", goal: far, start: "contact", end: "release" }],
       recourse: ["lean"],
     });
+  const leaned = sampled(leaning);
+  const advanced = (time: number) =>
+    demand.map(display(leaned(time)))[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z;
   TestValidator.predicate(
-    "a goal beyond reach lists one lean over the stage",
-    leaning.leans.length === 1 &&
-      leaning.leans[0]!.from === phases.at("start") &&
-      leaning.leans[0]!.at === phases.at("contact") &&
-      leaning.leans[0]!.until === phases.at("release") &&
-      leaning.leans[0]!.to === phases.at("end"),
+    "the recruited lean brings the shoulder toward the distant goal during the hold",
+    advanced(phases.time("contact")) > shoulder.z &&
+      advanced(phases.time("release")) > shoulder.z &&
+      Math.abs(advanced(phases.end * (1 - Number.EPSILON)) - shoulder.z) < 0.01,
   );
   TestValidator.predicate(
     "an empty ladder refuses a goal beyond reach on the posture beneath it",
     refused(
       () =>
-        AutoMovieMotionHumanAuthoring.act(context, {
-          phases,
-          base: AutoMovieMotionHumanBase.entered(context, { phases }),
-          parts: [
-            AutoMovieMotionHumanReach.arm(context, {
-              ...props,
-              stages: [
-                { type: "goal", goal: far, at: "contact", until: "release" },
-              ],
-              recourse: [],
-            }),
-          ],
-        }).posture(phases.at("contact")),
+        AutoMovieMotionHumanReach.arm(context, {
+          ...props,
+          stages: [{ type: "goal", goal: far, start: "contact", end: "release" }],
+          recourse: [],
+        }),
       "reach",
       "stages[0].goal.target",
     ),
@@ -221,8 +206,8 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
         AutoMovieMotionHumanReach.arm(context, {
           ...props,
           stages: [
-            { type: "goal", goal, at: "release" },
-            { type: "goal", goal, at: "contact" },
+            { type: "goal", goal, start: "release" },
+            { type: "goal", goal, start: "contact" },
           ],
         }),
       "parameter",

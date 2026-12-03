@@ -39,14 +39,12 @@ function pose(
   return {
     skeleton: body.skeleton.id,
     root: null,
-    joints: BONES.map(
-      (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => ({
-        bone,
-        flexion: angles[0],
-        abduction: angles[1],
-        twist: angles[2],
-      }),
-    ),
+    joints: BONES.map((bone: AutoMovieHumanoidBone): IAutoMovieJointPose => ({
+      bone,
+      flexion: angles[0],
+      abduction: angles[1],
+      twist: angles[2],
+    })),
   };
 }
 
@@ -81,15 +79,14 @@ export async function test_motions_posture_joint_rom(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const rom: ReturnType<typeof prepareHumanJointRom> =
     prepareHumanJointRom(body);
-  const project: (pose: IAutoMoviePose) => IAutoMoviePose =
-    body.projection;
+  const project: (pose: IAutoMoviePose) => IAutoMoviePose = body.projection;
 
   // 1. The overshoot reader.
   TestValidator.predicate(
     "past the range and inside it",
     BONES.every(
       (bone: AutoMovieHumanoidBone): boolean =>
-        rom(bone, WILD) > ROUNDING && nclose(rom(bone, MILD), 0, ROUNDING),
+        rom(bone)(WILD) > ROUNDING && nclose(rom(bone)(MILD), 0, ROUNDING),
     ),
   );
 
@@ -106,7 +103,7 @@ export async function test_motions_posture_joint_rom(): Promise<void> {
   TestValidator.predicate(
     "every projected joint within its range",
     BONES.every((bone: AutoMovieHumanoidBone): boolean =>
-      nclose(rom(bone, angles(joint(projected, bone))), 0, ROUNDING),
+      nclose(rom(bone)(angles(joint(projected, bone))), 0, ROUNDING),
     ),
   );
 

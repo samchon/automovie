@@ -85,19 +85,17 @@ export namespace AquaticDive {
     return {
       end,
       events: [
-        { name: "takeOff", ratio: flight.release / end },
+        { name: "takeOff", time: flight.release },
         {
           name: "tuck",
-          ratio:
-            (flight.release + 0.43 * (flight.entry - flight.release)) / end,
+          time: (flight.release + 0.43 * (flight.entry - flight.release)),
         },
         {
           name: "open",
-          ratio:
-            (flight.release + 0.68 * (flight.entry - flight.release)) / end,
+          time: (flight.release + 0.68 * (flight.entry - flight.release)),
         },
-        { ...flight.event, ratio: flight.entry / end },
-        { name: "relax", ratio: 1 },
+        flight.event,
+        { name: "relax", time: end },
       ],
       contacts: flight.contacts.map(
         (

@@ -87,10 +87,9 @@ export function test_resolve_matrix4_decompose_collapsed(): void {
   );
 
   // 4. Collapsed axes under a generic rotation rebuild the original matrix.
-  const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 1, y: 2, z: 3 },
-    70,
-  );
+  )(70);
   const scales: Array<[string, IAutoMovieVector3]> = [
     ["rotated x collapsed", { x: 0, y: 2, z: 3 }],
     ["rotated y collapsed", { x: 2, y: 0, z: 3 }],

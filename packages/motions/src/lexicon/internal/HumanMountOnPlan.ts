@@ -914,9 +914,9 @@ export function HumanMountOnPlan(
   const mounted: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
-      { name: "commit", ratio: commit / duration },
-      { name: "seatContact", ratio: touch / duration },
-      { name: "seated", ratio: climb / duration },
+      { name: "commit", time: commit },
+      { name: "seatContact", time: touch },
+      { name: "seated", time: climb },
     ],
     contacts,
     contact: "seatContact",

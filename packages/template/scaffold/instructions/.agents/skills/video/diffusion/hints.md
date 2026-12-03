@@ -1,31 +1,31 @@
 # Hints
 
-The chosen model determines how the motion hint reaches it, and each method preserves different information; [video models](models.md) gives current examples.
+Choose an input role the endpoint can use for the required motion or camera. A guide can influence the result without reproducing its frames.
 
 ## Hint video and channels
 
 ### Editing and reference video
 
-Edit or restyle the hint video when positions, timing and camera must follow it closely while surfaces change. An edit can zoom or recenter the frame; state that framing holds and check by overlay.
+For a video edit, pass the hint as the source to edit. Preserve the source framing, positions and timing that the request requires. Use matched frames to detect a crop, zoom or recentering.
 
-Use a reference video for loose placement, motion and camera. Use [keyframes](../../image/diffusion/conditioning.md#shot-frames) to hold appearance at their instants. Set each reference's role under [input roles](prompts.md#input-roles).
+For reference generation, send the hint in its reference role. Identify what it supplies, such as blocking and camera movement. Supply appearance separately when the hint uses coarse forms. Strengthen a required pose or framing with a [shot frame](../../image/diffusion/conditioning.md#shot-frames) when supported.
 
 ### Layout and control adapters
 
-A gray-layout adapter replaces coarse forms with detailed ones while following the camera path and placement. Shapes can still drift, and some adapters need a first frame made from the hint.
+For a gray-layout adapter, provide a readable blockout and any required first frame. Inspect whether the take holds the camera path and placements.
 
-Use control adapters for precise placements and contacts. Set strength and supported masks by channel. A [dense channel](../../motion/control-channels.md#dense-channels) also carries coarse shape. Combine channels only as documented.
+Choose [control channels](../../motion/control-channels.md#channels-to-render) that represent the required cue. For example, use tracks to guide an object's screen position or a pose guide to preserve a gesture. Use weights and masks only where the endpoint supports them. A dense guide may also carry the coarse shapes.
 
 ### Geometry and material channels
 
-For a photographed look on built detail, give a neural renderer geometry channels and the installed [material channel](../../motion/control-channels.md#channels-to-render), the `albedo` pass, and supply lighting separately. The renderer keeps geometry, base colors and camera.
+Check the receiver's required geometry, material and lighting formats. The installed [material channel](../../motion/control-channels.md#channels-to-render) supplies base color. If the receiver needs other material properties, choose a path that supplies them or select another receiver.
 
 ## Still frames
 
-When the model takes no video, still frames hold only their own poses and camera. The model generates the intervening motion, so prompt it under [still frames](prompts.md#still-frames).
+Pass matched stills in the roles the endpoint provides. A first or last frame conditions its instant. State the motion and changes between those instants in the prompt.
 
 ## Character and speech animation
 
-Motion transfer animates a character image from a performer's body motion, within the chosen model's supported figure count.
+Use motion transfer when one character's movement is the cue. Verify the number of controlled figures and which subject the endpoint selects.
 
-When speech carries the shot, accepted dialogue audio can drive lip sync and gesture, with a pose video where the model accepts both. Few models take both; [other roles](models.md#other-roles) gives an example.
+Use adopted dialogue audio when the endpoint can make the matching mouth or gesture. Add a pose or reference video only if the same mode accepts both.

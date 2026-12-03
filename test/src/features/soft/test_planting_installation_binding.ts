@@ -32,7 +32,7 @@ function pond(
       origin: { x: -2, y: -1, z: -2 },
     },
     solver: {
-      fixedStepSeconds: 0.03125,
+      fixedStepDuration: 0.03125,
       gravity: 8,
       drag: 0,
       dryDepth: 0,

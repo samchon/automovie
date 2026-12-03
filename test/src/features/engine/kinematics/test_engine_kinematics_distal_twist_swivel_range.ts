@@ -33,17 +33,17 @@ export function test_engine_kinematics_distal_twist_swivel_range(): void {
     axis: { x: 1, y: 0, z: 0 },
     normal: { x: 0, y: 1, z: 0 },
     ahead: { x: 0, y: 0, z: 1 },
-    carried: (s: number): IAutoMovieVector3 => ({
-      x: 0,
-      y: Math.sin(s * D),
-      z: Math.cos(s * D),
-    }),
   };
+  const carried = (s: number): IAutoMovieVector3 => ({
+    x: 0,
+    y: Math.sin(s * D),
+    z: Math.cos(s * D),
+  });
   const range: AutoMovieEngineDistalTwistSwivelRange.IRange =
-    AutoMovieEngineDistalTwistSwivelRange.of({
+    AutoMovieEngineDistalTwistSwivelRange.prepare({
       ...circle,
       range: [-30, 30],
-    });
+    })(carried);
 
   // 1.
   TestValidator.equals("admits", [0, 20, 340, 45, 90, 180].map(range.admits), [
@@ -66,10 +66,10 @@ export function test_engine_kinematics_distal_twist_swivel_range(): void {
   TestValidator.predicate("miss", miss(0, 2) === 0 && miss(100, 102) > 0);
 
   const positiveTwist: AutoMovieEngineDistalTwistSwivelRange.IRange =
-    AutoMovieEngineDistalTwistSwivelRange.of({
+    AutoMovieEngineDistalTwistSwivelRange.prepare({
       ...circle,
       range: [0, 30],
-    });
+    })(carried);
   TestValidator.equals(
     "the forward twist sign and its upper range end matter independently",
     [-20, 20, -45].map(positiveTwist.admits),

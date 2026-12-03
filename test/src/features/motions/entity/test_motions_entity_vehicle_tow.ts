@@ -31,7 +31,7 @@ import { vclose } from "../../internal/vclose";
  * 1. A two-wheeled cart: its coupling stays on the site; along the straight its
  *    drawbar stays on the path and both wheels roll the distance over their
  *    radius; through the arc its hitch angle is the engine's closed-form
- *    tractrix (`AutoMovieEngineMotionVehicle.tow`) at the arc's curvature and
+ *    tractrix (`AutoMovieEngineMotionVehicle.prepareTow`) at the arc's curvature and
  *    the distance into it, its drawbar the coupling's horizontal reach to the
  *    axle.
  * 2. A four-wheeled carriage behind the same leader turns its front axle by the
@@ -65,13 +65,15 @@ export function test_motions_entity_vehicle_tow(): void {
   const reach: number = Math.sqrt(lever * lever - sheet.axle.y * sheet.axle.y);
   const turn: number = trajectory.at(4).distance;
   const cartReader: IAutoMovieMotionEntityReader =
-    AutoMovieEngineEntity.reader(towed);
+    AutoMovieEngineEntity.prepareReader(towed);
+  const coupling = cartReader.site("coupling");
+  const hitch = leader.site("");
   for (const seconds of [0.5, 2, 3.9, 5.5, 6.7]) {
     TestValidator.predicate(
       `the coupling holds the site at ${seconds} s`,
       vclose(
-        cartReader.site("coupling", seconds).position,
-        leader.site("", seconds).position,
+        coupling(seconds).position,
+        hitch(seconds).position,
         1e-9,
       ),
     );
@@ -93,14 +95,14 @@ export function test_motions_entity_vehicle_tow(): void {
         ),
       );
   }
+  const tractrix = AutoMovieEngineMotionVehicle.prepareTow({
+    drawbar: reach,
+    angle: 0,
+    curvature: 1 / 8,
+  });
   for (const seconds of [5, 6, 6.7]) {
     const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
-    const gamma: number = AutoMovieEngineMotionVehicle.tow({
-      drawbar: reach,
-      angle: 0,
-      curvature: 1 / 8,
-      distance: state.distance - turn,
-    });
+    const gamma: number = tractrix(state.distance - turn);
     const travel: number = (yaw(placement(state)) * 180) / Math.PI;
     const drawbar: number = (yaw(towed.pose(seconds).root) * 180) / Math.PI;
     TestValidator.predicate(
@@ -132,8 +134,8 @@ export function test_motions_entity_vehicle_tow(): void {
   TestValidator.predicate(
     "the coupling holds the site behind the carriage",
     vclose(
-      AutoMovieEngineEntity.reader(drawn).site("coupling", end).position,
-      leader.site("", end).position,
+      AutoMovieEngineEntity.prepareReader(drawn).site("coupling")(end).position,
+      hitch(end).position,
       1e-9,
     ),
   );
@@ -148,8 +150,8 @@ export function test_motions_entity_vehicle_tow(): void {
       vehicle: four,
       leader: point(tight),
       site: "",
-      from: 0,
-      to: tight.knots.at(-1)!,
+      start: 0,
+      end: tight.end,
     });
   TestValidator.predicate(
     "a turn past the front axle's lock is refused",
@@ -178,12 +180,12 @@ export function test_motions_entity_vehicle_tow(): void {
       vehicle: sheet,
       leader,
       site: "",
-      from: 2,
-      to: 1,
+      start: 2,
+      end: 1,
     });
   TestValidator.predicate(
     "a window that ends before it begins is refused",
-    !backward.success && backward.axis === "to",
+    !backward.success && backward.axis === "end",
   );
 }
 
@@ -217,21 +219,11 @@ function point(
   return {
     entity: "leader",
     root: frame,
-    link: (_: string, seconds: number): IAutoMovieRigidTransform =>
-      frame(seconds),
-    site: (_: string, seconds: number): IAutoMovieRigidTransform =>
-      frame(seconds),
-    segment: (
-      _: string,
-      __: number,
-      ___: "front" | "back" | "left" | "right" | undefined,
-      seconds: number,
-    ): IAutoMovieRigidTransform => frame(seconds),
+    link: () => frame,
+    site: () => frame,
+    segment: () => frame,
     // The trajectory's own derivatives, as a planned vehicle's reader gives them.
-    rate: (
-      _: IAutoMovieMotionEntityReader.ITarget,
-      seconds: number,
-    ): IAutoMovieMotionFrameSample => {
+    rate: () => (seconds: number): IAutoMovieMotionFrameSample => {
       const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         state.placement.rotation,
@@ -284,8 +276,8 @@ function tow(
       vehicle,
       leader,
       site: "",
-      from: 0,
-      to: end,
+      start: 0,
+      end,
     });
   if (!result.success) throw new Error(result.reason);
   return result.plan;

@@ -22,7 +22,7 @@ export function fluidDomain(
       origin: { x: 0, y: 0, z: 0 },
     },
     solver: {
-      fixedStepSeconds: 0.125,
+      fixedStepDuration: 0.125,
       gravity: 8,
       drag: 0,
       dryDepth: 0,

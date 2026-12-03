@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
@@ -5,11 +6,12 @@ import type {
   IAutoMovieMotionHumanAudit,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion as IAutoMovieMotionHumanAuditMotionType,
+  IAutoMovieMotionHumanAuditTiming,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -35,24 +37,20 @@ import { motionHumanFrame } from "./motionHumanFrame";
  */
 export namespace motionHumanLaw {
   /**
-   * A person's displayed bones, indexed by the actual canonical bone id.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the canonical bone key and the public displayed FK record it maps to.
-   * @evidence contracts/development/design.md#principled-representation Uses the public resolved bone with world position and local and world rotations for actual-motion observations.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface One map type shares the public bones result across frame validation and measurement.
-   */
-  export type Bones = Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-
-  /**
    * An actual performance with per-film remembered displayed frames.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Identifies the actual performance retained by the displayed-frame reader.
-   * @evidence contracts/development/design.md#principled-representation Extends the public audit-motion reader so segment, duration and validated bone reads keep one performance timebase.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Adds only the performance handle needed for event and posture queries.
+   * @evidence contracts/development/design.md#principled-representation Extends the audit-motion reader with timing declarations, so both audits and validated bones use the same film clock.
+   * @evidence contracts/development/design.md#minimal-and-owned-surface Retains the performance for event and posture queries and exposes one segment reader for both audits.
    */
   export interface IFilm extends IAutoMovieMotionHumanAuditMotionType {
     /** The performance itself. */
     performance: IAutoMovieMotionHumanPerformance.IView;
+
+    /** Placed actions with their motion and timing declarations. */
+    segments(subject: string): readonly (
+      IAutoMovieMotionHumanAuditMotionType.ISpan & IAutoMovieMotionHumanAuditTiming.ISpan
+    )[];
   }
 
   /**
@@ -108,34 +106,64 @@ export namespace motionHumanLaw {
    * @throws {Error} When duration is nonfinite or negative, a queried second is
    *   nonfinite, or the displayed frame fails motionHumanFrame.
    * @evidence contracts/development/common.md#meaningful-documentation Identifies the finite nonnegative duration admission, finite frame-query clock and per-film reuse after successful validation.
-   * @evidence contracts/development/implementation.md#principled-implementation Admits the owning performance's duration before creating a reader. Each finite query reads the actual public FK map and checks reached world positions and rotations before caching it.
-   * @evidence contracts/development/implementation.md#efficient-algorithms A distinct subject/second requires one FK read and O(B) validation over its bone map. Repeating the key returns the same map. The closure owns one map per distinct successful key until film release.
+   * @evidence contracts/development/implementation.md#principled-implementation Admits the performance's end, uses its placed times and prepared declarations for the audits, and validates each displayed FK frame before caching it.
+   * @evidence contracts/development/implementation.md#efficient-algorithms A distinct subject and time requires one FK read and O(B) validation. Repeated reads return the cached bone array. Each subject's audit spans are prepared on first use and reused until film release.
    */
   export function film(
     performance: IAutoMovieMotionHumanPerformance.IView,
   ): IFilm {
-    const duration: number = performance.duration;
-    if (!Number.isFinite(duration) || duration < 0)
-      throw new Error(`invalid film duration ${duration}`);
-    const known: Map<string, Bones> = new Map();
+    const end: number = performance.end;
+    if (!Number.isFinite(end) || end < 0)
+      throw new Error(`invalid film duration ${end}`);
+    const readers = new Map<string, (t: number) => IAutoMovieResolvedBones>();
+    const spans = new Map<string, ReturnType<IFilm["segments"]>>();
     return {
       performance,
-      duration,
-      segments: (
-        subject: string,
-      ): readonly IAutoMovieMotionHumanAuditMotionType.ISpan[] =>
-        performance.segments(subject),
-      bones: (subject: string, seconds: number): Bones => {
-        if (!Number.isFinite(seconds))
-          throw new Error(`${subject} has nonfinite film second ${seconds}`);
-        const key: string = `${subject}@${seconds}`;
-        let bones: Bones | undefined = known.get(key);
-        if (bones === undefined) {
-          bones = performance.bones(subject, seconds);
+      end,
+      segments: (subject: string): ReturnType<IFilm["segments"]> => {
+        const known = spans.get(subject);
+        if (known !== undefined) return known;
+        const placed: ReturnType<IFilm["segments"]> = performance
+          .segments(subject)
+          .map(({ name, offset, entryTime, end, motion }) => ({
+            name,
+            offset,
+            entryTime,
+            end,
+            plan: {
+              end: motion.end,
+              events: motion.events,
+              contacts: motion.contacts,
+              ...(motion.decisive === undefined ? {} : { contact: motion.decisive }),
+              ...(motion.physical === undefined ? {} : { physical: motion.physical }),
+              ...(motion.physicalWindow === undefined
+                ? {}
+                : { physicalWindow: motion.physicalWindow }),
+              ...(motion.balanceWindow === undefined
+                ? {}
+                : { balanceWindow: motion.balanceWindow }),
+            },
+          }));
+        spans.set(subject, placed);
+        return placed;
+      },
+      bones: (subject: string): ((t: number) => IAutoMovieResolvedBones) => {
+        const existing = readers.get(subject);
+        if (existing !== undefined) return existing;
+        const read = performance.bones(subject);
+        const frames = new Map<number, IAutoMovieResolvedBones>();
+        const checked = (seconds: number): IAutoMovieResolvedBones => {
+          if (!Number.isFinite(seconds))
+            throw new Error(`${subject} has nonfinite film second ${seconds}`);
+          const known = frames.get(seconds);
+          if (known !== undefined) return known;
+          const bones = read(seconds);
           motionHumanFrame(bones, `${subject} at ${seconds} s`);
-          known.set(key, bones);
-        }
-        return bones;
+          frames.set(seconds, bones);
+          return bones;
+        };
+        readers.set(subject, checked);
+        return checked;
       },
     };
   }
@@ -149,7 +177,7 @@ export namespace motionHumanLaw {
    * @returns Film seconds.
    * @throws {Error} When no action of the subject has the event.
    * @evidence contracts/development/common.md#meaningful-documentation Names the first matching action in segment order, default subject a, conversion to film seconds and missing-event refusal.
-   * @evidence contracts/development/implementation.md#principled-implementation Reads the actual published segment event and uses its stored share times that plan's duration plus the segment start. Throw when no published event matches.
+   * @evidence contracts/development/implementation.md#principled-implementation Adds the published event's action-local time to the segment's film offset. Throw when no published event matches.
    * @evidence contracts/development/implementation.md#efficient-algorithms Scans only segments and event lists reached before the first match. The function retains only the returned scalar.
    */
   export function event(
@@ -158,11 +186,10 @@ export namespace motionHumanLaw {
     subject: string = "a",
   ): number {
     for (const segment of film.performance.segments(subject)) {
-      const found: IAutoMovieMotionEvent | undefined = segment.plan.events.find(
+      const found: IAutoMovieMotionEvent | undefined = segment.motion.events.find(
         (e: IAutoMovieMotionEvent): boolean => e.name === name,
       );
-      if (found !== undefined)
-        return segment.start + found.share * segment.plan.duration;
+      if (found !== undefined) return segment.offset + found.time;
     }
     throw new Error(`${subject} has no event ${name}`);
   }
@@ -188,15 +215,17 @@ export namespace motionHumanLaw {
   ): IAutoMovieMotionHumanAuditMeasure {
     const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
       0,
-      film.duration,
+      film.end,
       rate,
     );
+    const read = film.bones(subject);
+    const slot: number = AutoMovieEngineBoneIndex[bone];
     function at(t: number): IAutoMovieVector3 {
-      return film.bones(subject, t).get(bone)!.worldPosition;
+      return read(t)[slot]!.worldPosition;
     }
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
-      seconds: 0,
+      time: 0,
       where: bone,
     };
     for (let i: number = 0; i + 1 < times.length; i++) {
@@ -204,7 +233,7 @@ export namespace motionHumanLaw {
       const b: IAutoMovieVector3 = at(times[i + 1]!);
       const value: number = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
       if (value > worst.value)
-        worst = { value, seconds: times[i]!, where: bone };
+        worst = { value, time: times[i]!, where: bone };
     }
     return worst;
   }
@@ -244,7 +273,7 @@ export namespace motionHumanLaw {
                     (
                       p: IAutoMovieMotionHumanAudit.IReport["pairs"][number],
                     ): string =>
-                      `${p.a} in ${p.b} ${(p.depth * 1000).toFixed(1)} mm at ${p.seconds.toFixed(2)} s`,
+                      `${p.a} in ${p.b} ${(p.depth * 1000).toFixed(1)} mm at ${p.time.toFixed(2)} s`,
                   )
                   .join(", ")}]`
           }`,

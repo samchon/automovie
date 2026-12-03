@@ -293,16 +293,16 @@ function planHumanMounted(context: Context): IAutoMovieMotionHumanActionPlan {
       ...figures.map(
         (figure: IAutoMovieMotionHumanMounted.IFigure, i: number) => ({
           name: `${figure.seat}:${i}`,
-          ratio: clock.arrivals[i]! / clock.duration,
+          time: clock.arrivals[i]!,
         }),
       ),
       ...strokes.map((stroke: HumanMountedWhip.IStroke, k: number) => ({
         name: `whip:${k}`,
-        ratio: stroke.time / clock.duration,
+        time: stroke.time,
       })),
       ...aids.map((aid: HumanMountedAids.IGiven, k: number) => ({
         name: `aid:${aid.kind}:${k}`,
-        ratio: aid.onset / clock.duration,
+        time: aid.onset,
       })),
     ],
     contacts,

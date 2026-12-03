@@ -1,15 +1,27 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedAim,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedRoot,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanLook,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanAimTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanAimTrack";
 import { prepareHumanJointTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanJointTrack";
 import { prepareHumanRootTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanRootTrack";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { vclose } from "../../internal/vclose";
 
 /**
  * The root, joint and aim track builders hold their window, input and curves
@@ -24,14 +36,14 @@ import { nclose } from "../../internal/nclose";
  * 3. An aim over two bones keeps its chain and axis; weights whose last is not
  *    1 throw.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Builds each track from typed keys and reads its data.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds each track from typed keys and reads the partner-relative root through the evaluator.
  * @evidence contracts/development/testing.md#independent-expectations Minimum-jerk coefficients are expanded by hand.
  */
-export function test_motions_compose_prepared_tracks(): void {
+export async function test_motions_compose_prepared_tracks(): Promise<void> {
   // 1. A root.
   const root: IAutoMovieMotionHumanPreparedRoot = prepareHumanRootTrack({
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     input: "partner",
     position: [
       { type: "stop", time: 0, value: { x: 0, y: 0, z: 0 } },
@@ -43,16 +55,44 @@ export function test_motions_compose_prepared_tracks(): void {
   });
   TestValidator.equals(
     "root",
-    [root.type, root.from, root.to, root.input, root.weight],
+    [root.type, root.start, root.end, root.input, root.weight],
     ["root", 0, 1, "partner", undefined],
   );
   close("root x", root.position.coefficients.slice(0, 6), [0, 0, 0, 20, -30, 12]);
   close("root rotation", root.rotation.coefficients, [0, 0, 0]);
+  close("root rotation origin", root.rotation.origins ?? [], [0, 0, 0, 1]);
 
+  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const body = await humanFixtureBody("m-average");
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, {
+    ...preparedMotion.part({
+      inputs: [{ name: "partner", target: { type: "root", entity: "partner" } }],
+      tracks: [{ ...root, source: 0 }],
+    }),
+    end: 1,
+    interrupts: {},
+  });
+  const zero = { x: 0, y: 0, z: 0 };
+  const partner: IAutoMovieMotionFrameSample = {
+    transform: { position: { x: 1, y: 0, z: 2 }, rotation: turn(90) },
+    velocity: zero,
+    angularVelocity: zero,
+    acceleration: zero,
+  };
+  const quarter: IAutoMovieMotionHumanPosture = read(0.25, [partner]);
+  const half: IAutoMovieMotionHumanPosture = read(0.5, [partner]);
+  TestValidator.predicate(
+    "the root travels along the partner's X axis while its heading is held",
+    vclose(quarter.root, { x: 1, y: 0, z: 2 - 53 / 256 }) &&
+      vclose(half.root, { x: 1, y: 0, z: 1 }) &&
+      nclose(quarter.yaw, 90) &&
+      nclose(half.yaw, 90),
+  );
   // 2. A joint fading out.
   const joint: IAutoMovieMotionHumanPreparedJoint = prepareHumanJointTrack({
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     bone: "leftLowerArm",
     blend: "add",
     angles: [
@@ -69,9 +109,43 @@ export function test_motions_compose_prepared_tracks(): void {
   close("weight", joint.weight?.coefficients ?? [], [1, 0, 0, -10, 15, -6]);
 
   // 3. An aim.
+  const context = motionActionContext(body, {});
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "steady", length: 1, fixed: true }],
+  });
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const head = body.poseResolution.resolveMap(display(context.entry.posture))[
+    AutoMovieEngineBoneIndex.head
+  ]!;
+  const forward = AutoMovieEngineQuaternion.rotateVector(head.worldRotation, {
+    x: 0,
+    y: 0,
+    z: 1,
+  });
+  const authored = AutoMovieMotionHumanLook.aim(context, {
+    phases,
+    start: "start",
+    end: "end",
+    effector: { type: "bone", bone: "head" },
+    root: "neck",
+    axis: { x: 0, y: 0, z: 1 },
+    track: "live",
+    target: {
+      type: "world",
+      transform: {
+        position: AutoMovieEngineVector3.add(head.worldPosition, forward),
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+    },
+  });
+  const chain = authored.tracks.find((track) => track.type === "aim")?.chain;
+  TestValidator.equals("a live look authors the head's aim chain", chain, [
+    { bone: "neck", weight: 0.5 },
+    { bone: "head", weight: 1 },
+  ]);
   const aim: IAutoMovieMotionHumanPreparedAim = prepareHumanAimTrack({
-    from: 0,
-    to: 2,
+    start: 0,
+    end: 2,
     input: "partner",
     bones: ["neck", "head"],
     weights: [0.4, 1],
@@ -79,13 +153,13 @@ export function test_motions_compose_prepared_tracks(): void {
   });
   TestValidator.equals(
     "aim",
-    [aim.type, aim.input, aim.bones, aim.weights],
-    ["aim", "partner", ["neck", "head"], [0.4, 1]],
+    [aim.type, aim.input, aim.chain],
+    ["aim", "partner", [{ bone: "neck", weight: 0.4 }, { bone: "head", weight: 1 }]],
   );
   TestValidator.error("aim short", (): IAutoMovieMotionHumanPreparedAim =>
     prepareHumanAimTrack({
-      from: 0,
-      to: 2,
+      start: 0,
+      end: 2,
       input: "partner",
       bones: ["neck", "head"],
       weights: [0.4, 0.8],

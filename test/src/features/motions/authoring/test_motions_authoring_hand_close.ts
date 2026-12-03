@@ -189,8 +189,8 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
   );
   TestValidator.predicate(
     "grip events occur at the authored action seconds",
-    nclose(gripEvents[0]!.ratio * actionEnd, contact, 1e-9) &&
-      nclose(gripEvents[1]!.ratio * actionEnd, release, 1e-9),
+    nclose(gripEvents[0]!.time, contact, 1e-9) &&
+      nclose(gripEvents[1]!.time, release, 1e-9),
   );
   expectIndex(
     "before closure",

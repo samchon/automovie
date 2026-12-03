@@ -24,16 +24,18 @@ export function test_engine_physics_physical_balance_layers(): void {
       points: [{ x: limb.offset.forward, y: 0, z: limb.offset.left }],
     }),
   );
+  const read = Balance.prepareAssess({
+    gravity: 9.81,
+    pattern,
+    maximumStep: 0.7,
+    margin: 0.01,
+  });
   function assess(speed: number): IAutoMoviePhysicalBalance.IResult {
-    return Balance.assess({
+    return read({
       center: { x: 0, y: 1, z: 0 },
       velocity: { x: speed, y: 0, z: 0 },
-      gravity: 9.81,
       floor: 0,
       supports: contacts,
-      pattern,
-      maximumStep: 0.7,
-      margin: 0.01,
       unavailable: [],
     });
   }

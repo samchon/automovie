@@ -1,11 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+import { AutoMovieMotionHumanPose } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { makeRng } from "../../internal/makeRng";
 import { qclose } from "../../internal/qclose";
-import { humanPostureHeadingAngles } from "../../../../../packages/motions/src/posture/internal/humanPostureHeadingAngles";
 
 /**
  * Reading a whole-body rotation back as yaw, pitch and roll gives angles that
@@ -32,7 +31,9 @@ export function test_motions_posture_heading_gimbal(): void {
   const eps: number = 1e-9;
   function roundTrip(rotation: IAutoMovieQuaternion): boolean {
     return qclose(
-      humanPostureHeading(humanPostureHeadingAngles(rotation)),
+      AutoMovieMotionHumanPose.heading(
+        AutoMovieMotionHumanPose.angles(rotation),
+      ),
       rotation,
       eps,
     );
@@ -41,14 +42,14 @@ export function test_motions_posture_heading_gimbal(): void {
   for (const pitch of [-90, 90])
     for (const yaw of [-170, -60, 0, 45, 120])
       for (const roll of [-150, 0, 30, 90]) {
-        const rotation: IAutoMovieQuaternion = humanPostureHeading({
+        const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanPose.heading({
           yaw,
           pitch,
           roll,
         });
         singular &&=
           roundTrip(rotation) &&
-          humanPostureHeadingAngles(rotation).roll === 0;
+          AutoMovieMotionHumanPose.angles(rotation).roll === 0;
       }
   TestValidator.predicate(
     "a quarter-turn pitch reads back to the same rotation",
@@ -58,7 +59,9 @@ export function test_motions_posture_heading_gimbal(): void {
   let near: boolean = true;
   for (const pitch of [-90 + 1e-3, 90 - 1e-3])
     for (const yaw of [-60, 120])
-      near &&= roundTrip(humanPostureHeading({ yaw, pitch, roll: 25 }));
+      near &&= roundTrip(
+        AutoMovieMotionHumanPose.heading({ yaw, pitch, roll: 25 }),
+      );
   TestValidator.predicate(
     "a pitch beside the quarter turn reads back to the same rotation",
     near,

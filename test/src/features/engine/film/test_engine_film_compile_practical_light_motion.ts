@@ -53,7 +53,7 @@ export function test_engine_film_compile_practical_light_motion(): void {
     id: "prop",
     duration: 1,
     name: null,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node: "torch", path: "translation" },

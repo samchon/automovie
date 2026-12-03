@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
@@ -47,16 +47,19 @@ export async function test_motions_authoring_custody_tool(): Promise<void> {
       },
     },
   );
-  const part: IAutoMovieMotionHumanAuthoring.IPart =
+  const part: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanCustody.tool(context, {
       prop: "hammer",
       tip: "face",
       from: "grip",
     });
-  TestValidator.equals("one tool record", part.attachments, [
-    { type: "tool", prop: "hammer", side: "left", tip: "face", from: "grip" },
-  ]);
-  TestValidator.equals("no channel", part.primitives.length, 0);
+  TestValidator.equals("the held tool record", part.wields, {
+    prop: "hammer",
+    side: "left",
+    tip: "face",
+    from: "grip",
+  });
+  TestValidator.equals("no motion tracks", part.tracks.length, 0);
 
   refused("unknown tip", "affordance", "point", (): void => {
     AutoMovieMotionHumanCustody.tool(context, { prop: "hammer", tip: "claw" });

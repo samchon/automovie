@@ -50,14 +50,14 @@ export function test_motions_entity_fixture_rock_and_coast(): void {
       nclose(seesaw.plan.pose(seconds).travels.hanger!, degrees, 1e-12),
     );
   TestValidator.equals("release and push-off instants", seesaw.plan.instants, [
-    { name: "release", seconds: 2 },
-    { name: "landed", seconds: 3 },
-    { name: "push1", seconds: 3 },
-    { name: "land1", seconds: 4 },
-    { name: "push2", seconds: 5 },
-    { name: "land2", seconds: 6 },
-    { name: "push3", seconds: 6 },
-    { name: "land3", seconds: 7 },
+    { name: "release", time: 2 },
+    { name: "landed", time: 3 },
+    { name: "push1", time: 3 },
+    { name: "land1", time: 4 },
+    { name: "push2", time: 5 },
+    { name: "land2", time: 6 },
+    { name: "push3", time: 6 },
+    { name: "land3", time: 7 },
   ]);
 
   const push: IAutoMovieMotionProfileMinimumJerk = {
@@ -92,8 +92,8 @@ export function test_motions_entity_fixture_rock_and_coast(): void {
       nclose(turntable.plan.pose(seconds).travels.spindle!, degrees, 1e-12),
     );
   TestValidator.equals("push and release instants", turntable.plan.instants, [
-    { name: "push", seconds: 2 },
-    { name: "release", seconds: 3 },
+    { name: "push", time: 2 },
+    { name: "release", time: 3 },
   ]);
 
   const tooSoon:

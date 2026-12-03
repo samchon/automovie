@@ -4,18 +4,34 @@ import type {
 } from "@automovie/interface";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 import type { IHumanTraceSize } from "./IHumanTraceSize";
+import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 
 /*
  * A path laid out and timed over a window: its points in the frame, the
- * pivot a pass's size scales about, the time-optimal timing, the pass's
+ * pivot a pass's size scales about, the action clock, the pass's
  * size, the defaults it read, and the point in the frame at a second of the
  * window.
  */
-export interface IHumanTraceTimed {
+export type IHumanTraceTimed = IHumanTraceTimedBase &
+  (IHumanTraceOptimalClock | IHumanTraceBeatClock);
+
+interface IHumanTraceTimedBase {
   points: readonly IAutoMovieVector3[];
   pivot: IAutoMovieVector3;
-  timed: IHumanTracePathTimed;
   size: IHumanTraceSize;
   uses: readonly IAutoMovieMotionHumanDefault.IUse[];
   local: (t: number) => IAutoMovieVector3;
+}
+
+interface IHumanTraceOptimalClock {
+  timed: IHumanTracePathTimed;
+  beats?: undefined;
+}
+
+interface IHumanTraceBeatClock {
+  beats: {
+    times: readonly number[];
+    stops: readonly number[];
+    surfaces: readonly IHumanTracePathSpan[];
+  };
 }

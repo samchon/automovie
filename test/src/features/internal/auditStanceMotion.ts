@@ -1,16 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import { standPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
+import { preparePoseBones } from "../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareStandPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * A typed synthetic audit motion for a unit test of one audit check: one person
@@ -27,51 +26,47 @@ export function auditStanceMotion(
   body: IAutoMovieMotionHumanBody,
   options: auditStanceMotion.IOptions = {},
 ): IAutoMovieMotionHumanAuditMotion {
-  const still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
+  const posture = prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
+  const still = preparePoseBones(body)(
+    prepareResolveHumanPosture(body)(posture).pose,
   );
-  const duration: number = options.duration ?? 1;
-  const shift: (seconds: number) => IAutoMovieVector3 =
-    options.shift ?? ((): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 }));
-  function moved(
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    by: IAutoMovieVector3,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return new Map(
-      [...bones].map(
-        ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-          AutoMovieHumanoidBone,
-          IAutoMovieResolvedBone,
-        ] => [
-          name,
-          {
-            ...bone,
-            worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by),
-          },
-        ],
-      ),
-    );
-  }
+  const bones = options.pose?.(still) ?? still;
+  const duration = options.duration ?? 1;
+  const { shift, support, water } = options;
   return {
-    duration,
-    bones: (_subject: string, seconds: number) =>
-      moved(
-        options.pose === undefined ? still : options.pose(still),
-        shift(seconds),
-      ),
+    end: duration,
+    bones: () => (seconds: number) => {
+      if (shift === undefined) return bones;
+      const by = shift(seconds);
+      return bones.map((bone) =>
+        bone === undefined
+          ? undefined
+          : {
+              ...bone,
+              worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by),
+            },
+      );
+    },
     segments: () => [
       {
         name: "stand",
-        start: 0,
+        offset: 0,
         entryTime: 0,
         end: duration,
         ...(options.physical === true ? { physical: true } : {}),
-        plan: { duration, contacts: options.contacts ?? [] },
+        plan: { end: duration, contacts: options.contacts ?? [] },
       },
     ],
-    ...(options.support === undefined ? {} : { support: options.support }),
-    ...(options.water === undefined ? {} : { water: options.water }),
+    ...(support === undefined
+      ? {}
+      : {
+          support:
+            (on: IAutoMovieMotionHumanContactWindow.ISupport) => (t: number) =>
+              support(on, t),
+        }),
+    ...(water === undefined
+      ? {}
+      : { water: (subject: string) => (t: number) => water(subject, t) }),
   };
 }
 
@@ -89,9 +84,7 @@ export namespace auditStanceMotion {
      * A change to the still stance's bones before the displacement; none when
      * absent.
      */
-    pose?: (
-      still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    pose?: (still: IAutoMovieResolvedBones) => IAutoMovieResolvedBones;
 
     /** The action's contact windows, shares of the motion; none when absent. */
     contacts?: readonly IAutoMovieMotionHumanContactWindow[];
@@ -127,8 +120,8 @@ export namespace auditStanceMotion {
       ): IAutoMovieMotionHumanContactWindow => ({
         part,
         kind: "plant",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support,
         ...(load === undefined ? {} : { load: load[i]! }),
       }),

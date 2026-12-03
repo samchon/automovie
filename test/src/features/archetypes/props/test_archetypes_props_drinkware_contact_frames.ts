@@ -181,7 +181,10 @@ function radialClearance(
         rotation: ORIGIN.rotation,
       };
       if (!nclose(
-        AutoMovieEnginePhysics.physicalShapePairDistance(ORIGIN, cylinder, position, PROBE),
+        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+          cylinder,
+          PROBE,
+        )(ORIGIN, position),
         clearance,
         ROUNDING,
       )) return false;

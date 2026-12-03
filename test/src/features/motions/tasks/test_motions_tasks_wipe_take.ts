@@ -11,6 +11,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { wipe } from "../../../../../packages/motions/src/tasks/internal/wipe";
 
 /**
  * Wiping a counter in circles passes the take verdicts and keeps its events in
@@ -41,25 +42,36 @@ export async function test_motions_tasks_wipe_take(): Promise<void> {
         },
       ],
       props: [],
-      composition: AutoMovieMotionHumanChain.subject("a")
-        .act("wipe", {
-          on: { kind: "point", at: { x: -0.15, y: top, z: 0.4 }, frame: "world" },
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "wipe",
+        template: wipe,
+        params: {
+          on: {
+            kind: "point",
+            at: { x: -0.15, y: top, z: 0.4 },
+            frame: "world",
+          },
           count: 3,
-        }).node,
+        },
+      }).node,
     },
   );
-  const wipe: IAutoMovieMotionHumanSegment = take
+  const segment: IAutoMovieMotionHumanSegment = take
     .segments("a")
-    .find((s: IAutoMovieMotionHumanSegment): boolean => s.law.name === "wipe")!;
-  const share = (name: string): number | undefined =>
-    (wipe.plan.events ?? []).find(
+    .find((s: IAutoMovieMotionHumanSegment): boolean => s.name === "wipe")!;
+  const time = (name: string): number | undefined =>
+    segment.motion.events.find(
       (e: IAutoMovieMotionEvent): boolean => e.name === name,
-    )?.share;
-  TestValidator.equals("ready at strokeStart", share("ready"), share("strokeStart"));
-  TestValidator.equals("relax at strokeEnd", share("relax"), share("strokeEnd"));
+    )?.time;
+  const strokeStart: number | undefined = time("strokeStart");
+  const strokeEnd: number | undefined = time("strokeEnd");
+  TestValidator.equals("ready at strokeStart", time("ready"), strokeStart);
+  TestValidator.equals("relax at strokeEnd", time("relax"), strokeEnd);
   TestValidator.predicate(
     "strokeStart before strokeEnd",
-    share("strokeStart")! < share("strokeEnd")!,
+    strokeStart !== undefined &&
+      strokeEnd !== undefined &&
+      strokeStart < strokeEnd,
   );
   assertTakeClean("m-average wipe", take);
 }

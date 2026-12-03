@@ -1,29 +1,38 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionFrameTarget as IFrame,
+  IAutoMovieMotionFrameTargetPlace,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanDefaults,
+  AutoMovieMotionHumanFrame as Frame,
+  AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * The frame owner reads a limb's own places: `carry`, a hand whose upper arm
@@ -37,10 +46,11 @@ import { HumanColliderPlacement } from "../../../../../packages/motions/src/post
  *    with the forearm flexed by `carry.elbow`, the hand at 0 and the right
  *    upper arm abducted by the least quarter degree at which the forearm's
  *    colliders keep the tangle audit's 10 mm skin clear of every trunk collider
- *    (a scan, not the owner's bisection), its hand ahead of the elbow.
+ *    (a scan independent of the owner's crossing search), its hand ahead of
+ *    the elbow.
  * 2. `hang` for the left arm is the grip of that arm straight, abducted by
- *    asin((hip half width + thigh radius + half the hand breadth − shoulder
- *    half width) / arm length), none when the shoulders are wider, so the
+ *    asin((hip half width + thigh radius + half the hand breadth less the
+ *    shoulder half width) / arm length), zero when the shoulders are wider, so the
  *    closed hand clears the thigh, its hand below the shoulder; for the right
  *    leg, the sole of the leg hanging with the knee flexed by `hang.knee`, its
  *    foot below the hip.
@@ -59,26 +69,23 @@ import { HumanColliderPlacement } from "../../../../../packages/motions/src/post
  */
 export async function test_motions_authoring_frame_place_limb(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
-    body,
-    { x: 0, y: 0, z: 0 },
-    0,
-  );
+  const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(ZERO, 0);
   const context: IAutoMovieMotionHumanActionContext<object> =
     motionActionContext(body, {}, { subject: "a", posture: rest });
+  const resolve = AutoMovieMotionHumanPose.prepareResolve(context);
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture).pose);
+  ): IAutoMovieResolvedBones => body.poseResolution.resolveMap(resolve(posture));
+  const read = (target: IFrame): IAutoMovieRigidTransform =>
+    Frame.prepareAt(context, { target })(0);
   const site = (
     posture: IAutoMovieMotionHumanPosture,
     name: string,
   ): IAutoMovieRigidTransform =>
-    AutoMovieMotionHumanFrame.at(context, {
-      target: { type: "site", site: name },
-      seconds: 0,
-      before: () => posture,
-    });
+    Frame.prepareAt(
+      { ...context, entry: { ...context.entry, posture } },
+      { target: { type: "site", site: name } },
+    )(0);
   const same = (a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform) =>
     vclose(a.position, b.position, 1e-12) &&
     Math.abs(
@@ -88,12 +95,12 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
         a.rotation.w * b.rotation.w,
     ) >
       1 - 1e-12;
-  const elbow: number = AutoMovieMotionHumanDefaults.value(context, {
+  const elbow: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "carry.elbow",
-  }).value as number;
-  const knee: number = AutoMovieMotionHumanDefaults.value(context, {
+  }).value;
+  const knee: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "hang.knee",
-  }).value as number;
+  }).value;
   const without = (limb: "rightArm" | "leftArm" | "rightLeg") => {
     const limbs: IAutoMovieMotionHumanPosture.LimbGoals = { ...rest.limbs };
     delete limbs[limb];
@@ -112,26 +119,30 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
       rightHand: [0, 0, 0],
     },
   });
+  const forearm = body.colliders.segments.filter(
+    (segment) => segment.bone === "rightLowerArm",
+  );
+  const trunk = body.colliders.segments.filter(
+    (segment) => TRUNK.has(segment.bone),
+  );
+  const frames = [...forearm, ...trunk].map(prepareColliderFrame);
+  const pairs = forearm.flatMap((arm, armIndex) =>
+    trunk.flatMap((other, trunkIndex) =>
+      arm.shapes.flatMap((a) =>
+        other.shapes.map((b) => ({
+          arm: armIndex,
+          trunk: forearm.length + trunkIndex,
+          distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b),
+        })),
+      ),
+    ),
+  );
   const sinks = (abduction: number): boolean => {
-    const placed = HumanColliderPlacement(body, bones(carriedAt(abduction)));
-    return placed.some(
-      (arm) =>
-        arm.bone === "rightLowerArm" &&
-        placed.some(
-          (trunk) =>
-            TRUNK.has(trunk.bone) &&
-            arm.shapes.some((a) =>
-              trunk.shapes.some(
-                (b) =>
-                  AutoMovieEnginePhysics.physicalShapePairDistance(
-                    arm.pose,
-                    a,
-                    trunk.pose,
-                    b,
-                  ) < AutoMovieEngineFilmTolerance.SELF,
-              ),
-            ),
-        ),
+    const posed = bones(carriedAt(abduction));
+    const placed = frames.map((frame) => frame(posed));
+    return pairs.some(
+      ({ arm, trunk, distance }) =>
+        distance(placed[arm]!, placed[trunk]!) < AutoMovieEngineFilmTolerance.SELF,
     );
   };
   let abduction: number = 0;
@@ -139,20 +150,15 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
   const carrying: IAutoMovieMotionHumanPosture = carriedAt(abduction);
   const near = (a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform) =>
     vclose(a.position, b.position, 0.002);
-  const carry: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-    context,
-    {
-      target: { type: "place", name: "carry", side: "right" },
-      seconds: 0,
-    },
-  );
+  const carryTarget: IFrame = { type: "place", name: "carry", side: "right" };
+  const carry: IAutoMovieRigidTransform = read(carryTarget);
   const carried = bones(carrying);
   TestValidator.predicate(
     `the carry is the grip of the arm abducted ${abduction} deg, clear of the trunk`,
     near(carry, site(carrying, "gripRight")) &&
       AutoMovieEngineVector3.subtract(
-        carried.get("rightHand")!.worldPosition,
-        carried.get("rightLowerArm")!.worldPosition,
+        carried[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        carried[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
       ).z > 0,
   );
 
@@ -184,24 +190,18 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
       rightFoot: [0, 0, 0],
     },
   };
-  const arm: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "place", name: "hang", side: "left" },
-    seconds: 0,
-  });
-  const leg: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "place", name: "hang", side: "right", limb: "leg" },
-    seconds: 0,
-  });
+  const arm: IAutoMovieRigidTransform = read({ type: "place", name: "hang", side: "left" });
+  const leg: IAutoMovieRigidTransform = read({ type: "place", name: "hang", side: "right", limb: "leg" });
   const hung = bones(armHanging);
   const dangled = bones(legHanging);
   TestValidator.predicate(
     "the hangs are the hanging arm's grip and the hanging leg's sole",
     same(arm, site(armHanging, "gripLeft")) &&
       same(leg, site(legHanging, "soleRight")) &&
-      hung.get("leftHand")!.worldPosition.y <
-        hung.get("leftUpperArm")!.worldPosition.y &&
-      dangled.get("rightFoot")!.worldPosition.y <
-        dangled.get("rightUpperLeg")!.worldPosition.y,
+      hung[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y <
+        hung[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y &&
+      dangled[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y <
+        dangled[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition.y,
   );
 
   // 4. Riding the body.
@@ -210,33 +210,55 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
     root: { ...carrying.root, z: carrying.root.z + 0.4 },
     yaw: 30,
   };
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(up);
+  const carrier: IAutoMovieMotionHumanActionContext = {
+    ...context,
+    carrier: {
+      name: "walk",
+      posture: (t) => (t < 0.5 ? rest : moved),
+      frame: (t) => {
+        const posture = t < 0.5 ? rest : moved;
+        return {
+          transform: { position: posture.root, rotation: turn(posture.yaw) },
+          velocity: ZERO,
+          acceleration: ZERO,
+          angularVelocity: ZERO,
+        };
+      },
+    },
+    beneath: [
+      prepareHumanPart({
+        tracks: [
+          {
+            type: "posture",
+            name: "moved carry",
+            slot: 0,
+            over: false,
+            channels: ["root"],
+            driven: ["root"],
+            start: 0.5,
+            end: 1,
+            read: () => moved,
+          },
+        ],
+      }),
+    ],
+  };
+  const readCarry = Frame.prepareAt(carrier, { target: carryTarget });
+  const movedCarry = readCarry(0.5);
   TestValidator.predicate(
     "a carry rides the posture so far",
-    near(
-      AutoMovieMotionHumanFrame.at(context, {
-        target: { type: "place", name: "carry", side: "right" },
-        seconds: 0.5,
-        before: () => moved,
-      }),
-      site(moved, "gripRight"),
-    ),
+    near(readCarry(0), carry) &&
+      near(movedCarry, site(moved, "gripRight")) &&
+      !near(movedCarry, carry),
   );
 
   // 5. The clasp.
-  const up = { x: 0, y: 1, z: 0 };
   const yOf = (frame: IAutoMovieRigidTransform) =>
     AutoMovieEngineQuaternion.rotateVector(frame.rotation, up);
-  const right: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-    context,
-    {
-      target: { type: "place", name: "clasp", side: "right" },
-      seconds: 0,
-    },
-  );
-  const left: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "place", name: "clasp", side: "left" },
-    seconds: 0,
-  });
+  const right: IAutoMovieRigidTransform = read({ type: "place", name: "clasp", side: "right" });
+  const left: IAutoMovieRigidTransform = read({ type: "place", name: "clasp", side: "left" });
   const sternum: IAutoMovieRigidTransform = site(rest, "sternum");
   TestValidator.predicate(
     "the clasp folds the right palm on the left dorsum before the body",
@@ -252,29 +274,36 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
   );
 
   // 3. Refusals.
-  const refused = (axis: string, run: () => unknown): boolean =>
-    captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
-  TestValidator.predicate(
-    "a sideless carry and a carrying leg are refused",
-    refused("target.side", () =>
-      AutoMovieMotionHumanFrame.at(context, {
-        target: { type: "place", name: "carry" },
-        seconds: 0,
-      }),
-    ) &&
-      refused("target.limb", () =>
-        AutoMovieMotionHumanFrame.at(context, {
-          target: { type: "place", name: "carry", side: "left", limb: "leg" },
-          seconds: 0,
-        }),
-      ) &&
-      refused("target.side", () =>
-        AutoMovieMotionHumanFrame.at(context, {
-          target: { type: "place", name: "clasp" },
-          seconds: 0,
-        }),
-      ),
-  );
+  const negative: readonly (readonly [IAutoMovieMotionFrameTargetPlace, string, string])[] = [
+    [{ type: "place", name: "carry" }, "target.side", "carry"],
+    [{ type: "place", name: "hang" }, "target.side", "hang"],
+    [{ type: "place", name: "clasp" }, "target.side", "clasp"],
+    [{ type: "place", name: "carry", side: "left", limb: "leg" }, "target.limb", "leg"],
+  ];
+  for (const [target, axis, value] of negative) {
+    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => read(target));
+    TestValidator.equals(`${target.name} refuses ${axis}`, {
+      kind: refusal?.kind,
+      axis: refusal?.axis,
+      value: refusal?.value,
+      feasible: refusal?.feasible,
+    }, { kind: "parameter", axis, value, feasible: null });
+  }
+}
+
+/** Put the declared collider segment in its resolved bone's world frame. */
+function prepareColliderFrame(
+  segment: IAutoMovieMotionHumanColliders.ISegment,
+): (bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform {
+  const index = AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
+  const local = { position: segment.offset, rotation: segment.rotation };
+  return (bones) => {
+    const { worldPosition, worldRotation } = bones[index]!;
+    return AutoMovieEngineRigidTransform.prepareCompose({
+      position: worldPosition,
+      rotation: worldRotation,
+    })(local);
+  };
 }
 
 /** The trunk's bones, which a carrying forearm keeps clear of. */

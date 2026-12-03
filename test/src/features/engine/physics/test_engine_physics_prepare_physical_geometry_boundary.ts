@@ -78,16 +78,17 @@ export async function test_engine_physics_prepare_physical_geometry_boundary(): 
       ...original,
       transform: {
         position: { x: 0, y: 0.3, z: 0.1 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          17,
-        ),
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+          x: 1,
+          y: 0,
+          z: 0,
+        })(17),
       },
     };
     const first: IAutoMoviePreparePhysicalGeometry.ICollider = make(
       shape,
       0,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
     );
     const second: IAutoMoviePreparePhysicalGeometry.ICollider = make(
       shape,

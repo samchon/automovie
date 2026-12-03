@@ -9,10 +9,11 @@ import { TestValidator } from "@nestia/e2e";
  * 1. One midpoint split certifies a nontrivial Hermite range.
  * 2. Constant vector speed has a directed upper norm.
  * 3. A one-key hold is still constrained by the range.
+ * 4. A moving vector stays in its swept box with bounded Euclidean speed.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the hull, directed speed and hold conditions.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the public range, limit binding and speed certificate.
- * @evidence contracts/development/testing.md#independent-expectations The controls 0, 4/3, 2/3 and 1 certify after one split. An exact binary64 square comparison determines the directed constant-speed witness.
+ * @evidence contracts/development/testing.md#independent-expectations The controls 0, 4/3, 2/3 and 1 certify after one split. An exact binary64 square bounds the constant speed. The rest-to-rest displacement (3, -4, 12) has norm 13, fixing the position box, peak and derivative control hull.
  */
 export function test_engine_motion_key_curve_bounds(): void {
   const scalar = Curve.prepare([
@@ -36,11 +37,15 @@ export function test_engine_motion_key_curve_bounds(): void {
       scalar.value.rateBefore(1) === 1 &&
       segment.speedBound >= 4,
   );
-  for (let i: number = 0; i < 1000; ++i)
+  for (let i: number = 0; i <= 1000; ++i) {
+    const sample: Curve.ISample<number, number> = scalar.value.sample(i / 1000);
     TestValidator.predicate(
-      "a sampled scalar rate is covered by the independent bound",
-      Math.abs(scalar.value.rate(i / 1000)) <= segment.speedBound,
+      "sampled scalar positions and rates obey the separate certificates",
+      sample.value >= 0 &&
+        sample.value <= 1 &&
+        Math.abs(sample.rate) <= segment.speedBound,
     );
+  }
 
   const rate = { x: 1, y: 1, z: 1 };
   const vector = Curve.prepareVector([
@@ -54,6 +59,28 @@ export function test_engine_motion_key_curve_bounds(): void {
     "constant-speed vector bound rounds the norm upward",
     vector.value.segments[0]!.speedBound >= 7800463371553963 / 2 ** 52,
   );
+  const moving = Curve.prepareVector([
+    { type: "stop", time: 3, value: { x: -2, y: 3, z: 2 } },
+    { type: "stop", time: 5, value: { x: 1, y: -1, z: 14 } },
+  ]);
+  if (!moving.success) throw new Error(moving.fix);
+  const { box, speedBound }: Curve.IVectorSegment = moving.value.segments[0]!;
+  TestValidator.predicate(
+    "the position and derivative control hulls have independent bounds",
+    box.low.x === -2 && box.low.y === -1 && box.low.z === 2 &&
+      box.high.x === 1 && box.high.y === 3 && box.high.z === 14 &&
+      speedBound === 65 / 2 && moving.value.peak(0) === 195 / 16,
+  );
+  for (let i: number = 0; i <= 1000; ++i) {
+    const { value, rate } = moving.value.sample(3 + i / 500);
+    TestValidator.predicate(
+      "the sweep encloses every sampled position and rates stay bounded",
+      value.x >= box.low.x && value.x <= box.high.x &&
+        value.y >= box.low.y && value.y <= box.high.y &&
+        value.z >= box.low.z && value.z <= box.high.z &&
+        Math.hypot(rate.x, rate.y, rate.z) <= speedBound,
+    );
+  }
   const held = Curve.prepare([{ type: "stop", time: 0, value: 1 }]);
   if (!held.success) throw new Error(held.fix);
   TestValidator.predicate(

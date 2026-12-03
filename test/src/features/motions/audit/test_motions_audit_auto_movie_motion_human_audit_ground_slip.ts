@@ -71,19 +71,18 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_sl
   TestValidator.predicate(
     "sliding",
     nclose(slid.value, SLIDE, ROUNDING) &&
-      slid.seconds === 1 &&
+      slid.time === 1 &&
       slid.where === "stand leftFoot",
   );
   // A deck travelling 1 m/s along +Z under a quarter-turned heading, so a
   // reading that left the support's rotation out would not hold the foot.
+  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  })(90);
   function deck(t: number) {
-    return {
-      position: { x: 0, y: 0, z: t },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        90,
-      ),
-    };
+    return { position: { x: 0, y: 0, z: t }, rotation };
   }
   function onDeck(speed: number): number {
     return AutoMovieMotionHumanAuditGround.slip(

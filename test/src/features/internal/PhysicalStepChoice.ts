@@ -84,20 +84,31 @@ export namespace PhysicalStepChoice {
     capture: IAutoMovieVector3,
     extra: Partial<IAutoMoviePhysicalBalance.IAssessInput> = {},
   ): IAutoMoviePhysicalBalance.IResult {
-    return AutoMovieEnginePhysicalBalance.assess({
+    const {
+      gravity = G,
+      pattern: footfall = pattern(supports.map((support) => support.bone)),
+      maximumStep = REACH,
+      margin = MARGIN,
+      inset = INSET,
+      swingDuration,
+      ...moment
+    } = extra;
+    return AutoMovieEnginePhysicalBalance.prepareAssess({
+      gravity,
+      pattern: footfall,
+      maximumStep,
+      margin,
+      inset,
+      ...(swingDuration === undefined ? {} : { swingDuration }),
+    })({
       center: { x: capture.x, y: HEIGHT, z: capture.z },
       velocity: { x: 0, y: 0, z: 0 },
-      gravity: G,
       floor: 0,
       supports,
-      pattern: pattern(supports.map((support) => support.bone)),
-      maximumStep: REACH,
-      margin: MARGIN,
       unavailable: [],
       swing: SWING,
-      inset: INSET,
       heading: FORWARD,
-      ...extra,
+      ...moment,
     });
   }
 

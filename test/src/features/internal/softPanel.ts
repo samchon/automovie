@@ -44,7 +44,7 @@ export function softPanel(props: {
     units: "meter",
     lattice: { columns: props.columns, rows: props.rows },
     solver: {
-      fixedStepSeconds: 0.015625,
+      fixedStepDuration: 0.015625,
       gravity: { x: 0, y: -8, z: 0 },
       drag: 0,
       iterations: 2,

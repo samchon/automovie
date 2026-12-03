@@ -80,7 +80,7 @@ export function test_perform_motion_response_clip(): void {
   TestValidator.equals(
     "generated timing",
     [strong.keyframes.length, strong.duration, strong.loop],
-    [3, 0.5, false],
+    [3, 0.5, "none"],
   );
   TestValidator.predicate(
     "larger signal and unbalance increase amplitude",
@@ -95,9 +95,8 @@ export function test_perform_motion_response_clip(): void {
       true,
     );
   function read(node: string) {
-    return AutoMovieEngineKinematics.resolvePose(
-      AutoMovieEngineMotionSampling.sampleMotion(clip(0.7, node), 0.16).pose,
-      rig,
+    return AutoMovieEngineKinematics.prepareResolvePose(rig)(
+      AutoMovieEngineMotionSampling.prepareSampleMotion(clip(0.7, node))(0.16).pose,
     ).find((b) => b.bone === "head")!.worldPosition.x;
   }
   TestValidator.predicate(

@@ -58,7 +58,7 @@ export function test_motions_entity_vehicle_suspension(): void {
     vehicle,
     trajectory: straight,
   });
-  const stop: number = straight.duration;
+  const stop: number = straight.end;
   const braking: number = stop - 0.05;
   TestValidator.predicate(
     "braking pitches nose down to the gradient",
@@ -97,7 +97,7 @@ export function test_motions_entity_vehicle_suspension(): void {
   );
 
   // 5. The plan's window and rate.
-  TestValidator.equals("a sprung plan never settles", ride.to, Infinity);
+  TestValidator.equals("a sprung plan never settles", ride.end, Infinity);
   TestValidator.equals(
     "a sprung root has no closed rate",
     ride.rate(cruising),

@@ -10,10 +10,10 @@ import { TestValidator } from "@nestia/e2e";
 /** One film window the verdicts read. */
 interface IWindow {
   /** First film second. */
-  from: number;
+  start: number;
 
   /** Last film second. */
-  to: number;
+  end: number;
 }
 
 /**
@@ -53,20 +53,20 @@ export function assertTakeClean(
     )
     .filter(
       (segment: IAutoMovieMotionHumanSegment): boolean =>
-        segment.law.name !== "stand",
+        segment.name !== "stand",
     )
     .map(
       (segment: IAutoMovieMotionHumanSegment): IWindow => ({
-        from: Math.max(0, segment.start - MARGIN),
-        to: Math.min(take.duration, segment.end + MARGIN),
+        start: Math.max(0, segment.entryTime - MARGIN),
+        end: Math.min(take.end, segment.end + MARGIN),
       }),
     )
-    .sort((a: IWindow, b: IWindow): number => a.from - b.from);
+    .sort((a: IWindow, b: IWindow): number => a.start - b.start);
   const windows: IWindow[] = [];
   for (const window of acting) {
     const last: IWindow | undefined = windows.at(-1);
-    if (last !== undefined && window.from <= last.to)
-      last.to = Math.max(last.to, window.to);
+    if (last !== undefined && window.start <= last.end)
+      last.end = Math.max(last.end, window.end);
     else windows.push({ ...window });
   }
   const faults: string[] = windows.flatMap((window: IWindow): string[] => {

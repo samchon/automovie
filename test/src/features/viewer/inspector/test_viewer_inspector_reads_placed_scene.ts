@@ -30,7 +30,7 @@ export function test_viewer_inspector_reads_placed_scene(): void {
     readsInspectorPlacedScene({
       inspectPlaced: (): IAutoMovieInspectionDiagnostics => ({
         scope: "s",
-        time: { filmSeconds: 0 },
+        time: { filmTime: 0 },
         findings: [],
         coverage: [],
       }),

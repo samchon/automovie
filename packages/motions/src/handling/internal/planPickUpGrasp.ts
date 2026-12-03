@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -49,6 +50,7 @@ import { pickUpPosture } from "./pickUpPosture";
 import type { pickUpSearch } from "./pickUpSearch";
 import { pickUpStance } from "./pickUpStance";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
+import { resolvePickUpLift, type IPickUpLift } from "./resolvePickUpLift";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
@@ -58,7 +60,11 @@ export function planPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   interception: ReturnType<typeof pickUpIntercept>,
 ): IAutoMovieMotionHumanActionPlan {
-  return plan(context, { type: "moving", interception })!;
+  const side: AutoMovieHumanSide = context.params.hand ?? "right";
+  return plan(context, side, resolvePickUpLift(context, side), {
+    type: "moving",
+    interception,
+  })!;
 }
 
 export namespace planPickUpGrasp {
@@ -69,6 +75,8 @@ export namespace planPickUpGrasp {
    */
   export function calibrated(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
+    side: AutoMovieHumanSide,
+    lift: IPickUpLift,
   ): IAutoMovieMotionHumanActionPlan | undefined {
     const { params, entry } = context;
     if (
@@ -107,50 +115,29 @@ export namespace planPickUpGrasp {
     );
     if (Math.abs(target.width - 2 * prop.shapes[0].radius) >= 1e-8)
       return undefined;
-    const lift =
-      params.lift ??
-      AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" })
-        .value;
-    AutoMovieMotionHumanRefusal.Bound.least("lift", lift, 0, "m");
-    return plan(context, { type: "stationary", target, lift });
+    return plan(context, side, lift, { type: "stationary", target });
   }
 }
 
 function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
+  side: AutoMovieHumanSide,
+  liftPlan: IPickUpLift,
   options:
     | { type: "moving"; interception: ReturnType<typeof pickUpIntercept> }
     | {
         type: "stationary";
         target: IAutoMovieMotionHumanGrasp.ITarget;
-        lift: number;
       },
 ): IAutoMovieMotionHumanActionPlan | undefined {
   const interception =
     options.type === "moving" ? options.interception : undefined;
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
-  const steadied: boolean =
-    context.entry.holds[side === "left" ? "right" : "left"] ===
-    context.params.prop;
-  const lift: number =
-    options.type === "stationary"
-      ? options.lift
-      : (context.params.lift ?? (steadied ? 0 : 0.1));
-  if (lift < 0) throw new Error("A pick up lifts a non-negative height");
-  if (steadied && lift > 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "lift",
-      value: lift,
-      feasible: { kind: "range", minimum: 0, maximum: 0, unit: "m" },
-      reason: `the other hand already holds ${context.params.prop}; a second grip steadies it and cannot lift it independently`,
-      fix: "take the second grip without lifting, then move both hands together or hand the prop over",
-    });
+  const lift: number = liftPlan.height;
   const body: IAutoMovieMotionHumanBody = context.body;
   // The load phase between contact and lift-off (Johansson and Westling 1984).
-  const loading: number = AutoMovieMotionHumanDefaults.number(context, {
-    key: "grip.load",
-  }).value;
+  const load: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "grip.load" });
+  const loading: number = load.value;
 
   // The grasp: where the hand goes, how it opens and how it closes.
   // The grip is taken from the side of its axis the arm can reach with the
@@ -430,22 +417,22 @@ function plan(
   const goals: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
-      { name: "gripClosed", ratio: reach / duration },
+      { name: "gripClosed", time: reach },
       ...(preparedDigits === undefined
         ? []
-        : [{ name: "grip", ratio: reach / duration }]),
+        : [{ name: "grip", time: reach }]),
       ...(preparedDigits !== undefined && lift === 0
         ? []
-        : [{ name: "liftOff", ratio: liftOff / duration }]),
+        : [{ name: "liftOff", time: liftOff }]),
       {
         name: "lifted",
-        ratio:
-          (preparedDigits !== undefined && lift === 0 ? reach : end) / duration,
+        time: preparedDigits !== undefined && lift === 0 ? reach : end,
       },
       ...(preparedDigits === undefined && up === 0
         ? []
-        : [{ name: "upright", ratio: 1 }]),
+        : [{ name: "upright", time: duration }]),
     ],
+    defaults: [...liftPlan.defaults, load.use],
     contacts: [
       // Each foot keeps the contact the entry has it in: a seated body's
       // hanging foot is not planted on a floor it does not reach.

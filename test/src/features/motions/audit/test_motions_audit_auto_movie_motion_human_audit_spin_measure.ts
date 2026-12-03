@@ -1,9 +1,11 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { resolvedBones } from "../../internal/resolvedBones";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditSpin,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -51,28 +53,20 @@ const FINEST: number = 0.005;
  * @evidence contracts/development/testing.md#independent-expectations At 24 Hz, a snapped frame adds 20×24 degrees per second to the 90-degree base rate. The localized turn retains 20 degrees plus only steady motion in the final subdivision. Negating a quaternion preserves its rotation.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_spin_measure(): void {
+  const aroundY = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   function motion(
     angle: (t: number) => number,
   ): IAutoMovieMotionHumanAuditMotion {
     return {
-      duration: 2,
+      end: 2,
       segments: () => [],
-      bones: (_subject: string, t: number) => {
-        const turn = AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          angle(t),
-        );
-        return new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
-          [
-            "head",
-            {
-              bone: "head",
-              localRotation: turn,
-              worldPosition: { x: 0, y: 1.6, z: 0 },
-              worldRotation: turn,
-            },
-          ],
-        ]);
+      bones: () => (t: number) => {
+        const turn = aroundY(angle(t));
+        return resolvedBones([["head", { x: 0, y: 1.6, z: 0 }]], turn);
       },
     };
   }
@@ -97,29 +91,23 @@ export function test_motions_audit_auto_movie_motion_human_audit_spin_measure():
     snapped.turn.value >= SNAP &&
       snapped.turn.value <= SNAP + FINEST &&
       snapped.turn.where === "head" &&
-      snapped.turn.seconds >= 1 &&
-      snapped.turn.seconds <= 1.01 &&
+      snapped.turn.time >= 1 &&
+      snapped.turn.time <= 1.01 &&
       nclose(snapped.spin.value, RATE + SNAP * 24, ROUNDING),
   );
   const antipodal: IAutoMovieMotionHumanAuditSpin.IResult =
     AutoMovieMotionHumanAuditSpin.measure(
       {
-        duration: 2,
+        end: 2,
         segments: () => [],
-        bones: (subject: string, t: number) => {
-          const bones = motion((s: number): number => RATE * s).bones(
-            subject,
-            t,
-          );
-          const head: IAutoMovieResolvedBone = bones.get("head")!;
-          const q = head.worldRotation;
-          const flipped = t >= 1 ? { x: -q.x, y: -q.y, z: -q.z, w: -q.w } : q;
-          return new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
-            [
-              "head",
-              { ...head, localRotation: flipped, worldRotation: flipped },
-            ],
-          ]);
+        bones: (subject) => {
+          const read = motion((s) => RATE * s).bones(subject);
+          return (t) => {
+            const head = read(t)[AutoMovieEngineBoneIndex.head]!;
+            const q = head.worldRotation;
+            const flipped = t >= 1 ? { x: -q.x, y: -q.y, z: -q.z, w: -q.w } : q;
+            return resolvedBones([["head", head.worldPosition]], flipped);
+          };
         },
       },
       "a",

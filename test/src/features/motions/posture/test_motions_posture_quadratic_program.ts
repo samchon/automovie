@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-import { HumanQuadraticValue } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticValue";
-import { HumanQuadraticInterior } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticInterior";
+import { prepareHumanQuadraticValue } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticValue";
+import { prepareHumanQuadraticInterior } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticInterior";
 import { humanQuadraticProgramMultipliers } from "../../../../../packages/motions/src/posture/internal/humanQuadraticProgramMultipliers";
 import { humanQuadraticProgramSolve } from "../../../../../packages/motions/src/posture/internal/humanQuadraticProgramSolve";
 
@@ -79,7 +79,7 @@ export function test_motions_posture_quadratic_program(): void {
     nclose(unbound.x[0]!, 1, AGREEMENT) &&
       nclose(unbound.x[1]!, 2, AGREEMENT) &&
       nclose(
-        HumanQuadraticValue(plain, Float64Array.from([1, 2])),
+        prepareHumanQuadraticValue(plain)(Float64Array.from([1, 2])),
         -9,
         1e-12,
       ),
@@ -96,7 +96,7 @@ export function test_motions_posture_quadratic_program(): void {
   const projected: IAutoMovieMotionHumanQuadraticProgram.IState =
     humanQuadraticProgramSolve(capped);
   const interior: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-    HumanQuadraticInterior(capped);
+    prepareHumanQuadraticInterior(capped)().state;
   TestValidator.predicate(
     "a hard row projects the minimiser",
     nclose(projected.x[0]!, 1, AGREEMENT) &&
@@ -149,7 +149,7 @@ export function test_motions_posture_quadratic_program(): void {
     "a soft row trades its penalty against the curvature",
     nclose(humanQuadraticProgramSolve(soft).x[0]!, 0.5, AGREEMENT) &&
       nclose(
-        HumanQuadraticValue(soft, Float64Array.from([0.5])),
+        prepareHumanQuadraticValue(soft)(Float64Array.from([0.5])),
         0.375,
         1e-12,
       ),
@@ -157,7 +157,7 @@ export function test_motions_posture_quadratic_program(): void {
 
   // 6. A fixed variable.
   const fixed: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-    HumanQuadraticInterior({
+    prepareHumanQuadraticInterior({
       n: 2,
       band: 1,
       p: band([1, 1]),
@@ -166,7 +166,7 @@ export function test_motions_posture_quadratic_program(): void {
         { index: [0], coef: [1], l: 0, u: 0 },
         { index: [1], coef: [1], l: -Infinity, u: 1, weight: 10 },
       ],
-    });
+    })().state;
   TestValidator.predicate(
     "a fixed variable stays on its equation",
     fixed !== undefined &&
@@ -177,7 +177,7 @@ export function test_motions_posture_quadratic_program(): void {
 
   // 7. A heavy soft row beside a fixed variable.
   const heavy: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-    HumanQuadraticInterior({
+    prepareHumanQuadraticInterior({
       n: 2,
       band: 1,
       p: band([1, 1]),
@@ -186,7 +186,7 @@ export function test_motions_posture_quadratic_program(): void {
         { index: [1], coef: [1], l: 0, u: 0 },
         { index: [0, 1], coef: [1, 1], l: 1, u: Infinity, weight: 1e12 },
       ],
-    });
+    })().state;
   TestValidator.predicate(
     "a heavy soft row is solved",
     heavy !== undefined && heavy.x[1] === 0 && nclose(heavy.x[0]!, 1, INTERIOR),
@@ -194,13 +194,13 @@ export function test_motions_posture_quadratic_program(): void {
 
   // 8. A heavy soft row alone.
   const steep: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-    HumanQuadraticInterior({
+    prepareHumanQuadraticInterior({
       n: 1,
       band: 0,
       p: [Float64Array.from([1])],
       q: Float64Array.from([0]),
       rows: [{ index: [0], coef: [1], l: 1, u: Infinity, weight: 1e12 }],
-    });
+    })().state;
   TestValidator.predicate(
     "a heavy soft row alone is solved",
     steep !== undefined && nclose(steep.x[0]!, 1, INTERIOR),

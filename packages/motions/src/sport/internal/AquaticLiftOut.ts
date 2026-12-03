@@ -128,10 +128,10 @@ export namespace AquaticLiftOut {
       end: DURATION,
       contacts: [],
       events: [
-        { name: "facing", ratio: FACE },
-        { name: "lifted", ratio: LIFT },
-        { name: "over", ratio: OVER },
-        { name: "lying", ratio: 1 },
+        { name: "facing", time: FACE * DURATION },
+        { name: "lifted", time: LIFT * DURATION },
+        { name: "over", time: OVER * DURATION },
+        { name: "lying", time: DURATION },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const u: number = Math.max(0, Math.min(1, t / DURATION));
@@ -380,10 +380,10 @@ export namespace AquaticLiftOut {
       end: DURATION,
       contacts,
       events: [
-        { name: "grip", ratio: FACE },
-        { name: "lifted", ratio: LIFT },
-        { name: "released", ratio: RELEASE },
-        { name: "standing", ratio: 1 },
+        { name: "grip", time: FACE * DURATION },
+        { name: "lifted", time: LIFT * DURATION },
+        { name: "released", time: RELEASE * DURATION },
+        { name: "standing", time: DURATION },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const u: number = Math.max(0, Math.min(1, t / DURATION));

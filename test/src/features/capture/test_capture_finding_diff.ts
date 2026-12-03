@@ -110,13 +110,13 @@ export async function test_capture_finding_diff(): Promise<void> {
                 diagnostics: {
                   scope,
                   time: {
-                    filmSeconds: cell.time.seconds,
+                    filmTime: cell.time.seconds,
                     ...(shotSeconds === undefined
                       ? {}
                       : {
                           shot: {
                             path: scope,
-                            seconds: shotSeconds(cell.time.seconds),
+                            time: shotSeconds(cell.time.seconds),
                           },
                         }),
                   },
@@ -329,7 +329,7 @@ export async function test_capture_finding_diff(): Promise<void> {
             entry.state,
             entry.state === "carried" ? entry.change : null,
             entry.earlier?.finding.witness.rank,
-            entry.earlier?.time.filmSeconds,
+            entry.earlier?.time.filmTime,
           ],
         )
       : null,
@@ -360,8 +360,8 @@ export async function test_capture_finding_diff(): Promise<void> {
   TestValidator.equals(
     "both observations remain available",
     [
-      unmatched?.earlier?.time.filmSeconds,
-      unmatched?.current?.time.filmSeconds,
+      unmatched?.earlier?.time.filmTime,
+      unmatched?.current?.time.filmTime,
     ],
     [1, 2],
   );
@@ -380,7 +380,7 @@ export async function test_capture_finding_diff(): Promise<void> {
     partial?.success === true ? partial.entries[0] : undefined;
   TestValidator.equals(
     "the omitted earlier witness still points at two seconds",
-    omittedWorst?.earlier?.time.filmSeconds,
+    omittedWorst?.earlier?.time.filmTime,
     2,
   );
 
@@ -581,9 +581,9 @@ export async function test_capture_finding_diff(): Promise<void> {
     witness: {
       rank: 1,
       time: {
-        filmSeconds: 1,
+        filmTime: 1,
         outputFrame: 2,
-        shot: { path: "shot", seconds: 1 },
+        shot: { path: "shot", time: 1 },
       },
     },
   };

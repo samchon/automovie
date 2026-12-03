@@ -35,19 +35,25 @@ export function test_engine_physics_root_tracking_force(): void {
   TestValidator.predicate(
     "implicit spring and damping terms oppose velocity and scale linearly within the cap",
     vclose(
-      AutoMovieEnginePhysicalTracking.force(error, velocity, 2, 8, 4, 12, 0.25),
+      AutoMovieEnginePhysicalTracking.prepareForce(0.25)(
+        error,
+        velocity,
+        2,
+        8,
+        4,
+        12,
+      ),
       { x: 2, y: -10 / 7, z: -12 / 7 },
       FORCE_ROUNDING,
     ) &&
       vclose(
-        AutoMovieEnginePhysicalTracking.force(
+        AutoMovieEnginePhysicalTracking.prepareForce(0.25)(
           { x: 2, y: -1, z: 0 },
           { x: 1.5, y: -0.5, z: 1 },
           2,
           8,
           4,
           12,
-          0.25,
         ),
         { x: 4, y: -20 / 7, z: -24 / 7 },
         FORCE_ROUNDING,
@@ -56,14 +62,13 @@ export function test_engine_physics_root_tracking_force(): void {
   TestValidator.predicate(
     "the cap rescales the whole force rather than limiting its components individually",
     vclose(
-      AutoMovieEnginePhysicalTracking.force(
+      AutoMovieEnginePhysicalTracking.prepareForce(0)(
         { x: 3 / 8, y: 1 / 2, z: 0 },
         rest,
         2,
         8,
         4,
         2,
-        0,
       ),
       { x: 6 / 5, y: 8 / 5, z: 0 },
       FORCE_ROUNDING,
@@ -72,12 +77,26 @@ export function test_engine_physics_root_tracking_force(): void {
   TestValidator.predicate(
     "zero cap and zero demand each produce zero force",
     vclose(
-      AutoMovieEnginePhysicalTracking.force(error, velocity, 2, 8, 4, 0, 0.25),
+      AutoMovieEnginePhysicalTracking.prepareForce(0.25)(
+        error,
+        velocity,
+        2,
+        8,
+        4,
+        0,
+      ),
       rest,
       FORCE_ROUNDING,
     ) &&
       vclose(
-        AutoMovieEnginePhysicalTracking.force(rest, rest, 2, 8, 4, 12, 0.25),
+        AutoMovieEnginePhysicalTracking.prepareForce(0.25)(
+          rest,
+          rest,
+          2,
+          8,
+          4,
+          12,
+        ),
         rest,
         FORCE_ROUNDING,
       ),

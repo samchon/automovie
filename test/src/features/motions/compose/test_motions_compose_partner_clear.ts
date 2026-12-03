@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { humanPartnerClearOnto } from "../../../../../packages/motions/src/compose/internal/humanPartnerClearOnto";
+import { prepareHumanPartnerClearOnto } from "../../../../../packages/motions/src/compose/internal/humanPartnerClearOnto";
 import { TestValidator } from "@nestia/e2e";
 
 /** A placed segment, by its bone only (the merge reads nothing else). */
@@ -54,7 +54,7 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
 export function test_motions_compose_partner_clear(): void {
   // 1. Clear.
   const cleared: IAutoMovieMotionHumanPosture =
-    humanPartnerClearOnto(POSTURE, "leftArm", [
+    prepareHumanPartnerClearOnto("leftArm")(POSTURE, [
       segment("head"),
       segment("chest"),
     ]);
@@ -71,10 +71,7 @@ export function test_motions_compose_partner_clear(): void {
 
   // 2. Rests.
   const rested: IAutoMovieMotionHumanPosture =
-    humanPartnerClearOnto(
-      POSTURE,
-      "leftArm",
-      [],
+    prepareHumanPartnerClearOnto("leftArm")(POSTURE, [],
       [segment("chest")],
     );
   TestValidator.predicate(
@@ -86,7 +83,7 @@ export function test_motions_compose_partner_clear(): void {
   // 3. No goal.
   TestValidator.predicate(
     "no goal, unchanged",
-    humanPartnerClearOnto(POSTURE, "rightArm", [
+    prepareHumanPartnerClearOnto("rightArm")(POSTURE, [
       segment("head"),
     ]) === POSTURE,
   );

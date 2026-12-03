@@ -39,7 +39,10 @@ export function prepareDisplayHumanPosture(
           goal.planted === true,
       ),
     );
-    if (Object.keys(plants).length === 0) return clamped;
-    return refit(clamped, plants, {}).pose;
+    const displayed: IAutoMoviePose =
+      Object.keys(plants).length === 0 ? clamped : refit(clamped, plants, {}).pose;
+    return posture.compression === undefined
+      ? displayed
+      : { ...displayed, compression: posture.compression };
   };
 }

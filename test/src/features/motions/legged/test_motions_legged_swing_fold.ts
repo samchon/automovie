@@ -213,8 +213,8 @@ function verify<Affordance extends string, Dimension extends string>(
       const land = stance.start;
       const epsilon = 1e-7;
       if (
-        lift - epsilon < folded.plan.from ||
-        land + epsilon > folded.plan.to ||
+        lift - epsilon < folded.plan.start ||
+        land + epsilon > folded.plan.end ||
         land - lift <= epsilon * 2
       )
         return;

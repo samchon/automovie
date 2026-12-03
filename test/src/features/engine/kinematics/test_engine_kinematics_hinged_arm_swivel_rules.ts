@@ -19,38 +19,24 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_engine_kinematics_hinged_arm_swivel_rules(): void {
   // 1.
+  const nearest = AutoMovieEngineHingedArmSwivel.prepareNearestAdmissible([{ from: 0, to: 90 }]);
   TestValidator.predicate(
     "the nearest admissible swivel",
-    AutoMovieEngineHingedArmSwivel.nearestAdmissible(30, [
-      { from: 0, to: 90 },
-    ]) === 30 &&
-      AutoMovieEngineHingedArmSwivel.nearestAdmissible(120, [
-        { from: 0, to: 90 },
-      ]) === 90 &&
-      AutoMovieEngineHingedArmSwivel.nearestAdmissible(-170, [
+    nearest(30) === 30 &&
+      nearest(120) === 90 &&
+      AutoMovieEngineHingedArmSwivel.prepareNearestAdmissible([
         { from: 0, to: 90 },
         { from: 100, to: 180 },
-      ]) === 180 &&
-      AutoMovieEngineHingedArmSwivel.nearestAdmissible(0, []) === null,
+      ])(-170) === 180 &&
+      AutoMovieEngineHingedArmSwivel.prepareNearestAdmissible([])(0) === null,
   );
 
   // 2.
   const root: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const softened: IAutoMovieVector3 = AutoMovieEngineHingedArmSwivel.soften(
-    root,
-    { x: 0, y: 0, z: 1.9 },
-    1,
-    1,
-    0.9,
-  );
+  const soften = AutoMovieEngineHingedArmSwivel.prepareSoften(1, 1, 0.9);
+  const softened: IAutoMovieVector3 = soften(root, { x: 0, y: 0, z: 1.9 });
   const expected: number = 1.8 + 0.2 * (1 - 81 / 3.5 ** 4);
-  const near: IAutoMovieVector3 = AutoMovieEngineHingedArmSwivel.soften(
-    root,
-    { x: 0, y: 1.5, z: 0 },
-    1,
-    1,
-    0.9,
-  );
+  const near: IAutoMovieVector3 = soften(root, { x: 0, y: 1.5, z: 0 });
   TestValidator.predicate(
     "a far target is softened along its line and a near one kept",
     Math.abs(softened.z - expected) <= 1e-12 &&

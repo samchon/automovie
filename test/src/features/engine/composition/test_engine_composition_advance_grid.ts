@@ -28,38 +28,44 @@ export function test_engine_composition_advance_grid(): void {
   function linear(from: number, to: number): number {
     return to - from;
   }
+  const advance = AutoMovieEngineSchedule.prepareAdvanceGrid(10, linear);
+  const withoutBound = AutoMovieEngineSchedule.prepareAdvanceGrid(
+    10,
+    () => undefined,
+  );
+  const negativeBound = AutoMovieEngineSchedule.prepareAdvanceGrid(10, () => -1);
   TestValidator.equals(
     "first uncertified",
-    AutoMovieEngineSchedule.advanceGrid(0, 10, 5, linear),
+    advance(0, 5),
     5,
   );
   TestValidator.equals(
     "all certified",
-    AutoMovieEngineSchedule.advanceGrid(0, 10, 100, linear),
+    advance(0, 100),
     11,
   );
   TestValidator.equals(
     "no margin",
-    AutoMovieEngineSchedule.advanceGrid(0, 10, 0, linear),
+    advance(0, 0),
     1,
   );
   TestValidator.equals(
     "at the end",
-    AutoMovieEngineSchedule.advanceGrid(10, 10, 5, linear),
+    advance(10, 5),
     11,
   );
   TestValidator.equals(
     "no bound",
-    AutoMovieEngineSchedule.advanceGrid(3, 10, 5, () => undefined),
+    withoutBound(3, 5),
     4,
   );
   TestValidator.equals(
     "from the middle",
-    AutoMovieEngineSchedule.advanceGrid(4, 10, 2.5, linear),
+    advance(4, 2.5),
     7,
   );
   TestValidator.predicate(
     "negative",
-    throwsError(() => AutoMovieEngineSchedule.advanceGrid(0, 10, 5, () => -1)),
+    throwsError(() => negativeBound(0, 5)),
   );
 }

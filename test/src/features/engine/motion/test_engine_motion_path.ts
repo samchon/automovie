@@ -40,7 +40,8 @@ import { vclose } from "../../internal/vclose";
  *    the first tangent are refused.
  * 9. A plan of 5 m straight and a quarter turn left of radius 4 reads its own
  *    distances: half way round the turn it stands 5 + 4 sin 45 ahead and 4 - 4
- *    cos 45 to the left, bending 1/4 toward the centre.
+ *    cos 45 to the left, bending 1/4 toward the centre. A point directly above
+ *    the 15-degree place projects to that distance within film refinement.
  */
 export function test_engine_motion_path(): void {
   // 1.
@@ -272,6 +273,30 @@ export function test_engine_motion_path(): void {
         Math.sqrt(10),
         AutoMovieEngineFilmTolerance.REFINEMENT,
       ),
+  );
+  const angle: number = Math.PI / 12;
+  const circlePoint: IAutoMovieVector3 = point(
+    4 - 4 * Math.cos(angle),
+    0,
+    5 + 4 * Math.sin(angle),
+  );
+  const nearestBend: AutoMovieEngineMotionPath.INearest = route.nearest({
+    ...circlePoint,
+    y: 1,
+  });
+  TestValidator.predicate(
+    "the refined turn projects to the expected point and arc distance",
+    nclose(
+      nearestBend.distance,
+      5 + 4 * angle,
+      AutoMovieEngineFilmTolerance.REFINEMENT,
+    ) &&
+      vclose(
+        nearestBend.point,
+        circlePoint,
+        AutoMovieEngineFilmTolerance.REFINEMENT,
+      ) &&
+      nclose(nearestBend.gap, 1, AutoMovieEngineFilmTolerance.REFINEMENT),
   );
   TestValidator.predicate(
     "it runs straight on past its ends",

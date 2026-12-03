@@ -86,13 +86,11 @@ export function test_engine_kinematics_prescribed_twist_placed(): void {
         rightHand: axes,
       },
       effectorRotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(axes.twist, 0.02),
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          axes.abduction,
-          (0.277 * 180) / Math.PI,
-        ),
+        AutoMovieEngineQuaternion.prepareAxisAngle(axes.twist)(0.02),
+        AutoMovieEngineQuaternion.prepareAxisAngle(axes.abduction)((0.277 * 180) / Math.PI),
       ),
     });
+  const solve = AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(fit);
   function placed(twist: number): number | null | undefined {
     const near: IAutoMovieSwivelNear = {
       swivel: 0,
@@ -102,9 +100,7 @@ export function test_engine_kinematics_prescribed_twist_placed(): void {
       twist,
     };
     const result: IAutoMovieSeededChainFit =
-      AutoMovieEngineMotionKinematics.solveSeededChainFit(
-        fit,
-        { x: 0, y: 0, z: 2 },
+      solve({ x: 0, y: 0, z: 2 },
         near,
       );
     return result.pose.joints.find(

@@ -59,15 +59,15 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
       },
       samples: [
         {
-          time: { filmSeconds: 1.25, outputFrame: 30 },
+          time: { filmTime: 1.25, outputFrame: 30 },
           entry: null,
           projection: { status: "behind" },
         },
         {
           time: {
-            filmSeconds: 1.5,
+            filmTime: 1.5,
             outputFrame: 36,
-            shot: { path: "turn", seconds: 0.625 },
+            shot: { path: "turn", time: 0.625 },
           },
           entry: 2,
           baseline: {
@@ -91,7 +91,7 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
           },
         },
         {
-          time: { filmSeconds: 1.75, outputFrame: 42 },
+          time: { filmTime: 1.75, outputFrame: 42 },
           entry: null,
           projection: { status: "unprojectable" },
           support: { success: false },
@@ -262,8 +262,8 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
   ): Promise<IAutoMovieDrawDescription | IAutoMovieDrawResult | void> {
     if (request.kind === "describe") return { subject, renderer: "fixture" };
     if (request.kind === "speak") return;
-    const filmSeconds: number = request.call.seconds;
-    times.push(filmSeconds);
+    const filmTime: number = request.call.seconds;
+    times.push(filmTime);
     return structuredClone({
       pixels: Buffer.alloc(subject.width * subject.height * 4, 127).toString(
         "base64",
@@ -286,7 +286,7 @@ export async function test_render_capture_retain_motion_trails(): Promise<void> 
       },
       diagnostics: {
         scope: "film",
-        time: { filmSeconds, outputFrame: 36 },
+        time: { filmTime, outputFrame: 36 },
         findings: [],
         coverage: [],
       },

@@ -280,9 +280,9 @@ export namespace crawlInchworm {
       ends: { kind: "standing" },
       ...(context.params.balance === undefined ? {} : { balance: context.params.balance }),
       eventsOf: (events, byStance): IAutoMovieMotionEvent[] => {
-        function ratio(index: number | undefined, name: string): number {
+        function time(index: number | undefined, name: string): number {
           const found: number | undefined =
-            index === undefined ? undefined : events[index]?.ratio;
+            index === undefined ? undefined : events[index]?.time;
           if (found === undefined)
             throw new Error(`The inchworm support plan has no event ${name}`);
           return found;
@@ -295,16 +295,16 @@ export namespace crawlInchworm {
             return [
               {
                 name: `${limb}Liftoff${n}`,
-                ratio: ratio(byStance[before]?.stance, stances[before]!.event ?? `stance${before}`),
+                time: time(byStance[before]?.stance, stances[before]!.event ?? `stance${before}`),
               },
               {
                 name: `${limb}Touchdown${n}`,
-                ratio: ratio(byStance[stance]?.bear, `bear${stance}`),
+                time: time(byStance[stance]?.bear, `bear${stance}`),
               },
             ];
           }),
-          { name: "rising", ratio: ratio(byStance[folded]?.stance, `folded${cycles}`) },
-        ].sort((a, b): number => a.ratio - b.ratio);
+          { name: "rising", time: time(byStance[folded]?.stance, `folded${cycles}`) },
+        ].sort((a, b): number => a.time - b.time);
       },
     });
   }

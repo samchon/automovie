@@ -49,9 +49,9 @@ export async function test_motions_authoring_grip_operate_fixed_slider(): Promis
       },
     });
   const start: number =
-    plan.events.find((event) => event.name === "strokeStart")!.ratio * plan.end;
+    plan.events.find((event) => event.name === "strokeStart")!.time;
   const end: number =
-    plan.events.find((event) => event.name === "strokeEnd")!.ratio * plan.end;
+    plan.events.find((event) => event.name === "strokeEnd")!.time;
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, {
     ...plan,
     interrupts: {},

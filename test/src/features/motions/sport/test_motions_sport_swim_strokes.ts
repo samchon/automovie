@@ -107,7 +107,7 @@ function check(
     const cue = swim.events.find((event) => event.name === name);
     TestValidator.predicate(
       `${request.stroke} ${name} occurs at ${second} s`,
-      cue !== undefined && nclose(cue.ratio * phases.end, second, 1e-12),
+      cue !== undefined && nclose(cue.time, second, 1e-12),
     );
   }
   TestValidator.predicate("surface swim has no ground contacts", swim.contacts.length === 0);

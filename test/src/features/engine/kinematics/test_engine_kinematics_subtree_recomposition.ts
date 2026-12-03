@@ -8,7 +8,6 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonPoseResolution,
-  IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -165,11 +164,10 @@ function identical(
 function full(
   joints: IAutoMovieJointPose[],
   root: IAutoMovieTransform | null = null,
-  requested?: ReadonlySet<AutoMovieHumanoidBone>,
+  requested?: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieResolvedBone[] {
-  return AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
-    SKELETON,
-  ).resolve(pose(joints, root), undefined, requested);
+  const frames = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(SKELETON).resolve(pose(joints, root));
+  return requested === undefined ? frames : frames.filter((frame) => requested.includes(frame.bone));
 }
 
 /**
@@ -231,19 +229,21 @@ export function test_engine_kinematics_subtree_recomposition(): void {
       identical(rig.resolve(pose(joints, root)), full(joints, root)),
     );
 
-  const left: ReadonlySet<AutoMovieHumanoidBone> = new Set(["leftHand"]);
-  const right: ReadonlySet<AutoMovieHumanoidBone> = new Set(["rightHand"]);
+  const left = ["leftHand"] as const;
+  const right = ["rightHand"] as const;
+  const leftDemand = rig.prepareBones(left);
+  const rightDemand = rig.prepareBones(right);
   const demanded: IAutoMovieJointPose[] = edited(
     joint("rightUpperArm", 15, 45, 0),
   );
   TestValidator.predicate(
     "a second demand on one pose adds only its missing rows",
     identical(
-      rig.resolve(pose(demanded, moved), undefined, left),
+      leftDemand.resolve(pose(demanded, moved)),
       full(demanded, moved, left),
     ) &&
       identical(
-        rig.resolve(pose(demanded, moved), undefined, right),
+        rightDemand.resolve(pose(demanded, moved)),
         full(demanded, moved, right),
       ),
   );
@@ -254,11 +254,11 @@ export function test_engine_kinematics_subtree_recomposition(): void {
   TestValidator.predicate(
     "an edit outside a demand's closure leaves it identical",
     identical(
-      rig.resolve(pose(leftEdited, moved), undefined, right),
+      rightDemand.resolve(pose(leftEdited, moved)),
       full(leftEdited, moved, right),
     ) &&
       identical(
-        rig.resolve(pose(leftEdited, moved), undefined, left),
+        leftDemand.resolve(pose(leftEdited, moved)),
         full(leftEdited, moved, left),
       ),
   );

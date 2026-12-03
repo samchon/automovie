@@ -111,6 +111,7 @@ export function test_engine_finger_rom(): void {
   );
 
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  const clamp = AutoMovieEngineKinematics.prepareClampPose(body.skeleton);
   function clamped(
     joints: Partial<
       Record<AutoMovieHumanoidBone, readonly [number, number, number]>
@@ -129,7 +130,7 @@ export function test_engine_finger_rom(): void {
       ),
     };
     return new Map(
-      AutoMovieEngineKinematics.clampPose(pose, body.skeleton).joints.map(
+      clamp(pose).joints.map(
         (
           j: IAutoMovieJointPose,
         ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [j.bone, j],

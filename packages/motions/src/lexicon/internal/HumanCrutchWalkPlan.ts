@@ -362,7 +362,7 @@ export function HumanCrutchWalkPlan(
     ],
     events: [...plan.events].sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-        a.ratio - b.ratio,
+        a.time - b.time,
     ),
   };
 }

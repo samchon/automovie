@@ -76,8 +76,8 @@ export async function test_render_draw_sample_authored_motion_trails(): Promise<
         return {
           route,
           baseline: {
-            time: sample.time.shot!.seconds,
-            position: point(sample.time.filmSeconds, 0, -5),
+            time: sample.time.shot!.time,
+            position: point(sample.time.filmTime, 0, -5),
             yawDeg: 90,
             tangent: point(1, 0, 0),
           },
@@ -85,7 +85,7 @@ export async function test_render_draw_sample_authored_motion_trails(): Promise<
           forwardAxis: point(0, 0, 1),
           support: {
             socket,
-            support: sample.time.filmSeconds <= 2 ? deck : detached,
+            support: sample.time.filmTime <= 2 ? deck : detached,
             anchor,
           },
         };
@@ -121,9 +121,9 @@ export async function test_render_draw_sample_authored_motion_trails(): Promise<
   assert.deepEqual(
     sampled.map(({ time, entry }) => [time.outputFrame, entry, time.shot]),
     [
-      [36, 0, { path: "shot:a", seconds: 2.5 }],
-      [48, 1, { path: "shot:b", seconds: 0 }],
-      [60, 1, { path: "shot:b", seconds: 0.5 }],
+      [36, 0, { path: "shot:a", time: 2.5 }],
+      [48, 1, { path: "shot:b", time: 0 }],
+      [60, 1, { path: "shot:b", time: 0.5 }],
     ],
   );
   for (const element of sampled) {

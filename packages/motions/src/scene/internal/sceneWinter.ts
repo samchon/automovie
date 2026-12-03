@@ -240,7 +240,7 @@ function prepareWinterPlan(
             ...motion,
             events: [
               ...motion.events,
-              { name: event.name, ratio: event.time / motion.end },
+              { name: event.name, time: event.time },
             ],
           },
     ),

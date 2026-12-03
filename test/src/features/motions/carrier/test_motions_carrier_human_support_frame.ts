@@ -41,7 +41,7 @@ namespace part_human_support_frame_board {
     ): HumanSupportFrame.IBoardContext {
       return {
         entry: { supports },
-        start: 0.5,
+        offset: 0.5,
         prop: (
           subject: string,
         ): ReturnType<HumanSupportFrame.IBoardContext["prop"]> => ({
@@ -98,7 +98,7 @@ namespace part_human_support_frame_floor {
    * `HumanSupportFrame`'s entry readings: `contact` is what an entry part bears
    * on, the ground when it declares none; `floor` is the height of the floor
    * the planted feet touch, the lowest of their sole sockets, the ground's 0
-   * with no foot planted; `at` reads a ground support as a still frame at its
+   * with no foot planted; `prepareAt` reads a ground support as a still frame at its
    * height.
    *
    * The body is built whole (`humanFixtureBody`): the sole sockets are read
@@ -160,10 +160,7 @@ namespace part_human_support_frame_floor {
         ROUNDING,
       ) && HumanSupportFrame.floor(body, lifted) === 0,
     );
-    const frame: ReturnType<typeof HumanSupportFrame.at> = HumanSupportFrame.at(
-      low,
-      1,
-    );
+    const frame = HumanSupportFrame.prepareAt(low)(1);
     TestValidator.equals(
       "the ground",
       [frame.support, frame.position, frame.velocity, frame.acceleration],
@@ -209,7 +206,7 @@ namespace part_human_support_frame_floor {
     const aimed: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.plan(
       riding,
       {
-        duration: 1,
+        end: 1,
         events: [],
         contacts: [],
         posture: () => riding.entry.posture,
@@ -224,9 +221,9 @@ namespace part_human_support_frame_floor {
     reads.length = 0;
     aimed.posture(0.75);
     TestValidator.equals(
-      "an aimed carry reads only its entry and sampled frames",
+      "an aimed carry reuses its bound entry and reads the requested frame",
       reads,
-      [0, 0.75],
+      [0.75],
     );
   }
 }
@@ -244,8 +241,8 @@ namespace part_human_support_frame_floor {
  * 3. Raise the standing entry by 0.5 m and raise its floor by the same amount.
  *    With both feet lifted, use zero. Read the ground frame at the origin with
  *    zero velocity and acceleration.
- * 4. On a translating prop, one aimed posture reads exactly the entry and
- *    requested frames, without reading neighbouring times.
+ * 4. On a translating prop, one aimed posture reuses its prepared entry frame
+ *    and reads only the requested second.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify gait speed, boarding state, floor height and ground-frame reads.
  * @evidence contracts/development/testing.md#behavioral-verification Separate fixtures exercise the boarding gate and the entry's actual feet and support records.

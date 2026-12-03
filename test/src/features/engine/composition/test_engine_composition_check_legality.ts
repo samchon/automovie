@@ -43,7 +43,7 @@ export function test_engine_composition_check_legality(): void {
       entry(1, "turn", 1, 2),
       entry(2, "turn", 2, 3),
     ],
-    duration: 3,
+    end: 3,
   };
   const rules: IAutoMovieCheckLegality.IRule[] = [
     {
@@ -57,8 +57,8 @@ export function test_engine_composition_check_legality(): void {
         e: IAutoMovieScheduleEntry,
         whole: IAutoMovieSchedule,
       ): string | null =>
-        e.end === whole.duration
-          ? `ends at ${e.end} of ${whole.duration}`
+        e.end === whole.end
+          ? `ends at ${e.end} of ${whole.end}`
           : null,
     },
   ];

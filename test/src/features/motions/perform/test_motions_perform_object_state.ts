@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
 
 /**
- * `HumanPerformanceObject.travel` gives one input per coupled degree of freedom
+ * `HumanPerformanceObject.provisionalTravel` gives one input per coupled degree of freedom
  * of a prop at a second from its writers in film order: the latest writer begun
  * of each degree, read within its window and held at its last travel after it;
  * a later writer of another coordinate of the same degree replaces the old
@@ -29,20 +29,22 @@ export function test_motions_perform_object_state(): void {
     {
       articulation: "hinge",
       leader: "hinge",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       travel: (seconds: number): number => 10 * seconds,
     },
     {
       articulation: "hingeMirror",
       leader: "hinge",
-      from: 2,
-      to: 3,
+      start: 2,
+      end: 3,
       travel: (seconds: number): number => 100 + seconds,
     },
   ];
   function at(seconds: number): Record<string, number> {
-    return HumanPerformanceObject.travel(writers, seconds);
+    const travel = HumanPerformanceObject.provisionalTravel(writers, seconds);
+    if (travel === undefined) throw new Error("Expected the declared writers");
+    return travel;
   }
 
   TestValidator.equals("before any writer", at(-1), {});

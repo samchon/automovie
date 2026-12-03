@@ -35,9 +35,7 @@ import { ballCourtSphere } from "./ballCourtSphere";
 /**
  * Plan a planted basketball or handball phrase on the same clock as its
  * release. Basketball's return from the floor and the handball throw keep the
- * actual ball as a single performance prop. The contest raises the hands
- * without an authored ball impulse. FIBA WABC Level 2 §1.1.1 identifies a
- * high-hand finish for a closeout. Wagner et al. (2011), J Sports Sci Med
+ * actual ball as a single performance prop. Wagner et al. (2011), J Sports Sci Med
  * 10:73–80, distinguishes grounded and airborne handball delivery. This first
  * grounded version uses a planted base and a separate arm cocking and delivery
  * phase. Phase durations and limb targets are provisional staging values.
@@ -72,17 +70,16 @@ export function ballCourt(
 ): IAutoMovieMotionHumanPrepared {
   const { body, params }: typeof context = context;
   const row: (typeof PHRASES)[Kind] = PHRASES[kind];
-  const guard: boolean = kind === "highHandContest";
   const dribble: boolean = kind === "dribbleRelease";
   const one: boolean = dribble || kind === "handballThrow";
   const hands: readonly AutoMovieHumanSide[] = one
     ? [params.hand ?? "right"]
     : ["left", "right"];
   const phases: IAutoMovieMotionHumanPhases<ballCourtClock.Instant> =
-    ballCourtClock(context, row, guard);
+    ballCourtClock(context, row);
   const target: IAutoMovieVector3 | undefined = params.at;
   const prop: string | undefined = params.prop;
-  if (!guard && prop === undefined)
+  if (prop === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "prop",
@@ -90,7 +87,7 @@ export function ballCourt(
       reason: `${kind} releases a real prop`,
       fix: "name the ball the performer is holding",
     });
-  if (!guard && !dribble && target === undefined)
+  if (!dribble && target === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "at",
@@ -98,11 +95,8 @@ export function ballCourt(
       reason: `${kind} needs an aim point`,
       fix: "give a world point for the flight or its first floor contact",
     });
-  const ball: ballCourtSphere.IResult | undefined =
-    guard || prop === undefined
-      ? undefined
-      : ballCourtSphere(context, prop, hands);
-  const radius: number = ball?.sphere.radius ?? 0;
+  const ball: ballCourtSphere.IResult = ballCourtSphere(context, prop, hands);
+  const radius: number = ball.sphere.radius;
   const arm: number = body.measure.upperArm + body.measure.forearm;
 
   // The body's own frame at the entry: the shoulders' midpoint, held from
@@ -112,8 +106,8 @@ export function ballCourt(
   const chest: IAutoMovieMotionFrameTarget = { type: "link", link: "chest" };
   const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     AutoMovieEngineVector3.prepareLerp(
-      at0({ type: "link", link: "leftUpperArm" }),
-      at0({ type: "link", link: "rightUpperArm" }),
+      at0({ type: "place", name: "shoulder", side: "left" }),
+      at0({ type: "place", name: "shoulder", side: "right" }),
     )(0.5),
     at0(chest),
   );
@@ -201,13 +195,12 @@ export function ballCourt(
       track: "live",
     };
   }
-  // A hand that holds the ball carries it to the chamber and the release; a
-  // free hand (a contest's, or the second hand on a ball picked up in one)
-  // lays its open palm on the ball's side there.
+  // A hand that holds the ball carries it to the chamber and the release. A
+  // free hand lays its open palm on the ball's side there.
   const stages = (
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanReach.IStage<ballCourtClock.Instant>[] =>
-    ball === undefined || !holding(side)
+    !holding(side)
       ? [
           { type: "goal", goal: palm(side, 0, 0), start: "ready" },
           { type: "goal", goal: palm(side, 1, 0), start: "stroke" },
@@ -223,7 +216,7 @@ export function ballCourt(
   // does not takes the ball's grip site by the chamber and opens on it at the
   // release, so a ball picked up in one hand is passed with two.
   const holding = (side: AutoMovieHumanSide): boolean =>
-    prop !== undefined && context.entry.holds[side] === prop;
+    context.entry.holds[side] === prop;
   const carriers: readonly AutoMovieHumanSide[] = hands.filter(holding);
   const extend: boolean = kind === "setShot" || kind === "handballThrow";
   const arms: IAutoMovieMotionHumanPreparedPart[] = hands.map(
@@ -263,16 +256,15 @@ export function ballCourt(
         track: "frozen",
       }),
     );
-  if (ball !== undefined && prop !== undefined)
-    parts.push(
-      AutoMovieMotionHumanCustody.launch(context, {
-        phases,
-        prop,
-        sides: carriers,
-        time: "stroke",
-        aim: aim(context, ball, kind, row, target),
-      }),
-    );
+  parts.push(
+    AutoMovieMotionHumanCustody.launch(context, {
+      phases,
+      prop,
+      sides: carriers,
+      time: "stroke",
+      aim: aim(context, ball, kind, row, target),
+    }),
+  );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -419,12 +411,5 @@ const PHRASES: Readonly<Record<Kind, IPHRASESEntryItem>> = {
     prepare: 0.48,
     attack: 0.22,
     flight: 0.33,
-  },
-  highHandContest: {
-    depth: 0.05,
-    lean: 7,
-    prepare: 0.34,
-    attack: 0.55,
-    flight: 0,
   },
 };

@@ -156,7 +156,7 @@ export function test_engine_film_effect_materialization(): void {
           nclose(runtime.effect.start, start / 24, FRAME_SECONDS_TOLERANCE) &&
           nclose(runtime.effect.end, end / 24, FRAME_SECONDS_TOLERANCE) &&
           nclose(
-            runtime.effect.fixedStepSeconds,
+            runtime.effect.fixedStepDuration,
             1 / 24,
             FRAME_SECONDS_TOLERANCE,
           )
@@ -241,7 +241,7 @@ export function test_engine_film_effect_materialization(): void {
         FRAME_SECONDS_TOLERANCE,
       ) &&
       nclose(
-        rationalRuntime.effect.fixedStepSeconds,
+        rationalRuntime.effect.fixedStepDuration,
         1001 / 30000,
         FRAME_SECONDS_TOLERANCE,
       ),

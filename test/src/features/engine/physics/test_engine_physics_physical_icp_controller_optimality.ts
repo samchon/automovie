@@ -92,7 +92,7 @@ export function test_engine_physics_physical_icp_controller_optimality(): void {
   for (const c of cases) {
     const desired = { x: 0, y: 0 };
     const result: AutoMovieEnginePhysicalIcpController.IResult =
-      AutoMovieEnginePhysicalIcpController.update({
+      AutoMovieEnginePhysicalIcpController.prepareUpdate({ dt, parameters })({
         state: c.state,
         support: [
           { x: c.box.x0, y: c.box.y0 },
@@ -105,8 +105,6 @@ export function test_engine_physics_physical_icp_controller_optimality(): void {
         capture: c.error,
         center: { x: 0, y: 0 },
         omega,
-        dt,
-        parameters,
       });
 
     // The motion frame and the reference's matrices in it.

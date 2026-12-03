@@ -10,7 +10,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieHit,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropFlight,
@@ -25,7 +24,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { collectHumanGrips } from "./collectHumanGrips";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
@@ -44,10 +42,10 @@ import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/h
  * holds (a bat striking the incoming ball), and the floor, through the engine's
  * one resolver (`AutoMovieEnginePhysicalProjectile.firstContact`). The step keeps the prop from
  * crossing the thinnest collider it may meet in one step, finger bones aside: a
- * finger is the stated blind spot. A person is read only as the gap to them
- * could close at the audit's part speed and the flight's own (conservative
- * advancement), the floor and a prop standing still only as the flight could
- * close on them. A hull counts by twice the depth of its vertices' centroid
+ * finger is the stated blind spot. Displayed bones have no material speed
+ * certificate here, so their colliders use the scan grid. The floor and a
+ * stationary prop use the engine's fixed-collider certificate. A hull counts
+ * by twice the depth of its vertices' centroid
  * inside it, the diameter of the largest ball about that point within it, which
  * no width of the hull is less than. A pass leaves the body it passes through
  * behind. A bounce separately names its resolved collider for the engine's
@@ -91,9 +89,9 @@ export namespace HumanPropSweep {
    * after its zero the film still runs, the id of a collider to leave out (the
    * body a pass goes through) and the collider whose existing support or
    * rebound contact the projectile is leaving, the first meeting, or null when
-   * it meets nothing before the horizon. Only the engine's certificate can
-   * defer a departing collider's initial contact and it continues to check
-   * later entry.
+   * it meets nothing before the horizon, with the flight used to find it.
+   * Only the engine's certificate can defer a departing collider's initial
+   * contact, and it continues to check later entry.
    */
   export function prepareSweep(
     self: IAutoMovieMotionHumanPerformanceState,
@@ -108,7 +106,7 @@ export namespace HumanPropSweep {
     horizon: number,
     leave: string | undefined,
     departing?: string,
-  ) => IAutoMovieMotionHumanPropOutcome.IMeeting | null {
+  ) => IResult {
     const ground: IMet = {
       collider: AutoMovieEnginePhysicalProjectile.planeCollider(
         "ground",
@@ -171,7 +169,7 @@ export namespace HumanPropSweep {
       horizon: number,
       leave: string | undefined,
       departing?: string,
-    ): IAutoMovieMotionHumanPropOutcome.IMeeting | null => {
+    ): IResult => {
       const span: ISpan = { zero, horizon };
       const met: readonly IMet[] = [
         ground,
@@ -181,8 +179,8 @@ export namespace HumanPropSweep {
         ({ collider }: IMet): boolean =>
           collider.id !== leave || collider === ground.collider,
       );
-      const hit: IAutoMovieHit | null =
-        AutoMovieEnginePhysicalProjectile.firstContact(
+      const contact: AutoMovieEnginePhysicalProjectile.IFlightContact =
+        AutoMovieEnginePhysicalProjectile.firstContactFlight(
           projectile,
           met.map(
             ({
@@ -202,7 +200,9 @@ export namespace HumanPropSweep {
             ),
           },
         );
-      if (hit === null) return null;
+      const { hit, projectile: flown }: AutoMovieEnginePhysicalProjectile.IFlightContact =
+        contact;
+      if (hit === null) return { projectile: flown, meeting: null };
       const id: string = hit.collider!;
       const { struck, surface }: IMet = met.find(
         ({ collider }: IMet): boolean => collider.id === id,
@@ -211,19 +211,28 @@ export namespace HumanPropSweep {
       // A moving surface's velocity at the contact, which the bounce leaves
       // relative to; the floor and a prop standing still are at rest.
       const state: IAutoMovieProjectileState =
-        AutoMovieEngineAir.prepareProjectile(projectile)(hit.time);
+        AutoMovieEngineAir.prepareProjectile(flown)(hit.time);
       return {
-        hit,
-        struck: struck(hit.point, zero + hit.time),
-        collider: id,
-        ...(surface === undefined
-          ? {}
-          : {
-              surface: surface(state.position, end(state, tip), hit.time)
-                .velocity,
-            }),
+        projectile: flown,
+        meeting: {
+          hit,
+          struck: struck(hit.point, zero + hit.time),
+          collider: id,
+          ...(surface === undefined
+            ? {}
+            : {
+                surface: surface(state.position, end(state, tip), hit.time)
+                  .velocity,
+              }),
+        },
       };
     };
+  }
+
+  /* The resolved leg, including its prepared flight for playback. */
+  export interface IResult {
+    readonly projectile: IAutoMovieProjectile;
+    readonly meeting: IAutoMovieMotionHumanPropOutcome.IMeeting | null;
   }
 
   /*
@@ -310,11 +319,6 @@ export namespace HumanPropSweep {
         {
           collider: {
             id,
-            // No joint centre of a displayed body moves faster than the
-            // audit's part speed, the one model the take is judged by, so the
-            // sweep reads a person only as the gap to them could close at that
-            // speed and the flight's own.
-            speed: (): number => AutoMovieMotionHumanAuditLimits.speed,
             departure: HumanPropSweepColliders.prepareSeparating(surface),
             distance: (
               a: IAutoMovieVector3,
@@ -381,7 +385,11 @@ export namespace HumanPropSweep {
    */
   function prepareProp(
     self: IAutoMovieMotionHumanPerformanceState,
-    { prop: other, grips: prepared }: IAutoMovieMotionHumanPerformanceState.IPropState,
+    {
+      prop: other,
+      grips: prepared,
+      driven,
+    }: IAutoMovieMotionHumanPerformanceState.IPropState,
     launcher: string,
     radius: number | undefined,
     handback: IHandback | undefined,
@@ -428,20 +436,28 @@ export namespace HumanPropSweep {
       function pose(t: number): IAutoMovieRigidTransform {
         return frame(zero + t);
       }
-      const fixed: IAutoMovieRigidTransform | undefined =
-        HumanPropSweepHands.still(self, other, grips, zero, zero + horizon);
+      const end: number = zero + horizon;
+      const drive: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined =
+        driven?.at(end);
+      // A prepared root writer takes precedence over any holder. The latest
+      // writer that has begun by the sweep end covers any overlap with it.
+      const independentlyMoving: boolean =
+        drive !== undefined && zero < drive.end;
+      const fixed: IAutoMovieRigidTransform | undefined = independentlyMoving
+        ? undefined
+        : HumanPropSweepHands.still(self, other, grips, zero, end);
       // While a person holds or wears the prop, it lies within that person's
       // reach of their root and its own reach of the hand, twice its extent:
       // the same bounding-sphere reject the person's own collider uses, so a
       // flight far from the holder never reads the holder's pose for it.
       const carried: readonly ICarried[] =
-        fixed === undefined
+        fixed === undefined && !independentlyMoving
           ? HumanPropSweepHands.carriers(
               self,
               other,
               grips,
               zero,
-              zero + horizon,
+              end,
             ).map(
               (
                 grip: IAutoMovieMotionHumanPerformanceState.IGrip,

@@ -186,16 +186,16 @@ function frame(substeps: number): IReading {
   let reach: number = 0;
   for (const link of links) {
     const relative: IAutoMovieQuaternion =
-      AutoMovieEnginePhysicalJointChart.compose(link.order, link.turn);
+      AutoMovieEnginePhysicalJointChart.prepareCompose(link.order)(link.turn);
     const pose: {
       position: IAutoMovieVector3;
       rotation: IAutoMovieQuaternion;
     } = {
-      position: AutoMovieEnginePhysics.physicalSupportPoint(parent, {
+      position: AutoMovieEnginePhysics.preparePhysicalSupportPoint({
         x: reach,
         y: 0,
         z: 0,
-      }),
+      })(parent),
       rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, relative),
     };
     const body: AutoMovieEngineXpbdBody = world.createBody(true, pose);
@@ -223,18 +223,19 @@ function frame(substeps: number): IReading {
     parent = pose;
     reach = link.length;
   }
+  const step = world.prepareStep();
+  const configure = joints.map(({ joint }) =>
+    AutoMovieEnginePhysics.prepareConfigurePhysicalJointMotor({ world, joint }),
+  );
   const reading: IReading = { spin: [], gap: [] };
   for (let substep: number = 1; substep <= substeps; substep++) {
-    joints.forEach(({ joint, native, target }, index: number): void => {
+    joints.forEach(({ native, target }, index: number): void => {
       const above: AutoMovieEngineXpbdBody = bodies[index]!;
       const below: AutoMovieEngineXpbdBody = bodies[index + 1]!;
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         above.rotation(),
       );
-      AutoMovieEnginePhysics.configurePhysicalJointMotor({
-        world,
-        native,
-        joint,
+      const configured = configure[index]!({
         current: AutoMovieEngineQuaternion.multiply(inverse, below.rotation()),
         target,
         velocity: AutoMovieEngineQuaternion.rotateVector(
@@ -244,8 +245,10 @@ function frame(substeps: number): IReading {
         targetVelocity: { x: 0, y: 0, z: 0 },
         strength: 1,
       });
+      for (const [axis, motor] of configured.motors.entries())
+        native.motors[axis] = motor;
     });
-    world.step();
+    step();
     if (substep % (substeps / 8) !== 0) continue;
     reading.spin.push(
       Math.max(
@@ -261,20 +264,18 @@ function frame(substeps: number): IReading {
         ...joints.map(({ joint }, index: number): number =>
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
-              AutoMovieEnginePhysics.physicalSupportPoint(
-                {
-                  position: bodies[index]!.translation(),
-                  rotation: bodies[index]!.rotation(),
-                },
+              AutoMovieEnginePhysics.preparePhysicalSupportPoint(
                 joint.parentFrame.position,
-              ),
-              AutoMovieEnginePhysics.physicalSupportPoint(
-                {
-                  position: bodies[index + 1]!.translation(),
-                  rotation: bodies[index + 1]!.rotation(),
-                },
+              )({
+                position: bodies[index]!.translation(),
+                rotation: bodies[index]!.rotation(),
+              }),
+              AutoMovieEnginePhysics.preparePhysicalSupportPoint(
                 joint.childFrame.position,
-              ),
+              )({
+                position: bodies[index + 1]!.translation(),
+                rotation: bodies[index + 1]!.rotation(),
+              }),
             ),
           ),
         ),

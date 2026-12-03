@@ -34,6 +34,25 @@ export function test_engine_physics_wind_prepare(): void {
   steady.value.at(point, 3).z = 0;
   const velocity: IAutoMovieVector3 = { x: 3, y: 0, z: -4 };
   const tolerance: number = 1e-12;
+  const field = (seed: string) => {
+    const prepared = AutoMovieEngineWind.prepare({
+      mean: velocity,
+      gusts: { ...gusts, intensity: 0.25, seed },
+    });
+    if (!prepared.success) throw new Error(prepared.fix);
+    return prepared.value;
+  };
+  const gusting = field("north");
+  const first = gusting.at(point, 0);
+  TestValidator.predicate(
+    "the same gust travels three metres east and four metres backward per second",
+    () =>
+      vclose(gusting.at({ x: 15, y: 2, z: -8 }, 1), first, tolerance) &&
+      vclose(field("north").at(point, 0), first, tolerance) &&
+      !vclose(field("south").at(point, 0), first, tolerance) &&
+      !vclose(gusting.at(point, 1), first, tolerance) &&
+      Math.hypot(first.x, first.y, first.z) <= gusting.peak,
+  );
   TestValidator.predicate(
     "uniform field snapshot",
     () =>

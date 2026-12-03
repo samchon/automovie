@@ -136,7 +136,7 @@ export namespace HumanPopulation {
       )
       .map(
         (e: IAutoMovieMotionEvent): ICycleNextS => ({
-          time: segment!.offset + e.ratio * segment!.motion.end,
+          time: segment!.offset + e.time,
           side: e.name.startsWith("left") ? "left" : "right",
         }),
       )
@@ -250,7 +250,7 @@ export namespace HumanPopulation {
     const t: number | null =
       segment === undefined || settled === undefined
         ? null
-        : segment.offset + settled.ratio * segment.motion.end;
+        : segment.offset + settled.time;
     // A successor entering at the event takes over the display. The last
     // segment can still supply its exact ending pose.
     if (

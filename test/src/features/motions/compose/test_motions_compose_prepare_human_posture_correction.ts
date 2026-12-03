@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanPostureCorrection } from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
+import { prepareHumanPostureCorrection, prepareHumanPostureCorrectionMarks } from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a quintic's evaluation, metres and degrees. */
@@ -14,7 +14,7 @@ const ROUNDING: number = 1e-9;
  * A balance correction's requirement: half a millimetre, a hundredth of a
  * degree, a frame.
  */
-const REQUIREMENT: prepareHumanPostureCorrection.IRequirement = {
+const REQUIREMENT: Parameters<typeof prepareHumanPostureCorrection>[4] = {
   root: 5e-4,
   angle: 0.01,
   step: 1 / 30,
@@ -49,13 +49,13 @@ export function test_motions_compose_prepare_human_posture_correction(): void {
   const window: IAutoMovieMotionHumanBalanceWindow = {
     by: "hips",
     weight: 1,
-    from: 1,
-    to: 3,
+    start: 1,
+    end: 3,
     ramp: { in: 0.5, out: 0.5 },
   };
   TestValidator.equals(
     "the forced knots",
-    prepareHumanPostureCorrection.marks(window, [2.2, 0.5]),
+    prepareHumanPostureCorrectionMarks(window, [2.2, 0.5]),
     [1.5, 2.2, 2.5],
   );
 

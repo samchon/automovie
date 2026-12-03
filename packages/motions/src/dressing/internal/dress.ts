@@ -92,27 +92,6 @@ export function dress(
           },
         }
       : { type: "site", site: `ear${Other}` };
-  // A hat comes down onto the crown straight along the crown's normal from
-  // where all of it clears the head: its straight last stretch is its depth
-  // below its `wear` socket, its rim level with the crown as the stretch
-  // begins, or the usual set-down's stretch for a shallow hat. A cavity that
-  // fits the head where it is worn only widens about the head as it is raised
-  // along that line, so the shell never meets the head on the way; a shorter
-  // stretch brings a deep hat (a helmet, its rim 0.13 m below the socket)
-  // onto the head from the side, through it.
-  const setback: number = AutoMovieMotionHumanDefaults.number(context, {
-    key: "place.setback",
-  }).value;
-  const descent: number =
-    params.item === "hat"
-      ? Math.max(
-          setback,
-          AutoMovieMotionHumanCustody.depth(context, {
-            prop: params.prop,
-            site: "wear",
-          }),
-        )
-      : 0;
   const opposite: string | undefined =
     params.item === "hat"
       ? oppositeSide(context, params.prop, holder)
@@ -191,7 +170,11 @@ export function dress(
               freedom: { type: "fixed" },
               retreat: 0,
             }
-          : { setback: descent, retreat: setback }),
+          : {
+              retreat: AutoMovieMotionHumanDefaults.number(context, {
+                key: "place.setback",
+              }).value,
+            }),
         start: "start",
         time: "stroke",
         end: "end",

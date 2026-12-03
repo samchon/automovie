@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBeat,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSequence,
@@ -18,7 +19,6 @@ import type {
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
 import { nclose, vclose } from "../internal/predicates";
 import { bankedParkRide } from "./bankedParkRide";
 import { bridgeCampus } from "./bridgeCampus";
@@ -27,9 +27,7 @@ import { environmentLiftSchedule } from "./environmentLiftSchedule";
 import { hillsideStop } from "./hillsideStop";
 import { pondTrail } from "./pondTrail";
 import { railShuttle } from "./railShuttle";
-import { preparePoseBones } from "../../../../packages/motions/src/posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../../../packages/motions/src/posture/internal/IHumanPoseBones";
-import { humanFootSockets } from "../../../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /**
  * A reusable environment reaches an active production shot.
@@ -59,25 +57,27 @@ export function test_environment_production(): void {
     input.environment.anchors["station/ground/entry"]!.translation;
   const space: NonNullable<typeof compiled.shot.source.scene.space> =
     compiled.shot.source.scene.space!;
+  const heightAt = AutoMovieEngineSpace.prepareHeightAt(space);
   TestValidator.predicate(
     "sill, graded approach and floor meet at the declared station height",
     vclose(threshold, { x: 3, y: 1.3, z: 0 }, 0.001) &&
       [
-        AutoMovieEngineWorld.groundHeight(
+        AutoMovieEngineWorld.prepareGroundHeight(
           input.environment.runtime.world.surfaces,
+        )(
           {
-            x: 3,
-            z: -2,
-          },
+              x: 3,
+              z: -2,
+            },
         ),
-        AutoMovieEngineSpace.heightAt(space, 3, -0.2),
-        AutoMovieEngineSpace.heightAt(space, 3, 0),
-        AutoMovieEngineSpace.heightAt(space, 3, 1.5),
+        heightAt(3, -0.2),
+        heightAt(3, 0),
+        heightAt(3, 1.5),
       ].every(
         (height: number | null): boolean =>
           height !== null && nclose(height, 1.3, 0.005),
       ) &&
-      nclose(AutoMovieEngineSpace.heightAt(space, -8, -4)!, 0.2, 0.005),
+      nclose(heightAt(-8, -4)!, 0.2, 0.005),
   );
   const visitor:
     | (typeof compiled.shot.continuity.closing.actors)[number]
@@ -119,15 +119,10 @@ export function test_environment_production(): void {
   const motion: typeof compiled.shot.source.shot.objectMotions =
     compiled.shot.source.shot.objectMotions;
   const door: string = "hill/station/ground/entry";
-  const channel: string = `node:${door}:rotation`;
-  const before: number[] = AutoMovieEngineSequence.sampleClipSequence(
-    motion,
-    0.65,
-  ).get(channel)!.value;
-  const after: number[] = AutoMovieEngineSequence.sampleClipSequence(
-    motion,
-    6.65,
-  ).get(channel)!.value;
+  const sampled = AutoMovieEngineSequence.prepareSampleClipSequence(motion);
+  const doorSlot: number = sampled.keys.indexOf(`node:${door}:rotation`);
+  const before: number[] = sampled.sample(0.65)[doorSlot]!.value;
+  const after: number[] = sampled.sample(6.65)[doorSlot]!.value;
   const alignment: number = Math.abs(
     before.reduce(
       (sum: number, component: number, index: number): number =>
@@ -147,17 +142,14 @@ export function test_environment_production(): void {
     compiled.body.profile,
     compiled.body.anthropometry,
   );
-  const readHand: IHumanPoseBones = preparePoseBones(
-    body,
-    new Set(["rightHand"]),
-  );
-  const wrists: IAutoMovieVector3[] = [1, 3 + 16 / 24, 5.75, 6.625].map(
+  const readHand = body.poseResolution.prepareBones(["rightHand"]).map;
+  const gripTimes: readonly number[] = [1, 3 + 16 / 24, 5.75, 6.625];
+  const wrists: IAutoMovieVector3[] = gripTimes.map(
     (time: number): IAutoMovieVector3 => {
       const pose: IAutoMoviePose = actorPose(compiled, "opener", time);
-      const wrist = readHand(pose).get("rightHand")!.worldPosition;
-      const turn = AutoMovieEngineSequence.sampleClipSequence(motion, time).get(
-        channel,
-      )!.value;
+      const wrist = readHand(pose)[AutoMovieEngineBoneIndex.rightHand]!
+        .worldPosition;
+      const turn = sampled.sample(time)[doorSlot]!.value;
       return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse({
           x: turn[0]!,
@@ -169,18 +161,26 @@ export function test_environment_production(): void {
       );
     },
   );
-  TestValidator.predicate(
-    "the compiled wrist holds within 5 mm of its first grip throughout the leaf's turn",
-    nclose(alignment, Math.SQRT1_2, 0.001) &&
+  const firstDistance: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(wrists[0]!, handle),
+  );
+  const drift: number[] = wrists.map(
+    (wrist: IAutoMovieVector3): number =>
       AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(wrists[0]!, handle),
-      ) < 0.1 &&
-      wrists.every(
-        (wrist: IAutoMovieVector3): boolean =>
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(wrist, wrists[0]!),
-          ) < 0.005,
+        AutoMovieEngineVector3.subtract(wrist, wrists[0]!),
       ),
+  );
+  const driftReadings: string = drift
+    .map(
+      (distance: number, index: number): string =>
+        `${(1000 * distance).toFixed(2)} mm at ${gripTimes[index]!.toFixed(3)} s`,
+    )
+    .join(", ");
+  TestValidator.predicate(
+    `the compiled wrist holds within 5 mm of its first grip throughout the leaf's turn (alignment ${alignment.toFixed(6)}, initial handle distance ${(1000 * firstDistance).toFixed(2)} mm, drift ${driftReadings})`,
+    nclose(alignment, Math.SQRT1_2, 0.001) &&
+      firstDistance < 0.1 &&
+      drift.every((distance: number): boolean => distance < 0.005),
   );
   const through: IAutoMoviePose = actorPose(compiled, "visitor", 9.8);
   const opening = space.surfaces.find(
@@ -189,34 +189,29 @@ export function test_environment_production(): void {
   const jambs: number[] = opening.polygon.map(
     (corner: IAutoMovieVector3): number => corner.x,
   );
-  const arms = poseBones(
-    body,
-    through,
-    undefined,
-    new Set([
-      "leftUpperArm",
-      "leftLowerArm",
-      "leftHand",
-      "leftMiddleDistal",
-      "rightUpperArm",
-      "rightLowerArm",
-      "rightHand",
-      "rightMiddleDistal",
-    ]),
-  );
+  const armBones = [
+    "leftUpperArm",
+    "leftLowerArm",
+    "leftHand",
+    "leftMiddleDistal",
+    "rightUpperArm",
+    "rightLowerArm",
+    "rightHand",
+    "rightMiddleDistal",
+  ] as const;
+  const arms = body.poseResolution.prepareBones(armBones).map(through);
   TestValidator.predicate(
     "the visitor walks through the jamb with both arms lowered inside the clear width",
     Math.abs(through.root!.translation.z) <= 0.075 &&
-      [...arms.values()].every(
-        ({ worldPosition }): boolean =>
-          worldPosition.x - Math.min(...jambs) >= 0.03 &&
-          Math.max(...jambs) - worldPosition.x >= 0.03,
-      ) &&
-      arms.get("leftUpperArm")!.worldPosition.y -
-        arms.get("leftHand")!.worldPosition.y >
+      armBones.every((bone): boolean => {
+        const x = arms[AutoMovieEngineBoneIndex[bone]]!.worldPosition.x;
+        return x - Math.min(...jambs) >= 0.03 && Math.max(...jambs) - x >= 0.03;
+      }) &&
+      arms[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y -
+        arms[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y >
         0.15 &&
-      arms.get("rightUpperArm")!.worldPosition.y -
-        arms.get("rightHand")!.worldPosition.y >
+      arms[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y -
+        arms[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y >
         0.15,
   );
 
@@ -225,33 +220,33 @@ export function test_environment_production(): void {
     compileEnvironmentExample(trail);
   const trailSpace: NonNullable<typeof trailShot.shot.source.scene.space> =
     trailShot.shot.source.scene.space!;
-  const wetlands: number | null = AutoMovieEngineWorld.groundHeight(
+  const wetlands: number | null = AutoMovieEngineWorld.prepareGroundHeight(
     trail.environment.runtime.world.surfaces,
-    { x: 11, z: 10 },
-  );
-  const endFeet = poseBones(
-    body,
+  )({ x: 11, z: 10 });
+  const endFeet = body.poseResolution.resolveMap(
     actorPose(trailShot, "walker", trail.seconds),
   );
   const endpoint: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(
-      endFeet.get("leftFoot")!.worldPosition,
-      endFeet.get("rightFoot")!.worldPosition,
+      endFeet[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+      endFeet[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
     ),
     0.5,
   );
+  const trailHeightAt = AutoMovieEngineSpace.prepareHeightAt(trailSpace);
+  const pondFloor = trailHeightAt(11, 10);
+  const trailFloor = trailHeightAt(11, 5);
+  const soleHeights = (["left", "right"] as const).flatMap((side) =>
+    prepareHumanFootSockets(body, side)(endFeet).map(({ point }) => point.y),
+  );
   TestValidator.predicate(
-    "dry trail and pond retain distinct support through the compiled scene",
+    `dry trail and pond retain distinct support through the compiled scene (world pond ${wetlands}, scene pond ${pondFloor}, scene trail ${trailFloor}, endpoint ${JSON.stringify(endpoint)}, sole heights ${soleHeights.join(", ")})`,
     wetlands === 0 &&
-      AutoMovieEngineSpace.heightAt(trailSpace, 11, 10) === null &&
-      nclose(AutoMovieEngineSpace.heightAt(trailSpace, 11, 5)!, 0, 0.001) &&
+      pondFloor === null &&
+      nclose(trailFloor!, 0, 0.001) &&
       nclose(endpoint.x, 17, 0.005) &&
       nclose(endpoint.z, 5, 0.005) &&
-      (["left", "right"] as const).every((side): boolean =>
-        humanFootSockets(body, endFeet, side).every(({ point }): boolean =>
-          nclose(point.y, 0, 0.005),
-        ),
-      ),
+      soleHeights.every((height): boolean => nclose(height, 0, 0.005)),
   );
   TestValidator.predicate(
     "a supplied mesh keeps its named placement beside a compact population",
@@ -265,19 +260,16 @@ export function test_environment_production(): void {
       trailShot.shot.source.scene.nodes.length === 3 &&
       trail.environment.builtEnvironments.length === 0,
   );
-  const gait = poseBones(
-    body,
-    actorPose(trailShot, "walker", 3),
-    undefined,
-    new Set(["leftUpperArm", "leftHand", "rightUpperArm", "rightHand"]),
-  );
+  const gait = body.poseResolution
+    .prepareBones(["leftUpperArm", "leftHand", "rightUpperArm", "rightHand"])
+    .map(actorPose(trailShot, "walker", 3));
   TestValidator.predicate(
     "the nonzero-facing trail walk keeps both hands below their shoulders",
-    gait.get("leftUpperArm")!.worldPosition.y -
-      gait.get("leftHand")!.worldPosition.y >
+    gait[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y -
+      gait[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y >
       0.15 &&
-      gait.get("rightUpperArm")!.worldPosition.y -
-        gait.get("rightHand")!.worldPosition.y >
+      gait[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y -
+        gait[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y >
         0.15,
   );
 
@@ -289,11 +281,10 @@ export function test_environment_production(): void {
     return floors.find((actor) => actor.node === node)!.transform.translation;
   }
   function cab(time: number): IAutoMovieVector3 {
-    return AutoMovieEngineBeat.bakedTransformFromClipsAt(
+    return AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(
       bridge.shot.source.shot.objectMotions,
       "campus/lift/cab",
-      time,
-    )!.translation;
+    )(time)!.translation;
   }
   TestValidator.predicate(
     "the same starting plan point feeds separate levels and the upper route crosses the span",
@@ -302,7 +293,10 @@ export function test_environment_production(): void {
       vclose(getFloor("resident"), { x: 4, y: 0, z: 6 }, 0.03) &&
       vclose(getFloor("traveller"), { x: 15, y: 3.4, z: 4 }, 0.03) &&
       nclose(
-        AutoMovieEngineSpace.heightAt(bridge.shot.source.scene.space!, 9.5, 4)!,
+        AutoMovieEngineSpace.prepareHeightAt(bridge.shot.source.scene.space!)(
+          9.5,
+          4,
+        )!,
         3.4,
         0.001,
       ),
@@ -323,11 +317,10 @@ export function test_environment_production(): void {
   const park: compileEnvironmentExample.IOutput =
     compileEnvironmentExample(parkInput);
   function coaster(time: number): IAutoMovieVector3 {
-    return AutoMovieEngineBeat.bakedTransformFromClipsAt(
+    return AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(
       park.shot.source.shot.objectMotions,
       "park/coaster/carrier",
-      time,
-    )!.translation;
+    )(time)!.translation;
   }
   TestValidator.predicate(
     "the occupied ride leaves and returns to the same station during its shot",
@@ -352,11 +345,10 @@ export function test_environment_production(): void {
     compileEnvironmentExample(trainInput);
   const rider: string = trainInput.actors[0]!.node;
   function coach(time: number): IAutoMovieVector3 {
-    return AutoMovieEngineBeat.bakedTransformFromClipsAt(
+    return AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(
       train.shot.source.shot.objectMotions,
       "rail/shuttle/carrier",
-      time,
-    )!.translation;
+    )(time)!.translation;
   }
   TestValidator.predicate(
     "the same trajectory producer carries the boarded commuter to a distinct platform",
@@ -391,10 +383,9 @@ function actorPose(
   const clip: IAutoMovieMotion = compiled.shot.source.motions.find(
     (motion) => motion.id === performance.motion,
   )!;
-  const pose: IAutoMoviePose = AutoMovieEngineMotionSampling.sampleMotion(
+  const pose: IAutoMoviePose = AutoMovieEngineMotionSampling.prepareSampleMotion(
     clip,
-    time - performance.startOffset,
-  ).pose;
+  )(time - performance.startOffset).pose;
   if (pose.root === null) return { ...pose, root: placement };
   return {
     ...pose,

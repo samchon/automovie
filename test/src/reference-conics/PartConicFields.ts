@@ -2,6 +2,7 @@ import {
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewLoft as L,
   AutoMovieEngineViewOutline as O,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewChain as Q,
   AutoMovieEngineNaturalSpline as S,
 } from "@automovie/engine";
@@ -232,7 +233,8 @@ export namespace PartConicFields {
   /** Evaluate the prepared scalar owner, preserving its real failure rather than substituting a value. */
   function read(fields: IAutoMovieViewOutline.IOutline[], s: number): number[] {
     return fields.map((field: IAutoMovieViewOutline.IOutline): number => {
-      const result: ReturnType<typeof O.value> = O.value(field, s);
+      const result: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
+        AutoMovieEngineViewOutlineRead.value(field, s);
       if (!result.success) throw new Error(result.reason);
       return result.value;
     });

@@ -187,9 +187,9 @@ function planCrossAnkleOverKnee(
     base: entry.base,
     end: duration,
     events: [
-      { name: "ankleContact", ratio: travel / duration },
-      { name: "ankleRelease", ratio: release / duration },
-      { name: "footDown", ratio: 1 },
+      { name: "ankleContact", time: travel },
+      { name: "ankleRelease", time: release },
+      { name: "footDown", time: duration },
     ],
     contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {

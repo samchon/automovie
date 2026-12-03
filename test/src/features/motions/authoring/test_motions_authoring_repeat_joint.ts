@@ -1,22 +1,26 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
-import { motionHumanStroke } from "../../../../../packages/motions/src/compose/internal/motionHumanStroke";
+import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
+import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/humanStrokeAt";
+import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /** The nod's neck flexion at each cycle's turn, degrees. */
 const NOD: number = 15;
@@ -59,10 +63,7 @@ export async function test_motions_authoring_repeat_joint(): Promise<void> {
     joints: { neck: [5, 0, 0] },
     limbs: {},
   };
-  const base: IAutoMovieMotionHumanActionPlan = syntheticHumanPlan({
-    duration: 2,
-    posture,
-  });
+  const base = preparedMotion.part();
   const phases: IAutoMovieMotionHumanPhases<"lead" | "nod" | "rest" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -75,33 +76,36 @@ export async function test_motions_authoring_repeat_joint(): Promise<void> {
     phases,
     stroke: { type: "joint", angles: { neck: [NOD, 0, 0] } },
     count: 3,
-    from: "nod",
-    to: "rest",
+    start: "nod",
+    end: "rest",
     events: "nod",
   });
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(
+  const plan = AutoMovieMotionHumanAuthoring.prepare(
     context,
     { phases, base, parts: [part] },
   );
-  const clock: motionHumanStroke.IClock = motionHumanStroke.clock(context, {
+  const clock: IHumanStrokeClock = humanStrokeClock(context, {
     count: 3,
-    at: 0.4,
-    until: 1.6,
+    start: 0.4,
+    end: 1.6,
   });
 
+  const readClock = prepareHumanStrokeAt(clock);
+  const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+  const read = (time: number) => evaluate(time, [], undefined, posture);
   // 1. The neck and the events.
   TestValidator.predicate(
     "the neck nods by the swing over its base",
     [0.2, 0.4, 0.55, 0.8, 1.1, 1.45, 1.6, 1.9].every((t: number): boolean =>
       nclose(
-        plan.posture(t).joints.neck![0],
-        5 + NOD * motionHumanStroke.at(clock, t).swing,
+        read(t).joints.neck![0],
+        5 + NOD * readClock(t).swing,
         1e-9,
       ),
     ) &&
       clock.amplitudes.every((a: number, n: number): boolean =>
         nclose(
-          plan.posture((clock.bounds[n]! + clock.bounds[n + 1]!) / 2).joints
+          read((clock.bounds[n]! + clock.bounds[n + 1]!) / 2).joints
             .neck![0],
           5 + NOD * a,
           1e-9,
@@ -114,7 +118,7 @@ export async function test_motions_authoring_repeat_joint(): Promise<void> {
       part.events.every(
         (e, n: number): boolean =>
           e.name === `nod${n + 1}` &&
-          nclose(e.share, (clock.bounds[n]! + clock.bounds[n + 1]!) / 2 / 2, 1e-12),
+          nclose(e.time, (clock.bounds[n]! + clock.bounds[n + 1]!) / 2, 1e-12),
       ),
   );
 
@@ -192,13 +196,13 @@ export async function test_motions_authoring_repeat_joint(): Promise<void> {
           speed: 0,
         }),
       ) &&
-      refused("to", () =>
+      refused("end", () =>
         AutoMovieMotionHumanRepeat.of(context, {
           phases,
           stroke: { type: "joint", angles: { neck: [NOD, 0, 0] } },
           count: 2,
-          from: "rest",
-          to: "nod",
+          start: "rest",
+          end: "nod",
         }),
       ),
   );

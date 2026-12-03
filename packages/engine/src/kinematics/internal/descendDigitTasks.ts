@@ -24,10 +24,11 @@ export function prepareDescendDigitTasks(
     { length: n },
     (_: unknown, i: number): number => i,
   );
-  const differences: (
-    f: (x: readonly number[]) => number[],
-    x: readonly number[],
-  ) => number[][] = prepareJacobian(n, project, step);
+  const completeJacobian: ReturnType<typeof prepareJacobian> = prepareJacobian(
+    n,
+    project,
+    step,
+  );
   return (props: descendDigitTasks.IProps): descendDigitTasks.IResult => {
     let x: number[] = [...project(props.start)];
     const opening: descendDigitTasks.IReading = props.read(x);
@@ -50,7 +51,7 @@ export function prepareDescendDigitTasks(
       return (
         reading.jacobian?.() ??
         props.jacobian?.(at) ??
-        differences(together, at)
+        completeJacobian(together, at, reading.jacobianColumns?.())
       );
     }
     let J: number[][] = jacobian(x, opening);
@@ -255,18 +256,23 @@ export function prepareDescendDigitTasks(
 }
 
 /*
- * Prepare the feasible central differences of a residual about a point.
+ * Prepare a Jacobian, probing feasible differences only for missing columns.
  */
 function prepareJacobian(
   n: number,
   project: IAutoMovieFitDigitDescent.IProps["project"],
   step: number,
-): (f: (x: readonly number[]) => number[], x: readonly number[]) => number[][] {
+): (
+  f: (x: readonly number[]) => number[],
+  x: readonly number[],
+  analytic?: readonly (readonly number[] | undefined)[],
+) => number[][] {
   return (
     f: (x: readonly number[]) => number[],
     x: readonly number[],
+    analytic?: readonly (readonly number[] | undefined)[],
   ): number[][] => {
-    const columns: number[][] = x.map((_v: number, i: number): number[] => {
+    function difference(i: number): number[] {
       const up: number[] = [...x];
       const down: number[] = [...x];
       up[i] = up[i]! + step;
@@ -295,9 +301,13 @@ function prepareJacobian(
       const a: number[] = f(clipped ? projectedUp : up);
       const b: number[] = f(clipped ? projectedDown : down);
       return a.map((v: number, k: number): number => (v - b[k]!) / divisor);
-    });
+    }
+    const columns: (readonly number[])[] = x.map(
+      (_v: number, i: number): readonly number[] =>
+        analytic?.[i] ?? difference(i),
+    );
     return columns[0]!.map((_r: number, k: number): number[] =>
-      columns.map((c: number[]): number => c[k]!),
+      columns.map((c: readonly number[]): number => c[k]!),
     );
   };
 }

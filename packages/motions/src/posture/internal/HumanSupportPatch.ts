@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanGroundClearance, prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
 import { prepareReadHumanFoot } from "./readHumanFoot";
 import { prepareHumanSupportPatchPoint } from "./humanSupportPatchPoint";
 
@@ -25,20 +26,32 @@ export function prepareHumanSupportPatch(
   bones: IAutoMovieResolvedBones,
   support?: IAutoMovieRigidTransform,
 ) => IAutoMovieVector3[] {
-  const { material, part } = contact;
+  const { material, part, support } = contact;
+  const fixed: IAutoMovieRigidTransform | undefined =
+    support.kind === "ground" && support.frame !== undefined
+      ? prepareHumanGroundFrame(support)
+      : undefined;
   if (
     contact.region === undefined &&
-    (material === undefined || contact.support.kind === "ground") &&
+    (material === undefined || (support.kind === "ground" && fixed === undefined)) &&
     (part === "leftFoot" || part === "rightFoot")
   ) {
     const side: "left" | "right" = part === "leftFoot" ? "left" : "right";
     const foot: ReturnType<typeof prepareReadHumanFoot> =
       prepareReadHumanFoot(body);
+    const clearance: ReturnType<typeof prepareHumanGroundClearance> | undefined =
+      fixed === undefined ? undefined : prepareHumanGroundClearance(fixed);
     return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] =>
-      foot(bones).base([side]);
+      foot(bones).base([side], clearance);
   }
   const points: readonly IAutoMovieVector3[] | undefined =
     material === undefined ? undefined : (material.patch ?? [material.point]);
+  if (points !== undefined && fixed !== undefined) {
+    const world: IAutoMovieVector3[] = points.map(
+      AutoMovieEngineRigidTransform.preparePoint(fixed),
+    );
+    return (): IAutoMovieVector3[] => world;
+  }
   const touching: ReturnType<typeof prepareHumanSupportPatchPoint> =
     prepareHumanSupportPatchPoint(body, contact);
   return (
@@ -46,12 +59,6 @@ export function prepareHumanSupportPatch(
     support?: IAutoMovieRigidTransform,
   ): IAutoMovieVector3[] =>
     points !== undefined && support !== undefined
-      ? points.map(
-          (point: IAutoMovieVector3): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(
-              support.position,
-              AutoMovieEngineQuaternion.rotateVector(support.rotation, point),
-            ),
-        )
+      ? points.map(AutoMovieEngineRigidTransform.preparePoint(support))
       : [touching(bones)];
 }

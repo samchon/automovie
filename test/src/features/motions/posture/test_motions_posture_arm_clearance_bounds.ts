@@ -4,15 +4,21 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmShapeBox } from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
-import { HumanArmSweepGradient } from "../../../../../packages/motions/src/posture/internal/HumanArmSweepGradient";
-import { HumanArmTrajectoryClusters } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryClusters";
+import {
+  prepareHumanArmShapeBox,
+  prepareHumanArmShapeBoxDistance,
+} from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
+import {
+  prepareHumanArmSweepEnds,
+  prepareHumanArmSweepGradient,
+} from "../../../../../packages/motions/src/posture/internal/HumanArmSweepGradient";
+import {
+  prepareHumanArmTrajectoryClusters,
+  prepareReachesHumanArmCluster,
+} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryClusters";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { nclose } from "../../internal/nclose";
 import type { IHumanArmTrajectoryClustersCluster } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryClustersCluster";
-import { reachesHumanArmCluster } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryClusters";
-import { humanArmSweepEnds } from "../../../../../packages/motions/src/posture/internal/HumanArmSweepGradient";
-import { prepareHumanArmShapeBox } from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
 
 /** Sixteen rounded operations on unit-scale face normals and their weights. */
 const FACE_ROUNDING: number = 16 * Number.EPSILON;
@@ -49,26 +55,24 @@ const BOX_ROUNDING: number = 1e-12 + 3 * Number.EPSILON;
  * @see https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf Boyd and Vandenberghe, §5.5.3, Eq. (5.49).
  */
 export function test_motions_posture_arm_clearance_bounds(): void {
-  const body: Parameters<typeof HumanArmTrajectoryClusters>[0] = [
+  const body: Parameters<typeof prepareHumanArmTrajectoryClusters>[0] = [
     { point: { x: -1, y: 0, z: 0 }, part: 0, corner: 0, bone: "chest" },
     { point: { x: 1, y: 0, z: 0 }, part: 0, corner: 1, bone: "chest" },
     { point: { x: 7, y: 0, z: 0 }, part: 1, corner: 0, bone: "head" },
   ];
   const clusters: IHumanArmTrajectoryClustersCluster[] =
-    HumanArmTrajectoryClusters(body);
+    prepareHumanArmTrajectoryClusters(body);
   TestValidator.equals("each part's bounding sphere", clusters, [
     { start: 0, end: 2, centre: { x: 0, y: 0, z: 0 }, radius: 1 },
     { start: 2, end: 3, centre: { x: 7, y: 0, z: 0 }, radius: 0 },
   ]);
   TestValidator.predicate(
     "retain potentially close spheres and omit separated spheres",
-    reachesHumanArmCluster(
-      clusters[0]!,
+    prepareReachesHumanArmCluster(clusters[0]!)(
       { x: 1.08, y: 0, z: 0 },
       0.05,
     ) &&
-      !reachesHumanArmCluster(
-        clusters[0]!,
+      !prepareReachesHumanArmCluster(clusters[0]!)(
         { x: 1.12, y: 0, z: 0 },
         0.05,
       ),
@@ -78,11 +82,11 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   const centre: IAutoMovieVector3 = { x: 3, y: 2, z: 0 };
   const normal: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const sphere: Parameters<typeof humanArmSweepEnds>[0] = {
+  const sphere: Parameters<typeof prepareHumanArmSweepEnds>[0] = {
     pose: { position: centre, rotation: identity },
     shape: armTrajectoryReading.sphere(1),
   };
-  const witness: Parameters<typeof humanArmSweepEnds>[1] = {
+  const witness: Parameters<ReturnType<typeof prepareHumanArmSweepEnds>>[0] = {
     start,
     to: { x: 4, y: 0, z: 0 },
     first: identity,
@@ -96,7 +100,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   };
   TestValidator.equals(
     "the closest-point gradient in the two endpoint frames",
-    humanArmSweepEnds(sphere, witness),
+    prepareHumanArmSweepEnds(sphere)(witness),
     [
       { x: 0, y: -1 / 4, z: 0 },
       { x: 0, y: 3 / 4, z: 0 },
@@ -104,7 +108,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   );
   TestValidator.equals(
     "a collapsed chord reads only its first endpoint",
-    humanArmSweepEnds(sphere, {
+    prepareHumanArmSweepEnds(sphere)({
       ...witness,
       start: witness.near.at,
       to: witness.near.at,
@@ -113,7 +117,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   );
 
   const sides: readonly number[] = [-1, 1];
-  const cube: Parameters<typeof HumanArmSweepGradient>[0] = {
+  const cube: Parameters<typeof prepareHumanArmSweepGradient>[0] = {
     pose: { position: start, rotation: identity },
     shape: {
       id: "cube",
@@ -127,8 +131,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
       ),
     },
   };
-  const covector: IAutoMovieVector3 = HumanArmSweepGradient(
-    cube,
+  const covector: IAutoMovieVector3 = prepareHumanArmSweepGradient(cube)(
     {
       distance: -5 / 8,
       at: { x: 3 / 8, y: 3 / 8, z: 0 },
@@ -145,7 +148,7 @@ export function test_motions_posture_arm_clearance_bounds(): void {
       covector.z === 0,
   );
 
-  const hull: Parameters<typeof HumanArmShapeBox>[0] = {
+  const hull: Parameters<typeof prepareHumanArmShapeBoxDistance>[0] = {
     bone: "chest",
     part: 0,
     pose: {
@@ -180,12 +183,14 @@ export function test_motions_posture_arm_clearance_bounds(): void {
   );
   const prepared: typeof hull = { ...hull, hullBox };
   const outside: IAutoMovieVector3 = { x: 1, y: 10, z: 6 };
-  const interior: number = HumanArmShapeBox(prepared, hull.centre);
-  const exterior: number = HumanArmShapeBox(prepared, outside);
+  const interior: number = prepareHumanArmShapeBoxDistance(prepared)(
+    hull.centre,
+  );
+  const exterior: number = prepareHumanArmShapeBoxDistance(prepared)(outside);
   TestValidator.predicate(
     "a prepared box keeps the same conservative signed distances in both frames",
-    interior === HumanArmShapeBox(hull, hull.centre) &&
-      exterior === HumanArmShapeBox(hull, outside) &&
+    interior === prepareHumanArmShapeBoxDistance(hull)(hull.centre) &&
+      exterior === prepareHumanArmShapeBoxDistance(hull)(outside) &&
       interior <= -1 &&
       exterior <= Math.sqrt(5) &&
       nclose(interior, -1, BOX_ROUNDING) &&

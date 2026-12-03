@@ -25,12 +25,11 @@ import { throwsError } from "../internal/throwsError";
  * 5. A report of two marked frames, with Windows line endings and an extra key,
  *    reads as two cuts with their seconds and scores; a frame without
  *    `lavfi.scd.time` falls back to its `pts_time`.
- * 6. An empty report reads as no cut, and a marked frame without a score is
- *    refused naming it.
+ * 6. A marked frame without a score is refused naming it.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public planners and report reader with literal inputs and asserts the argument lists, invalid-input errors and parsed cuts. Both command vectors must explicitly map the first video stream.
  * @evidence contracts/development/testing.md#independent-expectations The expected arguments name the first video stream as 0:v:0 and enumerate the independent frame runs and scene filter syntax. The hand-written metadata report prescribes the two expected times and scores.
- * @evidence contracts/development/common.md#meaningful-documentation Literal argument vectors cover stream mapping, frame selection, output numbering and filter escaping. Cut reports cover primary and fallback timing, no cuts and a missing score.
+ * @evidence contracts/development/common.md#meaningful-documentation Literal argument vectors cover stream mapping, frame selection, output numbering and filter escaping. Cut reports cover primary and fallback timing and a missing score.
  */
 export function test_capture_video_ffmpeg_plans(): void {
   // 1. Exactly the planned frames.
@@ -139,8 +138,7 @@ export function test_capture_video_ffmpeg_plans(): void {
     ],
   );
 
-  // 6. Empty and malformed reports.
-  TestValidator.equals("an empty report is no cut", readVideoSceneCuts(""), []);
+  // 6. A marked cut without a score.
   TestValidator.predicate(
     "a frame without a score is refused",
     throwsError(

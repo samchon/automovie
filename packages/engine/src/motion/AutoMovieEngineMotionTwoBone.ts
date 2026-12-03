@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { prepareTwoBonePlacement } from "./internal/prepareTwoBonePlacement";
 
 /**
  * Places a two-bone limb, such as an arm, a leg or a boom, so its end meets a
@@ -27,7 +27,7 @@ export namespace AutoMovieEngineMotionTwoBone {
     /** The end's place in the mid joint's frame, metres. */
     end: IAutoMovieVector3;
 
-    /** The mid joint's hinge axis in its own frame, unit. */
+    /** Unit mid-local hinge axis. A positive turn opens the bend. */
     hinge: IAutoMovieVector3;
 
     /** The limb's pose before the job, which a weight below 1 blends from. */
@@ -36,10 +36,10 @@ export namespace AutoMovieEngineMotionTwoBone {
 
   /** The limb's articulations before the job. */
   export interface IBase {
-    /** The root joint's local rotation. */
+    /** The root joint's unit local rotation. */
     root: IAutoMovieQuaternion;
 
-    /** The mid joint's local rotation. */
+    /** The mid joint's unit local rotation. */
     mid: IAutoMovieQuaternion;
   }
 
@@ -57,10 +57,10 @@ export namespace AutoMovieEngineMotionTwoBone {
     /** Degrees turned about the line from root to target; 0 when absent. */
     twist?: number;
 
-    /** The share of full length from which reach softens; 1 when absent. */
+    /** The share of maximum hinge reach where softening starts. Defaults to 1. */
     soften?: number;
 
-    /** How far from the base to the solved pose, 0 to 1; 1 when absent. */
+    /** Blend weight for each joint correction, normalized after interpolation. */
     weight?: number;
   }
 
@@ -72,7 +72,10 @@ export namespace AutoMovieEngineMotionTwoBone {
     /** The mid joint's local rotation. */
     mid: IAutoMovieQuaternion;
 
-    /** Whether the target lay within the softened reach at weight 1. */
+    /**
+     * True at full weight when the target is past the folded radius and at or
+     * before the softening onset.
+     */
     reached: boolean;
 
     /** Metres from the end to the target. */
@@ -89,29 +92,32 @@ export namespace AutoMovieEngineMotionTwoBone {
   export type RefusalKind = "length" | "hinge";
 
   /**
-   * Prepares a limb once, so each target costs one law-of-cosines solve.
+   * Prepare the fixed span and pose of a two-bone limb once.
    *
-   * The end lands on a target within reach. A farther target is approached
-   * along the same line without the limb snapping straight, as `soften` says. A
-   * target along the pole keeps the base's bend side.
+   * Each target costs at most one law-of-cosines solve. Softening pulls the
+   * target toward the root before the hinge span determines the bend. At or
+   * beyond either end of the span, the bend uses that endpoint's hinge angle.
+   * The shortest aim supplies the bend plane when the target runs along the
+   * pole. A target at the root only bends the hinge.
+   *
+   * Soften and weight clamp to [0, 1] and default to 1. Below full weight,
+   * each shortest correction blends from identity by normalized linear
+   * interpolation. At zero weight the job returns the base rotations.
    *
    * Joint limits are not read: project the result with
    * `AutoMovieEngineMotionJointProjection`.
    *
-   * Follows ozz-animation 744eb9d, `src/animation/runtime/ik_two_bone_job.cc`,
-   * MIT.
+   * @see {@link https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/src/animation/runtime/ik_two_bone_job.cc | ozz-animation IKTwoBoneJob, MIT}
    *
    * @param job The limb and its pose before the job.
-   * @returns The limb, or a refusal: `length` (axis `mid` or `end`) for a bone
-   *   of no length: give it one; `hinge` (axis `hinge`) for an axis along a
-   *   bone: give one across it.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The limb or a `length` refusal at `mid` or `end` for a zero-length
+   *   bone. A `hinge` refusal identifies an axis unable to change the span.
    */
   export function prepare(
     job: IJob,
   ):
     | IAutoMovieMotionPreparationSuccess<IPrepared>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEngineMotionTwoBone.prepare", [job]);
+    return prepareTwoBonePlacement(job);
   }
 }

@@ -42,18 +42,16 @@ export function test_engine_physics_physical_one_step_capture_region(): void {
     capture: Polygon.IPoint,
     remaining: number,
   ): Polygon.IPoint[] {
-    return Region.compute({
+    return Region.prepareCompute({
       support: "left",
-      remaining,
-      capture,
-      omega,
-      foot,
       footWidth: 0.1,
       range: 0.6,
-    });
+    })(foot)({ remaining, capture, omega });
   }
   function on(polygon: readonly Polygon.IPoint[], p: Polygon.IPoint): boolean {
-    return Polygon.signedDistance(polygon, p) <= PhysicalTolerance.ACCUMULATED;
+    return (
+      Polygon.prepareSignedDistance(polygon)(p) <= PhysicalTolerance.ACCUMULATED
+    );
   }
 
   // 1. The fan opens right of a left foot, within the range.

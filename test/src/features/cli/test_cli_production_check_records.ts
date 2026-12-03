@@ -132,8 +132,8 @@ export async function test_cli_production_check_records(): Promise<void> {
       ...still,
       at: { type: "frames", fromFrame: 0, endFrame: 2 },
     };
-    const first = { filmSeconds: 0, outputFrame: 0 };
-    const last = { filmSeconds: 0.5, outputFrame: 1 };
+    const first = { filmTime: 0, outputFrame: 0 };
+    const last = { filmTime: 0.5, outputFrame: 1 };
     const firstRow = {
       view: "front",
       pass: "beauty",
@@ -263,10 +263,10 @@ export async function test_cli_production_check_records(): Promise<void> {
           diagnostics: {
             scope: checked.scope,
             time: {
-              filmSeconds: cell.time.seconds,
+              filmTime: cell.time.seconds,
               shot: {
                 path: checked.scope,
-                seconds: cell.time.seconds - (retimed ? 0.25 : 0),
+                time: cell.time.seconds - (retimed ? 0.25 : 0),
               },
             },
             findings: hasFinding(cell.time.seconds)

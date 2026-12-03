@@ -29,7 +29,7 @@ function bone(
 
 /** The reachable names, sorted. */
 function names(skeleton: IAutoMovieSkeleton): string[] {
-  return [...AutoMovieEngineKinematics.reachableBoneNames(skeleton)].sort(
+  return [...AutoMovieEngineKinematics.indexSkeletonTopology(skeleton).reachableBones].sort(
     AutoMovieEngineText.compareCodeUnits,
   );
 }
@@ -88,7 +88,7 @@ export function test_engine_kinematics_reachable_bone_names(): void {
   TestValidator.equals(
     "a snapshot and a fresh read",
     [
-      [...AutoMovieEngineKinematics.reachableBoneNames(grown, snapshot)],
+      snapshot.reachableBones,
       names(grown),
     ],
     [["hips"], ["hips", "spine"]],

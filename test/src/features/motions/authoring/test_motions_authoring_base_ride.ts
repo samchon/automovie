@@ -4,15 +4,15 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPhases } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
@@ -23,7 +23,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * `AutoMovieMotionHumanBase.ride` carries the entry posture on a moving site
@@ -42,18 +42,26 @@ import { standPosture } from "../../../../../packages/motions/src/compose/locomo
  */
 export async function test_motions_authoring_base_ride(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const phases: IAutoMovieMotionHumanPhases<string> = {
-    duration: 2,
-  } as unknown as IAutoMovieMotionHumanPhases<string>;
+  const phases = AutoMovieMotionHumanPhases.sequence(motionActionContext(body, {}), {
+    phases: [{ name: "ride", length: 2, fixed: true }],
+  });
+  function ride(context: IAutoMovieMotionHumanActionContext, props: IAutoMovieMotionHumanBase.IRide<string>) {
+    const base = AutoMovieMotionHumanBase.ride(context, props);
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return {
+      contacts: motion.contacts, defaults: motion.defaults,
+      posture: (time: number) => read(time, [], undefined, rest),
+    };
+  }
   const g: number = 9.80665;
 
   // 1. Gliding.
-  const glide: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.ride(
+  const glide = ride(
     deck(body, rest, (t: number): number => 2 * t),
     {
       phases,
@@ -75,7 +83,7 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
   );
 
   // 2. Braking.
-  const brake: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.ride(
+  const brake = ride(
     deck(body, rest, (t: number): number => 2 * t - 2.45 * t * t),
     {
       phases,
@@ -103,17 +111,14 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
   );
   // 4. Seat response: a deck pitching about its point, fully counter-leaned,
   // leaves the body upright.
-  const pitching: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanBase.ride(
+  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const pitching = ride(
       moving(
         body,
         rest,
         (t: number): IAutoMovieRigidTransform => ({
           position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 1, y: 0, z: 0 },
-            20 * t,
-          ),
+          rotation: pitch(20 * t),
         }),
       ),
       { phases, site: TREAD, posture: "astride", share: 0, attitude: 1 },
@@ -143,7 +148,7 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
     ),
     0.5,
   );
-  const level: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.ride(
+  const level = ride(
     bobbing,
     {
       phases,
@@ -169,7 +174,7 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     }),
   );
-  const roman: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.ride(
+  const roman = ride(
     apart,
     {
       phases,
@@ -216,8 +221,7 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
     rest,
     (t: number): number => 2 * t - 2.45 * t * t,
   );
-  const defaulted: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanBase.ride(defaultedContext, {
+  const defaulted = ride(defaultedContext, {
       phases,
       site: TREAD,
       posture: "seat",
@@ -242,7 +246,7 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
     glide.contacts.length === 2 &&
       glide.contacts.every(
         (c: IAutoMovieMotionHumanContactWindow): boolean =>
-          c.kind === "plant" && c.from === 0 && c.to === 1,
+          c.kind === "plant" && c.start === 0 && c.end === 1,
       ) &&
       brake.contacts.length === 1 &&
       brake.contacts[0]!.part === "seat" &&
@@ -273,11 +277,11 @@ function deck(
   const reader: IAutoMovieMotionHumanPropReader = {
     prop: { subject: "deck", frame: frame(0), points: {} },
     frame,
-    site: (_: string, t: number): IAutoMovieRigidTransform => frame(t),
+    prepareSite: () => frame,
   };
   return {
     ...base,
-    start: 0,
+    offset: 0,
     performer: (): never => {
       throw new Error("no performer");
     },
@@ -303,11 +307,11 @@ function moving(
   const reader: IAutoMovieMotionHumanPropReader = {
     prop: { subject: "deck", frame: frame(0, "tread"), points: {} },
     frame: (t: number): IAutoMovieRigidTransform => frame(t, "tread"),
-    site: (site: string, t: number): IAutoMovieRigidTransform => frame(t, site),
+    prepareSite: (site: string) => (t: number) => frame(t, site),
   };
   return {
     ...motionActionContext(body, {}, { subject: "a", posture: rest }),
-    start: 0,
+    offset: 0,
     performer: (): never => {
       throw new Error("no performer");
     },

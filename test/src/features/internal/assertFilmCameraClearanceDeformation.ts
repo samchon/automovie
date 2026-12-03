@@ -219,7 +219,7 @@ export function assertFilmCameraClearanceDeformation(
         id: "unbounded-morph-expansion",
         name: null,
         duration: 2,
-        loop: false,
+        loop: "none",
         tracks: [
           {
             channel: {
@@ -251,7 +251,7 @@ export function assertFilmCameraClearanceDeformation(
   ): IAutoMovieMotion {
     return {
       ...actorMotion,
-      loop: true,
+      loop: "repeat",
       keyframes: actorMotion.keyframes.map(
         (
           keyframe: IAutoMovieMotion["keyframes"][number],
@@ -295,7 +295,7 @@ export function assertFilmCameraClearanceDeformation(
   const emptyActorLoop: IFilmCameraClearanceAdapterResult = inspectAdapter({
     motions: {
       ...performed.motions,
-      [actorNode]: { ...actorMotion, loop: true, keyframes: [] },
+      [actorNode]: { ...actorMotion, loop: "repeat", keyframes: [] },
     },
   });
   TestValidator.predicate(
@@ -330,7 +330,7 @@ export function assertFilmCameraClearanceDeformation(
           id,
           name: null,
           duration: 2,
-          loop: true,
+          loop: "repeat",
           tracks: [
             {
               channel: {

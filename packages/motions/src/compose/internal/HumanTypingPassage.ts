@@ -5,6 +5,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -12,12 +13,14 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTypeText,
+  IAutoMovieMotionHumanVariation,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
@@ -27,18 +30,21 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { prepareHumanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
-import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepareHumanArmTargetSurfaceGoal";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import { easeHumanArms } from "../../everyday/internal/easeHumanArms";
+import { prepareTypeTextPresses } from "../../everyday/internal/typeTextPresses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { easeHumanArms } from "../../everyday/internal/easeHumanArms";
-import { prepareTypeTextPresses } from "../../everyday/internal/typeTextPresses";
-import { typeTextTiming } from "./typeTextTiming";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../prepared/prepareHumanPart";
+import { prepareHumanPlan } from "../prepared/prepareHumanPlan";
+import { prepareHumanArmChainContinued } from "./AutoMovieMotionHumanArmChain";
+import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
+import { prepareHumanArmTargetSurfaceGoal } from "./prepareHumanArmTargetSurfaceGoal";
+import { typeTextTiming } from "./typeTextTiming";
 
 /*
  * Typing a text on a keyboard from the posture the performer is in (seated at a
@@ -214,18 +220,22 @@ export namespace HumanTypingPassage {
     });
   }
 
-  /*
-   * Prepare the keyboard geometry and the chosen hands' keystrokes.
-   * Parameter context: The typing's entry and variation streams.
-   * Parameter props: The keyboard, text, pause, hands and support ownership.
-   * Returns: The assigned keystrokes and the resulting posture reader.
-   * On an unknown key, an empty text, or a keyboard too
-   * high, low or far for the body.
+  /**
+   * Fit the selected hands to the keyboard and prepare their keystrokes.
+   *
+   * An overlay writes the selected arm and digit joints in the limb track
+   * stage. A typing base carries the entry's planted feet and seat.
+   *
+   * @param context The typing's entry and variation streams.
+   * @param props The keyboard, text, pause, hands and placement.
+   * @returns The measured duration and prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} When the text, pause or keyboard
+   *   cannot be admitted.
    */
   export function prepare(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IPrepareTyping,
-  ): IHumanPlan {
+  ): IAutoMovieMotionHumanHand.IPreparedTyping {
     const body: IAutoMovieMotionHumanBody = context.body;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const { text }: IAutoMovieMotionHumanHand.IPrepareTyping = props;
@@ -318,7 +328,7 @@ export namespace HumanTypingPassage {
       sides.map((side: AutoMovieHumanSide): IAutoMovieVector3 => home[side]),
     )(context.offset);
 
-    const { duration, events, interval, times, use } = typeTextTiming(
+    const { duration: end, events, interval, times, use } = typeTextTiming(
       { ...context, params: props },
       keys.length,
     );
@@ -348,10 +358,13 @@ export namespace HumanTypingPassage {
       const fingers: IAutoMovieVector3 = { ...planar, y: FINGER_SLOPE };
       return rotate({ fingers, palm: { x: 0, y: -1, z: 0 } });
     }
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...hold.joints,
+    const fingers: IAutoMovieMotionHumanPosture["joints"] = {
       ...(only === "right" ? {} : HumanHandShape("left", "point")),
       ...(only === "left" ? {} : HumanHandShape("right", "point")),
+    };
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...hold.joints,
+      ...fingers,
     };
 
     function prepareHand(
@@ -374,28 +387,6 @@ export namespace HumanTypingPassage {
     const right: ReturnType<typeof prepareHand> | undefined =
       only === "left" ? undefined : prepareHand("right");
 
-    // The body holds the posture it is entered in: a planted foot stays on
-    // the floor it stands on, and a seated body stays on its seat.
-    const contacts: IAutoMovieMotionHumanContactWindow[] = [];
-    if (props.placement !== "overlay") {
-      for (const side of ["left", "right"] as const)
-        if (context.entry.feet[side].planted)
-          contacts.push({
-            part: `${side}Foot`,
-            kind: "plant",
-            start: 0,
-            end: 1,
-            support: HumanSupportFrame.contact(context, `${side}Foot`),
-          });
-      if (context.entry.base.kind === "seated")
-        contacts.push({
-          part: "seat",
-          kind: "seat",
-          start: 0,
-          end: 1,
-          support: HumanSupportFrame.contact(context, "seat"),
-        });
-    }
     // Each fingertip's goal at a second is fitted along the typing's trajectory,
     // each second continuing the swivel the trajectory chose before it, so an
     // elbow does not change its side between two key presses. Every press
@@ -404,9 +395,9 @@ export namespace HumanTypingPassage {
     const typing: (t: number) => IAutoMovieMotionHumanPosture =
       prepareHumanArmChainContinued(
         body,
-        duration,
+        end,
         (t: number): IAutoMovieMotionHumanPosture => {
-          const at: number = Math.min(duration, Math.max(0, t));
+          const at: number = Math.min(end, Math.max(0, t));
           return {
             ...hold,
             joints: { ...joints },
@@ -444,17 +435,49 @@ export namespace HumanTypingPassage {
         : undefined;
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function posture(t: number): IAutoMovieMotionHumanPosture {
+      const at: IAutoMovieMotionHumanPosture = typing(t);
+      if (eased === undefined || t >= lead) return at;
+      return eased(at, share(Math.max(0, t) / lead));
+    }
+    const variations: readonly IAutoMovieMotionHumanVariation.IUse[] = [use];
+    if (props.placement === "overlay")
+      return {
+        end,
+        part: prepareHumanPart({
+          events,
+          variations,
+          tracks: prepareTypingJointTracks(
+            posture,
+            end,
+            times,
+            sides,
+            Object.keys(fingers) as AutoMovieHumanoidBone[],
+          ),
+        }),
+      };
+
+    const contacts: IAutoMovieMotionHumanPreparedContact[] = [];
+    for (const side of ["left", "right"] as const)
+      if (context.entry.feet[side].planted)
+        contacts.push({
+          part: `${side}Foot`,
+          kind: "plant",
+          start: 0,
+          end: 1,
+          support: HumanSupportFrame.contact(context, `${side}Foot`),
+        });
+    if (context.entry.base.kind === "seated")
+      contacts.push({
+        part: "seat",
+        kind: "seat",
+        start: 0,
+        end: 1,
+        support: HumanSupportFrame.contact(context, "seat"),
+      });
     return {
-      end: duration,
-      events,
-      variations: [use],
-      contacts,
-      ...(props.placement === "overlay" ? { hands: sides } : {}),
-      posture: (t: number): IAutoMovieMotionHumanPosture => {
-        const at: IAutoMovieMotionHumanPosture = typing(t);
-        if (eased === undefined || t >= lead) return at;
-        return eased(at, share(Math.max(0, t) / lead));
-      },
+      end,
+      part: prepareHumanPlan({ end, events, variations, contacts, posture }),
     };
   }
 
@@ -480,6 +503,65 @@ export namespace HumanTypingPassage {
    * share (provisional).
    */
   const OUT: number = 0.1;
+}
+
+/**
+ * Key the fitted arm and digit joints at display spacing and press instants.
+ *
+ * The replace tracks run in the same stage as the entry's limb joints.
+ * Composition lists them after the base, so each selected joint keeps its
+ * fitted keystrokes.
+ */
+function prepareTypingJointTracks(
+  posture: (t: number) => IAutoMovieMotionHumanPosture,
+  end: number,
+  presses: number[],
+  sides: readonly AutoMovieHumanSide[],
+  fingers: readonly AutoMovieHumanoidBone[],
+): IAutoMovieMotionHumanPreparedJoint[] {
+  const keys: readonly ITypingJointKey[] = humanArmTrajectoryGrid({
+    start: 0,
+    ready: presses[0]!,
+    relax: end,
+    end,
+    knots: presses,
+  }).map(
+    (time: number): ITypingJointKey => ({ time, joints: posture(time).joints }),
+  );
+  const bones: readonly AutoMovieHumanoidBone[] = [
+    ...sides.flatMap(
+      (side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
+        `${side}UpperArm`,
+        `${side}LowerArm`,
+        `${side}Hand`,
+      ],
+    ),
+    ...fingers,
+  ];
+  return bones.map(
+    (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
+      prepareHumanJointTrack({
+        start: 0,
+        end,
+        bone,
+        blend: "replace",
+        angles: keys.map(
+          ({
+            time,
+            joints,
+          }: ITypingJointKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+            const [x, y, z]: readonly [number, number, number] = joints[bone]!;
+            return { type: "pass", time, value: { x, y, z } };
+          },
+        ),
+      }),
+  );
+}
+
+/** The fitted joints at one typing second. */
+interface ITypingJointKey {
+  time: number;
+  joints: IAutoMovieMotionHumanPosture["joints"];
 }
 
 /*

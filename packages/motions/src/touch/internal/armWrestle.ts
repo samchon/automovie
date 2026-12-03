@@ -532,10 +532,10 @@ export namespace armWrestle {
     const plan: IAutoMovieMotionHumanActionPlan = {
       end: duration,
       events: [
-        { name: "set", ratio: arrive / duration },
-        { name: "go", ratio: go / duration },
-        { name: "pin", ratio: pin / duration },
-        { name: "relax", ratio: relax / duration },
+        { name: "set", time: arrive },
+        { name: "go", time: go },
+        { name: "pin", time: pin },
+        { name: "relax", time: relax },
       ],
       contacts: bears === undefined ? base.contacts : [...base.contacts, bears],
       hands: [side],

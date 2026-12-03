@@ -2,10 +2,9 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionMeeting,
@@ -13,6 +12,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanPhases } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanMeeting } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
@@ -21,7 +22,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * `AutoMovieMotionHumanMeeting.share` gives every role the context's meeting
@@ -48,11 +49,7 @@ import { standPosture } from "../../../../../packages/motions/src/compose/locomo
  */
 export async function test_motions_authoring_meeting_share(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
-    body,
-    { x: 0, y: 0, z: 0 },
-    0,
-  );
+  const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
   const asked: string[] = [];
   const meeting: IAutoMovieMotionMeeting = {
     kind: "handover",
@@ -70,13 +67,13 @@ export async function test_motions_authoring_meeting_share(): Promise<void> {
     solid: true,
   } as IAutoMovieMotionMeeting;
   const partner: IAutoMovieMotionHumanPlacedAction = {
-    start: 3,
-    name: "give",
-    plan: { duration: 2, events: [{ name: "release", share: 0.5 }] },
-  } as unknown as IAutoMovieMotionHumanPlacedAction;
+    subject: "b", name: "give", family: "give", params: {},
+    offset: 3, entryTime: 3, end: 5,
+    motion: { ...preparedMotion.part(), end: 2, interrupts: {}, events: [{ name: "release", time: 1 }] },
+  };
   const context: IAutoMovieMotionHumanActionContext<object> = {
     ...motionActionContext(body, {}, { subject: "a", posture: rest }),
-    start: 4,
+    offset: 4,
     meeting: (
       kind: IAutoMovieMotionMeetingKind,
       role: string,
@@ -106,10 +103,7 @@ export async function test_motions_authoring_meeting_share(): Promise<void> {
         { name: "receiver", subject: "b", side: "right" },
       ],
     });
-  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    30,
-  );
+  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);
   const yaw: number = Math.PI / 6;
   const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     shared.frames.receiver!.rotation,
@@ -126,7 +120,7 @@ export async function test_motions_authoring_meeting_share(): Promise<void> {
         1e-12,
       ) &&
       vclose(up, { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) }, 1e-12) &&
-      nclose(shared.at, 1.5, 1e-12),
+      nclose(shared.time, 1.5, 1e-12),
   );
 
   // 2. Not a role.
@@ -168,22 +162,20 @@ export async function test_motions_authoring_meeting_share(): Promise<void> {
   );
 
   // 4. A cue to an entity, and waiting on an entity's instant.
-  const cued: IAutoMovieMotionHumanAuthoring.IPart =
+  const cued: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanMeeting.cue(context, {
-      phases: {
-        at: (): number => 1.25,
-      } as unknown as IAutoMovieMotionHumanPhases<string>,
+      phases: AutoMovieMotionHumanPhases.of(context, { approach: { type: "at", time: 1.25 } }),
       entity: "horse",
       name: "legAid",
       at: "contact",
     });
   TestValidator.predicate(
     "a cue part carries the cue and writes nothing",
-    cued.primitives.length === 0 &&
+    cued.tracks.length === 0 &&
       cued.cues?.length === 1 &&
       cued.cues[0]!.entity === "horse" &&
       cued.cues[0]!.name === "legAid" &&
-      cued.cues[0]!.seconds === 1.25,
+      cued.cues[0]!.time === 1.25,
   );
   const riding: IAutoMovieMotionHumanActionContext<object> = {
     ...context,

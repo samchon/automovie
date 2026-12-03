@@ -94,30 +94,28 @@ export function test_engine_physics_fit_physical_whole_body_target(): void {
   function fit(
     bones: string[],
     approach?: NonNullable<
-      Parameters<
-        typeof AutoMovieEnginePhysicalSimulation.fitWholeBodyTarget
-      >[0]["goal"]["approach"]
+      IAutoMovieFitPhysicalWholeBodyTarget.IInput["goal"]["approach"]
     >,
   ): IAutoMovieFitPhysicalWholeBodyTarget.IResult {
-    return AutoMovieEnginePhysicalSimulation.fitWholeBodyTarget({
+    return AutoMovieEnginePhysicalSimulation.prepareFitWholeBodyTarget({
       profile,
-      targets: neutral,
       support: {
         bone: "leftLowerLeg",
-        point: contact,
-        normal: { x: 0, y: 1, z: 0 },
         minimum: -0.5,
         maximum: 0.5,
       },
       bones,
+      iterations: 64,
+      tolerance: 1e-4,
+    })({
+      targets: neutral,
+      support: { point: contact, normal: { x: 0, y: 1, z: 0 } },
       goal: {
         bone: "rightLowerLeg",
         localPoint: ankle,
         point: goal,
         ...(approach ? { approach } : {}),
       },
-      iterations: 64,
-      tolerance: 1e-4,
     });
   }
   const legOnly: IAutoMovieFitPhysicalWholeBodyTarget.IResult = fit([
@@ -197,16 +195,12 @@ export function test_engine_physics_fit_physical_whole_body_target(): void {
       )
         failures.push(`${joint.id}: anchor`);
       if (
-        AutoMovieEnginePhysics.measurePhysicalJointLimits(
-          joint,
+        AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint)(
           parent,
           child,
         ).some(
-          (
-            coordinate: ReturnType<
-              typeof AutoMovieEnginePhysics.measurePhysicalJointLimits
-            >[number],
-          ): boolean => coordinate.violation > PhysicalTolerance.ACCUMULATED,
+          (coordinate): boolean =>
+            coordinate.violation > PhysicalTolerance.ACCUMULATED,
         )
       )
         failures.push(`${joint.id}: ROM`);

@@ -2,14 +2,14 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanReach } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { joint } from "../../internal/joint";
 import { makePose } from "../../internal/makePose";
 
 /**
- * `humanArmAnglesAngles` reads one arm's joint angles off a
+ * The public arm-angle reader selects one arm's joint angles from a
  * solved pose: the upper arm, forearm and hand by their first records, an
  * absent angle or joint as zero, and every finger joint of that side.
  *
@@ -37,7 +37,7 @@ export function test_motions_compose_arm_angles(): void {
   // 1. The left arm.
   TestValidator.equals(
     "the left arm's angles",
-    humanArmAnglesAngles(pose, "left"),
+    AutoMovieMotionHumanReach.prepareAngles("left")(pose),
     {
       upper: [30, 10, 5],
       lower: [90, 0, 0],
@@ -49,7 +49,7 @@ export function test_motions_compose_arm_angles(): void {
   // 2. The right arm.
   TestValidator.equals(
     "the right arm's angles",
-    humanArmAnglesAngles(pose, "right"),
+    AutoMovieMotionHumanReach.prepareAngles("right")(pose),
     {
       upper: [0, 60, 0],
       lower: [0, 0, 0],

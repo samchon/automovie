@@ -2,9 +2,9 @@ import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import {
@@ -19,6 +19,7 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
 
 /**
  * `AutoMovieMotionHumanGrip.drive` moves a mechanism with a hand,
@@ -28,9 +29,9 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * hold 0.5 s, release 0.4 s:
  *
  * 1. A knob turned 90 degrees at a world frame ahead of the chest, on from
- *    `contact`, turned by `release` and back by `end`: one primitive on the
+ *    `contact`, turned by `release` and back by `end`: one track on the
  *    right arm from the action's start to `end`, the events `drive` and
- *    `driven` at their instants' shares, and no prop drive, since the frame
+ *    `driven` at their action seconds, and no prop drive, since the frame
  *    is no prop's articulation.
  * 2. Instants out of order refuse with `parameter` on `until`.
  * 3. A swing with no hinge on a frame that rides no hinge refuses with
@@ -43,7 +44,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the drive's part, its events, the timing, the width and each refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the parts and reads the values through the public owner on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations Event shares are the phases' instants over the duration and a duration is a defaults entry, copied exactly, so they compare with ===; the width is the same grasp `at` resolves.
+ * @evidence contracts/development/testing.md#independent-expectations Event seconds are the named phases' instants, each duration uses its own defaults key, and the width equals the aperture read by `prepareAt`.
  */
 export async function test_motions_authoring_grip_drive(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -76,30 +77,28 @@ export async function test_motions_authoring_grip_drive(): Promise<void> {
   const effector = { type: "hand", side: "right", surface: "grip" } as const;
 
   // 1. The part.
-  const turned: IAutoMovieMotionHumanAuthoring.IPart =
+  const turned: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanGrip.drive(context, {
       phases,
       target: knob,
       effector,
       mechanism: { type: "turn", angle: 90 },
-      at: "contact",
-      until: "release",
-      to: "end",
+      time: "contact",
+      holdEnd: "release",
+      end: "end",
     });
-  TestValidator.equals(
-    "one primitive on the right arm over the whole trajectory",
-    turned.primitives.map((p) => [p.channels, p.from, p.to]),
-    [[["rightArm"], 0, phases.at("end")]],
+  const track = turned.tracks[0];
+  TestValidator.predicate(
+    "one track on the right arm over the whole trajectory",
+    turned.tracks.length === 1 && track?.type === "limb" &&
+      track.limb === "rightArm" && nclose(track.start, 0) && nclose(track.end, phases.time("end")),
   );
-  TestValidator.equals(
-    "drive and driven at their instants' shares",
-    turned.events.map((e: IAutoMovieMotionEvent): [string, number] => [e.name, e.share]),
-    [
-      ["drive", phases.at("contact") / phases.duration],
-      ["driven", phases.at("release") / phases.duration],
-    ],
+  TestValidator.equals("drive event names", turned.events.map((e: IAutoMovieMotionEvent): string => e.name), ["drive", "driven"]);
+  TestValidator.predicate("drive and driven at their action seconds",
+    nclose(turned.events[0]!.time, phases.time("contact")) &&
+    nclose(turned.events[1]!.time, phases.time("release")),
   );
-  TestValidator.equals("a frame that is no articulation drives no prop", turned.attachments, []);
+  TestValidator.equals("a frame that is no articulation drives no prop", turned.drives, []);
 
   // 2. Order.
   TestValidator.equals(
@@ -110,8 +109,8 @@ export async function test_motions_authoring_grip_drive(): Promise<void> {
         target: knob,
         effector,
         mechanism: { type: "turn", angle: 90 },
-        at: "release",
-        until: "contact",
+        time: "release",
+        holdEnd: "contact",
       }),
     ),
     ["parameter", "until"],
@@ -126,7 +125,7 @@ export async function test_motions_authoring_grip_drive(): Promise<void> {
         target: knob,
         effector,
         mechanism: { type: "swing", angle: 60 },
-        at: "contact",
+        time: "contact",
       }),
     ),
     ["affordance", "mechanism.hinge"],
@@ -139,7 +138,7 @@ export async function test_motions_authoring_grip_drive(): Promise<void> {
         target: knob,
         effector: { type: "hand", side: "right", surface: "indexTip" },
         mechanism: { type: "press" },
-        at: "contact",
+        time: "contact",
       }),
     ),
     ["parameter", "mechanism.travel"],
@@ -161,11 +160,12 @@ export async function test_motions_authoring_grip_drive(): Promise<void> {
 
   // 5. Widths.
   const handle = { type: "site", entity: "carton", site: "right" } as const;
-  TestValidator.equals(
+  TestValidator.predicate(
     "a handle's width is the grasp's aperture",
-    AutoMovieMotionHumanGrip.width(context, { target: handle, side: "right" }),
-    AutoMovieMotionHumanGrip.at(context, { target: handle, side: "right", seconds: 0 })
-      .aperture,
+    nclose(
+      AutoMovieMotionHumanGrip.width(context, { target: handle, side: "right" }),
+      AutoMovieMotionHumanGrip.prepareAt(context, { target: handle, side: "right" })(0).aperture,
+    ),
   );
   TestValidator.equals(
     "a world frame has no width",

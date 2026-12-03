@@ -14,7 +14,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
-import { motionHumanStroke } from "../../../../../packages/motions/src/compose/internal/motionHumanStroke";
+import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
+import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
+import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -75,10 +77,7 @@ export async function test_motions_authoring_repeat_trace(): Promise<void> {
   const reader =
     (goal: IAutoMovieMotionHumanEffectorGoal) =>
     (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
-      const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-        target: goal.target,
-        seconds,
-      }).position;
+      const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(seconds).position;
       return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
     };
   const frameAt = (rotation: IAutoMovieQuaternion): IAutoMovieMotionFrameTarget => ({
@@ -94,24 +93,21 @@ export async function test_motions_authoring_repeat_trace(): Promise<void> {
     frame: frameAt(rotation),
   });
   const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    Math.PI / 2,
-  );
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   const prepare = (rotation: IAutoMovieQuaternion, until: number = UNTIL) =>
-    motionHumanStroke.arm(context, {
+    humanStrokeArm(context, {
       stroke: strokeIn(rotation),
       count: COUNT,
-      at: AT,
-      until,
+      start: AT,
+      end: until,
       reader,
     });
   const straight = prepare(identity);
   const turned = prepare(turn);
-  const clock: motionHumanStroke.IClock = motionHumanStroke.clock(context, {
+  const clock: IHumanStrokeClock = humanStrokeClock(context, {
     count: COUNT,
-    at: AT,
-    until: UNTIL,
+    start: AT,
+    end: UNTIL,
   });
   const wrist = (stroked: typeof straight, t: number): IAutoMovieVector3 =>
     stroked.hold.read(posture, t).point;
@@ -183,10 +179,7 @@ export async function test_motions_authoring_repeat_trace(): Promise<void> {
   TestValidator.predicate(
     "a trace starts at its first point and is paced by its closed perimeter",
     vclose(
-      AutoMovieMotionHumanFrame.at(context, {
-        target: AutoMovieMotionHumanRepeat.start(context, { stroke }),
-        seconds: 0,
-      }).position,
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: AutoMovieMotionHumanRepeat.start(context, { stroke }) })(0).position,
       ORIGIN,
       1e-12,
     ) &&

@@ -1,7 +1,4 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { qunit } from "./qunit";
 
@@ -20,11 +17,14 @@ import { qunit } from "./qunit";
  * @evidence contracts/development/implementation.md#efficient-algorithms Traverses each bone once and checks three coordinates and two fixed-size quaternion values. It keeps constant auxiliary space and retains no frame or body.
  */
 export function motionHumanFrame(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   label: string,
 ): void {
-  if (bones.size === 0) throw new Error(`${label}: no displayed bones`);
-  for (const [bone, shown] of bones) {
+  let found: boolean = false;
+  for (const shown of bones) {
+    if (shown === undefined) continue;
+    found = true;
+    const { bone } = shown;
     const position = shown.worldPosition;
     for (const axis of ["x", "y", "z"] as const)
       if (!Number.isFinite(position[axis]))
@@ -38,4 +38,5 @@ export function motionHumanFrame(
           `${label} ${bone}: a nonfinite or nonunit ${channel} rotation`,
         );
   }
+  if (!found) throw new Error(`${label}: no displayed bones`);
 }

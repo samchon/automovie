@@ -75,13 +75,10 @@ export function test_engine_film_effect_shot_frame_projection(): void {
     "every occurrence is trimmed to its segment",
     AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
       timeline: clock,
-      shots: new Map([
-        ["s1", { effects: [effect("c1", 0.5, 1.25)] }],
-        [
-          "s2",
-          { effects: [effect("c2", 0, 0.25, "gate"), effect("c3", 1, 2)] },
-        ],
-      ]),
+      shots: [
+        { id: "s1", effects: [effect("c1", 0.5, 1.25)] },
+        { id: "s2", effects: [effect("c2", 0, 0.25, "gate"), effect("c3", 1, 2)] },
+      ],
     }),
     [
       { cue: "c1", shot: "s1", zone: "yard", startFrame: 12, endFrame: 30 },
@@ -99,21 +96,19 @@ export function test_engine_film_effect_shot_frame_projection(): void {
     [
       AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
         timeline: at25,
-        shots: new Map([["w", { effects: [effect("witness", 0.28, 1.16)] }]]),
+        shots: [{ id: "w", effects: [effect("witness", 0.28, 1.16)] }],
       }),
       AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
         timeline: { fps: 24, segments: [segment("w", 0, 100, 0)] },
-        shots: new Map([
-          [
-            "w",
-            {
-              effects: [
-                effect("above", 1.3333333333333335, 1.5),
-                effect("zero", 0, 0.125),
-              ],
-            },
-          ],
-        ]),
+        shots: [
+          {
+            id: "w",
+            effects: [
+              effect("above", 1.3333333333333335, 1.5),
+              effect("zero", 0, 0.125),
+            ],
+          },
+        ],
       }),
     ],
     [
@@ -150,7 +145,7 @@ export function test_engine_film_effect_shot_frame_projection(): void {
           filmEffectRefusal((): IAutoMovieShotEffectFilmInterval[] =>
             AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
               timeline: clock,
-              shots: new Map([["s1", { effects: [item] }]]),
+              shots: [{ id: "s1", effects: [item] }],
             }),
           ),
       )
@@ -161,7 +156,7 @@ export function test_engine_film_effect_shot_frame_projection(): void {
               ...clock,
               frameRate: { numerator: 25, denominator: 1 },
             },
-            shots: new Map(),
+            shots: [],
           }),
         ),
       ),
@@ -236,7 +231,7 @@ export function test_engine_film_effect_shot_frame_projection(): void {
     "a source trim places the two owned off-grid frames at the edit start",
     AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
       timeline: { fps: 24, segments: [segment("w", 1, 4, 0)] },
-      shots: new Map([["w", { effects: [flash] }]]),
+      shots: [{ id: "w", effects: [flash] }],
     }),
     [{ cue: "flash", shot: "w", zone: "yard", startFrame: 0, endFrame: 2 }],
   );

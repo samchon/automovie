@@ -46,12 +46,10 @@ export function test_archetype_handsaw_handle_connection(): void {
     left: IAutoMoviePhysicalShape,
     right: IAutoMoviePhysicalShape,
   ): number {
-    return AutoMovieEnginePhysics.physicalShapePairDistance(
-      identity,
+    return AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
       left,
-      identity,
       right,
-    );
+    )(identity, identity);
   }
   function near(label: string, actual: number, expected: number): void {
     return TestValidator.predicate(label, Math.abs(actual - expected) < 1e-9);

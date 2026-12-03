@@ -246,7 +246,7 @@ export class CliRenderDeliveryFixture {
   private static diagnostics(seconds: number): IAutoMovieInspectionDiagnostics {
     return {
       scope: "film/shot",
-      time: { filmSeconds: seconds },
+      time: { filmTime: seconds },
       findings:
         seconds === 0.25
           ? [

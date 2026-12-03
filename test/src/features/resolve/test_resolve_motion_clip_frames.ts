@@ -64,7 +64,7 @@ export function test_resolve_motion_clip_frames(): void {
     id: "two-performers",
     name: null,
     duration: 2,
-    loop: false,
+    loop: "none",
     tracks: players.flatMap(
       ([actor, motion]) =>
         AutoMovieEngineMotionClip.motionToClip({
@@ -75,27 +75,30 @@ export function test_resolve_motion_clip_frames(): void {
     ),
   };
   const times = bakeTimes(clip.duration);
-  TestValidator.equals("endpoint included", times.at(-1), 2);
-  for (const seconds of times) {
-    const world = AutoMovieEngineResolve.resolveFrame({
-      nodes,
-      clip,
-      limits: [],
-      seconds,
-    }).world;
-    for (const [actor, motion] of players) {
-      const placement = staged.scene.nodes.find(
-        (node) => node.id === actor,
-      )!.transform;
-      const root = AutoMovieEngineMatrix4.compose(
+  const resolveFrame = AutoMovieEngineResolve.prepareResolveFrame({
+    nodes,
+    clip,
+    limits: [],
+  });
+  const resolvePose = AutoMovieEngineKinematics.prepareResolvePose(skeleton);
+  const readers = players.map(([actor, motion]) => {
+    const placement = staged.scene.nodes.find((node) => node.id === actor)!
+      .transform;
+    return {
+      actor,
+      sample: AutoMovieEngineMotionSampling.prepareSampleMotion(motion),
+      root: AutoMovieEngineMatrix4.compose(
         placement.translation,
         placement.rotation,
         placement.scale,
-      );
-      for (const joint of AutoMovieEngineKinematics.resolvePose(
-        AutoMovieEngineMotionSampling.sampleMotion(motion, seconds).pose,
-        skeleton,
-      )) {
+      ),
+    };
+  });
+  TestValidator.equals("endpoint included", times.at(-1), 2);
+  for (const seconds of times) {
+    const world = resolveFrame(seconds).world;
+    for (const { actor, sample, root } of readers) {
+      for (const joint of resolvePose(sample(seconds).pose)) {
         const actual = world.get(actor + "/" + joint.bone)!;
         const expected = AutoMovieEngineMatrix4.multiply(
           root,

@@ -15,7 +15,6 @@ import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieMotionHumanPerformanceAim,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanStrikingHeld,
@@ -33,7 +32,6 @@ import { HUMAN_OPERATE_WIDTH } from "../../compose/internal/HUMAN_OPERATE_WIDTH"
 import { HUMAN_REACH_LEAN_LIMIT } from "../../compose/internal/HUMAN_REACH_LEAN_LIMIT";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
 import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
-import { prepareHumanArmPhrasedStroke } from "../../compose/internal/prepareHumanArmPhrasedStroke";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
@@ -45,7 +43,6 @@ import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { prepareHumanLeanInto } from "../../compose/internal/solveHumanLeanInto";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { operateCorrection } from "./operateCorrection";
@@ -217,6 +214,9 @@ export namespace operate {
           ? HUMAN_OPERATE_STOOP
           : HUMAN_REACH_LEAN_LIMIT,
       wrist: hand.wrist,
+      ...(hand.linearWrist === undefined
+        ? {}
+        : { linearWrist: hand.linearWrist }),
       // The arm on the part at the stroke's start, as the stroke grips it.
       arm: (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal =>
         goal(target(posture, 0)),
@@ -300,7 +300,7 @@ export namespace operate {
         ? {}
         : { drives: [operateDrive.drive(part, clock)] }),
     };
-    const planned: IAutoMovieMotionHumanActionPlan = {
+    return {
       ...composed,
       ...declared,
       ...(composed.prepare === undefined
@@ -309,47 +309,9 @@ export namespace operate {
             prepare: (): IAutoMovieMotionHumanActionPlan => ({
               ...composed.prepare!(),
               ...declared,
-              ...(planned.playback === undefined
-                ? {}
-                : { playback: planned.playback }),
             }),
           }),
     };
-    if (grounded && (part === undefined || mechanism.kind === "hinge")) {
-      // A bearing stroke discards its onset elbow. A hinged part still
-      // observes zero progress at the current film second, and an insertion
-      // still validates its starting roll against the current trunk.
-      const prepared: IAutoMovieMotionHumanActionPlan = compose(
-        prepareHumanArmPhrasedStroke(
-          stroke,
-          part !== undefined || mechanism.kind === "insert"
-            ? (posture, t): void => {
-                hand.wrist(posture, 0, t);
-              }
-            : undefined,
-        ),
-      );
-      const sample: IAutoMovieMotionHumanPlayback.IPhase["sample"] = (
-        ...args
-      ) => ({ posture: prepared.posture(...args) });
-      HumanPreparedPlayback.attach(planned, body, {
-        mode: "posture",
-        phases: [
-          {
-            start: clock.time("strokeStart"),
-            end: clock.time("strokeEnd"),
-            sample,
-          },
-          {
-            start: clock.time("strokeEnd"),
-            end: clock.time("relax"),
-            sample,
-          },
-          { start: clock.time("relax"), end, sample },
-        ],
-      });
-    }
-    return planned;
   }
 }
 

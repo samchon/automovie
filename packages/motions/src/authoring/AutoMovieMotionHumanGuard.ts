@@ -532,12 +532,12 @@ export namespace AutoMovieMotionHumanGuard {
         from.motion.events.find(
           (event: IAutoMovieMotionEvent): boolean =>
             event.name === props.contact,
-        )?.ratio ?? from.share;
+        )?.time ?? from.share * from.motion.end;
       return Math.max(
         props.least,
         AutoMovieMotionHumanVariation.quantity(context, {
           range: props.same ? props.intervals.same : props.intervals.alternating,
-        }).value - Math.max(0, (from.share - contact) * from.motion.end),
+        }).value - Math.max(0, from.share * from.motion.end - contact),
       );
     }
     function way(side: AutoMovieHumanSide): number {

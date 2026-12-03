@@ -25,14 +25,14 @@ export function test_motions_carrier_support_transfer_admission(): void {
     prop: "boat",
     surface: "deck",
   };
-  supportTransfer.admit({ from, to, seconds: 1.2 });
-  supportTransfer.admit({ from, to, seconds: 3, docking: "co-moving" });
+  supportTransfer.admit({ from, to, duration: 1.2 });
+  supportTransfer.admit({ from, to, duration: 3, docking: "co-moving" });
   function axis(
-    seconds: number,
+    duration: number,
     destination: supportTransfer.IAdmission["to"],
   ): string | undefined {
     try {
-      supportTransfer.admit({ from, to: destination, seconds });
+      supportTransfer.admit({ from, to: destination, duration });
     } catch (error: unknown) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       return error.axis;

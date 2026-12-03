@@ -179,12 +179,12 @@ export namespace grapple {
         p.kind === "guardPass");
     const beats: IAutoMovieMotionEvent[] = [
       ...floor.events,
-      { name: "grip", ratio: timing.take },
-      ...(control ? [{ name: "controlEstablished", ratio: timing.take }] : []),
-      { name: "release", ratio: timing.release },
+      { name: "grip", time: timing.take * end },
+      ...(control ? [{ name: "controlEstablished", time: timing.take * end }] : []),
+      { name: "release", time: timing.release * end },
     ].sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-        a.ratio - b.ratio,
+        a.time - b.time,
     );
     const landing: IAutoMovieMotionEvent | undefined = floor.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "matTransfer",

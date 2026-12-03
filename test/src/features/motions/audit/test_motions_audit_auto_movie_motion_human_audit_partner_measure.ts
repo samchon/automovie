@@ -1,17 +1,12 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuditPartner } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * How deep a body standing in another's place passes into it, at least, metres:
@@ -47,38 +42,15 @@ function deep(body: IAutoMovieMotionHumanBody): number {
 export async function test_motions_audit_auto_movie_motion_human_audit_partner_measure(): Promise<void> {
   // Reads every segment's colliders and tangle probes (`body.tangle`), a whole-body read.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
-  );
+  const still = auditStanceMotion(body);
   function motion(x: (t: number) => number): IAutoMovieMotionHumanAuditMotion {
+    const moving = auditStanceMotion(body, {
+      shift: (t) => ({ x: x(t), y: 0, z: 0 }),
+    });
     return {
-      duration: 1,
+      end: 1,
       segments: () => [],
-      bones: (subject: string, t: number) =>
-        subject === "a"
-          ? still
-          : new Map(
-              [...still].map(
-                ([name, bone]: [
-                  AutoMovieHumanoidBone,
-                  IAutoMovieResolvedBone,
-                ]): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-                  name,
-                  {
-                    ...bone,
-                    worldPosition: AutoMovieEngineVector3.add(
-                      bone.worldPosition,
-                      {
-                        x: x(t),
-                        y: 0,
-                        z: 0,
-                      },
-                    ),
-                  },
-                ],
-              ),
-            ),
+      bones: (subject) => (subject === "a" ? still : moving).bones(subject),
     };
   }
   const a: IAutoMovieMotionHumanAuditPartner.IPerson = { subject: "a", body };
@@ -91,7 +63,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_partner_m
       b,
       4,
     ),
-    { worst: { value: 0, seconds: 0, where: "none" }, pairs: [] },
+    { worst: { value: 0, time: 0, where: "none" }, pairs: [] },
   );
   const met: IAutoMovieMotionHumanAuditPartner.IResult =
     AutoMovieMotionHumanAuditPartner.measure(
@@ -103,7 +75,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_partner_m
   TestValidator.predicate(
     "in one place",
     met.worst.value > deep(body) &&
-      met.worst.seconds >= 0.75 &&
+      met.worst.time >= 0.75 &&
       met.pairs[0]!.depth === met.worst.value,
   );
 }

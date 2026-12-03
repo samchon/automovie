@@ -52,6 +52,8 @@ const TURN: number = 40;
  *    the frame's +Y.
  * 5. A held prop no hand holds at the entry is refused.
  *
+ * 6. A carried shoulder key shares the upper-arm origin and chest rotation.
+ *
  * @evidence contracts/development/common.md#meaningful-documentation Names the carrier's circle, the offset, the timed surface, the default place and the refused held prop.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the public frame owner with a placed carrier and a timed aim and counts their callbacks across samples.
  * @evidence contracts/development/testing.md#independent-expectations Velocity, acceleration and angular velocity are the circle's and the heading's derivatives; the offset's composition and the place's point come from rigid-transform algebra and the place table.
@@ -324,4 +326,20 @@ export async function test_motions_authoring_frame_carrier(): Promise<void> {
     captureRefusal(AutoMovieMotionHumanRefusal, () => held(0))?.axis ===
       "target.prop",
   );
+  // A shoulder key reads the same carried upper-arm joint and chest axes.
+  const shoulder = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "place", name: "shoulder", side: "right" },
+  });
+  const joint = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "link", link: "rightUpperArm" },
+  });
+  const chest = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "link", link: "chest" },
+  });
+  for (const time of [0, 0.5, 1]) {
+    const shown: IAutoMovieRigidTransform = shoulder(time);
+    TestValidator.predicate(`shoulder key in the carried chest at ${time}`,
+      vclose(shown.position, joint(time).position) &&
+      qclose(shown.rotation, chest(time).rotation, 1e-6));
+  }
 }

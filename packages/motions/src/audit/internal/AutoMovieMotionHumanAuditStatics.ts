@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuditMeasure,
@@ -14,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
+import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
 import { prepareHumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
@@ -186,20 +186,23 @@ export namespace AutoMovieMotionHumanAuditStatics {
         AutoMovieMotionHumanAuditMotion.prepareHolds(motion, w),
     );
     const patches: readonly IOpen[] = borne.map(
-      (w: IAutoMovieMotionHumanAuditMotion.IWindow): IOpen => ({
-        window: w,
-        patch: prepareHumanSupportPatch(body, w.contact),
-        support:
-          w.contact.material === undefined
-            ? undefined
-            : w.contact.support.kind === "ground"
-              ? ((height: number): ((t: number) => IAutoMovieRigidTransform) =>
-                  (): IAutoMovieRigidTransform => ({
-                    position: { x: 0, y: height, z: 0 },
-                    rotation: AutoMovieEngineQuaternion.identity(),
-                  }))(w.contact.support.height ?? 0)
-              : motion.support?.(w.contact.support),
-      }),
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): IOpen => {
+        const { support, material } = w.contact;
+        const frame: IAutoMovieRigidTransform | undefined =
+          material !== undefined && support.kind === "ground"
+            ? prepareHumanGroundFrame(support)
+            : undefined;
+        return {
+          window: w,
+          patch: prepareHumanSupportPatch(body, w.contact),
+          support: frame !== undefined
+            ? (): IAutoMovieRigidTransform => ({
+                position: { ...frame.position },
+                rotation: { ...frame.rotation },
+              })
+            : material === undefined ? undefined : motion.support?.(support),
+        };
+      },
     );
     return (t: number): IOpen[] =>
       patches.filter((_: IOpen, index: number): boolean => holds[index]!(t));

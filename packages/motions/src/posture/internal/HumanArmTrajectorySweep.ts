@@ -7,10 +7,19 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanArmShapes } from "./HumanArmShapes";
+import {
+  emptyHumanArmTrajectoryBox,
+  humanArmTrajectoryBoxGap,
+  humanArmTrajectoryShapeBox,
+  includeHumanArmTrajectoryBall,
+  prepareHumanArmTrajectoryBoxCandidates,
+  type HumanArmTrajectoryBox,
+} from "./HumanArmTrajectoryBoxes";
 import { prepareHumanArmTrajectoryDeepestStep } from "./HumanArmTrajectoryDeepestStep";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import { prepareHumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
@@ -113,7 +122,8 @@ export namespace HumanArmTrajectorySweep {
    * An arm's audit collider probes swept over one interval between read
    * waypoints: the trajectory between the waypoints the pairs read
    * (`HumanArmTrajectoryPairs.deepest`). Each audit part is read against each
-   * shape near it first as one link pair over the whole interval, the cast hull
+   * shape near it first by its swept probe box. A candidate is read as one
+   * link pair over the whole interval, the cast hull
    * of its solids through every frame of the interval, TrajOpt's hull of the
    * consecutive poses (Schulman et al. 2014, section IV-B;
    * `HumanArmTrajectoryLinks.cast`, `HumanAuditModel.certify`); where that cast
@@ -160,6 +170,10 @@ export namespace HumanArmTrajectorySweep {
     ) => ISwept[]) => {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const frames: readonly number[] = [k, ...path];
+    const points: readonly ReturnType<typeof HumanArmTrajectoryHalfStep.preparePoint>[] =
+      frames.map((at: number) =>
+        HumanArmTrajectoryHalfStep.preparePoint(c.frames[a]![at]!),
+      );
     const travel: ReturnType<typeof HumanArmTrajectoryHalfStep.prepareTravel> =
       HumanArmTrajectoryHalfStep.prepareTravel(c, a, k, path);
     const linked: ReturnType<typeof prepareHumanArmTrajectoryLinks> =
@@ -189,6 +203,7 @@ export namespace HumanArmTrajectorySweep {
     audited.forEach((part: number, p: number): void => {
       places[part] = p;
     });
+    const stationary: HumanArmTrajectoryBox[] = [];
     const reachable: readonly IReachable[] = c.reachable[a]![k]!.map(
       (shape: number): IReachable => {
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
@@ -196,7 +211,22 @@ export namespace HumanArmTrajectorySweep {
           HumanArmTrajectoryHalfStep.prepareCarry(c, a, k, at, shape),
         );
         const readStep = prepareHumanArmTrajectoryDeepestStep(c, a, k, shape);
+        const box: HumanArmTrajectoryBox = humanArmTrajectoryShapeBox(s);
+        const fixed: boolean = path.every((at: number): boolean => {
+          const then: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
+            c.frames[a]![at]!.shapes[shape];
+          return (
+            then === undefined ||
+            then.part !== s.part ||
+            then.bone !== s.bone ||
+            samePose(s.pose, then.pose)
+          );
+        });
+        const slot: number = fixed ? stationary.length : -1;
+        if (fixed) stationary.push(box);
         return {
+          box,
+          slot,
           carries,
           bound: prepareHumanArmSweepBound(clock, carries),
           steps: path.map((end, i) =>
@@ -211,6 +241,8 @@ export namespace HumanArmTrajectorySweep {
         };
       },
     );
+    const candidates: ReturnType<typeof prepareHumanArmTrajectoryBoxCandidates> =
+      prepareHumanArmTrajectoryBoxCandidates(stationary);
     return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       near: HumanArmTrajectoryHalfStep.INear,
@@ -227,14 +259,47 @@ export namespace HumanArmTrajectorySweep {
       let travelled: number = 0;
       for (const probe of link.probes)
         travelled = Math.max(travelled, moving.probes[probe]!);
-      return reachable.filter(
-        ({ index, shape: s, related }: IReachable): boolean =>
-          !related[p] &&
+      let fixed: ReadonlySet<number> | undefined;
+      return reachable.filter((shape: IReachable): boolean => {
+        const { index, shape: s, related, slot, box, carries }: IReachable =
+          shape;
+        if (
+          related[p] ||
           AutoMovieEngineVector3.distance(link.centre, s.centre) -
             link.radius -
-            s.radius <
-            HUMAN_ARM_TRAJECTORY_REACH + travelled + moving.shapes[index]!,
-      );
+            s.radius >=
+            HUMAN_ARM_TRAJECTORY_REACH + travelled + moving.shapes[index]!
+        )
+          return false;
+        if (slot >= 0)
+          return (fixed ??= candidates(swept(), 0)).has(slot);
+        return humanArmTrajectoryBoxGap(swept(carries, box), box) <= 0;
+      });
+
+      // Each TrajOpt step is a chord in this shape's frame. Its two endpoints
+      // are its Bernstein controls, so their radius-inflated box encloses the
+      // swept probe (Drake a09e193, AddPositionBounds' convex-hull bound).
+      function swept(
+        carry?: IReachable["carries"],
+        target?: HumanArmTrajectoryBox,
+      ): HumanArmTrajectoryBox {
+        const box: HumanArmTrajectoryBox = emptyHumanArmTrajectoryBox();
+        for (let i: number = 0; i < frames.length; ++i) {
+          const arm: IAutoMovieMotionHumanArmGeometry.IPlaced =
+            placed[frames[i]!]!;
+          for (const probe of link.probes) {
+            const point: IAutoMovieVector3 = points[i]!(arm, probe);
+            includeHumanArmTrajectoryBall(
+              box,
+              carry?.[i]!(point).point ?? point,
+              from.probes[probe]![1],
+            );
+          }
+          if (target !== undefined && humanArmTrajectoryBoxGap(box, target) <= 0)
+            break;
+        }
+        return box;
+      }
     });
     const casts: boolean = parts.some(
       (link, i) =>
@@ -323,10 +388,25 @@ export namespace HumanArmTrajectorySweep {
  */
 interface IReachable {
   index: number;
+  box: HumanArmTrajectoryBox;
+  slot: number;
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
   fixedSolid: ReturnType<typeof HumanArmShapes.prepareFixedSolid>;
   carries: readonly ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>[];
   bound: ReturnType<typeof prepareHumanArmSweepBound>;
   steps: readonly ReturnType<ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>>[];
   related: readonly boolean[];
+}
+
+/** Whether a shape can share the window's world-frame box sweep. */
+function samePose(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): boolean {
+  return (
+    a.position.x === b.position.x &&
+    a.position.y === b.position.y &&
+    a.position.z === b.position.z &&
+    a.rotation.x === b.rotation.x &&
+    a.rotation.y === b.rotation.y &&
+    a.rotation.z === b.rotation.z &&
+    a.rotation.w === b.rotation.w
+  );
 }

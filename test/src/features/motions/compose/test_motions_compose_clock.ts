@@ -3,7 +3,8 @@ import type {
   IAutoMovieMotion,
   IAutoMovieMotionClock,
 } from "@automovie/interface";
-import { motionClock, motionClock as C } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { prepareMotionClock } from "../../../../../packages/motions/src/compose/internal/prepareMotionClock";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 
 import {
@@ -30,8 +31,9 @@ function scenario_test_motions_compose_clock_sample_keys(): void {
       keyframe(4, makePose([joint("leftLowerArm", { flexion: 0 })])),
     ],
     4,
-    false,
   );
+  const hold = AutoMovieEngineMotionSampling.prepareSampleMotion({ ...clip, loop: "none" });
+  const repeat = AutoMovieEngineMotionSampling.prepareSampleMotion({ ...clip, loop: "repeat" });
   for (const [seconds, loop, expected] of [
     [-1, false, 0],
     [0.5, false, 30],
@@ -42,14 +44,14 @@ function scenario_test_motions_compose_clock_sample_keys(): void {
     [1, false, 60],
     [-1, true, 20],
   ] as const) {
-    const sample = AutoMovieEngineMotionSampling.sampleMotion({ ...clip, loop }, seconds).pose;
+    const sample = (loop ? repeat : hold)(seconds).pose;
     TestValidator.equals("target skeleton", sample.skeleton, clip.skeleton);
     TestValidator.predicate(
       `elbow at ${seconds}s, loop=${loop}`,
       nclose(sample.joints[0]?.flexion ?? NaN, expected, 1e-9),
     );
   }
-  const zero = AutoMovieEngineMotionSampling.sampleMotion({ ...clip, duration: 0, loop: true }, 5);
+  const zero = AutoMovieEngineMotionSampling.prepareSampleMotion({ ...clip, duration: 0, loop: "repeat" })(5);
   TestValidator.predicate(
     "a zero-duration clip holds its entry",
     nclose(zero.pose.joints[0]?.flexion ?? NaN, 0, 0),
@@ -61,30 +63,32 @@ function scenario_test_motions_compose_clock_sample_keys(): void {
  * timing, and an authored clock's own `linear`, `progress` and `envelope`.
  */
 function nativeReplacements(): void {
-  const clock: IAutoMovieMotionClock = C(8, [
-    { name: "open", seconds: 2 },
-    { name: "peak", seconds: 4 },
-    { name: "close", seconds: 6 },
+  const clock: IAutoMovieMotionClock = motionClock(8, [
+    { name: "open", time: 2 },
+    { name: "peak", time: 4 },
+    { name: "close", time: 6 },
   ]);
   const rise: readonly [string, string] = ["open", "peak"];
   const fall: readonly [string, string] = ["peak", "close"];
+  const fixed = prepareMotionClock(clock, "open", "close");
   TestValidator.predicate(
     "the factory clock's fixed timing",
-    nclose(C.prepare(clock, "open", "close").linear(3), 0.25, 0) &&
-      nclose(C.prepare(clock, "open", "close").progress(3), 53 / 512, 0) &&
-      nclose(C.prepareEnvelope(clock, rise, fall)(3), 0.5, 0),
+    nclose(fixed.linear(3), 0.25, 0) &&
+      nclose(fixed.progress(3), 53 / 512, 0) &&
+      nclose(clock.envelope(rise, fall)(3), 0.5, 0),
   );
   const authored: IAutoMovieMotionClock = {
     ...clock,
-    linear: (): number => 0.75,
-    progress: (): number => 0.5,
-    envelope: (): number => 0.25,
+    linear: () => (): number => 0.75,
+    ratio: () => (): number => 0.5,
+    envelope: () => (): number => 0.25,
   };
+  const custom = prepareMotionClock(authored, "open", "close");
   TestValidator.predicate(
     "an authored clock's own timing law",
-    C.prepare(authored, "open", "close").linear(3) === 0.75 &&
-      C.prepare(authored, "open", "close").progress(3) === 0.5 &&
-      C.prepareEnvelope(authored, rise, fall)(3) === 0.25,
+    custom.linear(3) === 0.75 &&
+      custom.progress(3) === 0.5 &&
+      authored.envelope(rise, fall)(3) === 0.25,
   );
 }
 
@@ -104,10 +108,10 @@ function scenario_test_motions_compose_clock_time_law(): void {
   const open: number = 2;
   const close: number = 6;
   const clock: IAutoMovieMotionClock = motionClock(8, [
-    { name: "open", seconds: open },
-    { name: "close", seconds: close },
+    { name: "open", time: open },
+    { name: "close", time: close },
   ]);
-  const window = motionClock.prepare(clock, "open", "close");
+  const window = prepareMotionClock(clock, "open", "close");
   for (const t of [5, 1, 6, 3, 4, 8, 2, 3]) {
     const u: number = Math.min(1, Math.max(0, (t - open) / (close - open)));
     const progress: number = u ** 3 * (10 - 15 * u + 6 * u * u);
@@ -125,7 +129,7 @@ function scenario_test_motions_compose_clock_time_law(): void {
       nclose(slope, (30 * u * u * (1 - u) ** 2) / (close - open), 1e-8),
     );
   }
-  const point = motionClock.prepare(clock, "open", "open");
+  const point = prepareMotionClock(clock, "open", "open");
   TestValidator.equals(
     "zero interval closes on its instant",
     [point.linear(open - 1), point.linear(open), point.linear(open + 1)],
@@ -134,7 +138,7 @@ function scenario_test_motions_compose_clock_time_law(): void {
 }
 
 /**
- * `motionClock.prepare` and `prepareEnvelope` resolve a window's
+ * `prepareMotionClock` and `prepareEnvelope` resolve a window's
  * instants once: the uniform share across the window, its minimum-jerk
  * progress, and an envelope that rises over one window and falls over another.
  *
@@ -149,13 +153,13 @@ function scenario_test_motions_compose_clock_time_law(): void {
  */
 function scenario_test_motions_compose_motion_clock_window(): void {
   const clock: IAutoMovieMotionClock = motionClock(2, [
-    { name: "a", seconds: 0.5 },
-    { name: "b", seconds: 1.5 },
+    { name: "a", time: 0.5 },
+    { name: "b", time: 1.5 },
   ]);
 
   // 1. The window.
-  const window: ReturnType<typeof motionClock.prepare> =
-    motionClock.prepare(clock, "a", "b");
+  const window: ReturnType<typeof prepareMotionClock> =
+    prepareMotionClock(clock, "a", "b");
   TestValidator.predicate(
     "the window's share and progress",
     window.linear(0.2) === 0 &&
@@ -166,7 +170,7 @@ function scenario_test_motions_compose_motion_clock_window(): void {
 
   // 2. The envelope.
   const envelope: (seconds: number) => number =
-    motionClock.prepareEnvelope(clock, ["start", "a"], ["b", "end"]);
+    clock.envelope(["start", "a"], ["b", "end"]);
   TestValidator.predicate(
     "the envelope rises, holds and falls",
     envelope(0) === 0 &&

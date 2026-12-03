@@ -264,6 +264,15 @@ export function test_engine_motion_orbit(): void {
     periapsis: 0,
     anomaly: 0,
   });
+  const retrograde: ReturnType<typeof elements> = elements({
+    position: { x: a, y: 0, z: 0 },
+    velocity: { x: 0, y: 0, z: Math.sqrt(mu / a) },
+  });
+  if (retrograde.success === false) findings.push("retrograde circle refused");
+  else {
+    close(retrograde.value.node, 0, 1e-9, "retrograde equatorial node");
+    close(retrograde.value.anomaly, -90, 1e-9, "retrograde circular phase");
+  }
   const escape: ReturnType<typeof elements> = elements({
     position: { x: 0, y: 0, z: a },
     velocity: { x: Math.sqrt((2 * mu) / a), y: 0, z: 0 },

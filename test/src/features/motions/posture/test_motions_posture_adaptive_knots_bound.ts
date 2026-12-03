@@ -50,8 +50,8 @@ export function test_motions_posture_adaptive_knots_bound(): void {
     ];
   }
   const flipped: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
-    from,
-    to,
+    start: from,
+    end: to,
     evaluate: flipping,
     tolerance,
     finest,
@@ -74,14 +74,14 @@ export function test_motions_posture_adaptive_knots_bound(): void {
     return [0.1 * Math.sin(seconds), 0.05 * Math.cos(2 * seconds)];
   }
   const free: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
-    from,
-    to,
+    start: from,
+    end: to,
     evaluate: smooth,
     tolerance,
   });
   const capped: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
-    from,
-    to,
+    start: from,
+    end: to,
     evaluate: smooth,
     tolerance,
     finest,

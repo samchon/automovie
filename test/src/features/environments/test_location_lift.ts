@@ -8,6 +8,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanHandFrame } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import type { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
@@ -16,7 +17,7 @@ import { nclose } from "../internal/nclose";
 import { vclose } from "../internal/vclose";
 import { environmentLiftActor } from "./environmentLiftActor";
 import { environmentLiftFixture } from "./environmentLiftFixture";
-import { humanFootSockets } from "../../../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /**
  * The same geometry and clip frames locate the lift, both doors and the rider.
@@ -34,9 +35,9 @@ import { humanFootSockets } from "../../../../packages/motions/src/posture/inter
  * share of it (the ride at 70 % of the travel, the doors at its half and half a
  * second after the upper doors open).
  *
- * @evidence contracts/development/common.md#meaningful-documentation Checks lift sill and cab height, the closed dock, separated panel motion and sole ownership on entering and exiting. Exercises unsupported crossing times and an alternative floor spacing.
+ * @evidence contracts/development/common.md#meaningful-documentation Checks the planted button press, lift sill and cab height, the closed dock, separated panel motion and sole ownership on entering and exiting. Exercises unsupported crossing times and an alternative floor spacing.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the public environment and transfer producer, native AutoMovieMotionHumanPerformance plans and actual poses, and the engine's baked object motion frames.
- * @evidence contracts/development/testing.md#independent-expectations Expected sill heights and midpoint travel come from explicit fixture dimensions. The choreography's ownership comes from its independently named stage props, and the expected resting contact is the upper sill plane.
+ * @evidence contracts/development/testing.md#independent-expectations Expected sill heights and midpoint travel come from explicit fixture dimensions. The call target comes from the environment's button anchor. The choreography's ownership comes from its independently named stage props, and the expected resting contact is the upper sill plane.
  */
 export function test_location_lift(): void {
   const fixture: ReturnType<typeof environmentLiftFixture> =
@@ -45,34 +46,72 @@ export function test_location_lift(): void {
     environmentLiftActor(fixture);
   const cab: string = `${fixture.id}/cab`;
   function at(node: string, time: number): IAutoMovieTransform {
-    return AutoMovieEngineBeat.bakedTransformFromClipsAt(
+    return AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(
       fixture.environment.runtime.objectMotions,
       node,
-      time,
-    )!;
+    )(time)!;
   }
   const calls: IAutoMovieMotionHumanSegment[] = film
     .overlays(actor.node)
     .filter(
       (segment: IAutoMovieMotionHumanSegment): boolean =>
-        segment.law.name === "touch",
+        segment.name === "touch",
     );
   const steps: IAutoMovieMotionHumanSegment[] = film
     .segments(actor.node)
     .filter(
       (segment: IAutoMovieMotionHumanSegment): boolean =>
-        segment.law.name === "liftDockTransfer",
+        segment.name === "liftDockTransfer",
     );
   TestValidator.predicate(
     "one call and two transfers occur",
     calls.length === 1 && steps.length === 2,
   );
+  const press: IAutoMovieMotionHumanSegment = calls[0]!;
+  const ready: number =
+    press.offset +
+    press.motion.events.find((event) => event.name === "ready")!.time;
+  const fingertip = AutoMovieMotionHumanHandFrame.prepareAt(
+    film,
+    actor.node,
+    "right",
+    "indexTip",
+  )(ready);
+  const callSite: IAutoMovieTransform =
+    fixture.environment.anchors["lift/ground/call"]!;
+  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    callSite.rotation,
+    AutoMovieEngineVector3.create(0, 1, 0),
+  );
+  TestValidator.predicate(
+    "the fingertip meets the fixed call button within 1 mm before boarding",
+    press.motion.decisive === "ready" &&
+      press.end <= steps[0]!.entryTime &&
+      vclose(fingertip.point, callSite.translation, 0.001) &&
+      AutoMovieEngineVector3.dot(fingertip.normal, outward) < 0,
+  );
+  const stand: IAutoMovieMotionHumanSegment = film.segments(actor.node)[0]!;
+  TestValidator.predicate(
+    "the lower landing owns both plants throughout the call",
+    stand.end >= press.end &&
+      ["leftFoot", "rightFoot"].every((part) =>
+        stand.motion.contacts.some(
+          (contact) =>
+            contact.part === part &&
+            contact.kind === "plant" &&
+            contact.start === 0 &&
+            contact.end === 1 &&
+            contact.support.kind === "prop" &&
+            contact.support.subject === `${fixture.id}/stops/ground/landing`,
+        ),
+      ),
+  );
   TestValidator.predicate(
     "both entry feet finish on the cab and both exit feet on the upper landing",
     steps.every(
       (segment: IAutoMovieMotionHumanSegment, index: number): boolean => {
-        const end: typeof segment.plan.contacts = segment.plan.contacts.filter(
-          (window): boolean => window.to === 1,
+        const end: typeof segment.motion.contacts = segment.motion.contacts.filter(
+          (window): boolean => window.end === 1,
         );
         return (
           end.length === 2 &&
@@ -87,12 +126,15 @@ export function test_location_lift(): void {
     ),
   );
   const body: ReturnType<typeof motionHumanBody> = motionHumanBody("m-average");
+  const bonesAt = film.bones(actor.node);
+  const feet = [
+    prepareHumanFootSockets(body, "left"),
+    prepareHumanFootSockets(body, "right"),
+  ];
   function soles(time: number): IAutoMovieVector3[] {
-    const bones: ReturnType<typeof film.bones> = film.bones(actor.node, time);
-    return (["left", "right"] as const).flatMap((side: "left" | "right") =>
-      humanFootSockets(body, bones, side).map(
-        (socket): IAutoMovieVector3 => socket.point,
-      ),
+    const bones = bonesAt(time);
+    return feet.flatMap((sockets) =>
+      sockets(bones).map((socket): IAutoMovieVector3 => socket.point),
     );
   }
   // The cab leaves the ground at the schedule's first closed key there,
@@ -145,7 +187,7 @@ export function test_location_lift(): void {
         0.5,
   );
   const callId: string = `${fixture.id}/stops/ground/call`;
-  const plate: ReturnType<typeof film.prop> = film.prop(callId, halfway);
+  const plate = film.prop(callId)(halfway);
   const button = fixture.environment.runtime.props.find(
     (prop): boolean => prop.node === callId,
   )!.model.affordances![0]!;
@@ -168,11 +210,10 @@ export function test_location_lift(): void {
     "another authored rise changes the sill, with the travelling cab at unit scale",
     nclose(taller.environment.anchors["lift/upper"]!.translation.y, 4.1) &&
       vclose(
-        AutoMovieEngineBeat.bakedTransformFromClipsAt(
+        AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(
           taller.environment.runtime.objectMotions,
           cab,
-          halfway,
-        )!.scale,
+        )(halfway)!.scale,
         { x: 1, y: 1, z: 1 },
       ),
   );
@@ -185,7 +226,7 @@ export function test_location_lift(): void {
         stop: "upper",
         direction: "exit",
         start,
-        seconds: 1.3,
+        duration: 1.3,
         lead: "left",
       });
     } catch (error) {

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -50,19 +51,21 @@ export function test_engine_kinematics_hinged_arm_lazy_overshoot(): void {
         const x: number = mid(upper).x;
         return x > 0.2 && x < 0.6 ? 100 * Math.min(x - 0.2, 0.6 - x) : 0;
       }
-      const pole: { pole?: () => number; placed?: true } = placed
-        ? { pole: (): number => 40, placed: true }
+      const prepared = AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper).target(target);
+      const solve = AutoMovieEngineKinematics.prepareHingedArmArticulation({ placed });
+      const pole = placed
+        ? { pole: (): number => 40 }
         : {};
-      const eager = AutoMovieEngineKinematics.hingedArmArticulation({
-        ...chain,
+      const eager = solve({
+        prepared,
         ...pole,
         score: (upper: IAutoMovieQuaternion) => {
           ++eagerReads;
           return { overshoot: blocked(upper), deviation: -mid(upper).x };
         },
       });
-      const lazy = AutoMovieEngineKinematics.hingedArmArticulation({
-        ...chain,
+      const lazy = solve({
+        prepared,
         ...pole,
         score: (upper: IAutoMovieQuaternion) => {
           let read: number | undefined;

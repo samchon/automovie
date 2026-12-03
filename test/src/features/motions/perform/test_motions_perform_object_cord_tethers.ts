@@ -32,7 +32,7 @@ export function test_motions_perform_object_cord_tethers(): void {
       links: LINKS,
       mass: 0.5,
       solver: {
-        fixedStepSeconds: 1 / 60,
+        fixedStepDuration: 1 / 60,
         gravity: { x: 0, y: -4 * G, z: 0 },
         drag: 0,
         iterations: 1,
@@ -123,11 +123,9 @@ function overrun(domain: IAutoMovieSoftBodyDomain): number {
         ),
     );
   let worst: number = -Infinity;
-  AutoMovieEngineSoftBody.simulateSoftBodyWithBoundaries(
-    domain,
+  AutoMovieEngineSoftBody.prepareSimulateSoftBodyWithBoundaries(domain)(
     STEPS,
     boundaries,
-    null,
     {
       step: (
         _index: number,

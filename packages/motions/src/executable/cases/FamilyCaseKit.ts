@@ -134,7 +134,7 @@ export namespace FamilyCaseKit {
         (e: IAutoMovieMotionEvent): boolean => e.name === name,
       );
       if (found !== undefined)
-        return segment.offset + found.ratio * segment.motion.end;
+        return segment.offset + found.time;
     }
     throw new Error(`${subject} has no event ${name}`);
   }

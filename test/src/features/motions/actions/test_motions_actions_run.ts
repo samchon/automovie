@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -15,18 +16,19 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGait,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { planWalkSteps } from "../../../../../packages/motions/src/compose/locomotion/walkSteps";
-import { runSpeed } from "../../../../../packages/motions/src/compose/locomotion/run";
-import type { IRunBody } from "../../../../../packages/motions/src/compose/locomotion/run";
+import { runSpeed, type IRunBody } from "../../../../../packages/motions/src/compose/locomotion/run";
 
 /**
  * Carry the outgoing run's unplanted feet and scheduled next strike across a
@@ -42,7 +44,7 @@ import type { IRunBody } from "../../../../../packages/motions/src/compose/locom
 async function flightCut(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const origin = { x: 0, y: 0, z: 0 };
-  const posture = standPosture(body, origin, 0);
+  const posture = prepareStandPosture(body)(origin, 0);
   function makeFoot(
     x: number,
     z: number,
@@ -56,47 +58,58 @@ async function flightCut(): Promise<void> {
       spin: origin,
     };
   }
-  const plan = syntheticHumanPlan({
-    duration: 1,
-    posture: {
-      ...posture,
-      limbs: {
-        ...posture.limbs,
-        rightLeg: {
-          ...posture.limbs.rightLeg!,
-          point: { x: -0.11, y: body.measure.ankleHeight + 0.027, z: 0.46 },
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 1, y: 0, z: 0 },
-            20,
-          ),
-        },
+  const landing = {
+    ...posture,
+    limbs: {
+      ...posture.limbs,
+      rightLeg: {
+        ...posture.limbs.rightLeg!,
+        point: { x: -0.11, y: body.measure.ankleHeight + 0.027, z: 0.46 },
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+          x: 1,
+          y: 0,
+          z: 0,
+        })(20),
       },
     },
-    contacts: [
-      {
-        kind: "plant",
-        part: "leftFoot",
-        support: { kind: "ground" },
-        from: 0.34,
-        to: 0.58,
-      },
-      {
-        kind: "plant",
-        part: "rightFoot",
-        support: { kind: "ground" },
-        from: 0.74,
-        to: 0.92,
-      },
-    ],
-  });
+  };
+  const motion = preparedMotion.of([
+    {
+      type: "posture",
+      name: "outgoing",
+      slot: 0,
+      over: false,
+      start: 0,
+      end: 1,
+      channels: ["rightLeg"],
+      driven: ["rightLeg"],
+      read: () => landing,
+    },
+  ]);
+  motion.contacts = [
+    {
+      kind: "plant",
+      part: "leftFoot",
+      support: { kind: "ground" },
+      start: 0.34,
+      end: 0.58,
+    },
+    {
+      kind: "plant",
+      part: "rightFoot",
+      support: { kind: "ground" },
+      start: 0.74,
+      end: 0.92,
+    },
+  ];
   const entry: IAutoMovieMotionHumanEntryState = {
-    seconds: 0.6,
-    pose: resolveHumanPosture(body, posture).pose,
+    time: 0.6,
+    pose: AutoMovieMotionHumanPosture.prepareDisplay(body)(posture),
     velocity: {
       linear: { x: 0, y: 0.3, z: 2 },
       angular: origin,
-      joints: new Map(),
-      spins: new Map(),
+      joints: [],
+      spins: [],
     },
     acceleration: origin,
     posture,
@@ -109,8 +122,8 @@ async function flightCut(): Promise<void> {
       name: "run",
       family: "run",
       params: { pace: "sprint" },
-      plan,
-      start: 0,
+      motion,
+      offset: 0,
       share: 0.6,
     },
   };
@@ -126,17 +139,17 @@ async function flightCut(): Promise<void> {
     });
     const first = stepped.stances.reduce(
       (a, b): IAutoMovieMotionHumanWalkSteps.IStance =>
-        a.from <= b.from ? a : b,
+        a.start <= b.start ? a : b,
     );
     TestValidator.predicate(
       "the inherited flight ends at the outgoing next right-foot strike",
-      first.side === "right" && nclose(first.from, 0.14, ROUNDING),
+      first.side === "right" && nclose(first.start, 0.14, ROUNDING),
     );
     TestValidator.predicate(
       "the strike retains the outgoing displayed first landing",
       vclose(
-        stepped.foot("right", first.from).placement.ankle,
-        plan.posture(0.74).limbs.rightLeg!.point,
+        stepped.foot("right", first.start).placement.ankle,
+        landing.limbs.rightLeg.point,
         ROUNDING,
       ),
     );
@@ -186,9 +199,13 @@ async function flightCutPlayback(): Promise<void> {
       },
     ],
   };
-  const sprint = AutoMovieMotionHumanChain.subject("runner").run({
-    to: { x: 0, y: 0, z: 7 },
-    pace: "sprint",
+  const sprint = AutoMovieMotionHumanChain.subject("runner").play({
+    name: "run",
+    template: AutoMovieMotionHumanGait.run,
+    params: {
+      to: { x: 0, y: 0, z: 7 },
+      pace: "sprint",
+    },
   });
   const uninterrupted: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
@@ -199,52 +216,57 @@ async function flightCutPlayback(): Promise<void> {
     uninterrupted.segments("runner")[0]!;
   let before: number = 0;
   let next: IAutoMovieMotionHumanContactWindow | undefined;
-  for (const window of [...full.plan.contacts].sort(
+  for (const window of [...full.motion.contacts].sort(
     (
       a: IAutoMovieMotionHumanContactWindow,
       b: IAutoMovieMotionHumanContactWindow,
-    ): number => a.from - b.from,
+    ): number => a.start - b.start,
   )) {
-    if (window.from > before + 0.005 && before > 0) {
+    if (window.start > before + 0.005 && before > 0) {
       next = window;
       break;
     }
-    before = Math.max(before, window.to);
+    before = Math.max(before, window.end);
   }
   TestValidator.predicate(
     "the sprint has a double-flight gap",
     next !== undefined,
   );
-  const share: number = (before + next!.from) / 2;
+  const share: number = (before + next!.start) / 2;
   const performance: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       ...input,
       composition: sprint
-        .until({ type: "share", share })
-        .walk({ to: { x: 0, y: 0, z: 8 } }).node,
+        .until({ type: "share", ratio: share })
+        .play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: { to: { x: 0, y: 0, z: 8 } },
+        }).node,
     });
   const incoming: IAutoMovieMotionHumanSegment =
     performance.segments("runner")[1]!;
   const toPlant: IAutoMovieMotionHumanContactWindow =
-    incoming.plan.contacts.reduce(
+    incoming.motion.contacts.reduce(
       (
         a: IAutoMovieMotionHumanContactWindow,
         b: IAutoMovieMotionHumanContactWindow,
-      ): IAutoMovieMotionHumanContactWindow => (a.from <= b.from ? a : b),
+      ): IAutoMovieMotionHumanContactWindow => (a.start <= b.start ? a : b),
     );
   TestValidator.predicate(
     "the public chain hands flight to the same next ground contact",
     next!.part === toPlant.part &&
       nclose(
-        toPlant.from * incoming.plan.duration,
-        (next!.from - share) * full.plan.duration,
+        toPlant.start * incoming.motion.end,
+        (next!.start - share) * full.motion.end,
         1e-10,
       ) &&
       !incoming.context.entry.feet.left.planted &&
       !incoming.context.entry.feet.right.planted,
   );
+  const bones = performance.bones("runner");
   function ankle(side: AutoMovieHumanoidBone, time: number): IAutoMovieVector3 {
-    return performance.bones("runner", incoming.entryTime + time).get(side)!
+    return bones(incoming.entryTime + time)[AutoMovieEngineBoneIndex[side]]!
       .worldPosition;
   }
   const delta: number = 0.00001;

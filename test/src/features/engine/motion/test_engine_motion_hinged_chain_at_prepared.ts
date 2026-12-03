@@ -15,7 +15,7 @@ import { TestValidator } from "@nestia/e2e";
 /**
  * `prepareHingedChainAt` builds a hinged chain's setup once for one source and
  * places or reads it at any target: every placement and free reading equals the
- * one-shot `fitHingedChainAt` and `fitHingedChainAtFree` of the same request to
+ * same request prepared independently for each target to
  * the bit.
  *
  * Scenarios, on a three-bone arm (shoulder free within its box, elbow a hinge,
@@ -74,6 +74,10 @@ export function test_engine_motion_hinged_chain_at_prepared(): void {
       },
     ],
   };
+  const topology = AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+  const effectorRotation = AutoMovieEngineQuaternion.prepareAxisAngle(
+    axes.abduction,
+  )(25);
   function request(target: IAutoMovieVector3): IAutoMovieFitChainToTargetProps {
     return {
       skeleton,
@@ -84,16 +88,13 @@ export function test_engine_motion_hinged_chain_at_prepared(): void {
         effector: "rightHand",
       },
       target,
-      topology: AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
+      topology,
       jointAxes: {
         rightUpperArm: axes,
         rightLowerArm: { ...axes, twistPlacement: "distal" },
         rightHand: axes,
       },
-      effectorRotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        axes.abduction,
-        25,
-      ),
+      effectorRotation,
     };
   }
   const cases: [IAutoMovieVector3, number][] = [
@@ -115,12 +116,10 @@ export function test_engine_motion_hinged_chain_at_prepared(): void {
     );
   const placed: unknown[] = [];
   for (const [target, swivel] of cases) {
-    const one: unknown = AutoMovieEngineMotionKinematics.fitHingedChainAt(
-      request(target),
-      swivel,
-      0,
-    );
-    const prepared: unknown = placer.place(request(target), swivel, 0);
+    const props = request(target);
+    const oneShot = AutoMovieEngineMotionKinematics.prepareHingedChainAt(props);
+    const one: unknown = oneShot.place(props, swivel, 0);
+    const prepared: unknown = placer.place(props, swivel, 0);
     placed.push(prepared);
     TestValidator.predicate(
       `the prepared placement at swivel ${swivel} is the one-shot one`,
@@ -129,12 +128,8 @@ export function test_engine_motion_hinged_chain_at_prepared(): void {
     TestValidator.predicate(
       `the prepared free reading at swivel ${swivel} is the one-shot one`,
       same(
-        AutoMovieEngineMotionKinematics.fitHingedChainAtFree(
-          request(target),
-          swivel,
-          0,
-        ),
-        placer.free(request(target), swivel, 0),
+        oneShot.free(props, swivel, 0),
+        placer.free(props, swivel, 0),
       ),
     );
   }

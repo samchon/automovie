@@ -1,5 +1,8 @@
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
+  IAutoMovieRigidTransform,
+  IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
@@ -7,6 +10,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
+import { prepareFrameHumanBone } from "./frameHumanBone";
 import { worldHumanLimbGoal } from "./worldHumanLimbGoal";
 
 /*
@@ -20,11 +24,12 @@ export function prepareFitHumanLimbKey(
     IHumanLimbTrackKeys,
     "input" | "limb" | "body" | "work" | "command"
   >,
-): (key: IHumanLimbKey, index: number) => IAutoMovieSwivelSeed {
+): (key: IHumanLimbKey, index: number) => IFittedHumanLimbKey {
   const { input, limb, body, command }: typeof props = props;
   const fit: ReturnType<typeof prepareFitHumanLimb> =
     prepareFitHumanLimb(body, limb);
-  return (key: IHumanLimbKey, index: number): IAutoMovieSwivelSeed => {
+  let wrist: ReturnType<typeof prepareFrameHumanBone> | undefined;
+  return (key: IHumanLimbKey, index: number): IFittedHumanLimbKey => {
     if (input !== undefined && key.frame === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -39,12 +44,26 @@ export function prepareFitHumanLimbKey(
         : worldHumanLimbGoal(key.frame, key.goal);
     props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
     try {
-      const seed: IAutoMovieSwivelSeed | null = fit(
+      const fitted: IAutoMovieSeededChainFit = fit(
         key.pose,
         goal,
         key.placed ?? [],
-      ).seed;
-      if (seed !== null) return seed;
+      );
+      if (fitted.seed !== null) {
+        if (key.retainFittedWrist !== true) return fitted.seed;
+        const read: ReturnType<typeof prepareFrameHumanBone> =
+          (wrist ??= prepareFrameHumanBone(body, body.chains[limb]!.chain.effector));
+        const world: IAutoMovieRigidTransform = read(
+          body.poseResolution.read(fitted.pose),
+        );
+        return {
+          ...fitted.seed,
+          wrist:
+            key.frame === undefined
+              ? world
+              : AutoMovieEngineRigidTransform.prepareRelative(key.frame)(world),
+        };
+      }
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       throw new AutoMovieMotionHumanRefusal({
@@ -64,4 +83,9 @@ export function prepareFitHumanLimbKey(
       fix: "move the goal within the limb's reach, off its root",
     });
   };
+}
+
+/* A fit seed, with its wrist in key coordinates for a material contact. */
+interface IFittedHumanLimbKey extends IAutoMovieSwivelSeed {
+  wrist?: IAutoMovieRigidTransform;
 }

@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTouchPathReach } from "../../../../../packages/motions/src/compose/internal/humanTouchPathReach";
-import { layHumanTouchPath } from "../../../../../packages/motions/src/compose/internal/layHumanTouchPath";
+import { prepareHumanTouchPathReach } from "../../../../../packages/motions/src/compose/internal/humanTouchPathReach";
+import { prepareLayHumanTouchPath } from "../../../../../packages/motions/src/compose/internal/layHumanTouchPath";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -53,6 +53,8 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   const normal: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const fallback: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
+  const lay = prepareLayHumanTouchPath(body, "left");
+  const reach = prepareHumanTouchPathReach(body, "left");
   // 1. Across the region.
   const place: IAutoMovieVector3 = AutoMovieEngineVector3.add(elbow, {
     x: 0.2,
@@ -62,10 +64,7 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "laid across the region's normal",
     vclose(
-      layHumanTouchPath(
-        body,
-        posture,
-        "left",
+      lay(posture,
         place,
         normal,
         fallback,
@@ -79,10 +78,7 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "the fallback along the normal",
     vclose(
-      layHumanTouchPath(
-        body,
-        posture,
-        "left",
+      lay(posture,
         AutoMovieEngineVector3.add(elbow, { x: 0, y: 0, z: 0.3 }),
         normal,
         fallback,
@@ -96,17 +92,13 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "reached end on, or straight up on the elbow",
     vclose(
-      humanTouchPathReach(body, posture, "left", place),
+      reach(posture, place),
       AutoMovieEngineVector3.normalize({ x: 0.2, y: 0.1, z: 0.3 }),
       ROUNDING,
     ) &&
       vclose(
-        humanTouchPathReach(
-          body,
-          posture,
-          "left",
+        reach(posture,
           place,
-          "natural",
           place,
         ),
         { x: 0, y: 1, z: 0 },

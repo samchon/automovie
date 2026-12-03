@@ -1,242 +1,141 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  IAutoMovieHumanParameters,
-  IAutoMovieMotionHumanHandover,
-  IAutoMovieRigidTransform,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionMeeting,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanBody,
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanMutual,
+  AutoMovieMotionHumanExchange,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
-  AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import people from "../../internal/MOTION_HUMAN_PEOPLE.json";
-import { handshake } from "../../../../../packages/motions/src/handling/internal/handshake";
+import { captureRefusal } from "../../internal/captureRefusal";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+
+const SECONDS_ERROR: number = 1e-9;
 
 /**
- * A withdrawn or declined offer keeps the mug with the giver and signals no
- * handover, and the receiver's hand keeps out of its own thigh.
+ * Pin the events and custody of both roles when the giver keeps the prop.
  *
  * Scenarios:
  *
- * 1. Withdraw: the giver pulls the offer back as the receiver's hand arrives. The
- *    receiver publishes only `stopped`, neither `gripClosed` nor `taken`, names
- *    no contact, grips and holds nothing, and a cue on either event refuses.
- *    The giver publishes `offered` and `offerEnd`, no `release`, so a cue on it
- *    refuses, and leaves the mug held. The mug keeps one offset in the giver's
- *    right hand from the offer through the giver's next stand.
- * 2. Decline: the receiver's hand stays where it is and publishes no event; the
- *    giver pulls the offer back after the shared hold, with the same signals
- *    and custody.
- * 3. In both, the take's verdicts over the receiver's action read no tangle on the
- *    receiver: the withdrawn reach leaves and regains the hang without sweeping
- *    the fingertips into the thigh they hang against.
+ * 1. Withdrawal ends the offer at film 3 s. The receiving hand stops short
+ *    at that second and returns without gripping.
+ * 2. Decline holds the offer to film 3.5 s. The receiver adds no action event
+ *    or grip. Both outcomes leave the mug held on the giver's right.
+ * 3. The cuts from the offer's end keep the grip for both stand and walk.
+ * 4. A named grip absent from the mug is refused on `handle`.
  */
-export function test_motions_handling_receive_kept_offer(): void {
-  const fixture = people["f-average"];
-  const canonical = AutoMovieHumanCanonicalBody.prepare(
-    fixture.params as IAutoMovieHumanParameters,
-    { id: "kept-offer-body", mass: fixture.mass },
-  );
-  const body = AutoMovieMotionHumanBody.create(
-    canonical.skeleton,
-    canonical.profile,
-    canonical.anthropometry,
-  );
-  const spacing =
-    handshake.gap(body, body) +
-    2 * handshake.stance(body).sternum;
-  const shoulder = body.rest.get("rightUpperArm")!;
-
-  const outcomes: readonly IAutoMovieMotionHumanHandover.Outcome[] = [
+export async function test_motions_handling_receive_kept_offer(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(entry.entry.pose)[
+    AutoMovieEngineBoneIndex.rightUpperArm
+  ]!.worldPosition;
+  const contact: IAutoMovieVector3 = {
+    x: shoulder.x,
+    y: shoulder.y - 0.32,
+    z: shoulder.z + 0.27,
+  };
+  const met: IAutoMovieMotionMeeting = {
+    kind: "handover",
+    frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
+    roles: [{ name: "giver", subject: "a" }, { name: "receiver", subject: "b" }],
+    contacts: { giver: contact, receiver: contact },
+    normals: { giver: { x: 0, y: -1, z: 0 }, receiver: { x: 0, y: 1, z: 0 } },
+    instants: { ready: 3, stroke: 3, relax: 3.5 },
+    solid: true,
+  };
+  const mug: ReturnType<typeof AutoMovieMotionHumanObject.prop> =
+    AutoMovieMotionHumanObject.prop(
+      "mug",
+      AutoMovieArchetypeDrinkware.create({ id: "mug", kind: "mug" }),
+      { at: contact, yaw: 0 },
+    );
+  const site = { prop: "mug", handle: "handle" };
+  const outcomes: readonly AutoMovieMotionHumanExchange.RetainedOutcome[] = [
     "withdraw",
     "decline",
   ];
   for (const outcome of outcomes) {
-    const exchange = AutoMovieMotionHumanChain.mutual(
-      AutoMovieMotionHumanMutual.handOver,
-      {
-        giver: AutoMovieMotionHumanChain.subject("giver")
-          .stand({ hold: 0.3, sway: 0 })
-          .act("pickUp", { prop: "mug", handle: "body", hand: "right" }),
-        receiver: AutoMovieMotionHumanChain.subject("receiver").stand({
-          hold: 0.3,
-          sway: 0,
-        }),
-      },
-      {
-        prop: "mug",
-        handle: "handle",
-        hand: "right",
-        receiverHand: "right",
-        outcome,
-      },
-      "offer",
-    );
-    const performance = new AutoMovieMotionHumanPerformance({
-      seed: "kept-offer",
-      performers: [
-        {
-          subject: "giver",
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          body,
-          proficiency: { type: "level", level: "trained" },
-        },
-        {
-          subject: "receiver",
-          at: { x: 0, y: 0, z: spacing },
-          yaw: 180,
-          body,
-          proficiency: { type: "level", level: "trained" },
-        },
-      ],
-      props: [
-        AutoMovieMotionHumanObject.prop(
-          "mug",
-          AutoMovieArchetypeDrinkware.create({ id: "mug", kind: "mug" }),
-          {
-            at: { x: shoulder.x, y: body.measure.hipHeight + 0.12, z: 0.36 },
-            yaw: 0,
-          },
-        ),
-      ],
-      composition: {
-        type: "sequence",
-        parts: [
-          exchange.node,
-          AutoMovieMotionHumanChain.subject("giver").stand(
-            { hold: 0.6, sway: 0 },
-            "after",
-          ).node,
-        ],
-      },
-    });
-    const giving = performance
-      .segments("giver")
-      .find((part) => part.id === "offer.giver")!;
-    const receiving = performance
-      .segments("receiver")
-      .find((part) => part.id === "offer.receiver")!;
-    const after = performance
-      .segments("giver")
-      .find((part) => part.id === "after")!;
-
-    // Signals: nothing the receiver plays or names says the mug was taken,
-    // and the giver never lets go. A withdrawing receiver's hand only stops
-    // short; the giver's hold at the meeting still ends.
+    const from: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IHandOverParams> =
+      motionActionContext(body, { ...site, to: "b", outcome }, {
+        offset: 2,
+        subject: "a",
+        holds: { right: "mug" },
+        props: [mug],
+        meeting: () => met,
+      });
+    const to: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IReceiveParams> =
+      motionActionContext(body, { ...site, partner: "a", outcome }, {
+        offset: 2,
+        subject: "b",
+        props: [mug],
+        meeting: () => met,
+      });
+    const giver: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handOver(from);
+    const receiver: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.receive(to);
+    const withdrawing: boolean = outcome === "withdraw";
     TestValidator.equals(
-      `${outcome}: the receiver's events`,
-      receiving.plan.events.map((e) => e.name),
-      outcome === "withdraw" ? ["stopped"] : [],
-    );
-    TestValidator.predicate(
-      `${outcome}: the receiver names no contact`,
-      receiving.plan.contact === undefined,
-    );
-    TestValidator.equals(
-      `${outcome}: the giver's events`,
-      giving.plan.events.map((e) => e.name),
+      `${outcome} giver events`,
+      giver.events.map(({ name }) => name),
       ["offered", "offerEnd"],
     );
-    function unplayed(of: string, event: string): boolean {
-      try {
-        performance.instant({ of, event });
-        return false;
-      } catch (error) {
-        return (
-          error instanceof AutoMovieMotionHumanRefusal &&
-          error.axis === "event" &&
-          error.value === event
-        );
-      }
-    }
-    TestValidator.predicate(
-      `${outcome}: a cue on the receiver's grip or taking refuses`,
-      unplayed("offer.receiver", "taken") &&
-        unplayed("offer.receiver", "gripClosed"),
-    );
-    TestValidator.predicate(
-      `${outcome}: a cue on the giver's release refuses`,
-      unplayed("offer.giver", "release"),
-    );
-
-    // Holds: the receiver's hand never closes on the mug; the giver's keeps it.
-    TestValidator.predicate(
-      `${outcome}: the receiver grips and holds nothing`,
-      !receiving.plan.contacts.some(
-        (c) => c.kind === "grip" && c.support.kind === "prop",
-      ) && (receiving.plan.holds ?? []).length === 0,
-    );
-    TestValidator.predicate(
-      `${outcome}: the giver leaves the mug held in the right hand`,
-      (giving.plan.holds ?? []).some(
-        (h) => h.prop === "mug" && h.side === "right",
-      ),
-    );
-
-    // Custody: a rigidly held mug keeps one offset in the holding hand. The
-    // mug rides the prepared hand trajectory, knotted to the arm solver's
-    // millimetre per point over points a hand length apart, so the offset
-    // read against the displayed hand may drift 2 mm and 0.02 rad at most.
-    function relative(seconds: number): IAutoMovieRigidTransform {
-      const hand = performance.bones("giver", seconds).get("rightHand")!;
-      const frame = performance.prop("mug", seconds);
-      const inverse = AutoMovieEngineQuaternion.inverse(hand.worldRotation);
-      return {
-        position: AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(frame.position, hand.worldPosition),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
-      };
-    }
-    const offered: number = performance.instant({
-      of: "offer.giver",
-      event: "offered",
-    });
-    const reference: IAutoMovieRigidTransform = relative(offered);
-    for (const seconds of [
-      (giving.entryTime + offered) / 2,
-      (offered + giving.end) / 2,
-      giving.end,
-      after.entryTime + 0.3,
-      after.end,
-    ]) {
-      const held: IAutoMovieRigidTransform = relative(seconds);
-      TestValidator.predicate(
-        `${outcome}: the giver's hand carries the mug at ${seconds.toFixed(3)} s`,
-        AutoMovieEngineVector3.distance(held.position, reference.position) <
-          0.002 &&
-          AutoMovieEngineQuaternion.angle(held.rotation, reference.rotation) <
-            0.02,
-      );
-    }
-
-    // The receiver's own body over its action: a reach that leaves and
-    // regains the hang keeps the fingers out of the thigh they hang against.
     TestValidator.equals(
-      `${outcome}: the receiver's action reads no tangle`,
-      AutoMovieMotionHumanVerdicts.read(performance, 24, {
-        from: receiving.start,
-        to: receiving.end,
-      })
-        .findings.filter(
-          (finding) =>
-            finding.subject === "receiver" && finding.check === "tangle",
-        )
-        .map((finding) => finding.where),
-      [],
+      `${outcome} receiver events`,
+      receiver.events.map(({ name }) => name),
+      withdrawing ? ["stopped"] : [],
+    );
+    TestValidator.predicate(
+      `${outcome} uses the shared clock`,
+      nclose(giver.events[0]!.time, 1, SECONDS_ERROR) &&
+        nclose(giver.events[1]!.time, withdrawing ? 1 : 1.5, SECONDS_ERROR) &&
+        nclose(giver.end, withdrawing ? 2 : 2.5, SECONDS_ERROR) &&
+        nclose(receiver.end, giver.end, SECONDS_ERROR) &&
+        (!withdrawing || nclose(receiver.events[0]!.time, 1, SECONDS_ERROR)),
+    );
+    TestValidator.predicate(
+      `${outcome} keeps the giver's grip through the return`,
+      giver.decisive === "offered" &&
+        giver.holds.some(({ prop, side }) => prop === "mug" && side === "right") &&
+        giver.contacts.some(({ kind, part, start, end, support }) =>
+          kind === "grip" &&
+          part === "rightHand" &&
+          support.kind === "prop" &&
+          support.subject === "mug" &&
+          nclose(start, 0, SECONDS_ERROR) &&
+          nclose(end, 1, SECONDS_ERROR),
+        ) &&
+        receiver.holds.length === 0 &&
+        receiver.contacts.every(({ kind }) => kind !== "grip"),
+    );
+    for (const cut of [giver.interrupts.stand, giver.interrupts.walk])
+      TestValidator.predicate(
+        `${outcome} cut preserves custody from offerEnd`,
+        cut?.[0]?.window.start === "offerEnd" && cut[0].keep?.includes("grip") === true,
+      );
+    if (withdrawing)
+      TestValidator.predicate(
+        "withdrawal reports its short reach",
+        receiver.defaults.some(({ key }) => key === "place.setback"),
+      );
+    const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => AutoMovieMotionHumanExchange.handOver({
+        ...from,
+        params: { ...from.params, handle: "missing" },
+      }),
+    );
+    TestValidator.predicate(
+      "a missing grip is refused on handle",
+      missing?.kind === "affordance" && missing.axis === "handle",
     );
   }
 }

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -22,7 +23,8 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * 1. A point 0.6 m right of the heading and 2 m ahead (17 degrees off it) is
  *    looked at, and the take passes the verdicts on an m-average body.
  * 2. A point behind the performer (180 degrees off the heading) is refused on
- *    `cue` without a cue, and admitted with `cue: "seen"`.
+ *    `yaw` beyond the attended field without a cue, and admitted with
+ *    `cue: "seen"`.
  */
 export async function test_motions_everyday_look_take(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -42,8 +44,12 @@ export async function test_motions_everyday_look_take(): Promise<void> {
       ],
       props: [],
       composition: AutoMovieMotionHumanChain.subject("a")
-        .stand({ hold: 0.3 })
-        .act("look", params).node,
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.3 },
+        })
+        .play({ name: "look", template: AutoMovieMotionHumanEveryday.look, params }).node,
     });
 
   assertTakeClean(
@@ -65,7 +71,14 @@ export async function test_motions_everyday_look_take(): Promise<void> {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
     refused = error;
   }
-  TestValidator.equals("uncued look behind refused on cue", refused?.axis, "cue");
+  TestValidator.predicate(
+    "uncued look behind exceeds the admitted yaw range",
+    refused?.kind === "parameter" &&
+      refused.axis === "yaw" &&
+      refused.feasible?.kind === "range" &&
+      refused.feasible.minimum === -60 &&
+      refused.feasible.maximum === 60,
+  );
   assertTakeClean(
     "m-average cued look behind",
     perform({ target: behind, cue: "seen" }),

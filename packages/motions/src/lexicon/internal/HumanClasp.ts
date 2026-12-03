@@ -81,7 +81,7 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
   const goals: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
-      { name: "held", ratio: Math.min(1, HumanClaspData.REACH / duration) },
+      { name: "held", time: Math.min(duration, HumanClaspData.REACH) },
     ],
     contacts: [
       ...windows,

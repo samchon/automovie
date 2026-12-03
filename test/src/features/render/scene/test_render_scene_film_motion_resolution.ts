@@ -35,7 +35,7 @@ export async function test_render_scene_film_motion_resolution(): Promise<void> 
     [
       sweeps(slow).map(
         (finding: IAutoMovieInspectionDiagnostics.IFinding): number =>
-          Math.round((finding.witness.time?.filmSeconds ?? NaN) * 1000),
+          Math.round((finding.witness.time?.filmTime ?? NaN) * 1000),
       ),
       deferred(slow),
     ],
@@ -94,7 +94,7 @@ async function capture(
   try {
     place(1);
     return draw.inspectPlaced!({
-      time: { filmSeconds: 1, outputFrame: 10 },
+      time: { filmTime: 1, outputFrame: 10 },
       scene: stage,
       camera,
       width: 64,
@@ -118,7 +118,7 @@ function sweeps(
     (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
       finding.paths.some((path: string): boolean => path.endsWith("mover")) &&
       finding.paths.some((path: string): boolean => path.endsWith("plate")) &&
-      finding.witness.time?.filmSeconds !== 1,
+      finding.witness.time?.filmTime !== 1,
   );
 }
 

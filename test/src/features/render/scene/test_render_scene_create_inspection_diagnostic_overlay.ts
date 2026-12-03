@@ -98,7 +98,7 @@ function packet(
 ): IAutoMovieInspectionDiagnostics {
   return {
     scope: "s",
-    time: { filmSeconds: 1 },
+    time: { filmTime: 1 },
     coverage: [],
     findings: points.map(
       (

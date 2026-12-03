@@ -17,8 +17,8 @@ export function test_engine_physics_audit_physical_outcomes(): void {
   const receipt: Receipt = {
     id: "tool-panel",
     source: "solver",
-    seconds: 1,
-    endSeconds: 3,
+    start: 1,
+    end: 3,
     a: { body: "tool", bone: "tip", shape: "tip", material: "solid" },
     b: { body: "panel", bone: "face", shape: "face", material: "solid" },
     point: { x: 0, y: 1, z: 0 },
@@ -28,8 +28,8 @@ export function test_engine_physics_audit_physical_outcomes(): void {
     impulse: 2,
     samples: [1, 3].map(
       (seconds: number): NonNullable<Receipt["samples"]>[number] => ({
-        seconds,
-        duration: 1 / 120,
+        start: seconds,
+        end: seconds + 1 / 120,
         impulse: seconds === 3 ? 2 : 0,
         point: { x: 0, y: 1, z: 0 },
         normal: { x: 1, y: 0, z: 0 },
@@ -40,7 +40,7 @@ export function test_engine_physics_audit_physical_outcomes(): void {
   };
   const action: IAutoMovieAuditPhysicalOutcomes.IAction = {
     id: "promised-contact",
-    seconds: 1,
+    time: 1,
     tolerance: 0.1,
     actor: "tool",
     target: "panel",
@@ -76,7 +76,7 @@ export function test_engine_physics_audit_physical_outcomes(): void {
   );
   TestValidator.equals(
     "actual in-window impulse fulfills its own contact",
-    inspect({ ...action, seconds: 3 }),
+    inspect({ ...action, time: 3 }),
     [],
   );
 }

@@ -3,15 +3,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import {
-  HumanArmSeed
-} from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
-import {
-  HumanArmTrajectoryContext
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import {
-  HumanArmTrajectoryModel
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -47,20 +41,30 @@ export async function test_motions_posture_arm_seed_path(): Promise<void> {
     pose,
     others: [],
   };
-  const c: HumanArmTrajectoryModel.IContext = HumanArmTrajectoryContext({
+  const c: HumanArmTrajectoryModel.IContext = prepareHumanArmTrajectoryContext(
+    body,
+    ["right"],
+  )({
     body,
     times: [0, 1, 2, 3],
     bases: [base, base, base, base],
     arms: [{ side: "right", rest, sites: [] }],
   });
   const held: number[] = [...c.rest[0]!];
-  const pinned: HumanArmSeed.IHolds = new Map<number, number[][]>([[2, [held]]]);
-  const [entry, free, hold, exit]: number[][] = HumanArmSeed.seed(c, pinned, c)[0]!;
-  TestValidator.equals("all arm coordinates retained", free!.length, held.length);
+  const pinned: HumanArmSeed.IHolds = [undefined, undefined, [held]];
+  const [entry, free, hold, exit]: number[][] = HumanArmSeed.prepareSeed(
+    c,
+    c,
+  )(pinned)[0]!;
+  TestValidator.equals(
+    "all arm coordinates retained",
+    free!.length,
+    held.length,
+  );
   TestValidator.equals("the locked wrist twist", free![8], held[8]);
-  TestValidator.equals("the anchors", [entry, hold, exit], [
-    c.rest[0]!,
-    held,
-    c.back[0]!,
-  ]);
+  TestValidator.equals(
+    "the anchors",
+    [entry, hold, exit],
+    [c.rest[0]!, held, c.back[0]!],
+  );
 }

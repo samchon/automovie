@@ -31,10 +31,15 @@ import { nclose } from "../../internal/nclose";
  *    a 0.1 m wheel to a 0.3 m one turns it 30° for 90°, crossed −30°.
  * 4. A crank-slider of throw 50 mm, rod 200 mm, offset 30 mm reads 0 at its dead
  *    centre and the closed form at 90° and 180°; reversed, the slider gives
- *    back the crank; a rod too short is refused by the kernel and by the rig.
+ *    back the crank. The rig refuses a reflected pin outside the stroke,
+ *    and both the kernel and rig refuse a rod that is too short.
  * 5. A cam's table stays within its tolerance of the lift at every half degree
  *    and keeps two points for a linear lift.
  * 6. A part along a path stands at the offset plus the ratio times the value.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the mechanism couplings, drive directions and distinct refusal cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds typed public couplings and drives a two-joint rig through its public reader.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the tooth and pulley ratios, and distinguishes a physical 0.10 m crank-slider stroke from the pin reflected at a 0.50 m retreat.
  */
 export function test_engine_motion_mechanism(): void {
   const findings: string[] = [];
@@ -185,6 +190,11 @@ export function test_engine_motion_mechanism(): void {
   reverses("slider gives 90", centred, -0.05635083268962915, 90);
   reverses("slider gives 180", centred, -0.1, 180);
   reverses("offset slider gives 180", engine, -0.10109884546605352, 180);
+  // A 0.50 m retreat puts the pin at -0.25 m, the reflection of its
+  // dead-centre position. The centred mechanism's entire stroke is 0.10 m.
+  TestValidator.error("slider outside the stroke at the reflected pin", () =>
+    drivenTip(centred, -0.5),
+  );
   refused(
     "short rod",
     AutoMovieEngineMotionMechanism.crankSlider({
@@ -299,6 +309,20 @@ export function test_engine_motion_mechanism(): void {
     slider: number,
     crank: number,
   ): void {
+    const tip: IAutoMovieVector3 = drivenTip(coupling, slider);
+    // The tip stands 1 m along +X from the driver's axis, turned by the crank.
+    const radians: number = (crank * Math.PI) / 180;
+    if (
+      !nclose(tip.x, Math.cos(radians), 1e-9) ||
+      !nclose(tip.y, Math.sin(radians), 1e-9)
+    )
+      findings.push(`${label}: tip at ${JSON.stringify(tip)}`);
+  }
+
+  function drivenTip(
+    coupling: IAutoMovieJointCoupling,
+    slider: number,
+  ): IAutoMovieVector3 {
     const reader: IAutoMovieArticulatedRigReader<string> = rig(
       coupling,
       "revolute",
@@ -308,16 +332,9 @@ export function test_engine_motion_mechanism(): void {
     const tipSlot: number = reader.bones.indexOf("tip");
     const travels: (number | undefined)[] = [];
     travels[follower] = slider;
-    const tip: IAutoMovieVector3 = reader
+    return reader
       .demand(["tip"])
       .read(undefined, undefined, travels, [follower])[tipSlot]!.translation;
-    // The tip stands 1 m along +X from the driver's axis, turned by the crank.
-    const radians: number = (crank * Math.PI) / 180;
-    if (
-      !nclose(tip.x, Math.cos(radians), 1e-9) ||
-      !nclose(tip.y, Math.sin(radians), 1e-9)
-    )
-      findings.push(`${label}: tip at ${JSON.stringify(tip)}`);
   }
 }
 

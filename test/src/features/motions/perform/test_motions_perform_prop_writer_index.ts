@@ -6,6 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
+import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
  * The prepared writers of a prop give the same state as the linear read, and
@@ -26,22 +27,36 @@ import { HumanPerformanceObject } from "../../../../../packages/motions/src/perf
  * @evidence contracts/development/testing.md#behavioral-verification Reads the performance's prop state and admission through their owner on typed in-memory writers.
  * @evidence contracts/development/testing.md#independent-expectations The linear read is the reference for every value and key order; the refused pair is fixed by the fixture's declared windows.
  */
-export function test_motions_perform_prop_writer_index(): void {
+export async function test_motions_perform_prop_writer_index(): Promise<void> {
   const prop: IAutoMovieMotionHumanProp = {
     subject: "box",
-  } as IAutoMovieMotionHumanProp;
+    frame: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    points: {},
+  };
+  const { state } = await standingPerformanceState([prop]);
+  function withWriters(
+    writers: readonly IAutoMovieMotionHumanPerformanceState.IWriter[],
+  ): IAutoMovieMotionHumanPerformanceState {
+    return {
+      ...state,
+      props: [{ ...state.props[0]!, writers: () => writers }],
+    };
+  }
   function writer(
     articulation: string,
     leader: string,
-    from: number,
-    to: number,
+    start: number,
+    end: number,
     base: number,
   ): IAutoMovieMotionHumanPerformanceState.IWriter {
     return {
       articulation,
       leader,
-      from,
-      to,
+      start,
+      end,
       travel: (seconds: number): number => base + seconds,
     };
   }
@@ -53,9 +68,9 @@ export function test_motions_perform_prop_writer_index(): void {
     writer("lid", "lid", 3, 4, 50),
     writer("latch", "latch", 3.5, Infinity, 60),
   ];
-  const self: IAutoMovieMotionHumanPerformanceState = {
-    writers: new Map([["box", ordered]]),
-  } as unknown as IAutoMovieMotionHumanPerformanceState;
+  const self = withWriters(ordered);
+  HumanPerformanceObject.prepareSettlement(self)();
+  const prepared = HumanPerformanceObject.prepareState(self, prop);
   const seconds: number[] = [
     2.5, -1, 0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 3.25, 3.5, 4, 9, 0.5, -1,
   ];
@@ -63,10 +78,10 @@ export function test_motions_perform_prop_writer_index(): void {
     TestValidator.predicate(
       `the prepared state at ${at} s`,
       JSON.stringify(
-        Object.entries(HumanPerformanceObject.state(self, prop, at)),
+        Object.entries(prepared(at)),
       ) ===
         JSON.stringify(
-          Object.entries(HumanPerformanceObject.travel(ordered, at)),
+          Object.entries(HumanPerformanceObject.provisionalTravel(ordered, at)!),
         ),
     );
 
@@ -79,23 +94,21 @@ export function test_motions_perform_prop_writer_index(): void {
     return {
       ...writer(leader, leader, from, to, 0),
       source: {
+        ...state.people[0]!.segments[0]!,
         subject: "ann",
         name,
-      } as IAutoMovieMotionHumanPerformanceState.IWriter["source"],
+      },
     };
   }
   function admitted(
     drives: IAutoMovieMotionHumanPerformanceState.IWriter[],
   ): AutoMovieMotionHumanRefusal | undefined {
-    const state: IAutoMovieMotionHumanPerformanceState = {
-      props: new Map([["box", prop]]),
-      writers: new Map([["box", drives]]),
-    } as unknown as IAutoMovieMotionHumanPerformanceState;
     try {
-      HumanPerformanceObject.admit(state);
+      HumanPerformanceObject.prepareSettlement(withWriters(drives))();
       return undefined;
     } catch (error) {
-      return error as AutoMovieMotionHumanRefusal;
+      if (error instanceof AutoMovieMotionHumanRefusal) return error;
+      throw error;
     }
   }
   const refused: AutoMovieMotionHumanRefusal | undefined = admitted([

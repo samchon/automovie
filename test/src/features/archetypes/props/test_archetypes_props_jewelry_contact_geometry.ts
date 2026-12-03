@@ -53,22 +53,16 @@ export function test_archetypes_props_jewelry_contact_geometry(): void {
     near("grip lies above the ribbon end", gripPoint.y - ribbonBottom, 0.02);
     near(
       "grip lies at ribbon mid-thickness",
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(ribbon)(
         identity,
-        ribbon,
-        gripPoint,
-        gripPoint,
-      ),
+      )(gripPoint, gripPoint),
       -ribbonThickness / 2,
     );
     near(
       "grip clears the medal disc",
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(disc)(
         identity,
-        disc,
-        gripPoint,
-        gripPoint,
-      ),
+      )(gripPoint, gripPoint),
       0.02,
     );
     near(

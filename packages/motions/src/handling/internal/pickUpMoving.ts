@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPickUpMoving,
 } from "@automovie/interface";
 
-import { PICK_UP_INTERRUPTS } from "./pickUp";
+import { AutoMovieMotionHumanHandling } from "../AutoMovieMotionHumanHandling";
 import { pickUpIntercept } from "./pickUpIntercept";
 import { planPickUpGrasp } from "./planPickUpGrasp";
 
@@ -19,7 +19,7 @@ export const pickUpMoving: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanP
   {
     name: "pickUpMoving",
     family: "pickUp",
-    interrupts: PICK_UP_INTERRUPTS,
+    interrupts: AutoMovieMotionHumanHandling.pickUpCuts,
     plan: planPickUpMoving,
   };
 

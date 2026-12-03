@@ -1,60 +1,35 @@
-# Declaring a row or law
+# Authoring an action
 
-Name a fitted set of an installed action's parameters when several callers share it. Declare a template when installed commands can express an action the available templates leave open.
+Compose a production template when public commands can express a needed interval that installed templates leave open. Keep a scene-specific playing in its composition. Put reusable templates under [source layout](../../development/source-layout.md#laws-interactions-and-consequences).
 
-## Rows
+## Preparing with commands
 
-Use a named playing with the installed template and the fitted values in `params`. Keep the template's parameter and refusal checks.
+<!-- @reference `IAutoMovieMotionHumanTemplate`, `AutoMovieMotionHumanAuthoring.prepare` and `AutoMovieMotionHumanCarrier.push` show the public human template contract and prepared commands. -->
 
-## Reading the authoring surface
+For people, prepare the phases, base and parts through their public owners in `@automovie/motions`. Return `AutoMovieMotionHumanAuthoring.prepare` of those parts and use the template as an ordinary playing. Read `AutoMovieMotionHumanAuthoring` for an example and the installed JSDoc for inputs and refusals.
 
-Write an `IAutoMovieMotionHumanTemplate` that prepares motion from its context. Combine command outputs with `AutoMovieMotionHumanAuthoring.prepare` from `@automovie/motions`. The commands supply their refusals, events and contact windows.
+When a command must fit over prepared parts, give it the context from `AutoMovieMotionHumanAuthoring.over`. Pass each prepared part to `prepare` once, as the base or in the parts list. For a whole action that can play over a carrier, set `overlay`. Declare the channels a carrier `yields`.
 
-The installed packages document every authoring item in its JSDoc, and that JSDoc is the specification. Read it in the installed sources:
+For an animal, vehicle or fixture, use the corresponding public planning API. Report a missing primitive to its package owner. In the template, use public commands and kernels for fits, searches and other motion computation.
 
-- `@automovie/motions`, `src/authoring/`: one owner per mechanism.
-  - Its `index.ts` lists every owner.
-- `@automovie/interface`, `src/motion/`: the props, parts and plan contracts.
-  - Start from `IAutoMovieMotionHumanAuthoring`.
+## Entry and transitions
 
-Choose each owner by its summary's statement of what it does and when to use it. Where the summary names a nearer alternative for your case, use that owner. Take each props field's units, frame, range and default from the field's JSDoc. A default names its `AutoMovieMotionHumanDefaults` key.
+<!-- @reference `IAutoMovieMotionHumanInterruptRow`, `AutoMovieMotionHumanCut` and `AutoMovieMotionHumanPhases` own cut windows, entry, and named timing. -->
 
-Before calling a command, read its documented refusals for the axis and fix each names. Read what skill and seed change in its output alongside [variation](variation.md).
+Prepare the action from the displayed entry pose, velocity, support and custody. Use named phase events to coordinate timing with other actions and sound. Emit a contact or release event only when the selected outcome performs it.
 
-## Writing the law
+For an interrupted action, specify the target, legal window, target entry and transition. Check the active support and held objects on both sides. Match phase when a periodic movement continues across the join.
 
-1. Design the act from the study.
-   - Use [law design](law-design.md), [effector goals](effector-goals.md) and [contacts](contacts.md).
-2. Define the template's context parameters and admitted cuts.
-3. In the plan, build the phases first with `AutoMovieMotionHumanPhases`.
-4. Ask an owner for each part, naming the phases' instants.
-5. Pass the phases, base and unchanged parts to `prepare`.
+## Goals and contacts
 
-A law holds only data, under [what a law holds](law-design.md#what-a-law-holds). With the installed owners, that means:
+Name the acting body point, target, approach and contact window. Choose whether the target is fixed at entry or tracked. For a hold, keep the contact in the owning surface's frame until its resolved release.
 
-- Read a frame from `AutoMovieMotionHumanFrame`, never by forward kinematics.
-- Time every change with the phases, never with a local easing or jerk curve.
-- Leave grips, leans, clearance and steps to the owner of each.
-- Never assemble a part by hand.
+Use a command whose documented reach, clearance and refusal behavior serves the beat. Take timing and pace from the observed practice when they determine the action. Check the same contacts and outcome on the production bodies.
 
-`AutoMovieMotionHumanPhases` moves from one instant to the next on the minimum-jerk profile of unconstrained reaches ([Flash and Hogan 1985](https://pubmed.ncbi.nlm.nih.gov/4020415/)). When the depicted act's endpoint conditions differ, time its phases from measurements of that act. For a fast act, take the segments' order and contact speed from its measurements ([Putnam 1993](https://pubmed.ncbi.nlm.nih.gov/8505347/)).
+## Parameters and variation
 
-Take each value from a parameter the scene decides, an owner's default or the study. To use another value than a default, override its key with the citation the override asks for. Beside each value the law states, cite the measurement or decision it realizes under [documenting source](../../development/modules.md#documenting-source).
+Use the documented defaults where they fit. Cite the production decision or observed value for an override. Vary through supported parameters and the film seed. Check that varied takes retain the required cues, contacts and outcome.
 
-The plan reports every default it consumed. Read that report after the first run, and record each provisional entry it used as an open measurement in the subject record.
+## Checking the action
 
-## Registering a complete gait
-
-For a custom walk or run, prepare the gait once with `AutoMovieMotionHumanStep.gait`. Derive the phases from its end and use its foot events and contacts. Set `gait.called` to keep the planned step period. A cadence track can still apply its phase correction.
-
-## A missing mechanism
-
-When no owner provides what the beat needs, report a defect to the package owner. Include the beat, the act that needs the mechanism and any refusal or observed failure. Keep the beat pending until the package supplies the mechanism.
-
-A package documentation defect is a summary that does not say which owner a case needs. So is a field that leaves its unit, frame or default unstated. Report it the same way, with the decision you could not make.
-
-## Registration
-
-Place the named playing or template under [source layout](../../development/source-layout.md#laws-interactions-and-consequences). Pass the playing to `AutoMovieMotionHumanChain.play` with its name, template function and parameters.
-
-Test a law under [motion checks](../../development/testing.md#motion-checks), and review its frames under [verification](verification.md#frame-review).
+Test the production's choices under [motion checks](../../development/testing.md#motion-checks). Play the action with its lead-in and consequence under [segment review](../segment-review.md#review-windows).

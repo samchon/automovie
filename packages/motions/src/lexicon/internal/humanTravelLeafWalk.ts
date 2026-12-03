@@ -623,7 +623,7 @@ const HIPS: readonly AutoMovieHumanoidBone[] = ["hips"];
 
 /*
  * A paced walk laid over the act: its postures held on its last one after it
- * ends, its events and windows as shares of the act, and a window open at its
+ * ends, its events in seconds and its windows as shares of the act, and a window open at its
  * end kept open to the act's.
  */
 function over(
@@ -643,14 +643,14 @@ function over(
     events: paced.events
       .filter(
         (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
-          event.ratio * scale <= 1 + 1e-9,
+          event.time <= duration * (1 + 1e-9),
       )
       .map(
         (
           event: IAutoMovieMotionHumanActionPlan["events"][number],
         ): IAutoMovieMotionHumanActionPlan["events"][number] => ({
           ...event,
-          ratio: share(event.ratio),
+          time: Math.min(duration, event.time),
         }),
       ),
     contacts: paced.contacts

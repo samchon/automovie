@@ -42,7 +42,7 @@ export function test_engine_fluid_courant_number(): void {
     nclose(
       AutoMovieEngineFluid.fluidCourantNumber(
         fluidDomain({
-          solver: { ...solver, referenceDepth: 2, fixedStepSeconds: 1 / 16 },
+          solver: { ...solver, referenceDepth: 2, fixedStepDuration: 1 / 16 },
         }),
       ),
       Math.SQRT2 / 4,
@@ -52,17 +52,17 @@ export function test_engine_fluid_courant_number(): void {
 
   // 3. Preserve the ordinary product order at the threshold.
   const onLimit: number = 1 / (4 * Math.SQRT2);
-  for (const [fixedStepSeconds, expected] of [
+  for (const [fixedStepDuration, expected] of [
     [onLimit - Number.EPSILON / 8, 1 - Number.EPSILON],
     [onLimit, 1],
     [onLimit + Number.EPSILON / 8, 1 + Number.EPSILON],
   ] as const)
     TestValidator.predicate(
-      `the ordinary boundary at step ${fixedStepSeconds}`,
+      `the ordinary boundary at step ${fixedStepDuration}`,
       nclose(
         AutoMovieEngineFluid.fluidCourantNumber({
           ...domain,
-          solver: { ...domain.solver, fixedStepSeconds },
+          solver: { ...domain.solver, fixedStepDuration },
         }),
         expected,
         0,
@@ -81,7 +81,7 @@ export function test_engine_fluid_courant_number(): void {
   ] as const) {
     const scaled: IAutoMovieFluidDomain = fluidDomain({
       grid: { ...domain.grid, cellX: dx, cellZ: dz },
-      solver: { ...solver, fixedStepSeconds: dt, gravity: g, referenceDepth: h },
+      solver: { ...solver, fixedStepDuration: dt, gravity: g, referenceDepth: h },
     });
     const tolerance: number = expected * 1e-15;
     TestValidator.predicate(
@@ -103,7 +103,12 @@ export function test_engine_fluid_courant_number(): void {
         AutoMovieEngineFluid.fluidCourantNumber(
           fluidDomain({
             grid: { ...domain.grid, cellX: dx, cellZ: dz },
-            solver: { ...solver, fixedStepSeconds: dt, gravity: g, referenceDepth: h },
+            solver: {
+              ...solver,
+              fixedStepDuration: dt,
+              gravity: g,
+              referenceDepth: h,
+            },
           }),
         ),
         expected,

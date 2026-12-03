@@ -39,8 +39,8 @@ export function humanHandrimStrokePhases(
     release,
     end,
     events: [
-      { name: "catch", ratio: approach / end },
-      { name: "release", ratio: release / end },
+      { name: "catch", time: approach },
+      { name: "release", time: release },
     ],
   };
 }

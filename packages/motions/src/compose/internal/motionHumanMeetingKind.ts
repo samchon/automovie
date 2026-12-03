@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { fitHumanMeetingClasp } from "../../authoring/internal/fitHumanMeetingClasp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetGridHeight } from "./humanTargetGridHeight";
@@ -27,9 +28,10 @@ import { prepareHumanTargetGridHeight } from "./humanTargetGridHeight";
  * as the kind the performance's meeting resolves (`motionMeeting`).
  *
  * The place rule is the same for every entry. A hand role pivots its contact
- * about its acting shoulder within the arm's reach to the palm's middle (upper
- * arm, forearm and half the hand); a site role pivots about its hips at the
- * site's rest distance from them, as a bow brings the lips down to a hand. The
+ * about its acting shoulder within an estimated reach to the palm's middle
+ * (upper arm, forearm and half the hand), less the entry's contact motion
+ * amplitude. A site role pivots about its hips at the site's rest distance
+ * from them, as a bow brings the lips down to a hand. The
  * contact lies at the mean of the hand roles' band heights, in the vertical
  * plane through the two pivots. Between two hand roles it lies where both
  * reach the same share of their arms, the root in [0, 1] of the quadratic
@@ -84,12 +86,13 @@ export function motionHumanMeetingKind(
     (role: IAutoMovieMotionHumanMeeting.IKindRole): IDeclared =>
       prepareDeclared(
         role,
-        props.roles.find(
-          (given: IAutoMovieMotionHumanMeeting.IShareRole): boolean =>
-            given.name === role.name,
-        )?.side ?? "right",
+        sideOf(role.name),
       ),
   );
+
+  function sideOf(name: string): AutoMovieHumanSide {
+    return props.roles.find((role) => role.name === name)?.side ?? "right";
+  }
 
   // Where the contact lies, refused beyond a role's reach. A site role is
   // put first, so `a` pivots on its sphere when either does.
@@ -112,22 +115,25 @@ export function motionHumanMeetingKind(
     const L: number = AutoMovieEngineVector3.length(gap);
     const dya: number = h - pa.point.y;
     const dyb: number = h - pb.point.y;
-    const ea: number = edge(pa, dya);
-    const eb: number = edge(pb, dyb);
     const bent: boolean = ha === null;
+    const reserve: number = entry.amplitude ?? 0;
+    const reachA: number = bent ? pa.radius : pa.radius - reserve;
+    const reachB: number = pb.radius - reserve;
+    const ea: number = edge(reachA, dya);
+    const eb: number = edge(reachB, dyb);
     const maximum: number =
-      Math.abs(dya) > pa.radius || Math.abs(dyb) > pb.radius ? 0 : ea + eb;
+      Math.abs(dya) > reachA || Math.abs(dyb) > reachB ? 0 : ea + eb;
     let along: number;
     if (bent) {
       // The site's hips bend it to the band at its sphere's floor radius.
-      if (Math.abs(dya) > pa.radius || ea > L)
+      if (Math.abs(dya) > reachA || ea > L)
         refuse(props.kind, a.role, L, ea, maximum);
       along = ea;
     } else if (L < 1e-9) along = 0;
     else {
       // The equal share of both reaches along the floor gap.
-      const ra2: number = pa.radius * pa.radius;
-      const rb2: number = pb.radius * pb.radius;
+      const ra2: number = reachA * reachA;
+      const rb2: number = reachB * reachB;
       const L2: number = L * L;
       const qa: number = (rb2 - ra2) * L2;
       const qb: number = 2 * ra2 * L2;
@@ -140,10 +146,10 @@ export function motionHumanMeetingKind(
         t = plus >= 0 && plus <= 1 ? plus : (-qb - root) / (2 * qa);
       }
       along = Math.min(1, Math.max(0, t)) * L;
-      if (Math.hypot(along, dya) > pa.radius + 1e-12)
+      if (Math.hypot(along, dya) > reachA + 1e-12)
         refuse(props.kind, a.role, L, 0, maximum);
     }
-    if (Math.hypot(L - along, dyb) > pb.radius + 1e-12)
+    if (Math.hypot(L - along, dyb) > reachB + 1e-12)
       refuse(props.kind, b.role, L, bent ? ea : 0, maximum);
     const unit: number = L < 1e-9 ? 0 : along / L;
     return {
@@ -197,10 +203,53 @@ export function motionHumanMeetingKind(
     ): Record<string, IAutoMovieMotionMeetingKind.ISurface> => {
       const first: IMet = met(roles[0]!);
       const second: IMet = met(roles[1]!);
+      if (props.kind === "backToBack") {
+        const a: IAutoMovieVector3 = first.declared.rest(first.role);
+        const b: IAutoMovieVector3 = second.declared.rest(second.role);
+        const x: number = (a.x + b.x) / 2;
+        const z: number = (a.z + b.z) / 2;
+        return {
+          [first.role.name]: {
+            point: { x, y: a.y, z },
+            normal: normal(first, second),
+          },
+          [second.role.name]: {
+            point: { x, y: b.y, z },
+            normal: normal(second, first),
+          },
+        };
+      }
       const point: IAutoMovieVector3 = place(first, second);
+      const a: IAutoMovieMotionMeetingKind.ISurface = {
+        point,
+        normal: normal(first, second),
+      };
+      const b: IAutoMovieMotionMeetingKind.ISurface = {
+        point,
+        normal: normal(second, first),
+      };
+      if (props.kind === "handshake") {
+        const sideA: AutoMovieHumanSide = sideOf(first.role.name);
+        const sideB: AutoMovieHumanSide = sideOf(second.role.name);
+        if (sideA !== sideB)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: "roles",
+            value: [sideA, sideB],
+            reason: "a handshake with medial palms requires both performers to offer the same hand side",
+            fix: "choose either both left hands or both right hands",
+          });
+        const turns: Readonly<Record<string, number>> = fitHumanMeetingClasp(
+          { role: first.role, side: sideA, surface: a },
+          { role: second.role, side: sideB, surface: b },
+          entry.amplitude!,
+        );
+        a.turn = turns[first.role.name]!;
+        b.turn = turns[second.role.name]!;
+      }
       return {
-        [first.role.name]: { point, normal: normal(first, second) },
-        [second.role.name]: { point, normal: normal(second, first) },
+        [first.role.name]: a,
+        [second.role.name]: b,
       };
     },
     timing: (
@@ -414,8 +463,8 @@ function refuse(
  * The floor distance from a pivot at which a contact `dy` above it lies at the
  * pivot's full reach; none for a band beyond the reach.
  */
-function edge(pivot: IPivot, dy: number): number {
-  return Math.sqrt(Math.max(0, pivot.radius * pivot.radius - dy * dy));
+function edge(radius: number, dy: number): number {
+  return Math.sqrt(Math.max(0, radius * radius - dy * dy));
 }
 
 /*

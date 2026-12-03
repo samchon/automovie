@@ -146,15 +146,15 @@ export function motionHumanLongTool(
     return t / duration;
   }
   const events: IAutoMovieMotionEvent[] = [
-    { name: "ready", ratio: ratio(REACH) },
+    { name: "ready", time: REACH },
   ];
   for (let k: number = 1; k <= cycles; k++)
     for (const mark of stroke.marks)
       events.push({
         name: `${mark.name}${k}`,
-        ratio: ratio(REACH + (k - 1 + mark.share) * period),
+        time: REACH + (k - 1 + mark.share) * period,
       });
-  events.push({ name: "recover", ratio: ratio(recover) });
+  events.push({ name: "recover", time: recover });
 
   const phaseAt: (t: number) => number = prepareToolWorkPhase(
     REACH,

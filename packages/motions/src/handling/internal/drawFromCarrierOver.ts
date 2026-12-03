@@ -102,8 +102,8 @@ export function drawFromCarrierOver(
   return {
     end: duration,
     events: [
-      { name: "unseated", ratio: 0 },
-      { name: "drawn", ratio: 1 },
+      { name: "unseated", time: 0 },
+      { name: "drawn", time: duration },
     ],
     contacts: [
       ...base.contacts,

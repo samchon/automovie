@@ -68,7 +68,7 @@ export function test_engine_physics_mark_skeleton(): void {
     bodies: Record<string, Record<string, [number, number, number]>>,
   ): IAutoMoviePhysicalFrame {
     return {
-      seconds: 0,
+      time: 0,
       bodies: Object.fromEntries(
         Object.entries(bodies).map(([id, segments]) => [
           id,
@@ -94,10 +94,9 @@ export function test_engine_physics_mark_skeleton(): void {
   }
 
   // 1. A two-bone chain.
-  const chain: IAutoMovieMark[] = AutoMovieEnginePhysicalSkeleton.mark({
-    bodies: [{ id: "arm", profile: profile(["root", "mid", "tip"]) }],
-    frame: frame({ arm: { root: [0, 1, 0], mid: [0, 2, 0], tip: [1, 2, 0] } }),
-  });
+  const chain: IAutoMovieMark[] = AutoMovieEnginePhysicalSkeleton.prepareMark([
+    { id: "arm", profile: profile(["root", "mid", "tip"]) },
+  ])(frame({ arm: { root: [0, 1, 0], mid: [0, 2, 0], tip: [1, 2, 0] } }));
   TestValidator.equals("two bones and three joints", chain.map(shape), [
     [
       "arm/mid/bone",
@@ -119,16 +118,15 @@ export function test_engine_physics_mark_skeleton(): void {
   // 2. Two bodies.
   TestValidator.equals(
     "each body's marks under its own id",
-    AutoMovieEnginePhysicalSkeleton.mark({
-      bodies: [
-        { id: "a", profile: profile(["p", "q"]) },
-        { id: "b", profile: profile(["p", "q"]) },
-      ],
-      frame: frame({
+    AutoMovieEnginePhysicalSkeleton.prepareMark([
+      { id: "a", profile: profile(["p", "q"]) },
+      { id: "b", profile: profile(["p", "q"]) },
+    ])(
+      frame({
         a: { p: [0, 0, 0], q: [1, 0, 0] },
         b: { p: [5, 0, 0], q: [6, 0, 0] },
       }),
-    }).map((mark: IAutoMovieMark): string => mark.path),
+    ).map((mark: IAutoMovieMark): string => mark.path),
     [
       "a/q/bone",
       "a/p/joint",
@@ -141,10 +139,9 @@ export function test_engine_physics_mark_skeleton(): void {
 
   // 3. A missing segment.
   try {
-    AutoMovieEnginePhysicalSkeleton.mark({
-      bodies: [{ id: "arm", profile: profile(["root", "mid"]) }],
-      frame: frame({ arm: { root: [0, 0, 0] } }),
-    });
+    AutoMovieEnginePhysicalSkeleton.prepareMark([
+      { id: "arm", profile: profile(["root", "mid"]) },
+    ])(frame({ arm: { root: [0, 0, 0] } }));
     TestValidator.predicate("a missing segment is refused", false);
   } catch (error) {
     TestValidator.predicate(

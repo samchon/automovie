@@ -41,7 +41,7 @@ export function test_engine_film_admit_stage_cast(): void {
     };
   }
   const claims: [string, string][] = [];
-  const cast: Map<string, IAutoMovieScript["cast"][number]> = admitStageCast(
+  const cast: IAutoMovieScript["cast"] = admitStageCast(
     declared,
     [
       actor("operator", "operator"),
@@ -55,7 +55,7 @@ export function test_engine_film_admit_stage_cast(): void {
   );
   TestValidator.predicate(
     "the first duplicate retains the model",
-    cast.get("operator") === declared[0],
+    cast.find((member) => member.node === "operator") === declared[0],
   );
   TestValidator.equals(
     "the gate preserves source order across cast and placement diagnostics",

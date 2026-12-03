@@ -2,8 +2,12 @@ import type {
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanLook } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanConversation,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+import { strict as assert } from "node:assert";
 
 import { nclose } from "../../internal/nclose";
 
@@ -17,6 +21,7 @@ import { nclose } from "../../internal/nclose";
  * 2. A window crosses releases, an aversion and two simultaneous cues.
  * 3. A window starts at the simultaneous cues or ends at a new face cue.
  * 4. A final cue with no release supplies the face time after its onset.
+ * 5. A window refuses nonfinite endpoints and an end at or before its start.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify active predecessors, releases, ties, and quiet gaps.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the public attention share across a short ordered list of face and point targets.
@@ -33,16 +38,16 @@ export function test_motions_everyday_conversation_share_range(): void {
     at: { x: 0.5, y: 1.6, z: 1 },
     frame: "performer",
   };
-  const requests: readonly IAutoMovieMotionHumanGaze.ILayer[] = [
-    { target: face, from: 0.5, to: 1.5 },
-    { target: away, from: 2 },
-    { target: away, from: 3 },
-    { target: face, from: 3, to: 3.25 },
-    { target: face, from: 4 },
-    { target: away, from: 5.5, to: 6 },
-    { target: face, from: 10 },
+  const layers: readonly IAutoMovieMotionHumanGaze.ILayer[] = [
+    { target: face, start: 0.5, end: 1.5 },
+    { target: away, start: 2 },
+    { target: away, start: 3 },
+    { target: face, start: 3, end: 3.25 },
+    { target: face, start: 4 },
+    { target: away, start: 5.5, end: 6 },
+    { target: face, start: 10 },
   ];
-  for (const [from, to, seconds] of [
+  for (const [start, end, seconds] of [
     [1, 1.75, 0.5],
     [1, 4.5, 1.25],
     [3, 3.25, 0.25],
@@ -51,11 +56,25 @@ export function test_motions_everyday_conversation_share_range(): void {
     [11, 12, 1],
   ] as const)
     TestValidator.predicate(
-      `face time from ${from} to ${to}`,
+      `face time from ${start} to ${end}`,
       nclose(
-        AutoMovieMotionHumanLook.share({ layers: requests, from, to }),
-        seconds / (to - from),
+        AutoMovieMotionHumanConversation.share({ layers, start, end }),
+        seconds / (end - start),
         1e-12,
       ),
+    );
+
+  for (const [start, end, axis] of [
+    [3, 3, "end"],
+    [3, 2.9, "end"],
+    [3, Infinity, "end"],
+    [-Infinity, 3, "start"],
+  ] as const)
+    assert.throws(
+      () => AutoMovieMotionHumanConversation.share({ layers, start, end }),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "parameter" &&
+        error.axis === axis,
     );
 }

@@ -1,10 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { resolvedBones } from "../../internal/resolvedBones";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditDifference,
   IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -37,20 +34,6 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations The 0.1 m hand offset and 2 minus 1.5 s lengths determine two independent results. Reflection around x = 0.5 and a side swap restore the base; the ordinary comparison has a largest joint offset of 1 m.
  */
 export function test_motions_audit_auto_movie_motion_human_audit_difference_measure(): void {
-  function place(
-    name: AutoMovieHumanoidBone,
-    at: IAutoMovieVector3,
-  ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] {
-    return [
-      name,
-      {
-        bone: name,
-        localRotation: AutoMovieEngineQuaternion.identity(),
-        worldPosition: at,
-        worldRotation: AutoMovieEngineQuaternion.identity(),
-      },
-    ];
-  }
   function person(
     duration: number,
     lift: number,
@@ -58,27 +41,33 @@ export function test_motions_audit_auto_movie_motion_human_audit_difference_meas
     hands: boolean = true,
   ): IAutoMovieMotionHumanAuditMotion {
     return {
-      duration,
+      end: duration,
       segments: () => [],
-      bones: (_subject: string, t: number) => {
+      bones: () => (t: number) => {
         function x(v: number): number {
           return mirror === null ? v : 2 * mirror - v;
         }
         const y: number = 1 + 0.1 * t;
-        return new Map([
-          place("hips", { x: x(0), y: 1, z: 0 }),
+        return resolvedBones([
+          ["hips", { x: x(0), y: 1, z: 0 }] as const,
           ...(hands
             ? [
-                place(mirror === null ? "leftHand" : "rightHand", {
-                  x: x(0.2),
-                  y: y + lift,
-                  z: 0,
-                }),
-                place(mirror === null ? "rightHand" : "leftHand", {
-                  x: x(-0.2),
-                  y,
-                  z: 0,
-                }),
+                [
+                  mirror === null ? "leftHand" : "rightHand",
+                  {
+                    x: x(0.2),
+                    y: y + lift,
+                    z: 0,
+                  },
+                ] as const,
+                [
+                  mirror === null ? "rightHand" : "leftHand",
+                  {
+                    x: x(-0.2),
+                    y,
+                    z: 0,
+                  },
+                ] as const,
               ]
             : []),
         ]);
@@ -93,16 +82,12 @@ export function test_motions_audit_auto_movie_motion_human_audit_difference_meas
     same.distance.value === 0 && same.duration === 0,
   );
   const raised: IAutoMovieMotionHumanAuditDifference.IResult =
-    measureHumanAuditDifference(
-      first,
-      person(1.5, 0.1, null),
-      "a",
-    );
+    measureHumanAuditDifference(first, person(1.5, 0.1, null), "a");
   TestValidator.predicate(
     "a raised hand",
     nclose(raised.distance.value, 0.1, ROUNDING) &&
       raised.distance.where === "leftHand" &&
-      raised.distance.seconds === 0 &&
+      raised.distance.time === 0 &&
       nclose(raised.duration, 0.5, ROUNDING),
   );
   const mirrored: IAutoMovieMotionHumanAuditMotion = person(2, 0, 0.5);
@@ -127,11 +112,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_difference_meas
   TestValidator.predicate(
     "a missing hand",
     throwsError(() =>
-      measureHumanAuditDifference(
-        first,
-        person(2, 0, null, false),
-        "a",
-      ),
+      measureHumanAuditDifference(first, person(2, 0, null, false), "a"),
     ),
   );
 }

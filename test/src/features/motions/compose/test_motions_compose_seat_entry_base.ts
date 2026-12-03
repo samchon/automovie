@@ -5,7 +5,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanBaseUnder } from "../../../../../packages/motions/src/compose/internal/humanBaseUnder";
-import { HumanSegmentEntry } from "../../../../../packages/motions/src/perform/internal/HumanSegmentEntry";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { prepareReadHumanSupports } from "../../../../../packages/motions/src/perform/internal/readHumanSupports";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -30,34 +31,35 @@ export function test_motions_compose_seat_entry_base(): void {
     joints: {},
     limbs: {},
   };
-  const previous: HumanSegmentEntry.ISupportsPrevious = {
-    start: 2,
-    plan: {
-      duration: 4,
+  const supports = prepareReadHumanSupports({
+    offset: 2,
+    motion: {
+      ...preparedMotion.of([]),
+      end: 4,
       contacts: [
         {
           part: "leftFoot",
           kind: "plant",
           support: { kind: "ground" },
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
         },
         {
           part: "seat",
           kind: "seat",
           support: { kind: "prop", subject: "stool", point: "disc" },
-          from: 0.75,
-          to: 1,
+          start: 0.75,
+          end: 1,
         },
       ],
     },
-  };
+  });
   function enter(seconds: number): IAutoMovieMotionHumanActionPlan {
     return humanBaseUnder(
       {
         entry: {
           posture,
-          supports: HumanSegmentEntry.supports(previous, seconds),
+          supports: supports(seconds),
         },
       },
       2,
@@ -80,8 +82,8 @@ export function test_motions_compose_seat_entry_base(): void {
       contact.support.kind === "prop" &&
       contact.support.subject === "stool" &&
       contact.support.point === "disc" &&
-      nclose(contact.from, 0, 1e-9) &&
-      nclose(contact.to, 1, 1e-9) &&
+      nclose(contact.start, 0, 1e-9) &&
+      nclose(contact.end, 1, 1e-9) &&
       [2, 0, 1, 2].every(
         (seconds): boolean => bearing.posture(seconds) === posture,
       ),

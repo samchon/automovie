@@ -1,28 +1,31 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanIntercept,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanIntercept } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanIntercept";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/readPreparedVector";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { observeThrownValue } from "../../internal/observeThrownValue";
+import { preparedCurve } from "../../internal/prepared/preparedCurve";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** The meeting second, since the action's start. */
 const CONTACT: number = 0.5;
@@ -58,20 +61,16 @@ const HELD: IAutoMovieVector3 = { x: -0.2, y: 1.3, z: 0.45 };
  */
 export async function test_motions_authoring_intercept_give(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext<object> =
-    motionActionContext(body, {});
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
-    body,
-    { x: 0, y: 0, z: 0 },
-    0,
-  );
-  const holding: IAutoMovieMotionHumanPosture = {
-    ...rest,
-    limbs: {
-      ...rest.limbs,
-      rightArm: { point: HELD, bend: { x: -1, y: -1, z: 0 } },
-    },
-  };
+  const initial = motionActionContext(body, {});
+  const hold = preparedMotion.part({
+    tracks: [{
+      type: "limb", limb: "rightArm", start: 0, end: 2,
+      position: preparedCurve.held(HELD.x, HELD.y, HELD.z),
+      rotation: preparedCurve.yaw(2, 0),
+      swivel: preparedCurve.held(0), twist: preparedCurve.held(0),
+    }],
+  });
+  const context = AutoMovieMotionHumanAuthoring.over(initial, [hold]);
   const phases: IAutoMovieMotionHumanPhases<
     "reach" | "contact" | "start" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
@@ -105,7 +104,7 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
   };
   function meeting(speed: number): IAutoMovieMotionHumanIntercept.IIntercept {
     return {
-      seconds: CONTACT,
+      time: CONTACT,
       point: HELD,
       side: "right",
       velocity: { x: 0, y: 0, z: -speed },
@@ -115,34 +114,29 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
       variations: [aim],
     };
   }
-  function given(
-    part: IAutoMovieMotionHumanAuthoring.IPart,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    const modifier: IAutoMovieMotionHumanModifier = part.modifiers[0]!;
-    return modifier.write({
-      posture: holding,
-      seconds,
-      before: (): IAutoMovieMotionHumanPosture => holding,
-    }).limbs.rightArm!.point;
+  function trajectory(part: IAutoMovieMotionHumanPreparedPart) {
+    const track = part.tracks.find((candidate) => candidate.type === "limb" && candidate.limb === "rightArm");
+    if (track?.type !== "limb") throw new Error("The give must move the held right arm");
+    return { position: prepareReadPreparedVector(track.position), weight: track.weight };
   }
   const seconds: readonly number[] = [0.3, 0.5, 0.52, 0.6, 0.7, 0.9, 1.0];
 
   // 1. A slow ball gives at its own speed.
-  const slow: IAutoMovieMotionHumanAuthoring.IPart =
+  const slow: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanIntercept.give(context, {
       phases,
       sides: ["right"],
       intercept: meeting(0.3),
     });
+  const slowGoal = trajectory(slow);
   TestValidator.predicate(
     "a slow ball's give is the oscillator at the ball's speed",
     seconds.every((s: number): boolean =>
       // The modifier's write is its target before the influence weighs it.
       s <= CONTACT
-        ? vclose(given(slow, s), HELD, 0)
+        ? vclose(slowGoal.position(s), HELD, 0)
         : vclose(
-            given(slow, s),
+            slowGoal.position(s),
             { ...HELD, z: HELD.z - 0.3 * unit(s - CONTACT) },
             1e-12,
           ),
@@ -150,23 +144,24 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
   );
 
   // 2. A fast ball gives no farther than the depth, in any read order.
-  const fast: IAutoMovieMotionHumanAuthoring.IPart =
+  const fast: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanIntercept.give(context, {
       phases,
       sides: ["right"],
       intercept: meeting(25),
     });
+  const fastGoal = trajectory(fast);
   const forward: IAutoMovieVector3[] = seconds.map(
-    (s: number): IAutoMovieVector3 => given(fast, s),
+    (s: number): IAutoMovieVector3 => fastGoal.position(s),
   );
   const backward: IAutoMovieVector3[] = [...seconds]
     .reverse()
-    .map((s: number): IAutoMovieVector3 => given(fast, s))
+    .map((s: number): IAutoMovieVector3 => fastGoal.position(s))
     .reverse();
   TestValidator.predicate(
     "a fast ball's farthest give is the depth, the same in any read order",
     nclose(
-      AutoMovieEngineVector3.distance(given(fast, CONTACT + turn), HELD),
+      AutoMovieEngineVector3.distance(fastGoal.position(CONTACT + turn), HELD),
       depth,
       1e-12,
     ) &&
@@ -184,7 +179,7 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
   TestValidator.predicate(
     "`secured` is the excursion's turning point and the defaults are reported",
     secured !== undefined &&
-      nclose(secured.share, (CONTACT + turn) / phases.duration, 1e-12) &&
+      nclose(secured.time, CONTACT + turn, 1e-12) &&
       ["give.frequency", "give.damping", "give.depth", "reach.margin"].every(
         (key: string): boolean =>
           fast.defaults.some(
@@ -201,7 +196,7 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
   TestValidator.predicate(
     "the give's weight falls over its settling time",
     nclose(
-      fast.modifiers[0]!.influence.fall,
+      phases.end - fastGoal.weight!.times.at(-2)!,
       Math.min(0.6, Math.log(50) / (zeta * w)),
       1e-12,
     ),
@@ -213,13 +208,11 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
       phases,
       sides: ["right"],
       intercept: meeting(5),
-      until: "reach",
+      end: "reach",
     }),
   ).error;
   const empty: unknown = observeThrownValue(() =>
-    slow.modifiers[0]!.prepare?.({
-      before: (): IAutoMovieMotionHumanPosture => ({ ...holding, limbs: {} }),
-    }),
+    AutoMovieMotionHumanIntercept.give(initial, { phases, sides: ["right"], intercept: meeting(0.3) }),
   ).error;
   TestValidator.predicate(
     "a give ending at the meeting and a hand with no goal are refused",

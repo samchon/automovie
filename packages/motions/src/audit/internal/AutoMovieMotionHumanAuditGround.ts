@@ -3,6 +3,7 @@ import {
   AutoMovieEngineBoneNames,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -23,7 +24,8 @@ import type {
 } from "@automovie/interface";
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+import { AutoMovieMotionHumanAuditMotion, type HumanAuditFloor } from "./AutoMovieMotionHumanAuditMotion";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
@@ -77,33 +79,33 @@ export namespace AutoMovieMotionHumanAuditGround {
     };
     const windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[] =
       AutoMovieMotionHumanAuditMotion.windows(motion, subject);
-    const under: (t: number) => number | null =
+    const under: (t: number) => HumanAuditFloor | null =
       AutoMovieMotionHumanAuditMotion.prepareFloors(motion, subject, windows);
     // A leg is read against the floor under its own foot, the rest of the
     // body against the floor under the person: a person on two treads has
     // one leg over each.
-    const underLeft: (t: number, floor: number | null) => number | null =
+    const underLeft: (t: number, floor: HumanAuditFloor | null) => HumanAuditFloor | null =
       AutoMovieMotionHumanAuditMotion.prepareFeet(motion, "left", windows);
-    const underRight: (t: number, floor: number | null) => number | null =
+    const underRight: (t: number, floor: HumanAuditFloor | null) => HumanAuditFloor | null =
       AutoMovieMotionHumanAuditMotion.prepareFeet(motion, "right", windows);
     // Each segment's shapes' bounds, prepared once with the segment.
     const place: ReturnType<
       typeof prepareHumanColliderPlacementPlace<
-        ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[]
+        ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest>[]
       >
     > = prepareHumanColliderPlacementPlace(
       body.colliders.segments,
       (
         segment: IAutoMovieMotionHumanColliders.ISegment,
       ): ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
+        typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest
       >[] =>
         segment.shapes.map(
           (
             shape: IAutoMoviePhysicalShape,
           ): ReturnType<
-            typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
-          > => AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+            typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest
+          > => AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest(shape),
         ),
     );
     const bonesAt: (t: number) => IAutoMovieResolvedBones =
@@ -113,18 +115,18 @@ export namespace AutoMovieMotionHumanAuditGround {
       motion.end,
       rate,
     )) {
-      const floor: number | null = under(t);
+      const floor: HumanAuditFloor | null = under(t);
       if (floor === null) continue;
-      const left: number | null = underLeft(t, floor);
-      const right: number | null = underRight(t, floor);
+      const left: HumanAuditFloor | null = underLeft(t, floor);
+      const right: HumanAuditFloor | null = underRight(t, floor);
       for (const { bone, pose, shapes, prepared } of place(bonesAt(t)))
         for (let s: number = 0; s < shapes.length; ++s) {
           const leg: AutoMovieHumanSide | undefined =
             LEGS[AutoMovieEngineBoneIndex[bone]];
-          const level: number | null =
+          const level: HumanAuditFloor | null =
             leg === undefined ? floor : leg === "left" ? left : right;
           if (level === null) continue;
-          const depth: number = level - prepared[s]!(pose).min.y;
+          const depth: number = AutoMovieMotionHumanAuditMotion.depth(level, pose, prepared[s]!);
           if (depth > worst.value)
             worst = { value: depth, time: t, where: bone };
         }
@@ -181,6 +183,7 @@ export namespace AutoMovieMotionHumanAuditGround {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     declared: IAutoMovieMotionHumanContactWindow.Socket | undefined,
+    height: (point: IAutoMovieVector3) => number = worldHeight,
   ): (
     bones: IAutoMovieResolvedBones,
   ) => IHeld {
@@ -222,8 +225,14 @@ export namespace AutoMovieMotionHumanAuditGround {
     ): IHeld => {
       const sole: IAutoMovieMotionHumanFoot.ISocket[] = sockets(bones);
       let contact: IAutoMovieMotionHumanFoot.ISocket = sole[0]!;
-      for (const socket of sole)
-        if (socket.point.y < contact.point.y - 1e-6) contact = socket;
+      let lowest: number = height(contact.point);
+      for (const socket of sole.values()) {
+        const y: number = height(socket.point);
+        if (y < lowest - 1e-6) {
+          contact = socket;
+          lowest = y;
+        }
+      }
       return { key: contact.socket, point: contact.point };
     };
   }
@@ -242,6 +251,10 @@ export namespace AutoMovieMotionHumanAuditGround {
      */
     point: IAutoMovieVector3;
   }
+}
+
+function worldHeight(point: IAutoMovieVector3): number {
+  return point.y;
 }
 
 /*
@@ -295,16 +308,21 @@ function plants(
     subject,
   )) {
     const part: string = window.contact.part;
+    const surface: IAutoMovieMotionHumanContactWindow.ISupport =
+      window.contact.support;
+    const inclined: boolean = surface.kind === "ground" && surface.frame !== undefined;
     if (
-      window.contact.kind !== "plant" ||
+      (window.contact.kind !== "plant" && !(height && inclined && window.contact.kind === "pivot")) ||
       (part !== "leftFoot" && part !== "rightFoot")
     )
       continue;
-    const surface: IAutoMovieMotionHumanContactWindow.ISupport =
-      window.contact.support;
     if (height && surface.kind !== "ground") continue;
     const elevation: number =
       surface.kind === "ground" ? (surface.height ?? 0) : 0;
+    const ground: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
+      surface.kind === "ground" && surface.frame !== undefined
+        ? AutoMovieEngineRigidTransform.prepareLocalPoint(prepareHumanGroundFrame(surface))
+        : undefined;
     // Slip is read in the support's frame: each anchor is kept in it.
     let heel: IAutoMovieVector3 | undefined;
     let ball: IAutoMovieVector3 | undefined;
@@ -317,6 +335,7 @@ function plants(
         body,
         part === "leftFoot" ? "left" : "right",
         window.contact.socket,
+        ground === undefined ? undefined : (point): number => ground(point).y,
       );
     const frame: ((t: number) => IAutoMovieRigidTransform) | null =
       surface.kind === "ground" || motion.support === undefined
@@ -334,13 +353,14 @@ function plants(
       const bones: IAutoMovieResolvedBones = bonesAt(t);
       const contact: AutoMovieMotionHumanAuditGround.IHeld =
         held(bones);
-      let value: number = Math.abs(contact.point.y - elevation);
+      const fixed: IAutoMovieVector3 | undefined = ground?.(contact.point);
+      let value: number = Math.abs(fixed?.y ?? (contact.point.y - elevation));
       if (!height) {
         const carrier: IAutoMovieRigidTransform | null =
           frame === null ? null : frame(t);
         const local: IAutoMovieVector3 =
           carrier === null
-            ? contact.point
+            ? fixed ?? contact.point
             : AutoMovieEngineQuaternion.rotateVector(
                 AutoMovieEngineQuaternion.inverse(carrier.rotation),
                 AutoMovieEngineVector3.subtract(
@@ -377,10 +397,8 @@ function plants(
                   anchor,
                 ),
               );
-        value = Math.hypot(
-          contact.point.x - stood.x,
-          contact.point.z - stood.z,
-        );
+        const measured: IAutoMovieVector3 = fixed ?? contact.point;
+        value = Math.hypot(measured.x - stood.x, measured.z - stood.z);
       }
       if (value > worst.value)
         worst = { value, time: t, where: `${window.action} ${part}` };

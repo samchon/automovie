@@ -1,14 +1,13 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanModifier,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { preparedCurve } from "../../internal/prepared/preparedCurve";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
@@ -82,23 +81,18 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
     skill: HumanSkill.resolve({ type: "continuous", p }, seed),
     discipline: BOXING,
   });
-  const guard: IAutoMovieMotionHumanModifier = {
-    name: "guard",
-    stage: "reach",
-    channels: ["rightArm"],
-    influence: { from: 0.2, to: 0.8, rise: 0.1, fall: 0.1, peak: 1 },
-    write: (
-      props: IAutoMovieMotionHumanModifier.IWrite,
-    ): IAutoMovieMotionHumanPosture => props.posture,
-  };
-  const shape: IAutoMovieMotionHumanAuthoring.IPart =
-    AutoMovieMotionHumanAuthoring.part({ modifiers: [guard] });
-  const weigh = (p: number, seed: string): IAutoMovieMotionHumanAuthoring.IPart =>
+  const shape = preparedMotion.part({
+    tracks: [{
+      type: "joint", bone: "rightUpperArm", blend: "add", start: 0.2, end: 0.8,
+      angles: preparedCurve.held(10, 0, 0),
+    }],
+  });
+  const weigh = (p: number, seed: string): IAutoMovieMotionHumanPreparedPart =>
     AutoMovieMotionHumanVariation.fault(context(p, seed), {
       key: "guard.drop",
       part: shape,
     });
-  const weight = (part: IAutoMovieMotionHumanAuthoring.IPart): number =>
+  const weight = (part: IAutoMovieMotionHumanPreparedPart): number =>
     part.variations!.find((u) => u.key === "guard.drop.weight")!.value;
 
   let scaled: boolean = true;
@@ -113,8 +107,8 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
       w >= 0 &&
       w <= 1 &&
       (w === 0
-        ? a.modifiers.length === 0
-        : nclose(a.modifiers[0]!.influence.peak, w));
+        ? a.tracks.length === 0
+        : nclose(a.tracks[0]!.weight!.coefficients[0]!, w));
     novice += w;
     amateur += weight(b);
     if (w > 0) ++shown;
@@ -123,7 +117,7 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
     "the peak is scaled by a weight in [0, 1] that falls with skill",
     scaled &&
       novice > amateur &&
-      weigh(1, "e").modifiers.length === 0 &&
+      weigh(1, "e").tracks.length === 0 &&
       weight(weigh(1, "e")) === 0,
   );
   TestValidator.predicate(
@@ -158,14 +152,7 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
         key: "guard.drop",
         part: {
           ...shape,
-          primitives: [
-            {
-              channels: ["head"],
-              from: 0,
-              to: 1,
-              write: (posture: IAutoMovieMotionHumanPosture) => posture,
-            },
-          ],
+          events: [{ name: "arrival", time: 0.3 }],
         },
       }),
     ),
@@ -190,11 +177,11 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
   const transport: number = AutoMovieMotionHumanVariation.transport(context(0), {
     distance: 0.5,
     target: 0,
-  }).seconds;
+  }).duration;
   TestValidator.predicate(
     "a ranged phase lasts its range at the skill; a free-space phase the performer's time",
-    nclose(phases.at("swing") - phases.at("hold"), 0.6) &&
-      nclose(phases.duration - phases.at("swing"), transport) &&
+    nclose(phases.time("swing") - phases.time("hold"), 0.6) &&
+      nclose(phases.end - phases.time("swing"), transport) &&
       phases.uses?.some((u) => u.key === "hold.seconds" && nclose(u.value, 0.6)) === true &&
       phases.uses?.some((u) => u.key === "variation.slope") === true,
   );

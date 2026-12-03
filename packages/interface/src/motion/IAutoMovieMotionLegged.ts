@@ -32,9 +32,10 @@ export namespace IAutoMovieMotionLegged {
   export interface IProps<
     Gait extends string = string,
     Effector extends string = string,
+    Pair extends string = "fore" | "hind",
   > {
-    /** The species' gait table, as its producer gives it. */
-    table: IAutoMovieGaitTable<Gait, Effector>;
+    /** The gait table with at least one named planting effector. */
+    table: IAutoMovieGaitTable<Gait, Effector, Pair>;
 
     /** The body's dimensions the table is read at. */
     body: IAutoMovieMotionLegged.IBody;
@@ -282,7 +283,8 @@ export namespace IAutoMovieMotionLegged {
     Gait extends string = string,
     Effector extends string = string,
     Link extends string = string,
-  > extends IAutoMovieMotionLegged.IProps<Gait, Effector> {
+    Pair extends string = "fore" | "hind",
+  > extends IAutoMovieMotionLegged.IProps<Gait, Effector, Pair> {
     /**
      * The entity moved, such as `AutoMovieArchetypeQuadrupedEntity.of`'s: an
      * effector for each of the table's limbs, of the same id, whose chain runs

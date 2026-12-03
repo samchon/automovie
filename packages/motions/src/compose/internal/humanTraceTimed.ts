@@ -14,6 +14,8 @@ import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 import { humanTracePathLayout } from "./humanTracePathLayout";
 import { humanTracePathTime } from "./humanTracePathTime";
+import { humanTraceKeyed } from "./humanTraceKeyed";
+import { humanTraceRatioTimes } from "./humanTraceRatioTimes";
 import type { IHumanTraceSize } from "./IHumanTraceSize";
 import type { IHumanTraceTimed } from "./IHumanTraceTimed";
 import { type IHumanTraceLimits, humanTraceLimits } from "./humanTraceLimits";
@@ -40,6 +42,7 @@ export function prepareHumanTraceTimed(
     end: number;
     axis: string;
     label: string;
+    ratios?: readonly number[];
   },
 ): IHumanTraceTimed {
   const { start, end } = props;
@@ -51,6 +54,14 @@ export function prepareHumanTraceTimed(
       reason: `the path's window ends at ${end.toFixed(3)} s, not after its start at ${start.toFixed(3)} s`,
       fix: "name a closing instant after the opening one",
     });
+  if (props.ratios !== undefined && props.path.type !== "polyline")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "ratios",
+      value: props.ratios,
+      reason: "authored beats time the points of a polyline",
+      fix: "give a polyline or omit ratios to time the circle by the hand's limits",
+    });
   const points: IAutoMovieVector3[] = humanTracePathLayout(
     context,
     props.path,
@@ -61,12 +72,40 @@ export function prepareHumanTraceTimed(
   const { limit, uses }: IHumanTraceLimits = humanTraceLimits(context);
   const touch: IHumanTraceDefaulted =
     prepareHumanTraceDefaulted(context)("contact.touch");
+  const length: number = end - start;
+  if (props.ratios !== undefined) {
+    const times: readonly number[] = humanTraceRatioTimes(
+      props.ratios, points.length, start, end, "a hand trace",
+    );
+    const keyed: humanTraceKeyed.IResult = humanTraceKeyed(points, times, limit, touch.value);
+    if (!(keyed.stretch <= 1)) {
+      const minimum: number = length * keyed.stretch;
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: props.axis,
+        value: length,
+        feasible: { kind: "range", minimum, maximum: null, unit: "s" },
+        reason: `the authored beats need at least ${minimum.toFixed(3)} s at the hand's rate limits, and their window is ${length.toFixed(3)} s`,
+        fix: "lengthen the phase, give the fast segments more time, or shorten the path",
+      });
+    }
+    const size: IHumanTraceSize = sized(context, props.path, keyed.room);
+    const scaled: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+      prepareHumanTraceScaled(pivot, size.scale);
+    return {
+      points,
+      pivot,
+      beats: { times, stops: keyed.stops, surfaces: keyed.surfaces },
+      size,
+      uses: [...uses, touch.use],
+      local: (time: number): IAutoMovieVector3 => scaled(keyed.at(time)),
+    };
+  }
   const timing: IHumanTracePathTimed = humanTracePathTime(
     points,
     limit,
     touch.value,
   );
-  const length: number = end - start;
   if (timing.end > length)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

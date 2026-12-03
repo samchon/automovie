@@ -1,9 +1,11 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-import { walkLegTrailing } from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
-import { prepareWalkLegBehind } from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
-import type { IWalkLegLegs } from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
+import {
+  prepareWalkLegBehind,
+  prepareWalkLegTrailing,
+  type IWalkLegLegs,
+} from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
 
 /** Rounding of a few trigonometric products, degrees and radians. */
 const ROUNDING: number = 1e-9;
@@ -36,40 +38,33 @@ const STRAIGHT: number = 1e-5;
  */
 export function test_motions_actions_walk_leg_trailing(): void {
   const legs: IWalkLegLegs = { measure: { thigh: 0.4, shank: 0.4 } };
+  const trailing = prepareWalkLegTrailing(legs);
+  const forward = trailing(0);
+  const sideways = trailing(90);
   const hip: { x: number; y: number; z: number } = { x: 0, y: 1, z: 0 };
   const back: number = (30 * Math.PI) / 180;
   TestValidator.predicate(
     "the trail",
-    nclose(
-      walkLegTrailing(legs, hip, { x: 0, y: 0.2, z: 0 }, 0),
-      0,
-      STRAIGHT,
-    ) &&
+    nclose(forward(hip, { x: 0, y: 0.2, z: 0 }), 0, STRAIGHT) &&
       nclose(
-        walkLegTrailing(
-          legs,
-          hip,
-          { x: 0, y: 1 - 0.8 * Math.cos(back), z: -0.8 * Math.sin(back) },
-          0,
-        ),
+        forward(hip, {
+          x: 0,
+          y: 1 - 0.8 * Math.cos(back),
+          z: -0.8 * Math.sin(back),
+        }),
         30,
         STRAIGHT,
       ) &&
       nclose(
-        walkLegTrailing(
-          legs,
-          hip,
-          { x: -0.8 * Math.sin(back), y: 1 - 0.8 * Math.cos(back), z: 0 },
-          90,
-        ),
+        sideways(hip, {
+          x: -0.8 * Math.sin(back),
+          y: 1 - 0.8 * Math.cos(back),
+          z: 0,
+        }),
         30,
         STRAIGHT,
       ) &&
-      nclose(
-        walkLegTrailing(legs, hip, { x: 0, y: 0.6, z: 0 }, 0),
-        -60,
-        ROUNDING,
-      ),
+      nclose(forward(hip, { x: 0, y: 0.6, z: 0 }), -60, ROUNDING),
   );
   const behind: (reach: number) => number = prepareWalkLegBehind(legs);
   TestValidator.predicate(

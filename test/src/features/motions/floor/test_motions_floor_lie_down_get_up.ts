@@ -1,14 +1,17 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanVerdicts,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanFloor,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -35,9 +38,18 @@ export async function test_motions_floor_lie_down_get_up(): Promise<void> {
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("a")
-        .stand({ hold: 0.3, sway: 0 })
-        .registered("lieDown", { kind: "supine" })
-        .registered("getUp", {}).node,
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.3, sway: 0 },
+        })
+        .play({
+          name: "lieDown",
+          template: AutoMovieMotionHumanFloor.lieDown,
+          params: { kind: "supine" },
+        })
+        .play({ name: "getUp", template: AutoMovieMotionHumanFloor.getUp, params: {} })
+        .node,
     });
 
   // 1. The order.
@@ -48,5 +60,13 @@ export async function test_motions_floor_lie_down_get_up(): Promise<void> {
   TestValidator.equals("lie down, then get up", names, ["lieDown", "getUp"]);
 
   // 2. The verdicts.
-  assertTakeClean("lie down and get up", take);
+  const report: IAutoMovieMotionHumanVerdicts.IReport =
+    AutoMovieMotionHumanVerdicts.read(take, 24, {
+      start: 0.2,
+      end: take.end,
+    });
+  TestValidator.predicate(
+    `lie down and get up pass the take verdicts: ${AutoMovieMotionHumanVerdicts.describe(report)}`,
+    report.clean,
+  );
 }

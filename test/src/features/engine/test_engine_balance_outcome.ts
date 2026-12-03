@@ -65,22 +65,29 @@ export function test_engine_balance_outcome(): void {
     { x: half, y: 0, z: half },
     { x: -half, y: 0, z: half },
   ];
+  const fixed = { length, reach, margin, step };
+  const standard = AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome({
+    ...fixed,
+    mass: 76,
+  });
   function outcome(
     mass: number,
     impulse: IAutoMovieVector3,
     at?: IAutoMovieVector3,
   ): IAutoMovieResolveBalanceOutcome.IOutcome {
-    return AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
+    const read =
+      mass === 76
+        ? standard
+        : AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome({
+            ...fixed,
+            mass,
+          });
+    return read({
       centre,
       velocity: { x: 0, y: 0, z: 0 },
-      mass,
       impulse,
       ...(at === undefined ? {} : { at }),
-      length,
       support,
-      reach,
-      margin,
-      step,
       first,
     });
   }
@@ -248,7 +255,14 @@ export function test_engine_balance_outcome(): void {
     ["support", { ...props, support: [] }],
   ] as const)
     TestValidator.error(`a broken ${label} is refused`, (): void => {
-      AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome(broken);
+      const { centre, velocity, impulse, support, first, ...body } = broken;
+      AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome(body)({
+        centre,
+        velocity,
+        impulse,
+        support,
+        ...(first === undefined ? {} : { first }),
+      });
     });
 
   TestValidator.predicate(

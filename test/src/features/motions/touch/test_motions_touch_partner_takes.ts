@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanTouch,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -26,14 +28,21 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  */
 export async function test_motions_touch_partner_takes(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const approach = AutoMovieMotionHumanChain.subject("a").play({
+    name: "stand",
+    template: AutoMovieMotionHumanEveryday.stand,
+    params: { hold: 0.4 },
+  });
 
   // 1. The cheek kiss.
   const kissed: AutoMovieMotionHumanPerformance = stage(
     body,
     "kiss",
-    AutoMovieMotionHumanChain.subject("a")
-      .stand({ hold: 0.4 })
-      .kiss({ partner: "b", region: "cheekRight" }),
+    approach.play({
+      name: "kiss",
+      template: AutoMovieMotionHumanTouch.kiss,
+      params: { partner: "b", region: "cheekRight" },
+    }),
   );
   ordered(entryOf(kissed, "kiss"));
   assertTakeClean("the cheek kiss", kissed);
@@ -42,12 +51,14 @@ export async function test_motions_touch_partner_takes(): Promise<void> {
   const patted: AutoMovieMotionHumanPerformance = stage(
     body,
     "touch",
-    AutoMovieMotionHumanChain.subject("a")
-      .stand({ hold: 0.4 })
-      .touch({
+    approach.play({
+      name: "touch",
+      template: AutoMovieMotionHumanTouch.touch,
+      params: {
         target: { kind: "person", subject: "b", region: "shoulderLeft" },
         kind: "pat",
-      }),
+      },
+    }),
   );
   ordered(entryOf(patted, "touch"));
   assertTakeClean("the shoulder pat", patted);
@@ -79,7 +90,11 @@ function stage(
     ],
     props: [],
     composition: acting.with(
-      AutoMovieMotionHumanChain.subject("b").stand({ hold: 4 }),
+      AutoMovieMotionHumanChain.subject("b").play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: 4 },
+      }),
     ).node,
   });
 }
@@ -101,7 +116,7 @@ function entryOf(
 function ordered(entry: IAutoMovieScheduleEntry): void {
   const at = (name: string): number | undefined =>
     entry.events?.find((e: IAutoMovieScheduleCue): boolean => e.name === name)
-      ?.seconds;
+      ?.time;
   TestValidator.predicate(
     `${entry.intent.capability} arrives before it leaves`,
     at("ready") !== undefined &&

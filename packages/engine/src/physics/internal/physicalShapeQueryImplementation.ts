@@ -10,6 +10,11 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import {
+  type IPreparedClosestSegment,
+  prepareClosestSegment,
+  solveClosestSegmentParameters,
+} from "../../math/internal/solveClosestSegmentParameters";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { physicalHullFlat } from "./physicalHullFlat";
 import { prepareReadPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
@@ -17,7 +22,7 @@ import {
   preparePhysicalShapeFrame,
   type physicalShapeFrame,
 } from "./physicalShapeFrame";
-import { prepareSolveHullSegment } from "./solveHullSegment";
+import { prepareDeepestSegment, prepareSolveHullSegment } from "./solveHullSegment";
 
 /*
  * Internal typed entry points for full and scalar shape proximity.
@@ -154,9 +159,15 @@ function prepareQuery(
     | ((a: IAutoMovieVector3, b: IAutoMovieVector3) => number)
     | undefined =
     hull === undefined ? undefined : prepareSolveHullSegment(hull);
-  const solid: ISolid = prepareSolid(shape, hull);
-  const boxEndpoint: ReturnType<typeof prepareBoxEndpoint> | undefined =
-    shape.kind === "box" ? prepareBoxEndpoint(shape.halfExtents) : undefined;
+  const localShape: IAutoMoviePhysicalShape =
+    shape.kind === "box"
+      ? { ...shape, halfExtents: { ...shape.halfExtents } }
+      : shape;
+  const solid: ISolid = prepareSolid(localShape, hull);
+  const boxMinimum: ReturnType<typeof prepareBoxMinimum> | undefined =
+    localShape.kind === "box"
+      ? prepareBoxMinimum(localShape.halfExtents, solid.distance)
+      : undefined;
   return ({ centre, rotation }) => {
     const inverse: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.inverse(rotation);
@@ -192,17 +203,10 @@ function prepareQuery(
       }
       const widened: Widening = widening ?? zeroWidening;
       let parameter: number = 0;
-      if (!point && boxEndpoint !== undefined && widening === undefined) {
-        const start: IAutoMovieVector3 = along(0);
-        const end: IAutoMovieVector3 = along(1);
-        if (boxEndpoint(start, end))
-          return { parameter: 0, point: start, widened: 0 };
-        if (boxEndpoint(end, start)) {
-          // Distinct coordinates can round to the same surface distance.
-          if (solid.distance(end) < solid.distance(start))
-            return { parameter: 1, point: end, widened: 0 };
-          return { parameter: 0, point: start, widened: 0 };
-        }
+      if (!point && boxMinimum !== undefined && widening === undefined) {
+        const minimum: number | undefined = boxMinimum(la, lb, along);
+        if (minimum !== undefined)
+          return { parameter: minimum, point: along(minimum), widened: 0 };
       }
       if (!point && hullSegment !== undefined && widening === undefined) {
         parameter = hullSegment(la, lb);
@@ -362,7 +366,7 @@ function prepareSolid(
  * face. Along a parallel edge the clamped displacement stays identical.
  * Both cases retain the existing ordered choice of segment endpoint, including
  * flat minima. For a changing displacement on multiple exterior axes, the
- * rounded norm can mask a tie. Leave those witnesses to the search.
+ * rounded norm can mask a tie. Leave those to the full feature query.
  */
 function prepareBoxEndpoint(
   half: IAutoMovieVector3,
@@ -385,6 +389,81 @@ function prepareBoxEndpoint(
 }
 
 const BOX_AXES: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];
+
+/**
+ * Read the signed gap of an untapered segment to an aligned box. Exterior
+ * candidates are its endpoints and the exact nearest pairs with box edges,
+ * adapted from MuJoCo mjraw_CapsuleBox (Apache-2.0, Svetoslav Kolev).
+ * Crossing segments use the same greatest-plane minimum as a convex hull.
+ * https://github.com/google-deepmind/mujoco/blob/da8449a12f4ced1b41fbb8418b863ef437037957/src/engine/engine_collision_box.c#L200
+ */
+function prepareBoxMinimum(
+  half: IAutoMovieVector3,
+  distance: (point: IAutoMovieVector3) => number,
+): (
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  along: (u: number) => IAutoMovieVector3,
+) => number | undefined {
+  const endpoint: ReturnType<typeof prepareBoxEndpoint> =
+    prepareBoxEndpoint(half);
+  const deepest: ReturnType<typeof prepareDeepestSegment> =
+    prepareDeepestSegment(
+      BOX_AXES.flatMap((axis) =>
+        [-1, 1].map((sign) => ({
+          normal: { x: 0, y: 0, z: 0, [axis]: sign },
+          offset: half[axis],
+        })),
+      ),
+    );
+  const edges: IPreparedClosestSegment[] = [];
+  for (const axis of BOX_AXES) {
+    const [u, v] = BOX_AXES.filter((other) => other !== axis);
+    for (const side of [-1, 1])
+      for (const height of [-1, 1]) {
+        const start: IAutoMovieVector3 = {
+          ...half,
+          [axis]: -half[axis],
+          [u!]: side * half[u!],
+          [v!]: height * half[v!],
+        };
+        edges.push(
+          prepareClosestSegment(start, { ...start, [axis]: half[axis] }),
+        );
+      }
+  }
+  return (a, b, along): number | undefined => {
+    const start: IAutoMovieVector3 = along(0);
+    const end: IAutoMovieVector3 = along(1);
+    if (endpoint(start, end)) return 0;
+    const atStart: number = distance(start);
+    const atEnd: number = distance(end);
+    let parameter: number = atEnd < atStart ? 1 : 0;
+    if (endpoint(end, start)) return parameter;
+    let gap: number = parameter === 0 ? atStart : atEnd;
+    const interior: number | null = deepest(a, b);
+    if (interior !== null)
+      return distance(along(interior)) < gap ? interior : parameter;
+
+    const segment: IPreparedClosestSegment = prepareClosestSegment(a, b);
+    for (const edge of edges) {
+      let candidate: number;
+      try {
+        candidate = solveClosestSegmentParameters(segment, edge)?.s ?? 0;
+      } catch {
+        // The segment solver refuses arithmetic whose scaled spans vanish.
+        // Retain the original scalar reading for those exceptional ranges.
+        return undefined;
+      }
+      const value: number = distance(along(candidate));
+      if (value < gap) {
+        parameter = candidate;
+        gap = value;
+      }
+    }
+    return parameter;
+  };
+}
 
 /*
  * The nearest surface point, outward normal and signed distance of an

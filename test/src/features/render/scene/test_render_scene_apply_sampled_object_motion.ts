@@ -1,7 +1,4 @@
 import type { IAutoMovieSampledChannel } from "@automovie/interface";
-import {
-  applySampledObjectMotion
-} from "../../../../../packages/render/src/scene/internal/applySampledObjectMotion";
 import { TestValidator } from "@nestia/e2e";
 import {
   BufferAttribute,
@@ -13,6 +10,7 @@ import {
   Points,
 } from "three";
 
+import { applySampledObjectMotion } from "../../../../../packages/render/src/scene/internal/applySampledObjectMotion";
 import { nclose, vclose } from "../../internal/predicates";
 
 /** Assignments and comparisons here use exactly representable binary fractions. */
@@ -25,7 +23,8 @@ const CHANNEL_TOLERANCE: number = 0;
  * Scenarios:
  *
  * 1. Translation, quaternion and scale write independently under a translated
- *    parent. An absent object and a pointer cannot write a node field.
+ *    parent. An empty sample, an absent object and a pointer cannot write a
+ *    node field.
  * 2. The same morph sample writes mesh, line and point descendants. It truncates
  *    at a short target and preserves the unused tail of a longer target.
  *
@@ -45,54 +44,37 @@ export function test_render_scene_apply_sampled_object_motion(): void {
   points.morphTargetInfluences![2] = 0.75;
   node.add(mesh, line, points, new Object3D(), new Mesh());
 
-  const samples: Map<string, IAutoMovieSampledChannel> = new Map([
-    [
-      "position",
-      {
-        channel: { kind: "node", node: "part", path: "translation" },
-        value: [2, -3, 4],
+  const samples: readonly (IAutoMovieSampledChannel | undefined)[] = [
+    {
+      channel: { kind: "node", node: "part", path: "translation" },
+      value: [2, -3, 4],
+    },
+    undefined,
+    {
+      channel: { kind: "node", node: "part", path: "rotation" },
+      value: [0.5, -0.5, 0.5, 0.5],
+    },
+    {
+      channel: { kind: "node", node: "part", path: "scale" },
+      value: [0.5, 2, 4],
+    },
+    {
+      channel: { kind: "node", node: "part", path: "weights" },
+      value: [0.25, 0.5],
+    },
+    {
+      channel: { kind: "node", node: "absent", path: "translation" },
+      value: [7, 8, 9],
+    },
+    {
+      channel: {
+        kind: "pointer",
+        pointer: "/nodes/part/translation",
+        valueType: "vec3",
       },
-    ],
-    [
-      "rotation",
-      {
-        channel: { kind: "node", node: "part", path: "rotation" },
-        value: [0.5, -0.5, 0.5, 0.5],
-      },
-    ],
-    [
-      "scale",
-      {
-        channel: { kind: "node", node: "part", path: "scale" },
-        value: [0.5, 2, 4],
-      },
-    ],
-    [
-      "morphs",
-      {
-        channel: { kind: "node", node: "part", path: "weights" },
-        value: [0.25, 0.5],
-      },
-    ],
-    [
-      "missing",
-      {
-        channel: { kind: "node", node: "absent", path: "translation" },
-        value: [7, 8, 9],
-      },
-    ],
-    [
-      "pointer",
-      {
-        channel: {
-          kind: "pointer",
-          pointer: "/nodes/part/translation",
-          valueType: "vec3",
-        },
-        value: [9, 8, 7],
-      },
-    ],
-  ]);
+      value: [9, 8, 7],
+    },
+  ];
   const resolved: string[] = [];
   applySampledObjectMotion(samples, (id: string): Object3D | undefined => {
     resolved.push(id);

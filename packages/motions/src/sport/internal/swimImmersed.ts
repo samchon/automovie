@@ -195,7 +195,7 @@ function planSwimImmersed(
   );
   return {
     end: duration,
-    events: [{ name: "afloat", ratio: 0 }],
+    events: [{ name: "afloat", time: 0 }],
     contacts: [],
     posture: (t: number): IAutoMovieMotionHumanPosture => ({
       ...shape,

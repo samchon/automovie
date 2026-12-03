@@ -21,16 +21,16 @@ export function test_motions_capture_plan_motion_capture_instants(): void {
   TestValidator.equals(
     "the instants",
     planMotionCaptureInstants([
-      { seconds: 0, label: "start" },
-      { seconds: 0.5, label: "grip" },
-      { seconds: 0.5002, label: "release" },
-      { seconds: 0.5001, label: "grip" },
-      { seconds: 1.25, label: "end" },
+      { time: 0, label: "start" },
+      { time: 0.5, label: "grip" },
+      { time: 0.5002, label: "release" },
+      { time: 0.5001, label: "grip" },
+      { time: 1.25, label: "end" },
     ]),
     [
-      { seconds: 0, label: "start" },
-      { seconds: 0.5, label: "grip / release" },
-      { seconds: 1.25, label: "end" },
+      { time: 0, label: "start" },
+      { time: 0.5, label: "grip / release" },
+      { time: 1.25, label: "end" },
     ],
   );
 }

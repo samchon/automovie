@@ -1,17 +1,18 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClimbStairs,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStep,
@@ -87,8 +88,8 @@ export async function test_motions_authoring_step_climb(): Promise<void> {
       `${name}: the steps and their seconds`,
       over.steps === 5 &&
         by.steps === 8 &&
-        nclose(over.seconds, 5 * period, ROUNDING) &&
-        nclose(by.seconds, 8 * period, ROUNDING) &&
+        nclose(over.duration, 5 * period, ROUNDING) &&
+        nclose(by.duration, 8 * period, ROUNDING) &&
         nclose(over.settle, 0.3 * period, ROUNDING),
     );
   }
@@ -99,15 +100,15 @@ export async function test_motions_authoring_step_climb(): Promise<void> {
     riser: 0.17,
     tread: 0.28,
   };
-  const plan: IAutoMovieMotionHumanActionPlan = climbed(body, params);
+  const plan = climbed(body, params);
 
   // 2. The steps' events in order, each step near its even share of the
   // climb, the last landing at the arrival.
-  const climb: number = plan.duration * share(plan.events, "arrived");
+  const climb: number = eventTime(plan.events, "arrived");
   let landed: number = 0;
   for (let n: number = 1; n <= 5; ++n) {
-    const off: number = share(plan.events, `toeOff${n}`) * plan.duration;
-    const on: number = share(plan.events, `treadContact${n}`) * plan.duration;
+    const off: number = eventTime(plan.events, `toeOff${n}`);
+    const on: number = eventTime(plan.events, `treadContact${n}`);
     TestValidator.predicate(
       `step ${n} lifts before it lands, within a quarter of its even share`,
       landed < off &&
@@ -132,36 +133,34 @@ export async function test_motions_authoring_step_climb(): Promise<void> {
   ];
   sides.forEach((side: "left" | "right", j: number): void => {
     const middle: number =
-      (share(plan.events, `toeOff${j + 1}`) +
-        share(plan.events, `treadContact${j + 1}`)) /
+      (eventTime(plan.events, `toeOff${j + 1}`) +
+        eventTime(plan.events, `treadContact${j + 1}`)) /
       2;
     TestValidator.predicate(
       `the ${side} foot bears nothing in the middle of step ${j + 1}`,
       !plan.contacts.some(
-        (c: IAutoMovieMotionHumanContactWindow): boolean =>
+        (c: IAutoMovieMotionHumanPreparedContact): boolean =>
           c.part === `${side}Foot` &&
           c.kind === "plant" &&
-          c.from <= middle &&
-          middle <= c.to,
+          c.start * plan.end <= middle &&
+          middle <= c.end * plan.end,
       ),
     );
   });
 
   // 4. Both feet on the last tread.
-  const start: IAutoMovieMotionHumanPosture = plan.posture(0);
-  const end: IAutoMovieMotionHumanPosture = plan.posture(plan.duration);
-  for (const leg of ["leftLeg", "rightLeg"] as const)
-    TestValidator.predicate(
-      `the ${leg} ends four risers up`,
-      nclose(
-        end.limbs[leg]!.point.y - start.limbs[leg]!.point.y,
-        4 * 0.17,
-        LANDING,
-      ),
-    );
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const demand = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
+  const start = demand.map(display(plan.posture(0)));
+  const end = demand.map(display(plan.posture((climb + plan.end) / 2)));
+  for (const foot of ["leftFoot", "rightFoot"] as const) {
+    const i = AutoMovieEngineBoneIndex[foot];
+    TestValidator.predicate(`the ${foot} ends four risers up`,
+      nclose(end[i]!.worldPosition.y - start[i]!.worldPosition.y, 4 * 0.17, LANDING));
+  }
 
   // 5. Determinism.
-  const again: IAutoMovieMotionHumanActionPlan = climbed(body, params);
+  const again = climbed(body, params);
   TestValidator.equals(
     "the same act gives the same posture",
     again.posture(climb / 2),
@@ -169,9 +168,9 @@ export async function test_motions_authoring_step_climb(): Promise<void> {
   );
 
   // 6. Another seed times the steps otherwise, and replays itself.
-  const toeOffs = (p: IAutoMovieMotionHumanActionPlan): number[] =>
-    [1, 2, 3, 4, 5].map((n: number): number => share(p.events, `toeOff${n}`));
-  const other: IAutoMovieMotionHumanActionPlan = climbed(body, params, "other");
+  const toeOffs = (p: ReturnType<typeof climbed>): number[] =>
+    [1, 2, 3, 4, 5].map((n: number): number => eventTime(p.events, `toeOff${n}`));
+  const other = climbed(body, params, "other");
   TestValidator.predicate(
     "another seed times the steps otherwise",
     toeOffs(other).some(
@@ -204,7 +203,7 @@ function climbed(
   body: IAutoMovieMotionHumanBody,
   params: IAutoMovieMotionHumanClimbStairs.IParams,
   seed: string = "unit",
-): IAutoMovieMotionHumanActionPlan {
+) {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     params,
@@ -216,30 +215,35 @@ function climbed(
     "start" | "climb" | "arrived" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
-      { name: "climb", length: timed.seconds, event: false },
+      { name: "climb", length: timed.duration, event: false },
       { name: "arrived", length: timed.settle },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.act(context, {
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       AutoMovieMotionHumanStep.climb(context, {
         ...params,
         phases,
-        to: "arrived",
+        end: "arrived",
       }),
     ],
   });
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+  return {
+    events: motion.events, end: motion.end, contacts: motion.contacts,
+    posture: (time: number) => read(time, [], undefined, context.entry.posture),
+  };
 }
 
 /*
  * The share of the act an event names.
  */
-function share(events: readonly IAutoMovieMotionEvent[], name: string): number {
+function eventTime(events: readonly IAutoMovieMotionEvent[], name: string): number {
   const event: IAutoMovieMotionEvent | undefined = events.find(
     (e: IAutoMovieMotionEvent): boolean => e.name === name,
   );
   if (event === undefined) throw new Error(`no event ${name}`);
-  return event.share;
+  return event.time;
 }

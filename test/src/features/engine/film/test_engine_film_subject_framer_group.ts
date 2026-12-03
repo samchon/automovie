@@ -30,7 +30,7 @@ export function test_engine_film_subject_framer_group(): void {
     id: "cross",
     name: null,
     duration: 1,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node: "mover", path: "translation" },

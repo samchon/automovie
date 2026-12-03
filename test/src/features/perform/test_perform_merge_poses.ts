@@ -43,11 +43,14 @@ function flexionOf(
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Disjoint leg 20/arm 30 produce two joints, keep root X 5 through a later null root and retain skeleton-1.).
  */
 export function test_perform_merge_poses(): void {
+  const merge = AutoMovieEngineMotionSampling.prepareMergePoses();
   // 1. disjoint join, root from the rooted (covers root non-null and null)
-  const merged: IAutoMoviePose = AutoMovieEngineMotionSampling.mergePoses([
-    makePose([joint("leftUpperLeg", { flexion: 20 })], rootAt(5)),
-    makePose([joint("leftUpperArm", { flexion: 30 })]),
-  ]);
+  const merged: IAutoMoviePose = merge(
+    [
+        makePose([joint("leftUpperLeg", { flexion: 20 })], rootAt(5)),
+        makePose([joint("leftUpperArm", { flexion: 30 })]),
+      ],
+  );
   TestValidator.equals("disjoint joints combine", merged.joints.length, 2);
   TestValidator.predicate(
     "the leg's flexion survives",
@@ -76,10 +79,12 @@ export function test_perform_merge_poses(): void {
   );
 
   // 2. same bone → later wins
-  const overridden: IAutoMoviePose = AutoMovieEngineMotionSampling.mergePoses([
-    makePose([joint("spine", { flexion: 10 })]),
-    makePose([joint("spine", { flexion: 50 })]),
-  ]);
+  const overridden: IAutoMoviePose = merge(
+    [
+        makePose([joint("spine", { flexion: 10 })]),
+        makePose([joint("spine", { flexion: 50 })]),
+      ],
+  );
   TestValidator.equals(
     "same-bone merge keeps one joint",
     overridden.joints.length,
@@ -91,10 +96,12 @@ export function test_perform_merge_poses(): void {
   );
 
   // 3. two roots → last wins
-  const twoRoots: IAutoMoviePose = AutoMovieEngineMotionSampling.mergePoses([
-    makePose([joint("hips")], rootAt(2)),
-    makePose([joint("chest")], rootAt(9)),
-  ]);
+  const twoRoots: IAutoMoviePose = merge(
+    [
+        makePose([joint("hips")], rootAt(2)),
+        makePose([joint("chest")], rootAt(9)),
+      ],
+  );
   TestValidator.equals(
     "the last non-null root wins",
     namedFacts([
@@ -111,7 +118,9 @@ export function test_perform_merge_poses(): void {
   TestValidator.predicate(
     "empty pose merge rejects missing base pose",
     throwsError(
-      (): IAutoMoviePose => AutoMovieEngineMotionSampling.mergePoses([]),
+      (): IAutoMoviePose => merge(
+        [],
+      ),
       "merge poses must not be empty",
     ),
   );

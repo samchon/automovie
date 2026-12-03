@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { launchPropProjectile } from "../../../../../packages/motions/src/perform/internal/launchPropProjectile";
+import { prepareLaunchPropProjectile } from "../../../../../packages/motions/src/perform/internal/launchPropProjectile";
 
 /**
  * How far a launched centre or velocity may stand from its closed form: a few
@@ -32,7 +32,7 @@ const QUARTER: IAutoMovieQuaternion = {
 };
 
 /**
- * `launchPropProjectile` makes a released prop's engine projectile: from its
+ * `prepareLaunchPropProjectile` makes a released prop's engine projectile: from its
  * displayed origin, or a sphere's turned centre, at the published velocity or
  * the one that reaches an aimed point in the aimed time, under standard
  * gravity, with the attitude the release declares.
@@ -57,7 +57,7 @@ export function test_motions_perform_launch_prop_projectile(): void {
   const origin: IAutoMovieVector3 = P(0, 1, 0);
   const launch: IAutoMovieMotionPropLaunch = {
     prop: "ball",
-    seconds: 1,
+    time: 1,
     point: origin,
     velocity: P(1, 2, 3),
   };
@@ -65,11 +65,9 @@ export function test_motions_perform_launch_prop_projectile(): void {
     changes: Partial<IAutoMovieMotionPropLaunch>,
     drag?: IAutoMovieProjectile.IDrag,
   ): IAutoMovieProjectile {
-    return launchPropProjectile(
-      { ...launch, ...changes },
+    return prepareLaunchPropProjectile({ ...launch, ...changes }, drag)(
       origin,
       QUARTER,
-      drag,
     );
   }
 
@@ -97,7 +95,7 @@ export function test_motions_perform_launch_prop_projectile(): void {
 
   // 3. An aim.
   const aimed: IAutoMovieProjectile = fly({
-    aim: { point: P(3, 1, 4), seconds: 0.5 },
+    aim: { point: P(3, 1, 4), duration: 0.5 },
   });
   const t: number = 0.5;
   TestValidator.predicate(
@@ -164,12 +162,12 @@ export function test_motions_perform_launch_prop_projectile(): void {
     ],
     [
       "an aim with drag",
-      () => fly({ aim: { point: origin, seconds: 1 } }, drag),
+      () => fly({ aim: { point: origin, duration: 1 } }, drag),
       "aim",
     ],
     [
       "an aim in no time",
-      () => fly({ aim: { point: origin, seconds: 0 } }),
+      () => fly({ aim: { point: origin, duration: 0 } }),
       "aim",
     ],
   ];

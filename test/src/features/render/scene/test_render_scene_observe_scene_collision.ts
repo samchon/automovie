@@ -52,7 +52,7 @@ export async function test_render_scene_observe_scene_collision(): Promise<void>
       sweptCells: 0,
     };
     const result = AutoMovieRenderInspection.observePlacedSceneCollisions({
-      time: { filmSeconds: 0 },
+      time: { filmTime: 0 },
       layers: [{ id: "main", root, localSeconds: 0 }],
       geometry,
       limits,

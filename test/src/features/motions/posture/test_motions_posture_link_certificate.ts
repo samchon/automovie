@@ -12,8 +12,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-import { humanLinkCertificateCertify } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateCertify";
-import { humanLinkCertificateClearance } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateClearance";
+import { prepareHumanLinkCertificateCertify } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateCertify";
+import { prepareHumanLinkCertificateClearance } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateClearance";
 
 /** Rounding of a sphere pair's distance, metres. */
 const ROUNDING: number = 1e-12;
@@ -35,10 +35,13 @@ function sphere(id: string, radius: number): IAutoMoviePhysicalShape {
 }
 
 /** A tangle model's part with its probes' offset. */
-function part(offset: number): IAutoMovieMotionHumanAuditTangleModel.IPart {
+function part(
+  offset: number,
+  radius: number,
+): IAutoMovieMotionHumanAuditTangleModel.IPart {
   return {
     bone: "head",
-    shapes: [],
+    shapes: [sphere("s", radius)],
     probes: [],
     surface: 0,
     centre: { x: 0, y: 0, z: 0 },
@@ -70,37 +73,38 @@ function part(offset: number): IAutoMovieMotionHumanAuditTangleModel.IPart {
  */
 export function test_motions_posture_link_certificate(): void {
   const a: AutoMovieEnginePhysicsGjkTypes.ISolid =
-    AutoMovieEnginePhysics.physicalShapeGjkSolid(
+    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(sphere("a", 0.1))(
       at({ x: 0, y: 0, z: 0 }),
-      sphere("a", 0.1),
     );
   const near: AutoMovieEnginePhysicsGjkTypes.ISolid =
-    AutoMovieEnginePhysics.physicalShapeGjkSolid(
+    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(sphere("n", 0.1))(
       at({ x: 0.5, y: 0, z: 0 }),
-      sphere("n", 0.1),
     );
   const b: AutoMovieEnginePhysicsGjkTypes.ISolid =
-    AutoMovieEnginePhysics.physicalShapeGjkSolid(
+    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(sphere("b", 0.2))(
       at({ x: 1, y: 0, z: 0 }),
-      sphere("b", 0.2),
     );
 
   // 1. Certify.
   TestValidator.predicate(
     "the least distance less the offset",
     nclose(
-      humanLinkCertificateCertify([a], 0.05, b, -Infinity),
+      prepareHumanLinkCertificateCertify(0.05)([a], b, -Infinity),
       0.65,
       ROUNDING,
     ) &&
       nclose(
-        humanLinkCertificateCertify([a, near], 0.05, b, -Infinity),
+        prepareHumanLinkCertificateCertify(0.05)([a, near], b, -Infinity),
         0.15,
         ROUNDING,
       ),
   );
 
   // 2. Clearance.
+  const clearance = prepareHumanLinkCertificateClearance(
+    part(0.05, 0.1),
+    part(0.08, 0.2),
+  );
   function placed(
     x: number,
     radius: number,
@@ -113,31 +117,8 @@ export function test_motions_posture_link_certificate(): void {
   }
   TestValidator.predicate(
     "two segments' clearance",
-    nclose(
-      humanLinkCertificateClearance(
-        placed(0, 0.1),
-        part(0.05),
-        placed(1, 0.2),
-        part(0.08),
-      ),
-      0.62,
-      ROUNDING,
-    ) &&
-      nclose(
-        humanLinkCertificateClearance(
-          placed(0, 0.1),
-          part(0.05),
-          placed(0.2, 0.2),
-          part(0.08),
-        ),
-        -0.18,
-        ROUNDING,
-      ) &&
-      humanLinkCertificateClearance(
-        placed(0, 0.1),
-        part(0.05),
-        placed(0, 0.2),
-        part(0.08),
-      ) === -Infinity,
+    nclose(clearance(placed(0, 0.1), placed(1, 0.2)), 0.62, ROUNDING) &&
+      nclose(clearance(placed(0, 0.1), placed(0.2, 0.2)), -0.18, ROUNDING) &&
+      clearance(placed(0, 0.1), placed(0, 0.2)) === -Infinity,
   );
 }

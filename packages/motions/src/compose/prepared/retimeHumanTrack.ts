@@ -42,6 +42,14 @@ export function retimeHumanTrack(
       return {
         ...track,
         ...retimeHumanTrackBase(track, retiming),
+        ...(track.inputFollow === undefined
+          ? {}
+          : {
+              inputFollow: {
+                ...track.inputFollow,
+                weight: retimeHumanCurve(track.inputFollow.weight, offset, scale),
+              },
+            }),
         position: retimeHumanCurve(track.position, offset, scale),
         rotation: retimeHumanCurve(track.rotation, offset, scale),
         swivel: retimeHumanCurve(track.swivel, offset, scale),

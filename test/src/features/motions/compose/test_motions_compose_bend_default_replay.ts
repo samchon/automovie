@@ -14,6 +14,7 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanReach,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -41,7 +42,12 @@ export async function test_motions_compose_bend_default_replay(): Promise<void> 
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const entryContext = motionActionContext(body, {});
   const { entry } = entryContext;
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(entry.pose);
+  const armBones = body.poseResolution.prepareBones([
+    "rightUpperArm",
+    "rightLowerArm",
+    "rightHand",
+  ]);
+  const bones: IAutoMovieResolvedBones = armBones.map(entry.pose);
   const shoulder: IAutoMovieVector3 =
     bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const entryWrist: IAutoMovieVector3 =
@@ -99,11 +105,11 @@ export async function test_motions_compose_bend_default_replay(): Promise<void> 
   TestValidator.equals("fits at start, contact, release and end", fits, 4);
 
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-  const display = motionActionContext.prepareDisplay(body);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   function armAt(t: number): IArm {
-    const shown: IAutoMovieResolvedBones = display(
-      read(t, [], undefined, entry.posture),
-    ).bones;
+    const shown: IAutoMovieResolvedBones = armBones.map(
+      display(read(t, [], undefined, entry.posture)),
+    );
     return {
       elbow: shown[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
       wrist: shown[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,

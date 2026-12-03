@@ -92,9 +92,9 @@ export async function test_motions_authoring_grip_operate_drive(): Promise<void>
   assert.equal(plan.drives.length, 1);
   const drive: IAutoMovieMotionHumanPreparedDrive = plan.drives[0]!;
   const start: number =
-    plan.events.find((event) => event.name === "strokeStart")!.ratio * plan.end;
+    plan.events.find((event) => event.name === "strokeStart")!.time;
   const end: number =
-    plan.events.find((event) => event.name === "strokeEnd")!.ratio * plan.end;
+    plan.events.find((event) => event.name === "strokeEnd")!.time;
   const { times, width, degree, coefficients } = drive.travel;
   TestValidator.predicate(
     "the slider advances from the existing joint's state on the hand's clock",

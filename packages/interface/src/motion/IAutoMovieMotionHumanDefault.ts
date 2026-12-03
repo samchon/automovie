@@ -8,11 +8,10 @@ import type { IAutoMovieMotionHumanDefaultProvisional } from "./IAutoMovieMotion
  * A value a mechanism uses when the law states none: a movement time, a give's
  * stiffness, a clearance margin, a contact's tolerance. Each value has a
  * basis: derived from the body or a measurement by a named formula, cited
- * from a study, or provisional with the measurement that would settle it. A
- * plan reports every default it consumed (`IAutoMovieMotionHumanAuthoring.IPart.defaults`,
- * gathered into `IAutoMovieMotionHumanActionPlan.defaults`), one entry per fact,
- * beside its warnings and refusals, and a law overrides one only with a
- * citation.
+ * from a study, or provisional with the measurement that would settle it.
+ * Prepared parts record their uses in `IAutoMovieMotionHumanPreparedPart.defaults`.
+ * Action plans report their uses in `IAutoMovieMotionHumanActionPlan.defaults`.
+ * Each override requires a citation.
  */
 export namespace IAutoMovieMotionHumanDefault {
   /**

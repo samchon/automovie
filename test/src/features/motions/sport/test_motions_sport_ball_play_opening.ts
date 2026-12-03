@@ -49,7 +49,7 @@ export function test_motions_sport_ball_play_opening(): void {
     AutoMovieArchetypeBasketballHoop.create({ ring: 0.45, bar: 0.016 }, 0);
   const frame: IAutoMovieRigidTransform = {
     position: { x: 2, y: 0, z: -3 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
   };
   const aperture: IAutoMovieAffordance = hoop.affordance("rimOpening");
   const gate: IAutoMovieMotionHumanBallPlayDisc = opening(
@@ -114,10 +114,11 @@ export function test_motions_sport_ball_play_opening(): void {
     },
     gravity: AutoMovieEngineGravity.DOWN,
   };
+  const at = AutoMovieEngineAir.prepareProjectile(shot);
   const score: IAutoMovieMotionHumanBallPlay.ICrossing | undefined = crossing(
     {
-      prop: (_subject: string, t: number): IAutoMovieRigidTransform => ({
-        position: AutoMovieEngineAir.projectileAt(shot, t).position,
+      prop: () => (t: number): IAutoMovieRigidTransform => ({
+        position: at(t).position,
         rotation: frame.rotation,
       }),
     },
@@ -129,9 +130,9 @@ export function test_motions_sport_ball_play_opening(): void {
   TestValidator.predicate(
     "the whole stock ball descends through the rim opening",
     score !== undefined &&
-      nclose(score.seconds, seconds, 1e-12) &&
+      nclose(score.time, seconds, 1e-12) &&
       vclose(score.point, shotGate.centre, 1e-12) &&
-      AutoMovieEngineAir.projectileAt(shot, seconds).velocity.y < 0,
+      at(seconds).velocity.y < 0,
   );
 
   const projectile: typeof AutoMovieEnginePhysicalProjectile =
@@ -159,6 +160,12 @@ export function test_motions_sport_ball_play_opening(): void {
     (shot.velocity.y +
       Math.sqrt(shot.velocity.y ** 2 + 2 * g * (origin.y - shape.radius))) /
     g;
+  const restitution: number = ball.body!.restitution!;
+  const continueFlight = projectile.prepareContinueFlight(shot, {
+    kind: "bounce",
+    restitution,
+    friction: 0,
+  });
   for (const scene of [
     [defender, ...rim, floor],
     [floor, ...rim, defender],
@@ -166,7 +173,7 @@ export function test_motions_sport_ball_play_opening(): void {
     const hit: IAutoMovieHit | null = projectile.firstContact(
       shot,
       scene,
-      { from: 0, to: 2 },
+      { start: 0, end: 2 },
       { radius: shape.radius, thickness: 0.016 },
     );
     TestValidator.predicate(
@@ -175,13 +182,8 @@ export function test_motions_sport_ball_play_opening(): void {
         hit.time > seconds &&
         nclose(hit.time, contactTime, 1e-5),
     );
-    const restitution: number = ball.body!.restitution!;
     const bounced: IAutoMovieProjectileContinue.ISegment =
-      projectile.continueFlight(shot, hit!, {
-        kind: "bounce",
-        restitution,
-        friction: 0,
-      });
+      continueFlight(hit!);
     TestValidator.predicate(
       "the stock ball rebounds from the floor",
       bounced.kind === "flight" &&

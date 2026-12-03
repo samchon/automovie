@@ -249,10 +249,11 @@ export function test_engine_film_launch(): void {
     (): boolean =>
       knock.x > 0 && Math.abs(knock.z) < 1e-9 && nclose(knock.z, 0, 1e-9),
   );
-  const vHit: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
-    { origin, velocity: hit.velocity, gravity: AutoMovieEngineGravity.DOWN },
-    hit.hitTime,
-  ).velocity;
+  const vHit: IAutoMovieVector3 = AutoMovieEngineAir.prepareProjectile({
+    origin,
+    velocity: hit.velocity,
+    gravity: AutoMovieEngineGravity.DOWN,
+  })(hit.hitTime).velocity;
   const vLen: number = Math.hypot(vHit.x, vHit.y, vHit.z);
   TestValidator.predicate(
     "the recoil direction matches incoming velocity within 1e-9",

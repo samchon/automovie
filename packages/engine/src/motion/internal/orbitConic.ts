@@ -135,15 +135,15 @@ export namespace orbitConic {
       );
       const ecc: number = AutoMovieEngineVector3.length(e);
       const p: number = (hNorm * hNorm) / mu;
-      const inc: number = Math.acos(h.z / hNorm);
+      const inc: number = Math.atan2(Math.hypot(h.x, h.y), h.z);
       const circular: boolean = ecc < tol;
-      const equatorial: boolean = Math.abs(inc) < tol;
+      const equatorial: boolean = Math.min(inc, Math.PI - inc) < tol;
       let raan: number;
       let argp: number;
       let nu: number;
       if (equatorial && !circular) {
         raan = 0;
-        argp = AutoMovieEngineMath.positiveModulo(Math.atan2(e.y, e.x), turn);
+        argp = AutoMovieEngineMath.positiveModulo(Math.atan2(h.z < 0 ? -e.y : e.y, e.x), turn);
         nu = Math.atan2(
           AutoMovieEngineVector3.dot(h, AutoMovieEngineVector3.cross(e, r)) /
             hNorm,
@@ -160,7 +160,7 @@ export namespace orbitConic {
       } else if (equatorial && circular) {
         raan = 0;
         argp = 0;
-        nu = AutoMovieEngineMath.positiveModulo(Math.atan2(r.y, r.x), turn);
+        nu = AutoMovieEngineMath.positiveModulo(Math.atan2(h.z < 0 ? -r.y : r.y, r.x), turn);
       } else {
         const a: number = p / (1 - ecc * ecc);
         const ka: number = mu * a;

@@ -6,7 +6,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanArmMoveMove } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmMove";
+import { prepareHumanArmMoveMove } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmMove";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -20,7 +20,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  *    hand at half weight with 5 degrees of extra curl.
  * 2. The same input reaches 52.5 degrees for a fist with its 85-degree target
  *    flexion. A reverse query restores the independent flat sample.
- * 3. A fixed-shape preparation still writes the actual alternate target.
+ * 3. An explicitly fixed flat shape keeps its angles as the target moves.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the flat and fist samples, the reverse-time query and the fixed-shape preparation with an alternate target.
  * @evidence contracts/development/testing.md#behavioral-verification Passes written target callbacks and a stored synthetic body to HumanArm.move and queries both writers at 0.25, 0.75 and 0.25 s.
@@ -41,8 +41,8 @@ export async function test_motions_compose_arm_move_shapes(): Promise<void> {
   const inputs: IAutoMovieMotionHumanArmTarget.IMove = {
     body,
     side: "left",
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     origin: { point: root, rotation },
     weight: (): number => 0.5,
     target: (
@@ -58,18 +58,17 @@ export async function test_motions_compose_arm_move_shapes(): Promise<void> {
       offset: root,
     }),
   };
-  const dynamic: IAutoMovieMotionHumanPrimitive =
-    humanArmMoveMove(inputs);
-  const fixed: IAutoMovieMotionHumanPrimitive = humanArmMoveMove({
+  const move: IAutoMovieMotionHumanPrimitive = prepareHumanArmMoveMove(inputs);
+  const fixed = prepareHumanArmMoveMove({
     ...inputs,
-    fixedShape: "flat",
+    fingerShape: { shape: "flat", curl: 5 },
   });
-  for (const move of [dynamic, fixed])
-    TestValidator.predicate(
-      "the sampled target chooses its own writer and preserves current angle",
+  TestValidator.predicate(
+    "sampled shapes can change while a fixed hand retains its shape",
+    move.write(start, 0.25).joints.leftIndexProximal?.[0] === 10 &&
+      move.write(start, 0.75).joints.leftIndexProximal?.[0] === 52.5 &&
       move.write(start, 0.25).joints.leftIndexProximal?.[0] === 10 &&
-        move.write(start, 0.75).joints.leftIndexProximal?.[0] === 52.5 &&
-        move.write(start, 0.25).joints.leftIndexProximal?.[0] === 10 &&
-        start.joints.leftIndexProximal?.[0] === 15,
-    );
+      fixed.write(start, 0.75).joints.leftIndexProximal?.[0] === 10 &&
+      start.joints.leftIndexProximal?.[0] === 15,
+  );
 }

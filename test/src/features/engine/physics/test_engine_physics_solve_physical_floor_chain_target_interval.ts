@@ -31,18 +31,20 @@ export function test_engine_physics_solve_physical_floor_chain_target_interval()
       ],
     ),
   );
-  const lifted: ReturnType<typeof AutoMovieEnginePhysicalFloorChainTarget.solve> =
-    AutoMovieEnginePhysicalFloorChainTarget.solve({
-      profile,
-      targets,
-      chain: ["carrier", "source"],
-      contacts: ["source"],
-      goal: { x: Math.sqrt(0.99), y: 1.1, z: 0 },
-      endpointHeight: 1.1,
-      floor: 0.99,
-      iterations: 32,
-      tolerance: PhysicalTolerance.CONVERGED,
-    });
+  const lifted: ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysicalFloorChainTarget.prepareSolve>
+  > = AutoMovieEnginePhysicalFloorChainTarget.prepareSolve({
+    profile,
+    chain: ["carrier", "source"],
+    contacts: ["source"],
+    iterations: 32,
+    tolerance: PhysicalTolerance.CONVERGED,
+  })({
+    targets,
+    goal: { x: Math.sqrt(0.99), y: 1.1, z: 0 },
+    endpointHeight: 1.1,
+    floor: 0.99,
+  });
   TestValidator.predicate(
     "an exact floor inequality does not pin the requested departure",
     lifted.residual < PhysicalTolerance.CONVERGED &&

@@ -12,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { ExerciseKey } from "./ExerciseKey";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
@@ -103,15 +103,16 @@ export namespace groupDanceLine {
       y: floor,
       z: (entry.feet.left.ankle.z + entry.feet.right.ankle.z) / 2,
     };
-    let frame: IAutoMovieMotionHumanFrame = { origin, yaw: posture.yaw };
+    let frame: IAutoMovieMotionHumanFrame.IFloor =
+      AutoMovieMotionHumanFrame.floor(origin, posture.yaw);
     const turns: ITurn[] = [];
     function at(
-      f: IAutoMovieMotionHumanFrame,
+      f: IAutoMovieMotionHumanFrame.IFloor,
       x: number,
       z: number,
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return {
-        ankle: prepareHumanFramePoint(f)({ x, y: 0, z }),
+        ankle: f.point({ x, y: 0, z }),
         rotation: HumanFootRotation(f.yaw, 0),
       };
     }
@@ -131,7 +132,7 @@ export namespace groupDanceLine {
     }
     for (let r: number = 0; r < repeats; r++) {
       const c: number = 8 * r;
-      const f: IAutoMovieMotionHumanFrame = frame;
+      const f: IAutoMovieMotionHumanFrame.IFloor = frame;
       asked.right.push(step(c + 1, at(f, -half - d, 0)));
       asked.left.push(step(c + 2, at(f, -half - 1.25 * d, behind)));
       asked.right.push(step(c + 3, at(f, -half - 2 * d, 0)));
@@ -169,10 +170,8 @@ export namespace groupDanceLine {
           },
         ),
       );
-      const next: IAutoMovieMotionHumanFrame = {
-        origin,
-        yaw: f.yaw + 90,
-      };
+      const next: IAutoMovieMotionHumanFrame.IFloor =
+        AutoMovieMotionHumanFrame.floor(origin, f.yaw + 90);
       // The turned frame keeps the member's own centre, so every member
       // turns about its place and the rows keep their spacing whatever the
       // bodies; the pivoting left foot meets its turned place at its next step.

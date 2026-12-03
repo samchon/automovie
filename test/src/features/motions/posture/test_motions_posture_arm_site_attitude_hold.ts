@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanArmGeometry,
@@ -8,15 +11,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_ROTATION";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
-import { pinnedHumanArmContact } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactCircle";
-import { HumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
+import { preparePinnedHumanArmContact } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactCircle";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /** One evaluation of the arm and its swivel circle's hold at the site. */
 interface IReading {
@@ -71,11 +73,8 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
     0,
     [],
   );
-  const hand: IAutoMovieQuaternion = placeHumanArm(
-    setup,
-    frame,
+  const hand: IAutoMovieQuaternion = preparePlaceHumanArm(setup, false)(frame)(
     fixture.zero(),
-    false,
   ).hand;
   const axis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const TURNED: number = 5;
@@ -96,20 +95,25 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
       ...(freedom === undefined ? {} : { freedom }),
     };
     const context: HumanArmTrajectoryModel.IContext = {
-      ...fixture.context([setup], [[frame, frame, frame]], [0, 1 / 4, 3 / 4], false),
+      ...fixture.context(
+        [setup],
+        [[frame, frame, frame]],
+        [0, 1 / 4, 3 / 4],
+        false,
+      ),
       sites: [[undefined, site, undefined]],
     };
     const coordinates: number[][][] = [
       [fixture.zero(), fixture.zero(), fixture.zero()],
     ];
     return {
-      evaluation: HumanArmTrajectoryEvaluate(context, coordinates),
-      pinned: pinnedHumanArmContact(context, 0, 1, fixture.zero()),
+      evaluation: prepareHumanArmTrajectoryEvaluate(context)(coordinates),
+      pinned: preparePinnedHumanArmContact(context, 0, 1)(fixture.zero()),
     };
   }
   const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     hand,
-    AutoMovieEngineQuaternion.fromAxisAngle(axis, TURNED),
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis)(TURNED),
   );
 
   // 1. No freedom: the turn is weighed, never failed.

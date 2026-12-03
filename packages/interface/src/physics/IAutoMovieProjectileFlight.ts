@@ -1,7 +1,7 @@
 import type { IAutoMovieProjectileDragInterval } from "./IAutoMovieProjectileDragInterval";
 import type { IAutoMovieProjectileState } from "./IAutoMovieProjectileState";
 
-/** A drag flight's reader. */
+/** A borrowed drag launch's reader of state and local Hermite intervals. */
 export interface IAutoMovieProjectileFlight {
   /** The integration step, seconds. */
   step: number;
@@ -17,27 +17,29 @@ export interface IAutoMovieProjectileFlight {
   /**
    * Read the actual cubic interval containing a nonnegative flight time.
    *
-   * Negative values select the first interval. Sampling grows the reader's
-   * retained integration chunks through the requested time and returns fresh
-   * endpoint states. Keep the source projectile unchanged while this
-   * identity-cached reader is used.
+   * Negative values select the first interval. The interval retains its
+   * actual knot times even when its last knot follows the reader's horizon.
+   * Keep the source projectile unchanged while using the reader.
    *
    * @param t Seconds since launch; negative times select the first
    *   interval.
    * @returns Actual adjacent knot times with fresh endpoint states.
+   * @throws {RangeError} On an unbounded future time or a read beyond an
+   *   explicitly bounded reader's horizon.
    */
   interval(t: number): IAutoMovieProjectileDragInterval;
 
   /**
    * The state at a second after the launch.
    *
-   * Negative seconds return the launch state. The reader retains integrated
-   * chunks for later reads and returns fresh world-metre position and m/s
-   * velocity. Keep the source projectile unchanged; releasing it and this
-   * reader permits their cached data to be collected.
+   * Negative seconds return the launch state. A prepared portion reads its
+   * stored interpolants. Unrestricted readers can integrate past that portion.
+   * Keep the source projectile unchanged while using the reader.
    *
    * @param t Seconds since the launch; before it, the launch state.
-   * @returns Position and velocity.
+   * @returns Fresh world-metre position and metres-per-second velocity.
+   * @throws {RangeError} On an unbounded future time or a read beyond an
+   *   explicitly bounded reader's horizon.
    */
   at(t: number): IAutoMovieProjectileState;
 }

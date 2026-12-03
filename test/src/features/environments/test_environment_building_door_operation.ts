@@ -197,6 +197,7 @@ export function test_environment_building_door_operation(): void {
     const clip: IAutoMovieClip = environment.runtime.objectMotions.find(
       (entry: IAutoMovieClip): boolean => entry.id === `${node}/swing`,
     )!;
+    const sampled = AutoMovieEngineSequence.prepareSampleClip(clip);
     const times: number[] = clip.tracks[0]!.times;
     const sweep: IAutoMovieOpeningSweep =
       AutoMovieEngineBuiltEnvironment.openingSweepEnvelope(
@@ -206,9 +207,7 @@ export function test_environment_building_door_operation(): void {
     const orientations: IAutoMovieQuaternion[] = [0, 0.25, 0.5, 0.75, 1].map(
       (fraction: number): IAutoMovieQuaternion => {
         const seconds: number = times[0]! + fraction * (times[1]! - times[0]!);
-        const channel: IAutoMovieSampledChannel = [
-          ...AutoMovieEngineSequence.sampleClip(clip, seconds).values(),
-        ][0]!;
+        const channel: IAutoMovieSampledChannel = sampled.sample(seconds)[0]!;
         const [x, y, z, w] = channel.value;
         return { x: x!, y: y!, z: z!, w: w! };
       },

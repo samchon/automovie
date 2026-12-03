@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { HumanPropSweep } from "./HumanPropSweep";
 
 /*
  * How a prop's flight goes on after a contact, from its model body's flight
@@ -182,7 +183,7 @@ export namespace HumanPropOutcome {
    * or a later contact whose finite absolute second does not advance.
    */
   export function legs(
-    props: IAutoMovieMotionHumanPropOutcome.ILegsProps,
+    props: ILegsProps,
   ): IAutoMovieMotionHumanPropOutcome.ILeg[] {
     if (props.horizon < 0)
       throw new AutoMovieMotionHumanRefusal({
@@ -218,6 +219,22 @@ export namespace HumanPropOutcome {
       props.prop,
       size,
     );
+    function meet(
+      projectile: IAutoMovieProjectile,
+      base: number,
+      leave?: string,
+      departing?: string,
+    ): HumanPropSweep.IResult {
+      const result: ReturnType<ILegsProps["meet"]> = props.meet(
+        projectile,
+        base,
+        leave,
+        departing,
+      );
+      return result !== null && "projectile" in result
+        ? result
+        : { projectile, meeting: result };
+    }
     for (;;) {
       const decided: IAutoMovieProjectileContinue.IOutcome | undefined = decide(
         meeting.struck,
@@ -270,7 +287,7 @@ export namespace HumanPropOutcome {
         const met: IAutoMovieMotionHumanPropOutcome.IMeeting | null =
           rolling === undefined
             ? null
-            : props.meet(rolling, next.start, undefined, meeting.collider);
+            : meet(rolling, next.start, undefined, meeting.collider).meeting;
         const end: number = met === null ? Infinity : next.start + met.hit.time;
         if (
           met === null ||
@@ -305,8 +322,10 @@ export namespace HumanPropOutcome {
             ),
             1 / props.sphereRadius,
           );
+        const { flight: _earlier, ...launch }: IAutoMovieProjectile =
+          props.projectile;
         projectile = {
-          ...props.projectile,
+          ...launch,
           origin: state.position,
           velocity: state.velocity,
         };
@@ -337,7 +356,7 @@ export namespace HumanPropOutcome {
           : Infinity;
       if (outcome.kind === "bounce" && rise < size!) return out;
       if (next.start >= props.horizon) return out;
-      const met: IAutoMovieMotionHumanPropOutcome.IMeeting | null = props.meet(
+      const { projectile: flown, meeting: met }: HumanPropSweep.IResult = meet(
         next.projectile,
         next.start,
         outcome.kind === "pass" ? meeting.collider : undefined,
@@ -367,20 +386,24 @@ export namespace HumanPropOutcome {
           reason: `prop ${props.prop.subject} contact with ${met.collider} after relative ${met.hit.time} s reaches absolute ${end} s, which does not advance finitely beyond ${next.start} s by more than the ${CONTACT_SECOND} s contact resolution`,
           fix: "supply the next strictly later contact; resolve departing or simultaneous contacts before continuing the flight",
         });
+      const segment: IAutoMovieProjectileContinue.ISegment = {
+        ...next,
+        projectile: flown,
+      };
       out.push({
         start: next.start,
-        segment: next,
-          at: AutoMovieEnginePhysicalProjectile.prepareContinued(next),
+        segment,
+        at: AutoMovieEnginePhysicalProjectile.prepareContinued(segment),
           end,
         ...(met === null
           ? {}
-          : { contact: props.settle(met, next.projectile, next.start) }),
+          : { contact: props.settle(met, flown, next.start) }),
       });
       if (met === null) return out;
 
       // A pass keeps the spin it had; a bounce leaves the ball's own.
       spin = next.spin ?? (outcome.kind === "pass" ? spin : undefined);
-      projectile = next.projectile;
+      projectile = flown;
       meeting = met;
       base = next.start;
     }
@@ -465,4 +488,11 @@ export namespace HumanPropOutcome {
         return { ...segment, start: segment.start + base };
     }
   }
+}
+
+/* A sweep can supply the leg it prepared along with its contact result. */
+interface ILegsProps extends Omit<IAutoMovieMotionHumanPropOutcome.ILegsProps, "meet"> {
+  meet(
+    ...args: Parameters<IAutoMovieMotionHumanPropOutcome.ILegsProps["meet"]>
+  ): IAutoMovieMotionHumanPropOutcome.IMeeting | HumanPropSweep.IResult | null;
 }

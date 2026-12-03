@@ -46,12 +46,10 @@ export function test_archetypes_props_vessel_contact_geometry(): void {
     shape: IAutoMoviePhysicalShape,
     other: IAutoMoviePhysicalShape,
   ): number {
-    return -AutoMovieEnginePhysics.physicalShapePairDistance(
-      identity,
+    return -AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
       shape,
-      identity,
       other,
-    );
+    )(identity, identity);
   }
 
   for (const recipe of recipes)
@@ -96,12 +94,9 @@ export function test_archetypes_props_vessel_contact_geometry(): void {
           });
           near(
             "floor supports the center, edge and corner",
-            AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(floor)(
               identity,
-              floor,
-              point,
-              point,
-            ),
+            )(point, point),
             0,
           );
         }

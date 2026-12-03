@@ -29,7 +29,7 @@ export function test_ingest_motion_sampler_admission(): void {
   TestValidator.equals(
     "decoded take",
     [take.name, take.duration, take.loop],
-    ["Walk", 1, false],
+    ["Walk", 1, "none"],
   );
   TestValidator.equals(
     "source clocks and coefficients",

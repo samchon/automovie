@@ -108,13 +108,13 @@ export function jumpPhases(
       ? { kind: "ground" }
       : { kind: "prop", subject: context.params.on };
   const events: IAutoMovieMotionEvent[] = [
-    { name: "takeoff", ratio: P / end },
+    { name: "takeoff", time: P },
     {
       name: "apex",
-      ratio: (P + vy / AutoMovieEngineGravity.STANDARD) / end,
+      time: (P + vy / AutoMovieEngineGravity.STANDARD),
     },
-    { name: "touchdown", ratio: touchdown / end },
-    { name: "settled", ratio: settled / end },
+    { name: "touchdown", time: touchdown },
+    { name: "settled", time: settled },
   ];
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     {

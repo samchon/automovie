@@ -1,7 +1,8 @@
 import {
+  type AutoMovieArchetypeEquine,
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeHorse,
-  type AutoMovieArchetypeQuadruped,
+  AutoMovieArchetypeQuadruped,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineQuaternion,
@@ -68,7 +69,7 @@ export function test_archetype_quadruped_tail_follow(): void {
   function instant(label: string): number {
     return following.instants.find(
       (mark: { label: string }): boolean => mark.label === label,
-    )!.seconds;
+    )!.time;
   }
 
   // 1. Settled before the start.
@@ -226,7 +227,12 @@ function hindward(
 /*
  * A horse's ride.
  */
-type Ride = ReturnType<typeof AutoMovieArchetypeQuadruped.ride>;
+type Ride = ReturnType<
+  typeof AutoMovieArchetypeQuadruped.ride<
+    AutoMovieArchetypeEquine.Affordance,
+    AutoMovieArchetypeEquine.Dimension
+  >
+>;
 
 /*
  * A tail's two ends in the world and the ride's heading.

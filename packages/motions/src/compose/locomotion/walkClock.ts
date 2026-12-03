@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanFormation,
@@ -108,6 +109,7 @@ interface IWalkClockStepsResult {
  * length with speed (https://doi.org/10.1038/s41597-022-01817-1).
  * Parameter context: The resolved walk's cue, discipline and time origin.
  * Parameter input: The step planner's inputs, including any film-time travel.
+ * Parameter lead: The requested first swing foot at a standing entry.
  * Returns: The step plan and any cue clock already prepared for it.
  */
 export function walkClockSteps(
@@ -115,8 +117,9 @@ export function walkClockSteps(
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
   >,
   input: IAutoMovieMotionHumanWalkSteps.IInput,
+  lead?: AutoMovieHumanSide,
 ): IWalkClockStepsResult {
-  let plan: IWalkStepsPlanResult = planWalkSteps(input);
+  let plan: IWalkStepsPlanResult = planWalkSteps(input, undefined, undefined, lead);
   const travel: IAutoMovieMotionHumanWalkSteps.IInput["travel"] =
     input.travel;
   if (travel === undefined || context.params.cadence === undefined)

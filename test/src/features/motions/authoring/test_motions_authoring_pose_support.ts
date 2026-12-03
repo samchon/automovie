@@ -1,23 +1,23 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { humanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/humanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/humanCollidersLowest";
 
 /**
  * The pose owner's lying attitude, its rest on a support and its pivot.
@@ -57,9 +57,15 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
     context,
     { approach: 0.8, hold: 0.2, release: 0.4 },
   );
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
-  const start: number = phases.at("start");
-  const contact: number = phases.at("contact");
+  function reader(part: IAutoMovieMotionHumanPreparedPart) {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases, base: preparedMotion.part(), parts: [part],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time: number) => read(time, [], undefined, entry);
+  }
+  const start: number = phases.time("start");
+  const contact: number = phases.time("contact");
   const middle: number = (start + contact) / 2;
 
   // The round trip passes the yaw, pitch and roll chart at its singular pitch
@@ -75,11 +81,9 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
     }
   TestValidator.predicate("lain inverts lying", inverse);
 
-  function bones(
-    posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, resolveHumanPosture(body, posture).pose);
-  }
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const lowest = prepareHumanCollidersLowest(body);
+  const bones = (posture: IAutoMovieMotionHumanPosture) => body.poseResolution.resolveMap(display(posture));
   // The keys' root heights differ and are not the rest; the support decides.
   const lying = (y: number): IAutoMovieMotionHumanPosture => ({
     ...entry,
@@ -87,18 +91,17 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
     joints: {},
     limbs: {},
   });
-  const rolled: IAutoMovieMotionHumanAuthoring.IPart =
+  const rolled: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanPose.keys(context, {
       phases,
       keys: [
-        { at: "start", lying: { yaw: 30, turn: 0 }, posture: lying(0.4) },
-        { at: "contact", lying: { yaw: 30, turn: 180 }, posture: lying(-0.3) },
+        { time: "start", lying: { yaw: 30, turn: 0 }, posture: lying(0.4) },
+        { time: "contact", lying: { yaw: 30, turn: 180 }, posture: lying(-0.3) },
       ],
       support: { type: "surface", under: { x: 0.5, y: 0, z: -0.2 } },
       pivot: "hips",
     });
-  const write = (seconds: number): IAutoMovieMotionHumanPosture =>
-    rolled.primitives[0]!.write(entry, seconds, before);
+  const write = reader(rolled);
   const side = AutoMovieMotionHumanPose.lying({ yaw: 30, turn: 90 });
   TestValidator.predicate(
     "lying keys roll the body onto its side halfway",
@@ -107,14 +110,14 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
       nclose(write(middle).roll, side.roll, 1e-9),
   );
   for (const seconds of [contact, start, middle]) {
-    const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
+    const shown: IAutoMovieResolvedBones = bones(
       write(seconds),
     );
     TestValidator.predicate(
       `the support rests the lowest collider on the floor at ${seconds} s`,
-      nclose(humanCollidersLowest(body, shown), 0, 1e-9),
+      nclose(lowest(shown), 0, 1e-9),
     );
-    const hips: IAutoMovieResolvedBone = shown.get("hips")!;
+    const hips: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex.hips]!;
     TestValidator.predicate(
       `the pivot stands the hips on the keys' place at ${seconds} s`,
       nclose(hips.worldPosition.x, 0.5, 1e-9) &&
@@ -141,14 +144,14 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
   // A joint held over two keys stays exactly there between them, and the
   // move into the held value never passes it, though the root keeps moving
   // through the middle key.
-  const end: number = phases.at("end");
-  const held: IAutoMovieMotionHumanAuthoring.IPart =
+  const end: number = phases.time("end");
+  const held: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanPose.keys(context, {
       phases,
       keys: [
-        { at: "start", posture: { ...entry, joints: { spine: [0, 0, 0] } } },
+        { time: "start", posture: { ...entry, joints: { spine: [0, 0, 0] } } },
         {
-          at: "contact",
+          time: "contact",
           posture: {
             ...entry,
             root: { ...entry.root, z: entry.root.z + 0.4 },
@@ -156,7 +159,7 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
           },
         },
         {
-          at: "end",
+          time: "end",
           posture: {
             ...entry,
             root: { ...entry.root, z: entry.root.z + 1.2 },
@@ -165,18 +168,19 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
         },
       ],
     });
+  const readHeld = reader(held);
   const spine = (seconds: number): number =>
-    held.primitives[0]!.write(entry, seconds, before).joints.spine![0];
+    readHeld(seconds).joints.spine![0];
   let holds: boolean = true;
   let bounded: boolean = true;
   for (let i: number = 0; i <= 16; ++i) {
-    const between: number = contact + ((end - contact) * i) / 16;
+    const between: number = i === 16 ? end * (1 - Number.EPSILON) : contact + ((end - contact) * i) / 16;
     holds &&= nclose(spine(between), 40, 1e-9);
     const rising: number = start + ((contact - start) * i) / 16;
     bounded &&= spine(rising) <= 40 + 1e-9 && spine(rising) >= -1e-9;
   }
   const z = (seconds: number): number =>
-    held.primitives[0]!.write(entry, seconds, before).root.z;
+    readHeld(seconds).root.z;
   TestValidator.predicate(
     "a held joint stays put between its keys and never overshoots into them",
     holds && bounded && (z(contact + 1e-4) - z(contact)) / 1e-4 > 0.1,
@@ -187,8 +191,8 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
     AutoMovieMotionHumanPose.keys(context, {
       phases,
       keys: [
-        { at: "start", lying: { yaw: 0, turn: 0 }, posture: entry },
-        { at: "contact", posture: entry },
+        { time: "start", lying: { yaw: 0, turn: 0 }, posture: entry },
+        { time: "contact", posture: entry },
       ],
     });
   } catch (error) {

@@ -32,7 +32,7 @@ import { locateInspectorFinding } from "../../../../../packages/viewer/src/inspe
 export function test_viewer_inspector_show_inspector_finding(): void {
   const paths: string[] = ["actor", "actor/arm", "bed", "bed/base"];
   const witness: IAutoMovieInspectionDiagnostics.IObservation = {
-    time: { filmSeconds: 1.5 },
+    time: { filmTime: 1.5 },
     finding: {
       check: "collision",
       key: "pair",

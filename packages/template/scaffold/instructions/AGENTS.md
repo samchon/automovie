@@ -6,9 +6,9 @@ AutoMovie lets an LLM write a screenplay and build its reproducible 3D motion hi
 
 The main agent [directs](.agents/skills/production/director.md) every commission. Workers follow their roles and report to the director.
 
-At [intake](.agents/skills/production/project-context.md#intake), confirm deliverables and reserved or delegated choices. For a screenplay, ask for the [writing route](.agents/skills/story/workflow/routes.md#who-writes-the-screenplay) unless chosen. Record it in `PROJECT.md` before assigning the writer.
+At [intake](.agents/skills/production/project-context.md#intake), confirm deliverables and reserved or delegated choices. For a screenplay, ask for the [writing route](.agents/skills/story/workflow/routes.md#who-writes-the-screenplay) unless chosen. Record it in `PROJECT.md` before assigning work.
 
-Assign narrative drafts and revisions, including direct writing, to a writer subagent. Where required, assign Evidence and independent review to separate subagents at their stages.
+For authored text, assign drafts and revisions to the writer. Follow the chosen route's requirements for [separate contexts](.agents/skills/story/workflow/routes.md#separate-contexts).
 
 Inspect each handoff against the commission and stage skill. Show the responsible worker any defects and check the revision before advancing.
 
@@ -16,18 +16,15 @@ Resolve paths and run commands from `PROJECT.md`'s directory.
 
 ## Principles
 
-Keep subjects simple and motion detailed.
+For commissioned performance, stage the screenplay in code with simple forms.
 
-- Use the polygon man from `@automovie/human`.
-- Use `@automovie/archetypes` for objects, or build a coarse form.
-- Compose actions from `@automovie/motions`.
+- Stage people with the polygon man from `@automovie/human`.
+- Stage objects with `@automovie/archetypes` or a coarse form.
+- Compose installed actions from `@automovie/motions` first.
   - Read JSDoc for what each input and default performs.
-
-Realize the screenplay in code.
-
 - Develop [staging](.agents/skills/motion/staging.md#reading-the-scene) from screenplay decisions.
 - [Trace authored values and choices](.agents/skills/development/modules.md#documenting-source).
-- [Prepare motion once in stages](.agents/skills/motion/laws/law-design.md#pose-by-time) and sample it by time.
+- [Prepare motion once](.agents/skills/motion/frame-evaluation.md#sampling) and sample it by time.
 - Compute physics only for the response, parts and time the scene needs.
 
 Work from evidence and verify the result.
@@ -56,21 +53,21 @@ Directors, writers, reviewers and Evidence answerers pursue perfection. Each ins
 
 ## Skills
 
-[Choose or finish a route](.agents/skills/production/workflow.md#commissioned-outputs). For scoped work, open its skill below and follow relevant links.
+For a full commission, start with the production skill. For scoped work, open the relevant skill below.
 
 | Skill | Use when |
 | --- | --- |
 | [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Build, rig or detail a 3D subject |
 | [audio](.agents/skills/audio/SKILL.md) | Make sound or preview a voice |
-| [contracts](.agents/skills/contracts/SKILL.md) | Find the checklist and its respondent |
-| [development](.agents/skills/development/SKILL.md) | Change code, doc comments, dependencies, commands or tests |
+| [contracts](.agents/skills/contracts/SKILL.md) | Find a checklist and its respondent |
+| [development](.agents/skills/development/SKILL.md) | Change code or tests |
 | [evidence](.agents/skills/evidence/SKILL.md) | Adopt requirements, configure checks or answer them |
 | [image](.agents/skills/image/SKILL.md) | Make appearance references, shot frames or set views |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, staging, camera or channels |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Resume an interrupted worker |
 | [production](.agents/skills/production/SKILL.md) | Choose a delivery route, assemble or hand off |
-| [prompting](.agents/skills/prompting/SKILL.md) | Change instructions or skills, or write a non-narrative document |
-| [review](.agents/skills/review/SKILL.md) | Review work, decide acceptance or estimate quality on request |
-| [story](.agents/skills/story/SKILL.md) | Research, plan, write or repair narrative, including the screenplay |
+| [prompting](.agents/skills/prompting/SKILL.md) | Write instructions or skills |
+| [review](.agents/skills/review/SKILL.md) | Review work or estimate quality |
+| [story](.agents/skills/story/SKILL.md) | Plan, write or repair narrative |
 | [video](.agents/skills/video/SKILL.md) | Finish a direct 3D or generated film |
 | [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect or capture pictures, or repair the instrument |

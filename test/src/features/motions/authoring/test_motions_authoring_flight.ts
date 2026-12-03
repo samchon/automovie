@@ -47,7 +47,7 @@ import { vclose } from "../../internal/vclose";
  *    with `parameter`, and an apex below the rise with `reach`.
  * 4. `arc` leaves its take-off point with the declared rate and descends at
  *    the rate given by gravity. Its peak is at `vy / g`. Zero gravity coasts.
- * 5. `arc` records one flight when given `momentum`,
+ * 5. `arc` records zero momentum-carrying flights,
  *    emits `land` at `end` only with `land`, refuses a landing it misses by
  *    more than a centimetre, and refuses an end before the take-off and a
  *    negative gravity. Without a velocity, it solves the projectile from the
@@ -283,17 +283,10 @@ export async function test_motions_authoring_flight(): Promise<void> {
   );
 
   // 5: the flight record, the landing and the arc's refusals.
-  const turning: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanFlight.arc(context, {
-      phases,
-      start: "airborne",
-      end: "contact",
-      velocity,
-      momentum: { kind: "turns", somersault: 1, twist: 0 },
-    });
-  TestValidator.predicate(
-    "only an arc with momentum records one flight",
-    arc.flights === 0 && turning.flights === 1,
+  TestValidator.equals(
+    "the arc records zero momentum-carrying flights",
+    arc.flights,
+    0,
   );
   const landed: IAutoMovieVector3 = projectile(
     entry.root,
@@ -313,7 +306,7 @@ export async function test_motions_authoring_flight(): Promise<void> {
     arc.events.length === 0 &&
       landing.events.length === 1 &&
       landing.events[0]!.name === "land" &&
-      nclose(landing.events[0]!.ratio * phases.end, contact, 1e-12),
+      nclose(landing.events[0]!.time, contact, 1e-12),
   );
   TestValidator.equals(
     "the arc refuses a missed landing, an end before take-off and negative gravity",

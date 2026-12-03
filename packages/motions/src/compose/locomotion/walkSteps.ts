@@ -12,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { WalkPace } from "./WalkPace";
 import { WalkPath } from "./WalkPath";
 import { WalkTurn } from "./WalkTurn";
@@ -136,6 +137,7 @@ export function planWalkSteps(
   input: IAutoMovieMotionHumanWalkSteps.IInput,
   opening?: IWalkStepsOpening,
   filmTravel?: (film: number) => number,
+  requested?: AutoMovieHumanSide,
 ): IWalkStepsPlanResult {
   const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined =
     input.facing;
@@ -305,21 +307,29 @@ export function planWalkSteps(
     local(start.left.ankle).z < local(start.right.ankle).z - 1e-6
       ? "left"
       : "right";
+  const firstSwing: AutoMovieHumanSide = requested ?? behind;
   const lead: AutoMovieHumanSide =
     inherited?.side ??
     opening?.lead ??
     airborne ??
     (inPlace
-      ? ending >= yaw0
-        ? "left"
-        : "right"
+      ? (requested ?? (ending >= yaw0 ? "left" : "right"))
       : prepareWalkHeadingUncrossed(half)(
-          behind,
+          firstSwing,
           { left: start.left.ankle, right: start.right.ankle },
           facings,
           path.at(Math.min(D, pace.progress(first + swing + pace.front * T))),
           heading,
         ));
+  if (requested !== undefined && lead !== requested)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "lead",
+      value: requested,
+      feasible: { kind: "alternatives", values: [lead] },
+      reason: "the requested first footprint crosses the supporting foot",
+      fix: "lead with the other foot or change the opening heading",
+    });
   const turning: number =
     (inherited === undefined ? opening?.turning : 0) ??
     (facing === undefined

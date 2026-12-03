@@ -63,7 +63,11 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
   }
 
   // 1.
-  const stops = AutoMovieEngineHingedArmSwivel.branches(chain(bent))!;
+  const geometry = chain(bent);
+  const preparedArm = AutoMovieEngineHingedArmSwivel.prepare(geometry)(geometry.upper);
+  const bentTarget = preparedArm.target(bent);
+  const readSwivel = AutoMovieEngineHingedArmSwivel.prepareRead(geometry);
+  const stops = bentTarget.branches()!;
   TestValidator.predicate(
     "branches",
     stops.length === 2 &&
@@ -75,21 +79,17 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
   // 2.
   TestValidator.equals(
     "extended",
-    AutoMovieEngineHingedArmSwivel.branches(chain({ x: 0, y: -2, z: 0 })),
+    preparedArm.target({ x: 0, y: -2, z: 0 }).branches(),
     [{ theta: 0, shortfall: 0 }],
   );
-  const far = AutoMovieEngineHingedArmSwivel.branches(
-    chain({ x: 0, y: -5, z: 0 }),
-  )!;
+  const far = preparedArm.target({ x: 0, y: -5, z: 0 }).branches()!;
   TestValidator.predicate(
     "far",
     far.length === 1 && far[0]!.theta === 0 && near(far[0]!.shortfall, 3),
   );
 
   // 3.
-  const ranged = AutoMovieEngineHingedArmSwivel.branches(
-    chain(bent, { min: 0, max: Math.PI / 4 }),
-  )!;
+  const ranged = preparedArm.target(bent, { min: 0, max: Math.PI / 4 }).branches()!;
   TestValidator.predicate(
     "range",
     ranged
@@ -102,7 +102,7 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
 
   // 4.
   for (const stop of stops) {
-    const posed = AutoMovieEngineHingedArmSwivel.pose(chain(bent), stop.theta);
+    const posed = bentTarget.pose(stop.theta);
     for (const swivel of [0, 37, 200]) {
       const { upper, lower } = posed(swivel);
       const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
@@ -117,8 +117,9 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
         `lands ${stop.theta} ${swivel}`,
         AutoMovieEngineVector3.distance(end, bent) <= 1e-12,
       );
-      const read: number = AutoMovieEngineHingedArmSwivel.read(
-        chain(bent),
+      const read: number = readSwivel(
+        geometry.upper,
+        bent,
         upper,
         stop.theta,
       );
@@ -133,11 +134,8 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
   TestValidator.equals(
     "none",
     [
-      AutoMovieEngineHingedArmSwivel.branches({
-        ...chain(bent),
-        midOffset: { x: 0, y: 0, z: 0 },
-      }),
-      AutoMovieEngineHingedArmSwivel.branches(chain({ x: 0, y: 0, z: 0 })),
+      AutoMovieEngineHingedArmSwivel.prepare({ ...geometry, midOffset: { x: 0, y: 0, z: 0 } })(geometry.upper).target(bent).branches(),
+      preparedArm.target({ x: 0, y: 0, z: 0 }).branches(),
     ],
     [null, null],
   );
@@ -145,7 +143,7 @@ export function test_engine_kinematics_hinged_arm_swivel(): void {
   const point: IAutoMovieVector3 = { x: 0, y: -1, z: -1 };
   const source: IAutoMovieHingedChainGeometry = chain(point);
   const prepared: IAutoMovieHingedArmSwivel.IPrepared =
-    AutoMovieEngineHingedArmSwivel.prepare(source);
+    AutoMovieEngineHingedArmSwivel.prepare(source)(source.upper);
   source.midOffset.y = 0;
   source.upper.worldPosition.x = 8;
   source.upper.worldRotation.x = 1;

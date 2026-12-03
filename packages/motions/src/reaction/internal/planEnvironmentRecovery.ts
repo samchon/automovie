@@ -152,8 +152,8 @@ export function planEnvironmentRecovery(
     interrupts: {},
     ...(asked.outcome === "fall" ? { ends: { kind: "lying" as const } } : {}),
     events: [
-      { name: `${asked.kind}:${cue.source}`, ratio: 0 },
-      { name: "supportLost", ratio: 0 },
+      { name: `${asked.kind}:${cue.source}`, time: 0 },
+      { name: "supportLost", time: 0 },
       ...reacted.events,
     ],
     contacts: reacted.contacts.flatMap(

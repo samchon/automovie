@@ -208,7 +208,7 @@ export function test_engine_film_effect_runtime_sampling(): void {
       draft.effect.end = 1.01;
     }),
     resealFilmEffect(mist, (draft: IAutoMovieCompiledFilmEffect): void => {
-      draft.effect.fixedStepSeconds = 0.05;
+      draft.effect.fixedStepDuration = 0.05;
     }),
     // Canonical JSON refuses this value, so it cannot be resealed; the
     // validator must still classify it under its own refusal code.

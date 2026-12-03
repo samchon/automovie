@@ -49,24 +49,14 @@ import { wearableSoftBodyTestDomain as domain } from "../internal/wearableSoftBo
  * @evidence contracts/development/common.md#meaningful-documentation Bone- and node-bound anchors, capsules, stiffness and a static twin exercise placement. Malformed bindings, missing frames, budgets and degenerate contacts exercise distinct refusal and finite fallback cases.
  */
 export function test_engine_wearable_soft_body(): void {
-  const solved: ReturnType<
-    typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody
-  > = AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+  const simulate = AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
     domain: domain(),
-    step: 1,
-    frames: [actorFrame(0, 0), actorFrame(1, 1)],
     subjectIndex: 0,
     maxSubjects: 1,
   });
-  const again: ReturnType<
-    typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody
-  > = AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
-    domain: domain(),
-    step: 1,
-    frames: [actorFrame(0, 0), actorFrame(1, 1)],
-    subjectIndex: 0,
-    maxSubjects: 1,
-  });
+  const moment = { step: 1, frames: [actorFrame(0, 0), actorFrame(1, 1)] };
+  const solved = simulate(moment);
+  const again = simulate(moment);
   TestValidator.predicate(
     "wearable cloth follows its current bone, leaves the current capsule, and reports cost",
     test12ValuesClose(
@@ -102,14 +92,13 @@ export function test_engine_wearable_soft_body(): void {
     },
     colliders: [],
   };
-  const coupled: ReturnType<
-    typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody
-  > = AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+  const coupled = AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
     domain: coupledDomain,
-    step: 1,
-    frames: [actorFrame(0, 0), actorFrame(1, 1)],
     subjectIndex: 0,
     maxSubjects: 1,
+  })({
+    step: 1,
+    frames: [actorFrame(0, 0), actorFrame(1, 1)],
   });
   TestValidator.predicate(
     "nonzero structural stiffness transfers a moving anchor to the free particle",
@@ -136,7 +125,7 @@ export function test_engine_wearable_soft_body(): void {
   TestValidator.predicate(
     "the legacy static path retains its exact rest state",
     test12ValuesClose(
-      AutoMovieEngineSoftBody.simulateSoftBody(staticDomain, 1).positions,
+      AutoMovieEngineSoftBody.prepareSimulateSoftBody(staticDomain)(1).positions,
       staticDomain.rest,
     ),
   );
@@ -212,37 +201,36 @@ export function test_engine_wearable_soft_body(): void {
     "missing moving facts and admission overflow are explicit failures",
     {
       budget: throwsError(
-        (): ReturnType<
-          typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody
-        > =>
-          AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
             domain: domain(),
-            step: 1,
-            frames: [actorFrame(0, 0), actorFrame(1, 1)],
             subjectIndex: 1,
             maxSubjects: 1,
+          })({
+            step: 1,
+            frames: [actorFrame(0, 0), actorFrame(1, 1)],
           }),
         "budget",
       ),
       actor: throwsError(
-        (): ReturnType<
-          typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody
-        > =>
-          AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
             domain: domain(),
-            step: 0,
-            frames: [{ step: 0, nodes: [], actors: [] }],
             subjectIndex: 0,
             maxSubjects: 1,
+          })({
+            step: 0,
+            frames: [{ step: 0, nodes: [], actors: [] }],
           }),
         'missing actor "actor"',
       ),
       rotation: throwsError(
-        (): ReturnType<
-          typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody
-        > =>
-          AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
             domain: domain(),
+            subjectIndex: 0,
+            maxSubjects: 1,
+          })({
             step: 0,
             frames: [
               {
@@ -262,21 +250,17 @@ export function test_engine_wearable_soft_body(): void {
                 ],
               },
             ],
-            subjectIndex: 0,
-            maxSubjects: 1,
           }),
         "unit length",
       ),
       unresolvedStatic: throwsError(
-        (): ReturnType<typeof AutoMovieEngineSoftBody.simulateSoftBody> =>
-          AutoMovieEngineSoftBody.simulateSoftBody(domain(), 1),
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain())(1),
         "resolved moving boundaries",
       ),
       missingAnchorBoundary: throwsError(
-        (): ReturnType<
-          typeof AutoMovieEngineSoftBody.simulateSoftBodyWithBoundaries
-        > =>
-          AutoMovieEngineSoftBody.simulateSoftBodyWithBoundaries(domain(), 0, [
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateSoftBodyWithBoundaries(domain())(0, [
             {
               step: 0,
               anchors: [],
@@ -293,10 +277,8 @@ export function test_engine_wearable_soft_body(): void {
         "missing authored moving anchor",
       ),
       missingCapsuleBoundary: throwsError(
-        (): ReturnType<
-          typeof AutoMovieEngineSoftBody.simulateSoftBodyWithBoundaries
-        > =>
-          AutoMovieEngineSoftBody.simulateSoftBodyWithBoundaries(domain(), 0, [
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateSoftBodyWithBoundaries(domain())(0, [
             {
               step: 0,
               anchors: [{ particle: 0, position: { x: 0, y: 1, z: 0 } }],
@@ -354,43 +336,45 @@ export function test_engine_wearable_soft_body(): void {
     bone("hips", 10, 0),
     bone("head", 10, 1),
   ];
-  const farCapsule: ReturnType<
-    typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody
-  > = AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+  const farCapsule = AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
     domain: capsuleOnly,
-    step: 0,
-    frames: [farCapsuleFrame],
     subjectIndex: 0,
     maxSubjects: 1,
+  })({
+    step: 0,
+    frames: [farCapsuleFrame],
   });
   TestValidator.predicate(
     "node anchors, capsule-only boundaries, and named state inputs remain explicit",
     test12ValuesClose(
       {
-        nodeAnchor: AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+        nodeAnchor: AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
           domain: nodeDomain,
+          subjectIndex: 0,
+          maxSubjects: 1,
+        })({
           step: 0,
           frames: [nodeFrame],
+        }).state.positions[0],
+        capsuleOnly: AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
+          domain: capsuleOnly,
           subjectIndex: 0,
           maxSubjects: 1,
-        }).state.positions[0],
-        capsuleOnly: AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
-          domain: capsuleOnly,
+        })({
           step: 0,
           frames: [actorFrame(0, 0)],
-          subjectIndex: 0,
-          maxSubjects: 1,
         }).budget,
-        namedState: AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+        namedState: AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
           domain: {
             ...domain(),
             states: [{ id: "draped", anchors: [] }],
           },
-          step: 0,
-          frames: [actorFrame(0, 0)],
           subjectIndex: 0,
           maxSubjects: 1,
           state: "draped",
+        })({
+          step: 0,
+          frames: [actorFrame(0, 0)],
         }).state.step,
         farCapsuleContacts: farCapsule.state.contacts,
         farCapsulePositionsUnchanged: test12ValuesClose(

@@ -48,7 +48,7 @@ export async function test_render_film_path_trail(): Promise<void> {
         id: "walk",
         skeleton: "human",
         duration: 2,
-        loop: false,
+        loop: "none",
         keyframes: [],
       },
       frames: [frame(0, 0), frame(2, 2)],
@@ -76,8 +76,8 @@ export async function test_render_film_path_trail(): Promise<void> {
     seconds: number,
   ): IAutoMovieRenderMotionTrailSource.IObservation | undefined {
     const time: IAutoMovieInspectionDiagnostics.ITime = {
-      filmSeconds: 10 + seconds,
-      shot: { path: shot, seconds },
+      filmTime: 10 + seconds,
+      shot: { path: shot, time: seconds },
     };
     return source.read({ time, entry: 0, path, object });
   }

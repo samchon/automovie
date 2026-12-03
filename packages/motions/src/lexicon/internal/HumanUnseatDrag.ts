@@ -193,10 +193,10 @@ export namespace HumanUnseatDrag {
     return {
       end,
       events: [
-        { name: "release", ratio: release / end },
+        { name: "release", time: release },
         ...(freed === undefined
           ? []
-          : [{ name: "free", ratio: freed / end }]),
+          : [{ name: "free", time: freed }]),
       ],
       contacts: [
         props.window("seat", "seat", 0, release / end, on),

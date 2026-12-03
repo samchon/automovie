@@ -40,11 +40,10 @@ export function test_motions_posture_arm_knot_reduce(): void {
     rows: [{ index: [1], coef: [1], l: 0, u: 0, key: "held" }],
   };
   const reduced: IAutoMovieMotionHumanQuadraticProgram.IProblem =
-    HumanArmTrajectoryKnots.reduce(
+    HumanArmTrajectoryKnots.prepareReduce(
       { width: 1, n: 3, open: false },
-      HumanArmTrajectoryKnots.weights(knots, grid),
-      model,
-    );
+      grid.map(HumanArmTrajectoryKnots.prepareWeights(knots)),
+    )(model);
   TestValidator.predicate(
     "the linear term",
     reduced.n === 3 &&

@@ -5,14 +5,13 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieGripKind,
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanDigitGoal,
@@ -35,6 +34,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieMotionHumanMeasureFailure,
@@ -47,8 +47,6 @@ import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { retimeHumanPart } from "../compose/prepared/retimeHumanPart";
 import { HumanTypingPassage } from "../compose/internal/HumanTypingPassage";
 import { prepareCloseHumanGrip } from "../compose/internal/closeHumanGrip";
@@ -67,7 +65,13 @@ import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
 import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { measureHumanHandVoice } from "./internal/measureHumanHandVoice";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanHandFasten } from "./internal/prepareHumanHandFasten";
+import { prepareHumanHandSequence } from "./internal/prepareHumanHandSequence";
+import { prepareHumanHandVoice } from "./internal/prepareHumanHandVoice";
+import { prepareHumanSeparatingZip } from "./internal/prepareHumanSeparatingZip";
+import { prepareInstrumentDigitFits } from "./internal/prepareInstrumentDigitFits";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import { prepareSolveHumanHandDirection } from "../posture/internal/solveHumanHandDirection";
@@ -202,27 +206,32 @@ export namespace AutoMovieMotionHumanHand {
   /**
    * Type text on a keyboard prop with the index fingertips.
    *
-   * Use it for text. Use `chord` or `press` for single keys, and `sequence` for
-   * thumbs on a phone. The passage starts at `start` and follows the key clock
-   * measured by `measureType`. Choose either hand alone or assign keys by side.
+   * Supply US QWERTY letters and spaces. Letter case does not change the key.
+   * By default each key goes to the index finger on its side, with the right
+   * index on the space bar. Name one hand to have it press every key.
    *
-   * The typing arms and hands report one event per key. They overlay the
-   * entered body by default. A base passage carries the entered supports.
+   * The prop needs `homeRow` and `keys` affordances. Set it near elbow height,
+   * within reach, with the typist on its +Z side. Its frame is read at `start`.
    *
-   * Skill sets the interval between keys, and the seed scatters it, as
-   * `measureType` states. The fingers never change with them.
+   * Allow the full duration from `measureType` after the named start,
+   * including any pause. Events `press1` through `pressN` mark each key's
+   * full 4 mm depression. By default the selected arm and digit joints
+   * override the base from the named start through the measured passage.
+   * Use `placement: "base"` to carry its supports with the typing passage.
    *
    * Modeled on Drake `KinematicTrajectoryOptimization::AddPathPositionConstraint`
    * (`planning/trajectory_optimization/kinematic_trajectory_optimization.h` at
    * a09e1934c7efe9350ce61edb978375f6c9386862), keyed per stroke.
    *
    * @param context The occurrence's context.
-   * @param props The phases, window, keyboard, text and hands.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `keyboard`) for a
-   *   prop without key sites: give it keys. `parameter` (axis `text`) for a
-   *   character with no key: type its unshifted key. `reach` (axis `keyboard`)
-   *   for a keyboard out of reach: bring it nearer.
+   * @param props The keyboard, text, clock and optional hand, pause and placement.
+   * @returns The prepared part on the action clock.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `keyboard` for
+   *   missing key sites, a narrow field or an obstructing cover. `reach` on
+   *   `keyboard` when its home row is out of reach or too high or low.
+   *   `parameter` on `text` for empty text or a character with no key, on
+   *   `pauseAfter.key` or `pauseAfter.seconds` for an invalid pause, or on
+   *   `typing.end` when the passage exceeds the phases.
    */
   export function type<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -253,6 +262,7 @@ export namespace AutoMovieMotionHumanHand {
    *
    * Resolves the keyboard and the characters before fitting the selected hands.
    * The returned part carries the typing clock's events and variation draw.
+   * It retains planted feet or the seat unless `placement: "overlay"` is set.
    *
    * @param context The body, entry posture, keyboard reader and draws.
    * @param props The keyboard and text, including an optional pause and hand.
@@ -262,23 +272,7 @@ export namespace AutoMovieMotionHumanHand {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IPrepareTyping,
   ): IAutoMovieMotionHumanHand.IPreparedTyping {
-    const passage: IHumanPlan = HumanTypingPassage.prepare(context, props);
-    const channels: readonly AutoMovieMotionHumanChannel[] | undefined =
-      passage.hands?.flatMap(
-        (side: AutoMovieHumanSide): AutoMovieMotionHumanChannel[] => [
-          `${side}Arm`,
-          `${side}Hand`,
-        ],
-      );
-    return {
-      end: passage.end,
-      part: prepareHumanPlan(
-        passage,
-        channels === undefined
-          ? undefined
-          : { name: "typing", channels, start: 0, end: passage.end },
-      ),
-    };
+    return HumanTypingPassage.prepare(context, props);
   }
 
   /**
@@ -290,142 +284,188 @@ export namespace AutoMovieMotionHumanHand {
    * `voice` for an instrument and `close` for a grip. The arm stays the caller's
    * `AutoMovieMotionHumanReach.arm`.
    *
-   * At each key a digit lies on its contact or takes its angles, and the digits a
-   * key omits keep their last. A contact holds until the next key unless `hold`
-   * is false. Between keys each joint follows one curve, at rest only at a key
-   * with `stop`.
+   * An omitted digit keeps its last angles. Contacts fit the digit's point and
+   * opposing normal at the key. A hold keeps those angles through the next key
+   * in a stationary wrist and target frame, or on a frame carried by the same
+   * hand. Use `hold: false` for a touch that immediately releases. A `stop`
+   * zeros the key's tangent. Preparation checks cross-digit clearance over
+   * the resulting curves.
    *
    * Result: the hand's digit channels over the keys, a contact window per held
    * contact, and each key's `event`. It reports the default `contact.touch`.
    *
    * Skill and seed change nothing: the keys are exact.
    *
-   * Modeled on Drake `KinematicTrajectoryOptimization::AddPathPositionConstraint`
-   * (`planning/trajectory_optimization/kinematic_trajectory_optimization.h` at
-   * a09e1934c7efe9350ce61edb978375f6c9386862).
+   * Fits multiple digit goals at authored keys as in ElKoura and Singh,
+   * "Handrix: Animating the Human Hand" (2003), section 5.2.1. The engine's
+   * prepared key curves sample the fitted joint angles.
    *
    * @param context The occurrence's context.
    * @param props The hand, its keys, and what it holds meanwhile.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `keys`) for keys out
-   *   of order or a digit stated twice: order them and state it once. `reach`
-   *   (axis `keys[i].digits[j]`) for a contact the digit cannot reach, or one
-   *   that puts it through another digit: move the target or name another digit.
-   *   `affordance` (axis `prop`) when the hand does not hold `prop`: take it.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for unordered keys,
+   *   duplicate digits, or unsupported contact freedom. `reach` when a digit
+   *   cannot meet a target, keep a hold or clear another digit over the span.
+   *   `affordance` when the named prop is absent from that hand's entry hold.
+   * @see https://www.dgp.toronto.edu/papers/gelkoura_SCA2003.pdf
    */
   export function sequence<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.ISequence<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanHand.sequence",
-      [context, props],
-    );
+    return prepareHumanHandSequence(context, props);
   }
 
   /**
-   * Work a button through its opening, or draw a zip by its pull, with a pinch.
+   * Pass a button through its opening or draw a zip by its pull.
    *
    * Use it for both the closing and the opening of a garment's fastener. Use
    * `AutoMovieMotionHumanGrip.drive` for a handle, and `sequence` for knots and
    * laces.
    *
-   * The thumb and index pinch opposed faces at `at`. A button is turned on its
-   * edge, passed through the opening and laid flat by `until`. A zip's slider
-   * moves along its articulation. With `steady` the other hand holds the cloth.
+   * Use a fixed rigid prop with an independent slider. A zip's two sites must
+   * ride that slider, with +Y pointing outward along the line between them.
+   * Zips use the lower stop to close and the upper stop to open. Supply
+   * `fastener.travel` to set an absolute endpoint in metres.
    *
-   * Result: the arms and hands, the pinch's contact windows from `at`, the
-   * fastener's drive, and the events `pinched` at `at` and `fastened` at `until`.
-   * It reports the defaults `contact.touch` and `reach.margin`.
+   * For a button, bind its outward working face and spherical collider to the
+   * slider. Its stationary circular aperture's +Y points toward the hand.
+   * The upper stop places the sphere on the +Y side and the lower stop on
+   * the other side. The sphere's projection must fit the aperture along the
+   * stroke within the film's rigid penetration tolerance.
    *
-   * Skill and seed change nothing here.
+   * An already edge-on flat button uses `fastener.opposite`. Name the two
+   * broad face centres on a slider-owned box, with local Y the thinnest axis.
+   * Both faces ride that slider and name the same box as `materialPart`.
+   * Use a stationary `aperture` on the placket's material, with +Z toward
+   * the hand. The box's full projected stroke must fit its width and height
+   * within the rigid tolerance. The stops put the whole box on opposite sides.
    *
-   * Modeled on MoveIt `CartesianInterpolator::computeCartesianPath`
-   * (`moveit_core/robot_state/include/moveit/robot_state/cartesian_interpolator.hpp`
-   * at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b).
+   * For a turning flat button, `fastener.turn` names the hinge carrying both
+   * faces and the box. The hinge rides the slider. The displayed hinge angle
+   * and slider travel advance together to their specified stops. Preparation
+   * certifies aperture clearance over the continuous rigid stroke.
+   *
+   * The thumb and index close at `time` and follow the slider through
+   * `holdEnd`. If supplied, `steady` gives the other hand a stationary site
+   * to brace. Supplying `end` releases both hands at `holdEnd` and returns
+   * them by `end`. Omitting it holds the final contacts through the phases.
+   *
+   * The part includes the drives, hand tracks and contact windows, `pinched`
+   * and `fastened` events, and the `contact.touch` and `reach.margin` defaults.
+   * Skill and seed do not vary the pinch or slider trajectory.
    *
    * @param context The occurrence's context.
    * @param props The hand, the fastener, its direction and the instants.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `fastener.button`)
-   *   for a button whose face turns away from the hand: use the other hand.
-   *   `affordance` (axis `fastener.opening`) for one narrower than the button:
-   *   widen it. `affordance` (axis `fastener.pull`) for faces that are not
-   *   opposed: name two that are. `reach` (axis `fastener`) for a fastener
-   *   beyond the hand: bring it nearer. `parameter` (axis `at`) for instants out
-   *   of order: order `from`, `at`, `until`, `to`.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `fastener.button`,
+   *   `fastener.opening`, `fastener.pull`, `fastener.articulation` or `steady`
+   *   for incompatible geometry or facing. `reach` on `fastener` when the
+   *   hand cannot make the pinch or reach the stroke. `parameter` on `at`
+   *   for unordered instants, `fastener.travel` for travel past a stop, or
+   *   `fastener.turn` for angles past the hinge's stops.
+   * @see https://moveit.picknik.ai/main/api/html/cartesian__interpolator_8cpp_source.html
    */
   export function fasten<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IFasten<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanHand.fasten",
-      [context, props],
-    );
+    return prepareHumanHandFasten(context, props);
   }
 
   /**
-   * Play notes on an instrument's keys, strings or fingerboard: a melody, a
-   * chord, or a whole score on a piano, a harp, a guitar or a cello.
+   * Work a straight one-way separating zipper on a fixed rigid fixture.
    *
-   * Use it when the notes are the act. Use `measureVoice` first to size the
-   * phases, `chord` for a few given keys, `AutoMovieMotionHumanFoot.pedal` for
-   * pedals and `AutoMovieMotionHumanTrace.along` for a bow.
+   * The pin and pull lanes each have their own slider and opposed pinch faces.
+   * Closing seats the pin in the circular guide before the other hand draws
+   * the pull. Opening returns the pull to its dock before withdrawing the pin.
+   * Both hands keep their fitted pinch through the end of the action.
    *
-   * Each note's digit lies on its key or string at its onset and leaves after
-   * its duration. Notes of one onset form a chord. A digit the note names is
-   * kept, and the others are chosen as `measureVoice` reports.
+   * @param context The occurrence with both hands free and the fixture placed.
+   * @param props The two sliders, the retainer guide and the ordered clock.
+   * @returns Two persistent slider drives and their displayed pinch contacts.
+   * @throws {AutoMovieMotionHumanRefusal} For unordered times, occupied hands,
+   *   incompatible guide or slider geometry, invalid entry state or unreachable pinches.
+   * @see https://www.ykkkorea.com/eng/support/caution/3cf
+   */
+  export function separatingZip<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanHand.ISeparatingZip<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanSeparatingZip(context, props);
+  }
+
+  /**
+   * Play a score on independently supported keys or strings.
    *
-   * Result: the playing arms and hands, a contact window per note, the keys'
-   * drives, and the events `note<n>` at each onset from 1. It reports the
-   * defaults `press.hold` and `reach.margin`.
+   * Add passage seconds to `time`, with approach room after `start`. A key's
+   * `keyTiming` sets first touch at rest and return to rest. It bottoms at the
+   * note's onset and begins to rise at onset plus duration. `fretTiming` can
+   * select a string, stop it before onset and give an exact sounding second.
+   * Named fret bars set the stopping points. Other fingerboards use equal
+   * temperament along the declared string axis. Open strings need no stopping
+   * digit. Use `sound: "none"` when a separate part sounds the fretted notes.
    *
-   * Skill scatters onsets and the seed draws them, within the performer's timing
-   * spread. The fingering never changes with them.
+   * A fretted pluck uses the opposite hand. A strum uses its index, starting
+   * on the beat and following the string declaration order by default. An
+   * explicitly timed strum needs a crossing for every sounding string, in one
+   * direction. A `strums` entry names the shared note onset and sets the hover
+   * keys strictly before its first crossing and after its last crossing. An
+   * envelope fits inside the hands' movement window and leaves its sounding
+   * finger time to move between strums.
    *
-   * Modeled on chords-db `src/db.js` (MIT) at
-   * df06fa7b425cf5fd29485ff6591236b3557e3fac for a chord's frets and fingers. A
-   * keyboard's fingering is `fingering`'s.
+   * Returns arm and digit tracks, digit contact windows, drives for keys with
+   * travel affordances, and `note1` through `noteN` at the score onsets or the
+   * authored sounding seconds. Explicit keys emit `keyAttackN`, `keyDownN`,
+   * `keyReleaseN` and `keyUpN`. Earlier fretting emits `fretN`. Explicit strum
+   * envelopes emit `strumStartN` and `strumEndN` in envelope input order. The
+   * wrist stays over the instrument unless `end` brings it back.
+   * Skill and seed leave the score clock and assignments exact.
+   *
+   * @see https://www.dgp.toronto.edu/papers/gelkoura_SCA2003.pdf
+   * @see https://doi.org/10.3389/fcomp.2019.00008
    *
    * @param context The occurrence's context.
    * @param props The instrument, its notes, the hands and the instants.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `measureVoice`, and
-   *   `parameter` (axis `at`) when the notes end after the phases: lengthen them.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} The same input refusals as
+   *   `measureVoice`, plus `parameter` when a stroke has no interval or exceeds
+   *   the phases, `affordance` for an instrument held by its player and `reach`
+   *   for a missed contact or an uncertified cross-digit clearance.
    */
   export function voice<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IVoice<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanHand.voice",
-      [context, props],
-    );
+    return prepareHumanHandVoice(context, props);
   }
 
   /**
    * Read how notes are played without playing them: each note's hand, digit and
    * site, its fret on a fingerboard, and the passage's seconds.
    *
-   * Use it before `voice` to size the phases. Nothing moves, and skill and seed
-   * change nothing. A chord takes the voicing that spans the fewest frets, and a
-   * passage the digits that move the hand least.
+   * Supply MIDI notes in onset order. The stock upright uses `key1` to
+   * `key88` for MIDI 21 to 108. Other keys use `key<MIDI>` and open strings
+   * use `string<MIDI>`. Fretted strings supply their sites, open pitches and
+   * affordance lengths. Named hands, digits and strings constrain assignment.
+   * Occupancy begins at the authored attack or stop if supplied, and reserves
+   * a key through its return. Concurrent contacts use distinct sites and
+   * digits. Leave time for a released digit to move before reuse. Frets minimize the
+   * simultaneous fret spans before transition cost. Keys use the practical
+   * spans from Parncutt et al. (1997), Appendix. Of equal scores prefer the
+   * hands closer to their sites at entry.
+   * Duration runs from the first onset to the last release or key return. Add
+   * the first note's offset and room for the approach and return when sizing
+   * phases. `voice` also checks placed contacts and strum envelopes.
    *
-   * Modeled on Automatic-Piano-Fingering (MIT) at
-   * d0d2f433c926be5e89540cbafe38bf43820ad2d2 for keys and chords-db `src/db.js`
-   * (MIT) at df06fa7b425cf5fd29485ff6591236b3557e3fac for frets.
+   * @see https://www.ece.uvic.ca/~peterd/papers/PDL_paperICMC2004_ver9.PDF
    *
    * @param context The occurrence's context.
    * @param props The instrument, its notes and the hands that play.
    * @returns The voicing, or why there is none. `affordance` (axis
    *   `instrument.prop`) for a missing key or string site. `parameter` (axis
    *   `notes[i].pitch`) for a pitch the instrument lacks. `reach` (axis
-   *   `notes[i]`) for a chord wider than the hand, with its widest span.
-   * @todo Not implemented: the call throws until its body lands.
+   *   `notes[i]`) when no simultaneous assignment survives.
    */
   export function measureVoice(
     context: IAutoMovieMotionHumanActionContext,
@@ -433,10 +473,13 @@ export namespace AutoMovieMotionHumanHand {
   ):
     | IAutoMovieMotionHumanHandVoiced
     | IAutoMovieMotionHumanMeasureFailure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanHand.measureVoice",
-      [context, props],
-    );
+    try {
+      return measureHumanHandVoice(context, props).result;
+    } catch (error: unknown) {
+      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      const { kind, axis, value, feasible, reason, fix } = error;
+      return { success: false, kind, axis, value, feasible, reason, fix };
+    }
   }
 
   /**
@@ -608,15 +651,16 @@ export namespace AutoMovieMotionHumanHand {
    *   into it (the reach-to-grasp aperture, Jeannerod 1984). Absent, the
    *   digits close from where they are.
    *
-   * The closed angles are solved once, at `at`, each digit curled proximal to
-   * distal until each phalanx first touches the solids: the hand where the
-   * arm's goal beneath holds it at `at` (the last limb track of the parts the
-   * context carries, `AutoMovieMotionHumanAuthoring.over`; the entry pose's
-   * hand when none), the site's solids where they are at that second (the
-   * performer's own on its entry pose), and the digits starting from their
-   * entry angles. The digits blend from the motion beneath to those angles and
-   * back, joint by joint, by a minimum-jerk weight; an aperture writes them
-   * fully from its start until the opening.
+   * The closed angles are solved once. For an own-body site, the wrist and
+   * colliders are read from the same posed skeleton at closure, with the parts
+   * supplied by `AutoMovieMotionHumanAuthoring.over` applied to the entry.
+   * For an external site, the wrist uses the arm's goal beneath at closure
+   * or the entry wrist when absent. Each phalanx curls until it first touches
+   * the solids, starting from its entry angles.
+   *
+   * The digits blend from the posture beneath to the closed angles and back,
+   * joint by joint, by a minimum-jerk weight. An aperture takes over the
+   * digits from its start until the opening begins.
    *
    * Result: one joint track per closing digit bone, keyed at the aperture's
    * start and peak (with `open`) and at the closure, from the start of closing
@@ -713,7 +757,7 @@ export namespace AutoMovieMotionHumanHand {
         props.side,
         props.grip ?? solids.grip,
       )(
-        prepareWristAt(context, props.side)(closed),
+        solids.wrist ?? prepareWristAt(context, props.side)(closed),
         solids.colliders,
         entered,
       ).joints;
@@ -780,10 +824,10 @@ export namespace AutoMovieMotionHumanHand {
         },
       ),
       events: [
-        { name: "gripClosed", ratio: closed / props.phases.end },
+        { name: "gripClosed", time: closed },
         ...(props.end === undefined
           ? []
-          : [{ name: "gripOpen", ratio: opened / props.phases.end }]),
+          : [{ name: "gripOpen", time: opened }]),
       ],
       defaults: [
         closure.use,
@@ -919,50 +963,7 @@ export namespace AutoMovieMotionHumanHand {
       props.side,
       props.rotation,
     );
-    return (
-      press: IAutoMovieMotionHumanHand.ISitePress,
-    ): IAutoMovieVector3 => {
-      const digit: IStraightDigit | undefined = digits.find(
-        (straight: IStraightDigit): boolean => straight.digit === press.digit,
-      );
-      if (digit === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "digit",
-          value: press.digit,
-          feasible: {
-            kind: "alternatives",
-            values: digits.map(
-              (straight: IStraightDigit): string => straight.digit,
-            ),
-          },
-          reason: `the ${props.side} hand has no ${press.digit} to press with`,
-          fix: "press with a digit the hand has",
-        });
-      const drop: number = props.hover + press.travel;
-      const slope: number = AutoMovieEngineVector3.dot(
-        digit.along,
-        press.normal,
-      );
-      const tangentSquared: number =
-        drop * drop * Math.max(0, 1 - slope * slope);
-      const advance: number =
-        digit.length -
-        drop * slope -
-        Math.sqrt(Math.max(0, digit.length * digit.length - tangentSquared));
-      return AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.addScaled(
-          AutoMovieEngineVector3.addScaled(
-            press.point,
-            press.normal,
-            props.hover,
-          ),
-          digit.along,
-          advance,
-        ),
-        digit.surface,
-      );
-    };
+    return pressWristReader(digits, props);
   }
 
   /**
@@ -1281,25 +1282,29 @@ export namespace AutoMovieMotionHumanHand {
    *   `target` (the key's frame, read at every second: its origin on the key's
    *   top, +Y out of the key) and its `travel` (how far that key goes down,
    *   metres, positive; a fretted string's depth to the fret).
-   * - `from`, `at`, `until`, `to`: as `press` takes them, shared by every key.
+   * - `start`, `time`, `holdEnd`, `end`: the common top, bottom, lift and
+   *   return instants. Omit `holdEnd` for the default hold and `end` for a
+   *   return that takes as long as the descent. Both stop at the phase end.
    *
    * Each digit's surface is asked onto its key's point lowered by its travel
    * times one minimum-jerk depth (Flash and Hogan 1985), facing against the
    * key's +Y, fitted at the four instants as `press` fits its digit.
    *
    * Result: one joint track per bone of every key's digit from `from` to
-   * `to`, keyed at the four instants; the events `pressed` at `at` and
+   * `end`, keyed at the stroke instants; the events `pressed` at `time` and
    * `lifted` when the lift starts; `press.hold` reported when it was read.
-   * Skill and seed change nothing.
+   * The digit points must meet `contact.point` at those instants. The joint
+   * spans must certify clearance within `contact.touch`. Skill and seed change
+   * nothing.
    *
    * @example
-   *   // An E minor shape's two fretted strings, held by index and middle.
+   *   // An E minor shape's two fretted strings, held by middle and ring.
    *   AutoMovieMotionHumanHand.chord(context, {
    *     phases,
    *     side: "left",
-   *     from: "reach",
-   *     at: "stop",
-   *     until: "release",
+   *     start: "reach",
+   *     time: "stop",
+   *     holdEnd: "release",
    *     keys: [
    *       { digit: "middleTip", target: fret2String5, travel: 0.002 },
    *       { digit: "ringTip", target: fret2String4, travel: 0.002 },
@@ -1313,8 +1318,9 @@ export namespace AutoMovieMotionHumanHand {
    *   name at least one. `parameter` on `keys[i].digit` for a digit two keys
    *   name: give each key its own digit. `parameter` on `keys[i].travel` for a
    *   travel that is not positive: give the key's travel in metres. `parameter`
-   *   on `at` where it is not after `from`: name the fully-down instant after
-   *   the start.
+   *   for out-of-order stroke instants. `reach` on `keys[i].target` for a
+   *   missed point or on `keys` for overlapping digit colliders or uncertified
+   *   clearance between keys.
    */
   export function chord<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1328,26 +1334,30 @@ export namespace AutoMovieMotionHumanHand {
         reason: "a chord presses at least one key",
         fix: "name at least one key",
       });
-    props.keys.forEach(
-      (key: IAutoMovieMotionHumanHand.IChordKey, i: number): void => {
-        const finger: string = surfaceOf(key.digit).digit;
-        if (
-          props.keys
-            .slice(0, i)
-            .some(
-              (earlier: IAutoMovieMotionHumanHand.IChordKey): boolean =>
-                surfaceOf(earlier.digit).digit === finger,
-            )
-        )
+    const digits = props.keys.map((key: IAutoMovieMotionHumanHand.IChordKey) => ({
+      digit: `${props.side}${surfaceOf(key.digit).digit}` as AutoMovieHumanDigit,
+      surface: key.digit,
+    }));
+    const used = new Map<AutoMovieHumanDigit, number>();
+    for (const [index, { digit, surface }] of digits.entries()) {
+      if (used.has(digit))
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
-            axis: `keys[${i}].digit`,
-            value: key.digit,
-            reason: `an earlier key of the chord is pressed by the ${finger.toLowerCase()} too`,
+            axis: `keys[${index}].digit`,
+            value: surface,
+            reason: `an earlier key of the chord uses ${digit} too`,
             fix: "give each key its own digit",
           });
-      },
-    );
+      if (!AutoMovieEngineKinematics.humanoidDigitBones(digit).every(
+        (bone: AutoMovieHumanoidBone): boolean => context.body.topology.reachableBones.includes(bone),
+      ))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter", axis: `keys[${index}].digit`, value: surface,
+          reason: `the rig does not have a complete ${digit}`,
+          fix: "use a digit the rig has",
+        });
+      used.set(digit, index);
+    }
     return pressing(
       context,
       props,
@@ -1355,12 +1365,12 @@ export namespace AutoMovieMotionHumanHand {
       "keys",
       undefined,
       "AutoMovieMotionHumanHand.chord",
+      { digits, axis: (digit: AutoMovieHumanDigit): string => `keys[${used.get(digit)!}].target` },
     );
   }
 
   /**
-   * Chooses which finger plays each note of a piano passage, or strikes each
-   * key of typed text: the fingering a pianist or a touch typist would use.
+   * Choose the digit for each piano note, keystroke or press on a prop.
    *
    * Use it before pressing: it says which hand and digit `press` each note or
    * key with. It is pure; it plans no motion. A piano passage is a single
@@ -1380,7 +1390,8 @@ export namespace AutoMovieMotionHumanHand {
    *   contact that names none. A free contact takes the digit on the path that
    *   keeps the wrist's travel between one hand's consecutive presses least
    *   (ElKoura and Singh 2003, Handrix, SCA), read on the sites' frames at
-   *   the action's start; ties go to the smaller finger, earliest first.
+   *   the action's start. Ties go to the smaller finger at the first differing
+   *   contact. Free contacts choose among the hand's available fingertips.
    *
    * A piano fingering is the one of least difficulty under the twelve rules of
    * Parncutt, Sloboda, Clarke, Raekallio and Desain (1997, Music Perception
@@ -1398,20 +1409,21 @@ export namespace AutoMovieMotionHumanHand {
    * column, the little fingers every key outward, a digit key the column of the
    * letter below and to its right, and the space bar the right thumb.
    *
-   * Result: one assignment per note or keystroke in order: its hand, its digit
+   * Result: one assignment per input in order: its hand, its digit
    * (the finger's tip, `thumbTip` to `littleTip`) and, for typing, the finger's
    * home key. Skill and seed change nothing.
    *
    * @param context The occurrence's context.
-   * @param props The passage or the keystrokes.
-   * @returns One assignment per note or keystroke, in order.
+   * @param props The passage, keystrokes or site contacts.
+   * @returns One assignment per input, in order.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `notes[i].pitch` for a
    *   note without a pitch: give every note its MIDI pitch. `parameter` on
    *   `notes`, with the leap's first note, where no two fingers span a leap
    *   within their practical span: split the passage at the leap. `parameter`
    *   on `keystrokes[i].key` for a key that is not one lower-case character of
    *   a US QWERTY key or the space bar: type a shifted character as its
-   *   unshifted key.
+   *   unshifted key. For sites, `parameter` on `digit` if the hand lacks a
+   *   fixed digit or has no fingertip for a free contact.
    */
   export function fingering<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1494,6 +1506,57 @@ export namespace AutoMovieMotionHumanHand {
   }
 }
 
+/** Bind the wrist calculation to the digits present in the turned hand. */
+function pressWristReader(
+  digits: readonly IStraightDigit[],
+  props: Pick<IAutoMovieMotionHumanHand.IPressWrist, "side" | "hover">,
+): (press: IAutoMovieMotionHumanHand.ISitePress) => IAutoMovieVector3 {
+  return (
+    press: IAutoMovieMotionHumanHand.ISitePress,
+  ): IAutoMovieVector3 => {
+    const digit: IStraightDigit | undefined = digits.find(
+      (straight: IStraightDigit): boolean => straight.digit === press.digit,
+    );
+    if (digit === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "digit",
+        value: press.digit,
+        feasible: {
+          kind: "alternatives",
+          values: digits.map(
+            (straight: IStraightDigit): string => straight.digit,
+          ),
+        },
+        reason: `the ${props.side} hand has no ${press.digit} to press with`,
+        fix: "press with a digit the hand has",
+      });
+    const drop: number = props.hover + press.travel;
+    const slope: number = AutoMovieEngineVector3.dot(
+      digit.along,
+      press.normal,
+    );
+    const tangentSquared: number =
+      drop * drop * Math.max(0, 1 - slope * slope);
+    const advance: number =
+      digit.length -
+      drop * slope -
+      Math.sqrt(Math.max(0, digit.length * digit.length - tangentSquared));
+    return AutoMovieEngineVector3.subtract(
+      AutoMovieEngineVector3.addScaled(
+        AutoMovieEngineVector3.addScaled(
+          press.point,
+          press.normal,
+          props.hover,
+        ),
+        digit.along,
+        advance,
+      ),
+      digit.surface,
+    );
+  };
+}
+
 /*
  * The digit of each contact, finger by finger and hand by hand, with the hand
  * turned once for its first site.
@@ -1502,6 +1565,7 @@ function fingerContacts(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHandSites,
 ): readonly IAutoMovieMotionHumanHand.IAssignment[] {
+  if (props.contacts.length === 0) return [];
   const hover: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "press.hover",
   }).value;
@@ -1531,44 +1595,43 @@ function fingerContacts(
       };
     },
   );
-  return SIDES.flatMap(
-    (
-      side: AutoMovieHumanSide,
-    ): readonly IAutoMovieMotionHumanHand.IAssignment[] => {
-      const hand: readonly IContactPress[] = presses.filter(
-        (press: IContactPress): boolean => press.side === side,
-      );
-      if (hand.length === 0) return [];
-      return fingerSites(
-        context.body,
-        hand,
-        {
-          side,
-          hover,
-          rotation: AutoMovieMotionHumanHand.pressFacing({
-            side,
-            from: context.entry.posture.root,
-            point: hand[0]!.point,
-            normal: hand[0]!.normal,
-          }),
-        },
-      ).map(
-        (
-          digit: IAutoMovieMotionHumanHand.DigitSurface,
-          i: number,
-        ): IAutoMovieMotionHumanHand.IAssignment => ({
-          note: hand[i]!.note,
-          side,
-          digit,
-        }),
-      );
-    },
-  ).sort(
-    (
-      a: IAutoMovieMotionHumanHand.IAssignment,
-      b: IAutoMovieMotionHumanHand.IAssignment,
-    ): number => a.note - b.note,
-  );
+  const assigned: IAutoMovieMotionHumanHand.IAssignment[] = [];
+  for (const side of SIDES) {
+    const hand: readonly IContactPress[] = presses.filter(
+      (press: IContactPress): boolean => press.side === side,
+    );
+    const first: IContactPress | undefined = hand[0];
+    if (first === undefined) continue;
+    const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing({
+      side,
+      from: context.entry.posture.root,
+      point: first.point,
+      normal: first.normal,
+    });
+    const straight: readonly IStraightDigit[] = straightDigits(
+      context.body, side, rotation,
+    );
+    const free: readonly IAutoMovieMotionHumanHand.DigitSurface[] = TIPS.filter(
+      (tip: IAutoMovieMotionHumanHand.DigitSurface): boolean =>
+        straight.some(({ digit }: IStraightDigit): boolean => digit === tip),
+    );
+    if (
+      free.length === 0 &&
+      hand.some(({ digit }: IContactPress): boolean => digit === undefined)
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "digit",
+        value: side,
+        reason: `the ${side} hand has no fingertip that can press a site`,
+        fix: "choose a hand with a fingertip",
+      });
+    const digits: readonly IAutoMovieMotionHumanHand.DigitSurface[] =
+      fingerSites(hand, free, pressWristReader(straight, { side, hover }));
+    for (const [i, { note }] of hand.entries())
+      assigned[note] = { note, side, digit: digits[i]! };
+  }
+  return assigned;
 }
 
 /* A contact as pressed: its hand, its site and its place in the sequence. */
@@ -1616,12 +1679,13 @@ const DIGITS: readonly IAutoMovieMotionHumanGrip.Digit[] = [
 /*
  * The solids a site's closure reads, placed at an action second: a prop's
  * shapes on its frame; another performer's colliders on their displayed
- * bones; or the acting performer's own colliders on its entry pose, without
- * the closing hand and its forearm. A prop's site names its grip.
+ * bones; or the acting performer's colliders and wrist on one prepared pose.
+ * The own-body solids exclude the closing hand and forearm.
  */
 interface ISolids {
   grip: AutoMovieGripKind;
   colliders: IAutoMovieCurlChainUntilContact.ICollider[];
+  wrist?: IAutoMovieMotionHumanHand.IWrist;
 }
 
 function prepareSolidsAt(
@@ -1636,18 +1700,29 @@ function prepareSolidsAt(
       `${side}LowerArm`,
       ...digitBones(side),
     ];
-    const solids: ISolids = {
-      grip: "power",
-      colliders: placed(
-        prepareHumanColliderPlacement(context.body)(
-          humanFrameScope.preparePosed(context.body)(context.entry.posture),
-        ).filter(
-          (part: IHumanColliderPlacementPlaced): boolean =>
-            !own.includes(part.bone),
+    const beneath: (t: number) => IAutoMovieMotionHumanPosture =
+      context.beneath?.length
+        ? prepareHumanBeneath(context)
+        : () => context.entry.posture;
+    const pose: ReturnType<typeof humanFrameScope.preparePosed> =
+      humanFrameScope.preparePosed(context.body);
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(context.body);
+    const index: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+    return (t: number): ISolids => {
+      const bones: IAutoMovieResolvedBones = pose(beneath(t));
+      const wrist: IAutoMovieResolvedBone = bones[index]!;
+      return {
+        grip: "power",
+        colliders: placed(
+          place(bones).filter(
+            (part: IHumanColliderPlacementPlaced): boolean =>
+              !own.includes(part.bone),
+          ),
         ),
-      ),
+        wrist: { point: wrist.worldPosition, rotation: wrist.worldRotation },
+      };
     };
-    return (): ISolids => solids;
   }
   const prop: IAutoMovieMotionHumanPropReader | undefined = readProp(
     context,
@@ -1858,13 +1933,16 @@ function digitTracks(
   context: IAutoMovieMotionHumanActionContext,
   keys: readonly IDigitKey[],
   command: string,
+  audit?: (key: IDigitKey, pose: IAutoMoviePose) => void,
 ): IAutoMovieMotionHumanPreparedJoint[] {
   const fit: ReturnType<typeof prepareFitHumanDigits> = prepareFitHumanDigits(
     context.body,
   );
   const fitted: IAutoMoviePose[] = keys.map((key: IDigitKey): IAutoMoviePose => {
     context.work?.({ kind: "fit", operation: "fitHumanDigits", command });
-    return fit(context.entry.pose, key.digits);
+    const pose: IAutoMoviePose = fit(context.entry.pose, key.digits);
+    audit?.(key, pose);
+    return pose;
   });
   // Each fitted pose's joints by their bones, read once where the fit gives
   // them.
@@ -1933,6 +2011,11 @@ interface IPressStop {
   depth: number;
 }
 
+interface IChordAudit {
+  digits: Parameters<typeof prepareInstrumentDigitFits>[2];
+  axis: (digit: AutoMovieHumanDigit) => string;
+}
+
 /*
  * One hand's press (`press`, `chord`): every key's digit on its key's point
  * lowered by its travel times the depth, which runs 0 at `from`, 1 at `at`,
@@ -1958,6 +2041,7 @@ function pressing<Instant extends string>(
   axis: string,
   drive: string | undefined,
   command: string,
+  chord?: IChordAudit,
 ): IAutoMovieMotionHumanPreparedPart {
   const start: number = props.phases.time(props.start);
   const down: number = props.phases.time(props.time);
@@ -1993,6 +2077,14 @@ function pressing<Instant extends string>(
       ? lifts + (down - start)
       : props.phases.time(props.end),
   );
+  if (chord !== undefined && (lifts < down || up < lifts ||
+      (up === lifts && props.end !== undefined && up < props.phases.end)))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter", axis: lifts < down ? "holdEnd" : "end",
+      value: lifts < down ? lifts : up,
+      reason: "the chord's lift and return must follow the downstroke in order",
+      fix: "place the lift at or after time and the return after the lift",
+    });
   const stops: IPressStop[] = [
     { time: start, depth: 0 },
     { time: down, depth: 1 },
@@ -2032,8 +2124,9 @@ function pressing<Instant extends string>(
       }),
     };
   });
-  return prepareHumanPart({
-    tracks: digitTracks(
+  const audit = chord === undefined ? undefined : prepareInstrumentDigitFits(context, props.side, chord.digits);
+  const poses: IAutoMoviePose[] = [];
+  const tracks: IAutoMovieMotionHumanPreparedJoint[] = digitTracks(
       context,
       stops.map((stop: IPressStop): IDigitKey => {
         const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(stop.time);
@@ -2072,16 +2165,23 @@ function pressing<Instant extends string>(
         return { time: stop.time, digits };
       }),
       command,
-    ),
+      audit === undefined ? undefined : (key: IDigitKey, pose: IAutoMoviePose): void => {
+        audit.verify(pose, key.time, key.digits, chord!.axis);
+        poses.push(pose);
+      },
+    );
+  audit?.certify(tracks, poses, start, stops.at(-1)!.time);
+  return prepareHumanPart({
+    tracks,
     drives:
       drive === undefined
         ? []
         : [pressDrive(context, keys[0]!.target, drive, stops)],
     events: [
-      { name: "pressed", ratio: down / props.phases.end },
-      { name: "lifted", ratio: lifts / props.phases.end },
+      { name: "pressed", time: down },
+      { name: "lifted", time: lifts },
     ],
-    defaults: hold === undefined ? [] : [hold.use],
+    defaults: [...(hold === undefined ? [] : [hold.use]), ...(audit?.defaults ?? [])],
   });
 }
 

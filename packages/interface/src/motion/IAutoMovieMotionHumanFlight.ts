@@ -20,6 +20,7 @@ import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanContactWindowGround } from "./IAutoMovieMotionHumanContactWindowGround";
 import type { IAutoMovieMotionHumanContactWindowPropSupport } from "./IAutoMovieMotionHumanContactWindowPropSupport";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 
 /**
  * A performer's airborne interval expressed as shares of the action's duration,
@@ -101,7 +102,7 @@ export namespace IAutoMovieMotionHumanFlight {
     /** The world velocity at entry, metres per second. */
     velocity: IAutoMovieVector3;
 
-    /** The `waterEntry` event relative to the duration `time`. */
+    /** The `waterEntry` event at the action second `time`. */
     event: IAutoMovieMotionEvent;
 
     /** Foot plants through release, as shares of `time`. */
@@ -109,6 +110,179 @@ export namespace IAutoMovieMotionHumanFlight {
 
     /** The world position of the hips, from release through entry. */
     hipsAt(time: number): IAutoMovieVector3;
+
+    /**
+     * Hold the entry shape on the terminal flight and carry it into a
+     * constant-deceleration stop under the plane. The preceding part supplies
+     * the release and meets the measured hip position and held shape at
+     * line-up. This part holds the stopped pose through the action's end.
+     */
+    prepareImmersion<Instant extends string>(
+      props: IWaterImmersion<Instant>,
+    ): IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /** Named action instants for a fixed-shape water entry and its arrest. */
+  export interface IWaterImmersion<Instant extends string> {
+    /** The same action clock as the measured flight. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** When the entry shape is aligned on the airborne path, before contact. */
+    start: Instant;
+
+    /** When the hips stop, with both wrists, head, hips and ankles submerged. */
+    stop: Instant;
+  }
+
+  /** A horizontal patch of water in world metres. */
+  export interface IWaterPatch {
+    /** Water surface height. */
+    height: number;
+
+    /** Lower and upper X bounds, with positive finite width. */
+    x: readonly [number, number];
+
+    /** Lower and upper Z bounds, with positive finite depth. */
+    z: readonly [number, number];
+  }
+
+  /** A feet-first entry from the displayed release over a finite water patch. */
+  export interface IFeetFirstWaterEntry extends Omit<IDive, "water"> {
+    /** The patch containing the measured markers from entry through stop. */
+    water: IWaterPatch;
+  }
+
+  /** The measured crossing of the leading foot socket. */
+  export interface IFeetFirstWaterContact extends Omit<
+    IWaterEntryPrepared, "hand" | "point" | "bracket" | "prepareImmersion"
+  > {
+    /** The closed interval at the descending socket crossing, in action seconds. */
+    bracket: IAutoMovieResolveContactEvents.IContinuousBracket;
+
+    /** The foot that reaches the water first. Ties select the left foot. */
+    foot: "leftFoot" | "rightFoot";
+
+    /** The first displayed socket. Ties prefer heel, sole, ball, then toe. */
+    socket:
+      | "heelLeft" | "soleLeft" | "ballLeft" | "toeLeft"
+      | "heelRight" | "soleRight" | "ballRight" | "toeRight";
+
+    /** The socket's crossing point in world metres. */
+    point: IAutoMovieVector3;
+  }
+
+  /** One action clock from dry line-up through the feet-first stop. */
+  export interface IFeetFirstWaterImmersion<Instant extends string>
+    extends Omit<IWaterImmersion<Instant>, "stop"> {
+    /** When the hips stop with the 14 measured markers submerged. */
+    stop: Instant;
+
+    /** Any intermediate direct flight shapes before line-up, in chronological order. */
+    keys?: readonly IDiveShapeKey<Instant>[];
+  }
+
+  /** The feet-first contact and its single dry-to-immersed display stage. */
+  export interface IPreparedFeetFirstWaterEntry {
+    /** The shared crossing, measured from the displayed release. */
+    entry: IFeetFirstWaterContact;
+
+    /** Place the airborne shape keys, terminal flight, braking and stopped hold. */
+    prepareImmersion<Instant extends string>(
+      props: IFeetFirstWaterImmersion<Instant>,
+    ): IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /** A single-foot plant, ball pivot and rebound between flights. */
+  export interface IOneFootSupport<Instant extends string> {
+    /** The action's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** When the displayed sole reaches its level support. */
+    start: Instant;
+
+    /** The deepest compression and the start of the ball pivot. */
+    pivot: Instant;
+
+    /** When the foot releases, carrying the requested root velocity. */
+    end: Instant;
+
+    /** The foot that supports the body throughout the interval. */
+    side: AutoMovieHumanSide;
+
+    /** Vertical root compression below touchdown, metres. */
+    depth: number;
+
+    /** Heel rise about the ball at release, degrees, above zero through 45. */
+    heel: number;
+
+    /** World root velocity at release, metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** World height of the support plane, metres, zero when absent. */
+    height?: number;
+  }
+
+  /** First material arrival onto a finite, independently movable mat layer. */
+  export interface IMatArrival<Instant extends string> {
+    /** The action's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** Opening of the incoming dry flight search. */
+    start: Instant;
+
+    /** Last possible arrival instant on the displayed approach. */
+    through: Instant;
+
+    /** End of the bearing interval. */
+    end: Instant;
+
+    /** The separate receiving prop and its bounded material face. */
+    mat: IAutoMovieMotionFrameTargetSite;
+
+    /** The expected first bearing part. */
+    land: "back" | "feet" | "chest";
+
+    /** The receiving layer's loaded undamped frequency, hertz. */
+    frequency: number;
+
+    /** The receiving layer's available inward travel, metres. */
+    travel: number;
+  }
+
+  /** A hands-first dive whose takeoff pose comes from the displayed release. */
+  export interface IDive extends Omit<IWaterEntry, "takeoff" | "velocity"> {
+    /** Hip velocity just after release, m/s. Defaults to the displayed incoming rate. */
+    velocity?: IAutoMovieVector3;
+  }
+
+  /** An optional direct airborne pose on the way to line-up. */
+  export interface IDiveShapeKey<Instant extends string> {
+    /** When the shape is reached, between release and line-up. */
+    time: Instant;
+
+    /** The shape's heading and joint angles. The ballistic flight places it. */
+    posture: IAutoMovieMotionHumanPosture;
+  }
+
+  /** The action clock and shape keys for the dry part of a measured dive. */
+  export interface IDiveLineup<Instant extends string> {
+    /** The same action clock as the immersion. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** When the diver has adopted the held entry shape, before meeting water. */
+    end: Instant;
+
+    /** Any intermediate shapes, in chronological order. */
+    keys?: readonly IDiveShapeKey<Instant>[];
+  }
+
+  /** A dry lead-in and its matching terminal flight and water entry. */
+  export interface IPreparedDive {
+    /** The shared water crossing, including preparation of the immersion. */
+    entry: IWaterEntryPrepared;
+
+    /** Prepare dry flight up to the opening instant of the terminal flight. */
+    prepareLineup<Instant extends string>(props: IDiveLineup<Instant>): IAutoMovieMotionHumanPreparedPart;
   }
 
   /**
@@ -210,17 +384,6 @@ export namespace IAutoMovieMotionHumanFlight {
      * a landing stance without a jump.
      */
     velocity?: IAutoMovieVector3;
-
-    /**
-     * The whole-body angular momentum the flight carries, given or solved
-     * from its turns. With it, the body turns about its centre of mass. One
-     * arc of an act at most states it. The body keeps its attitude when absent.
-     *
-     * @todo Delete: `AutoMovieMotionHumanFlight.rotate` flies a turning body.
-     */
-    momentum?:
-      | IAutoMovieMotionHumanFlightMomentum
-      | IAutoMovieMotionHumanFlightTurns;
 
     /**
      * Gravity's acceleration, metres per second squared, not negative:

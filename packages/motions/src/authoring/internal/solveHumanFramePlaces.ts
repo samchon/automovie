@@ -20,6 +20,7 @@ export function solveHumanFramePlaces(
 ): IHumanFrameSolves {
   switch (target.type) {
     case "offset":
+    case "ring":
       return { of: solveHumanFramePlaces(context, target.of) };
     case "surfacePatch":
       return {
@@ -40,6 +41,17 @@ export function solveHumanFramePlaces(
         of: solveHumanFramePlaces(context, target.of),
         from: solveHumanFramePlaces(context, target.from),
         to: solveHumanFramePlaces(context, target.to),
+      };
+    case "between":
+      return {
+        a: solveHumanFramePlaces(context, target.a),
+        b: solveHumanFramePlaces(context, target.b),
+      };
+    case "aimed":
+      return {
+        at: solveHumanFramePlaces(context, target.at),
+        toward: solveHumanFramePlaces(context, target.toward),
+        roll: solveHumanFramePlaces(context, target.roll),
       };
     case "place":
       if (target.side === undefined) return {};

@@ -1,7 +1,7 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
-  IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -15,11 +15,11 @@ import { humanFixture } from "../../internal/fixtures/humanFixture";
  * Scenarios:
  *
  * 1. Look up the stored hips and left hand and receive their indexed objects.
- * 2. Read a bone absent from the fixture's index and receive `undefined` .
+ * 2. Read a bone absent from the fixture's index and receive `undefined`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify identity-preserving lookup and absence.
- * @evidence contracts/development/testing.md#behavioral-verification The lookup uses a map of actual fixture rig records.
- * @evidence contracts/development/testing.md#independent-expectations Expected object references come directly from the fixture's map entries.
+ * @evidence contracts/development/testing.md#behavioral-verification The lookup uses a sparse array of actual fixture rig records.
+ * @evidence contracts/development/testing.md#independent-expectations Expected object references come directly from the stored rig records placed at their canonical indices.
  */
 export async function test_motions_body_read_human_bone(): Promise<void> {
   const stored: IHumanFixture = await humanFixture("m-average");
@@ -30,12 +30,10 @@ export async function test_motions_body_read_human_bone(): Promise<void> {
   }
   const hips: IAutoMovieBone = record("hips");
   const hand: IAutoMovieBone = record("leftHand");
-  const body: Pick<IAutoMovieMotionHumanBody, "bones"> = {
-    bones: new Map<AutoMovieHumanoidBone, IAutoMovieBone>([
-      ["hips", hips],
-      ["leftHand", hand],
-    ]),
-  };
+  const bones: (IAutoMovieBone | undefined)[] = [];
+  bones[AutoMovieEngineBoneIndex.hips] = hips;
+  bones[AutoMovieEngineBoneIndex.leftHand] = hand;
+  const body = { bones };
   TestValidator.predicate("the hips", readHumanBone(body, "hips") === hips);
   TestValidator.predicate(
     "the left hand",

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -7,22 +11,26 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWarp,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanWarp } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanWarp";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** The authored root's forward speed along +Z, metres per second. */
 const SPEED: number = 0.2;
@@ -84,8 +92,7 @@ const HAND: IAutoMovieVector3 = { x: -0.25, y: 1.1, z: 0.35 };
  */
 export async function test_motions_authoring_warp_root(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
@@ -126,30 +133,35 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
     posture: (seconds: number) => IAutoMovieMotionHumanPosture,
     props: Omit<
       IAutoMovieMotionHumanWarp.IRoot<"lead" | "warp" | "hold" | "start" | "end">,
-      "phases" | "from" | "at"
+      "phases" | "start" | "time"
     >,
-  ): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanAuthoring.act(context, {
-      phases,
-      base: { ...syntheticHumanPlan({ duration: 2 }), posture },
-      parts: [
-        AutoMovieMotionHumanWarp.root(context, {
-          phases,
-          from: "warp",
-          at: "hold",
-          ...props,
-        }),
-      ],
+  ): Pick<IAutoMovieMotionHumanActionPlan, "posture"> {
+    const base = prepareHumanPlan({
+      end: phases.end, events: [], hands: ["right"], posture,
+      contacts: posture(FROM).limbs.leftLeg?.planted
+        ? [{ part: "leftFoot", kind: "plant", start: 0, end: 1, support: { kind: "ground" } }]
+        : [],
     });
+    const owner = AutoMovieMotionHumanAuthoring.over(context, [base]);
+    const part = AutoMovieMotionHumanWarp.root(owner, {
+      phases, start: "warp", time: "hold", ...props,
+    });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [part] });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    const frames = motion.inputs.map(({ target, delay }) =>
+      AutoMovieMotionHumanFrame.prepareSample(owner, { target, ...(delay === undefined ? {} : { delay }) }));
+    return {
+      posture(time) {
+        const active = time === motion.end ? time * (1 - Number.EPSILON) : time;
+        return read(active, frames.map((frame) => frame(active)), undefined, context.entry.posture);
+      },
+    };
   }
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: {
       position: GOAL,
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        HEADING,
-      ),
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(HEADING),
     },
   };
   const translation: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -158,7 +170,7 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
   );
 
   // 1. The landing, the untouched lead and the held displacement.
-  const warped: IAutoMovieMotionHumanActionPlan = plan(glide, { target });
+  const warped: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(glide, { target });
   TestValidator.predicate(
     "the root lands on the target facing it",
     vclose(warped.posture(AT).root, GOAL, 1e-12) &&
@@ -196,7 +208,7 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
         ) && nclose(warped.posture(t).yaw, HEADING * share(t), 1e-9),
     ),
   );
-  const quick: IAutoMovieMotionHumanActionPlan = plan(glide, {
+  const quick: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(glide, {
     target,
     mask: { rotationRate: 2 },
   });
@@ -210,10 +222,7 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
   const t3: number = 1.2;
   const moved: IAutoMovieMotionHumanPosture = warped.posture(t3);
   const pivot: IAutoMovieVector3 = glide(t3).root;
-  const turn = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    HEADING * share(t3),
-  );
+  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(HEADING * share(t3));
   const carried = (p: IAutoMovieVector3): IAutoMovieVector3 =>
     AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
@@ -226,37 +235,22 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
       AutoMovieEngineVector3.scale(translation, share(t3)),
     );
   const authored: IAutoMovieMotionHumanPosture = glide(t3);
-  TestValidator.predicate(
-    "the opening's plant stays",
-    JSON.stringify(moved.limbs.leftLeg) ===
-      JSON.stringify(authored.limbs.leftLeg),
-  );
-  TestValidator.predicate(
-    "the lifted foot and the hand go round the root and move with it",
-    vclose(
-      moved.limbs.rightLeg!.point,
-      carried(authored.limbs.rightLeg!.point),
-      1e-12,
-    ) &&
-      vclose(
-        moved.limbs.rightArm!.point,
-        carried(authored.limbs.rightArm!.point),
-        1e-12,
-      ) &&
-      vclose(
-        moved.limbs.rightArm!.bend,
-        carried(authored.limbs.rightArm!.bend),
-        1e-12,
-      ) &&
-      vclose(
-        AutoMovieEngineQuaternion.rotateVector(
-          moved.limbs.rightArm!.rotation!,
-          { x: 0, y: 0, z: 1 },
-        ),
-        AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 }),
-        1e-12,
-      ),
-  );
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const demand = body.poseResolution.prepareBones(["leftFoot", "rightFoot", "rightHand", "head"]);
+  const placed = demand.map(display(moved));
+  const under = demand.map(display(authored));
+  const left = AutoMovieEngineBoneIndex.leftFoot;
+  const right = AutoMovieEngineBoneIndex.rightFoot;
+  const hand = AutoMovieEngineBoneIndex.rightHand;
+  TestValidator.predicate("the opening's plant stays",
+    vclose(placed[left]!.worldPosition, under[left]!.worldPosition, 1e-3));
+  TestValidator.predicate("the lifted foot and wrist follow the rigid displacement",
+    vclose(placed[right]!.worldPosition, carried(under[right]!.worldPosition), 1e-3) &&
+      vclose(placed[hand]!.worldPosition, carried(under[hand]!.worldPosition), 1e-3));
+  const wristAxis = { x: 0, y: 0, z: 1 };
+  TestValidator.predicate("the carried wrist turns with the root",
+    vclose(AutoMovieEngineQuaternion.rotateVector(placed[hand]!.worldRotation, wristAxis),
+      AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineQuaternion.rotateVector(under[hand]!.worldRotation, wristAxis)), 1e-3));
 
   // 4. The mask and the facing turn.
   const masked: IAutoMovieMotionHumanPosture = plan(glide, {
@@ -296,7 +290,7 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
   );
 
   // 5. A live target: the authored root itself, 0.3 m ahead.
-  const live: IAutoMovieMotionHumanActionPlan = plan(glide, {
+  const live: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(glide, {
     target: {
       type: "offset",
       of: { type: "root" },
@@ -339,21 +333,14 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
     ...glide(seconds),
     limbs: {},
   });
-  const headed: IAutoMovieMotionHumanActionPlan = plan(loose, {
+  const headed: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(loose, {
     target,
     point: { type: "link", link: "head" },
   });
-  const head: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-    context,
-    {
-      target: { type: "link", link: "head" },
-      seconds: AT,
-      before: (seconds: number) => headed.posture(seconds),
-    },
-  );
+  const head = demand.map(display(headed.posture(AT)))[AutoMovieEngineBoneIndex.head]!;
   TestValidator.predicate(
     "the named bone lands on the target",
-    vclose(head.position, GOAL, 1e-9) &&
+    vclose(head.worldPosition, GOAL, 1e-9) &&
       nclose(headed.posture(AT).yaw, HEADING, 1e-9),
   );
 
@@ -366,7 +353,7 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
       z: SPEED * Math.min(seconds, 1.0),
     }),
   });
-  const skewed: IAutoMovieMotionHumanActionPlan = plan(halting, {
+  const skewed: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(halting, {
     target,
     mode: "skew",
     mask: { rotation: 0 },
@@ -390,7 +377,7 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
     glide(AT).root,
     { x: 0.05, y: 0, z: SPEED * (AT - FROM) },
   );
-  const scaled: IAutoMovieMotionHumanActionPlan = plan(loose, {
+  const scaled: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(loose, {
     target: {
       type: "world",
       transform: {
@@ -417,10 +404,7 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
 
   // 8. A posture turned whole.
   const about: IAutoMovieVector3 = { x: 0.1, y: 1.0, z: 0.2 };
-  const tilt = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    35,
-  );
+  const tilt = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(35);
   const tumbling = (seconds: number): IAutoMovieMotionHumanPosture => ({
     ...loose(seconds),
     rotation: { about, turn: tilt },
@@ -428,13 +412,7 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
   const tumbled: IAutoMovieMotionHumanPosture = plan(tumbling, {
     target,
   }).posture(AT);
-  const worldRoot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    tumbled.rotation!.about,
-    AutoMovieEngineQuaternion.rotateVector(
-      tumbled.rotation!.turn,
-      AutoMovieEngineVector3.subtract(tumbled.root, tumbled.rotation!.about),
-    ),
-  );
+  const worldRoot = display(tumbled).root!.translation;
   TestValidator.predicate(
     "a posture turned whole lands its world root on the target",
     vclose(worldRoot, GOAL, 1e-9),
@@ -445,7 +423,7 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
   const forward: string[] = seconds.map((t: number) =>
     JSON.stringify(plan(glide, { target }).posture(t)),
   );
-  const shuffled: IAutoMovieMotionHumanActionPlan = plan(glide, { target });
+  const shuffled: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(glide, { target });
   const backward: string[] = [...seconds]
     .reverse()
     .map((t: number) => JSON.stringify(shuffled.posture(t)))
@@ -482,12 +460,12 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
     captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
   TestValidator.predicate(
     "a landing not after the opening, a weight above 1 and a slow turn are refused",
-    refused("at", () =>
+    refused("time", () =>
       AutoMovieMotionHumanWarp.root(context, {
         phases,
         target,
-        from: "hold",
-        at: "warp",
+        start: "hold",
+        time: "warp",
       }),
     ) &&
       refused("mask", () =>

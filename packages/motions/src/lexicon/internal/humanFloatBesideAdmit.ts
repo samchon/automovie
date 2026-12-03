@@ -41,7 +41,7 @@ export function humanFloatBesideAdmit(
       fix: "Clear the upstream side, or keep the rider seated through the swim.",
     });
   return [
-    { name: "slideOff", ratio: 0 },
-    { name: "afloat", ratio: transition / duration },
+    { name: "slideOff", time: 0 },
+    { name: "afloat", time: transition },
   ];
 }

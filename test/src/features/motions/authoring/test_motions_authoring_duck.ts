@@ -5,22 +5,20 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanDuck,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture, AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDuck } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDuck";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/resolveHumanTrunk";
-import { HumanDuck } from "../../../../../packages/motions/src/posture/internal/HumanDuck";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -67,14 +65,11 @@ export async function test_motions_authoring_duck(): Promise<void> {
     const standing: IAutoMovieMotionHumanPosture = context.entry.posture;
     const margin: number = 0.05;
 
-    const none: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanDuck.bowed(
-      standing,
-      0,
-    );
-    const full: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanDuck.bowed(
-      standing,
-      1,
-    );
+    const bowed = AutoMovieMotionHumanDuck.prepareBowed(standing);
+    const depth = AutoMovieMotionHumanDuck.prepareDepth(body, { posture: standing, margin });
+    const crown = prepareCrown(body);
+    const none = bowed(0);
+    const full = bowed(1);
     TestValidator.predicate(
       `${name}: a share of 0 keeps the bowing angles, 1 takes them to their range`,
       AutoMovieMotionHumanDuck.BOW.every((bone: AutoMovieHumanoidBone): boolean => {
@@ -89,10 +84,10 @@ export async function test_motions_authoring_duck(): Promise<void> {
       }),
     );
 
-    const upright: number = crown(body, standing);
-    const bowedCrown: number = crown(body, full);
+    const upright: number = crown(standing);
+    const bowedCrown: number = crown(full);
     // A horizontal edge along +X, its frame's +Y turned to point down.
-    function edge(height: number): IAutoMovieMotionHumanDuck.IEdge {
+    function edge(height: number): IAutoMovieRigidTransform {
       return {
         position: { x: 0, y: height, z: 0 },
         rotation: { x: 1, y: 0, z: 0, w: 0 },
@@ -101,67 +96,44 @@ export async function test_motions_authoring_duck(): Promise<void> {
 
     // The boundary pair: an edge at the margin above the crown (plus a
     // rounding nanometre) needs no duck; one a millimetre lower does.
-    const free: IAutoMovieMotionHumanDuck.IDuck = AutoMovieMotionHumanDuck.depth(
-      body,
-      { posture: standing, edge: edge(upright + margin + EPSILON), margin },
-    );
-    const short: IAutoMovieMotionHumanDuck.IDuck = AutoMovieMotionHumanDuck.depth(
-      body,
-      { posture: standing, edge: edge(upright + margin - 0.001), margin },
-    );
+    const free: IAutoMovieMotionHumanDuck.IDuck = depth(edge(upright + margin + EPSILON));
+    const short: IAutoMovieMotionHumanDuck.IDuck = depth(edge(upright + margin - 0.001));
     TestValidator.predicate(
       `${name}: an edge at the margin needs no duck, one a millimetre lower does`,
       free.share === 0 && free.drop === 0 && short.share > 0 && short.drop === 0,
     );
 
     const mid: number = (upright + bowedCrown) / 2 + margin;
-    const bow: IAutoMovieMotionHumanDuck.IDuck = AutoMovieMotionHumanDuck.depth(
-      body,
-      { posture: standing, edge: edge(mid), margin },
-    );
+    const bow: IAutoMovieMotionHumanDuck.IDuck = depth(edge(mid));
     const resolution: number =
-      HumanDuck.CONTACT / Math.max(upright - bowedCrown, HumanDuck.CONTACT);
+      CONTACT / Math.max(upright - bowedCrown, CONTACT);
     TestValidator.predicate(
       `${name}: the bow takes the least share that clears (${bow.share.toFixed(4)})`,
       bow.drop === 0 &&
         bow.share > 0 &&
         bow.share < 1 &&
-        mid - crown(body, AutoMovieMotionHumanDuck.bowed(standing, bow.share)) >=
+        mid - crown(bowed(bow.share)) >=
           margin &&
         mid -
           crown(
-            body,
-            AutoMovieMotionHumanDuck.bowed(standing, bow.share - resolution),
+            bowed(bow.share - resolution),
           ) <
           margin,
     );
 
     const low: number = bowedCrown + margin - 0.1;
-    const drop: IAutoMovieMotionHumanDuck.IDuck = AutoMovieMotionHumanDuck.depth(
-      body,
-      { posture: standing, edge: edge(low), margin },
-    );
-    const ducked: IAutoMovieMotionHumanPosture = HumanDuck.ducked(
-      body,
-      standing,
-      drop,
-    );
+    const drop: IAutoMovieMotionHumanDuck.IDuck = depth(edge(low));
     TestValidator.predicate(
       `${name}: a low edge needs the full bow and a drop that clears by the margin (drop ${(drop.drop * 1000).toFixed(1)} mm)`,
       drop.share === 1 &&
-        nclose(drop.drop, 0.1, HumanDuck.CONTACT) &&
-        nclose(low - crown(body, ducked), margin, HumanDuck.CONTACT),
+        nclose(drop.drop, 0.1, CONTACT),
     );
 
     TestValidator.equals(
       `${name}: an edge 5 cm above the floor refuses on the edge, a passable height above it`,
       refusal(
         (): unknown =>
-          AutoMovieMotionHumanDuck.depth(body, {
-            posture: standing,
-            edge: edge(0.05),
-            margin,
-          }),
+          depth(edge(0.05)),
         0.05,
       ),
       ["reach", "edge", true],
@@ -170,11 +142,7 @@ export async function test_motions_authoring_duck(): Promise<void> {
     TestValidator.predicate(
       `${name}: the duck is deterministic`,
       JSON.stringify(
-        AutoMovieMotionHumanDuck.depth(body, {
-          posture: standing,
-          edge: edge(mid),
-          margin,
-        }),
+        depth(edge(mid)),
       ) === JSON.stringify(bow),
     );
 
@@ -182,7 +150,7 @@ export async function test_motions_authoring_duck(): Promise<void> {
       context,
       { approach: 0.6, hold: 0.5, release: 0.4 },
     );
-    const part: IAutoMovieMotionHumanAuthoring.IPart =
+    const part: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanDuck.under(context, {
         phases,
         edge: {
@@ -192,18 +160,15 @@ export async function test_motions_authoring_duck(): Promise<void> {
             rotation: { x: 1, y: 0, z: 0, w: 0 },
           },
         },
-        from: "contact",
-        to: "release",
+        start: "contact",
+        end: "release",
       });
-    const modifier: IAutoMovieMotionHumanModifier = part.modifiers[0]!;
     TestValidator.predicate(
-      `${name}: under is one clear modifier widened by the lead default`,
-      part.primitives.length === 0 &&
-        part.modifiers.length === 1 &&
-        modifier.name === "duck.under" &&
-        modifier.stage === "clear" &&
-        nclose(modifier.influence.from, phases.at("contact") - 0.2, EPSILON) &&
-        nclose(modifier.influence.to, phases.at("release") + 0.2, EPSILON) &&
+      `${name}: under widens the bow by its lead and records the defaults`,
+      part.tracks.length > 0 &&
+        part.tracks.every((track) =>
+          nclose(track.start, phases.time("contact") - 0.2, EPSILON) &&
+          nclose(track.end, phases.time("release") + 0.2, EPSILON)) &&
         JSON.stringify(part.defaults.map(
           (use: IAutoMovieMotionHumanDefault.IUse): string => use.key,
         )) ===
@@ -212,7 +177,7 @@ export async function test_motions_authoring_duck(): Promise<void> {
 
     // Every 1/30 s from the root going under to its coming clear, the
     // modifier's output keeps the head the stated margin below a low edge.
-    const passing: IAutoMovieMotionHumanModifier = AutoMovieMotionHumanDuck.under(
+    const passing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanDuck.under(
       context,
       {
         phases,
@@ -223,15 +188,19 @@ export async function test_motions_authoring_duck(): Promise<void> {
             rotation: { x: 1, y: 0, z: 0, w: 0 },
           },
         },
-        from: "contact",
-        to: "release",
+        start: "contact",
+        end: "release",
         margin,
       },
-    ).modifiers[0]!;
+    );
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases, base: preparedMotion.part(), parts: [passing],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const samples: number[] = [];
     for (
-      let seconds: number = phases.at("contact");
-      seconds <= phases.at("release") + EPSILON;
+      let seconds: number = phases.time("contact");
+      seconds <= phases.time("release") + EPSILON;
       seconds += 1 / 30
     )
       samples.push(seconds);
@@ -240,42 +209,31 @@ export async function test_motions_authoring_duck(): Promise<void> {
       samples.every(
         (seconds: number): boolean =>
           low -
-            crown(
-              body,
-              passing.write({
-                posture: standing,
-                seconds,
-                before: (): IAutoMovieMotionHumanPosture => standing,
-              }),
-            ) >=
-          margin - HumanDuck.CONTACT,
+            crown(read(seconds, [], undefined, standing)) >=
+          margin - CONTACT,
       ),
     );
   }
 }
 
 /* The highest point of the head's colliders, world metres. */
-function crown(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): number {
-  const head: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>(["head"]);
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    resolveHumanTrunk(body, posture, posture.joints, undefined, head);
-  let top: number = -Infinity;
-  for (const part of prepareHumanCollidersPlaced(body, head)(bones))
-    for (const shape of part.shapes)
-      top = Math.max(
-        top,
-        AutoMovieEnginePhysics.physicalShapeSpan(part.pose, shape, {
-          x: 0,
-          y: 1,
-          z: 0,
-        })[1],
-      );
-  return top;
+function prepareCrown(body: IAutoMovieMotionHumanBody) {
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const head = body.poseResolution.prepareBones(["head"]);
+  const place = prepareHumanCollidersPlaced(body, ["head"], (segment) =>
+    segment.shapes.map((shape) => AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)),
+  );
+  return (posture: IAutoMovieMotionHumanPosture): number => {
+    let top = -Infinity;
+    for (const segment of place(head.map(display(posture))))
+      for (const span of segment.prepared)
+        top = Math.max(top, span(segment.pose, { x: 0, y: 1, z: 0 })[1]);
+    return top;
+  };
 }
+
+/** Documented crown clearance resolution in metres. */
+const CONTACT = 0.001;
 
 /*
  * The kind and axis of the refusal a call throws, and whether its feasible

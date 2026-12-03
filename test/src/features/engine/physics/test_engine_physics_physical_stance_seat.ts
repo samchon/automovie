@@ -45,10 +45,15 @@ export function test_engine_physics_physical_stance_seat(): void {
     AutoMovieEnginePhysicalStanceBalance.FADE / dt,
   );
   const margin: number = AutoMovieEnginePhysicalStanceBalance.MARGIN;
+  const update = AutoMovieEnginePhysicalStanceSeat.prepareAdvance({
+    weight,
+    dt,
+  });
+  const supportOf = AutoMovieEnginePhysicalStanceSupport.prepareSupport();
   function seat(bearing: number): AutoMovieEnginePhysicalStanceSeat.ISeat {
     return {
       seated: true,
-      since: 0,
+      start: 0,
       bearing,
       flat: 1,
       load: 0,
@@ -63,18 +68,18 @@ export function test_engine_physics_physical_stance_seat(): void {
     touching: boolean = grounded,
   ): boolean {
     let entered: boolean = false;
-    for (let i: number = 0; i < steps; i++)
-      entered =
-        AutoMovieEnginePhysicalStanceSeat.advance({
-          seat: foot,
-          spread: 0,
-          load,
-          grounded,
-          touching,
-          weight,
-          seconds: (i + 1) * dt,
-          dt,
-        }) || entered;
+    for (let i: number = 0; i < steps; i++) {
+      const next = update({
+        seat: foot,
+        spread: 0,
+        load,
+        grounded,
+        touching,
+        t: (i + 1) * dt,
+      });
+      Object.assign(foot, next.seat);
+      entered ||= next.entered;
+    }
     return entered;
   }
 
@@ -96,16 +101,15 @@ export function test_engine_physics_physical_stance_seat(): void {
     { x: 0.3, y: 0, z: -0.4 },
     { x: -0.3, y: 0, z: -0.4 },
   ];
-  const polygon: IAutoMovieVector3[] =
-    AutoMovieEnginePhysicalStanceSupport.support(
-      corners.map((corner: IAutoMovieVector3, i: number) => ({
-        limb: i,
-        outline: square(corner.x, corner.z, 0.05),
-        bearing: four[i]!.bearing!,
-        flat: four[i]!.flat!,
-        ankle: corner,
-      })),
-    ).polygon;
+  const polygon: IAutoMovieVector3[] = supportOf(
+    corners.map((corner: IAutoMovieVector3, i: number) => ({
+      limb: i,
+      outline: square(corner.x, corner.z, 0.05),
+      bearing: four[i]!.bearing!,
+      flat: four[i]!.flat!,
+      ankle: corner,
+    })),
+  ).polygon;
   function span(axis: "x" | "z"): number {
     return (
       Math.max(...polygon.map((p) => p[axis])) -
@@ -134,27 +138,26 @@ export function test_engine_physics_physical_stance_seat(): void {
 
   // 3. A leaving foot's outline is drawn in by its share.
   for (const share of [1, 0.5, 0.25, 0]) {
-    const support: IAutoMovieVector3[] =
-      AutoMovieEnginePhysicalStanceSupport.support([
-        {
-          limb: "staying",
-          outline: square(0.1, 0, 0.05),
-          bearing: 1,
-          flat: 1,
-          ankle: { x: 0.1, y: 0, z: 0 },
-        },
-        ...(share > 0
-          ? [
-              {
-                limb: "leaving",
-                outline: square(-0.1, 0, 0.05),
-                bearing: share,
-                flat: 1,
-                ankle: { x: -0.1, y: 0, z: 0 },
-              },
-            ]
-          : []),
-      ]).polygon;
+    const support: IAutoMovieVector3[] = supportOf([
+      {
+        limb: "staying",
+        outline: square(0.1, 0, 0.05),
+        bearing: 1,
+        flat: 1,
+        ankle: { x: 0.1, y: 0, z: 0 },
+      },
+      ...(share > 0
+        ? [
+            {
+              limb: "leaving",
+              outline: square(-0.1, 0, 0.05),
+              bearing: share,
+              flat: 1,
+              ankle: { x: -0.1, y: 0, z: 0 },
+            },
+          ]
+        : []),
+    ]).polygon;
     const edge: number = Math.min(...support.map((p) => p.x));
     const expected: number = 0.05 - 0.2 * share + margin;
     if (!(Math.abs(edge - expected) < PhysicalTolerance.ACCUMULATED))
@@ -165,8 +168,9 @@ export function test_engine_physics_physical_stance_seat(): void {
 
   // 4. The room from an edge point and from inside.
   const box: IAutoMovieVector3[] = square(0, 0, 0.1);
+  const reach = AutoMovieEnginePhysicalStanceSwing.prepareReach(box);
   function room(from: IAutoMovieVector3, z: number): number {
-    return AutoMovieEnginePhysicalStanceSwing.reach(box, from, {
+    return reach(from, {
       x: 0,
       y: 0,
       z,

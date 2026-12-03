@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -7,19 +8,19 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanJacobian } from "../../../../../packages/motions/src/posture/internal/HumanJacobian";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareHumanJacobian } from "../../../../../packages/motions/src/posture/internal/HumanJacobian";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { humanJacobianTwist } from "../../../../../packages/motions/src/posture/internal/humanJacobianTwist";
-import { humanJacobianVelocity } from "../../../../../packages/motions/src/posture/internal/humanJacobianVelocity";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareHumanJacobianTwist } from "../../../../../packages/motions/src/posture/internal/humanJacobianTwist";
+import { prepareHumanJacobianVelocity } from "../../../../../packages/motions/src/posture/internal/humanJacobianVelocity";
 
 /** The half step of a central difference, clinical degrees. */
 const H: number = 1e-3;
@@ -56,8 +57,11 @@ const LOCAL: IAutoMovieVector3 = { x: 0.03, y: -0.04, z: 0.07 };
  */
 export async function test_motions_posture_human_jacobian(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture =
-    standPosture(body, { x: 0, y: 0, z: 0 }, 0);
+  const resolve = prepareResolveHumanPosture(body);
+  const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
+    { x: 0, y: 0, z: 0 },
+    0,
+  );
   function posed(
     bone: AutoMovieHumanoidBone,
     angles: readonly [number, number, number],
@@ -70,8 +74,8 @@ export async function test_motions_posture_human_jacobian(): Promise<void> {
   }
   function bones(
     posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, resolveHumanPosture(body, posture).pose);
+  ): IAutoMovieResolvedBones {
+    return body.poseResolution.resolveMap(resolve(posture).pose);
   }
   function difference(
     read: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3,
@@ -98,25 +102,23 @@ export async function test_motions_posture_human_jacobian(): Promise<void> {
   // 1. The elbow.
   const elbowAngles: [number, number, number] = [30, 0, 0];
   const bent: IAutoMovieMotionHumanPosture = posed("leftLowerArm", elbowAngles);
-  const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(bent);
-  const elbow: IAutoMovieVector3 = shown.get("leftLowerArm")!.worldPosition;
-  const hand: IAutoMovieVector3 = shown.get("leftHand")!.worldPosition;
-  const flex: IAutoMovieMotionHumanJacobian.IMotion = HumanJacobian(
+  const shown: IAutoMovieResolvedBones = bones(bent);
+  const elbow: IAutoMovieVector3 =
+    shown[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
+  const hand: IAutoMovieVector3 =
+    shown[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+  const flex: IAutoMovieMotionHumanJacobian.IMotion = prepareHumanJacobian(
     body,
-    bent,
-    shown,
     [{ kind: "angle", bone: "leftLowerArm", axis: 0 }],
-  )[0]!;
-  const turn: IAutoMovieMotionHumanJacobian.ITwist = humanJacobianTwist(
-    flex,
+  )(bent, shown)[0]!;
+  const turn: IAutoMovieMotionHumanJacobian.ITwist = prepareHumanJacobianTwist(
+    flex.moves,
     "leftLowerArm",
-    elbow,
-  );
-  const moved: IAutoMovieVector3 = humanJacobianVelocity(
-    flex,
+  )(flex, elbow);
+  const moved: IAutoMovieVector3 = prepareHumanJacobianVelocity(
+    flex.moves,
     "leftHand",
-    hand,
-  );
+  )(flex, hand);
   TestValidator.predicate(
     "the elbow turns the hand about its still centre",
     vclose(turn.linear, { x: 0, y: 0, z: 0 }, DIFFERENCE) &&
@@ -132,7 +134,7 @@ export async function test_motions_posture_human_jacobian(): Promise<void> {
         moved,
         difference(
           (p: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-            bones(p).get("leftHand")!.worldPosition,
+            bones(p)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
           "leftLowerArm",
           elbowAngles,
           0,
@@ -147,35 +149,35 @@ export async function test_motions_posture_human_jacobian(): Promise<void> {
     "rightUpperLeg",
     hipAngles,
   );
-  const hipShown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    bones(hipped);
+  const hipShown: IAutoMovieResolvedBones = bones(hipped);
   function point(bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, LOCAL),
     );
   }
-  const motions: IAutoMovieMotionHumanJacobian.IMotion[] = HumanJacobian(
+  const motions: IAutoMovieMotionHumanJacobian.IMotion[] = prepareHumanJacobian(
     body,
-    hipped,
-    hipShown,
-    [0, 1, 2].map(
-      (axis: number): IAutoMovieMotionHumanJacobian.IVariable => ({
-        kind: "angle",
-        bone: "rightUpperLeg",
-        axis: axis === 0 ? 0 : axis === 1 ? 1 : 2,
-      }),
-    ),
+    [0, 1, 2].map((axis: number): IAutoMovieMotionHumanJacobian.IVariable => ({
+      kind: "angle",
+      bone: "rightUpperLeg",
+      axis: axis === 0 ? 0 : axis === 1 ? 1 : 2,
+    })),
+  )(hipped, hipShown);
+  const at: IAutoMovieVector3 = point(
+    hipShown[AutoMovieEngineBoneIndex.rightFoot]!,
   );
-  const at: IAutoMovieVector3 = point(hipShown.get("rightFoot")!);
   TestValidator.predicate(
     "each hip angle predicts the foot point's derivative",
     [0, 1, 2].every((axis: number): boolean =>
       vclose(
-        humanJacobianVelocity(motions[axis]!, "rightFoot", at),
+        prepareHumanJacobianVelocity(motions[axis]!.moves, "rightFoot")(
+          motions[axis]!,
+          at,
+        ),
         difference(
           (p: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-            point(bones(p).get("rightFoot")!),
+            point(bones(p)[AutoMovieEngineBoneIndex.rightFoot]!),
           "rightUpperLeg",
           hipAngles,
           axis,

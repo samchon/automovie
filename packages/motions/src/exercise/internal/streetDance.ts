@@ -22,6 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { DanceFootwork } from "./DanceFootwork";
@@ -32,7 +33,6 @@ import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
@@ -133,12 +133,17 @@ export namespace streetDance {
     return vary * HumanSkill.quantity(skill, "timing", 1, 0.25);
   }
 
-  /*
-   * Plan a groove.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the tempo, the beat count or the variation is
-   * not admitted.
+  /**
+   * Plan a rock groove or a travelling moonwalk.
+   *
+   * Rock hits use quarter-beat positions, preserving each interval of an
+   * exact score. Free and regularized timing use one seeded offset for the
+   * figure. The moonwalk alternates a flat sliding foot and a ball support.
+   *
+   * @param context The dancer, groove and optional cue track.
+   * @returns The plan with beat, hit or slide, and relax events.
+   * @throws {AutoMovieMotionHumanRefusal} For inadmissible timing or a
+   *   negative variation bound.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStreetDance.IParams>,
@@ -308,10 +313,10 @@ export namespace streetDance {
 
     // The moonwalk: each beat, the flat foot slides back past the one on
     // its ball; then they change.
-    const back: IAutoMovieVector3 = prepareHumanFramePoint({
-      origin: { x: 0, y: 0, z: 0 },
-      yaw: entry.yaw,
-    })({ x: 0, y: 0, z: -1 });
+    const back: IAutoMovieVector3 = AutoMovieMotionHumanFrame.floor(
+      entry.root,
+      entry.yaw,
+    ).direction({ x: 0, y: 0, z: -1 });
     const step: number = STEP * body.measure.footLength;
     const clearance: number = 0.03 * body.measure.stature;
     const first: AutoMovieHumanSide = p.side ?? "right";

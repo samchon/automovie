@@ -174,8 +174,8 @@ export function test_engine_physics_solve_xpbd_support_cascade_torsion(): void {
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   function yawMoment(degrees: number, rate: number): number {
     const current: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, degrees);
-    return AutoMovieEnginePhysicalTracking.torque(
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
+    return AutoMovieEnginePhysicalTracking.prepareTorque(axes, h)(
       current,
       AutoMovieEnginePhysicalStanceBalance.saturate(
         current,
@@ -183,9 +183,7 @@ export function test_engine_physics_solve_xpbd_support_cascade_torsion(): void {
         AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR,
       ),
       { x: 0, y: rate, z: 0 },
-      axes,
       { x: 0.2, y: 0.2, z: 0.2 },
-      h,
       1,
     ).torque.y;
   }
@@ -254,16 +252,14 @@ export function test_engine_physics_solve_xpbd_support_cascade_torsion(): void {
   // - 0.5.
   const substep: number = 1 / 480;
   if (
-    AutoMovieEngineXpbdArticulation.room({
+    AutoMovieEngineXpbdArticulation.prepareRoom(substep)({
       force: 0,
-      h: substep,
       given: 2849 * substep,
     }) !== 0
   )
     findings.push("a landing impact past its bound is taken back");
-  const left: number = AutoMovieEngineXpbdArticulation.room({
+  const left: number = AutoMovieEngineXpbdArticulation.prepareRoom(substep)({
     force: 700,
-    h: substep,
     given: 0.5,
   });
   if (!(Math.abs(left - (700 * substep - 0.5)) < PhysicalTolerance.ROUNDING))

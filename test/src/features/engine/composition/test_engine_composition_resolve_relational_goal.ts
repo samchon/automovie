@@ -84,11 +84,10 @@ export function test_engine_composition_resolve_relational_goal(): void {
       z: -0.4 - 0.1 * seconds,
     })),
   };
-  function reach(
+  function prepareReach(
     lock: "freeze" | "track",
-    seconds: number,
-  ): IAutoMovieResolveRelationalGoal.IResult {
-    return AutoMovieEngineCompositionPose.relationalGoal({
+  ): (t: number) => IAutoMovieResolveRelationalGoal.IResult {
+    return AutoMovieEngineCompositionPose.prepareRelationalGoal({
       performer: "a",
       goal: {
         surface: { bone: "rightHand", localPoint: { x: -0.05, y: 0, z: 0 } },
@@ -97,7 +96,6 @@ export function test_engine_composition_resolve_relational_goal(): void {
         lock,
       },
       bodies,
-      seconds,
     });
   }
   function hand(
@@ -113,8 +111,10 @@ export function test_engine_composition_resolve_relational_goal(): void {
       }),
     );
   }
-  const frozen = reach("freeze", 1.5);
-  const tracked = reach("track", 1.5);
+  const freeze = prepareReach("freeze");
+  const track = prepareReach("track");
+  const frozen = freeze(1.5);
+  const tracked = track(1.5);
   TestValidator.predicate(
     "frozen and tracked targets",
     frozen.active &&
@@ -126,7 +126,7 @@ export function test_engine_composition_resolve_relational_goal(): void {
         AutoMovieEngineVector3.subtract(hand(frozen), frozen.point!),
       ) < REACH,
   );
-  const outside = reach("track", 2.5);
+  const outside = track(2.5);
   TestValidator.predicate(
     "outside the window the prior stands",
     !outside.active &&

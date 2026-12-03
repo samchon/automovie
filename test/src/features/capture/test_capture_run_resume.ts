@@ -100,7 +100,7 @@ export async function test_capture_run_resume(): Promise<void> {
   ) => Promise<IAutoMovieCaptureDrawing> = draw(
     (cell: IAutoMovieCaptureCell): IAutoMovieInspectionDiagnostics => ({
       scope: "shot/duel",
-      time: { filmSeconds: cell.time.seconds },
+      time: { filmTime: cell.time.seconds },
       findings: [],
       coverage: covered,
     }),
@@ -110,7 +110,7 @@ export async function test_capture_run_resume(): Promise<void> {
   ) => Promise<IAutoMovieCaptureDrawing> = draw(
     (cell: IAutoMovieCaptureCell): IAutoMovieInspectionDiagnostics => ({
       scope: "shot/duel",
-      time: { filmSeconds: cell.time.seconds },
+      time: { filmTime: cell.time.seconds },
       findings: [
         {
           check: "collision",

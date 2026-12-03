@@ -18,4 +18,6 @@ export interface IAutoMovieMotionHumanContactWindowPropSupport {
    * frame when absent.
    */
   point?: string;
+  /** The bearing affordance when `point` names a distinct staged placement. */
+  affordance?: string;
 }

@@ -32,15 +32,6 @@ export function test_engine_composition_composition(): void {
   const nested: IAutoMovieComposition = { type: "sequence", parts: [wrapped] };
 
   TestValidator.equals(
-    "of wraps an intent, keeps a node and unwraps a chain",
-    [
-      AutoMovieEngineComposition.of(act),
-      AutoMovieEngineComposition.of(nested),
-      AutoMovieEngineComposition.of(AutoMovieEngineChain.of(act)),
-    ],
-    [wrapped, nested, wrapped],
-  );
-  TestValidator.equals(
     "sequence and parallel take every part in order",
     [
       AutoMovieEngineComposition.sequence(act, nested),

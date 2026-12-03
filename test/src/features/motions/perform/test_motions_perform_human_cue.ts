@@ -18,7 +18,7 @@ const ROUNDING: number = 1e-12;
  *
  * 1. Five beats at 90 BPM from 1 s in 4/4: beats at 1 + 2i/3 s, downbeats on the
  *    first and the fifth.
- * 2. Without `from` and `meter` the track starts at 0 s in four.
+ * 2. Without `start` and `meter` the track starts at 0 s in four.
  * 3. A meter of one makes every beat a downbeat.
  * 4. A single beat is one downbeat and one beat at the first second.
  * 5. Fractional tempo is valid. Tempo, count and meter must be positive.
@@ -34,7 +34,7 @@ function scenario_test_motions_perform_human_cue_beats(): void {
       track.every(
         (cue: IAutoMovieScheduleCue, i: number): boolean =>
           cue.name === expected[i]!.name &&
-          nclose(cue.seconds, expected[i]!.seconds, ROUNDING),
+          nclose(cue.time, expected[i]!.time, ROUNDING),
       )
     );
   }
@@ -44,15 +44,15 @@ function scenario_test_motions_perform_human_cue_beats(): void {
   TestValidator.predicate(
     "five beats at 90 BPM in four",
     matches(
-      AutoMovieMotionHumanCue.beats({ bpm: 90, count: 5, from: 1, meter: 4 }),
+      AutoMovieMotionHumanCue.beats({ bpm: 90, count: 5, start: 1, meter: 4 }),
       [
-        { name: "downbeat", seconds: 1 },
-        { name: "beat", seconds: 1 },
-        { name: "beat", seconds: 1 + step },
-        { name: "beat", seconds: 1 + 2 * step },
-        { name: "beat", seconds: 1 + 3 * step },
-        { name: "downbeat", seconds: 1 + 4 * step },
-        { name: "beat", seconds: 1 + 4 * step },
+        { name: "downbeat", time: 1 },
+        { name: "beat", time: 1 },
+        { name: "beat", time: 1 + step },
+        { name: "beat", time: 1 + 2 * step },
+        { name: "beat", time: 1 + 3 * step },
+        { name: "downbeat", time: 1 + 4 * step },
+        { name: "beat", time: 1 + 4 * step },
       ],
     ),
   );
@@ -61,13 +61,13 @@ function scenario_test_motions_perform_human_cue_beats(): void {
   TestValidator.predicate(
     "from 0 s in four by default",
     matches(AutoMovieMotionHumanCue.beats({ bpm: 120, count: 5 }), [
-      { name: "downbeat", seconds: 0 },
-      { name: "beat", seconds: 0 },
-      { name: "beat", seconds: 0.5 },
-      { name: "beat", seconds: 1 },
-      { name: "beat", seconds: 1.5 },
-      { name: "downbeat", seconds: 2 },
-      { name: "beat", seconds: 2 },
+      { name: "downbeat", time: 0 },
+      { name: "beat", time: 0 },
+      { name: "beat", time: 0.5 },
+      { name: "beat", time: 1 },
+      { name: "beat", time: 1.5 },
+      { name: "downbeat", time: 2 },
+      { name: "beat", time: 2 },
     ]),
   );
 
@@ -75,19 +75,19 @@ function scenario_test_motions_perform_human_cue_beats(): void {
   TestValidator.predicate(
     "a meter of one",
     matches(AutoMovieMotionHumanCue.beats({ bpm: 60, count: 2, meter: 1 }), [
-      { name: "downbeat", seconds: 0 },
-      { name: "beat", seconds: 0 },
-      { name: "downbeat", seconds: 1 },
-      { name: "beat", seconds: 1 },
+      { name: "downbeat", time: 0 },
+      { name: "beat", time: 0 },
+      { name: "downbeat", time: 1 },
+      { name: "beat", time: 1 },
     ]),
   );
 
   // 4. A single beat.
   TestValidator.predicate(
     "a single beat",
-    matches(AutoMovieMotionHumanCue.beats({ bpm: 100, count: 1, from: 2 }), [
-      { name: "downbeat", seconds: 2 },
-      { name: "beat", seconds: 2 },
+    matches(AutoMovieMotionHumanCue.beats({ bpm: 100, count: 1, start: 2 }), [
+      { name: "downbeat", time: 2 },
+      { name: "beat", time: 2 },
     ]),
   );
 
@@ -108,18 +108,18 @@ function scenario_test_motions_perform_human_cue_beats(): void {
   const shifted: IAutoMovieScheduleCue[] = AutoMovieMotionHumanCue.beats({
     bpm: 7.5,
     count: 3,
-    from: -1,
+    start: -1,
     meter: 2,
   });
   TestValidator.equals(
     "a fractional tempo keeps phase and cue order",
     shifted,
     [
-      { name: "downbeat", seconds: -1 },
-      { name: "beat", seconds: -1 },
-      { name: "beat", seconds: 7 },
-      { name: "downbeat", seconds: 15 },
-      { name: "beat", seconds: 15 },
+      { name: "downbeat", time: -1 },
+      { name: "beat", time: -1 },
+      { name: "beat", time: 7 },
+      { name: "downbeat", time: 15 },
+      { name: "beat", time: 15 },
     ],
   );
   TestValidator.equals(
@@ -144,10 +144,14 @@ function scenario_test_motions_perform_human_cue_beats(): void {
   );
   TestValidator.equals(
     "a single beat needs no representable inter-beat interval",
-    AutoMovieMotionHumanCue.beats({ bpm: Number.MIN_VALUE, count: 1, from: 3 }),
+    AutoMovieMotionHumanCue.beats({
+      bpm: Number.MIN_VALUE,
+      count: 1,
+      start: 3,
+    }),
     [
-      { name: "downbeat", seconds: 3 },
-      { name: "beat", seconds: 3 },
+      { name: "downbeat", time: 3 },
+      { name: "beat", time: 3 },
     ],
   );
   TestValidator.predicate(
@@ -167,7 +171,7 @@ function scenario_test_motions_perform_human_cue_beats(): void {
 /** The cues' names and seconds, in order. */
 function listed(cues: readonly IAutoMovieScheduleCue[]): string {
   return cues
-    .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.seconds}`)
+    .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.time}`)
     .join(" ");
 }
 
@@ -195,7 +199,7 @@ function scenario_test_motions_perform_human_cue_tracks(): void {
       AutoMovieMotionHumanCue.sectionWave({
         type: "metres",
         distances: [0, 3, 10],
-        from: 2,
+        start: 2,
         speed: 2,
       }),
     ),
@@ -206,7 +210,7 @@ function scenario_test_motions_perform_human_cue_tracks(): void {
     listed(
       AutoMovieMotionHumanCue.sectionWave({
         type: "seconds",
-        seconds: [1, 1, 4],
+        times: [1, 1, 4],
       }),
     ),
     "section@1 section@1 section@4",
@@ -217,32 +221,32 @@ function scenario_test_motions_perform_human_cue_tracks(): void {
       listed(
         AutoMovieMotionHumanCue.sectionWave({
           distances: [0, 2],
-          from: 1,
+          start: 1,
           speed: 2,
         }),
       ),
-      listed(AutoMovieMotionHumanCue.sectionWave({ seconds: [1, 2] })),
+      listed(AutoMovieMotionHumanCue.sectionWave({ times: [1, 2] })),
     ],
     ["section@1 section@2", "section@1 section@2"],
   );
   TestValidator.error("out of order", () =>
-    AutoMovieMotionHumanCue.sectionWave({ seconds: [2, 1] }),
+    AutoMovieMotionHumanCue.sectionWave({ times: [2, 1] }),
   );
 
   TestValidator.equals(
     "orders",
     listed(
       AutoMovieMotionHumanCue.orders([
-        { word: "march", at: 3, caution: 1 },
-        { word: "halt", at: 1 },
+        { word: "march", time: 3, caution: 1 },
+        { word: "halt", time: 1 },
       ]),
     ),
     "halt@1 marchCaution@2 march@3",
   );
   TestValidator.error("a caution over the word before", () =>
     AutoMovieMotionHumanCue.orders([
-      { word: "march", at: 3, caution: 2.5 },
-      { word: "halt", at: 1 },
+      { word: "march", time: 3, caution: 2.5 },
+      { word: "halt", time: 1 },
     ]),
   );
 
@@ -252,10 +256,10 @@ function scenario_test_motions_perform_human_cue_tracks(): void {
       AutoMovieMotionHumanCue.instants(
         {
           instants: [
-            { label: "b", seconds: 2 },
-            { label: "a", seconds: 1 },
-            { label: "c", seconds: 2 },
-            { label: "skip", seconds: 0 },
+            { label: "b", time: 2 },
+            { label: "a", time: 1 },
+            { label: "c", time: 2 },
+            { label: "skip", time: 0 },
           ],
         },
         ["a", "b", "c"],
@@ -268,13 +272,13 @@ function scenario_test_motions_perform_human_cue_tracks(): void {
     "a line",
     listed(
       AutoMovieMotionHumanCue.dialogue([
-        { from: 1, to: 3, accents: [2], phrases: [2.5] },
+        { start: 1, end: 3, accents: [2], phrases: [2.5] },
       ]),
     ),
     "lineStart@1 accent@2 phraseEnd@2.5 lineEnd@3",
   );
   TestValidator.error("an accent outside", () =>
-    AutoMovieMotionHumanCue.dialogue([{ from: 1, to: 3, accents: [4] }]),
+    AutoMovieMotionHumanCue.dialogue([{ start: 1, end: 3, accents: [4] }]),
   );
 }
 

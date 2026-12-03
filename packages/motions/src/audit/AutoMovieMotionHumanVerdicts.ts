@@ -23,6 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { personContactSupport } from "../law/internal/personContactSupport";
+import { prepareHumanGroundFrame } from "../law/internal/prepareHumanGroundFrame";
 import { AutoMovieMotionHumanAudit } from "./internal/AutoMovieMotionHumanAudit";
 import { AutoMovieMotionHumanAuditContact } from "./internal/AutoMovieMotionHumanAuditContact";
 import { AutoMovieMotionHumanAuditPartner } from "./internal/AutoMovieMotionHumanAuditPartner";
@@ -505,10 +506,10 @@ function prepareMotion(
       support: IAutoMovieMotionHumanContactWindow.ISupport,
     ): ((t: number) => IAutoMovieRigidTransform) => {
       if (support.kind === "ground") {
-        const height: number = support.height ?? 0;
+        const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
         return (): IAutoMovieRigidTransform => ({
-          position: { x: 0, y: height, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          position: { ...frame.position },
+          rotation: { ...frame.rotation },
         });
       }
       // A contact on a moving part rides the part's frame, not the prop's.

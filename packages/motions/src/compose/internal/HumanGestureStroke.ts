@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGrid,
   IAutoMovieMotionHumanVariation,
@@ -29,6 +30,7 @@ import { motionHumanVariation } from "./motionHumanVariation";
 import { motionManner } from "./motionManner";
 import { humanBaseUnder } from "./humanBaseUnder";
 import { prepareStand } from "../locomotion/prepareStand";
+import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
@@ -39,6 +41,7 @@ import { gesturePlanned } from "../../everyday/internal/gesturePlanned";
 import { gestureStroke } from "../../everyday/internal/gestureStroke";
 import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
 import { namedPlace } from "../../everyday/internal/gestureStrokeUpright";
+import { prepareChinLiftTrack } from "../../everyday/internal/prepareChinLiftTrack";
 import { preparePlaceHumanTargetGrid } from "./placeHumanTargetGrid";
 import { prepareGestureTransport } from "../../everyday/internal/prepareGestureTransport";
 import { humanTimingSeconds } from "./humanTimingSeconds";
@@ -132,6 +135,8 @@ export namespace HumanGestureStroke {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams>,
   ): IStroke {
     const p: IAutoMovieMotionHumanGesture.IParams = context.params;
+    const carriedChinLift: boolean =
+      p.kind === "chinLift" && context.carrier !== undefined;
     const body: IAutoMovieMotionHumanBody = context.body;
     const mods: IAutoMovieMotionHumanEffort.IModifiers = HumanEffort.modifiers(
       p.effort,
@@ -230,9 +235,11 @@ export namespace HumanGestureStroke {
           s: IAutoMovieMotionHumanActionContext["entry"]["supports"][number],
         ): boolean => s.part.endsWith("Foot") && s.kind !== "seat",
       );
-    const probeEnd: number = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "probe", length: 1, fixed: true }],
-    }).end;
+    const probeEnd: number | undefined = carriedChinLift
+      ? undefined
+      : AutoMovieMotionHumanPhases.sequence(context, {
+          phases: [{ name: "probe", length: 1, fixed: true }],
+        }).end;
     const stand: ReturnType<typeof prepareStand> | undefined =
       context.carrier === undefined && standing
         ? prepareStand({ ...context, params: {} }, sides[0])
@@ -240,7 +247,8 @@ export namespace HumanGestureStroke {
     function under(end: number): IAutoMovieMotionHumanActionPlan {
       return stand === undefined ? humanBaseUnder(context, end) : stand(end);
     }
-    const at0: IAutoMovieMotionHumanPosture = under(probeEnd).posture(0);
+    const at0: IAutoMovieMotionHumanPosture =
+      probeEnd === undefined ? context.entry.posture : under(probeEnd).posture(0);
     // The bend of the trunk the gesture is entered on, read once: the places
     // of the air ride it (`gestureStroke.bend`).
     const bent: gestureStroke.IBend | undefined =
@@ -366,7 +374,7 @@ export namespace HumanGestureStroke {
       });
     function bind(
       phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>,
-    ): gesturePlanned.IPlan {
+    ): IBound {
       const events: IAutoMovieMotionEvent[] = phases.events().filter(
         (event: IAutoMovieMotionEvent): boolean =>
           event.name !== "start" && event.name !== "end",
@@ -383,6 +391,16 @@ export namespace HumanGestureStroke {
           window.by,
           "only the bow gesture moves the hips under an inclined trunk",
         );
+      // The carrier already supplies the posture the head track lies over.
+      if (carriedChinLift) {
+        const head: IAutoMovieMotionHumanPreparedJoint | undefined =
+          prepareChinLiftTrack(phases, mods.extent);
+        if (head !== undefined)
+          return {
+            part: prepareHumanPart({ tracks: [head], events }),
+            ...HumanPhysics.declared(p, window),
+          };
+      }
       const base: IAutoMovieMotionHumanActionPlan = under(phases.end);
 
       const direct: readonly AutoMovieHumanoidBone[] = Object.keys(
@@ -426,6 +444,9 @@ export namespace HumanGestureStroke {
     natural: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>;
     bind(
       phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>,
-    ): gesturePlanned.IPlan;
+    ): IBound;
   }
 }
+
+/* A bound stroke returned directly or through its existing posture planner. */
+type IBound = IAutoMovieMotionHumanGesture.IBoundStroke | gesturePlanned.IPlan;

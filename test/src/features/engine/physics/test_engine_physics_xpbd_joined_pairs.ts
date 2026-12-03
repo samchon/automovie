@@ -51,8 +51,8 @@ export function test_engine_physics_xpbd_joined_pairs(): void {
   world.createJoint(JOINT, bodies[0]!, bodies[1]!);
   const restored: AutoMovieEngineXpbdWorld =
     AutoMovieEngineXpbdWorld.restoreSnapshot(world.takeSnapshot());
-  world.step();
-  restored.step();
+  world.prepareStep()();
+  restored.prepareStep()();
   TestValidator.equals(
     "joined pairs stay apart in created and restored worlds",
     {

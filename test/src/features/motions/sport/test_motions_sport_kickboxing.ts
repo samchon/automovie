@@ -123,17 +123,13 @@ export function test_motions_sport_kickboxing(): void {
   );
 
   // 2. A corner.
+  const corner = KickboxingRing.prepareCorner(
+    { centre: { x: 1, y: 0.5, z: 2 }, size: 6, yaw: 90 },
+    0.5,
+  );
   TestValidator.predicate(
     "the turned corner inside the ropes",
-    vclose(
-      KickboxingRing.corner(
-        { centre: { x: 1, y: 0.5, z: 2 }, size: 6, yaw: 90 },
-        "blue",
-        0.5,
-      ),
-      { x: 3.5, y: 0.5, z: -0.5 },
-      1e-12,
-    ),
+    vclose(corner("blue"), { x: 3.5, y: 0.5, z: -0.5 }, 1e-12),
   );
 
   // 3. Inside the ropes.
@@ -142,15 +138,17 @@ export function test_motions_sport_kickboxing(): void {
     size: 6,
     yaw: 0,
   };
+  const clamp = KickboxingRing.prepareClamp(square, 0.5);
+  const inside = KickboxingRing.prepareInside({ ...square, yaw: 45 });
   TestValidator.predicate(
     "clamped and inside",
     vclose(
-      KickboxingRing.clamp(square, { x: 5, y: 0, z: 1 }, 0.5),
+      clamp({ x: 5, y: 0, z: 1 }),
       { x: 2.5, y: 0.4, z: 1 },
       1e-12,
     ) &&
-      KickboxingRing.inside({ ...square, yaw: 45 }, { x: 3.5, y: 0, z: 0 }) &&
-      !KickboxingRing.inside({ ...square, yaw: 45 }, { x: 4.5, y: 0, z: 0 }),
+      inside({ x: 3.5, y: 0, z: 0 }) &&
+      !inside({ x: 4.5, y: 0, z: 0 }),
   );
 
   // 4. Fouls.
@@ -189,7 +187,7 @@ export function test_motions_sport_kickboxing(): void {
   }
   const knee: IAutoMovieScheduleEntry = entry(1, "a", "knee", 1, 2);
   const clinch: IAutoMovieSchedule = {
-    duration: 4,
+    end: 4,
     entries: [entry(0, "a", "punch", 0, 1), knee],
   };
   const early: IAutoMovieScheduleEntry = entry(
@@ -209,7 +207,7 @@ export function test_motions_sport_kickboxing(): void {
     at("jawLeft"),
   );
   const fight: IAutoMovieSchedule = {
-    duration: 6,
+    end: 6,
     entries: [
       entry(0, "b", "knockdown", 1, 2),
       entry(1, "b", "stand", 4, 5),
@@ -221,7 +219,7 @@ export function test_motions_sport_kickboxing(): void {
     "a single knee, and no strike while down",
     [
       rule("single-clinch-knee").check(knee, clinch),
-      rule("single-clinch-knee").check(knee, { duration: 4, entries: [knee] }),
+      rule("single-clinch-knee").check(knee, { end: 4, entries: [knee] }),
       rule("no-attack-on-a-downed-opponent").check(early, fight),
       rule("no-attack-on-a-downed-opponent").check(late, fight),
     ],

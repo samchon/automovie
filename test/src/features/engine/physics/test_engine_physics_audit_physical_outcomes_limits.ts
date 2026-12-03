@@ -55,7 +55,7 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
       floor: 0,
       allowed: (): boolean => false,
       sample: (seconds: number): IAutoMoviePhysicalFrame => ({
-        seconds,
+        time: seconds,
         bodies: {
           solid: {
             root: {
@@ -92,7 +92,7 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
       const sample: IAutoMovieMotionAudit.IInput["sample"] = input.sample;
       input.sample = (seconds: number): IAutoMoviePhysicalFrame => ({
         ...sample(seconds),
-        seconds: seconds + 0.01,
+        time: seconds + 0.01,
       });
     },
   ];
@@ -106,7 +106,7 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
   const promise: IAutoMovieAuditPhysicalOutcomes.IInput = {
     actions: [],
     contacts: [],
-    falls: [{ id: "fall", body: "solid", seconds: 1, tolerance: 0.1 }],
+    falls: [{ id: "fall", body: "solid", time: 1, tolerance: 0.1 }],
     observedFalls: { solid: 1 },
     missDistance: (): number => 0,
     allowUnplanned: (): boolean => false,
@@ -156,7 +156,7 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
       floor: 0,
       allowed: (): boolean => false,
       sample: (): IAutoMoviePhysicalFrame => ({
-        seconds: 0,
+        time: 0,
         bodies: {
           ball: {
             root: {
@@ -217,7 +217,7 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
       floor: -10,
       allowed: (): boolean => false,
       sample: (): IAutoMoviePhysicalFrame => ({
-        seconds: 0,
+        time: 0,
         bodies: Object.fromEntries(
           bodies.map(
             (

@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { trajectoryLimbSwivelKnots } from "../../../../../packages/motions/src/compose/internal/trajectoryLimbSwivelKnots";
+import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../../../../packages/motions/src/compose/internal/ITrajectoryLimbSwivelKnotsSwivelKnot";
+import type { TrajectoryLimbSwivelKnotsRates } from "../../../../../packages/motions/src/compose/internal/TrajectoryLimbSwivelKnotsRates";
+import { trajectoryLimbSwivelKnotsRates, prepareTrajectoryLimbSwivelKnotsBetween } from "../../../../../packages/motions/src/compose/internal/trajectoryLimbSwivelKnots";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a quintic's evaluation, degrees. */
@@ -15,13 +17,11 @@ function knot(
   seconds: number,
   seed?: IAutoMovieSwivelSeed,
   held?: readonly AutoMovieHumanLimb[],
-): trajectoryLimbSwivelKnots.ISwivelKnot {
+): ITrajectoryLimbSwivelKnotsSwivelKnot {
   return {
-    seconds,
-    seeds: new Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed>(
-      seed === undefined ? [] : [["leftArm", seed]],
-    ),
-    ...(held === undefined ? {} : { held: new Set(held) }),
+    time: seconds,
+    seeds: seed === undefined ? {} : { leftArm: seed },
+    ...(held === undefined ? {} : { held }),
   };
 }
 
@@ -54,12 +54,12 @@ function knot(
  */
 export function test_motions_compose_swivel_knots(): void {
   // 1. Unwrapped and at rest.
-  const knots: trajectoryLimbSwivelKnots.ISwivelKnot[] = [
+  const knots: ITrajectoryLimbSwivelKnotsSwivelKnot[] = [
     knot(0, { swivel: 170, branch: 0, twist: 10 }),
     knot(1, { swivel: -170, branch: 0, twist: 20 }),
     knot(2, { swivel: -150, branch: 0, twist: 40 }),
   ];
-  const rates: trajectoryLimbSwivelKnots.Rates[] = trajectoryLimbSwivelKnots.rates(
+  const rates: TrajectoryLimbSwivelKnotsRates[] = trajectoryLimbSwivelKnotsRates(
     knots,
     ["leftArm"],
   );
@@ -67,107 +67,94 @@ export function test_motions_compose_swivel_knots(): void {
     "unwrapped the short way, at rest at the run's ends",
     rates
       .map(
-        (r: trajectoryLimbSwivelKnots.Rates): number =>
-          r.get("leftArm")!.values[0]!,
+        (r: TrajectoryLimbSwivelKnotsRates): number =>
+          r.leftArm!.values[0]!,
       )
       .join() === "170,190,210" &&
       rates[0]!
-        .get("leftArm")!
+        .leftArm!
         .velocities.every((v: number): boolean => v === 0) &&
       rates[2]!
-        .get("leftArm")!
+        .leftArm!
         .velocities.every((v: number): boolean => v === 0) &&
-      rates[1]!.get("leftArm")!.velocities[0]! > 0,
+      rates[1]!.leftArm!.velocities[0]! > 0,
   );
 
   // 2. The twist coordinate.
-  const untwisted: trajectoryLimbSwivelKnots.Rates[] = trajectoryLimbSwivelKnots.rates(
+  const untwisted: TrajectoryLimbSwivelKnotsRates[] = trajectoryLimbSwivelKnotsRates(
     [knots[0]!, knot(1, { swivel: -170, branch: 0 }), knots[2]!],
     ["leftArm"],
   );
   TestValidator.predicate(
     "a twist only where every knot gives one",
-    rates[1]!.get("leftArm")!.values.length === 2 &&
-      untwisted[1]!.get("leftArm")!.values.length === 1,
+    rates[1]!.leftArm!.values.length === 2 &&
+      untwisted[1]!.leftArm!.values.length === 1,
   );
 
   // 3. A branch change.
-  const split: trajectoryLimbSwivelKnots.ISwivelKnot[] = [
+  const split: ITrajectoryLimbSwivelKnotsSwivelKnot[] = [
     knots[0]!,
     knots[1]!,
     knot(2, { swivel: -150, branch: 1 }),
   ];
-  const parted: trajectoryLimbSwivelKnots.Rates[] = trajectoryLimbSwivelKnots.rates(
+  const parted: TrajectoryLimbSwivelKnotsRates[] = trajectoryLimbSwivelKnotsRates(
     split,
     ["leftArm"],
   );
   TestValidator.predicate(
     "a branch change ends the run",
     parted[1]!
-      .get("leftArm")!
+      .leftArm!
       .velocities.every((v: number): boolean => v === 0) &&
-      parted[2]!.get("leftArm")!.values[0] === -150,
+      parted[2]!.leftArm!.values[0] === -150,
   );
 
   // 4. Between two knots at rest.
-  const two: trajectoryLimbSwivelKnots.ISwivelKnot[] = [
+  const two: ITrajectoryLimbSwivelKnotsSwivelKnot[] = [
     knot(0, { swivel: 20, branch: 0 }),
     knot(2, { swivel: 60, branch: 0 }),
   ];
-  const pair: trajectoryLimbSwivelKnots.Rates[] = trajectoryLimbSwivelKnots.rates(two, [
+  const pair: TrajectoryLimbSwivelKnotsRates[] = trajectoryLimbSwivelKnotsRates(two, [
     "leftArm",
   ]);
   TestValidator.predicate(
     "the middle of a rest-to-rest piece is the average",
     nclose(
-      trajectoryLimbSwivelKnots
-        .between(1, two[0]!, two[1]!, pair[0]!, pair[1]!)
-        .get("leftArm")!.swivel,
+      prepareTrajectoryLimbSwivelKnotsBetween(two[0]!, two[1]!, pair[0]!, pair[1]!)(1)
+        .leftArm!.swivel,
       40,
       ROUNDING,
     ),
   );
 
   // 5. A branch change, the fitted end, and a goal beginning inside.
-  const across: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-    trajectoryLimbSwivelKnots.between(
-      1.5,
-      split[1]!,
+  const across: ITrajectoryLimbSwivelKnotsSwivelKnot["seeds"] =
+    prepareTrajectoryLimbSwivelKnotsBetween(split[1]!,
       split[2]!,
       parted[1]!,
-      parted[2]!,
-    );
-  const begins: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-    trajectoryLimbSwivelKnots.between(
-      0.5,
-      knot(0, undefined, []),
+      parted[2]!)(1.5);
+  const begins: ITrajectoryLimbSwivelKnotsSwivelKnot["seeds"] =
+    prepareTrajectoryLimbSwivelKnotsBetween(knot(0, undefined, []),
       knot(1, { swivel: 33, branch: 0 }),
-      new Map(),
-      new Map(),
-    );
-  const terminal: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-    trajectoryLimbSwivelKnots.between(
-      2,
-      split[1]!,
+      {},
+      {})(0.5);
+  const terminal: ITrajectoryLimbSwivelKnotsSwivelKnot["seeds"] =
+    prepareTrajectoryLimbSwivelKnotsBetween(split[1]!,
       split[2]!,
       parted[1]!,
-      parted[2]!,
-    );
-  const released: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-    trajectoryLimbSwivelKnots.between(
-      2,
-      split[1]!,
+      parted[2]!)(2);
+  const released: ITrajectoryLimbSwivelKnotsSwivelKnot["seeds"] =
+    prepareTrajectoryLimbSwivelKnotsBetween(split[1]!,
       knot(2, undefined, []),
       parted[1]!,
-      new Map(),
-    );
+      {})(2);
   TestValidator.predicate(
     "retain the earlier branch until the fitted endpoint takes over",
-    across.get("leftArm") === split[1]!.seeds.get("leftArm") &&
-      terminal.get("leftArm")?.branch === 1 &&
-      terminal.get("leftArm")?.swivel === -150 &&
-      !released.has("leftArm") &&
-      begins.get("leftArm")!.swivel === 33,
+    across.leftArm === split[1]!.seeds.leftArm &&
+      terminal.leftArm?.branch === 1 &&
+      terminal.leftArm?.swivel === -150 &&
+      released.leftArm === undefined &&
+      begins.leftArm!.swivel === 33,
   );
 
   // 6. The rest-to-rest midpoint of the shortest 170 to -170 degree
@@ -177,18 +164,18 @@ export function test_motions_compose_swivel_knots(): void {
     earlier: NonNullable<IAutoMovieSwivelSeed["feasible"]>,
     later: NonNullable<IAutoMovieSwivelSeed["feasible"]>,
   ): IAutoMovieSwivelSeed | undefined {
-    const a: trajectoryLimbSwivelKnots.ISwivelKnot = knot(0, {
+    const a: ITrajectoryLimbSwivelKnotsSwivelKnot = knot(0, {
       swivel: 170,
       branch: 0,
       feasible: earlier,
     });
-    const b: trajectoryLimbSwivelKnots.ISwivelKnot = knot(2, {
+    const b: ITrajectoryLimbSwivelKnotsSwivelKnot = knot(2, {
       swivel: -170,
       branch: 0,
       feasible: later,
     });
-    const [p, q] = trajectoryLimbSwivelKnots.rates([a, b], ["leftArm"]);
-    return trajectoryLimbSwivelKnots.between(1, a, b, p!, q!).get("leftArm");
+    const [p, q] = trajectoryLimbSwivelKnotsRates([a, b], ["leftArm"]);
+    return prepareTrajectoryLimbSwivelKnotsBetween(a, b, p!, q!)(1).leftArm;
   }
   const shared: IAutoMovieSwivelSeed | undefined = mid(
     { from: -210, to: -160 },

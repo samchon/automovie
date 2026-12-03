@@ -1,16 +1,15 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  measureSurfaceGlide
-} from "../../../../../packages/motions/src/carrier/internal/measureSurfaceGlide";
-import {
-  pivotSurfaceFoot
-} from "../../../../../packages/motions/src/carrier/internal/pivotSurfaceFoot";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareMeasureSurfaceGlide } from "../../../../../packages/motions/src/carrier/internal/measureSurfaceGlide";
+import { preparePivotSurfaceFoot } from "../../../../../packages/motions/src/carrier/internal/pivotSurfaceFoot";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
@@ -36,10 +35,13 @@ const ROUNDING: number = 1e-12;
 export function test_motions_carrier_surface_glide_pivot(): void {
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const ahead: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-  const glide: ReturnType<typeof measureSurfaceGlide> = measureSurfaceGlide(
+  const measure = prepareMeasureSurfaceGlide({
+    point: { x: 0, y: 0, z: 0 },
+    normal: up,
+  });
+  const glide = measure(
     { point: { x: 0, y: 0, z: 0 }, forward: ahead },
     { point: { x: 0.1, y: 0.02, z: 1 }, forward: ahead },
-    { point: { x: 0, y: 0, z: 0 }, normal: up },
   );
   TestValidator.predicate(
     "the glide",
@@ -48,17 +50,15 @@ export function test_motions_carrier_surface_glide_pivot(): void {
       nclose(glide.gap, 0.02, ROUNDING),
   );
   TestValidator.error("no normal", (): void => {
-    measureSurfaceGlide(
-      { point: { x: 0, y: 0, z: 0 }, forward: ahead },
-      { point: { x: 0, y: 0, z: 1 }, forward: ahead },
-      { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: 0 } },
-    );
+    prepareMeasureSurfaceGlide({
+      point: { x: 0, y: 0, z: 0 },
+      normal: { x: 0, y: 0, z: 0 },
+    });
   });
   TestValidator.error("pointing up", (): void => {
-    measureSurfaceGlide(
+    measure(
       { point: { x: 0, y: 0, z: 0 }, forward: up },
       { point: { x: 0, y: 0, z: 1 }, forward: up },
-      { point: { x: 0, y: 0, z: 0 }, normal: up },
     );
   });
   const goal: IAutoMovieHumanLimbGoal = {
@@ -67,17 +67,27 @@ export function test_motions_carrier_surface_glide_pivot(): void {
     rotation: AutoMovieEngineQuaternion.identity(),
   };
   const support: IAutoMovieVector3 = { x: 0, y: 0, z: 0.2 };
-  const turned: IAutoMovieHumanLimbGoal = pivotSurfaceFoot(
-    goal,
-    support,
-    up,
-    90,
-  );
+  const turned: IAutoMovieHumanLimbGoal =
+    preparePivotSurfaceFoot(support, up)(goal, 90);
   TestValidator.predicate(
     "the pivot",
     vclose(turned.point, { x: -0.2, y: 0.08, z: 0.2 }, ROUNDING) &&
       vclose(turned.bend, { x: -0.2, y: 0.5, z: 0.3 }, ROUNDING) &&
-      qclose(turned.rotation!, AutoMovieEngineQuaternion.fromAxisAngle(up, 90), ROUNDING) &&
-      turned.contact === support,
+      qclose(
+        turned.rotation!,
+        AutoMovieEngineQuaternion.prepareAxisAngle(up)(90),
+        ROUNDING,
+      ) &&
+      vclose(
+        AutoMovieEngineVector3.add(
+          turned.point,
+          AutoMovieEngineQuaternion.rotateVector(
+            turned.rotation!,
+            turned.contact!,
+          ),
+        ),
+        AutoMovieEngineVector3.add(goal.point, support),
+        ROUNDING,
+      ),
   );
 }

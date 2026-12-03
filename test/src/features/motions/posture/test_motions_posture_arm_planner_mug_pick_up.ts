@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { resolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/resolveHumanArmChain";
-import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
+import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/resolveHumanArmChain";
 import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
@@ -31,7 +30,8 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 export async function test_motions_posture_arm_planner_mug_pick_up(): Promise<void> {
   const loaded: armPlannerFixture.ILoaded =
     await armPlannerFixture.load("mugPickUp");
-  const trajectory: armPlannerFixture.IStoredTrajectory = loaded.stored.trajectory!;
+  const trajectory: armPlannerFixture.IStoredTrajectory =
+    loaded.stored.trajectory!;
   const held: number[] = loaded.stored.grid
     .map((_: number, k: number): number => k)
     .filter((k: number): boolean =>
@@ -40,21 +40,22 @@ export async function test_motions_posture_arm_planner_mug_pick_up(): Promise<vo
           arm[k] !== null,
       ),
     );
-  const laid: HumanArmTrajectoryLaid.IAdmitted = HumanArmTrajectoryLaid.admitted(
-    loaded.whole,
-    trajectory.held.map(
-      (
-        arm: (IAutoMovieMotionHumanArmClearance.IArm | null)[],
-      ): (IAutoMovieMotionHumanArmClearance.IArm | undefined)[] =>
-        arm.map(
-          (
-            h: IAutoMovieMotionHumanArmClearance.IArm | null,
-          ): IAutoMovieMotionHumanArmClearance.IArm | undefined =>
-            h ?? undefined,
-        ),
-    ),
-    trajectory.tempo ?? undefined,
-  );
+  const laid: HumanArmTrajectoryLaid.IAdmitted =
+    HumanArmTrajectoryLaid.admitted(
+      loaded.whole,
+      trajectory.held.map(
+        (
+          arm: (IAutoMovieMotionHumanArmClearance.IArm | null)[],
+        ): (IAutoMovieMotionHumanArmClearance.IArm | undefined)[] =>
+          arm.map(
+            (
+              h: IAutoMovieMotionHumanArmClearance.IArm | null,
+            ): IAutoMovieMotionHumanArmClearance.IArm | undefined =>
+              h ?? undefined,
+          ),
+      ),
+      trajectory.tempo ?? undefined,
+    );
   TestValidator.equals(
     "the laid trajectory is refused at a site",
     [laid.admitted, laid.refused],
@@ -70,7 +71,7 @@ export async function test_motions_posture_arm_planner_mug_pick_up(): Promise<vo
   const c: HumanArmTrajectoryModel.IContext = laid.read.context;
   function turned(a: number, k: number, q: readonly number[]): number {
     return HumanArmTrajectoryPairs.angle(
-      resolveHumanArmChain(c.setups[a]!, c.frames[a]![k]!, q).hand,
+      prepareResolveHumanArmChain(c.setups[a]!)(c.frames[a]![k]!)(q).hand,
       c.sites[a]![k]!.rotation!,
     );
   }

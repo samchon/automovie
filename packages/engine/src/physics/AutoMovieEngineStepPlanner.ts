@@ -12,13 +12,13 @@ import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
  * phase orders ties, and minimumSupports prevents unrequested suspension.
  * Sampling is O(log steps per limb); construction is O(ticks × limbs).
  */
-export class AutoMovieEngineStepPlanner {
+export class AutoMovieEngineStepPlanner implements IAutoMovieStepPlanner {
   /** Every scheduled swing and reservation, ordered by lift time. */
   public get steps(): readonly IAutoMovieStepPlanner.IStep[] {
     return this.schedule;
   }
   /*
-   * Owned schedule, frozen after construction.
+   * Owned schedule, populated and ordered during construction.
    */
   private readonly schedule: IAutoMovieStepPlanner.IStep[] = [];
   /*

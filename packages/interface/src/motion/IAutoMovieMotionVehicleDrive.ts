@@ -51,7 +51,8 @@ export namespace IAutoMovieMotionVehicleDrive {
      * Stretches an `ackermann` vehicle drifts or skids along, increasing and
      * not overlapping; none when absent.
      *
-     * @todo Not implemented: the ride does not read them yet.
+     * Each stretch starts at `from` and excludes `to`, in metres along the
+     * trajectory. The handbrake holds rear wheel rotation through the stretch.
      */
     slips?: readonly ISlip[];
 
@@ -78,8 +79,8 @@ export namespace IAutoMovieMotionVehicleDrive {
    *     vehicle: AutoMovieArchetypeCart.towed(cart),
    *     leader: AutoMovieEngineEntity.prepareReader(horse.plan),
    *     site: "hitch",
-   *     from: 0,
-   *     to: 12,
+   *     start: 0,
+   *     end: 12,
    *   });
    */
   export interface ITowProps<Link extends string = string> {

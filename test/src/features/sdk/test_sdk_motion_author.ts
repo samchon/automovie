@@ -3,30 +3,29 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanActionRow,
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanLook,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanRefusal,
-  AutoMovieMotionHumanActions,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -34,123 +33,123 @@ import { sdkAssertTake } from "./internal/sdkAssertTake";
 import { sdkBody } from "./internal/sdkBody";
 
 /**
- * An SDK consumer authors new motions from the public authoring commands and
- * engine primitives through the package entries alone, then registers and
- * performs them beside shipped ones.
+ * Author and play a custom template and a specialized stand through the
+ * public SDK.
  *
  * Scenarios:
  *
- * 1. `pressBell`, the `AutoMovieMotionHumanAuthoring.law` JSDoc example with a
- *    head look at the bell over the act (`AutoMovieMotionHumanLook.at`), and
- *    `quiet`, a row of the shipped stand with its sway fixed at 0
- *    (`AutoMovieMotionHumanActionRow.of`), are registered in the performance's
- *    `laws` and called through `AutoMovieMotionHumanChain.extend` and
- *    `registered`. The bell lies 0.45 m ahead and 0.15 m right of a performer
- *    turned 30 degrees, 1.25 m up, placed with the engine's quaternion and
- *    vector primitives. The segments are `quiet`, `pressBell`, `quiet`; the
- *    plan's decisive instant is `press`; at the press the right index distal
- *    phalanx lies within 4 cm of the bell.
+ * 1. The `pressBell` template adds a head look to the public authoring example.
+ *    The bell lies 0.45 m ahead and 0.15 m right of a performer turned 30
+ *    degrees, 1.25 m up. Play `quiet` (the shipped stand with zero sway),
+ *    `pressBell`, and `quiet` under their own names. The decisive event is
+ *    `press`, when the displayed right index fingertip is within 4 cm of the bell.
  * 2. Every pose read at 30 fps is the same in forward, reverse and shuffled
  *    order, the shipped verdict report is clean, and the real-time ratio is
  *    printed.
- * 3. The same law registered twice refuses the performance.
- * 4. `pressBell` checks its press hold with the public
+ * 3. Playing `quiet` twice with the same anchor yields a typed anchor refusal.
+ * 4. `pressBell` checks its hold with the public
  *    `AutoMovieMotionHumanRefusal.Bound.within` (0.05 to 2 s), so a 5 s hold
  *    is refused as a shipped law refuses a parameter: kind `parameter` on axis
  *    `hold`, the value, the accepted range and the fix, located on performer
  *    `a`'s first `pressBell`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the custom template, world target, played event, and independently refused inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification Package entry points alone prepare the template, place its explicit playings, and read the displayed fingertip and typed refusals.
+ * @evidence contracts/development/testing.md#independent-expectations The bell's world position comes from the prescribed stance and offset and the displayed fingertip must be within 4 cm of it. The hold bound and unique-anchor rule set the refusal expectations.
  */
 export function test_sdk_motion_author(): void {
-  const pressBell: IAutoMovieMotionHumanActionLaw<IPressBell> =
-    AutoMovieMotionHumanAuthoring.law<IPressBell>({
-      name: "pressBell",
-      interrupts: {},
-      plan: (context): IAutoMovieMotionHumanAuthoring.IAct => {
-        const target: IAutoMovieMotionFrameTarget = {
-          type: "world",
-          transform: {
-            position: context.aim(context.params.bell, context.start).point,
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-          },
-        };
-        // The press holds 0.3 s, the law's JSDoc example, unless the caller
-        // asks for another hold inside 0.05 to 2 s.
-        const hold: number = AutoMovieMotionHumanRefusal.Bound.within(
-          "hold",
-          context.params.hold ?? 0.3,
-          0.05,
-          2,
-          "s",
-        );
-        // As the law's JSDoc example writes it: the instants are inferred
-        // from the phase names.
-        const phases = AutoMovieMotionHumanPhases.sequence(context, {
-          phases: [
-            {
-              name: "reach",
-              length: { type: "transport", reach: 0.5 },
-              event: false,
-            },
-            { name: "press", length: hold, still: true },
-            { name: "release", length: { type: "transport", reach: 0.5 } },
-          ],
-        });
-        return {
-          phases,
-          base: AutoMovieMotionHumanBase.entered(context, { phases }),
-          parts: [
-            AutoMovieMotionHumanReach.arm(context, {
-              phases,
-              side: "right",
-              stages: [
-                {
-                  type: "goal",
-                  goal: {
-                    effector: { type: "hand", side: "right", surface: "indexTip" },
-                    target,
-                  },
-                  at: "press",
-                  until: "release",
-                },
-              ],
-              from: "start",
-              back: "end",
-            }),
-            AutoMovieMotionHumanLook.at(context, {
-              phases,
-              from: "start",
-              to: "end",
-              target,
-              recruit: "head",
-            }),
-          ],
-          decisive: "press",
-        };
-      },
+  function pressBell(
+    context: IAutoMovieMotionHumanActionContext<IPressBell>,
+  ): IAutoMovieMotionHumanPrepared {
+    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
+      context,
+      { target: context.params.bell, facing: "entry" },
+    );
+    const hold: number = AutoMovieMotionHumanRefusal.Bound.within(
+      "hold",
+      context.params.hold ?? 0.3,
+      0.05,
+      2,
+      "s",
+    );
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "reach", length: { type: "transport", reach: 0.5 }, event: false },
+        { name: "press", length: hold, still: true },
+        { name: "release", length: { type: "transport", reach: 0.5 } },
+      ],
     });
-  const quiet: IAutoMovieMotionHumanActionLaw<
-    Omit<IAutoMovieMotionHumanStand.IParams, "sway">
-  > = AutoMovieMotionHumanActionRow.of("quiet", AutoMovieMotionHumanActions.stand, {
-    sway: 0,
-  });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanReach.arm(context, {
+          phases,
+          side: "right",
+          shape: "point",
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: { type: "hand", side: "right", surface: "indexTip" },
+                target,
+                // Turn the fingertip's +Y into the bell and the palm down.
+                offset: {
+                  position: { x: 0, y: 0, z: 0 },
+                  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+                    x: 1,
+                    y: 0,
+                    z: 0,
+                  })(90),
+                },
+              },
+              start: "press",
+              end: "release",
+            },
+          ],
+          start: "start",
+          back: "end",
+        }),
+        AutoMovieMotionHumanLook.at(context, {
+          phases,
+          start: "start",
+          end: "end",
+          target,
+          recruit: "head",
+        }),
+      ],
+      decisive: "press",
+    });
+  }
+
+  function quiet(
+    context: IAutoMovieMotionHumanActionContext<
+      Omit<IAutoMovieMotionHumanStand.IParams, "sway">
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanEveryday.stand({
+      ...context,
+      params: { ...context.params, sway: 0 },
+    });
+  }
 
   // The performer stands at (0.4, 0, 0.2) turned 30 degrees about +Y; the
   // bell is 0.45 m ahead and 0.15 m to its right (-X), 1.25 m up.
-  const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    30,
-  );
+  const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  })(30);
   const bell: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     { x: 0.4, y: 1.25, z: 0.2 },
     AutoMovieEngineQuaternion.rotateVector(yaw, { x: -0.15, y: 0, z: 0.45 }),
   );
   const target: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: bell };
 
-  const Chain = AutoMovieMotionHumanChain.extend({ pressBell, quiet });
   const body: IAutoMovieMotionHumanBody = sdkBody("a");
   const input = (
-    laws: IAutoMovieMotionHumanPerformance.IInput["laws"],
     press: IPressBell = { bell: target },
+    after: string = "after",
   ): IAutoMovieMotionHumanPerformance.IInput => ({
     seed: "sdk-author",
     performers: [
@@ -162,59 +161,74 @@ export function test_sdk_motion_author(): void {
         proficiency: { type: "level", level: "trained" },
       },
     ],
-    laws,
-    composition: Chain.subject("a")
-      .quiet({ hold: 0.6 }, "settle")
-      .pressBell(press, "ring")
-      .registered("quiet", { hold: 0.4 }, "after").node,
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        name: "quiet",
+        template: quiet,
+        params: { hold: 0.6 },
+        anchor: "settle",
+      })
+      .play({
+        name: "pressBell",
+        template: pressBell,
+        params: press,
+        anchor: "ring",
+      })
+      .play({
+        name: "quiet",
+        template: quiet,
+        params: { hold: 0.4 },
+        anchor: after,
+      }).node,
   });
 
   const started: number = performance.now();
   const take: AutoMovieMotionHumanPerformance =
-    new AutoMovieMotionHumanPerformance(input([pressBell, quiet]));
+    new AutoMovieMotionHumanPerformance(input());
   const prepared: number = performance.now() - started;
 
   const segments: readonly IAutoMovieMotionHumanSegment[] = take.segments("a");
   TestValidator.equals(
-    "the registered row and law play under their own names",
+    "the specialized stand and authored template play under their own names",
     segments.map((segment: IAutoMovieMotionHumanSegment): string => segment.name),
     ["quiet", "pressBell", "quiet"],
   );
   TestValidator.equals(
     "the authored plan's decisive instant is the press",
-    segments[1]?.plan.contact,
+    segments[1]?.motion.decisive,
     "press",
   );
-  const press: number = take.instant({ of: "ring", event: "press" });
-  const distal: IAutoMovieResolvedBone | undefined = take
-    .bones("a", press)
-    .get("rightIndexDistal" satisfies AutoMovieHumanoidBone);
-  const gap: number =
-    distal === undefined
-      ? Number.POSITIVE_INFINITY
-      : AutoMovieEngineVector3.distance(distal.worldPosition, bell);
+  const press: number = take.time({ of: "ring", event: "press" });
+  const fingertip: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareAt(
+    take,
+    "a",
+    "right",
+    "indexTip",
+  )(press).point;
+  const gap: number = AutoMovieEngineVector3.distance(fingertip, bell);
   TestValidator.predicate(
-    `the right index distal phalanx is within 4 cm of the bell at the press: ${(gap * 100).toFixed(1)} cm`,
+    `the displayed right index fingertip is within 4 cm of the bell at the press: ${(gap * 100).toFixed(1)} cm`,
     gap < 0.04,
   );
-  sdkAssertTake("an authored law and row", take, prepared);
+  sdkAssertTake("an authored template and a specialized stand", take, prepared);
 
-  let refusal: unknown = null;
+  let collision: unknown = null;
   try {
-    new AutoMovieMotionHumanPerformance(input([pressBell, pressBell]));
+    new AutoMovieMotionHumanPerformance(input({ bell: target }, "settle"));
   } catch (error: unknown) {
-    refusal = error;
+    collision = error;
   }
   TestValidator.predicate(
-    `a law registered twice is refused: ${refusal instanceof Error ? refusal.message : String(refusal)}`,
-    refusal instanceof Error,
+    `a repeated playing anchor is refused: ${String(collision)}`,
+    collision instanceof AutoMovieMotionHumanRefusal &&
+      collision.kind === "parameter" &&
+      collision.axis === "anchor" &&
+      collision.value === "settle",
   );
 
   let bounded: unknown = null;
   try {
-    new AutoMovieMotionHumanPerformance(
-      input([pressBell, quiet], { bell: target, hold: 5 }),
-    );
+    new AutoMovieMotionHumanPerformance(input({ bell: target, hold: 5 }));
   } catch (error: unknown) {
     bounded = error;
   }
@@ -228,6 +242,7 @@ export function test_sdk_motion_author(): void {
       bounded.feasible.minimum === 0.05 &&
       bounded.feasible.maximum === 2 &&
       bounded.performer === "a" &&
+      bounded.act === "pressBell" &&
       bounded.instance === 1 &&
       bounded.fix.includes("hold"),
   );

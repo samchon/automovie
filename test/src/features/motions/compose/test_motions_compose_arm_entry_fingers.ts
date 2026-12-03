@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -12,11 +13,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanReach } from "@automovie/motions";
 import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/humanArmCarryCarried";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
@@ -51,29 +52,25 @@ export async function test_motions_compose_arm_entry_fingers(): Promise<void> {
     limbs: {},
   };
   // The pose the action is entered from: the same stance with a fist.
-  const entry: IAutoMoviePose = resolveHumanPosture(body, {
+  const entry: IAutoMoviePose = prepareResolveHumanPosture(body)({
     ...standing,
     joints: { ...standing.joints, ...HumanHandShape("right", "fist") },
   }).pose;
+  const readAngles = AutoMovieMotionHumanReach.prepareAngles("right");
   const rest: IAutoMovieMotionHumanArmAngles.IAngles =
-    humanArmAnglesAngles(entry, "right");
+    readAngles(entry);
   const own: IAutoMovieMotionHumanArmAngles.IAngles =
-    humanArmAnglesAngles(
-      resolveHumanPosture(body, standing).pose,
-      "right",
-    );
-  const hang: IAutoMovieVector3 = poseBones(body, entry).get(
-    "rightHand",
-  )!.worldPosition;
+    readAngles(prepareResolveHumanPosture(body)(standing).pose);
+  const hang: IAutoMovieVector3 = preparePoseBones(body)(entry)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   const goal: IAutoMovieHumanLimbGoal = {
     point: { x: hang.x, y: hang.y + 0.25, z: hang.z + 0.25 },
-    bend: AutoMovieMotionHumanBend.hang(body, standing, "right"),
+    bend: AutoMovieMotionHumanBend.prepareHang(body, "right")(standing),
   };
   const clock: IAutoMovieMotionClock = linearMotionClock(2, [
-    { name: "reach", seconds: 0.2 },
-    { name: "ready", seconds: 0.8 },
-    { name: "relax", seconds: 1.4 },
-    { name: "back", seconds: 1.8 },
+    { name: "reach", time: 0.2 },
+    { name: "ready", time: 0.8 },
+    { name: "relax", time: 1.4 },
+    { name: "back", time: 1.8 },
   ]);
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: syntheticHumanPlan({ duration: 2, posture: standing }),
@@ -82,12 +79,11 @@ export async function test_motions_compose_arm_entry_fingers(): Promise<void> {
       humanArmCarryCarried({
         body,
         side: "right",
-        from: 0,
-        to: 2,
+        start: 0,
+        end: 2,
         rest,
         span: { start: 0.2, ready: 0.8, relax: 1.4, end: 1.8 },
-        weight: (seconds: number): number =>
-          clock.envelope(["reach", "ready"], ["relax", "back"], seconds),
+        weight: clock.envelope(["reach", "ready"], ["relax", "back"]),
         goal: (): IAutoMovieHumanLimbGoal => goal,
       }),
     ],

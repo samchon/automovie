@@ -193,9 +193,9 @@ function inspect(
     if (
       recovery?.last !== "supported" ||
       recovery.steps.length !== 0 ||
-      run.cache.controllerCheckpoints
-        .get(Math.round(work.duration * run.cache.rate))
-        ?.released?.includes(body.id)
+      run.cache.controllerCheckpoints[
+        Math.round(work.duration * run.cache.rate)
+      ]?.released?.includes(body.id)
     )
       failures.push("Quiet stance requested recovery or released the body");
     if (
@@ -259,9 +259,9 @@ function inspect(
       recovery?.steps.find(
         (candidate): boolean =>
           candidate.bone === landing.bone &&
-          candidate.end <= landing.seconds &&
+          candidate.end <= landing.time &&
           candidate.resolved?.status === "landed" &&
-          candidate.resolved.seconds === landing.seconds,
+          candidate.resolved.time === landing.time,
       );
     const limb: IAutoMovieFootfallPattern["limbs"][number] | undefined =
       body.balance!.pattern.limbs.find(
@@ -269,7 +269,7 @@ function inspect(
           candidate.bone === landing.bone,
       );
     const tick: number = Math.round(
-      landing.seconds * run.cache.rate * substeps,
+      landing.time * run.cache.rate * substeps,
     );
 
     // Tracking reads the last integrated tick. The ledger sums its output interval.
@@ -282,7 +282,7 @@ function inspect(
       ) > 0.025
     )
       failures.push(
-        `Landing missed its completed step's 25 mm target at ${landing.seconds} s`,
+        `Landing missed its completed step's 25 mm target at ${landing.time} s`,
       );
     if (
       !limb ||
@@ -293,7 +293,7 @@ function inspect(
       )
     )
       failures.push(
-        `Landing ${landing.bone} at ${landing.seconds} s (tick ${tick}) has no upward floor load in receipt frame ${seconds} s`,
+        `Landing ${landing.bone} at ${landing.time} s (tick ${tick}) has no upward floor load in receipt frame ${seconds} s`,
       );
   }
   return { failures, rootHeight, recovery, preImpulseTrackingSeconds };
@@ -311,7 +311,7 @@ function quietMetrics(
   const start: number = work.duration - window;
   const first: Frame = run.cache.frames[0]!;
   const late: readonly Frame[] = run.cache.frames.filter(
-    (frame: Frame): boolean => frame.seconds >= start,
+    (frame: Frame): boolean => frame.time >= start,
   );
   const initial: ReturnType<typeof center> = center(first);
   let height: number = 0;
@@ -333,12 +333,18 @@ function quietMetrics(
         anchor,
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
-            AutoMovieEnginePhysics.physicalSupportPoint(parent, joint.parentFrame.position),
-            AutoMovieEnginePhysics.physicalSupportPoint(child, joint.childFrame.position),
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+              joint.parentFrame.position,
+            )(parent),
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+              joint.childFrame.position,
+            )(child),
           ),
         ),
       );
-      for (const coordinate of AutoMovieEnginePhysics.measurePhysicalJointLimits(joint, parent, child))
+      for (const coordinate of AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(
+        joint,
+      )(parent, child))
         limit = Math.max(limit, coordinate.violation);
     }
   }
@@ -349,6 +355,9 @@ function quietMetrics(
         floors
           .filter((sample: FloorSample): boolean => bones.includes(sample.bone))
           .map((sample: FloorSample): number => sample.seconds),
+      );
+      const readEndpoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+        limb.localPoint,
       );
       const origin: IAutoMovieVector3 = endpoint(first);
       const lateOrigin: IAutoMovieVector3 = endpoint(late[0]!);
@@ -369,7 +378,7 @@ function quietMetrics(
         highest = Math.max(highest, sole);
         drift = Math.max(drift, horizontal(endpoint(frame), origin));
         creep = Math.max(creep, horizontal(endpoint(frame), lateOrigin));
-        if (!contacts.has(frame.seconds)) ++missing;
+        if (!contacts.has(frame.time)) ++missing;
         for (const bone of bones) {
           const relative: IAutoMovieRigidTransform["rotation"] =
             AutoMovieEngineQuaternion.multiply(
@@ -390,10 +399,7 @@ function quietMetrics(
 
       /** Evaluate the declared endpoint in the measured native pose. */
       function endpoint(frame: Frame): IAutoMovieVector3 {
-        return AutoMovieEnginePhysics.physicalSupportPoint(
-          frame.bodies[body.id]![limb.bone]!,
-          limb.localPoint,
-        );
+        return readEndpoint(frame.bodies[body.id]![limb.bone]!);
       }
     },
   );
@@ -466,7 +472,7 @@ function floorSamples(
       if (up > 0.5 && impulse > 0 && sample.separation <= 0)
         samples.push({
           bone: receipt[side].bone,
-          seconds: sample.seconds,
+          seconds: sample.start,
           normalImpulse: impulse * up,
         });
     }

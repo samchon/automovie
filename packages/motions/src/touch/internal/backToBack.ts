@@ -211,7 +211,7 @@ function planBackToBack(
       const event: IAutoMovieMotionEvent | undefined = other.motion.events.find(
         (e: IAutoMovieMotionEvent): boolean => e.name === name,
       );
-      return other.offset + (event?.ratio ?? 1) * other.motion.end;
+      return other.offset + (event?.time ?? other.motion.end);
     }
     backToBackTogether(
       {
@@ -290,8 +290,8 @@ function planBackToBack(
   function events(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan["events"] {
     return [
       ...source.events,
-      { name: "lean", ratio: clock.time("ready") / duration },
-      { name: "part", ratio: clock.time("relax") / duration },
+      { name: "lean", time: clock.time("ready") },
+      { name: "part", time: clock.time("relax") },
     ];
   }
   return {

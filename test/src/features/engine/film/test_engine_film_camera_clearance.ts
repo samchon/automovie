@@ -168,7 +168,7 @@ export function test_engine_film_camera_clearance(): void {
     id: "camera-placement",
     name: null,
     duration: 2,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node: heroCamera.id, path: "translation" },
@@ -312,7 +312,7 @@ export function test_engine_film_camera_clearance(): void {
         id: "moving-prop-transform",
         name: null,
         duration: 2,
-        loop: false,
+        loop: "none",
         tracks: [
           {
             channel: {
@@ -363,7 +363,7 @@ export function test_engine_film_camera_clearance(): void {
     id: "off-clock-camera-contact",
     name: null,
     duration: 2,
-    loop: true,
+    loop: "repeat",
     tracks: [
       {
         channel: {

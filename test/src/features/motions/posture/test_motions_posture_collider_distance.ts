@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/HumanColliderDistance";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { prepareHumanColliderDistance } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderDistance";
@@ -30,10 +29,11 @@ function sphere(
     bone,
     pose: {
       position,
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 0, z: 1 },
-        turn,
-      ),
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+        x: 0,
+        y: 0,
+        z: 1,
+      })(turn),
     },
     shapes: [
       {
@@ -80,18 +80,13 @@ export function test_motions_posture_collider_distance(): void {
     sphere("head", { x: 0, y: 0, z: 0 }, 0, { x: 0, y: 0, z: 0 }, 0.1),
     sphere("chest", { x: 1, y: 0, z: 0 }, 90, { x: 0, y: 0.2, z: 0 }, 0.2),
   ];
+  const read = prepareHumanColliderDistance(body);
   function at(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3 = a,
     taper?: readonly [number, number],
   ): IAutoMovieMotionHumanColliders.IDistance {
-    return HumanColliderDistance(
-      body,
-      a,
-      b,
-      taper,
-      taper === undefined ? 0 : Math.max(...taper),
-    );
+    return read(a, b, taper);
   }
   function is(
     found: IAutoMovieMotionHumanColliders.IDistance,
@@ -128,13 +123,11 @@ export function test_motions_posture_collider_distance(): void {
   ];
   TestValidator.equals(
     "the first strict minimum",
-    HumanColliderDistance(twins, b, b, undefined, 0).bone,
+    prepareHumanColliderDistance(twins)(b, b).bone,
     "head",
   );
 
   // 5. The prepared reader.
-  const read: ReturnType<typeof prepareHumanColliderDistance> =
-    prepareHumanColliderDistance(body);
   TestValidator.predicate(
     "the prepared reader returns independent distances after a reverse seek",
     is(read(a, b, [0.05, 0.05]), 0.25, "chest") &&
@@ -152,7 +145,7 @@ export function test_motions_posture_collider_distance(): void {
     "no colliders, no distance",
     throwsError(
       (): IAutoMovieMotionHumanColliders.IDistance =>
-        HumanColliderDistance([], a, b, undefined, 0),
+        prepareHumanColliderDistance([])(a, b),
       "A body without colliders has no distance",
     ),
   );

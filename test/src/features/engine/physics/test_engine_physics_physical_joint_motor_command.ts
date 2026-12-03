@@ -40,22 +40,22 @@ export function test_engine_physics_physical_joint_motor_command(): void {
   const joint: IAutoMoviePhysicalJoint = hinge();
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const zero: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
-  const base: Parameters<typeof AutoMovieEnginePhysics.physicalJointMotorCommand>[0] = {
+  const command = AutoMovieEnginePhysics.preparePhysicalJointMotorCommand({
     joint,
+    timestep: DT,
+  });
+  const base: Parameters<typeof command>[0] = {
     current: identity,
-    target: AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 0, z: 1 },
+    target: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
       0.3 * (180 / Math.PI),
     ),
     velocity: zero,
     targetVelocity: zero,
     strength: 1,
-    timestep: DT,
   };
   const k: number = 20;
   const d: number = 1 + k * DT;
-  const plain: IAutoMoviePhysicalJointMotorCommand.IOutput =
-    AutoMovieEnginePhysics.physicalJointMotorCommand(base);
+  const plain: IAutoMoviePhysicalJointMotorCommand.IOutput = command(base);
   TestValidator.predicate(
     "implicit PD speed and declared cap",
     nclose(axis(plain, "z").speed, (k * 0.3) / d, PhysicalTolerance.ROUNDING) &&
@@ -66,11 +66,12 @@ export function test_engine_physics_physical_joint_motor_command(): void {
   );
 
   // 350 degrees about z is -10 degrees on the short arc.
-  const around: IAutoMoviePhysicalJointMotorCommand.IOutput =
-    AutoMovieEnginePhysics.physicalJointMotorCommand({
-      ...base,
-      target: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 350),
-    });
+  const around: IAutoMoviePhysicalJointMotorCommand.IOutput = command({
+    ...base,
+    target: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      350,
+    ),
+  });
   TestValidator.predicate(
     "short-arc error",
     nclose(around.error, (10 * Math.PI) / 180, PhysicalTolerance.ROUNDING) &&
@@ -78,14 +79,14 @@ export function test_engine_physics_physical_joint_motor_command(): void {
   );
 
   // A compound rotation of 0.4 rad about (1, 1, 0) / sqrt 2.
-  const compound: IAutoMoviePhysicalJointMotorCommand.IOutput =
-    AutoMovieEnginePhysics.physicalJointMotorCommand({
-      ...base,
-      target: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 },
-        0.4 * (180 / Math.PI),
-      ),
-    });
+  const compound: IAutoMoviePhysicalJointMotorCommand.IOutput = command({
+    ...base,
+    target: AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: Math.SQRT1_2,
+      y: Math.SQRT1_2,
+      z: 0,
+    })(0.4 * (180 / Math.PI)),
+  });
   const component: number = 0.4 * Math.SQRT1_2;
   TestValidator.predicate(
     "geodesic compound error",
@@ -107,13 +108,17 @@ export function test_engine_physics_physical_joint_motor_command(): void {
   );
 
   // Withdrawn strength keeps only passive damping.
-  const withdrawn: IAutoMoviePhysicalJointMotorCommand.IOutput =
-    AutoMovieEnginePhysics.physicalJointMotorCommand({ ...base, strength: 0 });
+  const withdrawn: IAutoMoviePhysicalJointMotorCommand.IOutput = command({
+    ...base,
+    strength: 0,
+  });
   const passive: IAutoMoviePhysicalJoint = hinge(0.5);
   const damped: IAutoMoviePhysicalJointMotorCommand.IOutput =
-    AutoMovieEnginePhysics.physicalJointMotorCommand({
-      ...base,
+    AutoMovieEnginePhysics.preparePhysicalJointMotorCommand({
       joint: passive,
+      timestep: DT,
+    })({
+      ...base,
       strength: 0,
     });
   TestValidator.predicate(
@@ -126,13 +131,12 @@ export function test_engine_physics_physical_joint_motor_command(): void {
   );
 
   // Feed-forward, target speed and saturation forecasts.
-  const fed: IAutoMoviePhysicalJointMotorCommand.IOutput =
-    AutoMovieEnginePhysics.physicalJointMotorCommand({
-      ...base,
-      feedForward: { x: 0, y: 0, z: 2 },
-      targetVelocity: { x: 0, y: 0, z: 1.5 },
-      velocity: { x: 0, y: 0, z: -100 },
-    });
+  const fed: IAutoMoviePhysicalJointMotorCommand.IOutput = command({
+    ...base,
+    feedForward: { x: 0, y: 0, z: 2 },
+    targetVelocity: { x: 0, y: 0, z: 1.5 },
+    velocity: { x: 0, y: 0, z: -100 },
+  });
   TestValidator.predicate(
     "feed-forward and target speed",
     nclose(
@@ -142,25 +146,22 @@ export function test_engine_physics_physical_joint_motor_command(): void {
     ) &&
       fed.saturated.includes("z") &&
       plain.saturated.includes("z") &&
-      !AutoMovieEnginePhysics.physicalJointMotorCommand({
+      !command({
         ...base,
         velocity: { x: 0, y: 0, z: (k * 0.3) / d },
       }).saturated.includes("z"),
   );
 
   // At the +0.6 rad twist limit, a target beyond it commands no outward speed.
-  const limited: IAutoMoviePhysicalJointMotorCommand.IOutput =
-    AutoMovieEnginePhysics.physicalJointMotorCommand({
-      ...base,
-      current: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 0, z: 1 },
-        0.6 * (180 / Math.PI),
-      ),
-      target: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 0, z: 1 },
-        0.9 * (180 / Math.PI),
-      ),
-    });
+  const limited: IAutoMoviePhysicalJointMotorCommand.IOutput = command({
+    ...base,
+    current: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      0.6 * (180 / Math.PI),
+    ),
+    target: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      0.9 * (180 / Math.PI),
+    ),
+  });
   TestValidator.predicate(
     "limit-bounded speed",
     axis(limited, "z").speed <= PhysicalTolerance.ACCUMULATED &&

@@ -4,9 +4,9 @@ An independent reader is a [separate context](../story/workflow/routes.md#separa
 
 ## Reading as the recipient
 
-Give the reviewer the task, recipient and annotation-free body before parents, contracts or earlier verdicts. Withhold Evidence answers and opening-state comments until the first reading is recorded.
+Give the reviewer the task, recipient and annotation-free body before parents, contracts or earlier verdicts. Keep Evidence answers with the answerer. Withhold opening-state comments until the first reading is recorded.
 
-Read every declared unit, in disjoint chunks when needed. Lock the first response and concrete losses against the [independent-reading criteria](../contracts/story/principles/review.md#independent-reading) before reading other records.
+Read every declared unit, in disjoint chunks when needed. Lock the first response and concrete losses. Include a quotation and locator from the body for every unit, even where it reads clearly.
 
 Read each layer as its recipient:
 
@@ -22,7 +22,7 @@ Keep recipient losses even when upstream knowledge explains them. Send defects i
 
 ## Comparison with parents and contracts
 
-Compare decisions, names, notation, quotations, action, picture and sound with the selected contracts, parents and requirements. Follow [factual basis](../story/planning/requirements.md#factual-basis) for fiction's quantities.
+After locking the first reading, apply the [independent-reading criteria](../contracts/story/principles/review.md#independent-reading). Compare decisions, names, notation, quotations, action, picture and sound with the selected contracts, parents and requirements. Follow [factual basis](../story/planning/requirements.md#factual-basis) for fiction's quantities.
 
 Where the route runs [independent classification](../story/correction/inspection.md#independent-classification), lock it as that section sets, and weigh each candidate by the [retention test](../story/answers.md#grounds-for-retaining-a-candidate).
 

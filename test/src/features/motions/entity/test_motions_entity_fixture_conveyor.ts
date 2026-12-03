@@ -53,8 +53,9 @@ export function test_motions_entity_fixture_conveyor(): void {
 
   // 1. A tread on the incline.
   const station: number = fixtureEntities.FLAT + 2;
-  const a: IAutoMovieRigidTransform = up.tread(station, 3);
-  const b: IAutoMovieRigidTransform = up.tread(station, 4);
+  const readTread = up.tread(station);
+  const a: IAutoMovieRigidTransform = readTread(3);
+  const b: IAutoMovieRigidTransform = readTread(4);
   TestValidator.predicate(
     "a tread moves at the rated speed",
     nclose(distance(a.position, b.position), 0.5, 1e-12),
@@ -78,17 +79,14 @@ export function test_motions_entity_fixture_conveyor(): void {
   );
 
   // 2. The handrails.
-  for (const rail of props.rails!)
+  for (const rail of props.rails!) {
+    const readRail = up.rail(rail.name)(station);
     for (const seconds of [2, 3.3, 7])
       TestValidator.predicate(
         `${rail.name} rail rides its tread at ${seconds}`,
         ((): boolean => {
-          const tread: IAutoMovieVector3 = up.tread(station, seconds).position;
-          const point: IAutoMovieVector3 = up.rail(
-            rail.name,
-            station,
-            seconds,
-          ).position;
+          const tread: IAutoMovieVector3 = readTread(seconds).position;
+          const point: IAutoMovieVector3 = readRail(seconds).position;
           return (
             nclose(point.x - tread.x, rail.offset, 1e-12) &&
             nclose(point.y - tread.y, rail.height, 1e-12) &&
@@ -96,6 +94,7 @@ export function test_motions_entity_fixture_conveyor(): void {
           );
         })(),
       );
+  }
 
   // 3. Running down.
   const down: IAutoMovieMotionFixture.IConveyor<"frame" | "flight"> = run({

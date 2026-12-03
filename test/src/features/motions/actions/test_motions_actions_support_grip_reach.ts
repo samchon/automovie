@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { supportContactPoints } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
-import { supportKeySolved } from "../../../../../packages/motions/src/compose/locomotion/supportKey";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareSupportContactPoints } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
+import { prepareSupportKeySolved } from "../../../../../packages/motions/src/compose/locomotion/supportKey";
 
 /**
  * A support stance's hand grip that states its turn holds the hand at it.
@@ -31,33 +31,31 @@ import { supportKeySolved } from "../../../../../packages/motions/src/compose/lo
  */
 export function test_motions_actions_support_grip_reach(): void {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
-  const quiet: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const quiet: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
   const feet: IAutoMovieMotionHumanSupport.IContact[] = (
     ["leftFoot", "rightFoot"] as const
   ).map((part): IAutoMovieMotionHumanSupport.IContact => {
-    const at: IAutoMovieVector3 = supportContactPoints(body, quiet, [
+    const at: IAutoMovieVector3 = prepareSupportContactPoints(body, [
       { contact: { part, kind: "bear" }, at: null },
-    ])[0]!;
+    ])(quiet)[0]!;
     return {
       part,
       kind: "bear",
       target: { kind: "point", frame: "world", at: { ...at, y: 0 } },
     };
   });
-  const shoulder: IAutoMovieVector3 = poseBones(
-    body,
-    resolveHumanPosture(body, quiet).pose,
-  ).get("rightUpperArm")!.worldPosition;
+  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
+    prepareResolveHumanPosture(body)(quiet).pose,
+  )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const at: IAutoMovieVector3 = {
     x: shoulder.x,
     y: shoulder.y - 0.25,
     z: shoulder.z + 0.35,
   };
-  const turn: IAutoMovieQuaternion = HumanHand.rotation("right", {
+  const turn: IAutoMovieQuaternion = HumanHand.prepareRotation("right")({
     fingers: { x: 0, y: 0, z: 1 },
     palm: { x: 0, y: -1, z: 0 },
   });
@@ -68,11 +66,18 @@ export function test_motions_actions_support_grip_reach(): void {
       target: { kind: "point", frame: "world", at },
       ...(rotation === undefined ? {} : { rotation }),
     };
-    const posture: IAutoMovieMotionHumanPosture = supportKeySolved(
+    const posture: IAutoMovieMotionHumanPosture = prepareSupportKeySolved(
       body,
+      10,
+    )(
       quiet,
       quiet,
-      [...feet, grip],
+      [...feet, grip].map((contact, identity) => ({
+        ...contact,
+        placed: 0,
+        identity,
+        limb: identity,
+      })),
       (contact: IAutoMovieMotionHumanSupport.IContact) => {
         const target: IAutoMovieMotionHumanSupport.IContact["target"] =
           contact.target;
@@ -83,10 +88,10 @@ export function test_motions_actions_support_grip_reach(): void {
           : null;
       },
       "grip",
-      10,
     );
-    return poseBones(body, resolveHumanPosture(body, posture).pose).get("rightHand")!
-      .worldRotation;
+    return body.poseResolution.resolveMap(
+      prepareResolveHumanPosture(body)(posture).pose,
+    )[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
   }
   function degrees(q: IAutoMovieQuaternion): number {
     const dot: number = Math.abs(

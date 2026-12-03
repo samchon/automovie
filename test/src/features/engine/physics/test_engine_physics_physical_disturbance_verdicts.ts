@@ -57,7 +57,7 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
     tilt: number = 0,
   ): IAutoMoviePhysicalFrame {
     return {
-      seconds: k / RATE,
+      time: k / RATE,
       bodies: {
         [ID]: Object.fromEntries(
           subject.profile.segments.map((segment) => {
@@ -73,10 +73,11 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
                 rotation:
                   segment.bone === root && tilt !== 0
                     ? AutoMovieEngineQuaternion.multiply(
-                        AutoMovieEngineQuaternion.fromAxisAngle(
-                          { x: 1, y: 0, z: 0 },
-                          tilt,
-                        ),
+                        AutoMovieEngineQuaternion.prepareAxisAngle({
+                          x: 1,
+                          y: 0,
+                          z: 0,
+                        })(tilt),
                         pose.rotation,
                       )
                     : pose.rotation,
@@ -105,8 +106,8 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
       return {
         id: limb.bone,
         source: "solver",
-        seconds: 0,
-        endSeconds: count / RATE,
+        start: 0,
+        end: count / RATE,
         a: { body: "floor", bone: "floor", shape: "floor", material: "floor" },
         b: { body: ID, bone: limb.bone, shape: "0", material: "support" },
         point,
@@ -117,8 +118,8 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
         samples: Array.from({ length: count }, (_, i: number) => i + 1)
           .filter((k: number): boolean => !(skip?.(limb.bone, k) ?? false))
           .map((k: number) => ({
-            seconds: k / RATE,
-            duration: 1 / RATE,
+            start: k / RATE,
+            end: (k + 1) / RATE,
             // The legs still planted at this step share the load.
             impulse:
               (share * weight) /
@@ -163,7 +164,7 @@ export function test_engine_physics_physical_disturbance_verdicts(): void {
       end: resolved,
       from: { point: [0, 0], yaw: 0, pitch: 0, clearance: 0 },
       to: { point: [0, 0.1], yaw: 0, pitch: 0, clearance: 0 },
-      resolved: { seconds: resolved, status: "landed" },
+      resolved: { time: resolved, status: "landed" },
     };
   }
   function judge(

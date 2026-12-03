@@ -36,7 +36,7 @@ export async function test_engine_physics_restore_physical_simulation_checkpoint
     start + 1,
   );
   for (let index: number = 0; index <= start; index++)
-    original.frames.push({ seconds: index, bodies: {} });
+    original.frames.push({ time: index, bodies: {} });
   const control: IAutoMoviePhysicalControllerCheckpoint = {
     contactCount: 0,
     episodes: [],
@@ -44,14 +44,14 @@ export async function test_engine_physics_restore_physical_simulation_checkpoint
     softened: [],
     ownershipCount: 0,
   };
-  original.controllerCheckpoints.set(start, control);
+  original.controllerCheckpoints[start] = control;
   // One marked body tells the checkpoint's world from a fresh empty one.
   const native: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(input.gravity);
   native.createBody(false, {
     position: { x: 7, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   });
-  original.checkpoints.set(start, native.takeSnapshot());
+  original.checkpoints[start] = native.takeSnapshot();
   const previous: IAutoMoviePhysicalSimulation = {
     input,
     cache: original,
@@ -85,7 +85,7 @@ export async function test_engine_physics_restore_physical_simulation_checkpoint
       restored !== native,
   );
   const failure: Error = new Error("caller checkpoint clone failed");
-  original.controllerCheckpoints.set(start, {
+  original.controllerCheckpoints[start] = {
     contactCount: 0,
     active: [],
     softened: [],
@@ -96,8 +96,8 @@ export async function test_engine_physics_restore_physical_simulation_checkpoint
     get episodes(): IAutoMoviePhysicalControllerCheckpoint["episodes"] {
       throw failure;
     },
-  });
-  original.checkpoints.set(start, new Uint8Array());
+  };
+  original.checkpoints[start] = new Uint8Array();
   assert.throws(
     (): void => {
       AutoMovieEnginePhysicalSimulation.restoreCheckpoint(

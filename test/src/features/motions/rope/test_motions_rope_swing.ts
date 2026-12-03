@@ -4,8 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanRopeSwing,
   IAutoMovieVector3,
@@ -43,10 +43,9 @@ export async function test_motions_rope_swing(): Promise<void> {
   const anchor: IAutoMovieVector3 = { ...at, y: 3.8, z: 0.9 };
   const entered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRopeSwing> =
     motionActionContext(body, params, { at });
-  const hips: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(entered, {
+  const hips: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(entered, {
     target: { type: "link", link: "hips" },
-    seconds: 0,
-  }).position;
+  })(0).position;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const radius: number = Math.hypot(anchor.z - hips.z, anchor.y - hips.y);
   const amplitude: number = Math.atan2(anchor.z - hips.z, anchor.y - hips.y);
@@ -75,10 +74,11 @@ export async function test_motions_rope_swing(): Promise<void> {
           length: anchor.y,
           frame: {
             translation: { ...anchor, y: anchor.y / 2 },
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 0, z: 1 },
-              90,
-            ),
+            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+              x: 0,
+              y: 0,
+              z: 1,
+            })(90),
             scale,
           },
         },
@@ -99,23 +99,20 @@ export async function test_motions_rope_swing(): Promise<void> {
       ],
     },
   ];
-  function swing(seed: string): IAutoMovieMotionHumanActionPlan {
-    return HumanRope.rope.plan(
+  function swing(seed: string): IAutoMovieMotionHumanPrepared {
+    return HumanRope.rope(
       motionActionContext(body, params, { at, props, seed }),
     );
   }
-  const first: IAutoMovieMotionHumanActionPlan = swing("first");
-  const second: IAutoMovieMotionHumanActionPlan = swing("second");
-  function when(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
-    return (
-      (plan.events.find((event) => event.name === name)?.share ?? NaN) *
-      plan.duration
-    );
+  const first: IAutoMovieMotionHumanPrepared = swing("first");
+  const second: IAutoMovieMotionHumanPrepared = swing("second");
+  function when(plan: IAutoMovieMotionHumanPrepared, name: string): number {
+    return plan.events.find((event) => event.name === name)?.time ?? NaN;
   }
   TestValidator.predicate(
     "release and touchdown keep the pendulum and flight clock for both seeds",
     [first, second].every(
-      (plan: IAutoMovieMotionHumanActionPlan): boolean =>
+      (plan: IAutoMovieMotionHumanPrepared): boolean =>
         plan.events.length === 2 &&
         nclose(when(plan, "release"), release, 1e-9) &&
         nclose(when(plan, "touchdown"), release + flight, 1e-9),
@@ -126,20 +123,22 @@ export async function test_motions_rope_swing(): Promise<void> {
     first.contacts.filter(
       (contact) =>
         contact.kind === "grip" &&
-        nclose(contact.to * first.duration, release, 1e-9),
+        nclose(contact.end * first.end, release, 1e-9),
     ).length === 2 &&
       first.contacts.filter(
         (contact) =>
           contact.kind === "bear" &&
-          nclose(contact.from * first.duration, release + flight, 1e-9),
+          nclose(contact.start * first.end, release + flight, 1e-9),
       ).length === 2,
   );
+  const track = first.tracks.find(({ type }) => type === "posture");
   TestValidator.predicate(
     "the action finishes at the centre of the platform",
-    vclose(
-      first.posture(first.duration).root,
-      motionActionContext(body, params, { at: landing }).entry.posture.root,
-      1e-9,
-    ),
+    track?.type === "posture" &&
+      vclose(
+        track.read(first.end).root,
+        motionActionContext(body, params, { at: landing }).entry.posture.root,
+        1e-9,
+      ),
   );
 }

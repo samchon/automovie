@@ -57,7 +57,7 @@ export async function test_render_scene_observe_collision_motion(): Promise<void
       surfaceTriangles: 0,
     };
     const result = AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
-      time: { filmSeconds: 1 },
+      time: { filmTime: 1 },
       fromSeconds: 0,
       continuous: true,
       place,
@@ -91,7 +91,7 @@ export async function test_render_scene_observe_collision_motion(): Promise<void
         ({ paths, witness }) =>
           paths.includes("mover") &&
           paths.includes("sphere") &&
-          witness.time?.filmSeconds === 0.5,
+          witness.time?.filmTime === 0.5,
       ),
     );
   }
@@ -162,7 +162,7 @@ export async function test_render_scene_observe_collision_motion(): Promise<void
       surfaceTriangles: 0,
     };
     const result = AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
-      time: { filmSeconds: 1 },
+      time: { filmTime: 1 },
       fromSeconds: 0,
       continuous: true,
       place,

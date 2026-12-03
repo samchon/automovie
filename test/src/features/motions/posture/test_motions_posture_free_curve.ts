@@ -1,17 +1,18 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { prepareHumanFreeCurve } from "../../../../../packages/motions/src/posture/internal/prepareHumanFreeCurve";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import type { IPrepareHumanFreeCurveReader } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanFreeCurveReader";
 
@@ -51,6 +52,7 @@ const SHARES: readonly number[] = Array.from(
  */
 export async function test_motions_posture_free_curve(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const resolve = prepareResolveHumanPosture(body);
   const neutral: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw: 0,
@@ -59,20 +61,20 @@ export async function test_motions_posture_free_curve(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, neutral).pose,
+  const rest: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    resolve(neutral).pose,
   );
   const length: number =
-    rest.get("leftUpperLeg")!.worldPosition.y -
-    rest.get("leftFoot")!.worldPosition.y;
+    rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition.y -
+    rest[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y;
   function at(share: number): IAutoMovieMotionHumanPosture {
     const tuck: number = Math.sin(Math.PI * share);
     function leg(side: "left" | "right"): {
       point: IAutoMovieVector3;
       bend: IAutoMovieVector3;
     } {
-      const h: IAutoMovieVector3 = rest.get(`${side}UpperLeg`)!.worldPosition;
+      const h: IAutoMovieVector3 =
+        rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
       return {
         point: {
           x: h.x,
@@ -112,19 +114,21 @@ export async function test_motions_posture_free_curve(): Promise<void> {
   TestValidator.predicate(
     "the ankles on their goals and the knees as a cold fit",
     SHARES.every((share: number, i: number): boolean => {
-      const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, forward[i]!);
-      const cold: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(body, resolveHumanPosture(body, at(share)).pose);
+      const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+        forward[i]!,
+      );
+      const cold: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+        resolve(at(share)).pose,
+      );
       return SIDES.every(
         (side: "left" | "right"): boolean =>
           distance(
-            shown.get(`${side}Foot`)!.worldPosition,
+            shown[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
             at(share).limbs[`${side}Leg`]!.point,
           ) <= radius &&
           distance(
-            shown.get(`${side}LowerLeg`)!.worldPosition,
-            cold.get(`${side}LowerLeg`)!.worldPosition,
+            shown[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+            cold[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
           ) <= KNEE,
       );
     }),

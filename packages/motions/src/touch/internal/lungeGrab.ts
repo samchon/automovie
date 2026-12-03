@@ -215,7 +215,7 @@ export namespace lungeGrab {
     const stayKnee: IAutoMovieVector3 = knee(stay);
     const foreLeg: `${AutoMovieHumanSide}Leg` = `${side}Leg`;
     const rearLeg: `${AutoMovieHumanSide}Leg` = `${rear}Leg`;
-    const landing: number = (SHIFT + lunge) / duration;
+    const landing: number = SHIFT + lunge;
     // The two feet's contacts, and the rotations they plant at.
     const foreFoot: `${AutoMovieHumanSide}Foot` = `${side}Foot`;
     const rearFoot: `${AutoMovieHumanSide}Foot` = `${rear}Foot`;
@@ -285,7 +285,7 @@ export namespace lungeGrab {
       {
         part: foreFoot,
         kind: "plant",
-        start: landing,
+        start: landing / duration,
         end: 1,
         support: { kind: "ground" },
       },
@@ -301,7 +301,7 @@ export namespace lungeGrab {
       }: IAutoMovieMotionHumanActionPlan = grasp;
       return {
         ...grabbing,
-        events: [...grasp.events, { name: "lunged", ratio: landing }],
+        events: [...grasp.events, { name: "lunged", time: landing }],
         contacts: [
           ...grasp.contacts.filter(
             (contact: IAutoMovieMotionHumanContactWindow): boolean =>

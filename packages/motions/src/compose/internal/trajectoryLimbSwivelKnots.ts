@@ -72,15 +72,17 @@ function rates(
 ): Rate[] {
   const out: Rate[] = [];
   while (out.length < knots.length) {
-    const start: IAutoMovieSwivelSeed | undefined = seedOf(knots[out.length]!);
+    const first: ITrajectoryLimbSwivelKnotsSwivelKnot = knots[out.length]!;
+    const start: IAutoMovieSwivelSeed | undefined = seedOf(first);
     if (start === undefined) {
       out.push(undefined);
       continue;
     }
     // The run: this knot and those after it that fit the limb on its branch.
-    const times: number[] = [];
-    const run: IAutoMovieSwivelSeed[] = [];
-    for (const knot of knots.slice(out.length)) {
+    const times: number[] = [first.time];
+    const run: IAutoMovieSwivelSeed[] = [start];
+    for (let i: number = out.length + 1; i < knots.length; ++i) {
+      const knot: ITrajectoryLimbSwivelKnotsSwivelKnot = knots[i]!;
       const seed: IAutoMovieSwivelSeed | undefined = seedOf(knot);
       if (seed === undefined || seed.branch !== start.branch) break;
       times.push(knot.time);

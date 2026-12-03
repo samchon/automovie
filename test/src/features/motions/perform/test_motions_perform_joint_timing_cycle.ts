@@ -7,7 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceJoint } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceJoint";
-import { HumanPerformanceMeeting } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceMeeting";
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
 import { nclose } from "../../internal/nclose";
 
@@ -25,7 +24,7 @@ import { nclose } from "../../internal/nclose";
  *
  * 1. `a`'s record ends `clasped` at 1.4 s (its own need; `b` sets out at 1.0 s
  *    with no stated need) and `standing` at 1.7 s, and it is kept in the
- *    meeting cache under the act's key, agreed by `a`.
+ *    timing records under the act and cast, agreed by `a`.
  * 2. `b`, setting out at 1.2 s and needing 0.2 s for `clasped`, reads back the
  *    same record.
  * 3. `b` needing 0.5 s for `clasped`, more than the 0.2 s from its set-out second
@@ -35,15 +34,16 @@ export async function test_motions_perform_joint_timing_cycle(): Promise<void> {
   const acting: IAutoMovieMotionHumanPerformanceState =
     await actingPerformanceState([], []);
   const person: IAutoMovieMotionHumanSegment.IPerson =
-    acting.people.get("actor")!;
+    acting.people[0]!;
   const self: IAutoMovieMotionHumanPerformanceState = {
     ...acting,
-    people: new Map([
-      ["a", { ...person }],
-      ["b", { ...person }],
-    ]),
-    intended: new Map(),
-    meetings: new Map(),
+    people: ["a", "b"].map(
+      (subject: string): IAutoMovieMotionHumanSegment.IPerson => ({
+        ...person,
+        performer: { ...person.performer, subject },
+      }),
+    ),
+    timings: [],
   };
 
   // 1. Agreed by the role planned first.
@@ -59,16 +59,17 @@ export async function test_motions_perform_joint_timing_cycle(): Promise<void> {
     "the first role's needs and the partner's set-out second",
     agreed.phases.length === 2 &&
       agreed.phases[0]!.name === "clasped" &&
-      nclose(agreed.phases[0]!.to, 1.4, 1e-12) &&
+      nclose(agreed.phases[0]!.end, 1.4, 1e-12) &&
       agreed.phases[1]!.name === "standing" &&
-      nclose(agreed.phases[1]!.to, 1.7, 1e-12),
+      nclose(agreed.phases[1]!.end, 1.7, 1e-12),
   );
-  const kept = self.meetings.get(
-    HumanPerformanceMeeting.key("assistedTransfer", ["b", "a"]),
-  );
+  const kept = self.timings.at(-1);
   TestValidator.predicate(
-    "kept under the act's key, agreed by the first role",
-    kept?.timing?.agreed === agreed && kept.timing.by === "a",
+    "kept under the act and cast, agreed by the first role",
+    kept?.act === "assistedTransfer" &&
+      kept.roles.map(({ subject }) => subject).join(",") === "a,b" &&
+      kept.agreed === agreed &&
+      kept.by === "a",
   );
 
   // 2. The partner reads it back.

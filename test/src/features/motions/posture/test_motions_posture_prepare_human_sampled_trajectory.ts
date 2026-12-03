@@ -54,17 +54,18 @@ const TOLERANCE: number = 1e-4;
  */
 export function test_motions_posture_prepare_human_sampled_trajectory(): void {
   const reads: number[] = [];
-  const trajectory: (seconds: number) => number[] = prepareHumanSampledTrajectory({
-    from: 0,
-    to: 2,
-    breaks: [1],
-    sample: (t: number): number[] => {
-      reads.push(t);
-      return [Math.sin(t)];
-    },
-    tolerance: { kind: "absolute", absolute: TOLERANCE },
-    step: 1e-3,
-  });
+  const trajectory: (seconds: number) => number[] =
+    prepareHumanSampledTrajectory({
+      start: 0,
+      end: 2,
+      breaks: [1],
+      sample: (t: number): number[] => {
+        reads.push(t);
+        return [Math.sin(t)];
+      },
+      tolerance: { kind: "absolute", absolute: TOLERANCE },
+      step: 1e-3,
+    });
 
   // 1. Through every read.
   TestValidator.predicate(
@@ -104,8 +105,8 @@ export function test_motions_posture_prepare_human_sampled_trajectory(): void {
   );
 
   const passing: (seconds: number) => number[] = prepareHumanSampledTrajectory({
-    from: 0,
-    to: 2,
+    start: 0,
+    end: 2,
     marks: [1],
     sample: (t: number): number[] => [Math.sin(t)],
     tolerance: { kind: "absolute", absolute: TOLERANCE },
@@ -126,8 +127,8 @@ export function test_motions_posture_prepare_human_sampled_trajectory(): void {
   // 5. The step stops a value that never converges.
   const stepped: number[] = [];
   prepareHumanSampledTrajectory({
-    from: 0,
-    to: 2,
+    start: 0,
+    end: 2,
     sample: (t: number): number[] => {
       stepped.push(t);
       return [t < 1 ? 0 : 1];
@@ -148,8 +149,8 @@ export function test_motions_posture_prepare_human_sampled_trajectory(): void {
   // 6. An interval within the gap.
   const short: number[] = [];
   const held: (seconds: number) => number[] = prepareHumanSampledTrajectory({
-    from: 1,
-    to: 1 + HUMAN_SAMPLED_GAP / 2,
+    start: 1,
+    end: 1 + HUMAN_SAMPLED_GAP / 2,
     sample: (t: number): number[] => {
       short.push(t);
       return [7, 8];
@@ -164,20 +165,17 @@ export function test_motions_posture_prepare_human_sampled_trajectory(): void {
   );
 
   // 7. Through given knots.
-  const near: (seconds: number) => number[] = joinHumanSampledKnots(
-    [
-      { seconds: 0, position: [0] },
-      { seconds: HUMAN_SAMPLED_GAP / 2, position: [0] },
-      { seconds: 1, position: [1] },
-    ],
-  );
-  const plain: (seconds: number) => number[] =
-    joinHumanSampledKnots([
-      { seconds: 0, position: [0] },
-      { seconds: 1, position: [1] },
-    ]);
+  const near: (seconds: number) => number[] = joinHumanSampledKnots([
+    { time: 0, position: [0] },
+    { time: HUMAN_SAMPLED_GAP / 2, position: [0] },
+    { time: 1, position: [1] },
+  ]);
+  const plain: (seconds: number) => number[] = joinHumanSampledKnots([
+    { time: 0, position: [0] },
+    { time: 1, position: [1] },
+  ]);
   const one: (seconds: number) => number[] = joinHumanSampledKnots([
-    { seconds: 1, position: [7, 8] },
+    { time: 1, position: [7, 8] },
   ]);
   TestValidator.predicate(
     "through given knots",

@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmSiteStepFeasible } from "../../../../../packages/motions/src/posture/internal/HumanArmSiteStepFeasible";
+import { prepareHumanArmSiteStepFeasible } from "../../../../../packages/motions/src/posture/internal/HumanArmSiteStepFeasible";
 
 /**
  * Refuse a linearized site equality outside the pose's trust box. The form `2 x
@@ -13,15 +13,15 @@ import { HumanArmSiteStepFeasible } from "../../../../../packages/motions/src/po
  * @evidence contracts/development/testing.md#independent-expectations Coefficients 2 and -3 attain -10 and 7 over the independent box endpoints. Only the stated residual extends that interval.
  */
 export function test_motions_posture_arm_site_step_feasible(): void {
-  const box: Parameters<typeof HumanArmSiteStepFeasible>[1] = [
-    { l: 1, u: 2 },
-    { l: -1, u: 4 },
-  ];
+  const box: Parameters<ReturnType<typeof prepareHumanArmSiteStepFeasible>>[1] =
+    [
+      { l: 1, u: 2 },
+      { l: -1, u: 4 },
+    ];
   function meets(value: number, tolerance: number = 0): boolean {
-    return HumanArmSiteStepFeasible(
+    return prepareHumanArmSiteStepFeasible(tolerance)(
       { key: "site", index: [0, 1], coef: [2, -3], l: value, u: value },
       box,
-      tolerance,
     );
   }
   TestValidator.equals(

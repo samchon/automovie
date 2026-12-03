@@ -149,7 +149,7 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
       reach.step === 0 &&
       part.events.length === 1 &&
       part.events[0]!.name === "contact" &&
-      nclose(part.events[0]!.ratio, at / phases.end),
+      nclose(part.events[0]!.time, at),
   );
   const contact: IAutoMovieVector3 = positionCoefficient(limb, hit, 0);
   const rotation: IAutoMovieQuaternion = rotationAtKey(limb, hit);

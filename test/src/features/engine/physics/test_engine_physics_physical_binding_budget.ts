@@ -91,18 +91,19 @@ export async function test_engine_physics_physical_binding_budget(): Promise<voi
   source.maximumBindings = 17;
   Simulation.identity(input);
   const fitted: ReturnType<
-    typeof AutoMovieEnginePhysics.planPhysicalContactTargets
-  > = AutoMovieEnginePhysics.planPhysicalContactTargets({
+    ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+  > = AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
     body: source.id,
     profiles: { assembly: profile, receiver },
+    geometry,
+    floor: -10,
+  })({
     targets: source.targets[0]!.segments,
     actual: {
       assembly: source.targets[0]!.segments,
       receiver: input.bodies[1]!.targets[0]!.segments,
     },
     bindings: source.targets[0]!.bindings,
-    geometry,
-    floor: -10,
   });
   assert.equal(Object.keys(fitted.residuals).length, 17);
   assert.ok(

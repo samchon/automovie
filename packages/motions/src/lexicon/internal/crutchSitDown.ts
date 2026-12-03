@@ -366,13 +366,13 @@ export function prepareCrutchSitDown(
     },
   ];
   const events: IAutoMovieMotionEvent[] = [
-    { name: "taken", ratio: take / duration },
-    { name: "gathered", ratio: carried / duration },
-    { name: "reached", ratio: (lower + reach) / duration },
+    { name: "taken", time: take },
+    { name: "gathered", time: carried },
+    { name: "reached", time: (lower + reach) },
     ...seating.part.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
-        ratio: later(e.ratio),
+        time: lower + e.time,
       }),
     ),
   ];

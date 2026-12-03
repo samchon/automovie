@@ -99,7 +99,7 @@ export function test_motions_skill_human_skill(): void {
   );
   TestValidator.predicate(
     "scatter scales with distance per second on the path axis",
-    nclose(HumanSkill.scatter(trained, 3, 0.5), 0.0645, ROUNDING),
+    nclose(HumanSkill.prepareScatter(trained)(3, 0.5), 0.0645, ROUNDING),
   );
 
   const namedInput: IAutoMovieProficiencyLevel = {
@@ -194,18 +194,20 @@ export function test_motions_skill_human_skill(): void {
     ),
   );
 
+  const jitter: (random: IAutoMovieRandom, duration: number) => number =
+    HumanSkill.prepareJitter(novice);
   const variance: number = 0.025 ** 2 + 0.14 ** 2;
   TestValidator.predicate(
     "zero normal draw gives the log-normal median",
     nclose(
-      HumanSkill.jitter(novice, indexed([0.5, 0.25]), 2),
+      jitter(indexed([0.5, 0.25]), 2),
       2 / Math.sqrt(1 + variance / 4),
       ROUNDING,
     ),
   );
   TestValidator.equals(
     "a zero instant draws nothing",
-    HumanSkill.jitter(novice, indexed([]), 0),
+    jitter(indexed([]), 0),
     0,
   );
 }

@@ -1,5 +1,5 @@
 import nodePath from "node:path";
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanF1,
@@ -78,14 +78,16 @@ namespace FamilyConicEar {
     }
     process.stdout.write("triangles " + triangles.length + ", tip " + tip + "\nstation " + Array.from({ length: 24 }, (_: unknown, j: number): string => String(j * 15).padStart(5)).join("") + "\n");
     for (let s: number = from; s < tip - 0.05; s += s < family.tips![1]!.from ? 2 : 0.5) {
-      const cells: string[] = [];
-      for (let j: number = 0; j < 24; ++j) {
-        const p: V3 = AutoMovieEngineLoftChain.point(chain, s, (j * Math.PI) / 12) as V3;
+      const point: (phase: number) => V3 = AutoMovieEngineLoftPoint.sampler(chain, s);
+      const points: V3[] = Array.from(
+        { length: 24 },
+        (_: unknown, j: number): V3 => point((j * Math.PI) / 12),
+      );
+      const cells: string[] = points.map((p: V3): string => {
         const d: number | null = depth(p);
-        cells.push((d === null ? "." : d.toFixed(1)).padStart(5));
-      }
-      const q: V3 = AutoMovieEngineLoftChain.point(chain, s, 0) as V3;
-      process.stdout.write(s.toFixed(1).padStart(6) + "  " + cells.join("") + "   z " + q[2].toFixed(1) + "\n");
+        return (d === null ? "." : d.toFixed(1)).padStart(5);
+      });
+      process.stdout.write(s.toFixed(1).padStart(6) + "  " + cells.join("") + "   z " + points[0]![2].toFixed(1) + "\n");
     }
   }
 }

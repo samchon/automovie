@@ -35,7 +35,7 @@ function restingPond(depth: number[] = DEPTH): IAutoMovieFluidDomain {
       origin: { x: 0, y: 0, z: 0 },
     },
     solver: {
-      fixedStepSeconds: 0.015625,
+      fixedStepDuration: 0.015625,
       gravity: 8,
       drag: 0,
       dryDepth: 0,

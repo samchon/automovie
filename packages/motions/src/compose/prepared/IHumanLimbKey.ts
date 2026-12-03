@@ -20,6 +20,9 @@ export interface IHumanLimbKey {
   /* The goal in the input's frame, its rotation the hand's or foot's. */
   goal: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion };
 
+  /* Retain the fitted wrist that holds this material contact. */
+  retainFittedWrist?: true;
+
   /* A velocity key's rate arriving, metres per second in the goal's frame. */
   velocity?: IAutoMovieVector3;
 

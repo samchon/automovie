@@ -114,8 +114,7 @@ function planSitOnLap(
         contact.part === "seat",
     )?.start ?? 1) * plan.end;
   const full: number =
-    (plan.events.find((event): boolean => event.name === "seated")?.ratio ??
-      1) * plan.end;
+    plan.events.find((event): boolean => event.name === "seated")?.time ?? plan.end;
   const own: AutoMovieHumanoidBone = context.body.surfaces.sockets.seat.bone;
   const pelvis: IHumanPoseBones = preparePoseBones(
     context.body,

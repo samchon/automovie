@@ -112,7 +112,7 @@ namespace part_operate_state {
   const ROUNDING: number = 1e-12;
 
   /**
-   * `operateState.at` is an operated part's contact at a share of its stroke: a
+   * `operateState.prepare` reads an operated part's contact over its stroke: a
    * button pressed in against its normal by its travel (5 mm unless given), a
    * knob turned by its turn, a slider drawn out along its normal by its travel,
    * a hinged leaf swung about its line by its swing toward its normal's side,
@@ -142,7 +142,8 @@ namespace part_operate_state {
     TestValidator.predicate(
       "a button",
       vclose(
-        operateState.at({ kind: "button", at }, place, undefined, 0.5).point,
+        operateState.prepare({ kind: "button", at }, place, undefined)(0.5)
+          .point,
         { x: 0, y: 1, z: 0.5 - 0.0025 },
         ROUNDING,
       ),
@@ -150,8 +151,9 @@ namespace part_operate_state {
     TestValidator.predicate(
       "a knob",
       nclose(
-        operateState.at({ kind: "knob", at, turn: 90 }, place, undefined, 0.5)
-          .roll,
+        operateState.prepare({ kind: "knob", at, turn: 90 }, place, undefined)(
+          0.5,
+        ).roll,
         45,
         ROUNDING,
       ),
@@ -159,22 +161,20 @@ namespace part_operate_state {
     TestValidator.predicate(
       "a slider",
       vclose(
-        operateState.at(
+        operateState.prepare(
           { kind: "slider", at, travel: 0.3 },
           place,
           undefined,
-          0.5,
-        ).point,
+        )(0.5).point,
         { x: 0, y: 1, z: 0.65 },
         ROUNDING,
       ),
     );
-    const swung: IAutoMovieMotionHumanOperateState.IAtResult = operateState.at(
+    const swung: IAutoMovieMotionHumanOperateState.IAtResult = operateState.prepare(
       { kind: "hinge", at, swing: 90 },
       place,
       { point: { x: 0.4, y: 0, z: 0.5 } },
-      0.5,
-    );
+    )(0.5);
     const r: number = Math.SQRT1_2;
     // The arm from the line's foot (0.4, 1, 0.5) is -0.4 X; the pull turns it
     // toward +Z, the normal's side, a quarter turn's half.
@@ -189,12 +189,11 @@ namespace part_operate_state {
         Math.abs(Math.abs(swung.normal.x) - r) <= ROUNDING,
     );
     function insert(withdraw: boolean, progress: number): number {
-      return operateState.at(
+      return operateState.prepare(
         { kind: "insert", prop: "rod", into: at, depth: 0.2, withdraw },
         place,
         undefined,
-        progress,
-      ).point.z;
+      )(progress).point.z;
     }
     TestValidator.predicate(
       "an insertion",

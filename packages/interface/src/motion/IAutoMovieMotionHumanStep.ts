@@ -380,8 +380,8 @@ export namespace IAutoMovieMotionHumanStep {
   /**
    * Walking with a partner at a kept offset (`AutoMovieMotionHumanStep.follow`).
    *
-   * Use it for a hostage walked backward by its holder, and for a conga
-   * line: each dancer follows the one ahead.
+   * The named action supplies the partner's stationary support or complete
+   * straight, level walking schedule.
    *
    * @template Instant The instants the phases name.
    */
@@ -393,6 +393,9 @@ export namespace IAutoMovieMotionHumanStep {
 
     /** The partner's subject. */
     partner: string;
+
+    /** The partner's placed action covering the window. Required to verify its motion. */
+    anchor?: string;
 
     /** The following starts; the offset to the partner's root is read here. */
     start: Instant;

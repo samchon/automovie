@@ -74,7 +74,7 @@ export namespace HumanArmTrajectoryConvex {
     x: readonly (readonly number[])[][],
     at0: HumanArmTrajectoryModel.IEvaluation,
     mu: number,
-  ) => IAutoMovieMotionHumanQuadraticProgram.IProblem {
+  ) => IProblem {
     const n: number = c.n;
     const width: number = c.width;
     const { vars, band }: IHumanArmTrajectorySmooth = smooth;
@@ -182,9 +182,10 @@ export namespace HumanArmTrajectoryConvex {
       x: readonly (readonly number[])[][],
       at0: HumanArmTrajectoryModel.IEvaluation,
       mu: number,
-    ): IAutoMovieMotionHumanQuadraticProgram.IProblem => {
+    ): IProblem => {
       const at: HumanArmTrajectoryModel.IEvaluation = at0;
       let variables: number = vars;
+      const regions: number[][] = [];
 
       // The objective's squared linear forms, added to the curvature and the
       // gradient once they are all read, in their order.
@@ -370,6 +371,9 @@ export namespace HumanArmTrajectoryConvex {
                   variables,
                 )(error),
               );
+              const block: number[] = (regions[k] ??= []);
+              for (let i: number = 0; i < error.offsets.length; ++i)
+                block.push(variables + i);
               variables += error.offsets.length;
             } else if (fixSite) {
               // Project the contact onto its authored disc. Each tangent
@@ -563,22 +567,55 @@ export namespace HumanArmTrajectoryConvex {
                 2 * weight * coef[i]! * coef[j]!;
         }
       if (variables === vars) return { n: vars, band, p, q, rows };
-      // A still contact's auxiliary coordinates follow its joint coordinates.
-      // Keep their equality rows inside the band's admitted width.
-      const fullBand: number = Math.max(band, variables - 1);
+      // Each region coordinate couples only to its own waypoint. Put it
+      // directly after both arms' joint coordinates at that waypoint.
+      const order: number[] = [];
+      let next: number = 0;
+      for (let k: number = 1; inner(k); ++k) {
+        for (let i: number = 0; i < width; ++i)
+          order[(k - 1) * width + i] = next++;
+        for (const region of regions[k] ?? []) order[region] = next++;
+      }
+      const interleaved: IAutoMovieMotionHumanQuadraticProgram.IRow[] =
+        rows.map((row) => ({
+          ...row,
+          index: row.index.map((i: number): number => order[i]!),
+        }));
+      let fullBand: number = 0;
+      for (const { index } of interleaved)
+        if (index.length > 1)
+          fullBand = Math.max(fullBand, Math.max(...index) - Math.min(...index));
+      for (let i: number = 0; i < vars; ++i)
+        for (let off: number = 1; off <= band && i + off < vars; ++off)
+          if (p[i]![off] !== 0)
+            fullBand = Math.max(fullBand, order[i + off]! - order[i]!);
       const expanded: Float64Array[] = Array.from(
         { length: variables },
-        (_: unknown, i: number): Float64Array => {
-          if (i < vars && band === fullBand) return p[i]!;
-          const row: Float64Array = new Float64Array(fullBand + 1);
-          if (i < vars) row.set(p[i]!);
-          return row;
-        },
+        (): Float64Array => new Float64Array(fullBand + 1),
       );
       const linear: Float64Array = new Float64Array(variables);
-      linear.set(q);
-      return { n: variables, band: fullBand, p: expanded, q: linear, rows };
+      for (let i: number = 0; i < vars; ++i) {
+        const at: number = order[i]!;
+        linear[at] = q[i]!;
+        for (let off: number = 0; off <= band && i + off < vars; ++off)
+          if (p[i]![off] !== 0)
+            expanded[at]![order[i + off]! - at] = p[i]![off]!;
+      }
+      return {
+        n: variables,
+        band: fullBand,
+        p: expanded,
+        q: linear,
+        rows: interleaved,
+        order,
+      };
     };
+  }
+
+  /** The arm subproblem and the original-to-interleaved variable map. */
+  export interface IProblem extends IAutoMovieMotionHumanQuadraticProgram.IProblem {
+    /** Joint steps precede auxiliary coordinates in the original order. */
+    order?: readonly number[];
   }
 }
 

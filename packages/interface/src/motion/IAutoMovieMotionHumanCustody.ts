@@ -168,7 +168,8 @@ export namespace IAutoMovieMotionHumanCustody {
     approach?: IAutoMovieVector3;
     /**
      * The straight last stretch along `approach`, metres; the defaults'
-     * `place.setback` when absent.
+     * `place.setback` when absent, extended to clear a laid `wear` socket
+     * along its inward `+Y` when it uses the default approach.
      */
     setback?: number;
     /**
@@ -807,8 +808,8 @@ export namespace IAutoMovieMotionHumanCustody {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /**
-     * The props, as many as the pattern keeps, each held as the act enters:
-     * the lead hand's first, then the other's, alternately.
+     * The props in first-release order, as many as the pattern keeps.
+     * Stage each in the hand that first throws it.
      */
     props: readonly string[];
 

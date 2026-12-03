@@ -11,6 +11,6 @@ export interface IAutoMovieMotionHumanFrameBinding {
   /** The right foot's sole frame, likewise. */
   right: IAutoMovieRigidTransform;
 
-  /** The greatest edge angle that bites, degrees from flat. */
-  bite: number;
+  /** The greatest declared bite angle from flat, in degrees, when available. */
+  bite: number | undefined;
 }

@@ -95,7 +95,7 @@ export function test_engine_physics_physical_balance_step_choice(): void {
       { x, y: 0, z: 0.3 },
       {
         unavailable: ["left"],
-        swing: { ...S.SWING, ramp: 0, elapsed },
+        swing: { ...S.SWING, ramp: 0, time: elapsed },
         force: true,
       },
     ).step;
@@ -132,13 +132,13 @@ export function test_engine_physics_physical_balance_step_choice(): void {
   const own: NonNullable<Step> = {
     bone: "front-right",
     target: { x: -0.4, y: 0, z: 0.8 },
-    seconds: 0.3,
+    duration: 0.3,
     viable: false,
   };
   const better: NonNullable<Step> = {
     bone: "front-left",
     target: { x: 0.4, y: 0, z: 0.8 },
-    seconds: 0.3,
+    duration: 0.3,
     viable: true,
   };
   TestValidator.equals(
@@ -191,7 +191,7 @@ export function test_engine_physics_physical_balance_step_choice(): void {
     {
       pair: ["frontLeft", "backRight"],
       unavailable: ["frontRight", "backLeft"],
-      swing: { ...S.SWING, ramp: 0, elapsed: 0.1 },
+      swing: { ...S.SWING, ramp: 0, time: 0.1 },
       force: true,
     },
   );
@@ -264,7 +264,7 @@ export function test_engine_physics_physical_balance_step_choice(): void {
       to: { point: [0, 0.3], yaw: 0, pitch: 0, clearance: 0 },
       ...(resolved === undefined
         ? {}
-        : { resolved: { seconds: resolved, status: "landed" as const } }),
+        : { resolved: { time: resolved, status: "landed" as const } }),
     };
   }
   const pair = [swung("frontLeft", 1, 1.3), swung("backRight", 1, 1.35)];

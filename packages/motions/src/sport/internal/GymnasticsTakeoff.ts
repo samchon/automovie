@@ -66,7 +66,7 @@ export function planTakeoff(
   function at(plan: IAutoMovieMotionHumanActionPlan, event: string): number {
     return (
       (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === event)
-        ?.ratio ?? 0) * plan.end
+        ?.time ?? 0)
     );
   }
 

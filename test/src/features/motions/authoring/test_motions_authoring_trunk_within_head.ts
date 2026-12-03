@@ -1,26 +1,33 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanTrunk,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { authoredHumanTrunkPose } from "../../../../../packages/motions/src/posture/internal/authoredHumanTrunkPose";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * The act's lean carries a head point onto a goal by the least hinge about
@@ -44,6 +51,8 @@ import { nclose } from "../../internal/nclose";
  * 5. A foot goal is refused with `parameter` on `leans[0].goal.effector`.
  * 6. A head goal without a tolerance reports `contact.point` and no
  *    `reach.margin`.
+ * 7. The sternum and upper back use the same contact bound on forward and
+ *    backward hinges respectively.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the least hinge, the untouched neck, the refusal's feasible offset and its check, the effector refusal and the defaults report.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the act's lean through the owner and reads its modifier's postures and refusals.
@@ -56,25 +65,35 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
     {},
   );
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "hold", fixed: true, length: 1.4 }],
+  });
   const tolerance: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "contact.point",
   }).value;
 
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const demand = body.poseResolution.prepareBones([
+    "leftUpperLeg", "rightUpperLeg",
+    body.surfaces.regions.forehead.bone,
+    body.surfaces.regions.sternum.bone,
+    body.surfaces.regions.upperBack.bone,
+  ]);
   function joint(
     posture: IAutoMovieMotionHumanPosture,
     bone: AutoMovieHumanoidBone,
   ): { position: IAutoMovieVector3; rotation: { x: number; y: number; z: number; w: number } } {
-    const read = poseBones(
-      body,
-      authoredHumanTrunkPose(body, posture, posture.joints),
-      undefined,
-      new Set<AutoMovieHumanoidBone>([bone]),
-    ).get(bone)!;
+    const read = demand.map(display(posture))[AutoMovieEngineBoneIndex[bone]]!;
     return { position: read.worldPosition, rotation: read.worldRotation };
   }
   function forehead(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    const region = body.surfaces.regions.forehead;
+    return surface(posture, "forehead");
+  }
+  function surface(
+    posture: IAutoMovieMotionHumanPosture,
+    site: "forehead" | "sternum" | "upperBack",
+  ): IAutoMovieVector3 {
+    const region = body.surfaces.regions[site];
     const frame = joint(posture, region.bone);
     return AutoMovieEngineVector3.add(
       frame.position,
@@ -98,19 +117,20 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
   }
   function within(
     g: IAutoMovieMotionHumanEffectorGoal,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return AutoMovieMotionHumanTrunk.within(context, {
-      leans: [{ goal: g, from: 0.2, at: 0.6, until: 1.0, to: 1.4 }],
+      leans: [{ goal: g, start: 0.2, time: 0.6, holdEnd: 1.0, end: 1.4 }],
     });
   }
 
   // The forehead turned forward about the hip axis (right joint to left).
   const left: IAutoMovieVector3 = joint(entry, "leftUpperLeg").position;
   const right: IAutoMovieVector3 = joint(entry, "rightUpperLeg").position;
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(left, right, 0.5);
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left, right)(0.5);
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(left, right),
   );
+  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   const start: IAutoMovieVector3 = forehead(entry);
   function turned(degrees: number, out: number = 0): IAutoMovieVector3 {
     const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(start, centre);
@@ -121,21 +141,44 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
     return AutoMovieEngineVector3.add(
       centre,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
+        rotation(degrees),
         AutoMovieEngineVector3.add(arm, radial),
       ),
     );
   }
 
+  for (const [name, site, pitch] of [
+    ["chest", "sternum", 15],
+    ["back", "upperBack", -15],
+  ] as const) {
+    const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      centre,
+      AutoMovieEngineQuaternion.rotateVector(
+        rotation(pitch),
+        AutoMovieEngineVector3.subtract(surface(entry, site), centre),
+      ),
+    );
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: preparedMotion.part(),
+      parts: [within(goal(target, { type: name }))],
+    });
+    const pose = AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(
+      0.8, [], undefined, entry,
+    );
+    TestValidator.predicate(
+      name + " reaches its target in the permitted hinge direction",
+      Math.sign(pose.pitch - entry.pitch) === Math.sign(pitch) &&
+        nclose(AutoMovieEngineVector3.distance(surface(pose, site), target), tolerance, 1e-6),
+    );
+  }
+
   const peek: IAutoMovieVector3 = turned(20);
-  const part: IAutoMovieMotionHumanAuthoring.IPart = within(goal(peek));
-  const modifier: IAutoMovieMotionHumanModifier = part.modifiers[0]!;
-  modifier.prepare?.({ before });
-  const held: IAutoMovieMotionHumanPosture = modifier.write({
-    posture: entry,
-    seconds: 0.8,
-    before,
+  const part: IAutoMovieMotionHumanPreparedPart = within(goal(peek));
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases, base: preparedMotion.part(), parts: [part],
   });
+  const held = AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(0.8, [], undefined, entry);
   const gap: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(forehead(held), peek),
   );
@@ -154,7 +197,7 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
   const beyond: IAutoMovieVector3 = turned(20, 0.5);
   const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => within(goal(beyond)).modifiers[0]!.prepare?.({ before }),
+    () => within(goal(beyond)),
   );
   const feasible = refused?.feasible;
   const maximum: number | null =
@@ -181,7 +224,7 @@ export async function test_motions_authoring_trunk_within_head(): Promise<void> 
   TestValidator.equals(
     "the goal moved by the feasible offset is admitted",
     captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      within(goal(moved)).modifiers[0]!.prepare?.({ before }),
+      within(goal(moved)),
     ),
     null,
   );

@@ -409,9 +409,9 @@ export namespace handOver {
     const plan: IAutoMovieMotionHumanActionPlan = {
       end: duration,
       events: [
-        { name: "offered", ratio: shared.offer / duration },
-        { name: "offerEnd", ratio: pullback / duration },
-        ...(opens ? [{ name: "release", ratio: pullback / duration }] : []),
+        { name: "offered", time: shared.offer },
+        { name: "offerEnd", time: pullback },
+        ...(opens ? [{ name: "release", time: pullback }] : []),
       ],
       contacts: [
         {

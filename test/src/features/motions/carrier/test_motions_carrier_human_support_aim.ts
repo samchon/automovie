@@ -38,6 +38,7 @@ const CHEST: number = 0.6;
  * @evidence contracts/development/testing.md#independent-expectations The expected yaw follows the eye-to-target triangle, and the fixture calculates root-pivot rotation and the authored trunk proportions directly.
  */
 export function test_motions_carrier_human_support_aim(): void {
+  const yawRotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const aim: IAutoMovieMotionHumanSupportAim.IAim = {
     pivot: { x: 0, y: 1.6, z: 0 },
     target: { x: 0, y: 1.6, z: 10 },
@@ -50,12 +51,11 @@ export function test_motions_carrier_human_support_aim(): void {
   function carried(
     to: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
-    return HumanSupportCarry.of(
+    return HumanSupportCarry.prepareOf(
+      still,
       (seconds: number): IAutoMovieRigidTransform =>
         seconds === 0 ? still : to,
-      0,
-      1,
-    );
+    )(1);
   }
   const slid: IAutoMovieMotionHumanSupportCarry.ICarry = carried({
     position: { x: 1, y: 0, z: 0 },
@@ -63,18 +63,17 @@ export function test_motions_carrier_human_support_aim(): void {
   });
   const turned: IAutoMovieMotionHumanSupportCarry.ICarry = carried({
     position: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    rotation: yawRotation(90),
   });
   const yaw: number = (Math.atan2(-1, 10) * 180) / Math.PI;
-  const slide: HumanSupportAim.ICorrection = HumanSupportAim.correction(
-    slid,
-    aim,
-  );
+  const correction = HumanSupportAim.prepareCorrection(aim);
+  const prepared: HumanSupportAim.IPrepared = HumanSupportAim.prepare(aim);
+  const slide: HumanSupportAim.ICorrection = correction(slid);
   TestValidator.predicate(
     "the corrections",
     nclose(slide.yaw, yaw, ROUNDING) &&
       nclose(slide.pitch, 0, ROUNDING) &&
-      nclose(HumanSupportAim.correction(turned, aim).yaw, -90, ROUNDING),
+      nclose(correction(turned).yaw, -90, ROUNDING),
   );
   const root: IAutoMovieVector3 = { x: 1, y: 0.9, z: 0 };
   const posture: IAutoMovieMotionHumanPosture = {
@@ -95,10 +94,9 @@ export function test_motions_carrier_human_support_aim(): void {
       },
     },
   };
-  const aimed: IAutoMovieMotionHumanPosture = HumanSupportAim.posture(
+  const aimed: IAutoMovieMotionHumanPosture = prepared.posture(
     slid,
     posture,
-    aim,
   );
   const r: number = (yaw * Math.PI) / 180;
   TestValidator.predicate(
@@ -114,31 +112,24 @@ export function test_motions_carrier_human_support_aim(): void {
   );
   let axis: string | undefined;
   try {
-    HumanSupportAim.check(
+    prepared.check(
       (): IAutoMovieMotionHumanPosture => posture,
-      (seconds: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
-        HumanSupportCarry.of(
-          (t: number): IAutoMovieRigidTransform => ({
-            position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 1, z: 0 },
-              150 * t,
-            ),
-          }),
-          0,
-          seconds,
-        ),
-      aim,
+      HumanSupportCarry.prepareOf(
+        still,
+        (t: number): IAutoMovieRigidTransform => ({
+          position: still.position,
+          rotation: yawRotation(150 * t),
+        }),
+      ),
       1,
     );
   } catch (error: unknown) {
     if (error instanceof AutoMovieMotionHumanRefusal) axis = error.axis;
   }
   TestValidator.equals("past the arms' bound", axis, "target");
-  HumanSupportAim.check(
+  prepared.check(
     (): IAutoMovieMotionHumanPosture => posture,
     (): IAutoMovieMotionHumanSupportCarry.ICarry => carried(still),
-    aim,
     1,
   );
 }

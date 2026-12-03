@@ -19,6 +19,7 @@ export interface IProjectileContactRound {
 
 type ExactVector = readonly [Fraction, Fraction, Fraction];
 type QuadraticPath = readonly [ExactVector, ExactVector, ExactVector];
+type Quadratic = readonly [Fraction, Fraction, Fraction];
 
 /**
  * Bind a constant-acceleration point path for sphere and capsule contact.
@@ -55,52 +56,185 @@ export function prepareProjectileRoundContact(
   return ({ a, b, radius }: IProjectileContactRound): number | undefined => {
     const first: ExactVector = vector(a);
     const fixedAxis: ExactVector = subtract(vector(b), first);
-    if (tailAxis !== undefined && dot(fixedAxis, fixedAxis).numerator !== 0n)
-      return undefined;
-
-    // Exchange the moving segment and fixed point in relative space when the
-    // projectile is the capsule. The squared-feature equations are unchanged.
-    const relative: QuadraticPath = tailAxis === undefined
-      ? [subtract(travel[0], first), travel[1], travel[2]]
-      : [subtract(first, travel[0]), negate(travel[1]), negate(travel[2])];
-    const axis: ExactVector = tailAxis ?? fixedAxis;
-    const squaredLength: Fraction = dot(axis, axis);
     const combined: Fraction = F.add(extent, F.from(radius));
     const squaredRadius: Fraction = F.multiply(combined, combined);
+    const relative: QuadraticPath = shift(travel, first);
+    if (tailAxis === undefined)
+      return capsule(relative, fixedAxis, squaredRadius);
+
+    // Exchange the moving segment and fixed point in relative space when the
+    // other shape is a sphere. The squared-feature equations are unchanged.
+    if (fixedAxis.every((coordinate): boolean => coordinate.numerator === 0n))
+      return capsule(
+        [negate(relative[0]), negate(relative[1]), negate(relative[2])],
+        tailAxis,
+        squaredRadius,
+      );
+    return capsulePair(relative, fixedAxis, negate(tailAxis), squaredRadius);
+  };
+
+  function capsule(
+    relative: QuadraticPath,
+    axis: ExactVector,
+    squaredRadius: Fraction,
+  ): number | undefined {
     const aTime: number = firstRoot(squaredGap(relative, squaredRadius));
+    const squaredLength: Fraction = dot(axis, axis);
     if (squaredLength.numerator === 0n || aTime === span.start) return aTime;
-    const bTime: number = firstRoot(squaredGap(
-      [subtract(relative[0], axis), relative[1], relative[2]],
-      squaredRadius,
-    ));
+    const bTime: number = firstRoot(
+      squaredGap(shift(relative, axis), squaredRadius),
+    );
     const earlier: number = Math.min(aTime, bTime);
     if (earlier === span.start) return earlier;
+    return cylinder(relative, axis, squaredLength, squaredRadius, earlier);
+  }
 
-    const along: readonly [Fraction, Fraction, Fraction] = [
-      dot(relative[0], axis), dot(relative[1], axis), dot(relative[2], axis),
-    ];
+  function cylinder(
+    relative: QuadraticPath,
+    axis: ExactVector,
+    squaredLength: Fraction,
+    squaredRadius: Fraction,
+    earlier: number,
+  ): number | undefined {
+    const along: Quadratic = project(relative, axis);
     function perpendicular(i: 0 | 1 | 2): ExactVector {
-      return subtract(relative[i], scale(axis, F.divide(along[i], squaredLength)));
+      return subtract(
+        relative[i],
+        scale(axis, F.divide(along[i], squaredLength)),
+      );
     }
-    const cylinder: readonly Fraction[] = squaredGap(
-      [perpendicular(0), perpendicular(1), perpendicular(2)],
-      squaredRadius,
+    return firstFeature(
+      squaredGap(
+        [perpendicular(0), perpendicular(1), perpendicular(2)],
+        squaredRadius,
+      ),
+      [along],
+      squaredLength,
+      earlier,
     );
-    const roots = encloseUnitPolynomialRoots(cylinder, span.start, span.end, epoch, duration);
-    if (roots.atStart <= 0 && inside(along[0]!, squaredLength)) return span.start;
+  }
+
+  /**
+   * Sweep the centre against the Minkowski parallelogram widened by both radii.
+   * Its vertices and edges are the two capsule tips and shafts in relative
+   * space. The face is the portion of the plane above the parallelogram.
+   * See Eberly, Distance Between Point and Parallelogram, §2, and Intersection
+   * of Moving Sphere and Triangle, §§2–5, for the feature decomposition.
+   * https://www.geometrictools.com/Documentation/DistancePointParallelogram.pdf
+   * https://www.geometrictools.com/Documentation/IntersectionMovingSphereTriangle.pdf
+   */
+  function capsulePair(
+    relative: QuadraticPath,
+    first: ExactVector,
+    second: ExactVector,
+    squaredRadius: Fraction,
+  ): number | undefined {
+    const normal: ExactVector = cross(first, second);
+    const squaredArea: Fraction = dot(normal, normal);
+    if (squaredArea.numerator === 0n)
+      return dot(first, second).numerator < 0n
+        ? capsule(
+            shift(relative, second),
+            subtract(first, second),
+            squaredRadius,
+          )
+        : capsule(relative, add(first, second), squaredRadius);
+
+    const atFirst: QuadraticPath = shift(relative, first);
+    const atSecond: QuadraticPath = shift(relative, second);
+    let earlier: number = Math.min(
+      firstRoot(squaredGap(relative, squaredRadius)),
+      firstRoot(squaredGap(atFirst, squaredRadius)),
+      firstRoot(squaredGap(atSecond, squaredRadius)),
+      firstRoot(squaredGap(shift(atFirst, second), squaredRadius)),
+    );
+    if (earlier === span.start) return earlier;
+
+    const lengthFirst: Fraction = dot(first, first);
+    const lengthSecond: Fraction = dot(second, second);
+    const edges: readonly IRoundEdge[] = [
+      { path: relative, axis: first, squaredLength: lengthFirst },
+      { path: atSecond, axis: first, squaredLength: lengthFirst },
+      { path: relative, axis: second, squaredLength: lengthSecond },
+      { path: atFirst, axis: second, squaredLength: lengthSecond },
+    ];
+    for (const edge of edges) {
+      const hit: number | undefined = cylinder(
+        edge.path,
+        edge.axis,
+        edge.squaredLength,
+        squaredRadius,
+        earlier,
+      );
+      if (hit === undefined || hit === span.start) return hit;
+      earlier = hit;
+    }
+
+    const height: Quadratic = project(relative, normal);
+    const perpendicular: QuadraticPath = [
+      scale(normal, F.divide(height[0], squaredArea)),
+      scale(normal, F.divide(height[1], squaredArea)),
+      scale(normal, F.divide(height[2], squaredArea)),
+    ];
+    return firstFeature(
+      squaredGap(perpendicular, squaredRadius),
+      [
+        project(relative, cross(second, normal)),
+        project(relative, cross(normal, first)),
+      ],
+      squaredArea,
+      earlier,
+    );
+  }
+
+  function firstFeature(
+    gap: readonly Fraction[],
+    coordinates: readonly Quadratic[],
+    coordinateLimit: Fraction,
+    earlier: number,
+  ): number | undefined {
+    const roots = encloseUnitPolynomialRoots(
+      gap,
+      span.start,
+      span.end,
+      epoch,
+      duration,
+    );
+    if (
+      roots.atStart <= 0 &&
+      coordinates.every((coordinate) => inside(coordinate[0], coordinateLimit))
+    )
+      return span.start;
     for (const root of roots.interior) {
       if (root.end >= earlier) return earlier;
-      const projected = quadraticHull(along, fraction(root.start), fraction(root.end));
-      if (projected.high.numerator < 0n || F.compare(projected.low, squaredLength) > 0)
+      const begin: Fraction = fraction(root.start);
+      const end: Fraction = fraction(root.end);
+      const projected: IProjectionHull[] = coordinates.map(
+        (coordinate): IProjectionHull => quadraticHull(coordinate, begin, end),
+      );
+      if (
+        projected.some(
+          ({ low, high }) =>
+            high.numerator < 0n || F.compare(low, coordinateLimit) > 0,
+        )
+      )
         continue;
-      if (!inside(projected.low, squaredLength) || !inside(projected.high, squaredLength))
+      if (
+        !projected.every(
+          ({ low, high }) =>
+            inside(low, coordinateLimit) && inside(high, coordinateLimit),
+        )
+      )
         return undefined;
       return root.end;
     }
-    return roots.atEnd === 0 && inside(evaluate(along, F.one), squaredLength)
+    return roots.atEnd === 0 &&
+      coordinates.every((coordinate) =>
+        inside(evaluate(coordinate, F.one), coordinateLimit),
+      )
       ? Math.min(earlier, span.end)
       : earlier;
-  };
+  }
 
   function firstRoot(gap: readonly Fraction[]): number {
     const roots = encloseUnitPolynomialRoots(gap, span.start, span.end, epoch, duration);
@@ -111,6 +245,22 @@ export function prepareProjectileRoundContact(
   function fraction(t: number): Fraction {
     return F.divide(F.subtract(F.from(t), epoch), duration);
   }
+}
+
+interface IRoundEdge {
+  readonly path: QuadraticPath;
+  readonly axis: ExactVector;
+  readonly squaredLength: Fraction;
+}
+
+/** Express a quadratic path relative to a feature's origin. */
+function shift(path: QuadraticPath, origin: ExactVector): QuadraticPath {
+  return [subtract(path[0], origin), path[1], path[2]];
+}
+
+/** Read the unnormalized projection coefficients of a path. */
+function project(path: QuadraticPath, axis: ExactVector): Quadratic {
+  return [dot(path[0], axis), dot(path[1], axis), dot(path[2], axis)];
 }
 
 /** Write the squared separation minus radius squared in ascending powers. */
@@ -132,7 +282,7 @@ interface IProjectionHull {
 
 /** Bound feature coordinates across the isolated binary64 root enclosure. */
 function quadraticHull(
-  path: readonly [Fraction, Fraction, Fraction],
+  path: Quadratic,
   start: Fraction,
   end: Fraction,
 ): IProjectionHull {
@@ -143,7 +293,7 @@ function quadraticHull(
   return { low: F.minimum(a, F.minimum(middle, b)), high: F.maximum(a, F.maximum(middle, b)) };
 }
 
-function evaluate(path: readonly [Fraction, Fraction, Fraction], t: Fraction): Fraction {
+function evaluate(path: Quadratic, t: Fraction): Fraction {
   return F.add(path[0], F.multiply(t, F.add(path[1], F.multiply(t, path[2]))));
 }
 
@@ -173,4 +323,12 @@ function scale(a: ExactVector, b: Fraction): ExactVector {
 
 function dot(a: ExactVector, b: ExactVector): Fraction {
   return F.add(F.add(F.multiply(a[0], b[0]), F.multiply(a[1], b[1])), F.multiply(a[2], b[2]));
+}
+
+function cross(a: ExactVector, b: ExactVector): ExactVector {
+  return [
+    F.subtract(F.multiply(a[1], b[2]), F.multiply(a[2], b[1])),
+    F.subtract(F.multiply(a[2], b[0]), F.multiply(a[0], b[2])),
+    F.subtract(F.multiply(a[0], b[1]), F.multiply(a[1], b[0])),
+  ];
 }

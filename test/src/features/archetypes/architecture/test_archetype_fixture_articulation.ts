@@ -210,7 +210,7 @@ export function test_archetype_fixture_articulation(): void {
     hot.rotation,
   );
   const expected: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 150);
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(150);
   near(
     "the full-hot valve's turn about its own +Y, radians",
     AutoMovieEngineQuaternion.angle(relative, expected),

@@ -69,7 +69,7 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
       struck: m.struck,
       point: m.hit.point,
       normal: m.hit.normal!,
-      velocity: AutoMovieEngineAir.projectileAt(p, m.hit.time).velocity,
+      velocity: AutoMovieEngineAir.prepareProjectile(p)(m.hit.time).velocity,
       offset: frame,
       outcome: "bounce",
     }),
@@ -90,21 +90,21 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
         const hit = AutoMovieEnginePhysicalProjectile.firstContact(
           p,
           [plane],
-          { from: 0, to: base.horizon - t },
+          { start: 0, end: base.horizon - t },
           { radius: 0, thickness: Number.MAX_VALUE, departing },
         );
         return hit === null ? null : { ...meeting(hit.time), hit };
       },
     });
     TestValidator.predicate(
-      "returns at whole seconds or escapes",
+      "whole-second reentry or no return",
       legs.length === count &&
         queries === count &&
         legs.at(-1)!.end === Infinity &&
-        legs.every((leg, i) => leg.from === i),
+        legs.every((leg, i) => leg.start === i),
     );
     for (const leg of legs) {
-      const state = HumanPropOutcome.at(leg, leg.from + 0.5);
+      const state = leg.at(leg.start + 0.5);
       TestValidator.predicate(
         "independent midpoint",
         vclose(state.position, { ...zero, y: 0.5 + g / 8 }) &&
@@ -134,7 +134,7 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
       settles ? 0 : 1,
     );
     if (!settles) {
-      const state = HumanPropOutcome.at(legs[0]!, 0.5);
+      const state = legs[0]!.at(0.5);
       TestValidator.predicate(
         "rebound from the actual face",
         vclose(state.position, { ...zero, y: (speed * normal) / 2 + g / 8 }),
@@ -163,7 +163,7 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
   TestValidator.predicate(
     "tangential gravity does not attach the ball to a wall",
     wall.length === 1 &&
-      vclose(HumanPropOutcome.at(wall[0]!, 0.5).position, {
+      vclose(wall[0]!.at(0.5).position, {
         x: 0.05,
         y: -0.625,
         z: 0,
@@ -178,9 +178,9 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
   TestValidator.predicate(
     "relative half-second contact ends the outgoing interval at three quarters",
     across.length === 2 &&
-      across[0]!.from === 0.25 &&
+      across[0]!.start === 0.25 &&
       across[0]!.end === 0.75 &&
-      across[1]!.from === 0.75 &&
+      across[1]!.start === 0.75 &&
       across[1]!.end === Infinity,
   );
   for (const value of [-1]) {
@@ -256,7 +256,7 @@ function scenario_test_motions_perform_prop_outcome_material(): void {
     };
   }
   function decision(body?: IAutoMovieBody, shaped = true) {
-    return HumanPropOutcome.decide(prop(body, shaped), { kind: "ground" });
+    return HumanPropOutcome.prepareDecide(prop(body, shaped))({ kind: "ground" });
   }
   for (const restitution of [undefined, Infinity, -0.1, 1.1]) {
     let refused = false;
@@ -312,7 +312,7 @@ function scenario_test_motions_perform_prop_outcome_material(): void {
  * determines the ground outcome and its coefficients.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names ballistic continuation, strict settling cutoff, film-time contact ordering, and material outcomes and refusals.
- * @evidence contracts/development/testing.md#behavioral-verification The exported scenario runs continuation and material checks on typed sphere records. It reads real rebound legs with a supplied plane contact callback, checks advancement, and passes explicit material fields through `HumanPropOutcome.decide`.
+ * @evidence contracts/development/testing.md#behavioral-verification The exported scenario runs continuation and material checks on typed sphere records. It reads real rebound legs with a supplied plane contact callback, checks advancement, and binds material readers through `HumanPropOutcome.prepareDecide`.
  * @evidence contracts/development/testing.md#independent-expectations From unit upward speed, constant gravity g gives midpoint Y = 0.5 + g/8 and speed 1 + g/2. With inward acceleration 5 and radius 0.1, speed 1 puts the apex exactly at the cutoff. A 0.5 s contact after 0.25 s advances to 0.75 s. Literal material fields determine the expected coefficients.
  */
 export function test_motions_perform_prop_outcome(): void {

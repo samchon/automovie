@@ -135,7 +135,7 @@ export async function test_render_scene_camera_near_surface(): Promise<void> {
     stage.updateMatrixWorld(true);
     return AutoMovieRenderInspectionCamera.observePlaced({
       sample: {
-        time: { filmSeconds: 0 },
+        time: { filmTime: 0 },
         scene: stage,
         camera,
         width: 100,
@@ -252,7 +252,7 @@ export async function test_render_scene_camera_near_surface(): Promise<void> {
     ).create();
     try {
       return draw.inspectPlaced!({
-        time: { filmSeconds: 0 },
+        time: { filmTime: 0 },
         scene: stage,
         camera,
         width: 100,

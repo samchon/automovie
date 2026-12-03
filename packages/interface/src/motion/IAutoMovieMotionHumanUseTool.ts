@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
-import type { IAutoMovieMotionHumanActionPlanTooled } from "./IAutoMovieMotionHumanActionPlanTooled";
 import type { IAutoMovieMotionHumanToolWork } from "./IAutoMovieMotionHumanToolWork";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
@@ -80,8 +79,17 @@ export namespace IAutoMovieMotionHumanUseTool {
     /** The tool. */
     tool: IPlanTool;
 
-    /** The same tool, offered by the tool's family. */
-    offers: IAutoMovieMotionHumanActionPlanTooled;
+    /** Tool metadata carried into the prepared action. */
+    offers: IOffer;
+  }
+
+  /** Held tool metadata exposed on the motion segment. */
+  export interface IOffer {
+    /** The family. */
+    family: "useTool";
+
+    /** Tool metadata for checking contact at the work point. */
+    tool: IPlanTool;
   }
 
   /** The tool object of {@link IPlan}. */

@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
@@ -139,12 +138,45 @@ export namespace IAutoMovieMotionHumanTrunk {
   }
 
   /**
-   * The goals an act's parts keep within reach, gathered from every part's
-   * `leans`.
+   * A timed effector goal for the trunk's prepared within-reach lean.
+   *
+   * All times are seconds since the action starts, ordered
+   * `start <= time <= readEnd <= holdEnd <= end` after defaults.
+   * The goal's influence rises with a minimum-jerk ramp from `start` to
+   * `time`, holds through `holdEnd`, and falls with a minimum-jerk ramp
+   * from `holdEnd` to `end`.
    */
+  export interface IWithinLean {
+    /** A hand, held prop, head, chest or back goal. */
+    goal: IAutoMovieMotionHumanEffectorGoal;
+
+    /** The holding hand for a prop goal, especially when both hands hold it. */
+    side?: AutoMovieHumanSide;
+
+    /** The second the lean starts as the reach opens. */
+    start: number;
+
+    /** The first second the goal must be within reach. */
+    time: number;
+
+    /** The last second the goal is held within reach. Defaults to `end`. */
+    holdEnd?: number;
+
+    /**
+     * The last second at which the target is read. Later keys through
+     * `holdEnd` use this second for the target and their own posture.
+     * Use `time` to read the target at arrival. Defaults to `holdEnd`.
+     */
+    readEnd?: number;
+
+    /** The second the lean ends. */
+    end: number;
+  }
+
+  /** The timed goals supplied to the trunk's prepared within-reach lean. */
   export interface IWithin {
-    /** The goals, each over its window, in part order. */
-    leans: readonly IAutoMovieMotionHumanAuthoring.ILean[];
+    /** The goals in the order in which the lean serves them. */
+    leans: readonly IWithinLean[];
   }
 
   /**

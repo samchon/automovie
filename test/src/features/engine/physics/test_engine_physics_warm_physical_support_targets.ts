@@ -201,7 +201,9 @@ export function test_engine_physics_warm_physical_support_targets(): void {
   function endpoint(
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): IAutoMovieRigidTransform["position"] {
-    return AutoMovieEnginePhysics.physicalSupportPoint(poses[limb.bone]!, limb.localPoint);
+    return AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint)(
+      poses[limb.bone]!,
+    );
   }
 
   /** Run the warm seed with identical current and preceding authored poses. */
@@ -209,18 +211,18 @@ export function test_engine_physics_warm_physical_support_targets(): void {
     previous: Readonly<Record<string, IAutoMovieRigidTransform>>,
     selected: readonly string[],
   ): Record<string, IAutoMovieRigidTransform> {
-    return AutoMovieEnginePhysics.warmPhysicalSupportTargets({
-      order: profile.segments,
-      joints,
-      descendants,
-      selected: new Set(selected),
-      targets: authored,
-      before: authored,
-      previous,
-      pattern,
-      planted: new Set(),
-      tolerance: WARM,
+    const ordered = profile.segments.flatMap(({ bone }) => {
+      const joint = joints.get(bone);
+      return joint ? [joint] : [];
     });
+    return AutoMovieEnginePhysics.prepareWarmPhysicalSupportTargets({
+      joints: ordered,
+      descendants: ordered.map((joint) => descendants.get(joint.child)!),
+      selected,
+      pattern,
+      planted: [],
+      tolerance: WARM,
+    })({ targets: authored, before: authored, previous });
   }
 
   /**
@@ -230,14 +232,15 @@ export function test_engine_physics_warm_physical_support_targets(): void {
   function pose(
     angles: Readonly<Record<string, number>>,
   ): Record<string, IAutoMovieRigidTransform> {
-    const result: Record<string, IAutoMovieRigidTransform> =
+    let result: Record<string, IAutoMovieRigidTransform> =
       structuredClone(authored);
     for (const bone of chain)
       if (angles[bone] !== undefined)
-        AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
-          result,
+        result = AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(
           joints.get(bone)!,
           descendants.get(bone)!,
+        )(
+          result,
           AutoMovieEngineQuaternion.normalize({
             x: Math.tan(angles[bone]! / 2),
             y: 0,

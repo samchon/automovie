@@ -4,8 +4,8 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -14,6 +14,8 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanIntercept,
   IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
@@ -22,17 +24,23 @@ import type {
   IAutoMovieMotionHumanRefusalRange,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionOscillator,
+  IAutoMovieMotionPropHold,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareCheckHumanReach } from "../compose/internal/checkHumanReach";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
@@ -40,7 +48,8 @@ import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
 import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
 import { prepareHumanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
 import { prepareHumanNaturalBend } from "./internal/humanNaturalBend";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { prepareHumanInterceptCapture } from "./internal/prepareHumanInterceptCapture";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 
 /**
  * Meets a moving object with a hand, and absorbs its momentum after the
@@ -81,7 +90,8 @@ export namespace AutoMovieMotionHumanIntercept {
    * bracketed on a 1/240 s grid and closed by bisection to a microsecond. With
    * `at`, the meeting is that second or a refusal, never a nearby one. Of
    * several hands, the earliest wins, then the one with the most room to
-   * spare.
+   * spare. A prepared base supplies the shoulder at each candidate second.
+   * Approach travel is relative to the receiver's carried root frame.
    *
    * The result's `reach` and `width` are an aimed approach's distance and
    * target width (`IAutoMovieMotionHumanPhasesAimed`), and its `velocity` the
@@ -114,18 +124,33 @@ export namespace AutoMovieMotionHumanIntercept {
    *   seconds or stand on the prop's path. `reach` (axis `at`) when the pinned
    *   second is off the flight, or the prop then lies beyond every allowed
    *   hand's reach or too far to reach by then, with `feasible` as before: pin
-   *   a second the reach can make, or stand closer.
+   *   a second the reach can make, or stand closer. When `reachAxis` is
+   *   `partner`, a pinned geometric miss names that axis and the launch anchor.
    */
   export function solve(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.ISolve,
   ): IAutoMovieMotionHumanIntercept.IIntercept {
-    if (props.beneath !== undefined)
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanIntercept.solve with beneath",
-        [context, props],
-      );
     const flight: IFlight = read(context, props);
+    const placed: readonly IAutoMovieMotionHumanPreparedPart[] =
+      context.beneath ?? [];
+    const beneath: readonly IAutoMovieMotionHumanPreparedPart[] =
+      props.beneath === undefined || placed.includes(props.beneath)
+        ? placed
+        : [...placed, props.beneath];
+    const posture: ((t: number) => IAutoMovieMotionHumanPosture) | undefined =
+      beneath.length === 0
+        ? context.carrier?.posture
+        : prepareHumanBeneath({ ...context, beneath });
+    let previous: number | undefined;
+    let posed: IAutoMovieMotionHumanPosture | undefined;
+    function carriedAt(t: number): IAutoMovieMotionHumanPosture | undefined {
+      if (previous !== t) {
+        previous = t;
+        posed = posture?.(t);
+      }
+      return posed;
+    }
     // A catching arm meets the prop with the elbow kept bent at least the
     // defaults' margin, so it has room left to give.
     const bent: IAutoMovieMotionHumanDefault.INumbered = defaulted(
@@ -139,11 +164,17 @@ export namespace AutoMovieMotionHumanIntercept {
     };
     const arms: IArm[] = (props.sides ?? SIDES).map(
       (side: AutoMovieHumanSide): IArm =>
-        prepareArm(context, side, flight, margin),
+        prepareArm(context, side, flight, margin, carriedAt),
     );
     return props.time === undefined
       ? earliest(props, flight, arms, defaults)
-      : pinned(props.time, flight, arms, defaults);
+      : pinned(
+          props.time,
+          flight,
+          arms,
+          defaults,
+          props.reachAxis === "partner" ? props.anchor : undefined,
+        );
   }
 
   /**
@@ -321,7 +352,7 @@ export namespace AutoMovieMotionHumanIntercept {
       events: [
         {
           name: "secured",
-          ratio: Math.min(1, (start + turn.time) / props.phases.end),
+          time: Math.min(props.phases.end, start + turn.time),
         },
       ],
       // The meeting's own reads travel with the give that follows it.
@@ -336,44 +367,159 @@ export namespace AutoMovieMotionHumanIntercept {
   }
 
   /**
-   * Take a moving prop out of its flight: the approach, the closure, the give
-   * and the hold that follows.
+   * Take a spherical sporting ball out of flight with one hand.
    *
-   * Use it after `solve`, with the phases laid so `at` falls on its second. Use
-   * `AutoMovieMotionHumanGrip.on` for a prop at rest,
-   * `AutoMovieMotionHumanCustody.receive` for a handed one and
-   * `AutoMovieMotionHumanCustody.strike` to send it back.
+   * Use it after `solve`, with `time` on its second. On a playing, declare
+   * the ball and the receiving hand in `catching` to reserve them in flight.
    *
-   * The hands open on the way, meet the prop at its velocity, close by `at` and
-   * give along it as `give` does.
+   * The hand opens on the way to the ball's authored `grip`, closes at
+   * `time`, then gives along the incoming velocity as `give` does. Later
+   * stages move the ball in the same grip. Use `AutoMovieMotionHumanGrip.on`
+   * for a ball at rest and `AutoMovieMotionHumanCustody.receive` for a handover.
    *
-   * Result: the catching arms and hands, the hold from `at`, and the events
-   * `caught` at `at` and `secured` where the give turns back. It reports the
-   * meeting's defaults and skill ranges and the give's defaults.
+   * The hold starts at `caught`, carries the fitted fingers, and names the
+   * original launch read at closure. Performance checks its final displayed
+   * world frame and the receiving hand. `secured` marks the turn of the give.
+   * The grip, meeting and give report their defaults and variation reads.
    *
-   * Skill sets the approach's time and the hand's opening. The seed changes
-   * nothing: the catch lies on the meeting's point.
+   * Skill sets the aimed approach in `solve` and the aperture margin in
+   * `Grip.on`. The fitted closure stays on the meeting.
    *
-   * Modeled on MoveIt `AttachedBody` (`moveit_core/robot_state/src/attached_body.cpp`
-   * at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b).
+   * Modeled on MoveIt `AttachedBody`
+   * (`moveit_core/robot_state/src/attached_body.cpp` at
+   * 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b).
    *
    * @param context The occurrence's context.
-   * @param props The prop, the hands, the meeting and the instants.
+   * @param props The prop, the hand, the meeting and the instants.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) when `at` is
-   *   not the meeting's second, with that second: lay the phases on it.
-   *   `affordance` (axis `prop`) for a prop the hand cannot close on: use both
-   *   hands. `channel` (axis `sides[i]`) for a hand already holding: free it.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` for a second
+   *   different from the meeting, on `start` or `until` for an empty approach
+   *   or give, on `sides` for a missing or repeated hand, and on
+   *   `stages[i].start` for a held stage at or before closure. `channel` on
+   *   `sides[i]` for a hand already holding a prop. `affordance` on `prop` for
+   *   a ball without a single-hand spherical grip or a requested two-hand
+   *   reception. `reach` on `prop` if the flight, meeting and grip frame
+   *   disagree at closure. Includes the refusals of `Grip.on` and `give`.
    */
   export function take<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.ITake<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanIntercept.take",
-      [context, props],
+    const {
+      phases,
+      meeting,
+      prop,
+    }: IAutoMovieMotionHumanIntercept.ITake<Instant> = props;
+    const time: number = phases.time(props.time);
+    if (time !== meeting.time)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "at",
+        value: time,
+        feasible: {
+          kind: "range",
+          minimum: meeting.time,
+          maximum: meeting.time,
+          unit: "s",
+        },
+        reason: `the closure at ${time} s must coincide with the meeting at ${meeting.time} s`,
+        fix: "lay the closure phase on the solved meeting second",
+      });
+    const start: number = phases.time(props.start);
+    if (!(start < time))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "start",
+        value: start,
+        reason: "the hand needs an approach before closure",
+        fix: "start approaching the ball before the meeting",
+      });
+    const end: number =
+      props.end === undefined ? phases.end : phases.time(props.end);
+    if (!(end > time))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "until",
+        value: end,
+        reason: "the give needs time after closure",
+        fix: "end the give after the meeting",
+      });
+    const sides: readonly AutoMovieHumanSide[] = props.sides ?? [meeting.side];
+    if (
+      sides.length === 0 ||
+      sides.some(
+        (side: AutoMovieHumanSide, i: number): boolean => sides.indexOf(side) !== i,
+      )
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "sides",
+        value: sides,
+        reason: "the catch needs at least one hand and each hand occurs once",
+        fix: "name the receiving hand once, or omit sides to use the meeting's hand",
+      });
+    for (const [i, side] of sides.entries()) {
+      const held: string | undefined = context.entry.holds[side];
+      if (held !== undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "channel",
+          axis: `sides[${i}]`,
+          value: side,
+          reason: `the ${side} hand enters holding ${held}`,
+          fix: "free the receiving hand before the catch",
+        });
+    }
+    const stages: readonly IAutoMovieMotionHumanReach.IStage<Instant>[] =
+      props.stages ?? [];
+    for (const [i, stage] of stages.entries())
+      if (!(phases.time(stage.start) > time))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: `stages[${i}].start`,
+          value: stage.start,
+          reason: "a stage of the held ball starts after the closure",
+          fix: "place the stage after the meeting",
+        });
+    const caught: IAutoMovieMotionPropHold.ICapture =
+      prepareHumanInterceptCapture(
+        context.prop(prop),
+        prop,
+        meeting,
+        context.offset + time,
+        context.offset + start,
+        sides.length,
+      );
+    const grip: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
+      context,
+      {
+        phases,
+        target: { type: "site", entity: prop, site: "grip" },
+        side: sides[0]!,
+        start: props.start,
+        time: props.time,
+        take: true,
+        stages,
+      },
     );
+    const response: IAutoMovieMotionHumanPreparedPart = give(
+      AutoMovieMotionHumanAuthoring.over(context, [grip]),
+      {
+        phases,
+        sides,
+        intercept: meeting,
+        ...(props.end === undefined ? {} : { end: props.end }),
+      },
+    );
+    const part: IAutoMovieMotionHumanPreparedPart =
+      joinHumanParts([grip, response]);
+    return {
+      ...part,
+      events: [...grip.events, { name: "caught", time }, ...response.events],
+      holds: grip.holds.map(
+        (hold: IAutoMovieMotionHumanPreparedHold): IAutoMovieMotionHumanPreparedHold =>
+          ({ ...hold, caught }),
+      ),
+    };
   }
 }
 
@@ -651,19 +797,42 @@ function prepareArm(
   side: AutoMovieHumanSide,
   flight: IFlight,
   margin: IAutoMovieMotionGoal.IMargin,
+  posture: (t: number) => IAutoMovieMotionHumanPosture | undefined,
 ): IArm {
   const half: number = flight.width / 2;
+  const limb: IAutoMovieMotionHumanReach.Limb =
+    side === "left" ? "leftArm" : "rightArm";
   const measure = AutoMovieMotionHumanReach.prepareMeasurePoint(context, {
-    limb: side === "left" ? "leftArm" : "rightArm",
+    limb,
     side,
     effector: { type: "hand", side, surface: "palm" },
     margin,
   });
+  const shoulder = prepareCheckHumanReach(context.body, limb);
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const toEntry = AutoMovieEngineRigidTransform.preparePoint({
+    position: entry.root,
+    rotation: humanPostureHeading(entry),
+  });
   return {
     side,
     read: (t: number): IReading => {
-      const measured: IAutoMovieMotionHumanReach.IMeasured =
-        measure(flight.point(t));
+      const point: IAutoMovieVector3 = flight.point(t);
+      const carried: IAutoMovieMotionHumanPosture | undefined = posture(t);
+      const measured: IAutoMovieMotionHumanReach.IMeasured = measure(
+        carried === undefined
+          ? point
+          : toEntry(
+              AutoMovieEngineRigidTransform.prepareLocalPoint({
+                position: carried.root,
+                rotation: humanPostureHeading(carried),
+              })(point),
+            ),
+      );
+      const slack: number =
+        carried === undefined
+          ? measured.slack
+          : measured.reach - shoulder(carried, point).distance;
       const travel: number = Math.max(0, measured.travel - half);
       const accurate: IAutoMovieMotionHumanVariation.IAccurate =
         AutoMovieMotionHumanVariation.accuracy(context, {
@@ -671,7 +840,7 @@ function prepareArm(
           target: flight.width,
         });
       return {
-        slack: measured.slack + half,
+        slack: slack + half,
         travel,
         needed: accurate.duration,
         uses: accurate.uses,
@@ -766,6 +935,7 @@ function pinned(
   flight: IFlight,
   arms: readonly IArm[],
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
+  partner: string | undefined,
 ): IAutoMovieMotionHumanIntercept.IIntercept {
   if (t < flight.start || t > flight.end)
     throw new AutoMovieMotionHumanRefusal({
@@ -804,13 +974,15 @@ function pinned(
         next.reading.slack > best.reading.slack ? next : best,
     );
     const short: number = -nearest.reading.slack;
+    const anchoredMiss: boolean = short > 0 && partner !== undefined;
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
-      axis: "at",
-      value: t,
+      axis: anchoredMiss ? "partner" : "at",
+      value: anchoredMiss ? partner : t,
       feasible: span(flight, arms),
-      reason:
-        short > 0
+      reason: anchoredMiss
+        ? `at ${t.toFixed(3)} s the prop passes ${short.toFixed(3)} m beyond the arms allowed to receive it`
+        : short > 0
           ? `at ${t.toFixed(3)} s the prop passes ${short.toFixed(3)} m beyond the ${nearest.arm.side} hand's reach`
           : `at ${t.toFixed(3)} s a reach to the prop needs ${nearest.reading.needed.toFixed(3)} s from the entry pose`,
       fix: "pin the meeting to a second the reach can make, or stand closer to the prop's path",

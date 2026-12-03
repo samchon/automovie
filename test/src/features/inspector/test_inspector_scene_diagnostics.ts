@@ -248,7 +248,7 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
   TestValidator.predicate(
     "one exact frame and one red stroke batch, through the review camera",
     packet.time.outputFrame === 3 &&
-      nclose(packet.time.filmSeconds, 0.125) &&
+      nclose(packet.time.filmTime, 0.125) &&
       renders.length === 1 &&
       renders[0]!.camera !== camera &&
       renders[0]!.propMask === 0 &&
@@ -337,11 +337,11 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
   const offGrid: IAutoMovieInspectionDiagnostics.ITime = reported.at(-1)!.time;
   await tick();
   playhead.pause();
-  playhead.seek(offGrid.filmSeconds);
+  playhead.seek(offGrid.filmTime);
   await tick();
   TestValidator.predicate(
     "off-grid playing keeps one immediate observation",
-    nclose(offGrid.filmSeconds, 13 / 24 + 0.016) &&
+    nclose(offGrid.filmTime, 13 / 24 + 0.016) &&
       offGrid.outputFrame === undefined &&
       first.length === beforePlaying + 1,
   );
@@ -350,8 +350,8 @@ export async function test_inspector_scene_diagnostics(): Promise<void> {
     episodes.length === 3 &&
       bases.join() === "frames,frames,playback" &&
       episodes[2]!.samples === 2 &&
-      nclose(episodes[2]!.first.time.filmSeconds, 13 / 24 + 0.016) &&
-      nclose(episodes[2]!.last.filmSeconds, 13 / 24 + 0.032) &&
+      nclose(episodes[2]!.first.time.filmTime, 13 / 24 + 0.016) &&
+      nclose(episodes[2]!.last.filmTime, 13 / 24 + 0.032) &&
       episodes[2]!.first.time.outputFrame === undefined &&
       episodes[2]!.last.outputFrame === undefined,
   );

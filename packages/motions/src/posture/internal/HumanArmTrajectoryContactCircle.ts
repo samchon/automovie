@@ -26,8 +26,8 @@ import { prepareHumanArmTrajectoryDistal } from "./HumanArmTrajectoryDistal";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
+import { HUMAN_ARM_TIP_PROBE } from "./HUMAN_ARM_TIP_PROBE";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
 import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
@@ -292,12 +292,10 @@ export function prepareHumanArmTrajectoryContactCircle(
         lower: [branch.angle, arm.lower[1], arm.lower[2]],
       });
     }
-    // The elbow's step from the frame before to a point of this frame.
-    function stepped(elbow: IAutoMovieVector3): number {
+    // Travel relative to the arm's base in the interval's original direction.
+    function stepped(before: IAutoMovieVector3, here: IAutoMovieVector3): number {
       return AutoMovieEngineVector3.length(
-        forward
-          ? travel!(prior!.elbow, elbow)
-          : travel!(elbow, prior!.elbow),
+        forward ? travel!(before, here) : travel!(here, before),
       );
     }
     const candidates: IBranch[] =
@@ -314,7 +312,7 @@ export function prepareHumanArmTrajectoryContactCircle(
               ...branch,
               circle: {
                 radius: AutoMovieEngineVector3.distance(centre, opposite) / 2,
-                step: stepped(centre),
+                step: stepped(prior.elbow, centre),
               },
             };
           });
@@ -328,11 +326,16 @@ export function prepareHumanArmTrajectoryContactCircle(
         beyond(branch, swivel)
       )
         return undefined;
-      const q: number[] =
-        branch.hand === undefined
-          ? inRange
-          : distal(resolve(inRange).upper, branch.hand, inRange);
-      const chain: ReturnType<typeof resolve> = resolve(q);
+      let q: number[] = inRange;
+      let chain: ReturnType<typeof resolve>;
+      if (branch.hand === undefined) chain = resolve(q);
+      else {
+        // Distal projection changes the forearm twist and wrist only.
+        const proximal: ReturnType<typeof resolve.proximal> =
+          resolve.proximal(q);
+        q = distal(proximal.upper, branch.hand, q);
+        chain = resolve.fromProximal(q, proximal);
+      }
       const palm: IAutoMovieVector3 = pad(chain);
       if (
         AutoMovieEngineVector3.distance(palm, slid(palm, chain.hand)) > reach
@@ -353,26 +356,30 @@ export function prepareHumanArmTrajectoryContactCircle(
         ) > AutoMovieEngineRomTolerance
       )
         return undefined;
-      const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
-        geometryAt(chain);
+      // The elbow and wrist probes are the joint origins. Check their exact
+      // steps before placing the surface probes needed by the collision test.
+      if (
+        prior !== undefined &&
+        (1000 * stepped(prior.elbow, chain.elbow) > limit ||
+          1000 * stepped(prior.wrist, chain.wrist) > limit)
+      )
+        return undefined;
+      const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = geometryAt(chain);
+      if (
+        prior !== undefined &&
+        1000 *
+          stepped(
+            prior.probes[HUMAN_ARM_TIP_PROBE]![0],
+            placed.probes[HUMAN_ARM_TIP_PROBE]![0],
+          ) >
+          limit
+      )
+        return undefined;
 
-      // Every test below can only refuse the candidate, so the cheapest go
-      // first: the probes' steps, three distances, before the pairs and the
-      // sweep, which read the body's shapes.
       const start: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
         prior === undefined ? undefined : forward ? prior : placed;
       const end: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
         prior === undefined ? undefined : forward ? placed : prior;
-      if (start !== undefined && end !== undefined) {
-        for (const probe of HUMAN_ARM_TRAJECTORY_SPEED) {
-          const delta: IAutoMovieVector3 = travel!(
-            start.probes[probe]![0],
-            end.probes[probe]![0],
-          );
-          if (1000 * AutoMovieEngineVector3.length(delta) > limit)
-            return undefined;
-        }
-      }
 
       // A pair refuses only past the skin and the tolerance, so a pair whose
       // bounding sphere shows it short of that is left unread (`refuses`).

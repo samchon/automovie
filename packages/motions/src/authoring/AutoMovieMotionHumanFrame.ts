@@ -5,12 +5,14 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
@@ -22,9 +24,17 @@ import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS
 import { drawHumanVariationDisc } from "../compose/internal/humanVariationDrawUniforms";
 import { prepareResolveHumanTarget } from "../compose/internal/resolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanFrameScope } from "./internal/humanFrameScope";
+import { humanFrameScope, prepareHumanFramePosture } from "./internal/humanFrameScope";
+import { preparePointHumanLink } from "./internal/pointHumanLink";
+import { readHumanFrameBar } from "./internal/readHumanFrameBar";
+import { readHumanFrameBeyond } from "./internal/readHumanFrameBeyond";
+import { readHumanFrameDoorway } from "./internal/readHumanFrameDoorway";
+import { readHumanFrameWall } from "./internal/readHumanFrameWall";
+import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
 import { prepareFirstHumanBinding } from "./internal/prepareFirstHumanBinding";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { prepareHumanBoardSites } from "./internal/prepareHumanBoardSites";
+import { prepareHumanOnTop } from "./internal/prepareHumanOnTop";
+import { readHumanFrameProp } from "./internal/readHumanFrameProp";
 import { frameHumanSurface } from "./internal/frameHumanSurface";
 import { prepareExternalHumanFrame } from "./internal/prepareHumanFrame";
 import { squareHumanFrameVector } from "./internal/squareHumanFrameVector";
@@ -83,6 +93,49 @@ import {
  *   })(0.5);
  */
 export namespace AutoMovieMotionHumanFrame {
+  /**
+   * Test all requested conditions on a prop at an action-local second.
+   * A ball is a portable single sphere held by the performer. Articulation
+   * bounds include the film refinement in the travel's own unit.
+   * Missing props, sites and articulations answer false.
+   */
+  export function affords(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IAffordsProps,
+  ): boolean {
+    let reader: IAutoMovieMotionHumanPropReader;
+    try {
+      reader = context.prop(props.prop);
+    } catch {
+      return false;
+    }
+    const prop = reader.prop;
+    const film = context.offset + props.time;
+    if (props.ball !== undefined) {
+      const held = reader.holderAt === undefined
+        ? Object.values(context.entry.holds).includes(props.prop)
+        : reader.holderAt(film)?.subject === context.subject;
+      const ball = held && prop.soft === undefined && portableHumanPropSphere(prop) !== undefined;
+      if (ball !== props.ball) return false;
+    }
+    const sites = prop.affordances ?? [];
+    if (props.sites?.some((id) => !sites.some((site) => site.id === id)))
+      return false;
+    if (!props.articulations?.length) return true;
+    const state = reader.state?.(film);
+    return props.articulations.every(({ id, minimum, maximum }) => {
+      const site = sites.find((candidate) => candidate.id === id);
+      if (site === undefined) return false;
+      const angular = ["hinge", "knob", "wheel", "crank"].includes(site.kind);
+      if (!angular && !["slider", "button", "pedal", "trigger"].includes(site.kind))
+        return false;
+      const tolerance = angular ? AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE
+        : AutoMovieEngineFilmTolerance.REFINEMENT;
+      const value = state?.[id] ?? 0;
+      return minimum <= maximum && value >= minimum - tolerance && value <= maximum + tolerance;
+    });
+  }
+
   /**
    * Place an origin in a frame's tangent plane, keeping the surface rotation.
    * A draw fixes its two coordinates from one series when the target is
@@ -373,41 +426,45 @@ export namespace AutoMovieMotionHumanFrame {
       "link" | "share" | "entity"
     >,
   ): (t: number) => NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> {
-    const faces: {
-      face: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>;
-      frame: (t: number) => IAutoMovieRigidTransform;
-    }[] = FACES.map((face) => ({
-      face,
-      frame: prepareAt(context, {
-        target: {
-          type: "segment",
-          link: props.link,
-          share: props.share,
-          face,
-          ...(props.entity === undefined ? {} : { entity: props.entity }),
-        },
-      }),
-    }));
-    return (
-      t: number,
-    ): NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> => {
-      let lowest: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> =
-        "front";
-      let least: number = Infinity;
-      for (const { face, frame } of faces) {
-        const normal: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(frame(t).rotation, {
-            x: 0,
-            y: 1,
-            z: 0,
-          });
-        if (normal.y < least) {
-          least = normal.y;
-          lowest = face;
-        }
+    const bind = prepareFirstHumanBinding(() => {
+      const entity: string = props.entity ?? context.subject;
+      const partner: IAutoMovieMotionHumanPerformerReader | undefined =
+        entity === context.subject ? undefined : context.performer(entity);
+      const body: IAutoMovieMotionHumanActionContext["body"] =
+        partner?.body ?? context.body;
+      const link: AutoMovieHumanoidBone = props.link as AutoMovieHumanoidBone;
+      const point = preparePointHumanLink(body, link);
+      const faces = FACES.map((face) => ({
+        face,
+        normal: AutoMovieEngineQuaternion.rotateVector(
+          point(props.share, face).rotation,
+          { x: 0, y: 1, z: 0 },
+        ),
+      }));
+      let frame: (t: number) => IAutoMovieRigidTransform;
+      if (partner === undefined) {
+        const posture = prepareHumanFramePosture(context, undefined);
+        const at = humanFrameScope.prepareLink(body, link);
+        frame = (t) => at(posture(t));
+      } else {
+        const at = humanFrameScope.performer(entity, partner).link(link);
+        frame = (t) => at(context.offset + t);
       }
-      return lowest;
-    };
+      return (t: number): NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> => {
+        const { rotation }: IAutoMovieRigidTransform = frame(t);
+        let lowest: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> = "front";
+        let least: number = Infinity;
+        for (const { face, normal } of faces) {
+          const y: number = AutoMovieEngineQuaternion.rotateVector(rotation, normal).y;
+          if (y < least) {
+            least = y;
+            lowest = face;
+          }
+        }
+        return lowest;
+      };
+    });
+    return (t) => bind()(t);
   }
 
   /**
@@ -478,10 +535,14 @@ export namespace AutoMovieMotionHumanFrame {
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `target.prop`) for
    *   a held prop no hand of the performer holds at its entry, `parameter`
    *   (axis `target.side`) for a place on the body (`carry`, `hang`, `clasp`,
-   *   `behindHead`, `chinOnFists`, `aboveKnee`) with no side and (axis
+   *   `behindHead`, `chinOnFists`, `aboveKnee`, `presented`, `shoulder`) with
+   *   no side and (axis
    *   `target.limb`) for a leg at any of them but `hang`, `participant` (axis
    *   `target.prop`) for a worn prop nobody wears at the second, and
    *   `affordance` (axis `target.site`) for a worn prop's site it lacks.
+   *   A share outside [0, 1], a nonpositive ring radius, a coincident aim or a
+   *   roll guide parallel to the aim within the angle refinement also refuses.
+   *   A lap with no horizontal direction from hips to knees refuses with `base`.
    * @throws {Error} When the target names an entity, a link or a site the
    *   performance does not have.
    */
@@ -729,132 +790,191 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * Read a doorway's opening: its near and far sills, clear width and height.
+   * Read the near and far sill frames of an opening.
    *
-   * Use it to line a walk up with a door or to place hands on its frame. The sill
-   * frames face through the opening, away from the performer. Skill and seed change
-   * nothing.
-   *
-   * Modeled on recastnavigation `9f4ce64`, `DetourNavMesh.h`: off-mesh connection
-   * end points.
-   *
-   * @param context The occurrence's context.
-   * @param props The obstacle and the opening.
-   * @returns The opening, or why it cannot be read: `participant` on `obstacle`, or
-   *   `affordance` on `aperture` that is missing or ambiguous.
-   * @todo Not implemented: the call throws until its body lands.
+   * The frames sit at the opening's height where its centreline meets the
+   * obstacle footprint. Their +Z points through the opening away from entry.
+   * A missing obstacle returns a participant failure. A missing, ambiguous
+   * or misplaced opening returns an affordance failure.
    */
   export function doorway(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IDoorwayProps,
   ): IAutoMovieMotionHumanFrame.IDoorwayResult {
-    // Calls nothing in the engine: the obstacle's declared aperture.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFrame.doorway",
-      [context, props],
-    );
+    return readHumanFrameDoorway(context, props);
   }
 
   /**
-   * Read where a board binds each foot, and the greatest edge angle that bites.
+   * Test whether a world point is on the prop's named top at an action second.
    *
-   * Use it for the feet and edges of `AutoMovieMotionHumanBase.glide` on a board.
-   * Skill and seed change nothing.
-   *
-   * Modeled on three.js `Object3D.getWorldPosition`, read on named sites.
-   *
-   * @param context The occurrence's context.
-   * @param props The board and the second.
-   * @returns The bindings, or why they cannot be read: `participant` on `board`, or
-   *   `affordance` on `board` without both binding sites.
-   * @todo Not implemented: the call throws until its body lands.
+   * The surface defaults to `surface`. Its +Y must meet the film angle
+   * refinement from world up. The point must meet the position refinement
+   * from the plane and lie within the declared footprint, including its edge.
+   * A missing prop or surface answers false. An unstated width or depth is
+   * unbounded when the surface supplies no outline or extent.
    */
+  export function prepareOnTop(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IOnTopProps,
+  ): (query: IAutoMovieMotionHumanFrame.IOnTopQuery) => boolean {
+    return prepareHumanOnTop(context, props);
+  }
+
+  /** Read the board's displayed sole frames at one action-local second. */
   export function binding(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBindingProps,
   ): IAutoMovieMotionHumanFrame.IBindingResult {
-    // Calls AutoMovieEngineMotionFrame.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFrame.binding",
-      [context, props],
-    );
+    return prepareBinding(context, props)(props.time);
   }
 
   /**
-   * Read the point of a prop's bar at a height, as a place to grip.
+   * Prepare the board's sole frames for reads at action-local seconds.
    *
-   * Use it to hang, climb or brace on a bar whose ends are known. +Z lies along the
-   * bar and +Y faces the performer, square across it. Skill and seed change nothing.
+   * At entry, assign `frontBinding` and `rearBinding` to the feet by the
+   * smaller total squared horizontal distance from their ankles. Ties put
+   * the left foot in front. The chosen sites follow the board.
+   * A missing board returns a participant failure. A missing binding site
+   * returns an affordance failure. Use `prepareBoardEdge` for snow contact;
+   * stock boards leave the corresponding bite angle undefined.
+   */
+  export function prepareBinding(
+    context: IAutoMovieMotionHumanActionContext,
+    props: Pick<IAutoMovieMotionHumanFrame.IBindingProps, "board">,
+  ): (t: number) => IAutoMovieMotionHumanFrame.IBindingResult {
+    const offset: number = context.offset;
+    const bind = prepareFirstHumanBinding(() => {
+      const board: IAutoMovieMotionHumanPropReader | undefined =
+        readHumanFrameProp(context, props.board);
+      if (board === undefined)
+        return (): IAutoMovieMotionHumanFrame.IBindingResult => ({
+          success: false,
+          kind: "participant",
+          axis: "board",
+          value: props.board,
+          feasible: null,
+          reason: `the performance has no board named ${props.board}`,
+          fix: "name the board the performer rides",
+        });
+      const read = prepareHumanBoardSites(board, "frontBinding", "rearBinding");
+      if (read === undefined)
+        return (): IAutoMovieMotionHumanFrame.IBindingResult => ({
+          success: false,
+          kind: "affordance",
+          axis: "board",
+          value: props.board,
+          feasible: null,
+          reason: `${props.board} needs frontBinding and rearBinding sites`,
+          fix: "use a board with both binding sites",
+        });
+      const entry = read(offset);
+      const feet: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        context.entry.feet.left.ankle,
+        context.entry.feet.right.ankle,
+      );
+      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        entry[0].position,
+        entry[1].position,
+      );
+      const leftFront: boolean = feet.x * span.x + feet.z * span.z >= 0;
+      return (t: number): IAutoMovieMotionHumanFrame.IBindingResult => {
+        const [front, rear] = t === 0 ? entry : read(offset + t);
+        const left: IAutoMovieRigidTransform = leftFront ? front : rear;
+        const right: IAutoMovieRigidTransform = leftFront ? rear : front;
+        return {
+          success: true,
+          left: { position: { ...left.position }, rotation: { ...left.rotation } },
+          right: { position: { ...right.position }, rotation: { ...right.rotation } },
+          bite: undefined,
+        };
+      };
+    });
+    return (t: number): IAutoMovieMotionHumanFrame.IBindingResult => bind()(t);
+  }
+
+  /**
+   * Test whether the chosen board edge is lower and within 2 cm of the snow.
    *
-   * Modeled on three.js `Line3.closestPointToPoint`.
+   * The query takes an action-local second and the world snow elevation.
+   * Missing edge sites or a missing board answer false. This is the board
+   * ride's edge test from `sceneWinter.ts` at
+   * eb9a001caed3a263b994c92a27c0cd49d8ac988f.
+   */
+  export function prepareBoardEdge(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFrame.IBoardEdgeProps,
+  ): (query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery) => boolean {
+    const bind = prepareFirstHumanBinding(() => {
+      const board: IAutoMovieMotionHumanPropReader | undefined =
+        readHumanFrameProp(context, props.board);
+      const other: IAutoMovieMotionHumanFrame.IBoardEdgeProps["edge"] =
+        props.edge === "leftEdge" ? "rightEdge" : "leftEdge";
+      return board === undefined
+        ? undefined
+        : prepareHumanBoardSites(board, props.edge, other);
+    });
+    return (query) => {
+      const edges = bind()?.(context.offset + query.time);
+      if (edges === undefined) return false;
+      const [biting, free] = edges;
+      return biting.position.y < free.position.y &&
+        Math.abs(biting.position.y - query.snow) <= 0.02;
+    };
+  }
+
+  /**
+   * Read a grip frame on a prop's named bar at an action-local second.
    *
-   * @param context The occurrence's context.
-   * @param props The bar, the height and the second.
-   * @returns The place, or why it cannot be read: `affordance` on `target` without a
-   *   bar, or `reach` on `height` beyond its ends.
-   * @todo Not implemented: the call throws until its body lands.
+   * Name the bar with a site target. Its declared length runs along the site's
+   * +X. The result's +Z follows the bar from low to high, or along the site's
+   * +X on a level bar. Its +Y faces the entry root square to the bar, using the
+   * site's +Y if the root lies on the axis.
+   * An omitted height uses the midpoint. Heights within the film's position
+   * refinement of an end snap to it. On a level bar they use its midpoint.
+   * A missing bar returns an affordance failure. A height beyond its ends
+   * returns a reach failure with the available world heights in metres.
    */
   export function bar(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBarProps,
   ): IAutoMovieMotionHumanFrame.IPlaceResult {
-    // Calls AutoMovieEngineMath.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFrame.bar",
-      [context, props],
-    );
+    return readHumanFrameBar(context, props);
   }
 
   /**
-   * Read a wall's face point in front of a foot, at a height.
+   * Read a point on the wall's finite `face` in front of the displayed toe.
    *
-   * Use it for the footfalls of a wall run or a kick off a wall. +Y points out of
-   * the wall and +Z up it. For any ray use `hit`. Skill and seed change nothing.
-   *
-   * Modeled on three.js `Raycaster.intersectObject`.
-   *
-   * @param context The occurrence's context.
-   * @param props The wall, the foot, the height, the distance along and the second.
-   * @returns The place, or why it cannot be read: `participant` on `wall`, or
-   *   `reach` on `height` off its face.
-   * @todo Not implemented: the call throws until its body lands.
+   * Height is relative to the requested foot's entry plant, or the other
+   * foot's plant if the requested foot is free. The entry root supplies the
+   * height reference when both feet are free. The along offset follows the wall
+   * in the entry heading's direction, or along world up crossed with the
+   * outward normal for a head-on approach. Both inputs are in metres.
+   * The resulting +Y points out of the face and +Z points up it.
+   * A missing wall or face returns a participant or affordance failure.
+   * A point outside the face returns a reach failure on `height`.
    */
   export function wall(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IWallProps,
   ): IAutoMovieMotionHumanFrame.IPlaceResult {
-    // Calls AutoMovieMotionHumanFrame.hit and AutoMovieEnginePhysics.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFrame.wall",
-      [context, props],
-    );
+    return readHumanFrameWall(context, props);
   }
 
   /**
-   * Read where the feet land beyond an obstacle or across a gap.
+   * Read a level heel placement along the entry heading.
    *
-   * Use it to aim a vault, a leap or `AutoMovieMotionHumanStep.over`. The place faces
-   * along the crossing, level, at the landing's height. Skill and seed change
-   * nothing.
-   *
-   * Modeled on recastnavigation `9f4ce64`, `DetourNavMesh.h`: off-mesh connection
-   * end points.
-   *
-   * @param context The occurrence's context.
-   * @param props The obstacle, the clearance and the landing.
-   * @returns The place, or why it cannot be read: `participant` on `obstacle` or
-   *   `landing`, or `reach` on `clearance` beyond the landing's edge.
-   * @todo Not implemented: the call throws until its body lands.
+   * With no landing prop, the heel lies on the world floor beyond the solid's
+   * far extent. For a gap, each prop must have one fixed, level rectangular top
+   * square to the heading. The heel is placed beyond the far deck's near edge,
+   * with room left for the foot and a margin to either side.
+   * Clearance defaults to 0.1 m. The result gives a failure for missing props,
+   * unusable crossing geometry or insufficient landing room.
    */
   export function beyond(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBeyondProps,
   ): IAutoMovieMotionHumanFrame.IPlaceResult {
-    // Calls AutoMovieEngineMotionSupport.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanFrame.beyond",
-      [context, props],
-    );
+    return readHumanFrameBeyond(context, props);
   }
 }
 

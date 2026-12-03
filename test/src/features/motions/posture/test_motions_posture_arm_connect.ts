@@ -35,7 +35,7 @@ export function test_motions_posture_arm_connect(): void {
     high: [2],
     discs: [],
     valid,
-    seconds: 1,
+    scale: 1,
     velocities: [10],
   };
   const found: number[][] | null = HumanArmConnect.connect(query);

@@ -4,6 +4,8 @@ Inspect a form under visual debugging with the checks below.
 
 ## Measures
 
+<!-- @reference [Kiln's asset review](https://github.com/instruktlabs/kiln/blob/e94c2dd861fe2474af0132783e0580b7bd0105e9/skills/kiln-author-asset/SKILL.md#review-what-matters) shows why a minimum distance of zero can coexist with overlap. -->
+
 Settle these by measurement before looking. Before measuring, write each one that has a field into the form's `IAutoMovieFormExpectation`:
 
 - overall dimensions against the real ones, as its `size`;
@@ -17,11 +19,17 @@ Check the form against the expectation with `AutoMovieEngineGeometry.checkFormEx
 
 The check measures `pairs` on placed parts. Measure any other clearance or contact, such as one a placement solves for, on each part's transformed vertices. A rotated part's rest or axis-aligned bounds miss its tilted extremes.
 
+If parts should touch, inspect the contact and the space around it in the placed configuration. Check whether either surface crosses the other.
+
 ## Coverage
+
+<!-- @reference [Blender Agent Studio's modeling workflow](https://github.com/ifBars/blender-agent-studio/blob/18330d1556e43278c125a22c6496e7e841d980d8/plugins/blender-agent-studio/skills/blender-modeling-workflow/SKILL.md) aligns comparison views before judging shape. -->
 
 Inspect [selected](../visual-debugging/capture.md#subject) curves and parts against the reference: first alone, then with neighbors that share boundaries or dependencies, then assembled. Use every [view](../visual-debugging/capture.md#views) the form requires.
 
 Then inspect the assembled form in its final appearance at the distance it is used. Cover its motion states: rest, intermediate, supported extremes, return and shape-motion combinations.
+
+When several comparison landmarks shift together, match the camera and placement before changing the form.
 
 ## Forms defined by 2D views
 

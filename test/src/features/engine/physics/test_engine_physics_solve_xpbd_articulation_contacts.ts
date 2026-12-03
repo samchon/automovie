@@ -151,9 +151,8 @@ export function test_engine_physics_solve_xpbd_articulation_contacts(): void {
       warm: { first: [], second: [] },
     });
   }
-  const room: number = AutoMovieEngineXpbdArticulation.room({
+  const room: number = AutoMovieEngineXpbdArticulation.prepareRoom(1 / 480)({
     force: 100,
-    h: 1 / 480,
     given: 3,
   });
   TestValidator.predicate(

@@ -338,7 +338,7 @@ function gestures(
       function at(name: string): number {
         return (
           g.offset +
-          g.motion.events.find((e) => e.name === name)!.ratio * g.motion.end
+          g.motion.events.find((e) => e.name === name)!.time
         );
       }
       const from: number = at("strokeStart");

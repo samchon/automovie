@@ -52,7 +52,7 @@ function doorClip(deg: number): IAutoMovieClip {
     id: "swing",
     name: null,
     duration: 1,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node: "hinge", path: "rotation" },

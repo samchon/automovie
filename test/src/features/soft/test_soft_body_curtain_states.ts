@@ -48,7 +48,7 @@ function curtain(): IAutoMovieSoftBodyDomain {
       id: "curtain",
       rest,
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: { x: 0, y: -8, z: 0 },
         drag: 1,
         iterations: 4,
@@ -145,9 +145,9 @@ function hemSpan(positions: number[], axis: 0 | 1 | 2): number {
 export function test_soft_body_curtain_states(): void {
   const domain: IAutoMovieSoftBodyDomain = curtain();
   const closed: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(domain, 256);
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(256);
   const open: IAutoMovieSoftBodyState =
-    AutoMovieEngineSoftBody.simulateSoftBody(domain, 256, "open");
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain, "open")(256);
   const columns: number[] = Array.from(
     { length: COLUMNS },
     (_: unknown, column: number): number => column,
@@ -227,10 +227,9 @@ export function test_soft_body_curtain_states(): void {
       [
         "withoutFloorItDrops",
         () =>
-          AutoMovieEngineSoftBody.simulateSoftBody(
+          AutoMovieEngineSoftBody.prepareSimulateSoftBody(
             { ...domain, colliders: [] },
-            256,
-          ).positions.some(
+          )(256).positions.some(
             (value: number, index: number): boolean =>
               index % 3 === 1 && -0.9375 > value,
           ),
@@ -249,11 +248,7 @@ export function test_soft_body_curtain_states(): void {
       [
         "reproducible",
         () =>
-          AutoMovieEngineSoftBody.simulateSoftBody(
-            domain,
-            256,
-            "open",
-          ).positions.every((value: number, index: number): boolean =>
+          AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain, "open")(256).positions.every((value: number, index: number): boolean =>
             Object.is(value, open.positions[index]),
           ),
       ],

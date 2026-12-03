@@ -1,10 +1,11 @@
-import { AutoMovieMotionHumanSupport } from "@automovie/motions";
+import { HUMAN_SUPPORT_SCRAMBLE } from "../../../../../packages/motions/src/lexicon/presets/HUMAN_SUPPORT_SCRAMBLE";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareSupportLiftTrajectory } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
+import {
+  prepareSupportLiftTrajectory,
+  type IPrepareSupportLiftTrajectoryTrajectory,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
 import { nclose } from "../../internal/nclose";
-import { HumanSupportRows } from "../../../../../packages/motions/src/lexicon/internal/HumanSupportRows";
-import type { IPrepareSupportLiftTrajectoryTrajectory } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
 
 namespace part_prepare_support_lift_trajectory {
   /** Rounding of a quintic's evaluation, metres. */
@@ -64,26 +65,21 @@ namespace part_prepare_support_lift_trajectory {
 
 namespace part_scramble {
   /**
-   * `AutoMovieMotionHumanSupport.SCRAMBLE`, the stances of the `scramble` row
+   * `HUMAN_SUPPORT_SCRAMBLE`, the stances of the `scramble` row
    * of `support`, climbs onto a ledge in stages: both feet and both palms, a
    * knee up in place of a foot, the other foot up, hands free, then standing.
    *
    * Scenarios:
    *
-   * 1. The row's family is `support`.
-   * 2. The right knee remains just inside the same ledge edge during all three
+   * 1. The right knee remains just inside the same ledge edge during all three
    *    bearing stances. Both palms keep their original inset.
-   * 3. The knee and foot bear while the hands release before the final rise.
-   * 4. The last second still ends in the standing stance on both feet.
+   * 2. The knee and foot bear while the hands release before the final rise.
+   * 3. The last second still ends in the standing stance on both feet.
    */
   export function verify(): void {
-    TestValidator.predicate(
-      "a support row",
-      HumanSupportRows.scramble.family === "support",
-    );
     TestValidator.equals(
       "the stances",
-      AutoMovieMotionHumanSupport.SCRAMBLE.stances.map((stance) =>
+      HUMAN_SUPPORT_SCRAMBLE.stances.map((stance) =>
         stance.contacts.map((contact) => contact.part),
       ),
       [
@@ -94,7 +90,7 @@ namespace part_scramble {
         ["leftFoot", "rightFoot"],
       ],
     );
-    const contacts = AutoMovieMotionHumanSupport.SCRAMBLE.stances.flatMap(
+    const contacts = HUMAN_SUPPORT_SCRAMBLE.stances.flatMap(
       (stance) => stance.contacts,
     );
     TestValidator.equals(
@@ -115,8 +111,7 @@ namespace part_scramble {
         .map(({ target, inset }) => ({ target, inset })),
       Array.from({ length: 6 }, () => ({ target: "on" as const, inset: 0.5 })),
     );
-    const [release, standing] =
-      AutoMovieMotionHumanSupport.SCRAMBLE.stances.slice(-2);
+    const [release, standing] = HUMAN_SUPPORT_SCRAMBLE.stances.slice(-2);
     TestValidator.equals("hands release before the rise", release!.free, [
       "leftHand",
       "rightHand",
@@ -125,11 +120,11 @@ namespace part_scramble {
       "the final second ends at the existing standing event",
       release!.event === "handsFree" &&
         standing!.event === "stance3" &&
-        release!.seconds! + standing!.seconds! === 1,
+        release!.duration! + standing!.duration! === 1,
     );
     TestValidator.equals(
       "on the ledge",
-      AutoMovieMotionHumanSupport.SCRAMBLE.stances
+      HUMAN_SUPPORT_SCRAMBLE.stances
         .at(-1)!
         .contacts.map((contact) => contact.target),
       ["on", "on"],

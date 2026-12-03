@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion as Q } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
@@ -37,7 +38,8 @@ export function prepareFlight(
   let heading = props.start.heading * deg;
   let climb = props.start.climb * deg;
   let speed = props.start.speed;
-  let time = props.start.time;
+  const startTime: number = props.start.time;
+  let time: number = startTime;
   let distance = 0;
   let failure: IAutoMovieEngineRefusal<Flight.RefusalKind> | undefined;
   let axis = "";
@@ -357,11 +359,17 @@ export function prepareFlight(
   }
   if (!phases.length)
     return refuseKernel("legs", "legs", 0, "Give a manoeuvre with positive duration.");
+  const endTime: number = time;
+  const lastPhase: number = phases.length - 1;
+  const phaseAt: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      phases.length,
+      (index: number): number => phases[index]!.end,
+    );
   const state = (t: number): Flight.IState => {
-    const phase =
-      phases.find((row) => t < row.end) ?? phases[phases.length - 1]!;
+    const phase = phases[Math.min(lastPhase, phaseAt(t))]!;
     const sample = phase.read(t);
-    if (t < props.start.time || t > time) {
+    if (t < startTime || t > endTime) {
       sample.speed = 0;
       sample.frame.velocity = { x: 0, y: 0, z: 0 };
       sample.frame.acceleration = { x: 0, y: 0, z: 0 };
@@ -372,8 +380,8 @@ export function prepareFlight(
   return {
     success: true,
     value: {
-      start: props.start.time,
-      end: time,
+      start: startTime,
+      end: endTime,
       length: distance,
       legs,
       instants,

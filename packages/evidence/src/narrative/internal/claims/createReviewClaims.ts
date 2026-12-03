@@ -34,7 +34,8 @@ import { hasStoryContract } from "../utilities/hasStoryContract";
  * H2 bijection already leaves no authored H2 without a review.
  *
  * Review claims are active only while the layer's construction stage is
- * `evidence`. A package whose installed contract predates the review family, or
+ * `evidence`. Leave a disabled layer's review files unread. A package whose
+ * installed contract predates the review family, or
  * whose reviewer has not yet written current files or a legacy round under
  * `docs/review/draft/<layer>`, has no review claims for that layer.
  */
@@ -42,6 +43,7 @@ export function createReviewClaims(
   props: IProductionConfigProps,
   layer: AuthoredLayer,
 ): IEvidenceClaim[] {
+  if (constructionStage(props, layer) === "disabled") return [];
   const principles: boolean = hasStoryContract(props, "principles/review.md");
   const obligations: boolean = hasStoryContract(props, "obligations/review.md");
   if (!principles && !obligations) return [];
@@ -55,7 +57,6 @@ export function createReviewClaims(
     inside,
   );
   if (selected === null) return [];
-  const disabled: boolean = constructionStage(props, layer) === "disabled";
   const root: string = selected.root === "" ? base : `${base}/${selected.root}`;
   const lineage: IEvidenceMarkdownReference = {
     ...(createLineageReference(
@@ -73,7 +74,6 @@ export function createReviewClaims(
       root,
       files: selected.files,
       symbol: "h2",
-      disabled,
       reference: [
         lineage,
         ...(principles
@@ -96,7 +96,6 @@ export function createReviewClaims(
             root,
             files: ["verdict/index.md"],
             symbol: "file",
-            disabled,
             reference: {
               ...createSharedReference({
                 contracts: props,

@@ -10,9 +10,9 @@ export namespace IAutoMovieFitDigitDescent {
      *
      * Synchronously return finite metre residual vectors of fixed lengths for
      * borrowed coordinate values: a nonempty primary, and a secondary that an
-     * empty vector disables. The solver evaluates finite-difference probes as
-     * well as trials; leave coordinates unchanged and propagate failures. No
-     * callback is retained after descent.
+     * empty vector disables. Leave coordinates unchanged and propagate
+     * failures. Reads include finite-difference probes for columns without
+     * a derivative.
      */
     read: (x: readonly number[]) => IReading;
 
@@ -53,8 +53,8 @@ export namespace IAutoMovieFitDigitDescent {
      * variable, its column of a point task is the joint's world axis crossed
      * with the point's offset from the joint, `w x (p - o)`, read from one
      * forward pass (pinocchio b4a2283, `algorithm/frames.hpp`,
-     * `getFrameJacobian`). Absent, each column is a central difference of two
-     * residual reads, `2n` forward passes an iteration.
+     * `getFrameJacobian`). When omitted, the descent uses the reading's
+     * analytic columns and probes the remaining coordinates.
      */
     jacobian?: (x: readonly number[]) => number[][];
   }
@@ -66,5 +66,15 @@ export namespace IAutoMovieFitDigitDescent {
 
     /** The secondary residual; empty when there is none. */
     secondary: number[];
+
+    /**
+     * Derivatives from the same posed reading, evaluated only for an accepted
+     * candidate and when the descent has no full Jacobian callback.
+     *
+     * Return one entry per variable, ordered as the coordinates. Each entry
+     * stacks primary then secondary derivatives in residual order. Leave an
+     * entry undefined when that coordinate needs two finite-difference reads.
+     */
+    jacobianColumns?: () => readonly (readonly number[] | undefined)[];
   }
 }

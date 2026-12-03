@@ -133,9 +133,9 @@ export namespace AquaticExit {
       end: DURATION,
       contacts,
       events: [
-        { name: "lastStroke", ratio: 0 },
-        { name: "footDown", ratio: PLANT },
-        { name: "upright", ratio: 1 },
+        { name: "lastStroke", time: 0 },
+        { name: "footDown", time: PLANT * DURATION },
+        { name: "upright", time: DURATION },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const u: number = Math.max(0, Math.min(1, t / DURATION));

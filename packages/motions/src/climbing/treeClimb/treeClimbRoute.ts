@@ -49,6 +49,9 @@ export namespace treeClimbRoute {
      */
     normal: IAutoMovieVector3;
 
+    /** Whether the hold bears on the floor beneath the tree. */
+    ground?: true;
+
     /*
      * The branch it loads and how far out, or undefined on the bole or the
      * ground.
@@ -249,7 +252,8 @@ export namespace treeClimbRoute {
     // three contacts bear throughout, and the body stands on it. No step on
     // the bole: it stands to the climber's side.
     function across(from: IHold, to: IHold): IStance[] {
-      const ahead: IAutoMovieVector3 = { x: -right.z, y: 0, z: right.x };
+      // At yaw zero the body faces +Z and its anatomical right is -X.
+      const ahead: IAutoMovieVector3 = { x: right.z, y: 0, z: -right.x };
       const under: IAutoMovieVector3 = treeLimbs.on(
         lowest,
         (treeClimbRouteForms.HOLDS[0] + treeClimbRouteForms.HOLDS[1]) / 2,

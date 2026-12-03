@@ -121,7 +121,7 @@ export function test_render_scene_inspection_coverage_key(): void {
         AutoMovieRenderInspectionMarks.reduceEpisodes([
           {
             scope: "room/shot",
-            time: { filmSeconds: 0, outputFrame: 0 },
+            time: { filmTime: 0, outputFrame: 0 },
             findings: [row],
             coverage: [coverage],
           },
@@ -138,7 +138,7 @@ export function test_render_scene_inspection_coverage_key(): void {
         AutoMovieRenderInspectionMarks.reduceEpisodes([
           {
             scope: "room/shot",
-            time: { filmSeconds: 0, outputFrame: 0 },
+            time: { filmTime: 0, outputFrame: 0 },
             findings: [],
             coverage: [row],
           },

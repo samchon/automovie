@@ -243,9 +243,9 @@ export function prepareClimbStairsRail(
       ],
       events: [
         ...plan.events,
-        { name: "railContact", ratio: transit / duration },
-        { name: "railRelease", ratio: release / duration },
-      ].sort((a, b) => a.ratio - b.ratio),
+        { name: "railContact", time: transit },
+        { name: "railRelease", time: release },
+      ].sort((a, b) => a.time - b.time),
       contacts: [
         ...plan.contacts,
         {

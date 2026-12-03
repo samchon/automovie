@@ -2,7 +2,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanKnot } from "../../../../../packages/motions/src/posture/internal/IHumanKnot";
 import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingLimit";
-import type { IHumanKnotTimingProblem } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingProblem";
 import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
 import { nclose } from "../../internal/nclose";
@@ -70,26 +69,27 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
     { velocity: 1, acceleration: 1 },
     { velocity: 2, acceleration: 1 },
   ];
-  const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
-    [
-      { position: [0], dwell: 0 },
-      { position: [1], dwell: 0.5 },
-      { position: [3], dwell: 0 },
-    ],
-    { kind: "optimal", segments, precision: PRECISION, overshoot: OVERSHOOT },
-  );
+  const trajectory: IPrepareHumanKnotTrajectoryTrajectory =
+    prepareHumanKnotTrajectory(
+      [
+        { position: [0], dwell: 0 },
+        { position: [1], dwell: 0.5 },
+        { position: [3], dwell: 0 },
+      ],
+      { kind: "optimal", segments, precision: PRECISION, overshoot: OVERSHOOT },
+    );
   const first: number = parametrizeHumanKnots({
     positions: [[0], [1]],
     segments: [segments[0]!],
     precision: PRECISION,
     overshoot: OVERSHOOT,
-  }).duration;
+  }).end;
   const second: number = parametrizeHumanKnots({
     positions: [[1], [3]],
     segments: [segments[1]!],
     precision: PRECISION,
     overshoot: OVERSHOOT,
-  }).duration;
+  }).end;
 
   // 1. The span.
   TestValidator.predicate(
@@ -126,7 +126,8 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
       (t: number): boolean =>
         t < H ||
         nclose(
-          (trajectory.position(t + H)[0]! - trajectory.position(t - H)[0]!) / (2 * H),
+          (trajectory.position(t + H)[0]! - trajectory.position(t - H)[0]!) /
+            (2 * H),
           trajectory.state(t).velocity[0]!,
           DIFFERENCE,
         ),
@@ -148,22 +149,25 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
   );
 
   // 5. A knot's own limit.
-  const line: IHumanKnot[] = [0, 1, 2].map(
-    (p: number): IHumanKnot => ({ position: [p], dwell: 0 }),
-  );
-  const free: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(line, {
-    kind: "optimal",
-    segments: [segments[0]!, segments[0]!],
-    precision: PRECISION,
-    overshoot: OVERSHOOT,
-  });
-  const slowed: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(line, {
-    kind: "optimal",
-    segments: [segments[0]!, segments[0]!],
-    knots: [null, { velocity: 0.5, acceleration: 1 }, null],
-    precision: PRECISION,
-    overshoot: OVERSHOOT,
-  });
+  const line: IHumanKnot[] = [0, 1, 2].map((p: number): IHumanKnot => ({
+    position: [p],
+    dwell: 0,
+  }));
+  const free: IPrepareHumanKnotTrajectoryTrajectory =
+    prepareHumanKnotTrajectory(line, {
+      kind: "optimal",
+      segments: [segments[0]!, segments[0]!],
+      precision: PRECISION,
+      overshoot: OVERSHOOT,
+    });
+  const slowed: IPrepareHumanKnotTrajectoryTrajectory =
+    prepareHumanKnotTrajectory(line, {
+      kind: "optimal",
+      segments: [segments[0]!, segments[0]!],
+      knots: [null, { velocity: 0.5, acceleration: 1 }, null],
+      precision: PRECISION,
+      overshoot: OVERSHOOT,
+    });
   let low: number = 0;
   let high: number = slowed.end;
   while (high - low > 1e-9) {

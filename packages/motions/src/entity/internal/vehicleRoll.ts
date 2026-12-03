@@ -24,6 +24,7 @@ import { prepareMonotoneInverse } from "./monotoneInverse";
 export namespace vehicleRoll {
   /* The trajectory fields that determine a wheel's quadrature integrand. */
   export interface ISample {
+    readonly distance: number;
     readonly curvature: number;
     readonly grade: number;
     readonly reverse: boolean;
@@ -31,16 +32,27 @@ export namespace vehicleRoll {
   }
 
   /* A trajectory state at a quadrature node, with the node's weight. */
-  export interface INode {
+  interface INode {
     readonly state: ISample;
     readonly weight: number;
   }
 
-  /* One grid piece and the states at its quadrature nodes; none if it has no length. */
-  export interface IPiece {
-    readonly start: number;
-    readonly end: number;
+  /* The scaled interval and states for one Gauss–Legendre evaluation. */
+  interface IQuadrature {
+    readonly half: number;
     readonly nodes: readonly INode[];
+  }
+
+  /* A grid piece and its prepared quadrature. */
+  interface IPiece extends IQuadrature {
+    readonly start: number;
+  }
+
+  /* The shared inputs of any roll at one clamped time. */
+  export interface IRollSample extends IQuadrature {
+    readonly piece: number;
+    readonly distance: number;
+    readonly progress: number;
   }
 
   export interface IPreparedGrid {
@@ -48,12 +60,16 @@ export namespace vehicleRoll {
     readonly start: number;
     readonly end: number;
     readonly pieces: readonly IPiece[];
+    sample(t: number): IRollSample;
   }
 
   /* A prepared roll. */
   export interface IPrepared {
     /* The roll at a time, metres; held before the start and after the end. */
     at(t: number): number;
+
+    /* The roll from a sample read on the same grid, metres. */
+    atSample(sample: IRollSample): number;
 
     /* The roll's rate at a time, metres per second; 0 outside the trajectory. */
     rate(t: number): number;
@@ -68,34 +84,62 @@ export namespace vehicleRoll {
   /* Prepare the fixed quadrature points before deriving any wheel tracks. */
   export function prepareGrid(
     trajectory: IAutoMovieMotionTrajectory.IPlan,
+    knots: readonly number[] = trajectory.knots,
   ): IPreparedGrid {
-    const edges: number[] = grid(trajectory.knots);
+    const edges: number[] = grid(knots);
+    const start: number = edges[0]!;
+    const end: number = edges.at(-1)!;
+    function sampleNodes(
+      from: number,
+      to: number,
+      half: number,
+    ): readonly INode[] {
+      if (to <= from) return [];
+      const middle: number = (from + to) / 2;
+      return GAUSS.map(([node, weight]: readonly [number, number]): INode => {
+        const { distance, curvature, grade, reverse, speed } = trajectory.at(
+          middle + half * node,
+        );
+        return { state: { distance, curvature, grade, reverse, speed }, weight };
+      });
+    }
     const pieces: IPiece[] = [];
     // Like Godot Curve3D::_bake, bind the common curve reads to the sample
     // grid. Every wheel and both its roll tracks reuse these exact states.
     for (let i: number = 1; i < edges.length; ++i) {
-      const start: number = edges[i - 1]!;
-      const end: number = edges[i]!;
-      const half: number = (end - start) / 2;
-      const middle: number = (start + end) / 2;
-      pieces.push({
-        start,
-        end,
-        nodes:
-          end > start
-            ? GAUSS.map(([node, weight]: readonly [number, number]): INode => {
-                const { curvature, grade, reverse, speed } = trajectory.at(
-                  middle + half * node,
-                );
-                return {
-                  state: { curvature, grade, reverse, speed },
-                  weight,
-                };
-              })
-            : [],
-      });
+      const from: number = edges[i - 1]!;
+      const to: number = edges[i]!;
+      const half: number = (to - from) / 2;
+      pieces.push({ start: from, half, nodes: sampleNodes(from, to, half) });
     }
-    return { trajectory, start: edges[0]!, end: edges.at(-1)!, pieces };
+    const firstAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        pieces.length,
+        (index: number): number => pieces[index]!.start,
+      );
+    return {
+      trajectory,
+      start,
+      end,
+      pieces,
+      sample(t: number): IRollSample {
+        const clamped: number = Math.min(end, Math.max(start, t));
+        const index: number = firstAfter(clamped) - 1;
+        const piece: IPiece = pieces[index]!;
+        const { distance, progress } = trajectory.at(clamped);
+        const half: number = (clamped - piece.start) / 2;
+        return {
+          piece: index,
+          distance,
+          progress,
+          half,
+          nodes:
+            clamped === end
+              ? piece.nodes
+              : sampleNodes(piece.start, clamped, half),
+        };
+      },
+    };
   }
 
   /*
@@ -120,50 +164,31 @@ export namespace vehicleRoll {
       // Formed from k − 1, so a factor of exactly 1 adds exactly nothing.
       return k === 1 ? 0 : sign(state) * state.speed * (k - 1);
     }
-    function integrate(
-      from: number,
-      to: number,
-      prepared?: readonly INode[],
-    ): number {
-      if (to <= from) return 0;
-      const half: number = (to - from) / 2;
-      const middle: number = (from + to) / 2;
-      const nodes: readonly INode[] =
-        prepared ??
-        GAUSS.map(
-          ([node, weight]: readonly [number, number]): INode => ({
-            state: trajectory.at(middle + half * node),
-            weight,
-          }),
-        );
+    function integrate({ nodes, half }: IQuadrature): number {
       let total: number = 0;
       for (const each of nodes) total += each.weight * excess(each.state);
       return total * half;
     }
-    // Each piece's start and the integral of the pieces before it.
-    const prefixes: IPrefix[] = [];
+    // Each piece's prefix is the integral of the pieces before it.
+    const prefixes: number[] = [];
     let before: number = 0;
     for (const piece of pieces) {
-      prefixes.push({ start: piece.start, before });
-      before = before + integrate(piece.start, piece.end, piece.nodes);
+      prefixes.push(before);
+      before += integrate(piece);
     }
-    const prefixesBy: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-        prefixes.length,
-        (index: number): number => prefixes[index]!.start,
-      );
-    function at(t: number): number {
-      const clamped: number = Math.min(end, Math.max(start, t));
-      const prefix: IPrefix = prefixes[prefixesBy(clamped) - 1]!;
-      const state: IAutoMovieMotionTrajectory.IState = trajectory.at(clamped);
+    function atSample(sample: IRollSample): number {
       return (
-        (signed ? state.progress : state.distance) +
-        prefix.before +
-        integrate(prefix.start, clamped)
+        (signed ? sample.progress : sample.distance) +
+        prefixes[sample.piece]! +
+        integrate(sample)
       );
+    }
+    function at(t: number): number {
+      return atSample(grid.sample(t));
     }
     return {
       at,
+      atSample,
       rate: (t: number): number => {
         if (t < start || t >= end) return 0;
         const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
@@ -191,14 +216,6 @@ export namespace vehicleRoll {
 
   /* Pieces each knot interval is cut into. */
   export const PIECES: number = 4;
-}
-
-/*
- * A piece's start and the roll integral over the pieces before it.
- */
-interface IPrefix {
-  start: number;
-  before: number;
 }
 
 /*

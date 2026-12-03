@@ -230,8 +230,8 @@ export function stuntFallHigh(
   return {
     end,
     events: [
-      { name: "takeoff", ratio: 0 },
-      { name: "touchdown", ratio: flight / end },
+      { name: "takeoff", time: 0 },
+      { name: "touchdown", time: flight },
     ],
     contacts: descend
       ? [

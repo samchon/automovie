@@ -1,15 +1,13 @@
-import {
-  minimizeHumanBrent
-} from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
 
 /**
- * `minimizeHumanBrent` finds the least of a function of one variable on an
- * interval by Brent's `localmin` (Brent 1973, ch. 5): on a unimodal function
- * the point is the minimum within three tolerances.
+ * `prepareMinimizeHumanBrent` prepares Brent's `localmin` (Brent 1973, ch. 5).
+ * For a unimodal function of one variable, the result is within three
+ * tolerances of the minimum on the interval.
  *
  * Scenarios:
  *
@@ -24,31 +22,28 @@ import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions
  */
 export function test_motions_posture_brent_minimum(): void {
   const t: number = 1e-6;
-  const parabola: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
+  const parabola: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(t)(
     (x: number): number => (x - 0.3) * (x - 0.3),
     0,
     1,
-    t,
   );
   TestValidator.predicate(
     "the parabola's vertex",
     nclose(parabola.at, 0.3, 3 * t) && parabola.value < 1e-10,
   );
-  const sine: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
+  const sine: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(t)(
     (x: number): number => -Math.sin(x),
     0,
     Math.PI,
-    t,
   );
   TestValidator.predicate(
     "the sine's crest",
     nclose(sine.at, Math.PI / 2, 3 * t + 1e-7) && nclose(sine.value, -1, 1e-10),
   );
-  const edge: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
+  const edge: IMinimizeHumanBrentMinimum = prepareMinimizeHumanBrent(t)(
     (x: number): number => x,
     0,
     1,
-    t,
   );
   TestValidator.predicate("the least end", edge.at < 3 * t + 1e-7);
 }

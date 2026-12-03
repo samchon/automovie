@@ -23,8 +23,8 @@ import { windowHumanPart } from "../../../../../packages/motions/src/compose/pre
 export function test_motions_compose_prepared_window(): void {
   function track(from: number, to: number): IAutoMovieMotionHumanPreparedJoint {
     return prepareHumanJointTrack({
-      from,
-      to,
+      start: from,
+      end: to,
       bone: "head",
       blend: "add",
       angles: [{ type: "stop", time: from, value: { x: 10, y: 0, z: 0 } }],
@@ -34,22 +34,23 @@ export function test_motions_compose_prepared_window(): void {
     prepareHumanPart({
       tracks: [track(0, 3), track(3, 4)],
       events: [
-        { name: "a", share: 0.4 },
-        { name: "b", share: 0.8 },
+        { name: "a", time: 1.6 },
+        { name: "b", time: 3.2 },
       ],
-      cues: [{ entity: "bob", name: "flinch", seconds: 0.5 }],
+      cues: [{ entity: "bob", name: "flinch", time: 0.5 }],
       holds: [
-        { side: "left", prop: "cup", from: 0.5 },
-        { side: "right", prop: "pen", from: 2.5 },
+        { side: "left", prop: "cup", start: 0.5 / 4 },
+        { side: "right", prop: "pen", start: 2.5 / 4 },
       ],
     }),
-    { from: 1, to: 2, duration: 4 },
+    { start: 1, end: 2 },
+    4,
   );
 
   // 1. Tracks.
   TestValidator.equals(
     "tracks",
-    part.tracks.map((t: { from: number; to: number }): number[] => [t.from, t.to]),
+    part.tracks.map((track): number[] => [track.start, track.end]),
     [[1, 2]],
   );
 

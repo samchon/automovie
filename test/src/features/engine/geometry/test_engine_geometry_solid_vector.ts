@@ -1,10 +1,10 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineSolidVector } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineSolidVector` is the solid operators' vector algebra: sums,
- * products, the unit vector, and the 3 x 3, 2 x 2 (Cramer) and general
- * (partially pivoted) linear solves that refuse nearly singular systems.
+ * The solid operators use vector sums, products, unit vectors and the 3 x 3
+ * and 2 x 2 Cramer solves. Their general linear solve uses partial pivoting
+ * through `AutoMovieEngineMath.solveLinearSystem`.
  *
  * Scenarios:
  *
@@ -86,10 +86,13 @@ export function test_engine_geometry_solid_vector(): void {
   const rhs: number[] = rows.map((r: number[]): number =>
     r.reduce((s: number, v: number, j: number): number => s + v * known[j]!, 0),
   );
-  TestValidator.predicate("solve", near(V.solve(rows, rhs), known));
+  TestValidator.predicate(
+    "solve",
+    near(AutoMovieEngineMath.solveLinearSystem(rows, rhs), known),
+  );
   TestValidator.equals(
     "dependent",
-    V.solve(
+    AutoMovieEngineMath.solveLinearSystem(
       [
         [1, 2, 3, 4],
         [2, 4, 6, 8],

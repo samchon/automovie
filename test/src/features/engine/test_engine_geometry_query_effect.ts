@@ -50,7 +50,7 @@ function effect(
     start,
     end,
     intensity: { from: 1, to: 1 },
-    fixedStepSeconds: 0.25,
+    fixedStepDuration: 0.25,
     digest: `sha256:${"e".repeat(64)}`,
   };
 }

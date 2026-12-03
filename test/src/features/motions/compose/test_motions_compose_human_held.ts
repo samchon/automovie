@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieResolvedBone,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
@@ -43,39 +43,39 @@ const ROUNDING: number = 1e-9;
  */
 export async function test_motions_compose_human_held(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieRigidTransform = {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
-  };
+  const entered = motionActionContext(body, {}, {
+    at: { x: 1, y: 0, z: -2 },
+    yaw: 40,
+  }).entry;
   const offset: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0.05 },
     rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30),
   };
-  const bones: (
-    | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
-    | undefined
-  )[] = [];
-  bones[AutoMovieEngineBoneIndex.rightHand] = {
-    worldPosition: rest.position,
-    worldRotation: rest.rotation,
-  };
+  const bones = body.poseResolution.prepareBones(["rightHand"]);
+  const wrist: IAutoMovieQuaternion =
+    bones.map(entered.pose)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
   const socket: IAutoMovieMotionHumanHand.IFrame =
-    AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "grip")(bones);
+    AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip")(
+      entered.pose,
+    );
+  const frame: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.add(
+      socket.point,
+      AutoMovieEngineQuaternion.rotateVector(wrist, offset.position),
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(wrist, offset.rotation),
+  };
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
     {
+      posture: entered.posture,
+      pose: entered.pose,
       holds: { right: "glass" },
-      carried: {
-        right: {
-          position: AutoMovieEngineVector3.add(socket.point, offset.position),
-          rotation: offset.rotation,
-        },
-      },
       props: [
         {
           subject: "glass",
-          frame: rest,
+          frame,
           points: {},
           affordances: [
             {
@@ -83,7 +83,7 @@ export async function test_motions_compose_human_held(): Promise<void> {
               kind: "surface",
               frame: {
                 translation: { x: 0, y: 0.2, z: 0 },
-                rotation: rest.rotation,
+                rotation: AutoMovieEngineQuaternion.identity(),
                 scale: { x: 1, y: 1, z: 1 },
               },
               extent: null,

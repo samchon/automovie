@@ -22,7 +22,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanLadder } from "./HumanLadder";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
 import { ladderAccessRails } from "./ladderAccessRails";
@@ -53,6 +52,7 @@ import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets
  * Parameter context: The actor and fixed placed geometry.
  * Parameter ladder: The existing physical rung geometry.
  * Parameter exit: The upper supporting surface and selected direction.
+ * Parameter gripsBy: The handholds used before the upper transfer.
  * Returns: A fully staged continuous multi-contact route.
  * If the geometry and initial standing stance do not
  * admit the route or a contact cannot bear.
@@ -61,6 +61,7 @@ export function planLadderAccess(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbLadder.IParams>,
   ladder: IAutoMovieMotionHumanLadder.ILadder,
   exit: IAutoMovieMotionHumanClimbLadder.ILanding,
+  gripsBy: "rungs" | "rails" = "rungs",
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const frame: IHumanFramePrepared = prepareHumanFrame(ladder.frame);
@@ -305,7 +306,7 @@ export function planLadderAccess(
   function hand(side: AutoMovieHumanSide, level: number): ILadderPlacing {
     const part: IAutoMovieMotionHumanClimbLadder.Limb =
       side === "left" ? "leftHand" : "rightHand";
-    if (level <= ladder.count)
+    if (gripsBy === "rungs" && level <= ladder.count)
       return stage(part, "grip", {
         subject: context.params.ladder,
         key: "rung" + level + ":" + side,
@@ -375,7 +376,7 @@ export function planLadderAccess(
         ],
       ),
     ),
-    ...(grips + expected <= ladder.count
+    ...(gripsBy === "rungs" && grips + expected <= ladder.count
       ? planLadderAccessBounds.SIDES.map(
           (side: AutoMovieHumanSide): ILadderStep => ({
             place: [hand(side, railLevel)],
@@ -569,16 +570,12 @@ export function planLadderAccess(
     source: IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {
     const { prepare: _prepare, ...prepared } = source;
-    return HumanPreparedPlayback.rebindPosture(
-      {
-        ...prepared,
-        ...seatLadderAccessGrips(body, intoLadder, source, gripWindows),
-        contacts,
-        base: { kind: "standing" },
-      },
-      source,
-      body,
-    );
+    return {
+      ...prepared,
+      ...seatLadderAccessGrips(body, intoLadder, source, gripWindows),
+      contacts,
+      base: { kind: "standing" },
+    };
   }
   return {
     ...prepareAccess(plan),

@@ -68,7 +68,7 @@ export function test_engine_sound_contact_foley(): void {
           id: "cup-down",
           name: null,
           duration: 1,
-          loop: false,
+          loop: "none",
           tracks: [
             {
               channel: { kind: "node", node: "cup", path: "translation" },

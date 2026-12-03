@@ -1,14 +1,14 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import { AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture, AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
@@ -74,29 +74,35 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
     phases,
     travel,
     first: "left",
-    from: "lift",
-    to: "follow",
-    follow: { type: "step", from: "follow", to: "rest" },
+    start: "lift",
+    end: "follow",
+    follow: { type: "step", start: "follow", end: "rest" },
   };
-  function compose(part: IAutoMovieMotionHumanAuthoring.IPart): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanAuthoring.act(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [part],
+  type ReadPosture = (time: number) => IAutoMovieMotionHumanPosture;
+  function compose(part: IAutoMovieMotionHumanPreparedPart, clock: IAutoMovieMotionHumanPhases<string> = phases, owner = context): ReadPosture {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(owner, {
+      phases: clock, base: AutoMovieMotionHumanBase.entered(owner, { phases: clock }), parts: [part],
     });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time) => read(time, [], undefined, owner.entry.posture);
   }
-  const part: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanStep.shuffle(context, props);
-  const plan: IAutoMovieMotionHumanActionPlan = compose(part);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const demand = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
+  function foot(posture: IAutoMovieMotionHumanPosture, side: "left" | "right") {
+    return demand.map(display(posture))[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition;
+  }
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.shuffle(context, props);
+  const plan: ReadPosture = compose(part);
   const entry = context.entry;
   const ankle = (side: "left" | "right", seconds: number): IAutoMovieVector3 =>
-    plan.posture(seconds).limbs[`${side}Leg`]!.point;
+    foot(plan(seconds), side);
   const clearance: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "step.clearance",
   }).value;
-  const lift: number = phases.at("lift");
-  const follow: number = phases.at("follow");
-  const rest: number = phases.at("rest");
-  const end: number = phases.duration;
+  const lift: number = phases.time("lift");
+  const follow: number = phases.time("follow");
+  const rest: number = phases.time("rest");
+  const end: number = phases.end;
   const moved = (side: "left" | "right"): IAutoMovieVector3 =>
     AutoMovieEngineVector3.add(entry.feet[side].ankle, travel);
   // Closed-form placements: exact up to binary64 rounding of the arc.
@@ -104,7 +110,7 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
     "each ankle stands at its entry place before its window and moved after it",
     vclose(ankle("left", lift), entry.feet.left.ankle, 1e-9) &&
       vclose(ankle("left", follow), moved("left"), 1e-9) &&
-      vclose(ankle("left", end), moved("left"), 1e-9) &&
+      vclose(ankle("left", (rest + end) / 2), moved("left"), 1e-9) &&
       vclose(ankle("right", follow), entry.feet.right.ankle, 1e-9) &&
       vclose(ankle("right", rest), moved("right"), 1e-9),
   );
@@ -123,16 +129,16 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
   TestValidator.predicate(
     "the root follows the mean of the two ankles",
     vclose(
-      plan.posture(follow).root,
+      plan(follow).root,
       AutoMovieEngineVector3.add(entry.posture.root, AutoMovieEngineVector3.scale(travel, 0.5)),
       1e-9,
     ) &&
-      vclose(plan.posture(end).root, AutoMovieEngineVector3.add(entry.posture.root, travel), 1e-9),
+      vclose(plan((rest + end) / 2).root, AutoMovieEngineVector3.add(entry.posture.root, travel), 1e-9),
   );
   const windows = (foot: "leftFoot" | "rightFoot"): (readonly [number, number])[] =>
     part.contacts!
-      .filter((c: IAutoMovieMotionHumanContactWindow): boolean => c.part === foot)
-      .map((c: IAutoMovieMotionHumanContactWindow): readonly [number, number] => [c.from, c.to]);
+      .filter((c: IAutoMovieMotionHumanPreparedContact): boolean => c.part === foot)
+      .map((c: IAutoMovieMotionHumanPreparedContact): readonly [number, number] => [c.start, c.end]);
   const same = (
     actual: readonly (readonly [number, number])[],
     expected: readonly (readonly [number, number])[],
@@ -150,7 +156,7 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
       same(windows("rightFoot"), [[0, follow / end], [rest / end, 1]]) &&
       part.events.length === 1 &&
       part.events[0]!.name === "step1" &&
-      nclose(part.events[0]!.share, rest / end, 1e-12) &&
+      nclose(part.events[0]!.time, rest, 1e-12) &&
       part.defaults.some((use) => use.key === "step.clearance"),
   );
 
@@ -165,36 +171,32 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
         { name: "d", length: 0.15, event: false },
       ],
     });
-  const repeated: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanStep.shuffle(context, {
+  const repeated: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.shuffle(context, {
     phases: halves,
     travel,
     first: "left",
-    from: "a",
-    to: "b",
-    follow: { type: "step", from: "b", to: "c" },
+    start: "a",
+    end: "b",
+    follow: { type: "step", start: "b", end: "c" },
     count: 2,
   });
-  const repeatedPlan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(context, {
-    phases: halves,
-    base: AutoMovieMotionHumanBase.entered(context, { phases: halves }),
-    parts: [repeated],
-  });
+  const repeatedPlan = compose(repeated, halves);
   const twiceAhead = (side: "left" | "right"): IAutoMovieVector3 =>
     AutoMovieEngineVector3.add(entry.feet[side].ankle, AutoMovieEngineVector3.scale(travel, 2));
   TestValidator.predicate(
     "two steps end twice the travel ahead and step2 closes the act",
-    vclose(repeatedPlan.posture(halves.duration).limbs.leftLeg!.point, twiceAhead("left"), 1e-9) &&
-      vclose(repeatedPlan.posture(halves.duration).limbs.rightLeg!.point, twiceAhead("right"), 1e-9) &&
+    vclose(foot(repeatedPlan(halves.end * (1 - Number.EPSILON)), "left"), twiceAhead("left"), 1e-9) &&
+      vclose(foot(repeatedPlan(halves.end * (1 - Number.EPSILON)), "right"), twiceAhead("right"), 1e-9) &&
       repeated.events.map((e) => e.name).join(",") === "step1,step2" &&
-      nclose(repeated.events[1]!.share, 1, 1e-12),
+      nclose(repeated.events[1]!.time, halves.end, 1e-12),
   );
 
-  const turned: IAutoMovieMotionHumanActionPlan = compose(
+  const turned: ReadPosture = compose(
     AutoMovieMotionHumanStep.shuffle(context, { ...props, turn: 30 }),
   );
   TestValidator.predicate(
     "a turn of 30 degrees turns the root's heading by 30 degrees",
-    nclose(turned.posture(end).yaw, entry.posture.yaw + 30, 1e-9),
+    nclose(turned((rest + end) / 2).yaw, entry.posture.yaw + 30, 1e-9),
   );
 
   const refused = (task: () => unknown, axis: string): boolean => {
@@ -219,7 +221,7 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
         () =>
           AutoMovieMotionHumanStep.shuffle(context, {
             ...props,
-            follow: { type: "step", from: "lift", to: "rest" },
+            follow: { type: "step", start: "lift", end: "rest" },
           }),
         "follow.from",
       ) &&
@@ -242,33 +244,28 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
       },
     },
   };
-  const landing: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanStep.shuffle(raised, {
+  const landing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.shuffle(raised, {
     phases,
     travel: { x: 0, y: 0, z: 0 },
-    from: "lift",
-    to: "follow",
+    start: "lift",
+    end: "follow",
   });
-  const landed: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(raised, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(raised, { phases }),
-    parts: [landing],
-  });
+  const landed = compose(landing, phases, raised);
   TestValidator.predicate(
     "an airborne entry foot lands first at the bearing foot's height and bears nothing before",
-    nclose(landed.posture(follow).limbs.leftLeg!.point.y, entry.feet.right.ankle.y, 1e-9) &&
+    nclose(foot(landed(follow), "left").y, entry.feet.right.ankle.y, 1e-9) &&
       landing.contacts!.every(
-        (c: IAutoMovieMotionHumanContactWindow): boolean => c.part !== "leftFoot" || c.from > 0,
+        (c: IAutoMovieMotionHumanPreparedContact): boolean => c.part !== "leftFoot" || c.start > 0,
       ),
   );
 
-  const again: IAutoMovieMotionHumanActionPlan = compose(AutoMovieMotionHumanStep.shuffle(context, props));
+  const again: ReadPosture = compose(AutoMovieMotionHumanStep.shuffle(context, props));
   const seconds: number[] = [0, lift, (lift + follow) / 2, follow, rest, end];
   TestValidator.predicate(
     "the same props give the same samples",
     seconds.every(
       (t: number): boolean =>
-        JSON.stringify(plan.posture(t).limbs) === JSON.stringify(again.posture(t).limbs) &&
-        JSON.stringify(plan.posture(t).root) === JSON.stringify(again.posture(t).root),
+        JSON.stringify(plan(t)) === JSON.stringify(again(t)),
     ),
   );
 }

@@ -1,8 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -53,20 +51,11 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
     body,
     {},
   );
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
-  const window = { phases, from: "start", to: "end" } as const;
-
-  // Builds the part and prepares every writer it holds, as `act` does.
-  function prepared(build: () => ReturnType<typeof AutoMovieMotionHumanTrunk.lean>): void {
-    const part = build();
-    for (const primitive of part.primitives) primitive.prepare?.(before);
-    for (const modifier of part.modifiers) modifier.prepare?.({ before });
-  }
+  const window = { phases, start: "start", end: "end" } as const;
   function refused(
     title: string,
     build: () => ReturnType<typeof AutoMovieMotionHumanTrunk.lean>,
@@ -77,7 +66,7 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
   ): void {
     const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => prepared(build),
+      build,
     );
     TestValidator.equals(title, [error?.kind, error?.axis], [kind, axis]);
     TestValidator.predicate(
@@ -214,9 +203,9 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
         leans: [
           {
             goal: { effector: { type: "foot", side: "right" }, target: world(0, 0, 0.5) },
-            from: 0.2,
-            at: 0.6,
-            to: 1.4,
+            start: 0.2,
+            time: 0.6,
+            end: 1.4,
           },
         ],
       }),
@@ -230,9 +219,9 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
         leans: [
           {
             goal: { effector: { type: "hand", side: "right" }, target: world(0, 1.2, 3) },
-            from: 0.2,
-            at: 0.6,
-            to: 1.4,
+            start: 0.2,
+            time: 0.6,
+            end: 1.4,
           },
         ],
       }),

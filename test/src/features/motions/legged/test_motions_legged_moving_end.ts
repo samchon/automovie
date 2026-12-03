@@ -83,13 +83,13 @@ function verify<Affordance extends string, Dimension extends string>(
   const name: string = `${model.archetype} at ${speed} m/s`;
   TestValidator.predicate(
     `${name} ends with its trajectory`,
-    nclose(plan.to, ending, 1e-12),
+    nclose(plan.end, ending, 1e-12),
   );
 
   let sole: number = Infinity;
   let trunk: number = Infinity;
-  for (let i: number = 0; plan.from + i / 120 <= plan.to; ++i) {
-    const posed = reader.pose(plan.pose(plan.from + i / 120));
+  for (let i: number = 0; plan.start + i / 120 <= plan.end; ++i) {
+    const posed = reader.pose(plan.pose(plan.start + i / 120));
     trunk = Math.min(trunk, posed.links.trunk.position.y);
     for (const foot of entity.effectors)
       sole = Math.min(sole, posed.effectors[foot.id]!.position.y);
@@ -129,7 +129,7 @@ function verify<Affordance extends string, Dimension extends string>(
   TestValidator.predicate(
     `${name} names no cue after its end`,
     footfalls.instants.every(
-      (instant: { seconds: number }): boolean => instant.seconds <= plan.to,
+      (instant: { time: number }): boolean => instant.time <= plan.end,
     ),
   );
 }

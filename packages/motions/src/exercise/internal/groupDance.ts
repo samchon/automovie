@@ -92,12 +92,18 @@ export namespace groupDance {
     AutoMovieMotionHumanRefusal.Bound.least("vary", vary, 0, "s");
     return { repeats, vary, counts: (p.kind === "conga" ? 4 : 8) * repeats };
   }
-  /*
-   * Plan a member's part in a group dance.
-   * Parameter context: The member's context.
-   * Returns: The plan.
-   * When the tempo, the repeats or the variation is not
-   * admitted, or the dance's own geometry refuses.
+  /**
+   * Plan one member of a line, circle or conga dance.
+   *
+   * One repeat takes four beats in conga and eight in line or circle. The
+   * member's `beat1` onward and `relax` share one seeded shift, bounded by
+   * `vary` seconds and the room before the first beat. Joined circle hands
+   * follow the shared score.
+   *
+   * @param context The member, figure, cue track and named neighbours.
+   * @returns The member's plan with foot and partner contacts.
+   * @throws {AutoMovieMotionHumanRefusal} For inadmissible beat timing,
+   *   repeats or variation, or unreachable figure and partner geometry.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroupDance.IParams>,

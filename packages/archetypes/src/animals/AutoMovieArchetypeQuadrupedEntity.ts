@@ -56,6 +56,9 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    *   from the shoulder blade (fore) or the femur (hind) down to the pastern.
    *   The cannon folds along positive flexion at the carpus and negative
    *   flexion at the hock in the gait's swing.
+   *   `options.pelvis` also measures a `haunches` pelvis contact on its
+   *   hindquarters solid when that solid can bear a sit with the foreleg
+   *   roots in place.
    * - **Sites and slots:** the animal's contacts as the engine lowers a model's
    *   affordances (`AutoMovieEngineEntity.fromModel`), each carried by the link
    *   it rides: a contact the species nods with the head
@@ -70,6 +73,7 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    *   links weigh the whole animal; its centre is its parts', in its frame.
    *
    * @param animal An animal a quadruped producer built, at rest.
+   * @param options Additional supports a posture reader will use.
    * @returns The admitted entity, with the animal's id and the `quadruped`
    *   profile.
    * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
@@ -78,6 +82,7 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    */
   export function of<Affordance extends string, Dimension extends string>(
     animal: AutoMovieArchetype<Affordance, Dimension>,
+    options?: IOptions,
   ): IAutoMovieEntity<AutoMovieQuadrupedLink> {
     const species: AutoMovieArchetypeQuadruped.ISpecies =
       QuadrupedRecord(animal).species;
@@ -129,6 +134,11 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
           };
         },
       );
+    if (options?.pelvis === true) {
+      const contact: IAutoMovieEffector<AutoMovieQuadrupedLink> | null =
+        haunches(animal, rest, effectors);
+      if (contact !== null) effectors.push(contact);
+    }
     const lowered: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(animal);
     const sites: IAutoMovieSite<AutoMovieQuadrupedLink>[] = lowered.sites
       .filter((site: IAutoMovieSite): boolean => site.link === "root")
@@ -175,6 +185,83 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
     AutoMovieEngineEntity.prepare(entity);
     return entity;
   }
+
+  /** Contacts prepared in addition to the gait's four feet. */
+  export interface IOptions {
+    /** Locate the hindquarters' support for a sit, when the rig has one. */
+    pelvis?: boolean;
+  }
+}
+
+/**
+ * The first hindquarters vertex to touch the standing plane when the body
+ * turns back around its foreleg roots. Packard and Alvarez's Canid Ethogram
+ * defines a sit by contact at the rear with the forelegs extended.
+ *
+ * A point finds the plane when its vertical drop from the pivot is
+ * `dy cos(angle) + dz sin(angle)`. The rising branch of this cosine gives
+ * each vertex's first angle directly. The smallest is the hull's support.
+ */
+function haunches(
+  animal: AutoMovieArchetype,
+  rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>,
+  feet: readonly IAutoMovieEffector<AutoMovieQuadrupedLink>[],
+): IAutoMovieEffector<AutoMovieQuadrupedLink> | null {
+  const part: IAutoMovieModelPart | undefined = animal.parts.find(
+    (candidate: IAutoMovieModelPart): boolean => candidate.id === "hindquarters",
+  );
+  const cell: AutoMovieArchetypeConvexCell.ICell | undefined =
+    animal.convexCells.get("hindquarters");
+  if (part?.transform == null || cell?.geometry !== part.geometry) return null;
+  const frame: NonNullable<IAutoMovieModelPart["transform"]> = part.transform;
+  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.add(
+      rest.leftForeScapula.position,
+      rest.rightForeScapula.position,
+    ),
+    0.5,
+  );
+  const floor: number = Math.min(
+    ...feet.map((foot: IAutoMovieEffector<AutoMovieQuadrupedLink>): number =>
+      rest[foot.link].position.y +
+      AutoMovieEngineQuaternion.rotateVectorY(
+        rest[foot.link].rotation,
+        foot.contact.position,
+      ),
+    ),
+  );
+  const height: number = pivot.y - floor;
+  let contact: IAutoMovieVector3 | null = null;
+  let angle: number = Math.PI / 2;
+  for (const vertex of cell.points) {
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      frame.translation,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, vertex),
+    );
+    const dy: number = pivot.y - point.y;
+    const dz: number = pivot.z - point.z;
+    const distance: number = Math.hypot(dy, dz);
+    if (dy >= height || dz <= 0 || distance < height) continue;
+    const touch: number = Math.atan2(dz, dy) - Math.acos(height / distance);
+    if (touch >= angle) continue;
+    contact = point;
+    angle = touch;
+  }
+  if (contact === null) return null;
+  const pitch: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      (angle * 180) / Math.PI,
+    );
+  return {
+    id: "haunches",
+    kind: "pelvis",
+    link: "hindquarters",
+    contact: local(rest.hindquarters, {
+      position: contact,
+      rotation: AutoMovieEngineQuaternion.multiply(pitch, SOLE),
+    }),
+    chain: [],
+  };
 }
 
 /*

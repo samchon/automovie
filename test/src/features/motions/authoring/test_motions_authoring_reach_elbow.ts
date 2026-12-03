@@ -1,15 +1,14 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanReach,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { motionHumanReachTrajectory } from "../../../../../packages/motions/src/compose/internal/motionHumanReachTrajectory";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPhases, AutoMovieMotionHumanPosture, AutoMovieMotionHumanReach } from "@automovie/motions";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { captureRefusal } from "../../internal/captureRefusal";
+import { vclose } from "../../internal/vclose";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -36,76 +35,72 @@ import { motionActionContext } from "../../internal/motionActionContext";
 export async function test_motions_authoring_reach_elbow(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const shoulder: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
-    "rightUpperArm",
-  )!.worldPosition;
-  function goal(
-    bend?: IAutoMovieMotionHumanReach.IElbow,
-  ): IAutoMovieHumanLimbGoal {
-    return motionHumanReachTrajectory.arm(context, {
+  const demand = body.poseResolution.prepareBones(["rightUpperArm", "rightLowerArm", "rightHand"]);
+  const shoulder = demand.map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  const phases = AutoMovieMotionHumanPhases.of(context, { approach: 1, hold: 0.5, release: 1 });
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const rotation = AutoMovieEngineQuaternion.identity();
+  function atContact(elbow?: IAutoMovieMotionHumanReach.IElbow) {
+    const part = AutoMovieMotionHumanReach.arm(context, {
+      phases,
       side: "right",
-      goal: {
-        effector: { type: "hand", side: "right", surface: "wrist" },
-        target: {
-          type: "world",
-          transform: {
-            position: { x: shoulder.x, y: shoulder.y, z: shoulder.z + 0.45 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+      stages: [{
+        type: "goal",
+        start: "contact",
+        end: "release",
+        touch: true,
+        goal: {
+          effector: { type: "hand", side: "right", surface: "wrist" },
+          target: {
+            type: "world",
+            transform: {
+              position: { ...shoulder, z: shoulder.z + 0.45 },
+              rotation,
+            },
           },
+          align: "frame",
         },
-        align: "frame",
-      },
-      shape: "relaxed",
-      opening: 0,
-      contact: 0,
-      back: 0,
-      uses: [],
-      variations: [],
-      ...(bend === undefined ? {} : { bend }),
-    })(context.entry.posture, 0);
+      }],
+      ...(elbow === undefined ? {} : { elbow }),
+    });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [part] });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    const bones = demand.map(display(read(phases.time("contact"), [], undefined, context.entry.posture)));
+    return {
+      elbow: bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
+      wrist: bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+      shoulder: bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+    };
   }
   TestValidator.predicate(
-    "no elbow and strain leave the elbow to its least strain",
-    goal().elbow === "strain" && goal({ type: "strain" }).elbow === "strain",
+    "the default and least-strain elbow coincide",
+    vclose(atContact().elbow, atContact({ type: "strain" }).elbow, 1e-9),
   );
-  const level: IAutoMovieHumanLimbGoal = goal({ type: "level" });
+  const level = atContact({ type: "level" });
   TestValidator.predicate(
     "level places the elbow at the shoulder's height",
-    level.elbow === "placed" && Math.abs(level.bend.y - shoulder.y) < 1e-3,
+    Math.abs(level.elbow.y - level.shoulder.y) < 1e-3,
   );
-  const forearm: IAutoMovieHumanLimbGoal = goal({ type: "forearmLevel" });
+  const forearm = atContact({ type: "forearmLevel" });
   TestValidator.predicate(
     "forearmLevel places the elbow at the wrist's height",
-    forearm.elbow === "placed" &&
-      Math.abs(forearm.bend.y - forearm.point.y) < 1e-3,
+    Math.abs(forearm.elbow.y - forearm.wrist.y) < 1e-3,
   );
-  let refused: boolean = false;
-  try {
-    motionHumanReachTrajectory.leg(context, {
+  const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanReach.leg(context, {
+      phases,
       side: "right",
-      goal: {
-        effector: { type: "foot", side: "right" },
-        target: {
-          type: "world",
-          transform: {
-            position: { x: shoulder.x, y: 0.3, z: 0.4 },
-            rotation: AutoMovieEngineQuaternion.identity(),
-          },
+      knee: { type: "level" },
+      stages: [{
+        type: "goal",
+        start: "contact",
+        goal: {
+          effector: { type: "foot", side: "right" },
+          target: { type: "world", transform: { position: { x: shoulder.x, y: 0.3, z: 0.4 }, rotation } },
         },
-      },
-      shape: "relaxed",
-      opening: 0,
-      contact: 0,
-      back: 0,
-      uses: [],
-      variations: [],
-      bend: { type: "level" },
-    });
-  } catch (error) {
-    refused =
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "parameter" &&
-      error.axis === "knee";
-  }
-  TestValidator.predicate("a knee given a rule is refused", refused);
+      }],
+    }),
+  );
+  TestValidator.predicate("a knee given an elbow rule is refused", refused?.kind === "parameter" && refused.axis === "knee");
 }

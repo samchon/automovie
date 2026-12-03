@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanTargetGridGrid,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { placeHumanTargetGrid } from "../../../../../packages/motions/src/compose/internal/placeHumanTargetGrid";
+import { preparePlaceHumanTargetGrid } from "../../../../../packages/motions/src/compose/internal/placeHumanTargetGrid";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
@@ -31,14 +31,14 @@ export async function test_motions_compose_human_target_grid(): Promise<void> {
   const chest: number = measure.chestHeight / measure.stature;
   const arm: number = measure.upperArm + measure.forearm;
   const left: IAutoMovieMotionHumanTarget.IDefault =
-    placeHumanTargetGrid(body, "left", {
+    preparePlaceHumanTargetGrid(body, "left")({
       ...grid,
       type: "grid",
     });
   const right: IAutoMovieMotionHumanTarget.IDefault =
-    placeHumanTargetGrid(body, "right", grid);
+    preparePlaceHumanTargetGrid(body, "right")(grid);
   const named: IAutoMovieMotionHumanTarget.IDefault =
-    placeHumanTargetGrid(body, "left", {
+    preparePlaceHumanTargetGrid(body, "left")({
       type: "named",
       name: "ahead",
     });
@@ -55,13 +55,13 @@ export async function test_motions_compose_human_target_grid(): Promise<void> {
       nclose(named.range, 0.8, 1e-12),
   );
   const nudge: IAutoMovieMotionHumanTarget.IDefault =
-    placeHumanTargetGrid(body, "right", {
+    preparePlaceHumanTargetGrid(body, "right")({
       type: "nudged",
       at: { ...grid, type: "grid" },
       nudge: { forward: 0.2, out: 0.1, up: 0.15 },
     });
   const between: IAutoMovieMotionHumanTarget.IDefault =
-    placeHumanTargetGrid(body, "left", {
+    preparePlaceHumanTargetGrid(body, "left")({
       type: "between",
       between: ["ahead", { ...grid, type: "grid" }],
       share: 0.25,
@@ -84,7 +84,7 @@ export async function test_motions_compose_human_target_grid(): Promise<void> {
       between.facing === "performer" &&
       nclose(between.height, 0.75 * 0.72 + 0.25 * chest, 1e-12) &&
       nclose(between.range, 0.75 * 0.8 + 0.25 * 0.25 + 0.1, 1e-12) &&
-      placeHumanTargetGrid(body, "left", {
+      preparePlaceHumanTargetGrid(body, "left")({
         explicit,
         source: "score",
       }) === explicit,
@@ -93,7 +93,7 @@ export async function test_motions_compose_human_target_grid(): Promise<void> {
     "a blend cannot join two facings",
     throwsError(
       () =>
-        placeHumanTargetGrid(body, "left", {
+        preparePlaceHumanTargetGrid(body, "left")({
           between: ["ahead", "desk"],
           share: 0.5,
         }),

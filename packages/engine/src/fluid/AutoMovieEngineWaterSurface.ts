@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
-import { pendingKernel } from "../internal/pendingKernel";
+import { AutoMovieEngineSpectralField } from "../random/AutoMovieEngineSpectralField";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 
@@ -69,8 +69,9 @@ export namespace AutoMovieEngineWaterSurface {
    *
    * Nonnegative steepnesses must sum to less than one. In exact arithmetic
    * this gives a globally invertible horizontal map with an upward normal.
-   * Eulerian reads target a residual small enough for film resolution in the
-   * rest coordinates. Zero-steepness waves leave those coordinates unchanged.
+   * Eulerian reads resolve the rest coordinates to film position resolution
+   * and limit the phase error at the highest wavenumber to film angle
+   * resolution. Zero-steepness waves leave those coordinates unchanged.
    *
    * Preparation bounds the whole field by summing the magnitudes of the
    * sinusoid coefficients for height, displacement, slope and velocity.
@@ -80,8 +81,11 @@ export namespace AutoMovieEngineWaterSurface {
    *
    * @see {@link https://jtessen.people.clemson.edu/reports/papers_files/coursenotes2004.pdf#page=7 | Tessendorf, Simulating Ocean Water (2004), §4.1}
    * @see {@link https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models | Finch, GPU Gems (2004), §1.2.3}
-   * @todo Wind seas require a calibrated Phillips spectrum with a specified
-   *   variance scale and band for the seeded sampler.
+   * Wind seas use the Phillips long-wave cutoff, the fully developed sea
+   * tail coefficient 0.0081, and forward cosine-squared directional energy.
+   * The shortest wavelength truncates the band. Choppiness scales horizontal
+   * displacement, limited to keep the horizontal map invertible.
+   * @see {@link https://github.com/blender/blender/blob/2cf106e232cc15a1ce7848a16ec3a9c09bcc17ed/source/blender/blenkernel/intern/ocean.cc#L85 | Blender Phillips spectrum}
    */
   export function prepare(
     sea: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea,
@@ -113,7 +117,7 @@ export namespace AutoMovieEngineWaterSurface {
           sea.shortest,
           "Give a finite positive wavelength in metres.",
         );
-      if (!Number.isSafeInteger(count) || count < 1)
+      if (!Number.isSafeInteger(count) || count < 1 || count > 0xffffffff)
         return refuse(
           "spectrum",
           "count",
@@ -122,7 +126,7 @@ export namespace AutoMovieEngineWaterSurface {
           {
             type: "range",
             minimum: 1,
-            maximum: Number.MAX_SAFE_INTEGER,
+            maximum: 0xffffffff,
             unit: "waves",
           },
         );
@@ -134,9 +138,39 @@ export namespace AutoMovieEngineWaterSurface {
           "Give a choppiness from zero to one.",
           { type: "range", minimum: 0, maximum: 1, unit: "ratio" },
         );
-      return pendingKernel("AutoMovieEngineWaterSurface.prepare (wind sea)", [
-        sea,
-      ]);
+      const inverseScale = AutoMovieEngineGravity.STANDARD / windSpeed / windSpeed;
+      const highest = (2 * Math.PI) / sea.shortest;
+      // The Phillips exponential rounds to zero below this band.
+      const lowest = inverseScale / Math.sqrt(746);
+      if (!(lowest > 0 && highest > lowest && Number.isFinite(highest / lowest)))
+        return refuse("spectrum", "shortest", sea.shortest,
+          "Give a representable band containing wind-wave energy.");
+      const dx = sea.wind.x / windSpeed;
+      const dz = sea.wind.z / windSpeed;
+      const waves: IAutoMovieWaterSurfaceGerstner.IWave[] = [];
+      let totalSlope = 0;
+      for (const mode of AutoMovieEngineSpectralField.draw({
+        lowest, highest, count, seed: sea.seed, spread: 90,
+        direction: { x: dx, y: 0, z: dz },
+        // Convert the omega^-5 tail to k using omega^2 = g k.
+        density: (k) => 0.00405 * Math.exp(-((inverseScale / k) ** 2)) / k / k / k,
+        dispersion: (k) => SQRT_GRAVITY * Math.sqrt(k),
+      })) {
+        const k = Math.hypot(mode.vector.x, mode.vector.z);
+        // Uniform bearings in the forward half-plane have mean cos^2 = 1/2.
+        const alignment = Math.abs(dx * (mode.vector.x / k) + dz * (mode.vector.z / k));
+        const amplitude = mode.amplitude * Math.SQRT2 * alignment;
+        if (amplitude === 0) continue;
+        const slope = amplitude * k;
+        totalSlope += slope;
+        waves.push({ direction: mode.vector, amplitude, steepness: slope,
+          length: (2 * Math.PI) / k, phase: (mode.phase * 180) / Math.PI });
+      }
+      if (!waves.length || !Number.isFinite(totalSlope))
+        return refuse("spectrum", "wind", windSpeed, "Give a wind sea with representable energy and slopes.");
+      const factor = choppiness / Math.max(1, 2 * totalSlope);
+      for (const wave of waves) wave.steepness *= factor;
+      return prepare({ type: "gerstner", level: sea.level, waves });
     }
     if (sea.waves.length === 0)
       return refuse("waves", "waves", 0, "Give at least one authored wave.");
@@ -144,6 +178,7 @@ export namespace AutoMovieEngineWaterSurface {
     let crest: number = 0;
     let heightBound: number = Math.abs(sea.level);
     let steepness: number = 0;
+    let maximumWavenumber: number = 0;
     let reachBound: number = 0;
     let slopeBound: number = 0;
     let riseRateBound: number = 0;
@@ -204,6 +239,7 @@ export namespace AutoMovieEngineWaterSurface {
       crest += wave.amplitude;
       heightBound += wave.amplitude;
       steepness += wave.steepness;
+      maximumWavenumber = Math.max(maximumWavenumber, k);
       // Differentiate the Gerstner sum in space and time, then use the triangle
       // inequality with |sin| and |cos| bounded by one (Tessendorf, eqs. 29–30).
       reachBound += reach;
@@ -254,7 +290,7 @@ export namespace AutoMovieEngineWaterSurface {
     }
     return {
       success: true,
-      value: prepareWaves(sea.level, crest, steepness, waves),
+      value: prepareWaves(sea.level, crest, steepness, maximumWavenumber, waves),
     };
   }
 
@@ -291,10 +327,19 @@ export namespace AutoMovieEngineWaterSurface {
     level: number,
     crest: number,
     steepness: number,
+    maximumWavenumber: number,
     waves: readonly IWave[],
   ): IPrepared {
+    const phaseTolerance: number =
+      (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
+    // Tessendorf, eqs. 29–30. A rest-position error d changes each phase
+    // by at most |k| d, which can move the normal even for sub-millimetre d.
     const tolerance: number =
-      (1 - steepness) * AutoMovieEngineFilmTolerance.REFINEMENT;
+      (1 - steepness) *
+      Math.min(
+        AutoMovieEngineFilmTolerance.REFINEMENT,
+        phaseTolerance / maximumWavenumber,
+      );
     const displaced: readonly number[] = waves.flatMap((wave, i) =>
       wave.shiftX === 0 && wave.shiftZ === 0 ? [] : [i],
     );
@@ -366,7 +411,7 @@ export namespace AutoMovieEngineWaterSurface {
         break;
       }
       throw new RangeError(
-        "The water surface inverse could not resolve the rest coordinates to film resolution.",
+        "The water surface inverse could not resolve the rest coordinates and wave phase to film resolution.",
       );
     }
 

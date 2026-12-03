@@ -26,8 +26,8 @@ const ZERO = { x: 0, y: 0, z: 0 };
 
 /**
  * `HumanPerformanceSoft` reads a soft prop's solve: `held` lists the hands its
- * domain anchors, `at` interpolates its particles between the two steps about a
- * second, `load` holds each step's hand force over its step, and `sustained`
+ * domain anchors, `prepareAt` interpolates its particles between the two steps
+ * about a second, `prepareLoad` holds each step's hand force, and `sustained`
  * gives one force record per anchored hand over the whole film and per other
  * hand grip over its window.
  *
@@ -113,24 +113,27 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
       new Float64Array([1, 2, 3]),
       new Float64Array([3, 4, 5]),
     ],
+    hands: [
+      { person: "actor", side: "left" },
+      { person: "other", side: "right" },
+    ],
     loads: [
-      new Map([["actor:left", { x: 1, y: 0, z: 0 }]]),
-      new Map([["actor:left", { x: 2, y: 0, z: 0 }]]),
+      [{ x: 1, y: 0, z: 0 }, undefined],
+      [{ x: 2, y: 0, z: 0 }, undefined],
+    ],
+  };
+  const clothState: IAutoMovieMotionHumanPerformanceState.IPropState = {
+    ...state.props[0]!,
+    soft: solved,
+    grips: [
+      { subject: "actor", side: "left", start: 0, end: 1 },
+      { subject: "other", side: "right", start: 1, end: 2 },
+      { subject: "actor", side: "right", bone: "head", start: 0, end: 3 },
     ],
   };
   const self: IAutoMovieMotionHumanPerformanceState = {
     ...state,
-    soft: new Map([["cloth", solved]]),
-    grips: new Map([
-      [
-        "cloth",
-        [
-          { subject: "actor", side: "left", from: 0, to: 1 },
-          { subject: "other", side: "right", from: 1, to: 2 },
-          { subject: "actor", side: "right", bone: "head", from: 0, to: 3 },
-        ],
-      ],
-    ]),
+    props: [clothState],
   };
 
   // 1. Held hands.
@@ -144,9 +147,7 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
   );
 
   // 2. Particles.
-  function at(seconds: number): number[] {
-    return HumanPerformanceSoft.at(self, "cloth", seconds);
-  }
+  const at = HumanPerformanceSoft.prepareAt(self, "cloth");
   TestValidator.predicate(
     "interpolated particles",
     close(at(0.25), [0.5, 1, 1.5]) &&
@@ -157,35 +158,39 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
   );
 
   // 3. Loads.
-  function load(person: string, side: "left" | "right", seconds: number) {
-    return HumanPerformanceSoft.load(self, "cloth", person, side, seconds).x;
-  }
+  const load = HumanPerformanceSoft.prepareLoad(self, "cloth", "actor", "left");
+  const unanchored = HumanPerformanceSoft.prepareLoad(
+    self,
+    "cloth",
+    "actor",
+    "right",
+  );
   TestValidator.predicate(
     "a step's force held over it",
-    load("actor", "left", 0.2) === 1 &&
-      load("actor", "left", 0.5) === 2 &&
-      load("actor", "left", 9) === 2 &&
-      load("actor", "left", -1) === 1 &&
-      load("actor", "right", 0.2) === 0,
+    load(0.2).x === 1 &&
+      load(0.5).x === 2 &&
+      load(9).x === 2 &&
+      load(-1).x === 1 &&
+      unanchored(0.2).x === 0,
   );
 
   // 4. Sustained forces.
   const forces = HumanPerformanceSoft.sustained(self);
   TestValidator.equals(
     "one force per anchored hand and other grip",
-    forces.map((f) => [f.subject, f.at, f.from, f.to]),
+    forces.map((f) => [f.subject, f.at, f.start, f.end]),
     [
-      ["actor", { type: "region", region: "palmLeft" }, 0, state.duration],
-      ["other", { type: "region", region: "palmRight" }, 0, state.duration],
+      ["actor", { type: "region", region: "palmLeft" }, 0, state.end],
+      ["other", { type: "region", region: "palmRight" }, 0, state.end],
     ],
   );
   const gripped = HumanPerformanceSoft.sustained({
     ...self,
-    props: new Map([["cloth", { ...cloth, soft: { ...domain, anchors: [] } }]]),
+    props: [{ ...clothState, prop: { ...cloth, soft: { ...domain, anchors: [] } } }],
   });
   TestValidator.equals(
     "grips bear the cloth over their windows",
-    gripped.map((f) => [f.subject, f.at, f.from, f.to]),
+    gripped.map((f) => [f.subject, f.at, f.start, f.end]),
     [
       ["actor", { type: "region", region: "palmLeft" }, 0, 1],
       ["other", { type: "region", region: "palmRight" }, 1, 2],
@@ -193,12 +198,12 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
   );
   TestValidator.predicate(
     "a force reads its hand's load",
-    HumanForce.at(forces[0]!, 0.6).x === 2,
+    HumanForce.prepareAt(forces[0]!)(0.6).x === 2,
   );
 
   let missing: boolean = false;
   try {
-    HumanPerformanceSoft.at(self, "missing", 0.25);
+    HumanPerformanceSoft.prepareAt(self, "missing");
   } catch (error: unknown) {
     missing =
       error instanceof AutoMovieMotionHumanRefusal &&
@@ -213,14 +218,13 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
 
   let unprepared: boolean = false;
   const outlastsBudget: number =
-    (domain.solver.maxSteps + 1) * domain.solver.fixedStepSeconds;
+    (domain.solver.maxSteps + 1) * domain.solver.fixedStepDuration;
   try {
-    HumanPerformanceSoft.load(
-      { ...state, duration: outlastsBudget },
+    HumanPerformanceSoft.prepareLoad(
+      { ...state, end: outlastsBudget },
       "cloth",
       "actor",
       "left",
-      0.25,
     );
   } catch (error: unknown) {
     unprepared =

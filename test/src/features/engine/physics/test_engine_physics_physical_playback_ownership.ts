@@ -58,14 +58,14 @@ export async function test_engine_physics_physical_playback_ownership(): Promise
     for (const entry of run.cache.ownership) {
       TestValidator.predicate(
         "authority times stay on the nonnegative rational tick grid",
-        entry.seconds >= previous &&
-          entry.seconds >= 0 &&
+        entry.time >= previous &&
+          entry.time >= 0 &&
           Math.abs(
-            entry.seconds * 120 * substeps -
-              Math.round(entry.seconds * 120 * substeps),
+            entry.time * 120 * substeps -
+              Math.round(entry.time * 120 * substeps),
           ) < GRID,
       );
-      previous = entry.seconds;
+      previous = entry.time;
     }
     TestValidator.equals(
       "first-interval activation begins at zero",

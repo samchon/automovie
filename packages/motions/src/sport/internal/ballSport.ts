@@ -35,6 +35,7 @@ import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedS
 import { prepareHumanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
+import { AutoMovieMotionHumanCourt } from "../AutoMovieMotionHumanCourt";
 import { ballCourt, BALL_SPORT_INTERRUPTS } from "./ballCourt";
 import { courtStroke } from "./courtStroke";
 import { throwInRelease } from "./throwInRelease";
@@ -171,8 +172,9 @@ export namespace ballSport {
       case "bouncePass":
       case "setShot":
       case "handballThrow":
-      case "highHandContest":
         return ballCourt(context, p.kind);
+      case "highHandContest":
+        return AutoMovieMotionHumanCourt.highHandContest(context);
       case "volleyballServe":
       case "volleyballSpike":
       case "volleyballBlock":

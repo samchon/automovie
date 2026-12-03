@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -33,9 +34,12 @@ import { motionHumanMeetingKind } from "../compose/internal/motionHumanMeetingKi
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { humanMeetingClaspForward } from "./internal/fitHumanMeetingClasp";
+import { prepareHumanMeetingTabletop } from "./internal/prepareHumanMeetingTabletop";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanFramePoint } from "../posture/internal/humanFramePoint";
 import { prepareHumanHoldMeshAdapt } from "../posture/internal/HumanHoldMesh";
+import { prepareHumanMeetingLink } from "./internal/prepareHumanMeetingLink";
 
 /**
  * What the performers of one meeting read in common: the meeting's key pose
@@ -251,19 +255,19 @@ export namespace AutoMovieMotionHumanMeeting {
     },
     armWrestle: {
       roles: [
-        { name: "first", contact: hand("grip", "relaxed", "chest", "partner") },
-        { name: "second", contact: hand("grip", "relaxed", "chest", "partner") },
+        { name: "first", contact: hand("palm", "flat", "chest", "medial") },
+        { name: "second", contact: hand("palm", "flat", "chest", "medial") },
       ],
       timing: {
         width: 0.05,
-        dwell: hold("meeting.armWrestle.hold", 5, 5, {
+        dwell: hold("meeting.armWrestle.hold", 0, 0, {
           type: "provisional",
           missing:
-            "the length of an arm-wrestling bout, from match video",
+            "an authored dwell when the tabletop pose is held past its key",
         }),
       },
       source:
-        "the clasped hands over the table point, the elbows planted on the table toward each wrestler's own side, the forearms rising to a clasp at 0.85 of the shorter forearm (provisional: the clasp's height and the bout's length)",
+        "an authored palm-to-palm key on two seated bodies, with each elbow supported at its declared material point",
     },
   };
 
@@ -274,48 +278,55 @@ export namespace AutoMovieMotionHumanMeeting {
    *
    * Use it in each role's law of a two-person contact, so no law guesses its
    * partner's side. To adapt a whole two-person key pose to both bodies (an
-   * embrace, a lift), use `mesh` on the meeting this returns.
+   * embrace, a lift), use `mesh` on the meeting this returns. Use `link` to
+   * carry a hand on an already placed partner's body region during travel.
    *
-   * Inputs: `kind`, the kind's entry in `KINDS`; `roles`, each role's name (one
-   * the entry declares), performer and contacting hand, one of them played by
-   * this performer, the same list in every role's law; `prop`, the prop the
-   * contact passes or touches (absent: none); `time`, the film second the
-   * contact falls at (absent: the meeting's natural second from where the
-   * roles stand); `hold`, the dwell's seconds (absent: the entry's dwell read
-   * at the roles' skills).
+   * `kind` selects an entry in `KINDS`. Every role's law supplies the same
+   * list of role names, performers and contacting hands. Each name and
+   * performer occurs once, and this performer plays one role. `prop` names
+   * the prop being passed or touched, when applicable. `time` sets the
+   * earliest film second of contact and defaults to the natural arrival.
+   * `hold` gives the dwell in seconds and defaults to the entry's dwell at
+   * the roles' skills.
    *
-   * The entry is evaluated by one rule for every kind. A hand role's contact
-   * pivots about its acting shoulder within the arm's reach to the palm's
-   * middle; a site role's (the lips of a hand kiss) about its hips, as a bow
-   * brings it down. The contact lies at the mean of the hand roles' band
-   * heights in the vertical plane through the pivots: at the same share of
-   * both arms' reaches, or on the bowing role's sphere. Each role's surface
-   * faces as its entry declares. Each role approaches with an aimed movement
-   * onto the contact at its own skill (`AutoMovieMotionHumanVariation.accuracy`
-   * at the entry's width); the meeting falls when the slower arrives and
-   * parts after the dwell, the longest role's reading.
+   * For meetings with a hand contact, the acting shoulder is the pivot and
+   * the arm's reach extends to the palm's middle. In `kissHand`, the mouth
+   * pivots about the hips as the kisser bows. The contact lies at the mean
+   * hand-band height in the vertical plane through the pivots. It uses the
+   * same share of both arms' reach or lies on the bowing role's sphere.
+   * Each surface faces as its entry declares. The approach reads
+   * `AutoMovieMotionHumanVariation.accuracy` at each role's skill and the
+   * entry's width. Contact starts at the slower arrival and lasts for the
+   * longest dwell.
    *
-   * Result: a value, not a part. `meeting` is the shared record; `frames` gives
-   * each role's contact frame, at the contact's point, facing the meeting's
-   * heading, its `+Y` turned onto that role's outward normal; `time` is the
-   * contact's second since this action's start. Every role reads the same
-   * record, whichever plans first. With the partner absent, the role's contact
-   * is its own band's place ahead of it.
+   * Every role reads the same `meeting`, whichever plans first. Its `frames`
+   * lie at each role's contact point in world space, with the meeting heading
+   * turned so `+Y` matches the role's outward normal. A solid handshake turns
+   * each palm's `+Z` from level toward its partner to the fitted clasp.
+   * `time` is the contact
+   * second since this action's start. With only one performer named, the
+   * meeting gives default targets ahead of that performer.
+   * `backToBack` places the two upper-back targets on the same vertical plane,
+   * each at its own height. The acting laws own the lean and support windows.
+   * `armWrestle` fits one fixed key from both seated entries. The author
+   * gives the world clasp frame and the finite face whose origin each elbow
+   * bears on at its seated entry. The arms reach the frame simultaneously,
+   * with the seated bases fixed. Its dwell defaults to zero.
    *
-   * Refusals:
+   * - `participant` on `roles` when this performer plays no role. Assign it
+   *   one of the meeting's roles.
+   * - `participant` on `roles[i].subject` for an unavailable performer or one
+   *   who already plays another role. Name a distinct performer of this
+   *   performance.
+   * - `parameter` on `roles[i].name` for an unknown or repeated role. Name
+   *   each role of the kind once.
+   * - `reach` on `roles` when the contact lies beyond a hand role's reach or
+   *   a bowing role stands too close or too far for its band. Use the feasible
+   *   floor gap in the refusal.
+   * - `affordance` on `elbows.<role>` for an unavailable, moving or missed
+   *   tabletop support. Place the seated elbow on the declared face first.
    *
-   * - `participant` (axis `roles`): this performer plays no role; give it one of
-   *   the meeting's roles;
-   * - `participant` (axis `roles[i].subject`): a role's performer is not in the
-   *   performance; name one that is;
-   * - `parameter` (axis `roles[i].name`): a role the entry does not declare;
-   *   name one of its roles;
-   * - `reach` (axis `roles`): the contact lies beyond a hand role's reach, or
-   *   a bowing role stands too close or too far for its band; stand the
-   *   performers within the floor gap the refusal gives.
-   *
-   * Variation: none drawn; each role's approach and dwell are read at its
-   * skill, so the meeting is a pure function of the roles.
+   * Each role's approach and dwell read its skill with no random draw.
    *
    * Source: the shared-contact rule of the motion laws (contacts between
    * performers), computed once for all roles; Fitts's law for the approach
@@ -336,20 +347,13 @@ export namespace AutoMovieMotionHumanMeeting {
    * @param context The occurrence's context.
    * @param props The kind, its roles, the prop, the given second and the hold.
    * @returns The meeting, each role's contact frame and the contact's second.
-   * @throws {AutoMovieMotionHumanRefusal} `participant`, `parameter` or
-   *   `reach`, as above.
-   * @todo The `backToBack` and `armWrestle` kinds are not implemented: a
-   *   share of either throws until its body lands. No kind gives `turns` yet.
+   * @throws {AutoMovieMotionHumanRefusal} `participant`, `parameter`,
+   *   `affordance` or `reach`, as above.
    */
   export function share(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IShare,
   ): IAutoMovieMotionHumanMeeting.IShared {
-    if (props.kind === "backToBack" || props.kind === "armWrestle")
-      return pendingAuthoringMember(
-        `AutoMovieMotionHumanMeeting.share (${props.kind})`,
-        [context, props],
-      );
     const own: number = props.roles.findIndex(
       (role: IAutoMovieMotionHumanMeeting.IShareRole): boolean =>
         role.subject === context.subject,
@@ -362,6 +366,30 @@ export namespace AutoMovieMotionHumanMeeting {
         reason: `no role of the meeting is played by ${context.subject}`,
         fix: "give the acting performer one of the meeting's roles",
       });
+    const names: Set<string> = new Set();
+    const subjects: Set<string> = new Set();
+    props.roles.forEach(
+      (role: IAutoMovieMotionHumanMeeting.IShareRole, index: number): void => {
+        if (names.has(role.name))
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `roles[${index}].name`,
+            value: role.name,
+            reason: `the meeting already has a role named "${role.name}"`,
+            fix: "give each meeting role once",
+          });
+        if (subjects.has(role.subject))
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "participant",
+            axis: `roles[${index}].subject`,
+            value: role.subject,
+            reason: `${role.subject} already plays a role in the meeting`,
+            fix: "name a different performer for each role",
+          });
+        names.add(role.name);
+        subjects.add(role.subject);
+      },
+    );
     const partners: IAutoMovieMotionHumanActionContext.IPartner[] = props.roles
       .filter(
         (_: IAutoMovieMotionHumanMeeting.IShareRole, i: number): boolean =>
@@ -375,11 +403,15 @@ export namespace AutoMovieMotionHumanMeeting {
           subject: role.subject,
         }),
       );
-    const kind: IAutoMovieMotionMeetingKind = motionHumanMeetingKind(
+    const declared: IAutoMovieMotionMeetingKind = motionHumanMeetingKind(
       context,
       KINDS[props.kind],
       props,
     );
+    const kind: IAutoMovieMotionMeetingKind =
+      props.kind === "armWrestle"
+        ? prepareHumanMeetingTabletop(context, props, declared)
+        : declared;
     let meeting: IAutoMovieMotionMeeting;
     try {
       // A given second only starts the meeting (the window's `from`); the
@@ -425,6 +457,22 @@ export namespace AutoMovieMotionHumanMeeting {
         reason: `the ${props.kind}'s contact falls at ${meeting.instants.stroke.toFixed(3)} s, as its partner planned it, ${(context.offset - meeting.instants.stroke).toFixed(3)} s before ${context.subject}'s action starts at ${context.offset.toFixed(3)} s`,
         fix: "start this action earlier, or have the partner's action wait for it (sync it on this performer's preceding action)",
       });
+    if (props.kind === "armWrestle") {
+      if (meeting.tabletop === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "participant",
+          axis: "roles",
+          value: props.roles,
+          reason: "both seated performers must be included in the tabletop fit",
+          fix: "play both roles in the same meeting",
+        });
+      return {
+        meeting,
+        frames: meeting.tabletop.frames,
+        elbows: meeting.tabletop.elbows,
+        time: meeting.instants.stroke - context.offset,
+      };
+    }
     const heading: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
         meeting.frame.yaw,
@@ -438,62 +486,76 @@ export namespace AutoMovieMotionHumanMeeting {
     const frames: Record<string, IAutoMovieRigidTransform> = {};
     for (const [name, local] of Object.entries(meeting.contacts)) {
       const normal: IAutoMovieVector3 | undefined = meeting.normals?.[name];
+      const world: IAutoMovieVector3 | undefined =
+        normal === undefined
+          ? undefined
+          : AutoMovieEngineQuaternion.rotateVector(heading, normal);
+      const turn: number | undefined = meeting.turns?.[name];
       frames[name] = {
         position: place(local),
         rotation:
-          normal === undefined
+          world === undefined
             ? heading
-            : AutoMovieEngineQuaternion.multiply(
-                arc(AutoMovieEngineQuaternion.rotateVector(heading, normal)),
-                heading,
-              ),
+            : props.kind === "handshake" && turn !== undefined
+              ? claspRotation(
+                  world,
+                  props.roles.find((role) => role.name === name)!.side,
+                  turn,
+                )
+              : AutoMovieEngineQuaternion.multiply(arc(world), heading),
       };
     }
-    return { meeting, frames, time: meeting.instants.stroke - context.offset };
+    return {
+      meeting,
+      frames,
+      time: meeting.instants.stroke - context.offset,
+      ...(meeting.turns === undefined ? {} : { turns: meeting.turns }),
+    };
   }
 
   /**
-   * Join two performers while they move: hand in hand, arm in arm, escorted by
-   * the elbow, or in a dance hold, one leading and one following.
+   * Keep a hand on an already placed partner's body region during travel.
    *
-   * Use it for a touch that lasts through travel. Use `share` for a contact made
-   * standing, and `group` for three or more. The leader's act adds its own
-   * walking or dancing base. The follower passes `follow` and needs no base: its
-   * feet step by `AutoMovieMotionHumanStep.follow`, after the leader's.
+   * Use `lead` over the performer's prepared walking or dancing base. With
+   * `follow`, name the partner's earlier `anchor` and begin the hold at its
+   * first toe-off. The performer follows the complete straight, grounded
+   * walk of an identical rig from matching plants, delayed by `delay` or the
+   * seeded touch reaction. The hold must cover the delayed final foot plant.
+   * Plan the partner first, with the receiving regions free of this hold.
+   * Each hold uses a different hand and names a region on `partner`.
+   * The palm is the default surface. The back of the hand and wrist are also
+   * supported when the rig places them on the hand bone. A `grip` may name the
+   * grip socket and adds a closing finger shape. A `bear` places the chosen
+   * surface without adding a finger shape or a load.
    *
-   * Both acts name the partner and their own holds. A hold stays on its region
-   * while both bodies move, and the follower gives as a damped spring between
-   * the two.
+   * The arm holds the surface on the live region from `start` up to `end`, or
+   * through the action's final sample if `end` is omitted. The wrist's attitude
+   * at closure is carried in the site's frame. Fit and check the arm at the
+   * hold boundaries, named keys, and both walks' footfalls. Keep the site
+   * reachable between keys and author any approach or return separately.
+   * Reports `reach.margin`, `contact.touch` and a person contact window per
+   * hold. Only an omitted follower delay draws from skill and seed.
    *
-   * Result: the holding arms, a contact window per hold from `from` to `to`, and
-   * in `follow` the root and the legs with a plant per step. It reports the
-   * default `reach.margin`, and `contact.touch` per hold.
-   *
-   * Skill and seed change nothing: the delay is the compliance's.
-   *
-   * Modeled on Bullet `btGeneric6DofSpring2Constraint`
-   * (`src/BulletDynamics/ConstraintSolver/btGeneric6DofSpring2Constraint.h` at
-   * d3afe76132fc76b0f9b2359cbaef47a3766e7fbb). Partnered stepping through the
-   * hands follows PMC5282658.
+   * Sawers et al. (2017, doi:10.1186/s12984-017-0217-2) motivate keeping the
+   * hands in contact during stepping. Charbonneau et al. (arXiv:2408.05301,
+   * §§3.2, 4) separate the hand task from the stepping controller.
    *
    * @param context The occurrence's context.
    * @param props The partner, the holds, the role and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
-   *   absent partner, or a leader placed after its follower: place it earlier.
-   *   `reach` (axis `holds[i]`) for a hold an arm cannot keep over the travel:
-   *   stand nearer or loosen it. `parameter` (axis `compliance`) for a negative
-   *   delay, or a frequency or damping that is not positive: give one that is.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` for an unavailable or
+   *   self partner or missing placed action, `parameter` for invalid timing,
+   *   duplicate or unsupported holds, missing follower anchor, or spring
+   *   compliance, `base` for a mismatched gait, `affordance` for an occupied
+   *   hand or missing site, and `reach` for a missed key fit.
+   * @todo Spring compliance requires a coupled pair plan that can replant
+   *   both performers. Forearm, elbow and trunk holds need segment constraints.
    */
   export function link<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.ILink<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanMeeting.link",
-      [context, props],
-    );
+    return prepareHumanMeetingLink(context, props);
   }
 
   /**
@@ -528,7 +590,10 @@ export namespace AutoMovieMotionHumanMeeting {
    *   on its own body, or loads of one member over 1: correct it. `reach` (axis
    *   `contacts[i]`) for a contact no posture keeps without passing through a
    *   body, with the greatest depth: move the members or drop it.
-   * @todo Not implemented: the call throws until its body lands.
+   * @todo Publish a contact graph after displayed-motion bounds (#4625) feed
+   *   continuous contact stops (#4430). A stop that changes a member's path
+   *   requires fresh bounds and contact candidates for that member before the
+   *   next stop is chosen.
    */
   export function group<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -625,7 +690,7 @@ export namespace AutoMovieMotionHumanMeeting {
         fix: "wait on one of the partner action's events",
       });
     return (
-      partner.offset + event.ratio * partner.motion.end + delay - context.offset
+      partner.offset + event.time + delay - context.offset
     );
   }
 
@@ -935,4 +1000,21 @@ function prepareArc(): (normal: IAutoMovieVector3) => IAutoMovieQuaternion {
       (Math.atan2(sine, n.y) * 180) / Math.PI,
     );
   };
+}
+
+/** The fitted palm's contact frame, with its fingers along local +Z. */
+function claspRotation(
+  normal: IAutoMovieVector3,
+  side: IAutoMovieMotionHumanMeeting.IShareRole["side"],
+  turn: number,
+): IAutoMovieQuaternion {
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.prepareAxisAngle(normal)(turn),
+    humanMeetingClaspForward(normal, side),
+  );
+  return AutoMovieEngineMath.quaternionFromBasis(
+    AutoMovieEngineVector3.cross(normal, forward),
+    normal,
+    forward,
+  );
 }

@@ -86,6 +86,7 @@ export function test_engine_entity_draw(): void {
   };
   const prepared: IAutoMovieEntity.IPrepared<Link, string> =
     AutoMovieEngineEntity.prepare(entity);
+  const draw = AutoMovieEngineEntity.prepareDraw(model, prepared);
   const pose: (leaf: number) => IAutoMovieMotionPose<Link> = (
     leaf: number,
   ): IAutoMovieMotionPose<Link> => ({
@@ -101,7 +102,7 @@ export function test_engine_entity_draw(): void {
       .transform!;
 
   // 1. Rest.
-  const rest: IAutoMovieModel = AutoMovieEngineEntity.draw(model, prepared, pose(0));
+  const rest: IAutoMovieModel = draw(pose(0));
   TestValidator.predicate(
     "at rest the panel keeps its transform",
     vclose(part(rest, "panel").translation, { x: 1.8, y: 1, z: 0 }, 1e-12) &&
@@ -114,11 +115,8 @@ export function test_engine_entity_draw(): void {
   );
 
   // 2. A quarter turn about the hinge.
-  const open: IAutoMovieModel = AutoMovieEngineEntity.draw(model, prepared, pose(90));
-  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    90,
-  );
+  const open: IAutoMovieModel = draw(pose(90));
+  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   TestValidator.predicate(
     "the panel turns about the hinge",
     vclose(part(open, "panel").translation, { x: 1, y: 1, z: -0.8 }, 1e-12),
@@ -143,7 +141,7 @@ export function test_engine_entity_draw(): void {
   TestValidator.equals(
     "a moved root draws the same model",
     JSON.stringify(
-      AutoMovieEngineEntity.draw(model, prepared, {
+      draw({
         ...pose(90),
         root: { position: { x: 5, y: 0, z: 0 }, rotation: quarter },
       }),
@@ -155,7 +153,7 @@ export function test_engine_entity_draw(): void {
   TestValidator.equals("the input model is unchanged", model.parts[2]!.transform, null);
   TestValidator.equals(
     "drawing twice gives the same model",
-    JSON.stringify(AutoMovieEngineEntity.draw(model, prepared, pose(90))),
+    JSON.stringify(draw(pose(90))),
     JSON.stringify(open),
   );
 }

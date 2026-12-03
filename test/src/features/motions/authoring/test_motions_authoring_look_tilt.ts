@@ -1,19 +1,23 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanLook, AutoMovieMotionHumanPhases } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanLook,
+  AutoMovieMotionHumanPhases,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * A head tilt rolls the head toward one shoulder by a lateral flexion shared
@@ -48,30 +52,25 @@ export async function test_motions_authoring_look_tilt(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
   function tilted(
     roll: IAutoMovieMotionHumanLook.ITilt["roll"],
     performer: IAutoMovieMotionHumanActionContext = context,
   ): {
-    part: IAutoMovieMotionHumanAuthoring.IPart;
+    part: IAutoMovieMotionHumanPreparedPart;
     posture: IAutoMovieMotionHumanPosture;
   } {
-    const part: IAutoMovieMotionHumanAuthoring.IPart =
+    const part: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanLook.tilt(performer, {
         phases,
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
         roll,
       });
-    const modifier: IAutoMovieMotionHumanModifier = part.modifiers[0]!;
-    return {
-      part,
-      posture: modifier.write({
-        posture: entry,
-        seconds: phases.at("contact"),
-        before,
-      }),
-    };
+    const motion = AutoMovieMotionHumanAuthoring.prepare(performer, {
+      phases, base: preparedMotion.part(), parts: [part],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return { part, posture: read(phases.time("contact"), [], undefined, entry) };
   }
   function delta(
     posture: IAutoMovieMotionHumanPosture,
@@ -95,16 +94,11 @@ export async function test_motions_authoring_look_tilt(): Promise<void> {
     nclose(delta(right.posture, "neck", 1), 5) &&
       nclose(delta(right.posture, "head", 1), 5),
   );
-  const modifier: IAutoMovieMotionHumanModifier = left.part.modifiers[0]!;
-  const expected = phases.influence({ from: "start", to: "end" });
   TestValidator.predicate(
-    "the part is one layer-stage head modifier over the window's influence",
-    left.part.primitives.length === 0 &&
-      left.part.modifiers.length === 1 &&
-      modifier.name === "look.tilt start-end" &&
-      modifier.stage === "layer" &&
-      JSON.stringify(modifier.channels) === JSON.stringify(["head"]) &&
-      JSON.stringify(modifier.influence) === JSON.stringify(expected),
+    "the tilt adds to the two cervical joints over its window",
+    left.part.tracks.length === 2 && left.part.tracks.every((track) =>
+      track.type === "joint" && (track.bone === "neck" || track.bone === "head") &&
+      track.blend === "add" && track.start === 0 && track.end === phases.end),
   );
 
   const range: IAutoMovieMotionHumanVariation.IRange = {
@@ -126,7 +120,7 @@ export async function test_motions_authoring_look_tilt(): Promise<void> {
     "a roll range uses the skill endpoints and keeps an explicit roll fixed",
     nclose(delta(novice.posture, "neck", 1), -8) &&
       nclose(delta(elite.posture, "neck", 1), -4) &&
-      left.part.variations === undefined,
+      left.part.variations.length === 0,
   );
   function scatter(seed: string): ReturnType<typeof tilted> {
     return tilted(

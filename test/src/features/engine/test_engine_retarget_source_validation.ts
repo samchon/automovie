@@ -51,7 +51,7 @@ function motion(flexion: number, times: number[] = [0, 1]): IAutoMovieMotion {
     id: "source-motion",
     skeleton: "source-rig",
     duration: 1,
-    loop: false,
+    loop: "none",
     keyframes: times.map(
       (time: number): IAutoMovieKeyframe => ({
         time,

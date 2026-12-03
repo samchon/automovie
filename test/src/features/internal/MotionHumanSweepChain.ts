@@ -39,7 +39,7 @@ export class MotionHumanSweepChain extends AutoMovieMotionHumanChain {
    * @param anchor An optional anchor id.
    * @returns The chain.
    */
-  public override act(
+  public act(
     name: AutoMovieMotionHumanActionName,
     params: object = {},
     anchor?: string,

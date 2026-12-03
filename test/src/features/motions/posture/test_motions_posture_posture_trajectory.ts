@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import {
-  prepareHumanPostureTrajectory
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
+import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -60,8 +58,8 @@ function posture(
 export function test_motions_posture_posture_trajectory(): void {
   const trajectory: (seconds: number) => IAutoMovieMotionHumanPosture =
     prepareHumanPostureTrajectory([
-      { seconds: 0, posture: posture(0.9, 170, 170, 1) },
-      { seconds: 1, posture: posture(1.1, -170, -170, 1.2) },
+      { time: 0, posture: posture(0.9, 170, 170, 1) },
+      { time: 1, posture: posture(1.1, -170, -170, 1.2) },
     ]);
 
   // 1. The knots.
@@ -89,8 +87,8 @@ export function test_motions_posture_posture_trajectory(): void {
   // 3. A limb one knot sets.
   const partial: (seconds: number) => IAutoMovieMotionHumanPosture =
     prepareHumanPostureTrajectory([
-      { seconds: 0, posture: posture(0.9, 0, 0, 1) },
-      { seconds: 1, posture: posture(0.9, 0, 0) },
+      { time: 0, posture: posture(0.9, 0, 0, 1) },
+      { time: 1, posture: posture(0.9, 0, 0) },
     ]);
   TestValidator.predicate(
     "a limb one knot sets is held from it",

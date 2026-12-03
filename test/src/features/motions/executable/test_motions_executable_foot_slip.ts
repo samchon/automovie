@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 import {
   FootSlip
 } from "../../../../../packages/motions/src/executable/cases/FootSlip";
@@ -37,9 +34,9 @@ export function test_motions_executable_foot_slip(): void {
     FootSlip.contact(SOLE).socket,
     "ball",
   );
-  const anchors: Map<string, IAutoMovieVector3> = new Map();
-  const first: number = FootSlip.drift(anchors, "stance", SOLE[1]!);
-  const moved: number = FootSlip.drift(anchors, "stance", {
+  const anchors: FootSlip.Anchors = {};
+  const first: number = FootSlip.drift(anchors, SOLE[1]!);
+  const moved: number = FootSlip.drift(anchors, {
     socket: "ball",
     point: { x: 0.04, y: 0.1, z: 0.21 },
   });

@@ -53,9 +53,9 @@ export function test_motions_compose_joint_timing_agreement(): void {
     helper,
   ]);
   const expected: IAutoMovieMotionJointTiming.IPhase[] = [
-    { name: "clasped", from: 2.0, to: 3.1 },
-    { name: "standing", from: 3.1, to: 3.65 },
-    { name: "seated", from: 3.65, to: 4.25 },
+    { name: "clasped", start: 2.0, end: 3.1 },
+    { name: "standing", start: 3.1, end: 3.65 },
+    { name: "seated", start: 3.65, end: 4.25 },
   ];
   TestValidator.predicate(
     "each phase lasts its slowest role's need",
@@ -63,8 +63,8 @@ export function test_motions_compose_joint_timing_agreement(): void {
       agreed.phases.every(
         (p: IAutoMovieMotionJointTiming.IPhase, i: number): boolean =>
           p.name === expected[i]!.name &&
-          nclose(p.from, expected[i]!.from, 1e-12) &&
-          nclose(p.to, expected[i]!.to, 1e-12),
+          nclose(p.start, expected[i]!.start, 1e-12) &&
+          nclose(p.end, expected[i]!.end, 1e-12),
       ),
   );
   TestValidator.equals("set-out seconds", agreed.starts, {
@@ -93,7 +93,7 @@ export function test_motions_compose_joint_timing_agreement(): void {
   );
   TestValidator.predicate(
     "a lone phase lasts its one need",
-    nclose(turned.phases[1]!.to - turned.phases[1]!.from, 0.3, 1e-12),
+    nclose(turned.phases[1]!.end - turned.phases[1]!.start, 0.3, 1e-12),
   );
 
   // 3. Refusals.

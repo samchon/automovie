@@ -1,6 +1,6 @@
 import {
   AutoMovieArchetypeHorse,
-  type AutoMovieArchetypeQuadruped,
+  AutoMovieArchetypeQuadruped,
   AutoMovieArchetypeRefusal,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";

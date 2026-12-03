@@ -1,13 +1,11 @@
-import {
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEngineSparseQuadratic,
-} from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieEngineMotionBallistic } from "@automovie/engine";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { qclose } from "../../internal/qclose";
+
 /**
- * `AutoMovieEngineMotionBallistic` reads a ball's flight in closed form, and
- * `AutoMovieEngineSparseQuadratic` refuses until its solver lands.
+ * `AutoMovieEngineMotionBallistic` reads a ball's flight in closed form.
  *
  * Scenarios:
  *
@@ -26,7 +24,12 @@ import { TestValidator } from "@nestia/e2e";
  *    ln 2 / 0.5 m along.
  * 6. A ball held 0.1 m along +X from a palm moving at 1 m/s along +X and
  *    turning at 2 rad/s about +Z leaves at (1, 0.2, 0) m/s.
- * 7. A sparse program refuses with `unimplemented`.
+ * 7. A fixed visual rotation survives a plane rebound and zero drag uses
+ *    the same drop and rebound times.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Reads ballistic states and impact times from the public drop, gate and release operations.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the drop parabola, the specified restitution, the free coast solution and the rigid point velocity.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the dimensions, flight events and independently specified rotation.
  */
 export function test_engine_motion_ballistic(): void {
   const g: number = 9.80665;
@@ -150,25 +153,28 @@ export function test_engine_motion_ballistic(): void {
   );
 
   // 7.
-  const empty: AutoMovieEngineSparseQuadratic.IMatrix = {
-    rows: 0,
-    columns: 0,
-    start: [0],
-    index: [],
-    value: [],
-  };
-  TestValidator.equals(
-    "a sparse program refuses until its solver lands",
-    AutoMovieEngineSparseQuadratic.prepare({
-      hessian: empty,
-      constraints: empty,
-    }).solve({
-      hessian: empty,
-      linear: [],
-      constraints: empty,
-      lower: [],
-      upper: [],
-    }),
-    { success: false, type: "unimplemented" },
+  const fixed: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
+  const painted = AutoMovieEngineMotionBallistic.prepare({
+    origin: { x: 0, y: 1.92, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    gravity,
+    radius: 0.12,
+    end: 3,
+    drag: { coefficient: 0, area: 1, mass: 1 },
+    attitude: { kind: "fixed", rotation: fixed },
+    impacts: [{
+      point: { x: 0, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      restitution: 0.767,
+    }],
+  });
+  fixed.y = 0;
+  painted.at(touch).rotation!.y = 0;
+  TestValidator.predicate(
+    "painted ball keeps its authored frame through the rebound",
+    () =>
+      Math.abs(painted.impacts[0]!.time - touch) <= 1e-12 &&
+      Math.abs(painted.at(peak).position.y - drop.at(peak).position.y) <= 1e-12 &&
+      qclose(painted.at(peak).rotation!, { x: 0, y: 1, z: 0, w: 0 }, 1e-12),
   );
 }

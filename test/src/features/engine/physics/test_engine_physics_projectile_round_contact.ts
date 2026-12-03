@@ -9,7 +9,23 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/** Exercise the round feature roots separately from the thickness-based scan. */
+/**
+ * Find first contact from the quadratic motion of fixed round shapes.
+ *
+ * Scenarios:
+ *
+ * 1. A sphere enters at a clipped interval endpoint, agrees with the scan and
+ *    retains tie order against a plane.
+ * 2. Capsule tips and finite shafts yield different roots. A double root gives
+ *    contact without a sign change.
+ * 3. Two crossing shafts touch first at their interior, including a tangent
+ *    contact. Shifting a shaft beyond the intersection selects its tip.
+ * 4. Parallel axes give the same first root in either moving-axis direction.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify clipped roots, feature intervals, tangency and axis direction.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads firstContact through the public Physics projectile API with fixed typed shapes.
+ * @evidence contracts/development/testing.md#independent-expectations Solve the horizontal quadratic at the analytic separation of the axes for each face, edge and tip.
+ */
 export function test_engine_physics_projectile_round_contact(): void {
   const transform: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
@@ -112,5 +128,57 @@ export function test_engine_physics_projectile_round_contact(): void {
     "the double root retains contact without a change of sign",
     tangent !== null && Math.abs(tangent.time - tangentTime) <= 1e-14 &&
       Math.abs(tangent.point.y - 0.25) <= 1e-14,
+  );
+
+  const movingShaft: IAutoMovieProjectile = {
+    origin: { x: 1.5, y: -0.25, z: -1 },
+    velocity: { x: -1, y: 0, z: 0 },
+    gravity: { x: -4, y: 0, z: 0 },
+    attitude: { kind: "fixed" },
+  };
+  const slanted: IAutoMovieVector3 = { x: 0, y: 0.5, z: 2 };
+  function twoCapsules(
+    projectile: IAutoMovieProjectile,
+    tail: IAutoMovieVector3,
+  ): IAutoMovieHit | null {
+    return AutoMovieEnginePhysicalProjectile.firstContact(
+      projectile,
+      [post],
+      { start: 0, end: 1 },
+      { radius: 0.25, thickness: 5, tail },
+    );
+  }
+  const shafts: IAutoMovieHit | null = twoCapsules(movingShaft, slanted);
+  TestValidator.predicate(
+    "interior shaft separation reaches the summed radii at half a second",
+    shafts?.time === 0.5 &&
+      Math.abs(shafts.point.x - 0.25) <= 1e-14 &&
+      Math.abs((shafts.normal?.x ?? 0) - 1) <= 1e-14,
+  );
+  const grazingShafts: IAutoMovieHit | null = twoCapsules(
+    {
+      ...movingShaft,
+      origin: { ...movingShaft.origin, x: 0.75 },
+      gravity: { x: 2, y: 0, z: 0 },
+    },
+    slanted,
+  );
+  TestValidator.predicate(
+    "the two interior shafts touch at the minimum of x(t) = 0.5 + (t - 0.5)^2",
+    grazingShafts?.time === 0.5,
+  );
+  const edge: IAutoMovieHit | null = twoCapsules(
+    { ...movingShaft, origin: { x: 1.5, y: 0, z: 0.25 } },
+    { x: 0, y: 0, z: 2 },
+  );
+  TestValidator.predicate(
+    "the moving tip reaches the fixed shaft before the other features",
+    edge !== null && Math.abs(edge.time - capTime) <= 1e-14 &&
+      Math.abs((edge.normal?.z ?? 0) - 0.5) <= 1e-14,
+  );
+  TestValidator.predicate(
+    "parallel axes extend the axial span whichever way the moving shaft points",
+    hit(2.5, [post], undefined, { x: 0, y: -2, z: 0 })?.time === 0.5 &&
+      hit(-2.5, [post], undefined, { x: 0, y: 2, z: 0 })?.time === 0.5,
   );
 }

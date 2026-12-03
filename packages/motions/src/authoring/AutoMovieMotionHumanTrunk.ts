@@ -2,6 +2,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
+  AutoMovieEngineMath,
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionStack,
   AutoMovieEngineQuaternion,
@@ -17,7 +18,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
@@ -48,7 +48,8 @@ import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { prepareTrunkHeadClearance } from "./internal/prepareTrunkHeadClearance";
+import { prepareTrunkHeadRecourse } from "./internal/prepareTrunkHeadRecourse";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
@@ -252,8 +253,7 @@ export namespace AutoMovieMotionHumanTrunk {
    *   the planted ankles' dorsiflexion (forward) or plantar flexion (backward)
    *   room from that posture is less than the tilt along the facing, with
    *   `feasible` that room (fix: lean less, or share the lean with the hips).
-   * @todo A back or chest goal in `within` is not implemented: a lean that
-   *   gives one throws until its body lands.
+   * A back or chest goal places the upper back or sternum.
    */
   export function lean<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -264,16 +264,6 @@ export namespace AutoMovieMotionHumanTrunk {
       props,
       props.phases.influence(props),
     );
-    if (
-      (props.within ?? []).some(
-        (goal: IAutoMovieMotionHumanEffectorGoal): boolean =>
-          goal.effector.type === "back" || goal.effector.type === "chest",
-      )
-    )
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanTrunk.lean (back or chest within)",
-        [context, props],
-      );
     // A lean against a steady force takes the angle whose tangent is the
     // force's share on this body over the body's weight.
     const angle: number | undefined =
@@ -347,10 +337,10 @@ export namespace AutoMovieMotionHumanTrunk {
       thoracic: spine[1]?.value ?? 0,
       cervical: spine[2]?.value ?? 0,
     };
-    const leans: readonly IAutoMovieMotionHumanAuthoring.ILean[] = goals.map(
+    const leans: readonly IAutoMovieMotionHumanTrunk.IWithinLean[] = goals.map(
       (
         goal: IAutoMovieMotionHumanEffectorGoal,
-      ): IAutoMovieMotionHumanAuthoring.ILean => ({
+      ): IAutoMovieMotionHumanTrunk.IWithinLean => ({
         goal,
         start: influence.start,
         time: influence.start + influence.rise,
@@ -445,32 +435,32 @@ export namespace AutoMovieMotionHumanTrunk {
   ): IAutoMovieMotionHumanPreparedPart {
     if (props.leans.length === 0) return prepareHumanPart({});
     props.leans.forEach(
-      (lean: IAutoMovieMotionHumanAuthoring.ILean, i: number): void => {
+      (lean: IAutoMovieMotionHumanTrunk.IWithinLean, i: number): void => {
         const type: IAutoMovieMotionHumanEffector["type"] =
           lean.goal.effector.type;
-        if (type !== "hand" && type !== "head" && type !== "held")
+        if (type !== "hand" && type !== "held" && !isTrunkPoint(type))
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: `leans[${i}].goal.effector`,
             value: type,
             feasible: {
               kind: "alternatives",
-              values: ["hand", "head", "held"],
+              values: ["hand", "head", "held", "back", "chest"],
             },
-            reason: `the trunk keeps a hand or held prop within reach or carries a head point onto a goal, not a ${type}`,
-            fix: "lean for a hand, head or held prop, or state the lean with toward and angle",
+            reason: `a hinge cannot carry the ${type} effector onto a goal`,
+            fix: "name a hand, held prop, head, chest or back",
           });
       },
     );
     const influence: IAutoMovieMotionInfluence = {
       start: Math.min(
         ...props.leans.map(
-          (lean: IAutoMovieMotionHumanAuthoring.ILean): number => lean.start,
+          (lean: IAutoMovieMotionHumanTrunk.IWithinLean): number => lean.start,
         ),
       ),
       end: Math.max(
         ...props.leans.map(
-          (lean: IAutoMovieMotionHumanAuthoring.ILean): number => lean.end,
+          (lean: IAutoMovieMotionHumanTrunk.IWithinLean): number => lean.end,
         ),
       ),
       // Each goal's own weight ramps its hinge, so the whole stays at one
@@ -484,15 +474,15 @@ export namespace AutoMovieMotionHumanTrunk {
     // tolerance, its own or the defaults' contact point.
     const least: IAutoMovieMotionHumanDefault.INumbered | undefined =
       props.leans.some(
-        (lean: IAutoMovieMotionHumanAuthoring.ILean): boolean =>
-          lean.goal.effector.type !== "head" && lean.goal.margin === undefined,
+        (lean: IAutoMovieMotionHumanTrunk.IWithinLean): boolean =>
+          !isTrunkPoint(lean.goal.effector.type) && lean.goal.margin === undefined,
       )
         ? AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" })
         : undefined;
     const contact: IAutoMovieMotionHumanDefault.INumbered | undefined =
       props.leans.some(
-        (lean: IAutoMovieMotionHumanAuthoring.ILean): boolean =>
-          lean.goal.effector.type === "head" &&
+        (lean: IAutoMovieMotionHumanTrunk.IWithinLean): boolean =>
+          isTrunkPoint(lean.goal.effector.type) &&
           lean.goal.tolerance?.position === undefined,
       )
         ? AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" })
@@ -502,10 +492,10 @@ export namespace AutoMovieMotionHumanTrunk {
       ...(contact === undefined ? [] : [contact.use]),
     ];
     const wrists: readonly IWrist[] = props.leans.map(
-      (lean: IAutoMovieMotionHumanAuthoring.ILean): IWrist => {
+      (lean: IAutoMovieMotionHumanTrunk.IWithinLean): IWrist => {
         const effector: IAutoMovieMotionHumanEffector = lean.goal.effector;
         const reach: number =
-          effector.type === "head"
+          isTrunkPoint(effector.type)
             ? headTolerance(lean.goal, contact?.value ?? 0)
             : armReach(
                 context,
@@ -545,15 +535,26 @@ export namespace AutoMovieMotionHumanTrunk {
         hinges.map((hinge: IHinge): AutoMovieHumanSide | null => hinge.arm),
         context.subject,
         (i: number): string => `leans[${i}].goal.target`,
+        props.leans.some((lean): boolean => lean.goal.effector.type === "back")
+          ? BACK_HINGE
+          : 0,
       );
     const weights: readonly ((t: number) => number)[] = props.leans.map(
       prepareHeld,
     );
+    const surfaceGoals: readonly number[] = props.leans.flatMap(
+      (lean: IAutoMovieMotionHumanTrunk.IWithinLean, index: number): number[] =>
+        lean.goal.effector.type === "back" || lean.goal.effector.type === "chest"
+          ? [index]
+          : [],
+    );
+    const headLimits: IAutoMovieMotionHumanLimits["joints"] | undefined =
+      surfaceGoals.length === 0 ? undefined : AutoMovieMotionHumanLimits.of(context).joints;
     // Every goal is read at its own keys, and between them where it moves; the
     // lean holds the hinge read at `time` while it rises and the one at
     // `readEnd` after it.
     const keys: readonly IInfluenceKeyTime[] = props.leans
-      .flatMap((lean: IAutoMovieMotionHumanAuthoring.ILean): IInfluenceKeyTime[] =>
+      .flatMap((lean: IAutoMovieMotionHumanTrunk.IWithinLean): IInfluenceKeyTime[] =>
         influenceKeyTimes(
           {
             start: lean.start,
@@ -593,34 +594,59 @@ export namespace AutoMovieMotionHumanTrunk {
               ? wrist(beneath, Math.min(key.time, readOf(lean)))
               : undefined,
         );
-        const [low, high] = shared(beneath)(held)[0]!;
+        const [low, high] = shared(beneath)(held).reduce((nearest, next) =>
+          Math.abs(closestHinge(next)) < Math.abs(closestHinge(nearest))
+            ? next
+            : nearest,
+        );
         return { key, beneath, held, low, high };
       },
     );
     const anchors: ReadonlyMap<number, number> = new Map(
-      fitted.map(({ key, low }: IHingeKey): [number, number] => [key.time, low]),
+      fitted.map(({ key, low, high }: IHingeKey): [number, number] => [
+        key.time,
+        closestHinge([low, high]),
+      ]),
     );
+    const changes: readonly IHumanChangeKey[] = fitted.map(
+      ({ key, beneath, held, low, high }: IHingeKey): IHumanChangeKey => {
+        let pitch: number = closestHinge([low, high]);
+        for (const [i, lean] of props.leans.entries()) {
+          if (held[i] !== undefined) continue;
+          const weight: number = weights[i]!(key.time);
+          if (weight === 0) continue;
+          const anchor: number =
+            key.time < lean.time ? lean.time : (lean.holdEnd ?? lean.end);
+          const approach: number = weight * anchors.get(anchor)!;
+          if (Math.abs(approach) > Math.abs(pitch)) pitch = approach;
+        }
+        const accepted: number = Math.min(high, Math.max(low, pitch));
+        const changed: IAutoMovieMotionHumanPosture =
+          accepted === 0 ? beneath : leaning(beneath, accepted);
+        return {
+          ...key,
+          beneath,
+          changed:
+            headLimits !== undefined && accepted !== 0 &&
+            surfaceGoals.some((i: number): boolean =>
+              held[i] !== undefined || weights[i]!(key.time) > 0,
+            )
+              ? rightHead(changed, -accepted, headLimits)
+              : changed,
+        };
+      },
+    );
+    // A neutral hinge leaves the base in charge of its leg tracks and plants.
+    if (
+      changes.every(
+        ({ beneath, changed }: IHumanChangeKey): boolean => changed === beneath,
+      )
+    )
+      return prepareHumanPart({ defaults: uses });
     return prepareHumanPart({
       tracks: prepareHumanChange(
         context,
-        fitted.map(
-          ({ key, beneath, held, low, high }: IHingeKey): IHumanChangeKey => {
-            let pitch: number = low;
-            for (const [i, lean] of props.leans.entries()) {
-              if (held[i] !== undefined) continue;
-              const weight: number = weights[i]!(key.time);
-              if (weight === 0) continue;
-              const anchor: number =
-                key.time < lean.time ? lean.time : (lean.holdEnd ?? lean.end);
-              pitch = Math.max(pitch, weight * anchors.get(anchor)!);
-            }
-            return {
-              ...key,
-              beneath,
-              changed: pitch === 0 ? beneath : leaning(beneath, Math.min(high, pitch)),
-            };
-          },
-        ),
+        changes,
         influence.start,
         influence.end,
       ),
@@ -921,7 +947,35 @@ export namespace AutoMovieMotionHumanTrunk {
           }),
         influence.start,
         influence.end,
+      ).filter(
+        (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+          track.type !== "limb" ||
+          legs.some((side) => track.limb === `${side}Leg`),
       ),
+      // A metric crouch holds its fitted ankles on the entered ground.
+      // Publish those plants for the span claimed by the crouch's leg tracks.
+      contacts:
+        knee === undefined &&
+        context.carrier === undefined &&
+        (context.beneath?.length ?? 0) === 0
+          ? context.entry.supports.flatMap((support) =>
+              support.kind === "plant" &&
+              support.support.kind === "ground" &&
+              legs.some(
+                (side) =>
+                  context.entry.feet[side].planted &&
+                  support.part === `${side}Foot`,
+              )
+                ? [
+                    {
+                      ...support,
+                      start: influence.start / props.phases.end,
+                      end: influence.end / props.phases.end,
+                    },
+                  ]
+                : [],
+            )
+          : [],
       defaults: [lifted, flexed, anklePeak, pelvisPeak].flatMap(
         (read: IAutoMovieMotionHumanDefault.INumbered | undefined) =>
           read === undefined ? [] : [read.use],
@@ -942,17 +996,17 @@ export namespace AutoMovieMotionHumanTrunk {
    * The head point is the goal's `IHead` effector (the forehead, the crown, the
    * mouth, the chin or the back of the head: the body's own surface region of
    * that name), carried onto the goal's frame, offset by the goal's `offset`.
-   * The goal is read at every second when it is `live` (the default for a site
-   * on another entity), a reaction `delay` earlier until `time`, and once at
-   * `start` when it is `frozen` (the default for any other frame). The chain
-   * from the spine up to the head is solved under each joint's range by the
-   * engine's chain reach (`AutoMovieEngineMotionChain.reach`, FABRIK, Aristidou
-   * and Lasenby 2011), cold-started from the posture before it at each second,
-   * and each joint turns from where that posture holds it toward its solved
-   * rotation by the weight: 0 at `start`, rising minimum-jerk to 1 at `time`, held
-   * to `holdEnd` (`time` when absent), falling back to 0 at `end`. With `turn`, the
+   * A `live` goal (the default for a site on another entity) is read at the
+   * contact keys. A `frozen` goal (the default for other frames) is read at
+   * the opening. At preparation keys, the engine's FABRIK chain reach
+   * (Aristidou and Lasenby 2011) fits the spine through the head within each
+   * joint's range, starting from the posture beneath. Playback reads the
+   * prepared tracks: zero weight at `start`, full weight at `time` through
+   * `holdEnd` (`time` when absent), and zero at `end`. With `turn`, the
    * neck and the head first turn by it, half each, so the noses clear in a
-   * cheek kiss and the head point still lands on the goal. With `lean`, the
+   * cheek kiss and the head point still lands on the goal. For contact with
+   * another head, the fit also keeps the two head colliders within the film's
+   * skin allowance at each contact key. With `lean`, the
    * body above the hip joints first hinges forward by the hinge that carries
    * the head point nearest the goal (within the hip flexion the planted legs
    * leave; the legs keep their goals), and the spine and the neck close the
@@ -992,18 +1046,13 @@ export namespace AutoMovieMotionHumanTrunk {
    *   spine and the neck within their ranges brings the head point within the
    *   `contact.point` default of the goal, with `value` the miss in metres
    *   (fix: bring the target nearer the head, or step or lean closer first).
-   * @todo `recourse` is not implemented: a head reach that gives it throws
-   *   until its body lands.
+   * When both feet support the posture, `recourse` tries the requested heel
+   * rise or knee lowering in order, fitting only at the prepared keys.
    */
   export function head<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.IHead<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    if (props.recourse !== undefined)
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanTrunk.head (recourse)",
-        [context, props],
-      );
     const effector: IAutoMovieMotionHumanEffectorGoal["effector"] =
       props.goal.effector;
     if (effector.type !== "head")
@@ -1055,21 +1104,25 @@ export namespace AutoMovieMotionHumanTrunk {
         ? frame
         : prepareHumanFrame(context, target, goal.delay)().at;
     const offset: IAutoMovieVector3 | undefined = goal.offset?.position;
-    function pointAt(t: number): IAutoMovieVector3 {
+    function targetAt(t: number): IAutoMovieRigidTransform {
       const read: IAutoMovieRigidTransform =
         t < start ? delayed(t) : frame(t);
       return offset === undefined
-        ? read.position
-        : AutoMovieEngineVector3.add(
-            read.position,
-            AutoMovieEngineQuaternion.rotateVector(read.rotation, offset),
-          );
+        ? read
+        : {
+            rotation: read.rotation,
+            position: AutoMovieEngineVector3.add(
+              read.position,
+              AutoMovieEngineQuaternion.rotateVector(read.rotation, offset),
+            ),
+          };
     }
-    const frozen: IAutoMovieVector3 | undefined = live
+    const frozen: IAutoMovieRigidTransform | undefined = live
       ? undefined
-      : pointAt(influence.start);
-    const point: (t: number) => IAutoMovieVector3 =
-      frozen === undefined ? pointAt : (): IAutoMovieVector3 => frozen;
+      : targetAt(influence.start);
+    const goalAt: (t: number) => IAutoMovieRigidTransform =
+      frozen === undefined ? targetAt : () => frozen;
+    const clearance = prepareTrunkHeadClearance(context, region, target);
     // The head's turn, shared by the neck and the head, held inside the solve.
     const turn: IAutoMovieMotionHumanJoints.Angles | undefined =
       props.turn === undefined || props.turn === 0
@@ -1114,12 +1167,19 @@ export namespace AutoMovieMotionHumanTrunk {
         point: region.point,
         solver: HEAD_KEY,
       });
+    function fit(goal: AutoMovieEngineMotionChain.IReachGoal): IAutoMovieMotionChain.IReachResult {
+      context.work?.({
+        kind: "solve",
+        operation: "AutoMovieEngineMotionChain.reach",
+        command: "AutoMovieMotionHumanTrunk.head",
+      });
+      return reach(goal);
+    }
     function solve(
       posture: IAutoMovieMotionHumanPosture,
-      t: number,
+      goalPoint: IAutoMovieVector3,
       weight: number,
     ): ISolvedHead {
-      const goalPoint: IAutoMovieVector3 = point(t);
       const opened: IAutoMovieMotionHumanPosture = staged(
         posture,
         goalPoint,
@@ -1129,7 +1189,7 @@ export namespace AutoMovieMotionHumanTrunk {
       return {
         opened,
         placed,
-        result: reach({
+        result: fit({
           base: placed.base,
           parent: placed.parent,
           target: goalPoint,
@@ -1138,8 +1198,26 @@ export namespace AutoMovieMotionHumanTrunk {
     }
     const stance: (t: number) => IAutoMovieMotionHumanPosture =
       prepareReadHumanStance(context);
+    const recourse = props.recourse?.length
+      ? prepareTrunkHeadRecourse(body, props.recourse, tolerance.value)
+      : undefined;
     const write: ReturnType<typeof prepareHumanChainWrite> =
       prepareHumanChainWrite(body, chain);
+    function display(solved: ISolvedHead, weight: number): IAutoMovieMotionHumanPosture {
+      return write(
+        solved.opened,
+        solved.placed,
+        weight === 1
+          ? solved.result.rotations
+          : solved.result.rotations.map(
+              (rotation: IAutoMovieQuaternion, i: number): IAutoMovieQuaternion =>
+                AutoMovieEngineQuaternion.prepareSlerp(
+                  solved.placed.base[i]!,
+                  rotation,
+                )(weight),
+            ),
+      );
+    }
     const weighted: (t: number) => number =
       AutoMovieEngineMotionStack.prepareWeight(influence);
     const keys: readonly IInfluenceKeyTime[] = [
@@ -1162,16 +1240,15 @@ export namespace AutoMovieMotionHumanTrunk {
             const contact: boolean = key.time === start || key.time === end;
             if (weight === 0 && !contact)
               return { ...key, beneath, changed: beneath };
-            const solved: ISolvedHead = solve(
-              beneath,
-              key.time,
-              contact ? 1 : weight,
-            );
-            context.work?.({
-              kind: "solve",
-              operation: "AutoMovieEngineMotionChain.reach",
-              command: "AutoMovieMotionHumanTrunk.head",
-            });
+            const goalFrame: IAutoMovieRigidTransform = goalAt(key.time);
+            function from(posture: IAutoMovieMotionHumanPosture): ISolvedHead {
+              return solve(posture, goalFrame.position, contact ? 1 : weight);
+            }
+            const first: ISolvedHead = from(beneath);
+            const solved: ISolvedHead =
+              recourse === undefined || first.result.residual <= tolerance.value
+                ? first
+                : recourse(beneath, first, from, (fitted): number => fitted.result.residual);
             const miss: number = solved.result.residual;
             if (contact && miss > tolerance.value)
               throw new AutoMovieMotionHumanRefusal({
@@ -1182,24 +1259,51 @@ export namespace AutoMovieMotionHumanTrunk {
                 fix: "bring the target nearer the head, or step or lean closer first",
               });
             if (weight === 0) return { ...key, beneath, changed: beneath };
-            return {
-              ...key,
-              beneath,
-              changed: write(
-                solved.opened,
-                solved.placed,
-                solved.result.rotations.map(
-                  (
-                    rotation: IAutoMovieQuaternion,
-                    i: number,
-                  ): IAutoMovieQuaternion =>
-                    AutoMovieEngineQuaternion.prepareSlerp(
-                      solved.placed.base[i]!,
-                      rotation,
-                    )(weight),
-                ),
+            const changed: IAutoMovieMotionHumanPosture = display(solved, weight);
+            if (clearance === undefined || key.time < start || key.time > end)
+              return { ...key, beneath, changed };
+            const gap = clearance(key.time);
+            const minimum: number = -AutoMovieEngineFilmTolerance.SELF;
+            const distance: number = gap(changed);
+            if (distance >= minimum) return { ...key, beneath, changed };
+
+            // FABRIK with a prescribed tip attitude (Aristidou and Lasenby,
+            // 2011, Fig. 11). Keep the staged turn if it clears. If needed,
+            // turn by the shortest arc so the two surface normals oppose.
+            const tip: IAutoMovieQuaternion = solved.placed.frames.at(-1)!.rotation;
+            const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+              goalFrame.rotation,
+              { x: 0, y: -1, z: 0 },
+            );
+            const aligned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineMath.rotationBetween(
+                AutoMovieEngineQuaternion.rotateVector(tip, region.normal),
+                outward,
               ),
-            };
+              tip,
+            );
+            let best: number = distance;
+            for (const rotation of [tip, aligned]) {
+              const result: IAutoMovieMotionChain.IReachResult = fit({
+                base: solved.placed.base,
+                parent: solved.placed.parent,
+                target: goalFrame.position,
+                rotation,
+              });
+              if (result.residual > tolerance.value) continue;
+              const candidate: IAutoMovieMotionHumanPosture = display({ ...solved, result }, weight);
+              const separation: number = gap(candidate);
+              if (separation >= minimum) return { ...key, beneath, changed: candidate };
+              best = Math.max(best, separation);
+            }
+            throw new AutoMovieMotionHumanRefusal({
+              kind: "reach",
+              axis: "goal.target",
+              value: -best,
+              feasible: { kind: "range", minimum: 0, maximum: -minimum, unit: "m" },
+              reason: `at ${key.time.toFixed(3)} s the head colliders still overlap by ${(-1000 * best).toFixed(1)} mm while holding the head site`,
+              fix: "place the performers farther apart or use a head site facing the approach",
+            });
           },
         ),
         influence.start,
@@ -1317,11 +1421,11 @@ export namespace AutoMovieMotionHumanTrunk {
    * `AutoMovieMotionHumanBalance.keep`. Skill reaches it only through
    * `prepares`, the anticipatory lead before the limb moves.
    *
-   * The shift is solved once, on the posture so far at `time`: every primitive of
-   * the act, so the limb another part holds out is counted. The part is a
-   * `balance`-stage modifier on the root, named `trunk.counterbalance` and its
-   * window's instants; its influence weighs the shift. It reports no defaults
-   * and names no events.
+   * The shift is solved once on the posture beneath at `time`, including a
+   * limb held out by another part. The influence weighs the additive root
+   * shift, and the supporting legs close again on the stance's ankles. A
+   * shift within film refinement leaves the stance alone. It reports no
+   * defaults and names no events.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window and the instant of fullest extension.
@@ -1346,6 +1450,10 @@ export namespace AutoMovieMotionHumanTrunk {
     const back: number = prepareHumanTrunkPoseBalanced(context.body)(
       stance(time),
     );
+    if (
+      Math.abs(back * influence.peak) <= AutoMovieEngineFilmTolerance.REFINEMENT
+    )
+      return prepareHumanPart({ variations });
     const weighted: (t: number) => number =
       AutoMovieEngineMotionStack.prepareWeight(influence);
     return prepareHumanPart({
@@ -1932,10 +2040,10 @@ function prepareWayTo(
 }
 
 /*
- * The last second whose goal a lean reads (`ILean.readEnd`): `holdEnd` when
+ * The last second whose goal a lean reads (`IWithinLean.readEnd`): `holdEnd` when
  * absent, `end` when that is absent too.
  */
-function readOf(lean: IAutoMovieMotionHumanAuthoring.ILean): number {
+function readOf(lean: IAutoMovieMotionHumanTrunk.IWithinLean): number {
   return lean.readEnd ?? lean.holdEnd ?? lean.end;
 }
 
@@ -1944,7 +2052,7 @@ function readOf(lean: IAutoMovieMotionHumanAuthoring.ILean): number {
  * `time`, 1 until `holdEnd` (`end` when absent), back to 0 at `end`.
  */
 function prepareHeld(
-  lean: IAutoMovieMotionHumanAuthoring.ILean,
+  lean: IAutoMovieMotionHumanTrunk.IWithinLean,
 ): (t: number) => number {
   const influence: IAutoMovieMotionInfluence = {
     start: lean.start,
@@ -1964,7 +2072,7 @@ interface IWithinHeld {
 
 /* A goal, the reach it may use and, for a held prop, its wrist goal. */
 interface IWrist {
-  lean: IAutoMovieMotionHumanAuthoring.ILean;
+  lean: IAutoMovieMotionHumanTrunk.IWithinLean;
   reach: number;
   held?: IWithinHeld;
 }
@@ -2000,12 +2108,14 @@ function prepareWrist(
     lean.goal.target,
   )().at;
   const side: AutoMovieHumanSide = sideOf(goal);
-  const headPoint:
+  const surfacePoint:
     | ((posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3)
     | undefined =
     effector.type === "head"
       ? prepareHeadPoint(context, effector.point ?? "forehead")
-      : undefined;
+      : effector.type === "back" || effector.type === "chest"
+        ? prepareTrunkPoint(context, effector.type === "back" ? "upperBack" : "sternum")
+        : undefined;
   const approach: IAutoMovieVector3 | undefined = lean.goal.approach;
   const offset: IAutoMovieVector3 | undefined = lean.goal.offset?.position;
   return (
@@ -2015,7 +2125,7 @@ function prepareWrist(
     const { position, rotation }: IAutoMovieRigidTransform = frame(t);
     return {
       side,
-      ...(headPoint === undefined ? {} : { from: headPoint(posture) }),
+      ...(surfacePoint === undefined ? {} : { from: surfacePoint(posture) }),
       ...(approach === undefined
         ? {}
         : {
@@ -2047,9 +2157,16 @@ function prepareHeadPoint(
   context: IAutoMovieMotionHumanActionContext,
   point: NonNullable<IAutoMovieMotionHumanEffectorHead["point"]>,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  return prepareTrunkPoint(context, headRegion(point));
+}
+
+/** Evaluate one surface point on the prepared trunk posture. */
+function prepareTrunkPoint(
+  context: IAutoMovieMotionHumanActionContext,
+  name: AutoMovieHumanoidRegion,
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const region: IAutoMovieHumanoidSurfaces.IFrame =
-    body.surfaces.regions[headRegion(point)];
+  const region: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[name];
   const requested: readonly AutoMovieHumanoidBone[] = [region.bone];
   const index: number = AutoMovieEngineBoneIndex[region.bone];
   const authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> =
@@ -2091,9 +2208,52 @@ function headTolerance(
   );
 }
 
+/** The maximum backward hinge from the original backToBack staging law. */
+const BACK_HINGE: number = 25;
+
+/** Share a head-righting pitch between the neck and head within their ranges. */
+function rightHead(
+  posture: IAutoMovieMotionHumanPosture,
+  pitch: number,
+  limits: IAutoMovieMotionHumanLimits["joints"],
+): IAutoMovieMotionHumanPosture {
+  const neck: number = posture.joints.neck?.[0] ?? 0;
+  const head: number = posture.joints.head?.[0] ?? 0;
+  const neckRange = limits.neck?.flexion;
+  const headRange = limits.head?.flexion;
+  const headMin: number = (headRange?.minimum ?? head) - head;
+  const headMax: number = (headRange?.maximum ?? head) - head;
+  const neckMin: number = (neckRange?.minimum ?? neck) - neck;
+  const neckMax: number = (neckRange?.maximum ?? neck) - neck;
+  const total: number = Math.min(headMax + neckMax, Math.max(headMin + neckMin, pitch));
+  const atNeck: number = Math.min(
+    neckMax,
+    total - headMin,
+    Math.max(neckMin, total - headMax, total / 2),
+  );
+  return {
+    ...posture,
+    joints: {
+      ...posture.joints,
+      neck: added(posture.joints.neck, [atNeck, 0, 0], 1),
+      head: added(posture.joints.head, [total - atNeck, 0, 0], 1),
+    },
+  };
+}
+
+/** The hinge nearest upright in an admitted interval. */
+function closestHinge([low, high]: readonly [number, number]): number {
+  return Math.min(high, Math.max(low, 0));
+}
+
+/** Whether a hinge must carry its own surface point. */
+function isTrunkPoint(type: IAutoMovieMotionHumanEffector["type"]): boolean {
+  return type === "head" || type === "chest" || type === "back";
+}
+
 /* A goal as a hinge keeps it within reach. */
 interface IHinge {
-  lean: IAutoMovieMotionHumanAuthoring.ILean;
+  lean: IAutoMovieMotionHumanTrunk.IWithinLean;
 
   /* The arm whose shoulder the hinge carries; none for a head point. */
   arm: AutoMovieHumanSide | null;
@@ -2124,7 +2284,7 @@ function prepareHinge(
 ): IHinge {
   return {
     lean: goal.lean,
-    arm: goal.lean.goal.effector.type === "head" ? null : sideOf(goal),
+    arm: isTrunkPoint(goal.lean.goal.effector.type) ? null : sideOf(goal),
     wrist: prepareWrist(context, goal),
   };
 }

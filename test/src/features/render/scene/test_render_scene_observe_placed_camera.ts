@@ -65,7 +65,7 @@ export function test_render_scene_observe_placed_camera(): void {
     camera.updateWorldMatrix(true, false);
     return AutoMovieRenderInspectionCamera.observePlaced({
       sample: {
-        time: { filmSeconds: 0 },
+        time: { filmTime: 0 },
         scene,
         camera,
         width: 100,

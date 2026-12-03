@@ -44,13 +44,14 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. The carrier starts, reaches the midpoint of its turn, and settles at the
- *    last key. The displayed hands keep their rigid contact offsets on both
- *    handles. Reading the same midpoint again reproduces its frame and hands.
+ * 1. A course authored in a stationary fixture's translated and turned frame
+ *    reaches the expected world poses. The displayed hands keep their rigid
+ *    contact offsets on both handles from the start through settling.
+ *    Reading the same midpoint again reproduces its frame and hands.
  * 2. A schedule cut at the midpoint holds the carrier at the cut transform
  *    through the remainder of the film.
- * 3. A path that reads its own carrier root and two simultaneously placed paths
- *    both refuse.
+ * 3. A moving fixture, a path that reads its own carrier root, and two
+ *    simultaneously placed paths all refuse.
  */
 export async function test_motions_perform_prepared_carrier(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -62,16 +63,25 @@ export async function test_motions_perform_prepared_carrier(): Promise<void> {
     yaw: 0,
     proficiency: { type: "level", level: "trained" },
   };
-  function stage(chain: AutoMovieMotionHumanChain): AutoMovieMotionHumanPerformance {
+  const yaw: (degrees: number) => IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const fixture: IAutoMovieMotionHumanProp = {
+    subject: "course-marker",
+    fixed: true,
+    frame: { position: { x: -1, y: 0, z: 2 }, rotation: yaw(90) },
+    points: {},
+  };
+  function stage(
+    chain: AutoMovieMotionHumanChain,
+    marker: IAutoMovieMotionHumanProp = fixture,
+  ): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({
       seed: "prepared-carrier",
       performers: [actor],
-      props: [prop],
+      props: [prop, marker],
       composition: chain.node,
     });
   }
-  const yaw: (degrees: number) => IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function frame(share: number): IAutoMovieRigidTransform {
     return {
       position: {
@@ -80,6 +90,16 @@ export async function test_motions_perform_prepared_carrier(): Promise<void> {
         z: 0.36 + 0.035 * share,
       },
       rotation: yaw(10 * share),
+    };
+  }
+  function localFrame(share: number): IAutoMovieRigidTransform {
+    return {
+      position: {
+        x: 2 - (0.36 + 0.035 * share),
+        y: prop.frame.position.y,
+        z: 1 + 0.025 * share,
+      },
+      rotation: yaw(10 * share - 90),
     };
   }
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
@@ -112,9 +132,10 @@ export async function test_motions_perform_prepared_carrier(): Promise<void> {
             start: "contact",
             end: "relax",
             release: "end",
+            frame: { type: "root", entity: fixture.subject },
             path: [
-              { time: "contact", pose: frame(0) },
-              { time: "relax", pose: frame(1) },
+              { time: "contact", pose: localFrame(0) },
+              { time: "relax", pose: localFrame(1) },
             ],
           });
         return {
@@ -139,6 +160,10 @@ export async function test_motions_perform_prepared_carrier(): Promise<void> {
   const playback: AutoMovieMotionHumanPerformance = stage(push);
   const bones: (t: number) => IAutoMovieResolvedBones = playback.bones("actor");
   const driven: (t: number) => IAutoMovieRigidTransform = playback.prop(prop.subject);
+  const handles: ((t: number) => IAutoMovieRigidTransform)[] = sides.map(
+    (side: AutoMovieHumanSide): ((t: number) => IAutoMovieRigidTransform) =>
+      playback.site(prop.subject, side),
+  );
   const stand: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
     props: [prop],
   });
@@ -160,14 +185,20 @@ export async function test_motions_perform_prepared_carrier(): Promise<void> {
     });
   }
   const midpoint: IAutoMovieVector3[] = grips(0.9);
-  // At halfway, the two-key quintic has completed half its displacement.
-  for (const [t, share] of [[0.4, 0], [1.5, 1], [0.9, 0.5]] as const) {
+  // At one quarter and one half, 10u^3 - 15u^4 + 6u^5 gives these shares.
+  for (const [t, share] of [
+    [0.4, 0], [1.5, 1], [0.65, 0.103515625], [0.9, 0.5],
+  ] as const) {
     const expected: IAutoMovieRigidTransform = frame(share);
     expectFrame(`carrier at ${t} s`, driven(t), expected);
     const point: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
       AutoMovieEngineRigidTransform.preparePoint(expected);
     for (const [i, grip] of grips(t).entries()) {
       const contact: IAutoMovieVector3 = point(prop.affordances![i]!.frame.translation);
+      TestValidator.predicate(
+        `${sides[i]} material handle at ${t} s`,
+        vclose(handles[i]!(t).position, contact, 1e-9),
+      );
       const distance: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(grip, contact),
       );
@@ -190,6 +221,25 @@ export async function test_motions_perform_prepared_carrier(): Promise<void> {
     }),
   );
   expectFrame("the carrier holds the cut frame", cut.prop(prop.subject)(1.5), frame(0.5));
+
+  const moving: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => stage(push, {
+      ...fixture,
+      motion: (t: number): IAutoMovieRigidTransform => ({
+        ...fixture.frame,
+        position: {
+          ...fixture.frame.position,
+          x: fixture.frame.position.x + 0.01 * Math.max(0, t - 1),
+        },
+      }),
+    }),
+  );
+  TestValidator.equals(
+    "a root without a rest certificate needs live placement",
+    [moving?.kind, moving?.axis],
+    ["parameter", "props.carrier.track"],
+  );
 
   const track: IAutoMovieMotionHumanPreparedProp = {
     type: "prop",

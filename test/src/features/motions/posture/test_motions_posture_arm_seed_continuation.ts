@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
-import { resolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/resolveHumanArmChain";
-import { HumanArmSeedContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedContinuation";
-import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/resolveHumanArmChain";
+import { prepareHumanArmSeedContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedContinuation";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -56,18 +56,19 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
     pose,
     others: [],
   };
-  const c: HumanArmTrajectoryModel.IContext = HumanArmTrajectoryContext({
+  const c: HumanArmTrajectoryModel.IContext = prepareHumanArmTrajectoryContext(
+    body,
+    ["right"],
+  )({
     body,
     times: [0, 1, 2],
     bases: [base, base, base],
     arms: [{ side: "right", rest, sites: [] }],
     still: true,
   });
-  const wrist: IAutoMovieVector3 = resolveHumanArmChain(
-    c.setups[0]!,
+  const wrist: IAutoMovieVector3 = prepareResolveHumanArmChain(c.setups[0]!)(
     c.frames[0]![1]!,
-    c.rest[0]!,
-  ).wrist;
+  )(c.rest[0]!).wrist;
   const goal: HumanArmTrajectoryModel.ISite = {
     point: { ...wrist, x: wrist.x + 0.25 },
     contact: { x: 0, y: 0, z: 0 },
@@ -86,17 +87,16 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
     };
   }
   const requested: number[] = [];
-  const solved: number[][] | undefined = HumanArmSeedContinuation(
+  const solved: number[][] | undefined = prepareHumanArmSeedContinuation(
     context,
-    c.rest,
     at,
-    (trial, q) => {
+    (trial) => (q) => {
       requested.push(trial.sites[0]![1]!.point.x);
       const next: number[] = [...q[0]!];
       next[0] = next[0]! + 1;
       return { x: [next], met: true };
     },
-  );
+  )(c.rest);
   TestValidator.predicate(
     "all target steps and corrections are carried",
     requested.length === 50 &&
@@ -106,31 +106,28 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
   );
 
   let count: number = 0;
-  const refused: number[][] | undefined = HumanArmSeedContinuation(
+  const refused: number[][] | undefined = prepareHumanArmSeedContinuation(
     context,
-    c.rest,
     at,
-    (_, q) => ({
+    () => (q) => ({
       x: q.map((row: readonly number[]): number[] => [...row]),
       met: ++count < 2,
     }),
-  );
+  )(c.rest);
   TestValidator.equals(
     "stop at the first impossible continuation",
     [count, refused],
     [2, undefined],
   );
 
-  const hand: IAutoMovieQuaternion = placeHumanArm(
-    c.setups[0]!,
+  const hand: IAutoMovieQuaternion = preparePlaceHumanArm(c.setups[0]!)(
     c.frames[0]![1]!,
-    c.rest[0]!,
-  ).hand;
+  )(c.rest[0]!).hand;
   const axis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const turn = (degrees: number): IAutoMovieQuaternion =>
     AutoMovieEngineQuaternion.multiply(
       hand,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, degrees),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees),
     );
   const asked: HumanArmTrajectoryModel.IContext = {
     ...context,
@@ -147,11 +144,10 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
     ],
   };
   let corrections: number = 0;
-  const outside: number[][] | undefined = HumanArmSeedContinuation(
+  const outside: number[][] | undefined = prepareHumanArmSeedContinuation(
     asked,
-    c.rest,
     at,
-    (trial, q) => ({
+    (trial) => (q) => ({
       x: q.map((row: readonly number[]): number[] => [...row]),
       met:
         ++corrections < 50 ||
@@ -163,7 +159,7 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
           ),
         ) >= Math.cos((10 * Math.PI) / 180),
     }),
-  );
+  )(c.rest);
   TestValidator.equals(
     "the final authored cone rejects the pose 15 degrees off its axis",
     [corrections, outside],

@@ -88,7 +88,7 @@ export function test_engine_film_effect_population_verification(): void {
       draft.frameRate = { numerator: 25, denominator: 1 };
       draft.effect.start = 12 / 25;
       draft.effect.end = 24 / 25;
-      draft.effect.fixedStepSeconds = 1 / 25;
+      draft.effect.fixedStepDuration = 1 / 25;
     },
     (draft: IAutoMovieCompiledFilmEffect): void => {
       draft.effect.id = "fog";

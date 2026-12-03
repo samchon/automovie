@@ -334,7 +334,7 @@ export namespace motionHumanLawCovering {
         }).distance;
       if (m.value > motionHumanLawSweep.SKIN)
         out.push(
-          `${law} | ${row} | ${bodies[0]}+${bodies[1]} | ${seed} | ${subject} | mirror ${m.value.toFixed(4)} over ${motionHumanLawSweep.SKIN} at ${m.seconds.toFixed(2)} s (${m.where})`,
+          `${law} | ${row} | ${bodies[0]}+${bodies[1]} | ${seed} | ${subject} | mirror ${m.value.toFixed(4)} over ${motionHumanLawSweep.SKIN} at ${m.time.toFixed(2)} s (${m.where})`,
         );
     }
     return out;

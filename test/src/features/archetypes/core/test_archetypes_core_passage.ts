@@ -46,12 +46,9 @@ function plan(
     kind: "plan",
     trajectory: {
       kind: "timed",
-      samples: [
-        { seconds: 0, ...origin },
-        { seconds: 4, ...position(4) },
-      ],
+      samples: [{ time: 0, ...origin }, { time: 4, ...position(4) }],
     },
-    duration: 4,
+    end: 4,
     length: 4 * speedX,
     peak: speedX,
     instants: [],
@@ -69,10 +66,9 @@ function plan(
         reverse: false,
         placement: {
           translation: position(seconds),
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
             { x: 0, y: 1, z: 0 },
-            yaw,
-          ),
+          )(yaw),
           scale: { x: 1, y: 1, z: 1 },
         },
       };

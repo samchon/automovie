@@ -18,6 +18,10 @@ import { vclose } from "../../internal/vclose";
  * 2. Spatial twist rolls the link at 0.75 m without changing its forward axis.
  * 3. A closed square wraps across the seam and across laps.
  * 4. Empty links, invalid lengths or gaps and insufficient arc length refuse.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the bend, spatial roll, wrap, and invalid geometry cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepare paths and lay the chain through the public engine entry point.
+ * @evidence contracts/development/testing.md#independent-expectations Derive stations from straight segment lengths, chord direction from the right triangle, and roll from a quarter turn.
  */
 export function test_engine_motion_chain_along(): void {
   const points: readonly IAutoMovieVector3[] = [

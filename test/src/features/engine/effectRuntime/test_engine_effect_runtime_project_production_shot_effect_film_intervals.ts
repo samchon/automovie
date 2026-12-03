@@ -25,18 +25,16 @@ export function test_engine_effect_runtime_project_production_shot_effect_film_i
   const intervals: IAutoMovieShotEffectFilmInterval[] =
     AutoMovieEngineEffect.projectProductionShotEffectFilmIntervals({
       timeline: filmEffectTimeline(),
-      shots: new Map([
-        [
-          "shot",
-          {
-            effects: [
-              { id: "a", zone: "yard", start: 0.5, end: 1 },
-              { id: "b", zone: "yard", start: 1.5, end: 3 },
-              { id: "c", zone: "yard", start: 4, end: 5 },
-            ],
-          },
-        ],
-      ]),
+      shots: [
+        {
+          id: "shot",
+          effects: [
+            { id: "a", zone: "yard", start: 0.5, end: 1 },
+            { id: "b", zone: "yard", start: 1.5, end: 3 },
+            { id: "c", zone: "yard", start: 4, end: 5 },
+          ],
+        },
+      ],
     });
   TestValidator.equals("frames", intervals, [
     { cue: "a", shot: "shot", zone: "yard", startFrame: 12, endFrame: 24 },

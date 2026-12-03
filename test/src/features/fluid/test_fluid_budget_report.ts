@@ -99,7 +99,7 @@ export function test_fluid_budget_report(): void {
   );
 
   const expectedCourant: number =
-    domain.solver.fixedStepSeconds *
+    domain.solver.fixedStepDuration *
     Math.sqrt(domain.solver.gravity * domain.solver.referenceDepth) *
     Math.sqrt(
       1 / (domain.grid.cellX * domain.grid.cellX) +

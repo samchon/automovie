@@ -34,17 +34,17 @@ export function assertSportSaltoFlight(
     .at(-1)!;
   function at(name: string): number {
     return (
-      segment.start +
-      segment.plan.events.find(
+      segment.offset +
+      segment.motion.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === name,
-      )!.share *
-        segment.plan.duration
+      )!.time
     );
   }
   const from: number = at("takeoff");
   const to: number = at("touchdown");
-  const start: IAutoMovieQuaternion = performance.pose(subject, from).root!
-    .rotation;
+  const pose: ReturnType<IAutoMovieMotionHumanPerformance.IView["pose"]> =
+    performance.pose(subject);
+  const start: IAutoMovieQuaternion = pose(from).root!.rotation;
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(start);
   const samples: number = Math.ceil((to - from) * 60);
   let previous: number = 0;
@@ -53,7 +53,7 @@ export function assertSportSaltoFlight(
   for (let k: number = 1; k <= samples; k++) {
     // The jump stops applying its airborne turn at touchdown itself.
     const time: number = k === samples ? to - 1e-6 : from + k / 60;
-    end = performance.pose(subject, time).root!.rotation;
+    end = pose(time).root!.rotation;
     const long: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.multiply(back, end),
       { x: 0, y: 1, z: 0 },

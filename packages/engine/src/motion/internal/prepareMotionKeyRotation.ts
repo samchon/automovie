@@ -25,7 +25,7 @@ import {
 } from "./prepareMotionKeySegments";
 
 interface IRotationSpan {
-  readonly stop: boolean;
+  readonly restsAtEnds: boolean;
   readonly at: (u: number) => IAutoMovieQuaternion;
   readonly rate: ((u: number) => IAutoMovieVector3) | undefined;
   readonly speedBound: number | undefined;
@@ -41,8 +41,8 @@ type Compiled = ICompiledMotionKeyChannel<
 /**
  * Bind an aligned rotation curve to the shared clock.
  *
- * The stop arc supplies parent-frame radians per second. The Godot cubic
- * preserves the value across log-chart choices with unavailable rate and bounds.
+ * Stop arcs and stationary spans supply parent-frame radians per second.
+ * The moving Godot cubic preserves the value across log-chart choices.
  */
 export function prepareMotionKeyRotation(
   clock: IMotionKeyClock,
@@ -80,11 +80,25 @@ export function prepareMotionKeyRotation(
       spans.push(prepareStop(a, b, h));
       continue;
     }
+    const behind: IAutoMovieQuaternion = values[i - 1] ?? a;
+    const ahead: IAutoMovieQuaternion = values[i + 2] ?? b;
+    if ([behind, b, ahead].every((q: IAutoMovieQuaternion): boolean =>
+      q.x === a.x && q.y === a.y && q.z === a.z && q.w === a.w,
+    )) {
+      spans.push({
+        restsAtEnds: true,
+        at: (): IAutoMovieQuaternion => ({ ...a }),
+        rate: zero,
+        peak: 0,
+        speedBound: 0,
+      });
+      continue;
+    }
     const value: IRotationSpan["at"] | undefined = prepareSpherical(
-      values[i - 1] ?? a,
+      behind,
       a,
       b,
-      values[i + 2] ?? b,
+      ahead,
       clock.spans[i - 1],
       h,
       clock.spans[i + 1],
@@ -92,7 +106,7 @@ export function prepareMotionKeyRotation(
     if (value === undefined)
       return rotationDomain(paths.value(i + 1), clock.times[i + 1]!);
     spans.push({
-      stop: false,
+      restsAtEnds: false,
       at: value,
       rate: undefined,
       peak: undefined,
@@ -116,7 +130,7 @@ export function prepareMotionKeyRotation(
       const index: number = incoming ? at.key - 1 : at.key;
       const span: IRotationSpan | undefined = spans[index];
       if (span === undefined) return zero();
-      return span.stop ? zero() : undefined;
+      return span.restsAtEnds ? zero() : undefined;
     },
   };
   const segments: readonly Curve.ISegment[] = Object.freeze(
@@ -196,7 +210,7 @@ function prepareStop(
   ];
   const crossSquared: Fraction = dot(cross, cross);
   if (crossSquared.numerator === 0n)
-    return { stop: true, at, rate: zero, peak: 0, speedBound: 0 };
+    return { restsAtEnds: true, at, rate: zero, peak: 0, speedBound: 0 };
 
   // Q = normalize(a f + b g). The exact normalized-weight derivative is
   // 2 Im(b conj(a)) (f g' - g f') / |a f + b g|² in parent coordinates.
@@ -250,7 +264,7 @@ function prepareStop(
     0,
   );
   return {
-    stop: true,
+    restsAtEnds: true,
     at,
     rate,
     speedBound,

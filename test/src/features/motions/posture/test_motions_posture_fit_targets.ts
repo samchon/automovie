@@ -1,6 +1,8 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieQuaternion,
@@ -12,10 +14,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import type { IHumanFitTargetsReading } from "../../../../../packages/motions/src/posture/internal/IHumanFitTargetsReading";
-import { humanFitTargetsTilt } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsTilt";
-import { humanFitTargetsRows } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsRows";
-import { humanFitTargetsMisses } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsMisses";
-import { humanFitTargetsResidual } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsResidual";
+import { prepareHumanFitTargetsTilt } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsTilt";
+import { prepareHumanFitTargetsRows } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsRows";
+import { prepareHumanFitTargetsMisses } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsMisses";
+import { prepareHumanFitTargetsResidual } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsResidual";
 
 /** Rounding of a few products and one quaternion's angle, metres or radians. */
 const ROUNDING: number = 1e-12;
@@ -41,7 +43,7 @@ const MOTIONS: IAutoMovieMotionHumanJacobian.IMotion[] = [
 /** A reading with the effector at a point, unturned, and the hips placed. */
 function reading(
   point: IAutoMovieVector3,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(),
+  bones: IHumanFitTargetsReading["bones"] = [],
 ): IHumanFitTargetsReading {
   return { points: [point], turns: [IDENTITY], bones };
 }
@@ -58,27 +60,27 @@ interface IRow {
 function rows(
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
   at: IHumanFitTargetsReading,
-): { equal: IRow[]; bounded: ReturnType<typeof humanFitTargetsRows> } {
+): {
+  equal: IRow[];
+  bounded: ReturnType<ReturnType<typeof prepareHumanFitTargetsRows>>;
+} {
   const equal: IRow[] = [];
-  const bounded: ReturnType<typeof humanFitTargetsRows> = humanFitTargetsRows(
-    {
-      at,
-      motions: MOTIONS,
-      units: [1, 1],
-      index: [0, 1],
-      targets: [target],
-      price: 1,
-    },
-    (
-      key: string,
-      f: (r: IHumanFitTargetsReading) => number,
-      goal: number,
-      coef: number[],
-    ): void => {
-      equal.push({ key, f, goal, coef });
-    },
-    MM,
-  );
+  const bounded: ReturnType<ReturnType<typeof prepareHumanFitTargetsRows>> =
+    prepareHumanFitTargetsRows(
+      { units: [1, 1], index: [0, 1], targets: [target] },
+      MOTIONS.map((motion) => motion.moves),
+      MM,
+    )(
+      { at, motions: MOTIONS, price: 1 },
+      (
+        key: string,
+        f: (r: IHumanFitTargetsReading) => number,
+        goal: number,
+        coef: number[],
+      ): void => {
+        equal.push({ key, f, goal, coef });
+      },
+    );
   return { equal, bounded };
 }
 
@@ -151,8 +153,8 @@ export function test_motions_posture_fit_targets(): void {
       agree(point.equal[1]!.coef, [0, 0]) &&
       agree(point.equal[2]!.coef, [0, -300]) &&
       nclose(point.equal[2]!.f(reading({ ...P, z: 0.21 })), 0.21, ROUNDING) &&
-      agree(humanFitTargetsMisses(exact, at, 0), [0, 0, -0.05]) &&
-      nclose(humanFitTargetsResidual(exact, at, 0).point, 50, 1e-9),
+      agree(prepareHumanFitTargetsMisses(exact, 0)(at), [0, 0, -0.05]) &&
+      nclose(prepareHumanFitTargetsResidual(exact, 0)(at).point, 50, 1e-9),
   );
 
   // 2. A contact within a radius.
@@ -169,7 +171,7 @@ export function test_motions_posture_fit_targets(): void {
       nclose(ball.bounded[0]!.row.u, -30, 1e-9) &&
       ball.bounded[0]!.row.l === -Infinity &&
       agree(ball.bounded[0]!.row.coef, [0, 300]) &&
-      agree(humanFitTargetsMisses(within, at, 0), [0.03]),
+      agree(prepareHumanFitTargetsMisses(within, 0)(at), [0.03]),
   );
 
   // 3. One axis.
@@ -181,19 +183,27 @@ export function test_motions_posture_fit_targets(): void {
   TestValidator.predicate(
     "a contact held on one axis",
     rows(level, at).equal.length === 1 &&
-      agree(humanFitTargetsMisses(level, at, 0), [-0.1]),
+      agree(prepareHumanFitTargetsMisses(level, 0)(at), [-0.1]),
   );
 
   // 4. A held rotation.
   const turned: IAutoMovieMotionHumanBodyFitTypes.ITarget = {
     bone: "leftHand",
     goal: P,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      90,
+    ),
   };
   TestValidator.predicate(
     "a held rotation",
-    agree(humanFitTargetsMisses(turned, at, 0), [0, 0, 0, 0, 0, Math.PI / 2]) &&
-      nclose(humanFitTargetsResidual(turned, at, 0).turn, 90, 1e-9),
+    agree(prepareHumanFitTargetsMisses(turned, 0)(at), [
+      0,
+      0,
+      0,
+      0,
+      0,
+      Math.PI / 2,
+    ]) && nclose(prepareHumanFitTargetsResidual(turned, 0)(at).turn, 90, 1e-9),
   );
 
   // 5. A planar contact's normal.
@@ -203,41 +213,33 @@ export function test_motions_posture_fit_targets(): void {
     axes: [],
     normal: { local: { x: 0, y: 1, z: 0 }, world: { x: 0, y: 0, z: 1 } },
   };
-  const tilt: IAutoMovieVector3 = humanFitTargetsTilt(flat, IDENTITY);
+  const tilt: IAutoMovieVector3 = prepareHumanFitTargetsTilt(flat)(IDENTITY);
   TestValidator.predicate(
     "a planar contact's normal",
     agree([tilt.x, tilt.y, tilt.z], [-Math.PI / 2, 0, 0]) &&
-      agree(humanFitTargetsMisses(flat, at, 0), [0, Math.PI / 2]) &&
-      nclose(humanFitTargetsResidual(flat, at, 0).turn, 90, 1e-9),
+      agree(prepareHumanFitTargetsMisses(flat, 0)(at), [0, Math.PI / 2]) &&
+      nclose(prepareHumanFitTargetsResidual(flat, 0)(at).turn, 90, 1e-9),
   );
 
   // 6. A plant on a moving bone.
-  const hips: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const hips: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
-    90,
-  );
-  const carried: IHumanFitTargetsReading = reading(
-    P,
-    new Map([
-      [
-        "hips",
-        {
-          bone: "hips",
-          localRotation: hips,
-          worldPosition: { x: 0, y: 1, z: 0 },
-          worldRotation: hips,
-        },
-      ],
-    ]),
-  );
+  )(90);
+  const anchors: (IAutoMovieResolvedBone | undefined)[] = [];
+  anchors[AutoMovieEngineBoneIndex.hips] = {
+    bone: "hips",
+    localRotation: hips,
+    worldPosition: { x: 0, y: 1, z: 0 },
+    worldRotation: hips,
+  };
+  const carried = reading(P, anchors);
   TestValidator.predicate(
     "a plant held in its support's frame",
     agree(
-      humanFitTargetsMisses(
+      prepareHumanFitTargetsMisses(
         { bone: "leftHand", on: "hips", goal: { x: -0.2, y: 0, z: 0.3 } },
-        carried,
         0,
-      ),
+      )(carried),
       [0, 0, 0],
     ),
   );
@@ -281,9 +283,10 @@ export function test_motions_posture_fit_targets(): void {
     "fixed goal axes transform point, normal, rotation and Jacobian together",
     agree(exactRows.equal[0]!.coef, [0, 0]) &&
       agree(exactRows.equal[1]!.coef, [1000, 200]) &&
-      humanFitTargetsMisses(fixed, attained, 0).every((miss: number): boolean =>
-        nclose(miss, 0, ROUNDING),
-      ),
+      prepareHumanFitTargetsMisses(
+        fixed,
+        0,
+      )(attained).every((miss: number): boolean => nclose(miss, 0, ROUNDING)),
   );
   TestValidator.predicate(
     "a lateral interval keeps both limits and the same signed slope at its centre",
@@ -295,8 +298,8 @@ export function test_motions_posture_fit_targets(): void {
       agree([centredRow.row.l, centredRow.row.u], [-5, 5]) &&
       requiredRow.row.weight === undefined &&
       agree([requiredRow.row.l, requiredRow.row.u], [-5, 5]) &&
-      agree(humanFitTargetsMisses(lateral, at, 0), [0.015]) &&
-      agree(humanFitTargetsMisses(lateral, below, 0), [0.005]) &&
-      agree(humanFitTargetsMisses(lateral, attained, 0), [0]),
+      agree(prepareHumanFitTargetsMisses(lateral, 0)(at), [0.015]) &&
+      agree(prepareHumanFitTargetsMisses(lateral, 0)(below), [0.005]) &&
+      agree(prepareHumanFitTargetsMisses(lateral, 0)(attained), [0]),
   );
 }

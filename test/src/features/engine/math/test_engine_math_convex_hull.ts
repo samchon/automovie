@@ -36,7 +36,8 @@ export function test_engine_math_convex_hull(): void {
   function v(x: number, z: number): IAutoMovieVector3 {
     return { x, y: 0, z };
   }
-  const square: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D([
+  const hull = AutoMovieEngineMath.prepareConvexHull2D();
+  const square: IAutoMovieVector3[] = hull([
     v(0, 0),
     v(2, 0),
     v(2, 2),
@@ -46,108 +47,109 @@ export function test_engine_math_convex_hull(): void {
   TestValidator.equals("square", square.length, 4);
   TestValidator.equals(
     "duplicates",
-    AutoMovieEngineMath.convexHull2D([v(0, 0), v(0, 0), v(1, 0)]).length,
+    hull([v(0, 0), v(0, 0), v(1, 0)]).length,
     2,
   );
   TestValidator.equals(
     "collinear",
-    AutoMovieEngineMath.convexHull2D([v(0, 0), v(1, 0), v(2, 0)]).length,
+    hull([v(0, 0), v(1, 0), v(2, 0)]).length,
     2,
   );
   TestValidator.equals(
     "single",
-    AutoMovieEngineMath.convexHull2D([v(5, 5)]).length,
+    hull([v(5, 5)]).length,
     1,
   );
-  TestValidator.equals("empty", AutoMovieEngineMath.convexHull2D([]).length, 0);
+  TestValidator.equals("empty", hull([]).length, 0);
   TestValidator.equals(
     "equal x",
-    AutoMovieEngineMath.convexHull2D([v(0, 2), v(0, 0), v(2, 1)]).length,
+    hull([v(0, 2), v(0, 0), v(2, 1)]).length,
     3,
   );
 
+  const contains = AutoMovieEngineMath.preparePointInHull(square);
   TestValidator.equals(
     "inside",
-    AutoMovieEngineMath.pointInHull(v(1, 1), square),
+    contains(v(1, 1)),
     true,
   );
   TestValidator.equals(
     "outside",
-    AutoMovieEngineMath.pointInHull(v(3, 1), square),
+    contains(v(3, 1)),
     false,
   );
   TestValidator.equals(
     "segment hull",
-    AutoMovieEngineMath.pointInHull(
+    AutoMovieEngineMath.preparePointInHull(hull([v(0, 0), v(1, 0)]))(
       v(0, 0),
-      AutoMovieEngineMath.convexHull2D([v(0, 0), v(1, 0)]),
     ),
     false,
   );
 
+  const distance = AutoMovieEngineMath.preparePointHullDistance(square);
   TestValidator.equals(
     "distance inside",
-    AutoMovieEngineMath.pointHullDistance(v(1, 1), square),
+    distance(v(1, 1)),
     0,
   );
   TestValidator.equals(
     "distance beside",
-    AutoMovieEngineMath.pointHullDistance(v(3, 1), square),
+    distance(v(3, 1)),
     1,
   );
   TestValidator.equals(
     "distance to vertex",
-    AutoMovieEngineMath.pointHullDistance(v(3, 0), [v(0, 0)]),
+    AutoMovieEngineMath.preparePointHullDistance([v(0, 0)])(v(3, 0)),
     3,
   );
   TestValidator.equals(
     "distance to nothing",
-    AutoMovieEngineMath.pointHullDistance(v(0, 0), []),
+    AutoMovieEngineMath.preparePointHullDistance([])(v(0, 0)),
     Infinity,
   );
   TestValidator.equals(
     "distance to segment",
-    AutoMovieEngineMath.pointHullDistance(v(1, 1), [v(0, 0), v(2, 0)]),
+    AutoMovieEngineMath.preparePointHullDistance([v(0, 0), v(2, 0)])(v(1, 1)),
     1,
   );
 
-  const edge: IAutoMovieHullEdge = AutoMovieEngineMath.nearestHullEdge(
-    v(3, 1),
-    square,
-  );
+  const edge: IAutoMovieHullEdge = AutoMovieEngineMath.prepareNearestHullEdge(square)(v(3, 1));
   TestValidator.equals("nearest edge distance", edge.distance, 1);
-  const single: IAutoMovieHullEdge = AutoMovieEngineMath.nearestHullEdge(
-    v(3, 0),
-    [v(0, 0)],
-  );
+  const single: IAutoMovieHullEdge = AutoMovieEngineMath.prepareNearestHullEdge([v(0, 0)])(v(3, 0));
   TestValidator.equals("single vertex distance", single.distance, 3);
   TestValidator.equals("collapsed edge", single.start, single.end);
   TestValidator.predicate(
     "empty hull",
     throwsError(
-      () => AutoMovieEngineMath.nearestHullEdge(v(0, 0), []),
+      () => AutoMovieEngineMath.prepareNearestHullEdge([])(v(0, 0)),
       ["nonempty hull"],
     ),
   );
 
+  const project = AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+    v(0, 0),
+    v(2, 0),
+  );
   TestValidator.equals(
     "clamp before",
-    AutoMovieEngineMath.closestPointOnSegmentXZ(v(-1, 0), v(0, 0), v(2, 0)),
+    project(v(-1, 0)),
     v(0, 0),
   );
   TestValidator.equals(
     "project",
-    AutoMovieEngineMath.closestPointOnSegmentXZ(v(1, 1), v(0, 0), v(2, 0)),
+    project(v(1, 1)),
     v(1, 0),
   );
   TestValidator.equals(
     "clamp after",
-    AutoMovieEngineMath.closestPointOnSegmentXZ(v(3, 0), v(0, 0), v(2, 0)),
+    project(v(3, 0)),
     v(2, 0),
   );
   TestValidator.equals(
     "zero length",
-    AutoMovieEngineMath.closestPointOnSegmentXZ(v(1, 1), v(5, 5), v(5, 5)),
+    AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(v(5, 5), v(5, 5))(
+      v(1, 1),
+    ),
     v(5, 5),
   );
 }

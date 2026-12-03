@@ -35,7 +35,7 @@ function cord(
     overrides: {
       id: "cord",
       solver: {
-        fixedStepSeconds: 1 / 240,
+        fixedStepDuration: 1 / 240,
         gravity: { x: 0, y: -G, z: 0 },
         drag: 4,
         iterations: 16,
@@ -209,19 +209,17 @@ export function test_soft_cord_xpbd(): void {
   });
   function solved(refine: number): number {
     return sag(
-      AutoMovieEngineSoftBody.simulateSoftBodyCore(
+      AutoMovieEngineSoftBody.prepareSimulateSoftBodyCore(
         {
-          ...hung,
-          solver: {
-            ...hung.solver,
-            fixedStepSeconds: hung.solver.fixedStepSeconds / refine,
-            maxSteps: hung.solver.maxSteps * refine,
+            ...hung,
+            solver: {
+              ...hung.solver,
+              fixedStepDuration: hung.solver.fixedStepDuration / refine,
+              maxSteps: hung.solver.maxSteps * refine,
+            },
           },
-        },
-        hung.solver.maxSteps * refine,
         null,
-        null,
-      ),
+      )(hung.solver.maxSteps * refine, null),
       1,
     );
   }
@@ -250,19 +248,17 @@ export function test_soft_cord_xpbd(): void {
   // 2. Iteration independence of an elastic cord.
   function elastic(iterations: number): number {
     return sag(
-      AutoMovieEngineSoftBody.simulateSoftBodyCore(
+      AutoMovieEngineSoftBody.prepareSimulateSoftBodyCore(
         {
-          ...hung,
-          solver: {
-            ...hung.solver,
-            iterations,
-            compliance: { structural: 1e-3, shear: 0, bend: 1e3 },
+            ...hung,
+            solver: {
+              ...hung.solver,
+              iterations,
+              compliance: { structural: 1e-3, shear: 0, bend: 1e3 },
+            },
           },
-        },
-        hung.solver.maxSteps,
         null,
-        null,
-      ),
+      )(hung.solver.maxSteps, null),
       1,
     );
   }
@@ -306,15 +302,13 @@ export function test_soft_cord_xpbd(): void {
           least = Math.min(least, segments(p, i, j));
     },
   };
-  AutoMovieEngineSoftBody.simulateSoftBodyCore(
-    coil,
+  AutoMovieEngineSoftBody.prepareSimulateSoftBodyCore(coil, null)(
     coil.solver.maxSteps,
-    null,
     null,
     watch,
   );
   const travel: number =
-    coil.solver.fixedStepSeconds * coil.solver.referenceSpeed;
+    coil.solver.fixedStepDuration * coil.solver.referenceSpeed;
   check(
     `the dropped coil's least segment separation ${least.toFixed(5)} m stays above ${(2 * radius - travel).toFixed(5)} m`,
     least >= 2 * radius - travel,
@@ -353,7 +347,10 @@ export function test_soft_cord_xpbd(): void {
     };
     domain.solver = { ...domain.solver, maxSteps: 480 };
     const end: IAutoMovieSoftBodyState =
-      AutoMovieEngineSoftBody.simulateSoftBodyCore(domain, 480, null, null);
+      AutoMovieEngineSoftBody.prepareSimulateSoftBodyCore(domain, null)(
+        480,
+        null,
+      );
     // A slip carries the heavy end down and the light end up by the same
     // length, while the cord's settling and stretch lower both: half the
     // difference of the two ends' drops is the slip alone.
@@ -374,20 +371,22 @@ export function test_soft_cord_xpbd(): void {
 
   // 5. The observer agrees with absolute seeks, and the budget counts pairs.
   const seen: Map<number, number[]> = new Map();
-  AutoMovieEngineSoftBody.simulateSoftBodyCore(coil, 120, null, null, {
-    step: (step: number, positions: Float64Array): void => {
-      if (step % 40 === 0) seen.set(step, Array.from(positions));
-    },
-  });
+  AutoMovieEngineSoftBody.prepareSimulateSoftBodyCore(coil, null)(
+    120,
+    null,
+    {
+        step: (step: number, positions: Float64Array): void => {
+          if (step % 40 === 0) seen.set(step, Array.from(positions));
+        },
+      },
+  );
   check(
     "every observed step is the absolute seek's state to the bit",
     [40, 80, 120].every((step: number): boolean => {
-      const seek: number[] = AutoMovieEngineSoftBody.simulateSoftBodyCore(
+      const seek: number[] = AutoMovieEngineSoftBody.prepareSimulateSoftBodyCore(
         coil,
-        step,
         null,
-        null,
-      ).positions;
+      )(step, null).positions;
       return seek.every((v: number, i: number): boolean =>
         Object.is(v, seen.get(step)![i]),
       );

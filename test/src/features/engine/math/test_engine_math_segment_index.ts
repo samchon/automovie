@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 // The pre-optimization behavior: the first i with times[i] <= time <=
@@ -48,39 +48,49 @@ export function test_engine_math_segment_index(): void {
     queries.push(times[0]! + (last - times[0]!) * 0.137); // off-grid low
     queries.push(times[0]! + (last - times[0]!) * 0.911); // off-grid high
 
+    const segment = AutoMovieEngineKeyframeSearch.prepareSegment(
+      times.length,
+      at(times),
+      "previous",
+    );
     for (const time of queries)
       if (time > times[0]! && time < last)
         TestValidator.equals(
           `segmentIndex matches linear scan (len ${times.length}, t=${time})`,
-          AutoMovieEngineMath.segmentIndex(times.length, at(times), time),
+          segment(time),
           linearSegment(times, time),
         );
   }
 
   const t: number[] = [0, 1, 2, 3];
+  const segment = AutoMovieEngineKeyframeSearch.prepareSegment(
+    t.length,
+    at(t),
+    "previous",
+  );
   TestValidator.equals(
-    "length-2 array yields 0 (loop body never runs)",
-    AutoMovieEngineMath.segmentIndex(2, at([0, 5]), 3),
+    "two keys define only segment zero",
+    AutoMovieEngineKeyframeSearch.prepareSegment(2, at([0, 5]), "previous")(3),
     0,
   );
   TestValidator.equals(
     "exact interior key k=1 resolves to segment [0,1]",
-    AutoMovieEngineMath.segmentIndex(4, at(t), 1),
+    segment(1),
     0,
   );
   TestValidator.equals(
     "exact interior key k=2 resolves to segment [1,2]",
-    AutoMovieEngineMath.segmentIndex(4, at(t), 2),
+    segment(2),
     1,
   );
   TestValidator.equals(
     "midpoint of the first segment resolves to 0",
-    AutoMovieEngineMath.segmentIndex(4, at(t), 0.5),
+    segment(0.5),
     0,
   );
   TestValidator.equals(
     "midpoint of the last segment resolves to 2",
-    AutoMovieEngineMath.segmentIndex(4, at(t), 2.5),
+    segment(2.5),
     2,
   );
 }

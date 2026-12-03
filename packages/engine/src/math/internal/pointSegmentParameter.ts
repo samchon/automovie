@@ -18,15 +18,42 @@ export function preparePointSegmentSquaredLength(
   return preparePointSegmentMeasurement(a, b, measureSquaredLength);
 }
 
-/**
- * Project onto the closed segment with scaled differences, choosing its start
- * on a tie. Measure the residual from the reconstructed witness in metres.
- */
-function preparePointSegmentMeasurement(
+/** Prepare a strict distance limit for a nonnegative radius in metres. */
+export function preparePointSegmentExceeds(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
-  measure: (x: number, y: number, z: number) => number,
-): (point: IAutoMovieVector3) => number {
+  radius: number,
+): (point: IAutoMovieVector3) => boolean {
+  const limit: number = radius * radius;
+  if (limit < 2 ** -1022 || limit > 2 ** 1000)
+    return preparePointSegmentMeasurement(
+      a,
+      b,
+      (x, y, z): boolean => measureLength(x, y, z) > radius,
+    );
+  // Leave room for the three products and two sums, the rounded radius
+  // square, and the rounding of the original scaled Euclidean norm.
+  const roundoff: number = 8 * Number.EPSILON * limit;
+  const lower: number = limit - roundoff;
+  const upper: number = limit + roundoff;
+  return preparePointSegmentMeasurement(a, b, (x, y, z): boolean => {
+    const squared: number = measureSquaredLength(x, y, z);
+    if (squared < lower) return false;
+    if (squared > upper && squared <= Number.MAX_VALUE) return true;
+    return measureLength(x, y, z) > radius;
+  });
+}
+
+/**
+ * Project onto the closed segment with scaled differences, choosing its start
+ * on a tie. Pass the reconstructed witness's residual in metres to the
+ * measurement.
+ */
+function preparePointSegmentMeasurement<T>(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  measure: (x: number, y: number, z: number) => T,
+): (point: IAutoMovieVector3) => T {
   const ax: number = a.x;
   const ay: number = a.y;
   const az: number = a.z;
@@ -38,8 +65,8 @@ function preparePointSegmentMeasurement(
     AutoMovieEngineMath.overflowsBinary64(dy) ||
     AutoMovieEngineMath.overflowsBinary64(dz);
   const widest: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
-  const spans: boolean = Math.hypot(dx, dy, dz) > 0;
-  return (point: IAutoMovieVector3): number => {
+  const spans: boolean = widest > 0;
+  return (point: IAutoMovieVector3): T => {
     const rx: number = ax - point.x;
     const ry: number = ay - point.y;
     const rz: number = az - point.z;

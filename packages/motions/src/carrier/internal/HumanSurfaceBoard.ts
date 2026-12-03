@@ -224,7 +224,7 @@ export function HumanSurfaceBoard(
     context,
     {
       end: end,
-      events: [{ name: "ride", ratio: 0 }],
+      events: [{ name: "ride", time: 0 }],
       contacts,
       physicalWindow: null,
       posture: holding,

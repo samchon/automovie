@@ -94,10 +94,8 @@ export function test_engine_mass_tensor_spin(): void {
             `${label}: tensor ${i},${j} is ${actual[i]![j]}, expected ${expected[i]![j]}`,
           );
   }
-  const first: number[][] = AutoMovieEnginePhysicalInertiaTensor.compute(
-    [part],
-    about,
-  );
+  const tensorOf = AutoMovieEnginePhysicalInertiaTensor.prepareCompute([part]);
+  const first: number[][] = tensorOf([part], about);
   checkTensor("dense shifted box", first);
   if (first[0] === first[1] || first[1] === first[2] || first[0] === first[2])
     findings.push("tensor rows share mutable storage");
@@ -107,7 +105,7 @@ export function test_engine_mass_tensor_spin(): void {
   };
   checkTensor(
     "rigid translation",
-    AutoMovieEnginePhysicalInertiaTensor.compute([shifted], {
+    tensorOf([shifted], {
       x: 11,
       y: -6,
       z: -1,
@@ -118,16 +116,13 @@ export function test_engine_mass_tensor_spin(): void {
     findings.push("editing one owned tensor row changed another");
   checkTensor(
     "after returned tensor mutation",
-    AutoMovieEnginePhysicalInertiaTensor.compute([part], about),
+    tensorOf([part], about),
   );
 
   part.inertiaRotation = AutoMovieEngineQuaternion.identity();
   const velocity: IAutoMovieVector3 = { x: 2, y: -3, z: 5 };
-  const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
-    part,
-    rotation,
-    velocity,
-  );
+  const spinAt = AutoMovieEnginePhysicalInertiaTensor.prepareSpin(part);
+  const spin: IAutoMovieVector3 = spinAt(rotation, velocity);
   function checkSpin(label: string, actual: IAutoMovieVector3): void {
     if (
       !(
@@ -139,8 +134,7 @@ export function test_engine_mass_tensor_spin(): void {
       findings.push(`${label}: spin is ${JSON.stringify(actual)}`);
   }
   checkSpin("supplied dense principal rotation", spin);
-  const straight: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
-    part,
+  const straight: IAutoMovieVector3 = spinAt(
     AutoMovieEngineQuaternion.identity(),
     velocity,
   );
@@ -158,7 +152,7 @@ export function test_engine_mass_tensor_spin(): void {
   spin.z = -Infinity;
   checkSpin(
     "after returned spin mutation",
-    AutoMovieEnginePhysicalInertiaTensor.spin(part, rotation, velocity),
+    spinAt(rotation, velocity),
   );
 
   for (const dense of [true, false]) {

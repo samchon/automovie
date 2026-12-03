@@ -34,7 +34,7 @@ const WRITTEN: RegExp = /(Thumb|Index|Middle|Ring|Little|Toes)/u;
  */
 export async function test_motions_posture_settled_joints(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const settled: ReadonlySet<AutoMovieHumanoidBone> = humanSettledJoints(
+  const settled: readonly AutoMovieHumanoidBone[] = humanSettledJoints(
     body.skeleton,
   );
   function holds(range: { min: number; max: number } | null): boolean {
@@ -67,7 +67,7 @@ export async function test_motions_posture_settled_joints(): Promise<void> {
             (range.swingDeg === undefined ||
               range.swingDeg === null ||
               (holds(range.flexion) && holds(range.abduction))));
-        return settled.has(bone.bone) === expected;
+        return settled.includes(bone.bone) === expected;
       }),
   );
 }

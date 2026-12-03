@@ -63,10 +63,9 @@ export function test_engine_physics_physical_span_pose(): void {
     poses: Record<string, IAutoMovieSamplePhysicalTarget.IResult>,
     bone: string,
   ): IAutoMovieVector3 {
-    return AutoMovieEnginePhysics.physicalSupportPoint(
-      poses[bone]!.pose,
+    return AutoMovieEnginePhysics.preparePhysicalSupportPoint(
       limbs.find((limb) => limb.bone === bone)!.localPoint,
-    );
+    )(poses[bone]!.pose);
   }
   const center: IAutoMovieVector3 = PhysicalDisturbance.centerOf(
     subject.profile,
@@ -117,26 +116,24 @@ export function test_engine_physics_physical_span_pose(): void {
   const failures: string[] = [];
   const stance: string = limbs.find((limb) => limb.bone !== trigger.bone)!.bone;
   let planted: IAutoMovieVector3 | undefined;
+  const poseAt = AutoMovieEnginePhysicalSpanPose.preparePose(body);
   for (const share of [0.1, 0.4, 0.7, 0.95]) {
-    const t: number =
-      trigger.seconds + share * (touchdown.seconds - trigger.seconds);
+    const t: number = trigger.time + share * (touchdown.time - trigger.time);
     const sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
       span.sample(t);
-    const pose = AutoMovieEnginePhysicalSpanPose.pose({ body, goals, sample });
+    const pose = poseAt(goals, sample);
     for (const joint of subject.profile.joints) {
       const parent = pose[joint.parent];
       const child = pose[joint.child];
       if (!parent || !child) continue;
       const gap: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
-          AutoMovieEnginePhysics.physicalSupportPoint(
-            parent.pose,
+          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
             joint.parentFrame.position,
-          ),
-          AutoMovieEnginePhysics.physicalSupportPoint(
-            child.pose,
+          )(parent.pose),
+          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
             joint.childFrame.position,
-          ),
+          )(child.pose),
         ),
       );
       if (gap > PLACE)

@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanTouch,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -31,11 +33,11 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 export async function test_motions_perform_meeting_later_arrival(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const a = AutoMovieMotionHumanChain.subject("a")
-    .stand({ hold: 0.3 })
-    .highFive({ partner: "b", kind: "fist" });
+    .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.3 } })
+    .play({ name: "highFive", template: AutoMovieMotionHumanTouch.highFive, params: { partner: "b", kind: "fist" } });
   const b = AutoMovieMotionHumanChain.subject("b")
-    .stand({ hold: 2 })
-    .highFive({ partner: "a", kind: "fist" });
+    .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 2 } })
+    .play({ name: "highFive", template: AutoMovieMotionHumanTouch.highFive, params: { partner: "a", kind: "fist" } });
 
   // 1. It plays.
   const performance: AutoMovieMotionHumanPerformance =
@@ -60,7 +62,7 @@ export async function test_motions_perform_meeting_later_arrival(): Promise<void
       props: [],
       composition: a.with(b).node,
     });
-  TestValidator.predicate("the take plays", performance.duration > 2);
+  TestValidator.predicate("the take plays", performance.end > 2);
 
   function bump(subject: string): { start: number; meet: number } {
     const segment: IAutoMovieMotionHumanSegment | undefined = performance
@@ -69,13 +71,13 @@ export async function test_motions_perform_meeting_later_arrival(): Promise<void
         (s: IAutoMovieMotionHumanSegment): boolean => s.name === "highFive",
       );
     if (segment === undefined) throw new Error(`no fist bump for ${subject}`);
-    const meet: IAutoMovieMotionEvent | undefined = segment.plan.events.find(
+    const meet: IAutoMovieMotionEvent | undefined = segment.motion.events.find(
       (e: IAutoMovieMotionEvent): boolean => e.name === "meet",
     );
     if (meet === undefined) throw new Error(`no meet for ${subject}`);
     return {
-      start: segment.start,
-      meet: segment.start + meet.share * segment.plan.duration,
+      start: segment.entryTime,
+      meet: segment.offset + meet.time,
     };
   }
   const first = bump("a");

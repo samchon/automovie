@@ -17,6 +17,7 @@ import type {
 import { prepareExternalHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { findHumanProp } from "./findHumanProp";
+import { prepareHumanDrivenBaseRoot } from "./prepareHumanDrivenBaseRoot";
 import { prepareReadPreparedRotation } from "./readPreparedRotation";
 import { prepareReadPreparedVector } from "./readPreparedVector";
 import { refuseHumanMissing } from "./refuseHumanMissing";
@@ -27,7 +28,7 @@ type Grip = IAutoMovieMotionHumanPerformanceState.IGrip;
 type Source = Pick<IAutoMovieMotionHumanSegment, "end">;
 type Action = Pick<
   IAutoMovieMotionHumanSegment,
-  "context" | "motion" | "offset" | "entryTime" | "end"
+  "context" | "motion" | "offset" | "entryTime" | "end" | "transition"
 >;
 
 interface IWriter {
@@ -231,33 +232,64 @@ function prepareSpan(
   const { offset }: Action = action;
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
     track.source === undefined ? undefined : action.motion.inputs[track.source];
-  if (input === undefined ? track.input !== undefined : !fixedWorld(input.target))
+  const fixed: IAutoMovieMotionFrameTarget | undefined =
+    input !== undefined && fixedWorld(input.target) ? input.target : undefined;
+  const live:
+    | ((t: number) => IAutoMovieRigidTransform)
+    | undefined =
+    input?.target.type === "root" &&
+    (input.target.entity === undefined ||
+      input.target.entity === action.context.subject)
+      ? prepareHumanDrivenBaseRoot(action)
+      : undefined;
+  if (
+    (input !== undefined || track.input !== undefined) &&
+    fixed === undefined &&
+    live === undefined
+  )
     refuse(
       track,
-      "the root path needs a named frame that can be read without a live entity",
-      "give the path in the world or a fixed world frame",
+      "the root path needs a frame independent of the prop and the limb tracks it drives",
+      "use the world, a fixed world frame, or the acting performer's world-keyed base root",
     );
   const compose:
     | ((local: IAutoMovieRigidTransform) => IAutoMovieRigidTransform)
     | undefined =
-    input === undefined
+    fixed === undefined
       ? undefined
       : AutoMovieEngineRigidTransform.prepareCompose(
-          prepareExternalHumanFrame(action.context, input.target).at(0),
+          prepareExternalHumanFrame(action.context, fixed).at(0),
         );
+  const start: number = Math.max(action.entryTime, offset + track.start);
+  const end: number = offset + track.end;
+  const { transition }: Action = action;
+  if (
+    live !== undefined &&
+    transition?.offset !== undefined &&
+    start < Math.min(end, action.end, transition.cut + transition.duration)
+  )
+    refuse(
+      track,
+      "the path starts while the displayed root is blending from the previous action",
+      "start the root-relative path after the entry blend",
+    );
   const position: (t: number) => IAutoMovieVector3 =
     prepareReadPreparedVector(track.position);
   const rotation: (t: number) => IAutoMovieQuaternion =
     prepareReadPreparedRotation(track.rotation);
   return {
-    start: Math.max(action.entryTime, offset + track.start),
-    end: offset + track.end,
+    start,
+    end,
     frame(t: number): IAutoMovieRigidTransform {
       const local: number = t - offset;
       const at: IAutoMovieRigidTransform = {
         position: position(local),
         rotation: rotation(local),
       };
+      // Godot Transform3D::operator*= (8bcb7986) maps a local origin and
+      // basis through the parent at the same instant.
+      if (live !== undefined)
+        return AutoMovieEngineRigidTransform.prepareCompose(live(local))(at);
       return compose === undefined ? at : compose(at);
     },
   };

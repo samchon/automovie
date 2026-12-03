@@ -40,7 +40,8 @@ export function parsePackageSource(
     visit(child);
   }
   function visit(node: ts.Node): void {
-    switch (node.kind) {
+    // Index selected node kinds and continue the walk for every other kind.
+    switch (node.kind as number) {
       case ts.SyntaxKind.Identifier:
         parsed.identifiers.push(node as ts.Identifier);
         return;
@@ -65,6 +66,8 @@ export function parsePackageSource(
       case ts.SyntaxKind.SetAccessor:
       case ts.SyntaxKind.Constructor:
         parsed.functions.push(node);
+        break;
+      default:
         break;
     }
     const name: ts.Node | undefined = (node as ts.NamedDeclaration).name;

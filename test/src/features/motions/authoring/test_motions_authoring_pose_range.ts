@@ -1,11 +1,13 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -73,7 +75,7 @@ export async function test_motions_authoring_pose_range(): Promise<void> {
             degrees: number,
             i: number,
           ): IAutoMovieMotionHumanPose.IKey => ({
-            at: at[i]!,
+            time: at[i]!,
             posture: flexed(degrees),
           }),
         ),
@@ -82,29 +84,24 @@ export async function test_motions_authoring_pose_range(): Promise<void> {
   }
 
   const surge: readonly number[] = [0, end - 0.5, end - 0.4];
-  const part: IAutoMovieMotionHumanAuthoring.IPart =
+  const part: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanPose.keys(context, {
       phases,
       keys: (["start", "contact", "end"] as const).map(
         (at, i: number): IAutoMovieMotionHumanPose.IKey => ({
-          at,
+          time: at,
           posture: flexed(surge[i]!),
         }),
       ),
     });
-  const before = (): IAutoMovieMotionHumanPosture => entry;
-  for (const primitive of part.primitives) primitive.prepare?.(before);
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases, base: preparedMotion.part(), parts: [part],
+  });
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   let most: number = -Infinity;
   let least: number = Infinity;
   for (let k: number = 0; k <= 1500; ++k) {
-    const flexion: number = part.primitives.reduce(
-      (
-        posture: IAutoMovieMotionHumanPosture,
-        primitive,
-      ): IAutoMovieMotionHumanPosture =>
-        primitive.write(posture, k / 1000, before),
-      entry,
-    ).joints.spine![0];
+    const flexion = read(k / 1000, [], ["trunk"], entry).joints.spine![0];
     most = Math.max(most, flexion);
     least = Math.min(least, flexion);
   }

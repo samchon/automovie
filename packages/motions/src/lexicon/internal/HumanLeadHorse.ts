@@ -130,8 +130,8 @@ function planHumanLeadHorse(
     enteredChannels: channels,
     hands: [side],
     events: [
-      { name: "leadOn", ratio: onShare },
-      { name: "leadOff", ratio: offShare },
+      { name: "leadOn", time: onShare * duration },
+      { name: "leadOff", time: offShare * duration },
     ],
     contacts: [
       {

@@ -1,13 +1,14 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieMotionHumanSustainedForceConstant,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanForce } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -52,13 +53,12 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_authoring_force(): Promise<void> {
   // 1. The pendulum's closed form.
-  const drawn: IAutoMovieMotionHumanForce.IDrawnResult =
-    AutoMovieMotionHumanForce.drawn({
-      mass: 70,
-      frequency: 3,
-      force: 63,
-      seconds: 1,
-    });
+  const readDrawn = AutoMovieMotionHumanForce.prepareDrawn({
+    mass: 70,
+    frequency: 3,
+    force: 63,
+  });
+  const drawn = readDrawn(1);
   TestValidator.predicate(
     "the pendulum's closed form",
     nclose(drawn.offset, 0.1 * (Math.cosh(3) - 1), 1e-12) &&
@@ -67,12 +67,7 @@ export async function test_motions_authoring_force(): Promise<void> {
   );
   TestValidator.equals(
     "a negative second reads rest",
-    AutoMovieMotionHumanForce.drawn({
-      mass: 70,
-      frequency: 3,
-      force: 63,
-      seconds: -1,
-    }),
+    readDrawn(-1),
     { offset: 0, speed: 0, extrapolated: 0 },
   );
 
@@ -84,7 +79,7 @@ export async function test_motions_authoring_force(): Promise<void> {
         mass: 70,
         frequency: 3,
         edge,
-        seconds,
+        duration: seconds,
       });
       inverse.push(
         nclose(force, (edge * 70 * 9) / Math.expm1(3 * seconds), 1e-9 * force) &&
@@ -99,12 +94,11 @@ export async function test_motions_authoring_force(): Promise<void> {
             1e-12,
           ) &&
           nclose(
-            AutoMovieMotionHumanForce.drawn({
+            AutoMovieMotionHumanForce.prepareDrawn({
               mass: 70,
               frequency: 3,
               force,
-              seconds,
-            }).extrapolated,
+            })(seconds).extrapolated,
             edge,
             1e-12,
           ),
@@ -126,12 +120,12 @@ export async function test_motions_authoring_force(): Promise<void> {
     mass: 70,
     frequency: 3,
     edge: 0.1,
-    seconds: 1,
+    duration: 1,
   };
   const units: Readonly<
     Record<keyof IAutoMovieMotionHumanForce.IBreakingProps, string>
-  > = { mass: "kg", frequency: "1/s", edge: "m", seconds: "s" };
-  for (const axis of ["mass", "frequency", "edge", "seconds"] as const)
+  > = { mass: "kg", frequency: "1/s", edge: "m", duration: "s" };
+  for (const axis of ["mass", "frequency", "edge", "duration"] as const)
     for (const value of [0, -1]) {
       const found: IAutoMovieMotionHumanRefusal | null = refusal(() =>
         AutoMovieMotionHumanForce.breaking({ ...valid, [axis]: value }),
@@ -140,7 +134,7 @@ export async function test_motions_authoring_force(): Promise<void> {
         `a breaking pull with ${axis} ${value} is refused on ${axis}`,
         found !== null &&
           found.kind === "parameter" &&
-          found.axis === axis &&
+          found.axis === (axis === "duration" ? "seconds" : axis) &&
           found.value === value &&
           JSON.stringify(found.feasible) ===
             JSON.stringify({
@@ -197,10 +191,10 @@ export async function test_motions_authoring_force(): Promise<void> {
     at: { type: "link", link: "rightHand" },
     direction: { x: 0, y: 0, z: -2 },
     force: 100,
-    from: "pull",
-    to: "rest",
+    start: "pull",
+    end: "rest",
   };
-  const pulled: IAutoMovieMotionHumanAuthoring.IPart =
+  const pulled: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanForce.pull(puller, props);
   const each: IAutoMovieMotionHumanSustainedForceConstant = {
     type: "constant",
@@ -214,26 +208,40 @@ export async function test_motions_authoring_force(): Promise<void> {
         kind: "sustained",
         subject: "uke",
         at: "sternum",
-        from: phases.at("pull"),
-        to: phases.at("rest"),
+        start: phases.time("pull"),
+        end: phases.time("rest"),
         force: each,
       },
       {
         kind: "sustained",
         subject: "uke",
         at: { type: "region", region: "abdomen" },
-        from: phases.at("pull"),
-        to: phases.at("rest"),
+        start: phases.time("pull"),
+        end: phases.time("rest"),
         force: each,
       },
     ],
   );
+  function readPart(
+    context: IAutoMovieMotionHumanActionContext,
+    clock: IAutoMovieMotionHumanPhases<string>,
+    part: IAutoMovieMotionHumanPreparedPart,
+  ) {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: clock,
+      base: AutoMovieMotionHumanBase.entered(context, { phases: clock }),
+      parts: [part],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time: number) => read(time, [], undefined, context.entry.posture);
+  }
+  const midpoint = (phases.time("pull") + phases.time("rest")) / 2;
   TestValidator.predicate(
     "the puller leans into the pull",
-    pulled.modifiers.length === 1 && pulled.modifiers[0]!.stage === "balance",
+    readPart(puller, phases, pulled)(midpoint).root.z < puller.entry.posture.root.z,
   );
   const pullCases: readonly [string, Partial<IAutoMovieMotionHumanForce.IPull<string>>][] = [
-    ["to", { from: "rest", to: "pull" }],
+    ["to", { start: "rest", end: "pull" }],
     ["force", { force: 0 }],
     ["direction", { direction: { x: 0, y: 1, z: 0 } }],
   ];
@@ -257,14 +265,14 @@ export async function test_motions_authoring_force(): Promise<void> {
       kind: "sustained",
       subject: context.subject,
       at: { type: "region", region: "sternum" },
-      from: 0,
-      to: 3,
+      start: 0,
+      end: 3,
       force: { type: "constant", value: { x: 0, y: 0, z: newtons } },
     };
     return {
       ...context,
       forces: (from: number, to: number) =>
-        force.from <= to && force.to >= from ? [force] : [],
+        force.start <= to && force.end >= from ? [force] : [],
     };
   }
   const answer: IAutoMovieMotionHumanPhases<string> =
@@ -275,12 +283,12 @@ export async function test_motions_authoring_force(): Promise<void> {
   // inside the heels behind the ankles.
   const light: IAutoMovieMotionHumanActionContext = pulledBy(10);
   const lightRead: IAutoMovieMotionHumanForce.IResponse =
-    AutoMovieMotionHumanForce.response(light, { from: 0 });
-  const resisting: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanForce.response(light, { start: 0 });
+  const resisting: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanForce.respond(light, {
       phases: answer,
-      from: "answer",
-      to: "end",
+      start: "answer",
+      end: "end",
     });
   TestValidator.predicate(
     "a light pull is resisted, braced at one pendulum time",
@@ -288,40 +296,40 @@ export async function test_motions_authoring_force(): Promise<void> {
       lightRead.broken === Number.POSITIVE_INFINITY &&
       resisting.events.length === 1 &&
       resisting.events[0]!.name === "braced" &&
-      resisting.events[0]!.share === lightRead.braced / answer.duration &&
-      resisting.modifiers[0]!.stage === "balance",
+      resisting.events[0]!.time === lightRead.braced &&
+      readPart(light, answer, resisting)(lightRead.braced).root.z !== light.entry.posture.root.z,
   );
   const heavy: IAutoMovieMotionHumanActionContext = pulledBy(2000);
   const heavyRead: IAutoMovieMotionHumanForce.IResponse =
-    AutoMovieMotionHumanForce.response(heavy, { from: 0 });
-  const drawnPart: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanForce.response(heavy, { start: 0 });
+  const drawnPart: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanForce.respond(heavy, {
       phases: answer,
-      from: "answer",
-      to: "end",
+      start: "answer",
+      end: "end",
     });
   const stated: IAutoMovieMotionHumanRefusal | null = refusal(() =>
     AutoMovieMotionHumanForce.respond(heavy, {
       phases: answer,
-      from: "answer",
-      to: "end",
+      start: "answer",
+      end: "end",
       outcome: "resist",
     }),
   );
   const none: IAutoMovieMotionHumanRefusal | null = refusal(() =>
     AutoMovieMotionHumanForce.respond(motionActionContext(body, {}), {
       phases: answer,
-      from: "answer",
-      to: "end",
+      start: "answer",
+      end: "end",
     }),
   );
   TestValidator.predicate(
     "a heavy pull draws the body to its break; a stated resist and no pull are refused",
     heavyRead.outcome === "drawn" &&
       heavyRead.broken > 0 &&
-      heavyRead.broken < answer.duration &&
+      heavyRead.broken < answer.end &&
       drawnPart.events[0]!.name === "kuzushi" &&
-      drawnPart.events[0]!.share === heavyRead.broken / answer.duration &&
+      drawnPart.events[0]!.time === heavyRead.broken &&
       stated?.axis === "outcome" &&
       none?.axis === "outcome",
   );
@@ -332,7 +340,7 @@ export async function test_motions_authoring_force(): Promise<void> {
     JSON.stringify(AutoMovieMotionHumanForce.pull(puller, props).forces) ===
       JSON.stringify(pulled.forces) &&
       JSON.stringify(
-        AutoMovieMotionHumanForce.response(pulledBy(2000), { from: 0 }),
+        AutoMovieMotionHumanForce.response(pulledBy(2000), { start: 0 }),
       ) === JSON.stringify(heavyRead),
   );
 }

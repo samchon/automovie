@@ -1,29 +1,49 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionSlot,
+  IAutoMovieMotionInfluence,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionHumanBearingCouple } from "../compose/internal/motionHumanBearingCouple";
+import { prepareResolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanTrackBase } from "../compose/prepared/prepareHumanTrackBase";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
+import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { humanFrameScope } from "./internal/humanFrameScope";
+import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 
 /**
  * Supports that bear the body: a body part on a surface, a body borne on other
@@ -37,70 +57,128 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  */
 export namespace AutoMovieMotionHumanBearing {
   /**
-   * Let the chest wall yield under a partner's compressions over a window: a
-   * casualty's chest under a rescuer's hands in CPR.
+   * Yield the chest wall along its surface normal under a moving contact.
    *
-   * Use it in the compressed performer's own law, on `Base.lie`, while the
-   * partner's law presses (`Base.kneel`, `Reach.both` with the heel of one hand
-   * on this site and the other on top, `Repeat.of` a slide along the site's
-   * −Y). The partner plans first, and this reads it. A grappling resistance is
-   * `AutoMovieMotionHumanForce`; a body carried by others is `couple`.
+   * Preparation binds the actor's chest site to its bone. Other references
+   * calibrate the sternum's pressed plane at `start`. The track reads the
+   * pressing frame live and clamps its penetration along the site's −Y
+   * to `[0, depth]`. The phase influence fades the deformation.
    *
-   * Inputs: `phases`, the act's phases; `site`, this performer's chest site,
-   * `+Y` its outward normal; `by`, the partner's pressing contact; `depth`,
-   * the deepest the chest yields, metres; `from` and `to`, the window.
-   *
-   * Result: a part with one `layer`-stage modifier on the trunk channel that
-   * writes the posture's `compression`: at every second the penetration of
-   * `by` along the site's −Y, read live with no delay, clamped to `[0,
-   * depth]`, so the chest follows the hand down and recoils fully when it
-   * lifts. No joint moves: the spine, the shoulders and the head stay as the
-   * base holds them, and render draws the chest's deformation. It reports the
-   * `compress.limit` default, and no event or claim.
-   *
-   * Refusals:
-   *
-   * - `parameter` (axis `depth`): a depth that is not positive;
-   * - `reach` (axis `depth`): a depth beyond the chest's yield, the
-   *   `compress.limit` share of the body's chest depth; give one within it;
-   * - `participant` (axis `by`): the pressing contact names a performer or
-   *   prop the performance does not place; press with one it places.
-   *
-   * Variation: none; the yield is a pure function of the partner's contact.
-   *
-   * Source: AHA 2025 adult BLS (compressions 5 to 6 cm deep at 100 to 120 per
-   * minute with full recoil, only the chest wall moving); the yield limit of
-   * the AHA pediatric guideline (at least one third of the anteroposterior
-   * diameter).
-   *
-   * @example
-   *   // The casualty's own law, lying while the rescuer compresses 5 cm.
-   *   const part = AutoMovieMotionHumanBearing.compress(context, {
-   *     phases,
-   *     site: { type: "site", site: "sternum" },
-   *     by: { type: "link", entity: rescuer, link: "rightHand" },
-   *     depth: 0.05,
-   *     from: "contact",
-   *     to: "release",
-   *   });
+   * The compression reader uses the signed plane distance in three.js
+   * `55ac1a2`, `src/math/Plane.js`, with the plane attached to the bone.
    *
    * @param context The occurrence's context.
    * @param props The phases, the chest site, the pressing contact, the depth
    *   and the window.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, `reach` or
-   *   `participant`, as above.
-   * @todo Not implemented: the call throws until a prepared track can write
-   *   the trunk's compression from a live contact.
+   * @returns One compression track and its `compress.limit` default use.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `depth` or `end` for
+   *   a nonpositive depth or empty window, `reach` on `depth` above the
+   *   body's compression limit, or `participant` on `by` for a missing contact.
    */
   export function compress<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.ICompress<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember("AutoMovieMotionHumanBearing.compress", [
-      context,
-      props,
-    ]);
+    if (!(props.depth > 0))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "depth",
+        value: props.depth,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          unit: "m",
+          open: "minimum",
+        },
+        reason: `the chest cannot yield ${props.depth} m`,
+        fix: "give a positive depth in metres",
+      });
+    const limit: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "compress.limit" });
+    const most: number = limit.value * context.body.measure.chestDepth;
+    if (props.depth > most)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "depth",
+        value: props.depth,
+        feasible: { kind: "range", minimum: 0, maximum: most, unit: "m" },
+        reason: `the chest yields at most ${most.toFixed(3)} m`,
+        fix: "give a depth within the chest's yield",
+      });
+
+    const influence: IAutoMovieMotionInfluence = props.phases.influence({
+      start: props.start,
+      end: props.end,
+    });
+    const start: number = influence.start;
+    try {
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.by })(start);
+    } catch (error: unknown) {
+      if (
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind !== "participant" &&
+        error.kind !== "affordance"
+      )
+        throw error;
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "participant",
+        axis: "by",
+        value: props.by,
+        reason: error instanceof Error ? error.message : String(error),
+        fix: "name a pressing contact the performance places",
+      });
+    }
+
+    const site: IAutoMovieMotionFrameTargetSite | null = siteOf(props.site);
+    const own: IAutoMovieHumanoidSurfaces.IFrame | undefined =
+      site !== null && (site.entity ?? context.subject) === context.subject
+        ? humanFrameScope.surface(context.body, site.site)
+        : undefined;
+    const bone: AutoMovieHumanoidBone =
+      own?.bone ?? context.body.surfaces.regions.sternum.bone;
+    let point: IAutoMovieVector3;
+    let inward: IAutoMovieVector3;
+    if (own !== undefined && props.site.type === "site") {
+      point = { ...own.point };
+      inward = AutoMovieEngineVector3.scale(own.normal, -1);
+    } else {
+      const pressed: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+        context,
+        { target: props.site },
+      )(start);
+      const carried: IAutoMovieRigidTransform =
+        AutoMovieMotionHumanFrame.prepareAt(context, {
+          target: { type: "link", link: bone },
+        })(start);
+      const local: IAutoMovieRigidTransform =
+        AutoMovieEngineRigidTransform.prepareRelative(carried)(pressed);
+      point = local.position;
+      inward = AutoMovieEngineQuaternion.rotateVector(local.rotation, {
+        x: 0,
+        y: -1,
+        z: 0,
+      });
+    }
+    const input: string = `bearing.compress ${props.start}-${props.end}`;
+    return prepareHumanPart({
+      tracks: [
+        {
+          ...prepareHumanTrackBase(humanInfluenceKeys(influence)),
+          type: "compression",
+          input,
+          bone,
+          point,
+          inward,
+          depth: prepareHumanCurve({
+            type: "scalar",
+            keys: [{ type: "stop", time: start, value: props.depth }],
+          }),
+        },
+      ],
+      inputs: [{ name: input, target: props.by }],
+      defaults: [limit.use],
+    });
   }
 
   /**
@@ -165,20 +243,17 @@ export namespace AutoMovieMotionHumanBearing {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `base`, `reach`, `affordance`,
    *   `participant` or `parameter`, as above.
-   * @todo Not implemented: `load` throws until its body lands; without it the
-   *   call works.
    */
   export function bear<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.IBear<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    if (props.load !== undefined)
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanBearing.bear load",
-        [context, props],
-      );
     const duration: number = props.phases.end;
     const start: number = props.phases.time(props.start);
+    const load: number | undefined =
+      props.load === undefined
+        ? undefined
+        : bearingLoad(context, props.load, start);
     const end: number =
       props.end === undefined ? duration : props.phases.time(props.end);
     const part: IAutoMovieMotionHumanContactWindow["part"] = windowPart(
@@ -292,6 +367,7 @@ export namespace AutoMovieMotionHumanBearing {
             start: start / duration,
             end: end / duration,
             support: supportOf(context, props.target),
+            ...(load === undefined ? {} : { load }),
           },
         ],
         claims:
@@ -485,9 +561,64 @@ function windowPart(
   }
 }
 
-/*
- * The hand holding a held prop at the entry, refused when neither does.
- */
+/** Measure the share of body weight assigned to the bearing contact. */
+function bearingLoad(
+  context: IAutoMovieMotionHumanActionContext,
+  load: IAutoMovieMotionHumanBearing.ILoad,
+  time: number,
+): number {
+  const model: IAutoMovieResolveCenterOfMass.IModel = context.body.massModel;
+  if (load.type === "segments") {
+    const share: number = AutoMovieMotionHumanRefusal.Bound.within(
+      "load.share", load.share, 0, 1,
+    );
+    const mass: number = model.segments.reduce(
+      (sum: number, segment: IAutoMovieResolveCenterOfMass.ISegment): number =>
+        load.segments.includes(segment.bone) ? sum + segment.mass : sum,
+      0,
+    );
+    if (mass === 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "load.segments",
+        value: load.segments,
+        reason: "none of the named segments has mass in this body model",
+        fix: "name one or more mass-bearing segments",
+      });
+    return (mass / model.mass) * share;
+  }
+  const { body }: IAutoMovieMotionHumanActionContext = context;
+  // VRM 1.0 allows either chest bone to be absent and requires the spine.
+  const upper: AutoMovieHumanoidBone =
+    body.bones[AutoMovieEngineBoneIndex.upperChest]?.bone ??
+    body.bones[AutoMovieEngineBoneIndex.chest]?.bone ??
+    "spine";
+  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(time);
+  const bones: IAutoMovieResolvedBones = prepareResolveHumanTrunk(body, [
+    "hips",
+    upper,
+  ])(posture);
+  const trunk: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    bones[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
+    bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+  );
+  const upperMass: number = model.segments.reduce(
+    (sum: number, segment: IAutoMovieResolveCenterOfMass.ISegment): number =>
+      segment.bone.endsWith("Leg") ||
+      segment.bone.endsWith("Foot") ||
+      segment.bone.endsWith("Toes")
+        ? sum
+        : sum + segment.mass,
+    0,
+  );
+  const share: number =
+    trunk.y > 0
+      ? ((upperMass / model.mass) * Math.hypot(trunk.x, trunk.z)) / trunk.y
+      : Infinity;
+  return AutoMovieMotionHumanRefusal.Bound.within("load", share, 0, 1);
+}
+
+/** Read the hand holding a prop at entry and refuse when neither does. */
 function holdingSide(
   context: IAutoMovieMotionHumanActionContext,
   effector: IAutoMovieMotionHumanEffectorHeld,

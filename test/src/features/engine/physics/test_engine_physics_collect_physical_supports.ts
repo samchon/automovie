@@ -155,7 +155,7 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
         0,
         false,
       );
-    world.step();
+    world.prepareStep()();
     const manifold: AutoMovieEngineXpbdWorld.IManifold | undefined = world
       .manifolds()
       .find(
@@ -178,27 +178,28 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
                 point.point,
             )
         : [];
-    const identities: Map<number, Receipt["a"]> = new Map([
-      [
-        source.handle,
-        { body: "box", bone: "root", shape: "box", material: "solid" },
-      ],
-      [
-        floor.handle,
-        { body: "floor", bone: "floor", shape: "floor", material: "floor" },
-      ],
-    ]);
-    const actual: ReturnType<typeof Collector.collect> = Collector.collect({
+    const identities: Receipt["a"][] = [];
+    identities[source.handle] = {
+      body: "box",
+      bone: "root",
+      shape: "box",
+      material: "solid",
+    };
+    identities[floor.handle] = {
+      body: "floor",
+      bone: "floor",
+      shape: "floor",
+      material: "floor",
+    };
+    const actual = Collector.prepareCollect({
       world,
       body: "box",
       profile,
       pattern,
-      segments: new Map([["root", rigid]]),
+      segments: [rigid],
       colliders: identities,
-      contacts: [],
-      seconds: 1 / 960,
       dt: 1 / 960,
-    });
+    })([], 1 / 960);
     const label: string = JSON.stringify({ underside, floorFirst, lifted });
     if (!manifold || (!underside && !pressing.length))
       findings.push(
@@ -301,32 +302,33 @@ function landing(): boolean[] {
     0,
     false,
   );
-  const colliders: Map<number, Receipt["a"]> = new Map([
-    [
-      source.handle,
-      { body: "assembly", bone: "root", shape: "surface", material: "solid" },
-    ],
-    [
-      floor.handle,
-      { body: "floor", bone: "floor", shape: "floor", material: "floor" },
-    ],
-  ]);
+  const colliders: Receipt["a"][] = [];
+  colliders[source.handle] = {
+    body: "assembly",
+    bone: "root",
+    shape: "surface",
+    material: "solid",
+  };
+  colliders[floor.handle] = {
+    body: "floor",
+    bone: "floor",
+    shape: "floor",
+    material: "floor",
+  };
   rigid.addForce({ x: 0, y: 9.81, z: 0 });
   const loaded: boolean[] = [];
   for (const tick of [1, 2]) {
     if (tick === 2) rigid.resetForces();
-    world.step();
-    const supports = Collector.collect({
+    world.prepareStep()();
+    const supports = Collector.prepareCollect({
       world,
       body: "assembly",
       profile,
       pattern,
-      segments: new Map([["root", rigid]]),
+      segments: [rigid],
       colliders,
-      contacts: [],
-      seconds: tick / 960,
       dt: 1 / 960,
-    });
+    })([], tick / 960);
     loaded.push(
       supports.length === 1 &&
         supports[0]!.samples.length > 0 &&

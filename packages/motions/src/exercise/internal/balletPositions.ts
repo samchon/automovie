@@ -13,15 +13,16 @@ import type {
   IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { ExerciseKey } from "./ExerciseKey";
 import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
@@ -108,8 +109,8 @@ export namespace balletPositions {
       prepareHumanFootPoint(body, "left", "heel")()(context.entry.feet.left),
       prepareHumanFootPoint(body, "right", "heel")()(context.entry.feet.right),
     )(0.5);
-    const framePoint: ReturnType<typeof prepareHumanFramePoint> =
-      prepareHumanFramePoint({ origin: floor, yaw });
+    const frame: IAutoMovieMotionHumanFrame.IFloor =
+      AutoMovieMotionHumanFrame.floor(floor, yaw);
     const pivots: Record<
       AutoMovieHumanSide,
       ReturnType<typeof prepareHumanFootPivotPlacement>
@@ -127,7 +128,7 @@ export namespace balletPositions {
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return pivots[side](
-        framePoint(AutoMovieEngineVector3.subtract(heels[side], centre)),
+        frame.point(AutoMovieEngineVector3.subtract(heels[side], centre)),
         yaw + out(side, turnout),
         0,
       );

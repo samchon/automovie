@@ -1,15 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanTrunkTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { vclose } from "../../internal/vclose";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
@@ -51,7 +53,7 @@ import { nclose } from "../../internal/nclose";
  * 9. Reading the seconds in another order gives the same postures.
  * 10. The `ankles` share, 5 degrees forward, adds 5 to the pitch about the
  *     planted ankles' midpoint: the root keeps its distance from it and its
- *     sagittal plane, and the legs keep their goals.
+ *     sagittal plane, and the feet stay planted.
  * 11. After a 0.8 s wait, a lean from `approach` that prepares the approach
  *     opens at the approach less the performer's anticipatory lead
  *     (`Variation.anticipation`), an elite's earlier than a novice's, and
@@ -59,7 +61,7 @@ import { nclose } from "../../internal/nclose";
  *     and reports none.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each share, the mirror, the weight, the shift, the target and the read order.
- * @evidence contracts/development/testing.md#behavioral-verification Builds lean parts through the owner and reads their primitives' postures.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds lean parts through the owner and reads their sampled postures and displayed feet.
  * @evidence contracts/development/testing.md#independent-expectations Each expected angle is the stated angle times the weight, split by the cited shares (0.64 pelvis; 0.28 and 0.08 spine) by hand; the azimuth's sine and cosine give the roll and the pitch.
  */
 export async function test_motions_authoring_trunk_lean(): Promise<void> {
@@ -73,26 +75,26 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const contact: number = phases.at("contact");
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
+  const contact: number = phases.time("contact");
 
   function lean(
     props: Omit<
       IAutoMovieMotionHumanTrunk.ILean<IAutoMovieMotionHumanPhases.Instant>,
-      "phases" | "from" | "to"
+      "phases" | "start" | "end"
     >,
   ): (seconds: number) => IAutoMovieMotionHumanPosture {
-    const part: IAutoMovieMotionHumanAuthoring.IPart =
+    const part: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanTrunk.lean(context, {
         phases,
-        from: "start",
-        to: "end",
+        start: "start",
+        end: "end",
         ...props,
       });
-    const primitive: IAutoMovieMotionHumanPrimitive = part.primitives[0]!;
-    primitive.prepare?.(before);
-    return (seconds: number): IAutoMovieMotionHumanPosture =>
-      primitive.write(entry, seconds, before);
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases, base: preparedMotion.part(), parts: [part],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (seconds) => read(seconds, [], undefined, entry);
   }
   function flexion(
     posture: IAutoMovieMotionHumanPosture,
@@ -105,7 +107,7 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
       posture.root,
       AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading(posture),
-        body.rest.get("hips")!,
+        body.rest[AutoMovieEngineBoneIndex.hips]!,
       ),
     );
   }
@@ -178,7 +180,7 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
   );
 
   const weighed = lean({ toward: heading(0), angle: 10, share: "hips" });
-  const rise: number = 0.1 * phases.duration;
+  const rise: number = 0.1 * phases.end;
   TestValidator.predicate(
     "the influence weighs the lean: none at the opening, half at the rise's midpoint",
     JSON.stringify(weighed(0)) === JSON.stringify(entry) &&
@@ -226,13 +228,13 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
   const keys = (
     props: Omit<
       IAutoMovieMotionHumanTrunk.ILean<IAutoMovieMotionHumanPhases.Instant>,
-      "phases" | "from" | "to"
+      "phases" | "start" | "end"
     >,
   ): string[] =>
     AutoMovieMotionHumanTrunk.lean(context, {
       phases,
-      from: "start",
-      to: "end",
+      start: "start",
+      end: "end",
       ...props,
     }).defaults.map((use: IAutoMovieMotionHumanDefault.IUse): string => use.key);
   TestValidator.predicate(
@@ -246,7 +248,7 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
       keys({ toward: heading(0), angle: 10, share: "hips" }).length === 0,
   );
 
-  const seconds: readonly number[] = [0.05, contact, phases.duration - 0.05];
+  const seconds: readonly number[] = [0.05, contact, phases.end - 0.05];
   const ordered = lean({ toward: heading(30), angle: 12 });
   const first: string[] = seconds.map((s: number): string =>
     JSON.stringify(ordered(s)),
@@ -292,28 +294,33 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
     Math.round((tipped.root.x - entry.root.x) * 1e9) / 1e9,
     0,
   );
-  TestValidator.equals(
-    "a tip about the ankles leaves the legs' goals",
-    [tipped.limbs.leftLeg, tipped.limbs.rightLeg],
-    [entry.limbs.leftLeg, entry.limbs.rightLeg],
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const ankles = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
+  const atRest = ankles.map(display(entry));
+  const leaning = ankles.map(display(tipped));
+  TestValidator.predicate(
+    "a tip about the ankles keeps both feet planted",
+    (["leftFoot", "rightFoot"] as const).every((foot) =>
+      vclose(leaning[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
+        atRest[AutoMovieEngineBoneIndex[foot]]!.worldPosition, 1e-4)),
   );
 
   // A lean that prepares the approach opens by the performer's anticipatory
   // lead before it and still peaks where the window says.
   const waiting: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     context,
-    { wait: 0.8, approach: 0.6, hold: 0.5, release: 0.4 },
+    { delay: 0.8, approach: 0.6, hold: 0.5, release: 0.4 },
   );
   const window = (level: "novice" | "elite") => {
     const skilled: IAutoMovieMotionHumanActionContext = {
       ...context,
       skill: HumanSkill.resolve({ type: "level", level }, "unit"),
     };
-    const part: IAutoMovieMotionHumanAuthoring.IPart =
+    const part: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanTrunk.lean(skilled, {
         phases: waiting,
-        from: "approach",
-        to: "end",
+        start: "approach",
+        end: "end",
         toward: heading(0),
         angle: 10,
         share: "hips",
@@ -321,19 +328,19 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
       });
     return {
       lead: AutoMovieMotionHumanVariation.anticipation(skilled, {}).posture,
-      from: part.primitives[0]!.from,
+      from: part.tracks[0]!.start,
       variations: part.variations ?? [],
     };
   };
   const novice = window("novice");
   const elite = window("elite");
-  const approach: number = waiting.at("approach");
-  const plain: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanTrunk.lean(
+  const approach: number = waiting.time("approach");
+  const plain: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrunk.lean(
     context,
     {
       phases: waiting,
-      from: "approach",
-      to: "end",
+      start: "approach",
+      end: "end",
       toward: heading(0),
       angle: 10,
       share: "hips",
@@ -346,7 +353,7 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
       elite.from < novice.from &&
       novice.variations.length === 1 &&
       novice.variations[0]!.value === novice.lead &&
-      plain.primitives[0]!.from === approach &&
-      plain.variations === undefined,
+      plain.tracks[0]!.start === approach &&
+      plain.variations.length === 0,
   );
 }

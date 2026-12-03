@@ -59,6 +59,7 @@ import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
 import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
+import { MotionKeyFraction } from "./internal/motionKeyFraction";
 import {
   preparePointSegmentLength,
   preparePointSegmentSquaredLength,
@@ -71,6 +72,7 @@ import {
   prepareClosestSegment,
 } from "./internal/solveClosestSegmentParameters";
 import { solveDenseSystem } from "./internal/solveDenseSystem";
+import { encloseUnitPolynomialRoots } from "./internal/solveUnitPolynomialRoots";
 import { AutoMovieEngineMathPinnedElastica } from "./internal/AutoMovieEngineMathPinnedElastica";
 import { prepareShortestArcFrom } from "./internal/prepareShortestArcFrom";
 import { shortestArcBetween } from "./internal/shortestArcBetween";
@@ -3477,6 +3479,8 @@ export namespace AutoMovieEngineMath {
    * Derivative roots delimit monotone intervals. A sign-changing interval
    * shrinks by safeguarded Newton steps and bisection, adapted from Ruckig
    * 14c9814, `include/ruckig/roots.hpp`, `shrink_interval` (MIT).
+   * When rounding can change a boundary sign, an exact square-free Sturm
+   * count on the original coefficients distinguishes tangency from a split.
    */
   export function polynomialUnitRoots(input: readonly number[]): number[] {
     let degree: number = input.length - 1;
@@ -3497,15 +3501,41 @@ export namespace AutoMovieEngineMath {
     for (let i: number = 0; i < inner.length; i++) cuts[i + 1] = inner[i]!;
     cuts[inner.length + 1] = 1;
 
-    // The roots in the order they are found, then the distinct ones ascending.
-    const roots: number[] = [];
-    for (const cut of cuts)
-      if (horner(coefficients, degree, cut) === 0) roots.push(cut);
+    // On [0, 1], each scaled coefficient has magnitude at most one.
+    // Allow for coefficient division and the two rounded operations per term
+    // in Horner's rule. At zero the original constant gives the exact sign.
+    const signError: number =
+      (4 * degree + 2) * (degree + 1) * Number.EPSILON;
+    const boundary: number[] = cuts.map((cut: number): number =>
+      cut === 0
+        ? Math.sign(input[0]!)
+        : horner(coefficients, degree, cut),
+    );
+    if (
+      cuts.some(
+        (cut: number, i: number): boolean =>
+          cut !== 0 && Math.abs(boundary[i]!) <= signError,
+      )
+    ) {
+      const exact = encloseUnitPolynomialRoots(
+        input.slice(0, degree + 1).map(MotionKeyFraction.from),
+        0,
+        1,
+        MotionKeyFraction.zero,
+        MotionKeyFraction.one,
+      );
+      const roots: number[] = exact.atStart === 0 ? [0] : [];
+      for (const { start, end } of exact.interior)
+        roots.push(start + (end - start) / 2);
+      if (exact.atEnd === 0) roots.push(1);
+      return distinctRoots(roots);
+    }
+    const roots: number[] = boundary[0] === 0 ? [0] : [];
     for (let i: number = 1; i < cuts.length; i++) {
       let left: number = cuts[i - 1]!;
       let right: number = cuts[i]!;
-      let low: number = horner(coefficients, degree, left);
-      const high: number = horner(coefficients, degree, right);
+      let low: number = boundary[i - 1]!;
+      const high: number = boundary[i]!;
       if (low === 0 || high === 0 || low > 0 === high > 0) continue;
       let probe: number = left + (right - left) / 2;
       let previousStep: number = right - left;
@@ -3535,12 +3565,7 @@ export namespace AutoMovieEngineMath {
         probe = next;
       }
     }
-    return roots
-      .sort((a: number, b: number): number => a - b)
-      .filter(
-        (root: number, at: number): boolean =>
-          at === 0 || root !== roots[at - 1],
-      );
+    return distinctRoots(roots);
   }
 
   /**
@@ -6068,6 +6093,15 @@ function horner(
   for (let i: number = degree - 1; i >= 0; i--)
     value = value * x + coefficients[i]!;
   return value;
+}
+
+/** Return distinct represented polynomial roots in ascending order. */
+function distinctRoots(roots: number[]): number[] {
+  roots.sort((a: number, b: number): number => a - b);
+  return roots.filter(
+    (root: number, index: number): boolean =>
+      index === 0 || root !== roots[index - 1],
+  );
 }
 
 /*

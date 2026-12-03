@@ -11,6 +11,12 @@ import type {
 
 import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
+import {
+  humanArmTrajectoryBoxGap,
+  humanArmTrajectoryProbeBox,
+  humanArmTrajectoryShapeBox,
+  type HumanArmTrajectoryBox,
+} from "./HumanArmTrajectoryBoxes";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { noteHumanArmExcess } from "./noteHumanArmExcess";
 import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
@@ -141,8 +147,8 @@ export namespace HumanArmTrajectoryPairs {
    * a joint) left out.
    *
    * Each part is read against a shape first as one link pair
-   * (`HumanArmTrajectoryLinks`, `HumanAuditModel.certify`): one GJK between its
-   * solids and the shape. A pair it certifies clear by more than the cut is
+   * (`HumanArmTrajectoryLinks`, `HumanAuditModel.certify`). Separated boxes
+   * certify clearance before GJK reads the part's solids. A pair clear by more than the cut is
    * left unread with that bound, its probes never read. The pairs left are read
    * probe by probe, each probe's distance bounded first by the shape's bounding
    * sphere and the hull's box, and read exactly only where those bounds could
@@ -215,6 +221,7 @@ export namespace HumanArmTrajectoryPairs {
               index: shape,
               shape: s,
               box: prepareHumanArmShapeBoxDistance(s),
+              bounds: certifies ? humanArmTrajectoryShapeBox(s) : undefined,
               solid: certifies ? HumanArmShapes.prepareFixedSolid(frame, shape) : undefined,
               query: HumanArmShapes.prepareGap(frame, shape),
             },
@@ -231,7 +238,8 @@ export namespace HumanArmTrajectoryPairs {
     for (const link of links(placed, colliders)) {
       const bucket: number =
         link.owner === "upper" ? upper : link.owner === "lower" ? lower : hand;
-      for (const { index: shape, shape: s, box, solid, query } of near) {
+      let probeBox: HumanArmTrajectoryBox | undefined;
+      for (const { index: shape, shape: s, box, bounds, solid, query } of near) {
         if (frame.related[link.part]?.[s.part] === true) continue;
 
         // The part's screen: its probes' sphere against the shape's.
@@ -248,10 +256,21 @@ export namespace HumanArmTrajectoryPairs {
 
         // The link pair's certificate: every allowance is no more than zero,
         // so a bound past the cut leaves every probe of the pair beyond it.
-        if (solid !== undefined && !rested && link.solids.length !== 0) {
-          const least: number = prepareHumanLinkCertificateCertify(
-            link.offset,
-          )(link.solids, solid(), floor);
+        if (bounds !== undefined && !rested) {
+          const gap: number = humanArmTrajectoryBoxGap(
+            (probeBox ??= humanArmTrajectoryProbeBox(placed, link.probes)),
+            bounds,
+          );
+          const least: number =
+            gap > Math.max(0, floor)
+              ? gap
+              : solid === undefined || link.solids.length === 0
+                ? -Infinity
+                : prepareHumanLinkCertificateCertify(link.offset)(
+                    link.solids,
+                    solid(),
+                    floor,
+                  );
           if (least > floor) {
             const short: number = -1000 * least;
             out.push({
@@ -562,6 +581,7 @@ interface INear {
   index: number;
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
   box: (p: IAutoMovieVector3) => number;
+  bounds: HumanArmTrajectoryBox | undefined;
   solid: ReturnType<typeof HumanArmShapes.prepareFixedSolid> | undefined;
   query: ReturnType<typeof HumanArmShapes.prepareGap>;
 }

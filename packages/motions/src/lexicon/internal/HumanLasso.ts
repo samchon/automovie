@@ -303,16 +303,16 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
     events: [
       ...Array.from({ length: params.swings }, (_: unknown, k: number) => ({
         name: `swing:${k}`,
-        ratio: (phase0 + k * period) / duration,
+        time: (phase0 + k * period),
       })),
-      { name: "release", ratio: release / duration },
-      { name: "catch", ratio: caught / duration },
+      { name: "release", time: release },
+      { name: "catch", time: caught },
       ...(params.dally === undefined
         ? []
         : [
             {
               name: "dallied",
-              ratio: (caught + turns * HumanLassoData.SWING.turn) / duration,
+              time: (caught + turns * HumanLassoData.SWING.turn),
             },
           ]),
     ],

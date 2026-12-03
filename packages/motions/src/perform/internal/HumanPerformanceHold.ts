@@ -100,6 +100,33 @@ export namespace HumanPerformanceHold {
     };
   }
 
+  /** Read the worn carrier with the same closure and precedence as the frame. */
+  export function prepareWearer(
+    self: IAutoMovieMotionHumanPerformanceState,
+    subject: string,
+  ): NonNullable<IAutoMovieMotionHumanPropReader["wearerAt"]> {
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+      findHumanProp(self, subject);
+    if (state?.prop.motion !== undefined) return (): undefined => undefined;
+    const grips: ReturnType<typeof prepareReadHumanGrips> =
+      prepareReadHumanGrips(self, subject);
+    const guided: ReturnType<typeof prepareGuideHumanSharedCarry> =
+      prepareGuideHumanSharedCarry(state?.sharedCarry ?? []);
+    const flying: ReturnType<typeof HumanPropFlight.prepareActive> =
+      HumanPropFlight.prepareActive(self, subject);
+    return (t: number): ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["wearerAt"]>> => {
+      const custody: IHumanCustody = prepareSelectHumanCustody(grips())(t, false);
+      const { active, since }: IHumanCustody = custody;
+      const settled: number = state?.driven?.at(t)?.end ?? -Infinity;
+      if (active?.bone === undefined || t < settled || active.start < settled) return undefined;
+      const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined = guided(t, custody);
+      return (episode === undefined || episode.start < settled) &&
+        flying(t, Math.max(settled, since)) === undefined
+        ? { subject: active.subject, bone: active.bone }
+        : undefined;
+    };
+  }
+
   /*
    * The hand holding a prop at a film second, by the same custody the frame is
    * read by: the latest grip still holding it, when it is a hand's and no

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanForceExchangeEdge } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeEdge";
-import { humanForceExchangeSite } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSite";
+import { prepareHumanForceExchangeEdge } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeEdge";
+import { prepareHumanForceExchangeSite } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSite";
 import { humanForceExchangeSustained } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSustained";
-import { humanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSwing";
+import { prepareHumanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSwing";
 import type { IHumanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/IHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwingState } from "../../../../../packages/motions/src/compose/internal/IHumanForceExchangeSwingState";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
@@ -81,7 +81,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
     direction: IAutoMovieVector3,
     support: readonly IAutoMovieVector3[] = SQUARE,
   ): number {
-    return humanForceExchangeEdge(centre, direction, support);
+    return prepareHumanForceExchangeEdge(centre, support)(direction);
   }
   TestValidator.predicate(
     "the hull's extent along a direction",
@@ -100,7 +100,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
   function within(value: number, expected: number, slack: number): boolean {
     return value >= expected - slack && value <= expected + slack;
   }
-  const free: IHumanForceExchangeSwing | null = humanForceExchangeSwing({
+  const free: IHumanForceExchangeSwing | null = prepareHumanForceExchangeSwing({
     mass: 70,
     inertia: 10,
     radius: 1,
@@ -121,14 +121,14 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
       JSON.stringify(free.sample(free.release + 1)) ===
         JSON.stringify(released),
   );
-  const driven: IHumanForceExchangeSwing | null = humanForceExchangeSwing({
+  const driven: IHumanForceExchangeSwing | null = prepareHumanForceExchangeSwing({
     mass: 70,
     inertia: 10,
     radius: 1,
     angle: 0.2,
     rate: 0.5,
     torque: 40,
-    until: 10,
+    end: 10,
     gravity: 10,
   });
   const drivenRate: number = Math.sqrt(
@@ -146,7 +146,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
   );
   TestValidator.equals(
     "a swing falling back with no drive stalls",
-    humanForceExchangeSwing({
+    prepareHumanForceExchangeSwing({
       mass: 70,
       inertia: 10,
       radius: 1,
@@ -163,8 +163,8 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
     sites: ["sternum", { bone: "leftLowerArm", point: { x: 0, y: 0, z: 0 } }],
     direction: { x: 1, y: 0, z: 0 },
     force: 100,
-    from: 1,
-    to: 2,
+    start: 1,
+    end: 2,
   } as const;
   TestValidator.equals(
     "an equal share per grip",
@@ -173,8 +173,8 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
       kind: "sustained" as const,
       subject: "uke",
       at,
-      from: 1,
-      to: 2,
+      start: 1,
+      end: 2,
       force: { type: "constant" as const, value: { x: 50, y: 0, z: 0 } },
     })),
   );
@@ -185,7 +185,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
   );
 
   // 4. Determinism, sampled forward and in reverse.
-  const again: IHumanForceExchangeSwing = humanForceExchangeSwing({
+  const again: IHumanForceExchangeSwing = prepareHumanForceExchangeSwing({
     mass: 70,
     inertia: 10,
     radius: 1,
@@ -220,26 +220,25 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
       worldRotation: QUARTER,
     };
   }
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map([
-    ["leftLowerArm", placed("leftLowerArm")],
-    [abdomen.bone, placed(abdomen.bone)],
-  ]);
+  const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+  bones[AutoMovieEngineBoneIndex.leftLowerArm] = placed("leftLowerArm");
+  bones[AutoMovieEngineBoneIndex[abdomen.bone]] = placed(abdomen.bone);
   TestValidator.predicate(
     "a bone's point and a region",
     vclose(
-      humanForceExchangeSite({ surfaces }, bones, {
+      prepareHumanForceExchangeSite({ surfaces }, {
         type: "bone",
         bone: "leftLowerArm",
         point: { x: 0.1, y: 0, z: 0 },
-      }),
+      })(bones),
       { x: 1, y: 2, z: 2.9 },
       1e-12,
     ) &&
       vclose(
-        humanForceExchangeSite({ surfaces }, bones, {
+        prepareHumanForceExchangeSite({ surfaces }, {
           type: "region",
           region: "abdomen",
-        }),
+        })(bones),
         {
           x: 1 + abdomen.point.z,
           y: 2 + abdomen.point.y,

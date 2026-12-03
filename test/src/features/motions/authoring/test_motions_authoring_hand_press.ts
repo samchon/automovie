@@ -1,26 +1,40 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieHumanDigitGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanHandFrame,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -28,11 +42,11 @@ import { vclose } from "../../internal/vclose";
  * minimum-jerk depth, holds it, and lets it back up.
  *
  * Scenarios, on an m-average performer over a reach's phases (approach 0.6 s, hold 0.5
- * s, release 0.4 s), a key 4 mm deep whose frame is the world at a point
- * ahead of the body, pressed by the right index tip from `start` to
+ * s, release 0.4 s), a key 4 mm deep staged at the resting index tip,
+ * pressed by the right index tip from `start` to
  * `contact`:
  *
- * 1. The part is one primitive on the right hand's channel from `start` to the
+ * 1. The part writes only the index digit from `start` to the
  *    tip's return, with `pressed` and `lifted` events, and with `until`
  *    absent the `press.hold` default reported and the lift starting that long
  *    after `contact`.
@@ -53,43 +67,86 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_hand_press(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const standing: IAutoMovieMotionHumanPosture = motionActionContext(body, {})
+    .entry.posture;
+  const posture: IAutoMovieMotionHumanPosture = {
+    ...standing,
+    limbs: {},
+    joints: {
+      ...standing.joints,
+      rightIndexProximal: [30, 0, 0],
+      rightIndexIntermediate: [60, 0, 0],
+      rightIndexDistal: [40, 0, 0],
+    },
+  };
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
+    { posture },
   );
   const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const key: IAutoMovieVector3 = { x: -0.2, y: 0.9, z: 0.35 };
   const travel: number = 0.004;
-  const part: IAutoMovieMotionHumanAuthoring.IPart =
-    AutoMovieMotionHumanHand.press(context, {
-      phases,
-      side: "right",
-      digit: "indexTip",
-      target: {
-        type: "world",
-        transform: { position: key, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      },
-      travel,
-      from: "start",
-      at: "contact",
-    });
-  const primitive: IAutoMovieMotionHumanPrimitive = part.primitives[0]!;
-  const start: number = phases.at("start");
-  const down: number = phases.at("contact");
+  const tip = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexTip");
+  const top: IAutoMovieMotionHumanHand.IFrame = tip(context.entry.pose);
+  const proximal: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
+    context.entry.pose,
+  )[AutoMovieEngineBoneIndex.rightIndexProximal]!;
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    proximal.worldRotation, { x: 0, y: 0, z: 1 },
+  );
+  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    top.point, proximal.worldPosition,
+  );
+  const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, arm);
+  const radius: number = AutoMovieEngineVector3.length(tangent);
+  const sign: number = AutoMovieEngineVector3.dot(tangent, top.normal) < 0 ? -1 : 1;
+  const bend: number = sign * (360 / Math.PI) * Math.asin(travel / (2 * radius));
+  // The key's straight travel is a chord between two reachable fingertip poses.
+  const pressed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    proximal.worldPosition,
+    AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(bend), arm,
+    ),
+  );
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(top.point, pressed),
+  );
+  const target: IAutoMovieMotionFrameTargetWorld = {
+    type: "world",
+    transform: {
+      position: top.point,
+      rotation: AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, normal),
+    },
+  };
+  const request: IAutoMovieMotionHumanHand.IPress = {
+    phases,
+    side: "right",
+    digit: "indexTip",
+    target,
+    travel,
+    start: "start",
+    time: "contact",
+  };
+  const part: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanHand.press(context, request);
+  const start: number = phases.time("start");
+  const down: number = phases.time("contact");
   const lifts: number = down + HOLD;
+  const up: number = lifts + (down - start);
   TestValidator.predicate(
-    "one primitive on the right hand, the hold default read",
-    part.primitives.length === 1 &&
-      JSON.stringify(primitive.channels) === JSON.stringify(["rightHand"]) &&
-      nclose(primitive.from, start, EPSILON) &&
-      nclose(primitive.to, lifts + (down - start), EPSILON) &&
+    "the index tracks share the press clock with the hold default",
+    part.tracks.length === 3 &&
+      part.tracks.every((track) => track.type === "joint" &&
+        track.bone.startsWith("rightIndex") &&
+        nclose(track.start, start, EPSILON) && nclose(track.end, up, EPSILON)) &&
       JSON.stringify(
         part.events.map((e: IAutoMovieMotionEvent): string => e.name),
       ) === JSON.stringify(["pressed", "lifted"]) &&
-      nclose(part.events[1]!.share * phases.duration, lifts, EPSILON) &&
+      nclose(part.events[0]!.time, down, EPSILON) &&
+      nclose(part.events[1]!.time, lifts, EPSILON) &&
       JSON.stringify(
         part.defaults.map(
           (use: IAutoMovieMotionHumanDefault.IUse): string => use.key,
@@ -97,17 +154,21 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
       ) === JSON.stringify(["press.hold"]),
   );
 
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  function tip(seconds: number): IAutoMovieMotionHumanPosture["digits"] {
-    return primitive.write(entry, seconds, () => entry).digits;
-  }
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body,
+    AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
+    }),
+  );
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   function below(seconds: number, depth: number): boolean {
-    const goal: IAutoMovieHumanDigitGoal | undefined = tip(seconds)?.rightIndex;
+    const shown: IAutoMovieMotionHumanHand.IFrame = tip(
+      display(read(seconds, [], undefined, posture)),
+    );
     return (
-      goal !== undefined &&
-      goal.surface === "tip" &&
-      vclose(goal.normal!, { x: 0, y: 1, z: 0 }, EPSILON) &&
-      vclose(goal.point, { x: key.x, y: key.y - depth, z: key.z }, EPSILON)
+      AutoMovieEngineVector3.dot(shown.normal, normal) < 0 &&
+      vclose(shown.point, AutoMovieEngineVector3.addScaled(top.point, normal, -depth), 0.001)
     );
   }
   TestValidator.predicate("on the key's top at the start", below(start, 0));
@@ -122,7 +183,7 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
   );
   TestValidator.predicate(
     "back on the key's top at the end",
-    below(primitive.to, 0),
+    below(up - 1e-6, 0),
   );
 
   TestValidator.equals(
@@ -130,13 +191,9 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
     refusal(
       (): unknown =>
         AutoMovieMotionHumanHand.press(context, {
-          phases,
-          side: "right",
-          digit: "indexTip",
-          target: { type: "world", transform: { position: key, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-          travel,
-          from: "contact",
-          at: "start",
+          ...request,
+          start: "contact",
+          time: "start",
         }),
     ),
     ["parameter", "at"],
@@ -146,13 +203,8 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
     refusal(
       (): unknown =>
         AutoMovieMotionHumanHand.press(context, {
-          phases,
-          side: "right",
-          digit: "indexTip",
-          target: { type: "world", transform: { position: key, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+          ...request,
           travel: 0,
-          from: "start",
-          at: "contact",
         }),
     ),
     ["parameter", "travel"],
@@ -161,7 +213,7 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
   // A prop's button pressed by the same tip drives the button's articulation.
   const remote: IAutoMovieMotionHumanProp = {
     subject: "remote",
-    frame: { position: key, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    frame: target.transform,
     points: {},
     shapes: [],
     affordances: [
@@ -181,20 +233,15 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
   const holding: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
-    { props: [remote] },
+    { posture, props: [remote] },
   );
   const pressing = (
-    target: IAutoMovieMotionFrameTarget,
+    surface: IAutoMovieMotionFrameTarget,
     drive: string,
-  ): IAutoMovieMotionHumanAuthoring.IPart =>
+  ): IAutoMovieMotionHumanPreparedPart =>
     AutoMovieMotionHumanHand.press(holding, {
-      phases,
-      side: "right",
-      digit: "indexTip",
-      target,
-      travel,
-      from: "start",
-      at: "contact",
+      ...request,
+      target: surface,
       drive,
     });
   const button: IAutoMovieMotionFrameTarget = {
@@ -202,34 +249,31 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
     entity: "remote",
     site: "button",
   };
-  const driving: IAutoMovieMotionHumanAuthoring.IPart = pressing(
+  const driving: IAutoMovieMotionHumanPreparedPart = pressing(
     button,
     "button",
   );
-  const driven: IAutoMovieMotionHumanAuthoring.IAttachment | undefined =
-    driving.attachments[0];
-  const span: IAutoMovieMotionHumanPrimitive = driving.primitives[0]!;
+  const [driven] = driving.drives;
+  if (driven === undefined) throw new Error("The pressed button has no drive");
+  const { times, degree, coefficients } = driven.travel;
+  const endValue: number = coefficients.slice(2 * (degree + 1))
+    .reduce((sum, coefficient, order) => sum + coefficient * (up - lifts) ** order, 0);
   TestValidator.predicate(
     "the button driven over the press, rest at its ends and its travel when down",
-    driving.attachments.length === 1 &&
-      driven !== undefined &&
-      driven.type === "drive" &&
+    driving.drives.length === 1 &&
       driven.prop === "remote" &&
       driven.articulation === "button" &&
-      nclose(driven.from * phases.duration, span.from, EPSILON) &&
-      nclose(driven.to * phases.duration, span.to, EPSILON) &&
-      driven.travel(start) === 0 &&
-      nclose(driven.travel(down), DECLARED, EPSILON) &&
-      nclose(driven.travel(span.to), 0, EPSILON),
+      driven.travel.width === 1 && times.length === 4 &&
+      nclose(times[0]!, start, EPSILON) && nclose(times[1]!, down, EPSILON) &&
+      nclose(times[2]!, lifts, EPSILON) && nclose(times[3]!, up, EPSILON) &&
+      nclose(coefficients[0]!, 0, EPSILON) &&
+      nclose(coefficients[degree + 1]!, DECLARED, EPSILON) &&
+      nclose(endValue, 0, EPSILON),
   );
   TestValidator.equals(
     "a drive on a target that is not a prop's site refuses on `target`",
     refusal(
-      (): unknown =>
-        pressing(
-          { type: "world", transform: { position: key, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-          "button",
-        ),
+      (): unknown => pressing(target, "button"),
     ),
     ["parameter", "target"],
   );

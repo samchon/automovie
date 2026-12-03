@@ -24,22 +24,19 @@ export function test_engine_physics_physical_tracking_layers(): void {
       channel: "rotation.x",
     },
   ];
-  const tracked: IAutoMoviePhysicalTracking.IResult = Tracking.torque(
+  const torque = Tracking.prepareTorque(axes, 1 / 120);
+  const tracked: IAutoMoviePhysicalTracking.IResult = torque(
     { x: 0, y: 0, z: 0, w: 1 },
     { x: Math.sin(0.25), y: 0, z: 0, w: Math.cos(0.25) },
     { x: 0, y: 0, z: 0 },
-    axes,
     { x: 1, y: 1, z: 1 },
-    1 / 120,
     1,
   );
-  const limp: IAutoMoviePhysicalTracking.IResult = Tracking.torque(
+  const limp: IAutoMoviePhysicalTracking.IResult = torque(
     { x: 0, y: 0, z: 0, w: 1 },
     { x: Math.sin(0.25), y: 0, z: 0, w: Math.cos(0.25) },
     { x: 0, y: 0, z: 0 },
-    axes,
     { x: 1, y: 1, z: 1 },
-    1 / 120,
     0,
   );
   TestValidator.predicate(

@@ -31,4 +31,4 @@ Show movement, circumstances and atmosphere through action and sound. Specify a 
 
 For skilled practice, use the [performance study](../planning/research.md#performance-study) for the cues, pace and reactions the outcome depends on. Cite the observation and put its consequence in the action.
 
-Reread the complete draft in viewing order and repair gaps before handing it to Evidence.
+Reread the complete draft in viewing order and repair gaps. On a route with passes, hand it to the Evidence answerer.

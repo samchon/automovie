@@ -1,9 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { resolvedBones } from "../../internal/resolvedBones";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -38,47 +36,35 @@ const FINEST: number = 2e-4;
 export function test_motions_audit_auto_movie_motion_human_audit_continuity_resolve(): void {
   function motion(step: number): IAutoMovieMotionHumanAuditMotion {
     return {
-      duration: 2,
+      end: 2,
       segments: () => [],
-      bones: (_subject: string, t: number) =>
-        new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
-          [
-            "head",
-            {
-              bone: "head",
-              localRotation: AutoMovieEngineQuaternion.identity(),
-              worldPosition: { x: 0, y: 1.6, z: t + (t >= 1.03 ? step : 0) },
-              worldRotation: AutoMovieEngineQuaternion.identity(),
-            },
-          ],
+      bones: () => (t: number) =>
+        resolvedBones([
+          ["head", { x: 0, y: 1.6, z: t + (t >= 1.03 ? step : 0) }],
         ]),
     };
   }
   const stepped: IAutoMovieMotionHumanAuditMeasure =
-    AutoMovieMotionHumanAuditContinuity.resolve(
+    AutoMovieMotionHumanAuditContinuity.prepareResolve(
       motion(STEP),
       "a",
-      1,
-      1.125,
       0.005,
-    );
+    )(1, 1.125);
   TestValidator.predicate(
     "a step",
     stepped.value >= STEP &&
       stepped.value <= STEP + FINEST &&
       stepped.where === "head" &&
-      stepped.seconds >= 1 &&
-      stepped.seconds <= 1.03,
+      stepped.time >= 1 &&
+      stepped.time <= 1.03,
   );
   TestValidator.equals(
     "a continuous path",
-    AutoMovieMotionHumanAuditContinuity.resolve(
+    AutoMovieMotionHumanAuditContinuity.prepareResolve(
       motion(0),
       "a",
-      1,
-      1.125,
       0.005,
-    ),
-    { value: 0, seconds: 1, where: "none" },
+    )(1, 1.125),
+    { value: 0, time: 1, where: "none" },
   );
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -13,12 +13,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanClearance } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { humanColliderBones } from "../../../../../packages/motions/src/posture/internal/humanColliderBones";
-import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
  * Clearance queries read a part's own colliders against a subject's at a
@@ -42,12 +39,9 @@ import { HumanColliderPlacement } from "../../../../../packages/motions/src/post
  */
 export async function test_motions_authoring_clearance_query(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const hand: IAutoMovieVector3 = poseBones(
-    body,
-    motionActionContext(body, {}).entry.pose,
-    undefined,
-    new Set<AutoMovieHumanoidBone>(["rightHand"]),
-  ).get("rightHand")!.worldPosition;
+  const hand: IAutoMovieVector3 = body.poseResolution
+    .prepareBones(["rightHand"])
+    .map(motionActionContext(body, {}).entry.pose)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   const props: IAutoMovieMotionHumanProp[] = [
     {
       subject: "ball",
@@ -98,12 +92,10 @@ export async function test_motions_authoring_clearance_query(): Promise<void> {
     part: AutoMovieHumanoidBone,
     subject: IAutoMovieMotionHumanClearance.ISubject,
   ): number {
-    return AutoMovieMotionHumanClearance.query(context, {
+    return AutoMovieMotionHumanClearance.prepareQuery(context, {
       parts: [part],
       subjects: [subject],
-      posture,
-      seconds: 0,
-    })[0]!.distance;
+    })(posture, 0)[0]!.distance;
   }
 
   const there: number = one(base, "rightHand", { type: "own", bones: ["head"] });
@@ -127,15 +119,13 @@ export async function test_motions_authoring_clearance_query(): Promise<void> {
     one(base, "rightHand", { type: "entity", entity: "ball" }) < 0,
   );
   const listed: readonly IAutoMovieMotionHumanClearance.IDistance[] =
-    AutoMovieMotionHumanClearance.query(base, {
+    AutoMovieMotionHumanClearance.prepareQuery(base, {
       parts: ["rightHand", "leftHand"],
       subjects: [
         { type: "own", bones: ["head"] },
         { type: "entity", entity: "ball" },
       ],
-      posture,
-      seconds: 0,
-    });
+    })(posture, 0);
   TestValidator.predicate(
     "distances run part by part, subjects in order",
     listed.length === 4 &&
@@ -146,15 +136,11 @@ export async function test_motions_authoring_clearance_query(): Promise<void> {
       listed[3]!.subject.type === "entity",
   );
 
-  const colliders: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(body);
   const bare: AutoMovieHumanoidBone | undefined = body.skeleton.bones
     .map((bone) => bone.bone)
     .find(
       (bone: AutoMovieHumanoidBone): boolean =>
-        !colliders.has(bone) ||
-        HumanColliderPlacement(body, poseBones(body, base.entry.pose)).every(
-          (placed) => placed.bone !== bone,
-        ),
+        !body.colliders.bones.includes(bone),
     );
   TestValidator.predicate(
     "a bone with no collider is refused on parts",

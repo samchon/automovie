@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanCrossing,
-  IAutoMovieMotionHumanStepOver,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,7 +26,9 @@ import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrep
  * path, or a landing foot cannot lie on it.
  */
 export function stepOverLanding(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStepOver.IParams>,
+  context: IAutoMovieMotionHumanActionContext<
+    IAutoMovieMotionHumanActionParams["stepOver"]
+  >,
   framed: IHumanFramePrepared,
   rest: Record<AutoMovieHumanSide, number>,
   nearest: number,

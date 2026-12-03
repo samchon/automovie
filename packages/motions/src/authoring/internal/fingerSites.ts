@@ -1,111 +1,61 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
-
-/*
- * The digits of one hand's presses: each press's own digit, or the Viterbi
- * path over the five fingertips of least total movement. A stroke costs the
- * longer of the wrist's travel and the fingertips' lift and descent. Distinct
- * digits release and descend together; a reused one travels through its hover
- * plane between both key bottoms. This keeps one placement of the hand over a
- * run of nearby keys, as ElKoura and Singh (2003, Handrix, SCA, pp. 110-119)
- * report of a fretting hand.
+/**
+ * Minimize wrist travel on the layered graph of digit assignments.
+ *
+ * Adapted from the existing manipulate planner (AutoMovie e18bc0389,
+ * authoring/internal/fingerSites.ts). Handrix §5.2 motivates the wrist-motion
+ * cost (ElKoura and Singh, SCA 2003, pp. 110–119).
  */
 export function fingerSites(
-  body: IAutoMovieMotionHumanBody,
   presses: readonly IFreePress[],
-  aim: IAutoMovieMotionHumanHand.IPressWrist,
+  free: readonly IAutoMovieMotionHumanHand.DigitSurface[],
+  wrist: (press: IAutoMovieMotionHumanHand.ISitePress) => IAutoMovieVector3,
 ): readonly IAutoMovieMotionHumanHand.DigitSurface[] {
-  const hover: number = aim.hover;
-  const wrist: ReturnType<typeof AutoMovieMotionHumanHand.preparePressWrist> =
-    AutoMovieMotionHumanHand.preparePressWrist(body, aim);
-  const last: readonly IStep[] = presses.reduce(
-    (steps: readonly IStep[], press: IFreePress, i: number): readonly IStep[] =>
-      (press.digit === undefined ? TIPS : [press.digit]).map(
-        (digit: IAutoMovieMotionHumanHand.DigitSurface): IStep => {
-          const place: IAutoMovieVector3 = wrist({ ...press, digit });
-          return i === 0
-            ? { digit, place, cost: 0, before: null }
-            : cheapest(
-                steps.map(
-                  (before: IStep): IStep => ({
-                    digit,
-                    place,
-                    before,
-                    cost:
-                      before.cost +
-                      stroke(before, presses[i - 1]!, digit, press, place, hover),
-                  }),
-                ),
-              );
-        },
-      ),
-    [],
+  let suffix: readonly IStep[] = [];
+  for (let i: number = presses.length - 1; i >= 0; --i) {
+    const press: IFreePress = presses[i]!;
+    const digits: readonly IAutoMovieMotionHumanHand.DigitSurface[] =
+      press.digit === undefined ? free : [press.digit];
+    suffix = digits.map((digit: IAutoMovieMotionHumanHand.DigitSurface): IStep => {
+      const place: IAutoMovieVector3 = wrist({ ...press, digit });
+      let cost: number = Infinity;
+      let next: IStep | undefined;
+      for (const candidate of suffix) {
+        const travel: number =
+          AutoMovieEngineVector3.distance(place, candidate.place) + candidate.cost;
+        // The layer is in finger order, so equal costs keep the earlier suffix.
+        if (next === undefined || travel < cost) {
+          cost = travel;
+          next = candidate;
+        }
+      }
+      return { digit, place, cost: next === undefined ? 0 : cost, next };
+    });
+  }
+  const first: IStep | undefined = suffix.reduce<IStep | undefined>(
+    (best, step) => best === undefined || step.cost < best.cost ? step : best,
+    undefined,
   );
-  return path(cheapest(last));
-}
-
-/* The movement of one stroke, metres. */
-function stroke(
-  before: IStep,
-  released: IFreePress,
-  digit: IAutoMovieMotionHumanHand.DigitSurface,
-  pressed: IFreePress,
-  place: IAutoMovieVector3,
-  hover: number,
-): number {
-  const lift: number = released.travel + hover;
-  const drop: number = pressed.travel + hover;
-  const tips: number =
-    before.digit === digit
-      ? Math.hypot(
-          AutoMovieEngineVector3.distance(pressed.point, released.point),
-          lift + drop,
-        )
-      : Math.max(lift, drop);
-  return Math.max(AutoMovieEngineVector3.distance(place, before.place), tips);
-}
-
-/* The step of least cost, the earliest of equals. */
-function cheapest(steps: readonly IStep[]): IStep {
-  return steps.reduce(
-    (best: IStep, step: IStep): IStep => (step.cost < best.cost ? step : best),
-  );
-}
-
-/* The digits along the links back to the first press. */
-function path(
-  step: IStep,
-): readonly IAutoMovieMotionHumanHand.DigitSurface[] {
   const digits: IAutoMovieMotionHumanHand.DigitSurface[] = [];
-  for (let at: IStep | null = step; at !== null; at = at.before)
-    digits.push(at.digit);
-  return digits.reverse();
+  for (let step: IStep | undefined = first; step !== undefined; step = step.next)
+    digits.push(step.digit);
+  return digits;
 }
 
-/* A press whose digit may be free. */
+/** A press whose digit may be free. */
 interface IFreePress extends IAutoMovieMotionHumanHand.IPressSite {
   digit?: IAutoMovieMotionHumanHand.DigitSurface;
 }
 
-/* A press by one digit, the wrist there and the cheapest way to it. */
+/** A digit's wrist place and its cheapest remaining path. */
 interface IStep {
   digit: IAutoMovieMotionHumanHand.DigitSurface;
   place: IAutoMovieVector3;
   cost: number;
-  before: IStep | null;
+  next: IStep | undefined;
 }
-
-/* The digits a free press chooses from, the smaller finger first. */
-const TIPS: readonly IAutoMovieMotionHumanHand.DigitSurface[] = [
-  "thumbTip",
-  "indexTip",
-  "middleTip",
-  "ringTip",
-  "littleTip",
-];

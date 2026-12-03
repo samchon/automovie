@@ -112,7 +112,7 @@ export async function test_engine_physics_rack_impact(): Promise<void> {
       rootStiffness: 0,
       rootDamping: 0,
       maximumRootForce: 0,
-      complianceSeconds: 0,
+      complianceDuration: 0,
       complianceStrength: 0,
     };
   }
@@ -191,7 +191,7 @@ export async function test_engine_physics_rack_impact(): Promise<void> {
         [c.a.body, c.b.body].includes("ball") &&
         [c.a.body, c.b.body].includes("pin"),
     )
-    .map((c: (typeof cache.contacts)[number]): number => c.seconds);
+    .map((c: (typeof cache.contacts)[number]): number => c.start);
   const first: number = Math.min(...contacts);
   TestValidator.predicate(
     `first contact ${first} near 0.175`,

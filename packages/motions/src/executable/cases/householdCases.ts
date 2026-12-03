@@ -87,8 +87,7 @@ export function householdCases(
       function at(name: string): number {
         return (
           segment.offset +
-          segment.motion.events.find((e) => e.name === name)!.ratio *
-            segment.motion.end
+          segment.motion.events.find((e) => e.name === name)!.time
         );
       }
       const from: number = at("strokeStart");

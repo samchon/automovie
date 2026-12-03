@@ -217,13 +217,24 @@ export function test_engine_motion_stride_foothold(): void {
   );
 
   trials = 0;
-  const invalid: ReturnType<typeof AutoMovieEngineMotionStride.preparePlace> =
-    AutoMovieEngineMotionStride.preparePlace({
+  const invalidSearches: readonly [
+    string,
+    Partial<IAutoMovieMotionStride.IFootholdSearch>,
+  ][] = [
+    ["spacing", { spacing: 0.0005 }],
+    ["spacing", { spacing: NaN }],
+    ["radius", { radius: NaN }],
+  ];
+  for (const [axis, patch] of invalidSearches) {
+    const invalid = AutoMovieEngineMotionStride.preparePlace({
       ...bounded,
-      foothold: { ...broad, spacing: 0.0005 },
+      foothold: { ...broad, ...patch },
     });
-  TestValidator.predicate(
-    "finer spacing is refused before querying terrain",
-    !invalid.success && invalid.reason.includes("foothold spacing") && trials === 0,
-  );
+    TestValidator.predicate(
+      `invalid foothold ${axis} is refused before querying terrain`,
+      !invalid.success &&
+        invalid.reason.includes(`foothold ${axis}`) &&
+        trials === 0,
+    );
+  }
 }

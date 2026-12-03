@@ -1,9 +1,10 @@
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieResolvedBone,
@@ -11,12 +12,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { humanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /** Rounding of a rotation and a sum, metres. */
 const ROUNDING: number = 1e-12;
@@ -45,14 +43,12 @@ const ROUNDING: number = 1e-12;
 export async function test_motions_audit_auto_movie_motion_human_audit_ground_held(): Promise<void> {
   // Reads the body's foot sole geometry (`humanFootSockets`); the parameter is the whole body record, which has no stored or partial typed form without a cast.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
-  );
-  const foot: IAutoMovieResolvedBone = bones.get("leftFoot")!;
+  const bones = auditStanceMotion(body).bones("a")(0);
+  const foot: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex.leftFoot]!;
   const declared: IAutoMovieVector3 = { x: 0, y: -0.05, z: 0.1 };
   const point: AutoMovieMotionHumanAuditGround.IHeld =
-    AutoMovieMotionHumanAuditGround.held(body, bones, "left", declared);
+    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", declared)(bones);
   TestValidator.predicate(
     "a declared point",
     point.key === "contact" &&
@@ -65,13 +61,12 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_he
         ROUNDING,
       ),
   );
-  const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
+  const sole: IAutoMovieMotionHumanFoot.ISocket[] = prepareHumanFootSockets(
     body,
-    bones,
     "left",
-  );
+  )(bones);
   const ball: AutoMovieMotionHumanAuditGround.IHeld =
-    AutoMovieMotionHumanAuditGround.held(body, bones, "left", "ball");
+    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", "ball")(bones);
   TestValidator.predicate(
     "a declared ball",
     ball.key === "ball" &&
@@ -85,7 +80,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_he
       ),
   );
   const lowest: AutoMovieMotionHumanAuditGround.IHeld =
-    AutoMovieMotionHumanAuditGround.held(body, bones, "left", undefined);
+    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", undefined)(bones);
   TestValidator.predicate(
     "the lowest socket",
     sole.some(

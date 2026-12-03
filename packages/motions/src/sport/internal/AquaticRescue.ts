@@ -299,11 +299,11 @@ export namespace AquaticRescue {
         end,
         contacts: [],
         events: [
-          { name: "approach", ratio: 0 },
-          { name: "alongside", ratio: arrive / end },
-          { name: "hold", ratio: hold / end },
-          { name: "tow", ratio: hold / end },
-          { name: "relax", ratio: 1 },
+          { name: "approach", time: 0 },
+          { name: "alongside", time: arrive },
+          { name: "hold", time: hold },
+          { name: "tow", time: hold },
+          { name: "relax", time: end },
         ],
         posture: preparePosture(),
         preparePosture,
@@ -565,8 +565,8 @@ export namespace AquaticRescue {
       end,
       contacts: [],
       events: [
-        { name: "held", ratio: 0 },
-        { name: "arrive", ratio: 1 },
+        { name: "held", time: 0 },
+        { name: "arrive", time: end },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         t = Math.max(0, Math.min(end, t));

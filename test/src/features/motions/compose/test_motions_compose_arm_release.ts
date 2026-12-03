@@ -1,16 +1,11 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import { humanArmChainContinued } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmChain";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareHumanArmChainContinued } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmChain";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -38,18 +33,13 @@ export async function test_motions_compose_arm_release(): Promise<void> {
     joints: { leftLowerArm: [80, 0, 0], leftIndexProximal: [10, 0, 0] },
     limbs: {},
   };
-  const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, held).pose,
-    undefined,
-    new Set<AutoMovieHumanoidBone>(["leftLowerArm", "leftHand"]),
-  );
+  const placed = preparePoseBones(body, ["leftLowerArm", "leftHand"])(prepareResolveHumanPosture(body)(held).pose);
   const active: IAutoMovieMotionHumanPosture = {
     ...held,
     limbs: {
       leftArm: {
-        point: placed.get("leftHand")!.worldPosition,
-        bend: placed.get("leftLowerArm")!.worldPosition,
+        point: placed[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+        bend: placed[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition,
       },
     },
   };
@@ -62,8 +52,8 @@ export async function test_motions_compose_arm_release(): Promise<void> {
   // two instants. The declared clinical elbow is a hinge, so its blend is
   // linear, as are the stored finger angles.
   const release: number = 1 / 64;
-  const read: ReturnType<typeof humanArmChainContinued> =
-    humanArmChainContinued(
+  const read: ReturnType<typeof prepareHumanArmChainContinued> =
+    prepareHumanArmChainContinued(
       body,
       release,
       (t: number): IAutoMovieMotionHumanPosture => (t < release ? active : native),

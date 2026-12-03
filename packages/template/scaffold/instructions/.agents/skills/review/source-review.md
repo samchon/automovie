@@ -16,4 +16,4 @@ Check each scene's beat citations and stated choices against the screenplay and 
 
 Send omissions, bad comments and incorrect values to the film author, misperformed values to the action owner and writing defects through [film repairs](delivery-review.md#repairs).
 
-Attribute playback and [listening observations](../audio/listening.md#user-listening) to the person who watched or listened. Report unavailable hosts or platforms.
+Attribute playback and [listening observations](../audio/listening.md#listening-and-acceptance) to the person who watched or listened. Report unavailable hosts or platforms.

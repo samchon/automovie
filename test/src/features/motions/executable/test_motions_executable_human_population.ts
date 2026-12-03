@@ -32,7 +32,7 @@ export function test_motions_executable_human_population(): void {
   const taller: HumanPopulationConditional.IMoments =
     HumanPopulationConditional.moments(
       "female",
-      new Map([[0, 1629.37 + 63.604]]),
+      [{ index: 0, value: 1629.37 + 63.604 }],
       1,
     );
   TestValidator.predicate(

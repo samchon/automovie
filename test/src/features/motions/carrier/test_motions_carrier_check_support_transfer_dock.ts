@@ -32,6 +32,8 @@ type Endpoint = Parameters<typeof checkSupportTransferDock>[0];
  */
 export function test_motions_carrier_check_support_transfer_dock(): void {
   const up: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const tiltAboutX: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   let reads: number = 0;
   function endpoint(
     axis: "from" | "to",
@@ -112,7 +114,7 @@ export function test_motions_carrier_check_support_transfer_dock(): void {
           "to",
           deck,
           still,
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 5),
+          tiltAboutX(5),
         ),
         false,
       ),
@@ -131,10 +133,7 @@ export function test_motions_carrier_check_support_transfer_dock(): void {
       return [error.axis, error.value, reads];
     }
   }
-  const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    5,
-  );
+  const tilt: IAutoMovieQuaternion = tiltAboutX(5);
   for (const coMoving of [false, true]) {
     TestValidator.equals(
       "resting supports are read once",

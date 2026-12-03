@@ -469,9 +469,9 @@ function planHumanSittingVolley(
     end: duration,
     base: entry.base,
     events: [
-      { name: "palmPlant", ratio: HumanSittingVolleyData.PLANT },
-      { name: "palmRelease", ratio: HumanSittingVolleyData.RELEASE },
-      { name: "receive", ratio: HumanSittingVolleyData.RECEIVE },
+      { name: "palmPlant", time: HumanSittingVolleyData.PLANT * duration },
+      { name: "palmRelease", time: HumanSittingVolleyData.RELEASE * duration },
+      { name: "receive", time: HumanSittingVolleyData.RECEIVE * duration },
     ],
     contact: "receive",
     contacts: [

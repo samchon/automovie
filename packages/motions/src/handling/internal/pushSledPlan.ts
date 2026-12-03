@@ -506,7 +506,7 @@ export function pushSledPlan(
     end: duration,
     events: [
       ...base.events,
-      { name: "gripped", ratio: pushSled.SETTLE / duration },
+      { name: "gripped", time: pushSled.SETTLE },
     ],
     contacts: [...base.contacts, ...gripsOnSled],
     hands: sides,

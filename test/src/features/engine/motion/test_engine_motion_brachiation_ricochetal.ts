@@ -15,8 +15,8 @@ import { vclose } from "../../internal/vclose";
  *    log(3)/sqrt(g); ballistic time is 3/sqrt(g).
  * 2. Both grasps and releases have their analytic radial offsets and rates.
  *    The final grasp lacks a release and remains the endpoint.
- * 3. Invalid angle, arm, course, reach and an unsupported continuous
- *    schedule refuse before events are returned.
+ * 3. Invalid angle, arm, course, reach and incompatible continuous hold
+ *    spacing refuse before events are returned.
  * 4. Authored decimal courses in both directions keep their exact grasp sites
  *    and time each flight from its physical horizontal travel.
  * 5. A small uneven span, a span below the required reach, and world placement

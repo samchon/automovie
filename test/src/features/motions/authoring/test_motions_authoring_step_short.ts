@@ -1,27 +1,28 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
-  AutoMovieHumanoidBone,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { readHumanFoot } from "../../../../../packages/motions/src/posture/internal/readHumanFoot";
-import { humanFootLowest } from "../../../../../packages/motions/src/posture/internal/humanFootLowest";
+import { prepareReadHumanFoot } from "../../../../../packages/motions/src/posture/internal/readHumanFoot";
+import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/humanFootLowest";
 
 /** The sampling step, seconds. */
 const STEP: number = 1 / 60;
@@ -134,42 +135,46 @@ function walk(body: IAutoMovieMotionHumanBody, distance: number): IWalk {
     phases: [
       {
         name: "walk",
-        length: AutoMovieMotionHumanBase.route(context, route).seconds,
+        length: AutoMovieMotionHumanBase.route(context, route).duration,
         fixed: true,
       },
     ],
   });
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.travel(
+  const base = AutoMovieMotionHumanBase.travel(
     context,
-    { ...route, phases, from: "walk", to: "end" },
+    { ...route, phases, start: "walk", end: "end" },
   );
-  const first: number = plan.posture(0).root.y;
+  const plan = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+  const sample = (time: number) => read(time, [], undefined, context.entry.posture);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const readFoot = prepareReadHumanFoot(body);
+  const flat = { left: prepareHumanFootLowest(body, "left"), right: prepareHumanFootLowest(body, "right") };
+  const first: number = sample(0).root.y;
   const out: IWalk = {
     dip: 0,
     lowest: Infinity,
     planted: 0,
     flatToed: Infinity,
   };
-  for (let t: number = 0; t <= plan.duration; t += STEP) {
-    const posture: IAutoMovieMotionHumanPosture = plan.posture(t);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      resolveHumanPosture(body, posture).pose,
-    );
+  for (let t: number = 0; t <= plan.end; t += STEP) {
+    const posture: IAutoMovieMotionHumanPosture = sample(t);
+    const bones = body.poseResolution.resolveMap(display(posture));
+    const feet = readFoot(bones);
     out.dip = Math.max(out.dip, first - posture.root.y);
     for (const side of ["left", "right"] as const) {
       const sole: number = Math.min(
-        ...readHumanFoot(body, bones)
+        ...feet
           .base([side])
           .map(({ y }) => y),
       );
       out.lowest = Math.min(out.lowest, sole);
-      if (planted(plan, side, t / plan.duration))
+      if (planted(plan, side, t / plan.end))
         out.planted = Math.max(out.planted, Math.abs(sole));
-      const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+      const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
       out.flatToed = Math.min(
         out.flatToed,
-        humanFootLowest(body, side, {
+        flat[side]({
           ankle: foot.worldPosition,
           rotation: foot.worldRotation,
         }),
@@ -188,15 +193,15 @@ function walk(body: IAutoMovieMotionHumanBody, distance: number): IWalk {
  * @returns Whether a plant window of that foot contains the share.
  */
 function planted(
-  plan: IAutoMovieMotionHumanActionPlan,
+  plan: IAutoMovieMotionHumanPrepared,
   side: AutoMovieHumanSide,
   share: number,
 ): boolean {
   return plan.contacts.some(
-    (window: IAutoMovieMotionHumanContactWindow): boolean =>
+    (window: IAutoMovieMotionHumanPreparedContact): boolean =>
       window.part === `${side}Foot` &&
       window.kind === "plant" &&
-      share >= window.from &&
-      share <= window.to,
+      share >= window.start &&
+      share <= window.end,
   );
 }

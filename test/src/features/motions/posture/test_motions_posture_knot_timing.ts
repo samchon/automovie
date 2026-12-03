@@ -1,7 +1,7 @@
 import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingTimed";
 import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
-import { readHumanKnotTimingPosition } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingPosition";
-import { readHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingState";
+import { prepareReadHumanKnotTimingPosition } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingPosition";
+import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingState";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -49,23 +49,30 @@ export function test_motions_posture_knot_timing(): void {
   // 1. The lower bound.
   TestValidator.predicate(
     "no faster than bang-coast-bang",
-    timed.duration >= 2 - 1e-9,
+    timed.end >= 2 - 1e-9,
   );
 
+  const readState = prepareReadHumanKnotTimingState(timed);
+  const readPosition = prepareReadHumanKnotTimingPosition(timed);
   // 2. The ends.
   TestValidator.predicate(
     "at the knots at rest at both ends",
-    nclose(readHumanKnotTimingPosition(timed, 0)[0]!, 0, 1e-12) &&
-      nclose(readHumanKnotTimingPosition(timed, timed.duration)[0]!, 1, 1e-9) &&
-      nclose(readHumanKnotTimingState(timed, 0).velocity[0]!, 0, 1e-9),
+    nclose(readPosition(0)[0]!, 0, 1e-12) &&
+      nclose(
+        readPosition(timed.end)[0]!,
+        1,
+        1e-9,
+      ) &&
+      nclose(readState(0).velocity[0]!, 0, 1e-9),
   );
 
   // 3. Within the limits.
   let fastest: number = 0;
   let hardest: number = 0;
-  for (let t: number = 0; t <= timed.duration; t += 0.01) {
-    const state: ReturnType<typeof readHumanKnotTimingState> =
-      readHumanKnotTimingState(timed, t);
+  for (let t: number = 0; t <= timed.end; t += 0.01) {
+    const state: ReturnType<
+      ReturnType<typeof prepareReadHumanKnotTimingState>
+    > = readState(t);
     fastest = Math.max(fastest, Math.abs(state.velocity[0]!));
     hardest = Math.max(hardest, Math.abs(state.acceleration[0]!));
   }
@@ -77,14 +84,13 @@ export function test_motions_posture_knot_timing(): void {
   // 4. A repeated knot.
   TestValidator.predicate(
     "a repeated knot is refused",
-    throwsError(
-      (): IHumanKnotTimingTimed =>
-        parametrizeHumanKnots({
-          positions: [[0], [0]],
-          segments: [{ velocity: 1, acceleration: 1 }],
-          precision: PRECISION,
-          overshoot: OVERSHOOT,
-        }),
+    throwsError((): IHumanKnotTimingTimed =>
+      parametrizeHumanKnots({
+        positions: [[0], [0]],
+        segments: [{ velocity: 1, acceleration: 1 }],
+        precision: PRECISION,
+        overshoot: OVERSHOOT,
+      }),
     ),
   );
 }

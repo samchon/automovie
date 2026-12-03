@@ -1,6 +1,6 @@
 /**
- * A prepared curve as data: polynomial segments on shared key times. It holds
- * no function, so reading it cannot prepare anything.
+ * A prepared curve as data on shared key times. It holds no function, so
+ * reading it cannot prepare anything.
  */
 export interface IAutoMovieMotionHumanPreparedCurve {
   /** Key times, action seconds, increasing, one more than the segments. */
@@ -21,4 +21,11 @@ export interface IAutoMovieMotionHumanPreparedCurve {
 
   /** Each rotation segment's first quaternion, `x, y, z, w`; absent otherwise. */
   origins?: readonly number[];
+
+  /**
+   * Exact endpoint values of a two-key scalar stop curve, in its own unit.
+   * The reader uses these values and the bounded minimum-jerk share to
+   * preserve strict articulation limits. Ordinary curves omit them.
+   */
+  stops?: readonly [from: number, to: number];
 }

@@ -30,7 +30,7 @@ import { HUMAN_FOOT_BEARING } from "../../../../packages/motions/src/posture/int
  * @returns The first film, even when its measurements report findings.
  * @throws If construction, frame reading or a detector fails.
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the first film, each detector group, the airborne exclusions, the partner-depth unit and optional second film.
- * @evidence contracts/development/implementation.md#principled-implementation Applies the package auditors to the actual performance. Range overshoot is measured at 6 Hz against 0.01, spin at the configured audit resolution against 5 degrees, and the optional second film compares sampled bone positions and orientations at 4 Hz.
+ * @evidence contracts/development/implementation.md#principled-implementation Applies the package auditors to the actual performance, reading prepared timing spans and reporting findings at their film times. Range overshoot is measured at 6 Hz against 0.01, spin at the configured audit resolution against 5 degrees, and the optional second film compares sampled bone positions and orientations at 4 Hz.
  * @evidence contracts/development/implementation.md#efficient-algorithms Reuses one film and its owning caches across each person's detectors. Only distinct unordered partner pairs require pairwise work. The optional repeat constructs a separate film, scoped to the call, and findings flow to the caller.
  */
 export function motionHumanLawSweepCell(
@@ -51,15 +51,16 @@ export function motionHumanLawSweepCell(
     if (m.value > limit)
       say(
         subject,
-        `${check} ${m.value.toFixed(4)} over ${limit} at ${m.seconds.toFixed(2)} s (${m.where})`,
+        `${check} ${m.value.toFixed(4)} over ${limit} at ${m.time.toFixed(2)} s (${m.where})`,
       );
   }
 
   for (const one of scene.people) {
     const who: string = one.subject;
-    for (const fault of AutoMovieMotionHumanAuditTiming.faults(
-      film.performance.segments(who),
-    ))
+    const faults: string[] = AutoMovieMotionHumanAuditTiming.faults(
+      film.segments(who),
+    );
+    for (const fault of faults)
       say(who, `timing ${fault}`);
     const report: IAutoMovieMotionHumanAudit.IReport =
       AutoMovieMotionHumanAudit.run(film, who, one.body, {

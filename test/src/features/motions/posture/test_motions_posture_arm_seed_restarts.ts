@@ -1,6 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmSeedRestarts } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedRestarts";
+import {
+  prepareHumanArmSeedRestarts,
+  HUMAN_ARM_SEED_RESTARTS_RESTARTS,
+} from "../../../../../packages/motions/src/posture/internal/HumanArmSeedRestarts";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -29,7 +32,9 @@ const ROUNDING: number = 8 * 100 * Number.EPSILON;
  */
 export function test_motions_posture_arm_seed_restarts(): void {
   const rest: number[] = [0, 0, 0, 7, 0, 0, 0, 0, 0];
-  const bounds: Parameters<typeof HumanArmSeedRestarts>[0]["bounds"][number] = [
+  const bounds: Parameters<
+    typeof prepareHumanArmSeedRestarts
+  >[0]["bounds"][number] = [
     null,
     null,
     [0, 1],
@@ -40,7 +45,7 @@ export function test_motions_posture_arm_seed_restarts(): void {
     null,
     null,
   ];
-  const c: Parameters<typeof HumanArmSeedRestarts>[0] = {
+  const c: Parameters<typeof prepareHumanArmSeedRestarts>[0] = {
     rest: [rest, rest],
     back: [rest, rest],
     bounds: [bounds, bounds],
@@ -49,7 +54,11 @@ export function test_motions_posture_arm_seed_restarts(): void {
       [0, 1, 2],
     ],
   };
-  const starts: number[][][] = [...HumanArmSeedRestarts(c)];
+  const sample = prepareHumanArmSeedRestarts(c);
+  const starts = Array.from(
+    { length: HUMAN_ARM_SEED_RESTARTS_RESTARTS },
+    (_, index) => sample(index),
+  );
   function expected(radius: number, angle: number, box: number): number[] {
     return [
       (100 * Math.cos((2 * Math.PI) / angle)) / Math.sqrt(radius),

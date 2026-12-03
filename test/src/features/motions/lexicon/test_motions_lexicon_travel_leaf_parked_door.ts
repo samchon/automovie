@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeDoor } from "@automovie/archetypes";
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -42,10 +43,9 @@ export async function test_motions_lexicon_travel_leaf_parked_door(): Promise<vo
   const mobile = new Set([...hinge.parts!, ...(handle.parts ?? [])]);
   const shapes = door.shapes().filter((shape) => mobile.has(shape.id));
   const body = await humanFixtureBody("m-average");
-  const rotation = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    180,
-  );
+  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0, y: 1, z: 0,
+  })(180);
   const placed: IAutoMovieMotionHumanObjectRigidPlacement = {
     type: "rigid",
     position: AutoMovieEngineVector3.scale(
@@ -65,7 +65,6 @@ export async function test_motions_lexicon_travel_leaf_parked_door(): Promise<vo
   const film: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed: "parked-door",
-      laws: [HumanTravelLeaf.openDoor],
       props: [
         AutoMovieMotionHumanObject.prop(
           "door",
@@ -82,18 +81,19 @@ export async function test_motions_lexicon_travel_leaf_parked_door(): Promise<vo
           proficiency: { type: "level", level: "trained" },
         },
       ],
-      composition: AutoMovieMotionHumanChain.subject("opener").registered(
-        "openDoor",
-        { door: "door", handle: "pull", duration },
-        "open",
-      ).node,
+      composition: AutoMovieMotionHumanChain.subject("opener").play({
+        name: "openDoor",
+        template: HumanTravelLeaf.openDoor,
+        params: { door: "door", handle: "pull", duration },
+        anchor: "open",
+      }).node,
     });
 
   // 1. The hand holds the pull.
-  const closed: number = film.instant({ of: "open", event: "gripClosed" });
-  const wrist: IAutoMovieVector3 = film
-    .bones("opener", duration)
-    .get("rightHand")!.worldPosition;
+  const closed: number = film.time({ of: "open", event: "gripClosed" });
+  const wrist: IAutoMovieVector3 =
+    film.bones("opener")(duration)[AutoMovieEngineBoneIndex.rightHand]!
+      .worldPosition;
   TestValidator.predicate(
     `the hand closes on the pull and keeps it, wrist ${AutoMovieEngineVector3.distance(wrist, pull).toFixed(3)} m from it`,
     closed > 0 &&
@@ -102,9 +102,10 @@ export async function test_motions_lexicon_travel_leaf_parked_door(): Promise<vo
   );
 
   // 2. The door stays where it stands.
+  const doorAt = film.prop("door");
   let worst: number = 0;
   for (let i: number = 0; i <= (duration + 0.5) * 24; ++i) {
-    const frame: IAutoMovieRigidTransform = film.prop("door", i / 24);
+    const frame: IAutoMovieRigidTransform = doorAt(i / 24);
     worst = Math.max(
       worst,
       AutoMovieEngineVector3.distance(frame.position, placed.position),

@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionChain,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanGaze,
@@ -49,6 +50,7 @@ import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { planGlances } from "./internal/planGlances";
+import { planGroupGlances } from "./internal/planGroupGlances";
 import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
 import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
 import { humanChainBetween } from "../compose/internal/humanChainBetween";
@@ -390,17 +392,17 @@ export namespace AutoMovieMotionHumanLook {
     const events: IAutoMovieMotionEvent[] = [
       {
         name: "gazeOn",
-        ratio: Math.min(1, (window.start + eyes.rise) / duration),
+        time: Math.min(duration, window.start + eyes.rise),
       },
       {
         name: "settled",
-        ratio: Math.min(
-          1,
+        time: Math.min(
+          duration,
           Math.max(
             eyes.start + eyes.rise,
             head.start + head.rise,
             trunk.start + trunk.rise,
-          ) / duration,
+          ),
         ),
       },
     ];
@@ -598,6 +600,10 @@ export namespace AutoMovieMotionHumanLook {
         chain: chain.links,
         axis: props.axis,
         ...(offset === undefined ? {} : { offset }),
+        solver: {
+          iterations: AutoMovieEngineMotionChain.AIM_ITERATIONS,
+          tolerance: AutoMovieEngineMotionChain.AIM_TOLERANCE,
+        },
       });
     const fitted: IFitted[] = times.map(
       (time: number): IFitted => {
@@ -699,7 +705,7 @@ export namespace AutoMovieMotionHumanLook {
    * @param props The participant, the turns, each turn's partner, the stream,
    *   the eye height and whether the last glance releases.
    * @returns The gaze layers, in time order.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `turns.to`) for a
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `turns.end`) for a
    *   turn that does not end at a finite second after its start: end each turn
    *   after it starts. `parameter` (axis `turns.anchor`) for an empty or
    *   repeated anchor: give each anchored turn a distinct, nonempty anchor.
@@ -708,6 +714,26 @@ export namespace AutoMovieMotionHumanLook {
     props: IAutoMovieMotionHumanLook.IGlances,
   ): IAutoMovieMotionHumanGaze.ILayer[] {
     return planGlances(props);
+  }
+
+  /**
+   * Plans group glances toward each turn's speaker or addressee.
+   *
+   * The speaker looks at the authored addressee. Other participants look at
+   * the speaker. Each turn uses the seeded cadence of {@link glances} and
+   * releases its last glance at the turn's end.
+   *
+   * @param props The participant, group roster, ordered spans, stream and eye height.
+   * @returns Time-ordered gaze requests on the film clock.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` when the viewer,
+   *   speaker or addressee is outside the roster. `parameter` for an empty
+   *   or repeated participant id, a self-addressed turn, a nonpositive eye
+   *   height, an unordered or overlapping turn, an invalid end or anchor.
+   */
+  export function groupGlances(
+    props: IAutoMovieMotionHumanConversation.IGroupGaze,
+  ): IAutoMovieMotionHumanGaze.ILayer[] {
+    return planGroupGlances(props);
   }
 
   /**

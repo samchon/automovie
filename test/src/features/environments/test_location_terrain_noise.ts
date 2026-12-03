@@ -76,7 +76,7 @@ export function test_location_terrain_noise(): void {
   const samples: readonly number[] =
     rule.kind === "heightfield" ? rule.samples : [];
   function height(r: IAutoMovieHeightRule, x: number, z: number): number {
-    return AutoMovieEngineSpace.surfaceHeightAt({ height: r }, x, z);
+    return AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: r })(x, z);
   }
 
   // 4. Pads 0.5 m square centred 20 m apart at heights 0 and 1, joined by a
@@ -178,6 +178,10 @@ export function test_location_terrain_noise(): void {
     AutoMovieEngineGeometry.tessellateSurface(space.surfaces[0]!)!;
   const prepared: ReturnType<typeof AutoMovieEngineSpace.prepareSpace> =
     AutoMovieEngineSpace.prepareSpace(space);
+  const heightAt = AutoMovieEngineSpace.prepareHeightAt(space, prepared);
+  const groundHeight = AutoMovieEngineWorld.prepareGroundHeight(
+    environment.runtime.world.surfaces,
+  );
   function meshAgrees(): boolean {
     for (let face: number = 0; face < mesh.indices.length; face += 3) {
       const corners: number[] = [0, 1, 2].map(
@@ -192,16 +196,8 @@ export function test_location_terrain_noise(): void {
         );
       }
       const [x, y, z]: number[] = [mean(0), mean(1), mean(2)];
-      const scene: number | null = AutoMovieEngineSpace.heightAt(
-        space,
-        x!,
-        z!,
-        prepared,
-      );
-      const world: number | null = AutoMovieEngineWorld.groundHeight(
-        environment.runtime.world.surfaces,
-        { x: x!, z: z! },
-      );
+      const scene: number | null = heightAt(x!, z!);
+      const world: number | null = groundHeight({ x: x!, z: z! });
       if (
         scene === null ||
         world === null ||

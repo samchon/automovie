@@ -59,12 +59,13 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
   );
   const original: string = JSON.stringify(targets);
   const published: { poses: Poses; before: string }[] = [];
-  const result: ReturnType<
-    typeof AutoMovieEnginePhysics.solvePhysicalArticulationTargets
-  > = AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
-    profile,
+  const result = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets(
+    {
+      profile,
+      bones: ["carrier"],
+    },
+  )({
     targets,
-    bones: ["carrier"],
     iterations: 24,
     tolerance: SOLVE,
     measure: (poses: Poses): number[] => {
@@ -128,7 +129,7 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
     b: targets.reference!,
   };
   const angle: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90);
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
   const probe: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
     Object.entries(accepted).map(
       ([bone, pose]: [string, IAutoMovieRigidTransform]): [
@@ -171,23 +172,22 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
       measure: (poses: Poses) => number[],
       index: number,
     ): IAutoMovieLinearizePhysicalTargetRows.IRows => ({
-      bones: new Set(["a", "b"]),
+      bones: ["a", "b"],
       rigidInvariant: index === 0,
       measure,
       linearize: (): typeof measure => measure,
     }),
   );
-  const model: ReturnType<
-    typeof AutoMovieEnginePhysics.linearizePhysicalTargetRows
-  > = AutoMovieEnginePhysics.linearizePhysicalTargetRows(rows, accepted);
+  const model =
+    AutoMovieEnginePhysics.prepareLinearizePhysicalTargetRows(rows)(accepted);
   compare(
     "common rigid motion only freezes intrinsic distance",
-    model(probe, new Set(["a", "b"])),
+    model(probe, ["a", "b"]),
     [distance(accepted)[0], world(probe)[0], weighted(probe)[0]],
   );
   compare(
     "unrelated movement keeps all baseline rows",
-    model(probe, new Set(["unrelated"])),
+    model(probe, ["unrelated"]),
     [distance(accepted)[0], world(accepted)[0], weighted(accepted)[0]],
   );
   compare("omission evaluates the complete actual probe", model(probe), [
@@ -198,7 +198,7 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
   const partial: Poses = { ...accepted, a: probe.a! };
   compare(
     "a single moved endpoint updates the relative rows",
-    model(partial, new Set(["a"])),
+    model(partial, ["a"]),
     [distance(partial)[0], world(partial)[0], weighted(partial)[0]],
   );
 

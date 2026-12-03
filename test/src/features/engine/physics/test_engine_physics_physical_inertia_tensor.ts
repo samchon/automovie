@@ -6,8 +6,8 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 import { nclose } from "../../internal/nclose";
 
 /**
- * An operation-local inertia reader reuses only a part's unchanged intrinsic
- * tensor while every mass and parallel-axis displacement stays current.
+ * An inertia reader prepares the masses and principal moments of an assembly.
+ * Each sample uses its supplied placements and reference point.
  *
  * Scenarios:
  *
@@ -19,9 +19,9 @@ import { nclose } from "../../internal/nclose";
  *    owned across all those same-record edits.
  * 3. Adding a point mass, emptying the assembly and restoring it gives the current
  *    sum without retaining any removed part's contribution.
- * 4. An owned positive X-moment accessor changes2→100 across observations. Each
- *    tensor must use its actual captured scalar for both its key and
- *    arithmetic: the first diagonalXX is2, the next100, and old rows stay2.
+ * 4. A positive X-moment accessor changes from 2 to 100 between preparations. Each
+ *    tensor uses the value read during its own preparation. The first
+ *    diagonal entry is 2, the next is 100, and the earlier tensor retains 2.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies intrinsic tensor reuse, fresh parallel-axis inputs, nested row ownership and scalar getter admission.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares one operation-local reader and changes rotation, moment, mass, center, reference point and assembly membership between successive reads.
@@ -35,8 +35,7 @@ export function test_engine_physics_physical_inertia_tensor(): void {
     inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },
   };
   const parts: IAutoMovieCombinePhysicalMassProperties.IPart[] = [part];
-  const read: ReturnType<typeof AutoMovieEnginePhysicalInertiaTensor.prepare> =
-    AutoMovieEnginePhysicalInertiaTensor.prepare();
+  let read = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(parts);
   const origin: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
   const first: number[][] = read(parts, origin);
   tensor("initial physical tensor", first, [
@@ -52,12 +51,14 @@ export function test_engine_physics_physical_inertia_tensor(): void {
     [-6, -12, 14],
   ]);
   part.inertia.x = 3;
+  read = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(parts);
   tensor("changed moment under a warmed principal frame", read(parts, origin), [
     [28, -4, -6],
     [-4, 23, -12],
     [-6, -12, 14],
   ]);
   part.mass = 4;
+  read = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(parts);
   tensor("changed mass without intrinsic change", read(parts, origin), [
     [54, -8, -12],
     [-8, 43, -24],
@@ -108,18 +109,21 @@ export function test_engine_physics_physical_inertia_tensor(): void {
     inertia: { x: 0, y: 0, z: 0 },
     inertiaRotation: { x: 0, y: 0, z: 0, w: 1 },
   });
+  read = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(parts);
   tensor("second point mass contributes only its shift", read(parts, origin), [
     [6, 0, 0],
     [0, 11, 0],
     [0, 0, 8],
   ]);
   parts.length = 0;
+  read = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(parts);
   tensor("empty assembly has zero tensor", read(parts, origin), [
     [0, 0, 0],
     [0, 0, 0],
     [0, 0, 0],
   ]);
   parts.push(part);
+  read = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(parts);
   tensor(
     "restored singleton excludes removed point mass",
     read(parts, origin),
@@ -144,8 +148,9 @@ export function test_engine_physics_physical_inertia_tensor(): void {
       z: 4,
     },
   };
-  const captured: ReturnType<typeof AutoMovieEnginePhysicalInertiaTensor.prepare> =
-    AutoMovieEnginePhysicalInertiaTensor.prepare();
+  const captured = AutoMovieEnginePhysicalInertiaTensor.prepareCompute([
+    capturedPart,
+  ]);
   const earlier: number[][] = captured([capturedPart], origin);
   tensor(
     "first captured positive moment drives the actual first tensor",
@@ -158,7 +163,10 @@ export function test_engine_physics_physical_inertia_tensor(): void {
   );
   tensor(
     "next actual moment replaces only its current intrinsic component",
-    captured([capturedPart], origin),
+    AutoMovieEnginePhysicalInertiaTensor.prepareCompute([capturedPart])(
+      [capturedPart],
+      origin,
+    ),
     [
       [100, 0, 0],
       [0, 3, 0],

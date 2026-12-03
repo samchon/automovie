@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanF1,
@@ -23,6 +23,7 @@ import path from "node:path";
  */
 namespace FamilyConicTurns {
   type V3 = [number, number, number];
+  type ReadPoint = (s: number, t: number) => V3;
 
   /** A turn far above its neighbours': its rate, the mean of the readings 3 mm or 0.03 rad either side, and where it is. */
   interface IPeak {
@@ -90,22 +91,32 @@ namespace FamilyConicTurns {
     ).chain;
     if (full === null) throw new Error(part + " does not loft");
     const reliefs = full.reliefs ?? [];
-    const variants: [string, IAutoMovieLoftChain][] = [
-      ["full", full],
-      ["bare", { ...full, reliefs: [] }],
-      ...nets.flatMap((name: string): [string, IAutoMovieLoftChain][] => [
+    const fullPoint: ReadPoint = bindPoints(full);
+    const variants: [string, ReadPoint][] = [
+      ["full", fullPoint],
+      ["bare", bindPoints({ ...full, reliefs: [] })],
+      ...nets.flatMap((name: string): [string, ReadPoint][] => [
         [
           name + " only",
-          { ...full, reliefs: reliefs.filter((r) => r.name === name) },
+          bindPoints({ ...full, reliefs: reliefs.filter((r) => r.name === name) }),
         ],
         [
           "less " + name,
-          { ...full, reliefs: reliefs.filter((r) => r.name !== name) },
+          bindPoints({ ...full, reliefs: reliefs.filter((r) => r.name !== name) }),
         ],
       ]),
     ];
-    function point(c: IAutoMovieLoftChain, s: number, t: number): V3 {
-      return AutoMovieEngineLoftChain.point(c, s, t) as V3;
+    function bindPoints(chain: IAutoMovieLoftChain): ReadPoint {
+      const samplers: Map<number | "-0", (t: number) => V3> = new Map();
+      return (s: number, t: number): V3 => {
+        const key: number | "-0" = Object.is(s, -0) ? "-0" : s;
+        let read: ((t: number) => V3) | undefined = samplers.get(key);
+        if (read === undefined) {
+          read = AutoMovieEngineLoftPoint.sampler(chain, s);
+          samplers.set(key, read);
+        }
+        return read(t);
+      };
     }
     function turn(a: V3, b: V3, d: V3): number {
       const u: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -155,19 +166,19 @@ namespace FamilyConicTurns {
       .split(";")
       .filter((text: string): boolean => text.length > 0)) {
       const [s, t] = pair.split(",").map(Number) as [number, number];
-      const cells: string[] = variants.map(([name, chain]): string => {
+      const cells: string[] = variants.map(([name, point]): string => {
         function along(x: number): number {
           return turn(
-            point(chain, x - 0.25, t),
-            point(chain, x, t),
-            point(chain, x + 0.25, t),
+            point(x - 0.25, t),
+            point(x, t),
+            point(x + 0.25, t),
           );
         }
         function round(y: number): number {
           return turn(
-            point(chain, s, y - 0.0025),
-            point(chain, s, y),
-            point(chain, s, y + 0.0025),
+            point(s, y - 0.0025),
+            point(s, y),
+            point(s, y + 0.0025),
           );
         }
         return (
@@ -189,14 +200,14 @@ namespace FamilyConicTurns {
           " t " +
           t +
           " [" +
-          point(full, s, t)
+          fullPoint(s, t)
             .map((x: number): string => x.toFixed(1))
             .join(", ") +
           "]: " +
           cells.join(" | "),
       );
     }
-    for (const [name, chain] of variants) {
+    for (const [name, point] of variants) {
       const along: IPeak[] = [];
       for (let t: number = t0; t <= t1 + 1e-9; t += 0.025) {
         const ss: number[] = [];
@@ -205,9 +216,9 @@ namespace FamilyConicTurns {
           ...peaks(
             ss.map((s: number): number =>
               turn(
-                point(chain, s - 0.25, t),
-                point(chain, s, t),
-                point(chain, s + 0.25, t),
+                point(s - 0.25, t),
+                point(s, t),
+                point(s + 0.25, t),
               ),
             ),
             (i: number): [number, number] => [ss[i]!, t],
@@ -222,9 +233,9 @@ namespace FamilyConicTurns {
           ...peaks(
             ts.map((t: number): number =>
               turn(
-                point(chain, s, t - 0.0025),
-                point(chain, s, t),
-                point(chain, s, t + 0.0025),
+                point(s, t - 0.0025),
+                point(s, t),
+                point(s, t + 0.0025),
               ),
             ),
             (i: number): [number, number] => [s, ts[i]!],
@@ -245,7 +256,7 @@ namespace FamilyConicTurns {
               " t " +
               p.t.toFixed(3) +
               " [" +
-              point(chain, p.s, p.t)
+              point(p.s, p.t)
                 .map((x: number): string => x.toFixed(1))
                 .join(", ") +
               "]",

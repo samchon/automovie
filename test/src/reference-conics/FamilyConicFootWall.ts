@@ -1,4 +1,3 @@
-import { AutoMovieHumanBodyPreparation } from "@automovie/human";
 import {
   AutoMovieEngineConstruction,
   AutoMovieEngineLoftPoint,
@@ -6,6 +5,7 @@ import {
 } from "@automovie/engine";
 import {
   AutoMovieHumanBodyLaw,
+  AutoMovieHumanBodyPreparation,
   AutoMovieHumanConicLoft,
   AutoMovieHumanF1 as Figure,
 } from "@automovie/human";

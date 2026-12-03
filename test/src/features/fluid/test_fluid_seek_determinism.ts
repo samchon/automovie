@@ -21,7 +21,7 @@ function seekable(): IAutoMovieFluidDomain {
       id: "seekable",
       depth,
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: 8,
         drag: 0.5,
         dryDepth: 0,
@@ -156,7 +156,7 @@ export function test_fluid_seek_determinism(): void {
     AutoMovieEngineFluid.fluidStateDigest(twice),
   );
 
-  const dt: number = domain.solver.fixedStepSeconds;
+  const dt: number = domain.solver.fixedStepDuration;
   TestValidator.equals(
     "a shot second snaps down to its fixed step",
     namedFacts([

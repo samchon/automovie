@@ -49,7 +49,7 @@ export function test_motion_engine_sound_event_spatial_sample(): void {
       id: "actor-motion",
       name: null,
       duration: 1,
-      loop: false,
+      loop: "none",
       tracks: [
         {
           channel: { kind: "node", node: "actor", path: "translation" },
@@ -65,7 +65,7 @@ export function test_motion_engine_sound_event_spatial_sample(): void {
     id: "camera-motion",
     name: null,
     duration: 1,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node: "camera", path: "translation" },

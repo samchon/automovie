@@ -99,5 +99,5 @@ function second(
   plan: IAutoMovieMotionHumanGrip.IOperation,
   event: string,
 ): number {
-  return plan.events.find((entry) => entry.name === event)!.ratio * plan.end;
+  return plan.events.find((entry) => entry.name === event)!.time;
 }

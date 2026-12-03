@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -72,22 +73,6 @@ export function stepOverPathSwing(
       obstacle.height +
       (lead === "right" ? stepOver.MARGIN : stepOver.TRAIL),
   };
-  const mtp: Record<AutoMovieHumanSide, FootPoint> = {
-    left: prepareHumanFootPoint(body, "left", "mtp")(),
-    right: prepareHumanFootPoint(body, "right", "mtp")(),
-  };
-  const rocking: Record<AutoMovieHumanSide, RockFoot> = {
-    left: prepareHumanFootPivot(
-      body,
-      "left",
-      "mtp",
-    )(mtp.left(flat.left(feet.left)), heading("left")),
-    right: prepareHumanFootPivot(
-      body,
-      "right",
-      "mtp",
-    )(mtp.right(flat.right(feet.right)), heading("right")),
-  };
   function prepareHeeled(
     side: AutoMovieHumanSide,
   ): (
@@ -95,8 +80,11 @@ export function stepOverPathSwing(
     pitch: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement {
     const laid: stepOverPath.IPlan["flat"][AutoMovieHumanSide] = flat[side];
-    const rock: RockFoot = rocking[side];
-    const point: FootPoint = mtp[side];
+    const point: FootPoint = prepareHumanFootPoint(body, side, "mtp")();
+    const rock: RockFoot = prepareHumanFootPivot(body, side, "mtp")(
+      point(laid(feet[side])),
+      heading(side),
+    );
     return (
       ankle: IAutoMovieVector3,
       pitch: number,
@@ -107,6 +95,26 @@ export function stepOverPathSwing(
     left: prepareHeeled("left"),
     right: prepareHeeled("right"),
   };
+  const flatBall: IAutoMovieVector3 = prepareHumanFootPoint(body, trail, "ball")()(
+    flat[trail]({ x: 0, y: 0, z: 0 }),
+  );
+  const flexedBall: ReturnType<typeof prepareHumanFootOffset> =
+    prepareHumanFootOffset(body, trail, "ball");
+  const turnTrail: ReturnType<typeof prepareHumanFootRotation> = pitched[trail];
+  const landingRocker: stepOverPath.IPlan["landingRocker"] = (
+    ankle,
+    pitch,
+    rotation = turnTrail(pitch),
+  ): IAutoMovieMotionHumanFoot.IPlacement => ({
+    ankle: AutoMovieEngineVector3.subtract(
+      AutoMovieEngineVector3.add(ankle, flatBall),
+      AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        flexedBall(Math.max(0, -pitch)),
+      ),
+    ),
+    rotation,
+  });
   function prepareSurface(side: AutoMovieHumanSide): (z: number) => number {
     const height: number = top[side];
     return (z: number): number =>
@@ -195,9 +203,14 @@ export function stepOverPathSwing(
   );
   const departure: number = heeled[trail](feet[trail], -stepOver.PUSH).ankle.y;
   const summit: number = origin.y + top[trail] + trailRadius;
-  // The straight approach and departure on either side of the obstacle
-  // join each lead socket's own flat footprints to its full clearance.
+  // The approach and departure join each lead socket's flat footprints to
+  // full clearance. Round both ramps up to the plateau with a quadratic
+  // Bezier whose middle control is at the top, approaching it at zero slope.
   const leadTop: number = top[lead];
+  function ramp(floor: number, share: number): number {
+    const u: number = Math.max(0, share);
+    return floor + (leadTop - floor) * u * (2 - u);
+  }
   function envelope(
     socket: IAutoMovieMotionHumanFoot.Socket,
   ): (z: number) => number {
@@ -207,13 +220,10 @@ export function stepOverPathSwing(
     return (z: number): number => {
       if (z < near)
         return near > start
-          ? leadTop * Math.max(0, (z - start) / (near - start))
+          ? ramp(0, (z - start) / (near - start))
           : 0;
       if (z > far)
-        return finish > far
-          ? ground +
-              (leadTop - ground) * Math.max(0, (finish - z) / (finish - far))
-          : ground;
+        return finish > far ? ramp(ground, (finish - z) / (finish - far)) : ground;
       return leadTop;
     };
   }
@@ -300,6 +310,7 @@ export function stepOverPathSwing(
   return {
     top,
     heeled,
+    landingRocker,
     surface,
     prepareSmooth,
     departure,
@@ -415,6 +426,9 @@ export namespace stepOverPathSwing {
      * Each foot pitched about its flat ball (`stepOverPath.IPlan.heeled`).
      */
     heeled: stepOverPath.IPlan["heeled"];
+
+    /** The trail foot rocked about its displayed ball during landing. */
+    landingRocker: stepOverPath.IPlan["landingRocker"];
 
     /*
      * The surface each foot's sole is over along the heading.

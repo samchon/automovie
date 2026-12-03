@@ -33,12 +33,13 @@ export function test_engine_physics_physical_support_span_contacts_balance(): vo
   const omega: number = Math.sqrt(9.81 / 0.9);
   const centre: { x: number; z: number } = { x: 0.4, z: -0.2 };
   const frame = AutoMovieEnginePhysicalSupportSpanContacts.WORLD;
-  const desired = AutoMovieEnginePhysicalPlanarPolygon.local(frame, centre);
+  const desired =
+    AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(frame)(centre);
   function run(
     support: AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
     error: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
   ): AutoMovieEnginePhysicalIcpController.IResult {
-    return AutoMovieEnginePhysicalIcpController.update({
+    return AutoMovieEnginePhysicalIcpController.prepareUpdate({ dt: 0.004 })({
       state: AutoMovieEnginePhysicalIcpController.create(),
       support,
       desired,
@@ -46,7 +47,6 @@ export function test_engine_physics_physical_support_span_contacts_balance(): vo
       capture: { x: desired.x + error.x, y: desired.y + error.y },
       center: desired,
       omega,
-      dt: 0.004,
     });
   }
 
@@ -103,7 +103,7 @@ export function test_engine_physics_physical_support_span_contacts_balance(): vo
     };
     TestValidator.predicate(
       `${n}: small error`,
-      AutoMovieEnginePhysicalPlanarPolygon.inside(hull, small.cop) &&
+      AutoMovieEnginePhysicalPlanarPolygon.prepareInside(hull)(small.cop) &&
         shift.x * error.x + shift.y * error.y > 0 &&
         rate.x * error.x + rate.y * error.y < 0,
     );
@@ -116,8 +116,9 @@ export function test_engine_physics_physical_support_span_contacts_balance(): vo
     TestValidator.predicate(
       `${n}: saturated`,
       Math.abs(
-        AutoMovieEnginePhysicalPlanarPolygon.signedDistance(hull, far.cop) +
-          AutoMovieEnginePhysicalIcpController.ZULU.safeCopDistance,
+        AutoMovieEnginePhysicalPlanarPolygon.prepareSignedDistance(hull)(
+          far.cop,
+        ) + AutoMovieEnginePhysicalIcpController.ZULU.safeCopDistance,
       ) < PhysicalTolerance.CONVERGED,
     );
   }

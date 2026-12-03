@@ -8,7 +8,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
-import { HumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
+import { prepareHumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -18,7 +18,7 @@ import type { IHumanBodyFitMeritProps } from "../../../../../packages/motions/sr
 import { humanFitGoalsBounds } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsDirections";
 import { HUMAN_BODY_FIT_PRICE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_PRICE";
-import { humanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
+import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 
 /**
  * Hold the measured meanings of whole-body angle, centre and balance options.
@@ -115,12 +115,12 @@ export async function test_motions_posture_fit_goal_variants(): Promise<void> {
     price: HUMAN_BODY_FIT_PRICE,
   };
   const none: IHumanFitBalanceReading | undefined =
-    HumanBodyFitMerit(input).evaluate(key).r.balance;
-  const feet: IHumanFitBalanceReading | undefined = HumanBodyFitMerit({
+    prepareHumanBodyFitMerit(input).evaluate(key).r.balance;
+  const feet: IHumanFitBalanceReading | undefined = prepareHumanBodyFitMerit({
     ...input,
     balance: { type: "feet" },
   }).evaluate(key).r.balance;
-  const named: IHumanFitBalanceReading | undefined = HumanBodyFitMerit({
+  const named: IHumanFitBalanceReading | undefined = prepareHumanBodyFitMerit({
     ...input,
     balance: { type: "parts", parts: [left] },
   }).evaluate(key).r.balance;
@@ -143,12 +143,19 @@ export async function test_motions_posture_fit_goal_variants(): Promise<void> {
     bearing: [left, right],
     self: false,
   };
-  const legacy: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit({
-    ...fitting,
+  const fit = prepareHumanBodyFitFit({
+    body,
+    variables: fitting.variables,
+    self: fitting.self,
+  });
+  const legacy: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
+    posture,
+    bearing: fitting.bearing,
     balance: { parts: [left] },
   });
-  const tagged: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit({
-    ...fitting,
+  const tagged: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
+    posture,
+    bearing: fitting.bearing,
     balance: { type: "parts", parts: [left] },
   });
   TestValidator.predicate(

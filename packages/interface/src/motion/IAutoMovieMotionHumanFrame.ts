@@ -185,7 +185,6 @@ export namespace IAutoMovieMotionHumanFrame {
    * of an object (mrdoob/three.js, commit 60a398e3975a,
    * `src/core/Object3D.js`).
    *
-   * @todo Not implemented: `AutoMovieMotionHumanFrame.affords` has no body.
    */
   export interface IAffordsProps {
     /** The prop's subject id. */
@@ -319,6 +318,42 @@ export namespace IAutoMovieMotionHumanFrame {
 
     /** The opening's id; the obstacle's only one when absent. */
     aperture?: string;
+  }
+
+  /** A prop surface whose top is queried. */
+  export interface IOnTopProps {
+    /** The prop's subject. */
+    prop: string;
+
+    /** The surface affordance id, `surface` when absent. */
+    site?: string;
+  }
+
+  /** A world point and the action second when it meets a surface. */
+  export interface IOnTopQuery {
+    /** The point in world metres. */
+    point: IAutoMovieVector3;
+
+    /** Seconds since the action's start. */
+    time: number;
+  }
+
+  /** A board and the edge tested for snow contact. */
+  export interface IBoardEdgeProps {
+    /** The board's prop subject. */
+    board: string;
+
+    /** The edge site that should be lower. */
+    edge: "leftEdge" | "rightEdge";
+  }
+
+  /** The snow plane and second of an edge-bite query. */
+  export interface IBoardEdgeQuery {
+    /** The snow plane's elevation in world metres. */
+    snow: number;
+
+    /** Seconds since the action's start. */
+    time: number;
   }
 
   /** A board whose bindings are read. */

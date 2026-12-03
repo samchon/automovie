@@ -38,18 +38,20 @@ export function test_engine_physics_balance_bracing(): void {
       { x: -0.5, y: 0, z: 0.5 },
     ],
   };
-  const common: Omit<Parameters<typeof AutoMovieEnginePhysicalBalance.bracing>[0], "center"> = {
-    assessment,
-    floor: 0,
+  const brace = AutoMovieEnginePhysicalBalance.prepareBracing({
     minimumCenterHeight: 0.4,
     maximumRootShift: 0.2,
+  });
+  const common = {
+    assessment,
+    floor: 0,
     exhausted: true,
   };
-  const standing = AutoMovieEnginePhysicalBalance.bracing({
+  const standing = brace({
     ...common,
     center: { x: 0, y: 1, z: 0 },
   });
-  const fallen = AutoMovieEnginePhysicalBalance.bracing({
+  const fallen = brace({
     ...common,
     center: { x: 0, y: 0.3, z: 0 },
   });

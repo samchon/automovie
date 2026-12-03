@@ -3,8 +3,8 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanProxemics,
@@ -25,6 +25,7 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanVariation,
@@ -46,6 +47,7 @@ import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanBalanceReadingPlacement } from "../compose/internal/humanBalanceReadingPlacement";
 import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
 import { prepareHumanLegArc } from "../compose/internal/humanLegArc";
+import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import type { IHumanLegKey } from "../compose/prepared/IHumanLegKey";
 import { prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -53,18 +55,30 @@ import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack
 import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
 import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { AutoMovieMotionHumanPosture } from "../posture/AutoMovieMotionHumanPosture";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanGap } from "./internal/humanGap";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import { walkApproachChest } from "../compose/locomotion/walkApproach";
-import { planWalkApproach } from "../compose/locomotion/walkApproach";
-import { climbStairsStepTiming } from "../compose/stairs/climbStairsStep";
-import { planHumanClimb } from "../compose/stairs/climbStairsStep";
+import { prepareStepBoard } from "./internal/prepareStepBoard";
+import { prepareStepCross } from "./internal/prepareStepCross";
+import { prepareStepFollow } from "./internal/prepareStepFollow";
+import { prepareStepLunge } from "./internal/prepareStepLunge";
+import { placeStepLocomotion, type IStepLocomotionStage } from "./internal/placeStepLocomotion";
+import { prepareStepLocomotion, type IStepLocomotion } from "./internal/prepareStepLocomotion";
+import { prepareStepShuffleLocomotion } from "./internal/prepareStepShuffleLocomotion";
+import { measureStepOver, prepareStepOver } from "./internal/prepareStepOver";
+import {
+  walkApproachChest,
+  planWalkApproach,
+} from "../compose/locomotion/walkApproach";
+import {
+  climbStairsStepTiming,
+  planHumanClimb,
+} from "../compose/stairs/climbStairsStep";
 import { walkCuts } from "../compose/locomotion/walkCuts";
 import type { IHumanWalkStep } from "../compose/locomotion/IHumanWalkStep";
 import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";
@@ -154,30 +168,29 @@ export namespace AutoMovieMotionHumanStep {
    * the obstacle, step onto it with `toward`. Lay the phases with
    * `measureOver`.
    *
-   * Each swing rises to an apex above the obstacle and lands on its target,
-   * as Cheetah-Software's foot swing (two Bezier halves to an apex) does.
-   * Skill and seed change nothing: the stride follows the obstacle and the
-   * body alone.
+   * The sole follows a taut path over the obstacle's declared edge and depth,
+   * with 0.1 m lead and 0.146 m trail clearance (Patla and Rietdyk 1993;
+   * Chou and Draganich 1997). The ankle, toe, and root corrections are fitted
+   * during preparation. Skill and seed change nothing.
    *
-   * Result: a part on the legs and the root; plants on each foot between its
-   * contact and its next toe-off; events at the four instants.
+   * Result: root, trunk and leg tracks, plants on each foot outside its
+   * swing, and events at the four instants. A named landing surface carries
+   * both final plants; otherwise they stay on the starting floor.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, obstacle and lead foot.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `obstacle`) for an
-   *   obstacle the performance lacks: add it; `reach` (axis `obstacle`) for an
-   *   obstacle too high or too deep for a stride: step onto it instead.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` on `obstacle` for a
+   *   missing prop, `affordance` for one without fixed crossing geometry,
+   *   `reach` for a near side outside the body's stride, `parameter` for
+   *   excessive height or depth, or `parameter` on `times` for unordered
+   *   swings. A crossing with either foot unplanted at entry refuses as `base`.
    */
   export function over<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IOver<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanStep.over",
-      [context, props],
-    );
+    return prepareStepOver(context, props);
   }
 
   /**
@@ -193,108 +206,93 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context.
    * @param props The obstacle.
    * @returns The lead and trail swings, seconds.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `obstacle`) for an
-   *   obstacle the performance lacks: add it.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` on `obstacle` for a
+   *   missing prop or `affordance` for missing or moving crossing geometry.
    */
   export function measureOver(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IMeasureOver,
   ): IAutoMovieMotionHumanStep.IOverMeasure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanStep.measureOver",
-      [context, props],
-    );
+    return measureStepOver(context, props);
   }
 
   /**
-   * Steps one foot across behind the other, both feet then planted, as a
-   * curtsy's cross-behind step.
+   * Steps one foot behind and across the other, then plants both feet.
    *
-   * Use it for a cross step in place; pair it with `AutoMovieMotionHumanBase`
-   * for a knee dip. For travel, use `toward`. The foot swings on a
-   * minimum-jerk trajectory (Flash and Hogan 1985) clear of the other shank.
-   * Skill and seed change nothing.
+   * Use it for the first step of a curtsy. The pelvis shifts over the supporting
+   * footprint before the swing and lowers as the legs reach the crossed stance.
+   * The stepping ankle lands `by` metres past the supporting ankle's fore-aft
+   * line, with its toe behind the supporting heel. The path bows rearward.
+   * The foot leaves at 18/35 of the time from action start to `time`, preserving
+   * the weight-transfer and swing proportions from the source curtsy.
    *
-   * Result: a part on the stepping leg; a plant on each foot outside the
-   * step; an event at `time`.
+   * Returns root and leg tracks, ground plants and the named landing event.
+   * Both footprints hold from the landing to the end of the phases.
    *
-   * @param context The occurrence's context.
-   * @param props The phases, instant, side and distance.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not entered
-   *   standing: stand first; `reach` (axis `by`) for a cross beyond the leg's
-   *   reach, with the feasible range: cross less.
-   * @todo Not implemented: the call throws until its body lands.
+   * @param context The occurrence's context and displayed standing entry.
+   * @param props The phases, landing instant, stepping side and distance in metres.
+   * @returns The prepared crossing part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for an entry without two
+   *   uncrossed flat ground plants, `parameter` for a nonpositive distance
+   *   or landing second, or `reach` on `by` for an unreachable footprint.
    */
   export function cross<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ICross<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanStep.cross",
-      [context, props],
-    );
+    return prepareStepCross(context, props);
   }
 
   /**
-   * Walks with a partner, keeping the offset this body's root had to the
-   * partner's displayed root at `start`: the feet step the same displacement
-   * in whole steps.
+   * Keeps the entry offset to an earlier placed partner on stationary ground.
    *
-   * Use it for a body led or held by another, such as a hostage walked
-   * backward by its holder; for travel to a place, use `toward`. The offset is
-   * stored once in the partner's root frame and re-read from the partner's
-   * root at every second, as MoveIt's attached body and Blender's Child Of
-   * keep a child on its parent. The partner is read only as earlier stages
-   * place it. Skill and seed change nothing.
-   *
-   * Result: a part on the legs and the root; plants per step.
+   * A stationary partner leaves the entered base in place. For travel, match
+   * a whole straight native walk from its first toe-off through the placed
+   * action's uncut end. The same prepared body and a horizontally translated
+   * entry stance let both performers use one root and footfall schedule.
+   * The follower keeps its own upper-body carriage and holds the last stance
+   * through the phases' end. Skill and seed are inherited through the walk.
    *
    * @param context The occurrence's context.
-   * @param props The phases, partner and window.
+   * @param props The phases, partner, leader action anchor and window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
-   *   absent partner: add it or place it earlier.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` for a missing or
+   *   mismatched anchor or one that does not cover the window, `parameter`
+   *   for unordered instants, and `base` for an incompatible entry or gait.
    */
   export function follow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IFollowPartner<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanStep.follow",
-      [context, props],
-    );
+    return prepareStepFollow(context, props);
   }
 
   /**
-   * Lunges: the leading foot leaves at `start` and lands `travel` metres ahead
-   * at `time`, the pelvis carried and lowered until both legs reach their feet,
-   * then both return by `back` when given.
+   * Lunges onto the leading foot, then optionally returns to the entry stance.
    *
-   * Use it for a fencing or firearm advance and a lunge stretch; for travel in
-   * several steps, use `toward`. The swing and the pelvis follow minimum-jerk
-   * trajectories (Flash and Hogan 1985). Skill and seed change nothing.
+   * From `start` to `time`, the leading foot swings `travel` metres along
+   * the entry heading. The rear foot stays planted and the pelvis advances
+   * 55% as far and lowers to keep the legs within reach of their plants.
+   * The swing lifts by 2% of stature at its midpoint. These are the staging
+   * values shared with the advance law. The landed stance holds through the
+   * end of the phases when `back` is absent. Otherwise the return uses the
+   * outbound swing's duration, shortened to fit between landing and `back`.
    *
-   * Result: a part on the legs and the root; plants on each foot outside its
-   * swing; events at `start` and `time`.
+   * Returns root and leg tracks, plants outside the swings, and events at
+   * `start`, `time` and `back` when supplied.
    *
-   * @param context The occurrence's context.
-   * @param props The phases, side, travel and instants.
-   * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `travel`) for a lunge
-   *   beyond the legs' reach, with the feasible range: lunge less.
-   * @todo Not implemented: the call throws until its body lands.
+   * @param context The occurrence's context and displayed standing entry.
+   * @param props The phases, leading side, travel in metres and instants.
+   * @returns The prepared lunge part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for an entry without two
+   *   standing ground plants, `parameter` for nonpositive travel or unordered
+   *   instants, or `reach` on `travel` if the leg goals cannot be reached.
    */
   export function lunge<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ILunge<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanStep.lunge",
-      [context, props],
-    );
+    return prepareStepLunge(context, props);
   }
 
   /**
@@ -808,7 +806,7 @@ export namespace AutoMovieMotionHumanStep {
       events: swings.map(
         (swing: ICaptureSwing, index: number): IAutoMovieMotionEvent => ({
           name: `capture${index + 1}`,
-          ratio: swing.end / total,
+          time: swing.end,
         }),
       ),
       defaults,
@@ -1171,53 +1169,47 @@ export namespace AutoMovieMotionHumanStep {
   }
 
   /**
-   * Travel in a locomotion mode, with its starts, stops, turns, pivots and
-   * reversals.
+   * Walk, run, backpedal, crouch-walk, shuffle or step-turn on a level floor.
    *
-   * When the walk determines the action's length, use {@link prepareLocomote}
-   * before laying out the phases. Use it for turning in place,
-   * strafing, backpedalling, a crouched or prone advance, hopping and skipping.
-   * For a walk or run to a frame use `AutoMovieMotionHumanBase.travel`; for
-   * footfalls on chosen marks use `AutoMovieMotionHumanBase.footwork`.
+   * Give `face` or a fixed `facing` without a path to turn in place. In an
+   * in-place turn toward a world point, the entry root sets its bearing.
+   * A corner that changes travel direction by more than 90 degrees settles
+   * at its waypoint. Path facing then steps toward the outgoing leg from
+   * the stance at that waypoint. Fixed yaw or world-point facing is independent
+   * of travel. Backpedal defaults to the entry yaw and a walking pace.
+   * A numeric backpedal speed above the body's backward walk limit runs.
+   * In walk mode `profile` selects the measured body's gait and `medium`
+   * adapts pace, swing clearance and trunk lean to the supplied conditions.
+   * A shuffle travels to one lateral destination without changing heading or
+   * crossing the feet. The nearer foot leads each pair of steps.
    *
-   * Each landing foot stays planted until it leaves. A path point behind the body
-   * reverses it. The chest keeps `facing` while the feet follow the path. Wind,
-   * water and slopes lean the body; water, loose ground and a load slow it.
+   * The stepped gait publishes its toe-offs, heel strikes, and bearing
+   * windows. Numbered events continue through each turn and departure.
+   * It holds the entry until `start` and the settled pose from `arrive`
+   * through the end of the phases. The arms ease from the entered pose
+   * during gait initiation. `end` sets the latest allowed arrival.
+   * Use {@link prepareLocomote} to get the duration before timing the phases.
    *
-   * Cases: turning in place (no path, a `facing` target); a defensive slide
-   * (`shuffle`, fast); strafing with a weapon (`walk`, `facing` a target); a
-   * belly crawl (`prone`); hopscotch (`hop`); a child's skip (`skip` with
-   * `profile`); wading, wind and snow (`medium`); a laden walk (`load`); rough
-   * ground or stepping stones (`ground`); a chase along a planned route
-   * (`path`).
-   *
-   * Result: the base over the phases; a plant per foot between its landings;
-   * events `leftHeelStrike1`, `rightHeelStrike1` and on, the markers
-   * `AutoMovieMotionHumanCut.phase` matches. It ends `standing`, or `lying` when
-   * `prone`. It reports no defaults. Skill scales the pace; a seed varies the
-   * steps.
-   *
-   * Modeled on Motion-Matching `57b7250`, `controller.cpp`: desired velocity and
-   * strafe facing. Source: Froude scaling (Alexander 1984); load and pace (Pandolf
-   * et al. 1977).
-   *
-   * @param context The occurrence's context.
-   * @param props The phases, mode, path, facing, medium, load and window.
-   * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` when entered off the
-   *   feet, or not prone for `prone`: stand or lie first; `parameter` on `speed`
-   *   beyond the mode's, with the feasible range: change it or the mode; `reach`
-   *   on `ground` where no foothold fits a step: choose another path; `parameter`
-   *   on `end` shorter than the travel, with the earliest second: end it later.
-   * @todo Not implemented: any mode but `walk`, a live `facing`, a `turn`, a
-   *   `moving` start or stop, `ground`, `medium`, `load` and `profile` throw, and
-   *   skill and seed are not read yet.
+   * @param context The occurrence's context. Enter standing on both feet for
+   *   a turn, reversal, run, or separately faced gait.
+   * @param props The mode, route in world metres, and window on the phases.
+   * @returns The prepared base part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` for a raised foot or a
+   *   non-standing entry to the stepped gait. `parameter` for an unsupported
+   *   option, speed outside the gait's range, or an end before settlement.
+   *   `reach` on `path` when an obstacle blocks the stepped route.
+   * @todo Add prone, hop, skip and gallop, live facing, explicit pivot
+   *   and spin, moving boundaries, fitted terrain, load, in-place running
+   *   cycles, and a chosen lead for stepped gaits.
    */
   export function locomote<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ILocomote<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareLocomote(context, props).place(props);
+    if (props.mode === "shuffle")
+      return prepareStepShuffleLocomotion(context, props).place(props);
+    const opening: number = props.phases.time(props.start);
+    return prepareLocomotion(context, props, opening).place(props);
   }
 
   /**
@@ -1233,11 +1225,28 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
-    if (!walksPlainly(props))
-      return pendingAuthoringMember("AutoMovieMotionHumanStep.locomote", [
-        context,
-        props,
-      ]);
+    return prepareLocomotion(context, props);
+  }
+
+  /** Prepare at a known opening or at the beginning of an unplaced schedule. */
+  function prepareLocomotion(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanStep.IMeasureLocomote,
+    opening?: number,
+  ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
+    if (props.mode === "shuffle")
+      return prepareStepShuffleLocomotion(context, props);
+    const stepped: IStepLocomotion | undefined = prepareStepLocomotion(
+      context, props, opening,
+    );
+    if (stepped !== undefined)
+      return {
+        end: stepped.end,
+        place: <Instant extends string>(
+          window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+        ): IAutoMovieMotionHumanPreparedPart =>
+          placeStepped(context, stepped, window, opening ?? window.phases.time(window.start)),
+      };
     const { plan }: IPlannedWalk = AutoMovieMotionHumanRefusal.unwrap(
       planHumanWalk(context, props),
     );
@@ -1246,7 +1255,32 @@ export namespace AutoMovieMotionHumanStep {
       place: <Instant extends string>(
         window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
       ): IAutoMovieMotionHumanPreparedPart =>
-        placeWalk(context, plan, props, window),
+        placeWalk(context, plan, props, window, opening ?? window.phases.time(window.start)),
+    };
+  }
+
+  /** Place a stepped schedule without replanning its gait or fitting its feet. */
+  function placeStepped<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    stepped: IStepLocomotion,
+    window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+    start: number,
+  ): IAutoMovieMotionHumanPreparedPart {
+    const end: number = window.phases.time(window.end);
+    const arrival: number = start + stepped.end;
+    AutoMovieMotionHumanRefusal.Bound.least("end", end, arrival, "s");
+    if (stepped.stages.length === 0)
+      return AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
+    const stages: IStepLocomotionStage[] = stepped.stages.map(
+      (stage: IStepLocomotionStage): IStepLocomotionStage => ({
+        ...stage, start: start + stage.start,
+      }),
+    );
+    const part: IAutoMovieMotionHumanPreparedPart = placeStepLocomotion(
+      context.entry, stages, arrival, window.phases.end,
+    );
+    return stepped.profile === undefined ? part : {
+      ...part, variations: [...stepped.profile.uses, ...part.variations],
     };
   }
 
@@ -1255,8 +1289,8 @@ export namespace AutoMovieMotionHumanStep {
     plan: IPlannedWalk["plan"],
     props: IAutoMovieMotionHumanStep.IMeasureLocomote,
     window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+    start: number,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = window.phases.time(window.start);
     const end: number = window.phases.time(window.end);
     const arrival: number = start + plan.end;
     if (end < arrival)
@@ -1278,6 +1312,16 @@ export namespace AutoMovieMotionHumanStep {
     return joinHumanParts([
       {
         ...entered,
+        // The entered arms and fingers are the walk's fallback pose.
+        tracks: entered.tracks.map(
+          (track): IAutoMovieMotionHumanPreparedTrack => {
+            if (track.type !== "joint") return track;
+            const channel = motionHumanChannel(track.bone);
+            return channel.endsWith("Arm") || channel.endsWith("Hand")
+              ? { ...track, driven: false }
+              : track;
+          },
+        ),
         contacts: entered.contacts.filter(
           (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
             contact.part !== "leftFoot" && contact.part !== "rightFoot",
@@ -1297,22 +1341,23 @@ export namespace AutoMovieMotionHumanStep {
    * Modeled on towr `d6c6787`, `parameters.h`: phase durations.
    *
    * @param context The occurrence's context.
-   * @param props The mode, path, speed, medium and load.
-   * @returns The measure, or why it cannot be taken: `parameter` on `speed`, or
-   *   `reach` on `ground` where no foothold fits a step.
-   * @todo Not implemented: any mode but `walk`, a live `facing`, a `turn`, a
-   *   `moving` start or stop, `ground`, `medium`, `load` and `profile` throw, and
-   *   skill and seed are not read yet.
+   * @param props The route and gait options, as in {@link locomote}.
+   * @returns The schedule's duration and landing ankles, or the same refusal
+   *   the preparation gives for those inputs.
    */
   export function measureLocomote(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
-    if (!walksPlainly(props))
-      return pendingAuthoringMember("AutoMovieMotionHumanStep.measureLocomote", [
-        context,
-        props,
-      ]);
+    try {
+      if (props.mode === "shuffle") return prepareStepShuffleLocomotion(context, props).measure();
+      const stepped: IStepLocomotion | undefined = prepareStepLocomotion(context, props);
+      if (stepped !== undefined) return measureStepped(context, stepped);
+    } catch (error) {
+      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      const { kind, axis, value, feasible, reason, fix }: AutoMovieMotionHumanRefusal = error;
+      return { success: false, kind, axis, value, feasible, reason, fix };
+    }
     const planned: IPlannedWalk | IAutoMovieMotionHumanMeasureFailure =
       planHumanWalk(context, props);
     return planned.success
@@ -1341,36 +1386,29 @@ export namespace AutoMovieMotionHumanStep {
    *
    * The leading foot lands on its frame at `time` with that frame's velocity, the
    * weight moves over it, and the trailing foot lands at `end`. Each foot then
-   * stays planted in its support's frame.
+   * stays planted in its support's frame. The departing feet and root take
+   * their source-frame offsets at the supplied entry second.
    *
-   * Cases: boarding a boat or train; stepping off a moving walkway; stepping
-   * between two carts.
+   * Give the landing sole points on a world frame or a prop root or site,
+   * optionally with local offsets. The trailing foot lifts halfway between
+   * the two landings. The leading destination carries the root after boarding.
+   * The part publishes `lead` and `boarded`, the foot plants and any rail grips.
    *
-   * Result: every channel over the phases; a plant per foot in its support's
-   * frame; a grip window per hand; events `lead` and `boarded`. It ends
-   * `standing`. It reports no defaults. Skill and seed change nothing.
-   *
-   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Character/CharacterBase.h`:
-   * ground velocity.
+   * Modeled on JoltPhysics `7f019b7`, `CharacterSpaceShipTest.cpp` and
+   * `CharacterPlanetTest.cpp`: inheritance of a support point's velocity.
    *
    * @param context The occurrence's context.
    * @param props The phases, landings, leading foot, instants and grips.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `onto` beyond a step at `time`,
-   *   with the distance: board nearer; `parameter` on `time` when the instants do
-   *   not increase: order them; `affordance` on `hands` for a site the prop lacks:
-   *   name a grip.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` on `onto` when an ankle's
+   *   travel exceeds 45% of hip height, `parameter` on `time` for unordered
+   *   instants, `base` for an unsupported entry, or a refusal from `Grip.on`.
    */
   export function board<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IBoard<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionRide and AutoMovieEngineMotionKeyCurve.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanStep.board",
-      [context, props],
-    );
+    return prepareStepBoard(context, props);
   }
 }
 
@@ -1471,23 +1509,25 @@ function limbOf(
 }
 
 /*
- * Whether a locomotion is a walk over level ground, unburdened, whose heading
- * is the path's or a fixed one: the locomotion `planHumanWalk` plans.
+ * Read displayed ankles only when the independent footfall measure needs them.
  */
-function walksPlainly(
-  props: IAutoMovieMotionHumanStep.IMeasureLocomote,
-): boolean {
-  return (
-    props.mode === "walk" &&
-    (typeof props.facing !== "object" ||
-      props.facing.type === "yaw" ||
-      props.facing.type === "world") &&
-    props.turn === undefined &&
-    props.entry !== "moving" &&
-    props.stop !== "moving" &&
-    props.ground === undefined &&
-    props.medium === undefined &&
-    props.load === undefined &&
-    props.profile === undefined
-  );
+function measureStepped(
+  context: IAutoMovieMotionHumanActionContext,
+  stepped: IStepLocomotion,
+): IAutoMovieMotionHumanStep.ILocomoteMeasure {
+  const feet = context.body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(context.body);
+  const footfalls: IAutoMovieMotionHumanStep.ILocomoteFootfall[] = [];
+  for (const { start, plan } of stepped.stages)
+    for (const event of plan.events) {
+      const side: AutoMovieHumanSide | undefined = /^leftHeelStrike\d+$/.test(event.name)
+        ? "left" : /^rightHeelStrike\d+$/.test(event.name) ? "right" : undefined;
+      if (side === undefined) continue;
+      const bones = feet.map(display(plan.posture(event.time)));
+      footfalls.push({
+        side, time: start + event.time,
+        point: AutoMovieEngineVector3.horizontal(bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition),
+      });
+    }
+  return { success: true, duration: stepped.end, footfalls };
 }

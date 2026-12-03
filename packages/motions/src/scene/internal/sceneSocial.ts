@@ -1,6 +1,5 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanScene,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionTarget,
@@ -12,6 +11,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
+import { sceneResponseLook, sceneResponseStill } from "./sceneResponse";
 
 /*
  * Small directed screen groups: who yields at a restricted passage, and how a
@@ -87,63 +87,49 @@ export namespace sceneSocial {
 
   /*
    * A listener's cue-locked answer to a speaker: a head-only look, a look and
-   * nod, or deliberate stillness. The answer starts at the cue after the
-   * listener's own drawn reaction time, so a cue-locked response and a
-   * no-response stillness stay distinguishable on one film clock. A look keeps
-   * the listener's holds and supports; a later answer to another speaker
-   * changes the addressee without resetting them.
+   * nod, or deliberate stillness. The window starts at the cue. The look
+   * supplies the listener's reaction delay. A nod follows the completed look.
    * Parameter chain: The listener's chain.
    * Parameter address: The speaker, cue and response.
+   * Parameter anchor: A name for the synced action when one is wanted.
    * Returns: The chain with the answer appended.
    */
   export function respond<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     address: IAutoMovieMotionHumanScene.IAddress,
+    anchor?: string,
   ): Chain {
-    const sync: IAutoMovieMotionHumanChainCore.ISync = {
-      of: address.cue.of,
-      ...(address.cue.event === undefined ? {} : { event: address.cue.event }),
-      ...(address.cue.offset === undefined
-        ? {}
-        : { offset: address.cue.offset }),
-      latency: "reaction",
-    };
+    if (address.response.type === "still")
+      return chain
+        .play({
+          name: "stand",
+          template: sceneResponseStill,
+          params: { hold: address.response.hold },
+          ...(anchor === undefined ? {} : { anchor }),
+        })
+        .sync(address.cue);
+
     const speaker: IAutoMovieMotionTarget = {
       kind: "person",
       subject: address.speaker,
       region: "face",
     };
-    switch (address.response.type) {
-      case "still":
-        return chain
-          .play({
-            name: "stand",
-            template: AutoMovieMotionHumanEveryday.stand,
-            params: { hold: address.response.hold, sway: 0 },
-          })
-          .sync(sync);
-      case "look":
-        return chain
-          .play({
-            name: "look",
-            template: AutoMovieMotionHumanEveryday.look,
-            params: { target: speaker, cue: "signal", recruit: "head" },
-          })
-          .sync(sync);
-      case "acknowledge":
-        return chain
-          .play({
-            name: "look",
-            template: AutoMovieMotionHumanEveryday.look,
-            params: { target: speaker, cue: "signal", recruit: "head" },
-          })
-          .sync(sync)
-          .play({
-            name: "gesture",
-            template: AutoMovieMotionHumanEveryday.gesture,
-            params: { kind: "nod" },
-          });
-    }
+    const looking: Chain = chain
+      .play({
+        name: "look",
+        template: sceneResponseLook,
+        params: { target: speaker },
+        reads: [address.speaker],
+        ...(anchor === undefined ? {} : { anchor }),
+      })
+      .sync(address.cue);
+    return address.response.type === "look"
+      ? looking
+      : looking.play({
+          name: "gesture",
+          template: AutoMovieMotionHumanEveryday.gesture,
+          params: { kind: "nod" },
+        });
   }
 }
 

@@ -1,8 +1,8 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,7 +30,7 @@ export function motionHumanRepeat(
   subject: string,
   rate: number,
 ): string[] {
-  if (!Number.isFinite(first.duration) || !Number.isFinite(second.duration))
+  if (!Number.isFinite(first.end) || !Number.isFinite(second.end))
     throw new Error("A repeated motion comparison needs finite durations");
   if (!Number.isFinite(rate) || rate <= 0)
     throw new Error(
@@ -38,27 +38,32 @@ export function motionHumanRepeat(
     );
 
   const complaints: string[] = [];
-  if (Math.abs(first.duration - second.duration) > 1e-9)
+  if (Math.abs(first.end - second.end) > 1e-9)
     complaints.push(
-      `duration differs: ${first.duration} and ${second.duration}`,
+      `duration differs: ${first.end} and ${second.end}`,
     );
+  const readFirst = first.bones(subject);
+  const readSecond = second.bones(subject);
   for (const seconds of AutoMovieMotionHumanAuditMotion.grid(
     0,
-    Math.min(first.duration, second.duration),
+    Math.min(first.end, second.end),
     rate,
   ).reverse()) {
-    const a: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      first.bones(subject, seconds);
-    const b: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      second.bones(subject, seconds);
+    const a: IAutoMovieResolvedBones = readFirst(seconds);
+    const b: IAutoMovieResolvedBones = readSecond(seconds);
     motionHumanFrame(a, `${subject} first at ${seconds} s`);
     motionHumanFrame(b, `${subject} repeat at ${seconds} s`);
-    if (a.size !== b.size)
+    const countA: number = a.filter((bone) => bone !== undefined).length;
+    const countB: number = b.filter((bone) => bone !== undefined).length;
+    if (countA !== countB)
       complaints.push(
-        `${subject} at ${seconds} s: bone counts ${a.size} and ${b.size}`,
+        `${subject} at ${seconds} s: bone counts ${countA} and ${countB}`,
       );
-    for (const [bone, left] of a) {
-      const right: IAutoMovieResolvedBone | undefined = b.get(bone);
+    for (let slot: number = 0; slot < a.length; ++slot) {
+      const left: IAutoMovieResolvedBone | undefined = a[slot];
+      if (left === undefined) continue;
+      const { bone } = left;
+      const right: IAutoMovieResolvedBone | undefined = b[slot];
       if (right === undefined) {
         complaints.push(`${subject} at ${seconds} s: missing ${bone}`);
         continue;

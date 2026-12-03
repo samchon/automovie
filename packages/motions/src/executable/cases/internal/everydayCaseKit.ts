@@ -120,8 +120,7 @@ export namespace everydayCaseKit {
     const segment = performance.segments(subject)[index]!;
     return (
       segment.offset +
-      segment.motion.events.find((e) => e.name === name)!.ratio *
-        segment.motion.end
+      segment.motion.events.find((e) => e.name === name)!.time
     );
   }
 

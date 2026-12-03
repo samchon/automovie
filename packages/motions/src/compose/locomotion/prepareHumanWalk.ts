@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
@@ -260,8 +261,8 @@ export function prepareHumanWalk(
     for (const side of ["left", "right"] as const) {
       const added: number = carried[side];
       if (added > 0)
-        tracks.push(
-          prepareHumanJointTrack({
+        tracks.push({
+          ...prepareHumanJointTrack({
             start,
             end,
             bone: `${side}UpperArm`,
@@ -281,7 +282,8 @@ export function prepareHumanWalk(
               { type: "stop", time: start + plan.end, value: { x: 0, y: 0, z: 0 } },
             ],
           }),
-        );
+          driven: false,
+        });
     }
   }
   return prepareHumanPart({
@@ -757,10 +759,10 @@ function arm(
     hung: readonly [number, number, number],
     entered: readonly [number, number, number] | undefined,
     shoulder: boolean,
-  ): IAutoMovieMotionHumanPreparedTrack {
+  ): IAutoMovieMotionHumanPreparedJoint {
     const [flexion, abduction, twist] = entered ?? hung;
     const spread: number = hung[1] + (shoulder ? (arms.elbows ?? 0) : 0);
-    return prepareHumanJointTrack({
+    const curve: IAutoMovieMotionHumanPreparedJoint = prepareHumanJointTrack({
       start,
       end,
       bone,
@@ -796,6 +798,7 @@ function arm(
         },
       ],
     });
+    return { ...curve, driven: false };
   }
   return side === "left"
     ? [

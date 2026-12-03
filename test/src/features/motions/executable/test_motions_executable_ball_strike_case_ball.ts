@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanProp,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import {
   ballStrikeCaseBall
 } from "../../../../../packages/motions/src/executable/cases/internal/ballStrikeCaseBall";
@@ -31,10 +28,8 @@ export function test_motions_executable_ball_strike_case_ball(): void {
     { x: 0.2, y: 0.11, z: 0.4 },
     0.11,
   );
-  const read: HumanBall.IBall = HumanBall.placed(
-    prop,
-    (): IAutoMovieRigidTransform => prop.frame,
-    "ball",
+  const read: HumanBall.IBall = HumanBall.preparePlaced(prop, "ball").read(
+    prop.frame,
   );
   TestValidator.predicate(
     "the ball's own centre and radius",

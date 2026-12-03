@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -7,7 +8,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
@@ -22,12 +22,10 @@ import { AutoMovieMotionHumanClearance } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * An arm's `keep` holds its whole trajectory out of a kept partner: the
@@ -54,15 +52,12 @@ import { standPosture } from "../../../../../packages/motions/src/compose/locomo
  */
 export async function test_motions_authoring_reach_keep(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
-    body,
-    { x: 0, y: 0, z: 0 },
-    0,
-  );
-  const shoulder: IAutoMovieVector3 = poseBones(
-    body,
-    motionActionContext(body, {}, { posture: rest }).entry.pose,
-  ).get("rightUpperArm")!.worldPosition;
+  const stand = prepareStandPosture(body);
+  const rest = stand({ x: 0, y: 0, z: 0 }, 0);
+  const restPose = motionActionContext(body, {}, { posture: rest }).entry.pose;
+  const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
+    .map(restPose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  const partner = stand({ x: shoulder.x - 0.3, y: 0, z: 0.3 }, 0);
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: {
@@ -79,14 +74,7 @@ export async function test_motions_authoring_reach_keep(): Promise<void> {
         {
           subject: "b",
           body,
-          plan: syntheticHumanPlan({
-            duration: 2,
-            posture: standPosture(
-              body,
-              { x: shoulder.x - 0.3, y: 0, z: 0.3 },
-              0,
-            ),
-          }),
+          plan: { end: 2, events: [], contacts: [], posture: () => partner },
         },
       ],
     },
@@ -102,38 +90,39 @@ export async function test_motions_authoring_reach_keep(): Promise<void> {
       {
         type: "goal",
         goal: { effector: { type: "hand", side: "right" }, target },
-        at: "contact",
-        until: "end",
+        start: "contact",
+        end: "end",
       },
     ],
-    from: "start",
+    start: "start",
   };
+  type ReadPosture = (time: number) => IAutoMovieMotionHumanPosture;
   function planned(
     props: IAutoMovieMotionHumanReach.IArm<string>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanAuthoring.act(context, {
+  ): ReadPosture {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [AutoMovieMotionHumanReach.arm(context, props)],
     });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time) => read(time, [], undefined, rest);
   }
-  function least(plan: IAutoMovieMotionHumanActionPlan): number {
+  const query = AutoMovieMotionHumanClearance.prepareQuery(context, {
+    parts: ARM, subjects: [{ type: "performer", subject: "b" }],
+  });
+  function least(plan: ReadPosture): number {
     let out: number = Infinity;
-    const frames: number = Math.round(phases.duration * 30);
+    const frames: number = Math.round(phases.end * 30);
     for (let k: number = 0; k <= frames; ++k) {
-      const seconds: number = (k * phases.duration) / frames;
-      for (const distance of AutoMovieMotionHumanClearance.query(context, {
-        parts: ARM,
-        subjects: [{ type: "performer", subject: "b" }],
-        posture: plan.posture(seconds),
-        seconds,
-      }))
+      const seconds: number = (k * phases.end) / frames;
+      for (const distance of query(plan(seconds), seconds))
         out = Math.min(out, distance.distance);
     }
     return out;
   }
-  const plain: IAutoMovieMotionHumanActionPlan = planned(arm);
-  const kept: IAutoMovieMotionHumanActionPlan = planned({
+  const plain: ReadPosture = planned(arm);
+  const kept: ReadPosture = planned({
     ...arm,
     keep: { subjects: [{ type: "performer", subject: "b" }], clearance: CLEARANCE },
   });
@@ -145,15 +134,12 @@ export async function test_motions_authoring_reach_keep(): Promise<void> {
     "with keep the arm stays the clearance out of the partner, less the admitted skin",
     least(kept) >= CLEARANCE - AutoMovieEngineFilmTolerance.SELF - PROBE,
   );
-  const contact: number = phases.at("contact");
-  const palm = (plan: IAutoMovieMotionHumanActionPlan): IAutoMovieVector3 =>
-    HumanHand.frame(
-      body,
-      poseBones(body, resolveHumanPosture(body, plan.posture(contact)).pose),
-      "right",
-      "palm",
-      "relaxed",
-    ).point;
+  const contact: number = phases.time("contact");
+  const hand = HumanHand.prepareFrameRead(body, "right", "palm", "relaxed");
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const demand = body.poseResolution.prepareBones(hand.requiredBones());
+  const palm = (plan: ReadPosture): IAutoMovieVector3 =>
+    hand.read(demand.map(display(plan(contact)))).point;
   TestValidator.predicate(
     "the kept arm's palm arrives where the plain arm's does at the contact",
     AutoMovieEngineVector3.distance(palm(plain), palm(kept)) < ARRIVAL,

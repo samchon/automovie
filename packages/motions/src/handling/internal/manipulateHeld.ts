@@ -8,6 +8,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionEvent,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -292,9 +293,9 @@ export function manipulateHeld(
   return {
     end: duration,
     events: pressTimes.map(
-      (time: number, index: number): IManipulateHeldResult => ({
+      (time: number, index: number): IAutoMovieMotionEvent => ({
         name: `press${index + 1}`,
-        ratio: time / duration,
+        time,
       }),
     ),
     contacts: [],
@@ -331,11 +332,6 @@ interface IKnot {
    */
   angles: readonly (readonly [number, number, number])[];
 }
-
-/*
- * The record of `IManipulateHeldResult`'s site.
- */
-type IManipulateHeldResult = { name: string; ratio: number };
 
 /*
  * Read the samples in rig order, with absent joints using their rest

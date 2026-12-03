@@ -42,26 +42,25 @@ const SHOULDER: number = 1.5;
  * @evidence contracts/development/testing.md#independent-expectations Equal sphere radii put the goal midway between shoulders. Pythagoras gives the comfortable drop sqrt(0.11) and the straight-arm drop sqrt(0.39). A gap of 1.5 m gives two 0.75 m reaches, and gaps beyond 1.6 m exceed both limits.
  */
 export function test_engine_composition_resolve_mutual_goal(): void {
-  function side(
-    x: number,
-    reach: number = 0.6,
-    limit: number = 0.8,
-  ): IAutoMovieResolveMutualGoal.ISide {
-    return {
-      shoulder: { x, y: SHOULDER, z: 0 },
-      reach,
-      limit,
-    };
-  }
+  const reach = { reach: 0.6, limit: 0.8 };
+  const shoulder = (x: number): IAutoMovieVector3 => ({ x, y: SHOULDER, z: 0 });
+  const natural = AutoMovieEngineCompositionPose.prepareMutualGoal({
+    a: reach,
+    b: reach,
+  });
   function goal(
     gap: number,
     height?: number,
   ): IAutoMovieResolveMutualGoal.IGoal {
-    return AutoMovieEngineCompositionPose.mutualGoal({
-      a: side(0),
-      b: side(gap),
-      ...(height === undefined ? {} : { height }),
-    });
+    const read =
+      height === undefined
+        ? natural
+        : AutoMovieEngineCompositionPose.prepareMutualGoal({
+            a: reach,
+            b: reach,
+            height,
+          });
+    return read(shoulder(0), shoulder(gap));
   }
   function at(
     result: IAutoMovieResolveMutualGoal.IGoal,
@@ -106,23 +105,23 @@ export function test_engine_composition_resolve_mutual_goal(): void {
     "malformed sides are refused",
     throwsError(
       (): unknown =>
-        AutoMovieEngineCompositionPose.mutualGoal({
-          a: side(0, 0),
-          b: side(1),
+        AutoMovieEngineCompositionPose.prepareMutualGoal({
+          a: { ...reach, reach: 0 },
+          b: reach,
         }),
       "0 < reach <= limit",
     ) &&
       throwsError(
         (): unknown =>
-          AutoMovieEngineCompositionPose.mutualGoal({
-            a: side(0, 0.9),
-            b: side(1),
+          AutoMovieEngineCompositionPose.prepareMutualGoal({
+            a: { ...reach, reach: 0.9 },
+            b: reach,
           }),
         "0 < reach <= limit",
       ) &&
       throwsError(
         (): unknown =>
-          AutoMovieEngineCompositionPose.mutualGoal({ a: side(0), b: side(0) }),
+          natural(shoulder(0), shoulder(0)),
         "different places",
       ),
   );

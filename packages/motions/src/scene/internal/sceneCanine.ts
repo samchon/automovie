@@ -1,19 +1,10 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanApproach,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanScene,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { approach } from "../../everyday/internal/approach";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
 /*
@@ -37,17 +28,11 @@ export function sceneCanine<Chain extends AutoMovieMotionHumanChainCore>(
   const near: Chain = chain
     .play({
       name: "approach",
-      template: prepareApproach,
+      template: AutoMovieMotionHumanGait.approach,
       params: { target: site, at: "handing" },
       reads: [partner.dog],
     })
-    .sync({
-      of: partner.cue.of,
-      ...(partner.cue.event === undefined ? {} : { event: partner.cue.event }),
-      ...(partner.cue.offset === undefined
-        ? {}
-        : { offset: partner.cue.offset }),
-    });
+    .sync(partner.cue);
   return partner.touch
     ? near.play({
         name: "touch",
@@ -56,25 +41,4 @@ export function sceneCanine<Chain extends AutoMovieMotionHumanChainCore>(
         reads: [partner.dog],
       })
     : near;
-}
-
-/* Keep the approach's measured length and authored events. */
-function prepareApproach(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const plan: IAutoMovieMotionHumanActionPlan = approach.plan(context);
-  const motion: IHumanPlan = planHumanAction(plan, context);
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "travel", length: motion.end, fixed: true, event: false }],
-  });
-  const yields: IAutoMovieMotionHumanActionPlan["yields"] =
-    plan.yields ?? approach.yields;
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: { ...phases, events: () => [] },
-    base: prepareHumanPlan(motion),
-    parts: [],
-    interrupts: approach.interrupts,
-    ...(yields === undefined ? {} : { yields }),
-    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
-  });
 }

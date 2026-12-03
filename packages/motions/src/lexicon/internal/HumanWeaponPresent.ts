@@ -284,7 +284,7 @@ export namespace HumanWeaponPresent {
         const raised: number =
           (presented.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === "ready",
-          )?.ratio ?? 0) * presented.end;
+          )?.time ?? 0);
         return trajectoryArmGoal({
           context,
           plan: prepareHumanWeaponPresentPlacedElbows(

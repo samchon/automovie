@@ -1,6 +1,7 @@
 import type {
+  IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanFrame } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
@@ -39,10 +41,9 @@ import { vclose } from "../../internal/vclose";
  *    its frame (a quarter turn and a translation, computed by hand) when it
  *    closes, passes its one via point at the window's middle, leaves the
  *    entry at rest, and refuses a window that closes before it opens.
- * 6. `settle` with a body carried at a constant rate before it follows that
- *    body until it opens, leaves it without a jump in place or rate, fades
- *    its movement by the window's progress (half at the middle, computed by
- *    hand), and still reaches its posture.
+ * 6. `settle` preserves its incoming world velocity at the opening, and a
+ *    moving platform carries the reached posture without pulling a body at
+ *    rest when the window opens.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each held property and each refused entry.
  * @evidence contracts/development/testing.md#behavioral-verification Builds bases on typed synthetic contexts and reads the plans and refusals.
@@ -61,33 +62,44 @@ export async function test_motions_authoring_base(): Promise<void> {
       { approach: 0.5, hold: 0.3 },
     );
 
+    function observe(
+      base: IAutoMovieMotionHumanPreparedPart,
+      owner = context,
+      supplied?: (time: number) => IAutoMovieMotionFrameSample,
+    ) {
+      const motion = AutoMovieMotionHumanAuthoring.prepare(owner, { phases, base, parts: [] });
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+      const frames = motion.inputs.map(({ target, delay }) =>
+        supplied ?? AutoMovieMotionHumanFrame.prepareSample(owner, { target, ...(delay === undefined ? {} : { delay }) }));
+      return {
+        end: motion.end, contacts: motion.contacts,
+        posture: (time: number) => read(time, frames.map((frame) => frame(time)), undefined, owner.entry.posture),
+      };
+    }
+
     // 1. The entered base.
-    const entered: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.entered(context, { phases });
+    const entered = observe(AutoMovieMotionHumanBase.entered(context, { phases }));
     TestValidator.predicate(
       `${name}: the entered base lasts the phases`,
-      nclose(entered.duration, phases.duration),
+      nclose(entered.end, phases.end),
     );
     TestValidator.predicate(
       `${name}: the entered base holds the entry posture`,
-      [0, phases.duration / 2, phases.duration].every(
-        (s: number): boolean => entered.posture(s) === context.entry.posture,
+      [0, phases.end / 2, phases.end].every(
+        (s: number): boolean => vclose(entered.posture(s).root, context.entry.posture.root) && nclose(entered.posture(s).yaw, context.entry.posture.yaw),
       ),
     );
     TestValidator.equals(
       `${name}: the entered base stands on the entry's supports`,
-      entered.contacts.map((c) => [c.part, c.from, c.to]),
+      entered.contacts.map((c) => [c.part, c.start, c.end]),
       context.entry.supports.map((s) => [s.part, 0, 1]),
     );
 
     // 2. The standing base.
-    const stood: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.stand(
-      context,
-      { phases },
-    );
+    const stood = observe(AutoMovieMotionHumanBase.stand(context, { phases }));
     TestValidator.predicate(
       `${name}: the standing base lasts the phases`,
-      nclose(stood.duration, phases.duration),
+      nclose(stood.end, phases.end),
     );
     TestValidator.predicate(
       `${name}: the standing base keeps the entry heading`,
@@ -95,17 +107,15 @@ export async function test_motions_authoring_base(): Promise<void> {
     );
     TestValidator.equals(
       `${name}: the standing base plants both feet throughout`,
-      stood.contacts.map((c) => [c.part, c.kind, c.from, c.to]),
+      stood.contacts.map((c) => [c.part, c.kind, c.start, c.end]),
       [
         ["leftFoot", "plant", 0, 1],
         ["rightFoot", "plant", 0, 1],
       ],
     );
     const offset: IAutoMovieVector3 = { x: 1, y: 0, z: 2 };
-    const moved: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.stand(
-      motionActionContext(body, {}, { yaw: 30, at: offset }),
-      { phases },
-    );
+    const translated = motionActionContext(body, {}, { yaw: 30, at: offset });
+    const moved = observe(AutoMovieMotionHumanBase.stand(translated, { phases }), translated);
     const here: IAutoMovieVector3 = stood.posture(0).root;
     TestValidator.predicate(
       `${name}: the standing base moves with the performer`,
@@ -155,7 +165,7 @@ export async function test_motions_authoring_base(): Promise<void> {
       roll: 0,
     };
     const over: IAutoMovieVector3 = { x: 1, y: 2.5, z: 0 };
-    const settled: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.settle(
+    const settling = AutoMovieMotionHumanBase.settle(
       context,
       {
         phases,
@@ -167,15 +177,16 @@ export async function test_motions_authoring_base(): Promise<void> {
             transform: { position: over, rotation: { x: 0, y: 0, z: 0, w: 1 } },
           },
         ],
-        from: "start",
-        to: "contact",
+        start: "start",
+        end: "contact",
       },
     );
-    const opening: number = phases.at("start");
-    const closing: number = phases.at("contact");
+    const settled = observe(settling);
+    const opening: number = phases.time("start");
+    const closing: number = phases.time("contact");
     TestValidator.predicate(
       `${name}: settle holds the entry before it opens`,
-      settled.posture(opening) === context.entry.posture,
+      vclose(settled.posture(opening).root, context.entry.posture.root),
     );
     // A quarter turn about +Y carries the local root (0.1, 0.9, 0.2) to
     // (0.2, 0.9, -0.1); the frame then adds its position, and the heading
@@ -190,20 +201,23 @@ export async function test_motions_authoring_base(): Promise<void> {
       `${name}: settle passes the via point at its knot`,
       vclose(settled.posture((opening + closing) / 2).root, over),
     );
-    const early: IAutoMovieVector3 = settled.posture(opening + 1e-3).root;
-    const start: IAutoMovieVector3 = context.entry.posture.root;
+    const path = settling.tracks.find(
+      (track) => track.type === "root" && track.input === "settle",
+    );
     TestValidator.predicate(
       `${name}: settle leaves the entry at rest`,
-      Math.hypot(early.x - start.x, early.y - start.y, early.z - start.z) <
-        1e-5,
+      path?.type === "root" && path.position.degree > 0 &&
+        [0, 1, 2].every((axis) =>
+          nclose(path.position.coefficients[axis * (path.position.degree + 1) + 1]!, 0, 1e-12),
+        ),
     );
     const backwards: IAutoMovieMotionHumanRefusal | null = refusal(() =>
       AutoMovieMotionHumanBase.settle(context, {
         phases,
         posture,
         frame: { type: "world", transform: frame },
-        from: "contact",
-        to: "start",
+        start: "contact",
+        end: "start",
       }),
     );
     TestValidator.predicate(
@@ -214,57 +228,52 @@ export async function test_motions_authoring_base(): Promise<void> {
         !backwards.fix.includes(". "),
     );
 
-    // 6. Settling away from a moving body: a body carried at 0.8 m/s along
-    // +X until it is set down.
-    const velocity: number = 0.8;
-    function carried(s: number): IAutoMovieMotionHumanPosture {
-      const root: IAutoMovieVector3 = context.entry.posture.root;
-      return {
-        ...context.entry.posture,
-        root: { x: root.x + velocity * s, y: root.y, z: root.z },
-      };
-    }
-    const setDown: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.settle(
-      context,
-      {
-        phases,
-        posture,
-        frame: { type: "world", transform: frame },
-        via: [
-          {
-            type: "world",
-            transform: { position: over, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-          },
-        ],
-        before: carried,
-        from: "start",
-        to: "contact",
-      },
-    );
+    // The first coefficient after the constant is the root's exact entry
+    // derivative. The unit world frame makes the track axes the world axes.
+    const velocity = 0.8;
+    const carried = motionActionContext(body, {}, {
+      yaw: 30, velocity: { x: velocity, y: 0, z: 0 },
+    });
+    const incoming = AutoMovieMotionHumanBase.settle(carried, {
+      phases, posture,
+      frame: { type: "world", transform: {
+        position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+      } },
+      start: "start", end: "contact",
+    });
+    const root = incoming.tracks.find((track) => track.type === "root" && track.input !== undefined);
     TestValidator.predicate(
-      `${name}: settle follows the body before it until it opens`,
-      vclose(setDown.posture(opening).root, carried(opening).root),
+      `${name}: the set-down inherits the incoming world velocity`,
+      root?.type === "root" && root.position.degree > 0 &&
+        nclose(root.position.coefficients[1]!, velocity, 1e-9),
     );
-    const soon: number = opening + 1e-3;
+
+    // The platform translates at constant speed in world X. Its analytical
+    // frame and rates are the same ones supplied to the prepared evaluator.
+    const still = { x: 0, y: 0, z: 0 };
+    const platformFrame = (time: number): IAutoMovieRigidTransform => ({
+      ...frame, position: { ...frame.position, x: frame.position.x + velocity * time },
+    });
+    const sample = (time: number): IAutoMovieMotionFrameSample => ({
+      transform: platformFrame(time), velocity: { x: velocity, y: 0, z: 0 },
+      angularVelocity: still, acceleration: still,
+    });
+    const platform = motionActionContext(body, {}, {
+      yaw: 30, props: [{ subject: "platform", points: {}, frame, motion: platformFrame }],
+    });
+    const setDown = observe(AutoMovieMotionHumanBase.settle(platform, {
+      phases, posture, frame: { type: "root", entity: "platform" },
+      start: "start", end: "contact",
+    }), platform, sample);
     TestValidator.predicate(
-      `${name}: settle leaves a moving body without a jump in place or rate`,
-      vclose(setDown.posture(soon).root, carried(soon).root, 1e-5),
+      `${name}: the moving platform does not pull the root at the opening`,
+      vclose(setDown.posture(1e-5).root, platform.entry.posture.root, 1e-7),
     );
-    // At the middle the share is one half, so half of the carried body's
-    // travel since the opening is still added to the via point.
-    const middle: number = (opening + closing) / 2;
-    TestValidator.predicate(
-      `${name}: settle fades the leaving body's movement by the same progress`,
-      vclose(setDown.posture(middle).root, {
-        x: over.x + 0.5 * velocity * (middle - opening),
-        y: over.y,
-        z: over.z,
-      }),
-    );
-    TestValidator.predicate(
-      `${name}: settle still reaches its posture when leaving a moving body`,
-      vclose(setDown.posture(closing).root, { x: 2.2, y: 1.4, z: -1.1 }),
-    );
+    for (const time of [closing, phases.end - 1 / 120])
+      TestValidator.predicate(
+        `${name}: the landed posture rides the moving platform at ${time} s`,
+        vclose(setDown.posture(time).root, { x: 2.2 + velocity * time, y: 1.4, z: -1.1 }),
+      );
 
     for (const [command, accepted, build] of commands) {
       const other: IAutoMovieMotionHumanBase.Kind =
@@ -285,7 +294,7 @@ export async function test_motions_authoring_base(): Promise<void> {
       );
       TestValidator.predicate(
         `${name}: ${command} accepts an entry ${accepted}`,
-        nclose(build(on(accepted), { phases }).duration, phases.duration),
+        nclose(observe(build(on(accepted), { phases }), on(accepted)).end, phases.end),
       );
     }
   }

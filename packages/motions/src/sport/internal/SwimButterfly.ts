@@ -14,6 +14,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 const PERIOD: number = 60 / 53.3;
 
+/** The V50 mean travel speed in metres per second from Table 1. */
+export const BUTTERFLY_V50_SPEED: number = 1.73;
+
 /*
  * One bilateral cycle under World Aquatics, Part Two, 8.2 and 8.3 (June 2025).
  * https://resources.fina.org/fina/document/2025/07/01/ed3110a4-2291-411d-8526-6f641bd9237a/Competition-Regulations_June-2025_Clean-updated-01.07.2025-.pdf#page=76
@@ -139,7 +142,7 @@ export function butterflyStroke(
 ): IAutoMovieMotionHumanSwimStroke.IStroke {
   return {
     supine: false,
-    speed: 1.73,
+    speed: BUTTERFLY_V50_SPEED,
     keys: KEYS.map(({ time, trunk, arm, leg }, index) => {
       const [pitch, spine, chest, neck] = trunk;
       const [shoulder, raise, twist, elbow] = arm;

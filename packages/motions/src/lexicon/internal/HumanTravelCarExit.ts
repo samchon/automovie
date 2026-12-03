@@ -290,7 +290,7 @@ export namespace HumanTravelCarExit {
         const seatOff: number =
           up.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === "seatOff",
-          )!.ratio * up.end;
+          )!.time;
         // How far the duck has eased back by a second of the rise.
         const easeBack: (t: number) => number = prepareMotionIntervalProgress(
           seatOff,
@@ -503,7 +503,7 @@ export namespace HumanTravelCarExit {
         const events: IAutoMovieMotionEvent[] = up.events.map(
           (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
             ...e,
-            ratio: share(e.ratio),
+            time: prepare + e.time,
           }),
         );
         function cross(side: AutoMovieHumanSide): number {
@@ -512,12 +512,12 @@ export namespace HumanTravelCarExit {
           );
         }
         events.unshift(
-          { name: "leadSill", ratio: cross(lead) },
+          { name: "leadSill", time: (cross(lead)) * end },
           {
             name: "trailSill",
-            ratio: cross(lead === "left" ? "right" : "left"),
+            time: (cross(lead === "left" ? "right" : "left")) * end,
           },
-          { name: "feetOutside", ratio: prepare / end },
+          { name: "feetOutside", time: prepare },
         );
         return { end, events, contacts, base: up.base, posture };
       },

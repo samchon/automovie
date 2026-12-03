@@ -1,6 +1,5 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSurface,
   IAutoMovieMotionHumanActionContext,
@@ -9,21 +8,20 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanVariation,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanBalance,
   AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { HumanBodyFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 
 /**
@@ -63,12 +61,16 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
   const metres: number = HUMAN_BODY_FIT_TOLERANCE * 10;
   const degrees: number = (HUMAN_BODY_FIT_TOLERANCE * 10 * 180) / Math.PI;
 
+  const offsets = {
+    left: prepareHumanFootOffset(body, "left", "sole")(),
+    right: prepareHumanFootOffset(body, "right", "sole")(),
+  };
   function target(side: "left" | "right"): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       context.entry.feet[side].ankle,
       AutoMovieEngineQuaternion.rotateVector(
         context.entry.feet[side].rotation,
-        humanFootOffset(body, side, "sole"),
+        offsets[side],
       ),
     );
   }
@@ -105,15 +107,16 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
     [{ bone: "leftLowerLeg" }],
     [{ bone: "leftFoot" }],
   ];
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const demand = body.poseResolution.prepareBones(["leftUpperLeg", "leftLowerLeg", "leftFoot", "rightFoot"]);
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture).pose);
+  ): IAutoMovieResolvedBones => demand.map(display(posture));
   const opening = (posture: IAutoMovieMotionHumanPosture): number => {
     const b = bones(posture);
-    const hip: IAutoMovieVector3 = b.get("leftUpperLeg")!.worldPosition;
-    const at: IAutoMovieVector3 = b.get("leftLowerLeg")!.worldPosition;
-    const ankle: IAutoMovieVector3 = b.get("leftFoot")!.worldPosition;
+    const hip: IAutoMovieVector3 = b[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
+    const at: IAutoMovieVector3 = b[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition;
+    const ankle: IAutoMovieVector3 = b[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
     const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(hip, at),
     );
@@ -126,12 +129,12 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
     posture: IAutoMovieMotionHumanPosture,
     side: "left" | "right",
   ): IAutoMovieVector3 => {
-    const foot: IAutoMovieResolvedBone = bones(posture).get(`${side}Foot`)!;
+    const foot: IAutoMovieResolvedBone = bones(posture)[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
     return AutoMovieEngineVector3.add(
       foot.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(
         foot.worldRotation,
-        humanFootOffset(body, side, "sole"),
+        offsets[side],
       ),
     );
   };
@@ -160,7 +163,7 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
   );
 
   // 2: the centre behind the feet's midpoint.
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(target("left"), target("right"), 0.5);
+  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(target("left"), target("right"))(0.5);
   const centred: IAutoMovieMotionHumanPose.IFitted = AutoMovieMotionHumanPose.fit(context, {
     holds,
     angles: [{ at: kneeAt, degrees: knee(150) }],
@@ -178,7 +181,7 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
       },
     },
   });
-  const centre: IAutoMovieVector3 = AutoMovieMotionHumanBalance.centre(context, {
+  const centre: IAutoMovieVector3 = AutoMovieMotionHumanBalance.prepareCentre(context)({
     posture: centred.posture,
   }).centre;
   TestValidator.predicate(

@@ -243,9 +243,9 @@ function planHumanBikeTransfer(
       ...plan.events,
       {
         name: mount ? "mountLinePlant" : "dismountLinePlant",
-        ratio: plant,
+        time: plant * plan.end,
       },
-    ].sort((a, b): number => a.ratio - b.ratio),
+    ].sort((a, b): number => a.time - b.time),
     contacts: plan.contacts.map(
       (
         window: IAutoMovieMotionHumanContactWindow,

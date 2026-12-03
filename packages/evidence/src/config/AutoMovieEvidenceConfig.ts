@@ -63,6 +63,8 @@ export namespace AutoMovieEvidenceConfig {
         ...props.development,
         catalog: catalog ? "evidence" : "disabled",
         skills: root,
+        fixedScreenplay:
+          narrative?.mode === "none" && narrative.screenplay === "fixed",
         instructions:
           narrative?.mode === "none" &&
           fs.existsSync(path.join(props.location, "docs", "instructions")),

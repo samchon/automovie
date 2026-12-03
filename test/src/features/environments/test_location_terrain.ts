@@ -66,6 +66,10 @@ export function test_location_terrain(): void {
     AutoMovieEngineGeometry.tessellateSurface(ground)!;
   const prepared: ReturnType<typeof AutoMovieEngineSpace.prepareSpace> =
     AutoMovieEngineSpace.prepareSpace(space);
+  const heightAt = AutoMovieEngineSpace.prepareHeightAt(space, prepared);
+  const groundHeight = AutoMovieEngineWorld.prepareGroundHeight(
+    environment.runtime.world.surfaces,
+  );
   let minimum: number = Infinity;
   let maximum: number = -Infinity;
   let error: number = 0;
@@ -86,16 +90,8 @@ export function test_location_terrain(): void {
         mesh.positions[b + 2]! +
         mesh.positions[c + 2]!) /
       3;
-    const scene: number | null = AutoMovieEngineSpace.heightAt(
-      space,
-      x,
-      z,
-      prepared,
-    );
-    const world: number | null = AutoMovieEngineWorld.groundHeight(
-      environment.runtime.world.surfaces,
-      { x, z },
-    );
+    const scene: number | null = heightAt(x, z);
+    const world: number | null = groundHeight({ x, z });
     if (scene === null || world === null) {
       agrees = false;
       continue;
@@ -124,17 +120,19 @@ export function test_location_terrain(): void {
     world: environment.runtime.world,
   });
   const point: IAutoMovieVector3 =
-    AutoMovieEnginePopulationRuntime.instanceSlot(
+    AutoMovieEnginePopulationRuntime.prepareInstanceSlot(
       compiled["relief/land/trees/grove"]!,
-      7,
-    ).position;
+    )(7).position;
   TestValidator.predicate(
     "a regenerated tree is on the rolled support in the authored disk",
     Math.hypot(point.x - 1, point.z - 2) <= 1.2 &&
       Math.abs(point.y - 3) > 1e-4 &&
       nclose(
         point.y,
-        AutoMovieEngineSpace.heightAt(space, point.x, point.z, prepared)!,
+        heightAt(
+          point.x,
+          point.z,
+        )!,
         1e-12,
       ),
   );

@@ -80,8 +80,8 @@ export namespace HumanSwordTaken {
         const relax: number =
           parry.motion.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === "relax",
-          )?.ratio ?? 1;
-        const releaseTime: number = parry.offset + relax * parry.motion.end;
+          )?.time ?? parry.motion.end;
+        const releaseTime: number = parry.offset + relax;
         const reader: IAutoMovieMotionHumanPropReader = context.prop(theirs);
         const startTime: number = context.offset;
         function follow(t: number): IAutoMovieVector3 {

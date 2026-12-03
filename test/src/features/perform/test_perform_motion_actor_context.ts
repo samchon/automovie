@@ -192,17 +192,18 @@ export function test_perform_motion_actor_context(): void {
   const root = {
     ...IDENTITY_TRANSFORM,
     translation: { x: 0, y: 0, z: 1 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 45),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      45,
+    ),
   };
   const motion = makeMotion(
     [keyframe(0, makePose([], root)), keyframe(1, makePose([], root))],
     1,
   );
-  const frame = AutoMovieEngineKinematics.resolveActorWorldFrame(
+  const frame = AutoMovieEngineKinematics.prepareResolveActorWorldFrame(
     { ...rig, position: { x: 1, y: 0, z: 2 }, facingDeg: 90 },
     motion,
-    1,
-  )!;
+  )(1)!;
   TestValidator.predicate(
     "world position and facing compose",
     vclose(frame.position, { x: 2, y: 0, z: 2 }, 1e-9) &&
@@ -210,7 +211,7 @@ export function test_perform_motion_actor_context(): void {
   );
   TestValidator.equals(
     "no preliminary frame",
-    AutoMovieEngineKinematics.resolveActorWorldFrame(rig, undefined, 0),
+    AutoMovieEngineKinematics.prepareResolveActorWorldFrame(rig, undefined)(0),
     null,
   );
   const moving = AutoMovieEnginePerformance.makeActorSynthesizer(
@@ -225,10 +226,9 @@ export function test_perform_motion_actor_context(): void {
   );
   function off(time: number) {
     return (
-      AutoMovieEngineMotionSampling.sampleMotion(
+      AutoMovieEngineMotionSampling.prepareSampleMotion(
         moving(look, "walker")!,
-        time,
-      ).pose.joints.find((j) => j.bone === "head")!.twist ?? 0
+      )(time).pose.joints.find((j) => j.bone === "head")!.twist ?? 0
     );
   }
   TestValidator.predicate(

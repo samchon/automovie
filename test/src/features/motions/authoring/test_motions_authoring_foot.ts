@@ -1,14 +1,14 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -16,6 +16,8 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanLimits,
   AutoMovieMotionHumanPhases,
@@ -29,7 +31,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 /**
@@ -93,18 +95,30 @@ export async function test_motions_authoring_foot(): Promise<void> {
       { name: "off", length: 0.3, still: true },
     ],
   });
-  const on: number = phases.at("on");
-  const off: number = phases.at("off");
+  const on: number = phases.time("on");
+  const off: number = phases.time("off");
   const middle: number = (on + off) / 2;
-  const end: number = phases.duration;
-  const base: IAutoMovieMotionHumanActionPlan = act(context, phases, []);
+  const end: number = phases.end;
+  const finalHold = end - (end - off) / 2;
+  const base: ReadPosture = act(context, phases, []);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
   const leg = (
-    plan: IAutoMovieMotionHumanActionPlan,
+    plan: ReadPosture,
     side: AutoMovieHumanSide,
     seconds: number,
-  ): IAutoMovieHumanLimbGoal => plan.posture(seconds).limbs[`${side}Leg`]!;
+  ): FootFrame => {
+    const foot = feet.map(display(plan(seconds)))[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    return { point: foot.worldPosition, rotation: foot.worldRotation };
+  };
+  const offsetsFor = (side: AutoMovieHumanSide) => ({
+    ball: prepareHumanFootOffset(body, side, "ball")(),
+    heel: prepareHumanFootOffset(body, side, "heel")(),
+    sole: prepareHumanFootOffset(body, side, "sole")(),
+  });
+  const offsets = { left: offsetsFor("left"), right: offsetsFor("right") };
   const socket = (
-    goal: IAutoMovieHumanLimbGoal,
+    goal: FootFrame,
     side: AutoMovieHumanSide,
     point: "ball" | "heel" | "sole",
   ): IAutoMovieVector3 =>
@@ -112,7 +126,7 @@ export async function test_motions_authoring_foot(): Promise<void> {
       goal.point,
       AutoMovieEngineQuaternion.rotateVector(
         goal.rotation!,
-        humanFootOffset(body, side, point),
+        offsets[side][point],
       ),
     );
   const samples: number[] = [];
@@ -130,15 +144,15 @@ export async function test_motions_authoring_foot(): Promise<void> {
     phases,
     side: "left" as const,
     target: world(placed, turn),
-    from: "on" as const,
-    to: "off" as const,
+    start: "on" as const,
+    end: "off" as const,
   };
-  const plantPart: IAutoMovieMotionHumanAuthoring.IPart =
+  const plantPart: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanFoot.plant(context, plantProps);
-  const planted: IAutoMovieMotionHumanActionPlan = act(context, phases, [
+  const planted: ReadPosture = act(context, phases, [
     plantPart,
   ]);
-  const held: IAutoMovieHumanLimbGoal = leg(planted, "left", middle);
+  const held: FootFrame = leg(planted, "left", middle);
   TestValidator.predicate(
     "the planted sole bears on the frame's origin",
     // The leg goal is the placement itself: binary64 rounding only.
@@ -172,12 +186,12 @@ export async function test_motions_authoring_foot(): Promise<void> {
       plantPart.contacts[0]!.part === "leftFoot" &&
       plantPart.contacts[0]!.kind === "plant" &&
       plantPart.contacts[0]!.support.kind === "ground" &&
-      plantPart.contacts[0]!.from === on / end &&
-      plantPart.contacts[0]!.to === off / end,
+      plantPart.contacts[0]!.start === on / end &&
+      plantPart.contacts[0]!.end === off / end,
   );
 
   // 2: mirror.
-  const mirrored: IAutoMovieMotionHumanActionPlan = act(context, phases, [
+  const mirrored: ReadPosture = act(context, phases, [
     AutoMovieMotionHumanFoot.plant(context, {
       ...plantProps,
       side: "right",
@@ -193,8 +207,8 @@ export async function test_motions_authoring_foot(): Promise<void> {
 
   // 3: an unreachable plant.
   const legLength: number = AutoMovieEngineVector3.distance(
-    body.rest.get("leftUpperLeg")!,
-    body.rest.get("leftFoot")!,
+    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+    body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
   );
   const far: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
@@ -219,19 +233,19 @@ export async function test_motions_authoring_foot(): Promise<void> {
     ["ball", 20, -1],
     ["heel", 10, 1],
   ] as const) {
-    const rocked: IAutoMovieMotionHumanActionPlan = act(context, phases, [
+    const rocked: ReadPosture = act(context, phases, [
       AutoMovieMotionHumanFoot.rock(context, {
         phases,
         side: "left",
         point,
         angle,
-        from: "on",
-        to: "off",
+        start: "on",
+        end: "off",
       }),
     ]);
-    const start: IAutoMovieHumanLimbGoal = leg(base, "left", on);
+    const start: FootFrame = leg(base, "left", on);
     const before = humanFootHeadingPitch(start.rotation!);
-    const peak: IAutoMovieHumanLimbGoal = leg(rocked, "left", middle);
+    const peak: FootFrame = leg(rocked, "left", middle);
     const after = humanFootHeadingPitch(peak.rotation!);
     TestValidator.predicate(
       `a ${point} rock is flat at its window's ends`,
@@ -262,8 +276,8 @@ export async function test_motions_authoring_foot(): Promise<void> {
       side: "left",
       point,
       angle,
-      from: "on",
-      to: "off",
+      start: "on",
+      end: "off",
     });
   for (const [point, room] of [
     ["ball", -ankle.minimum],
@@ -293,10 +307,10 @@ export async function test_motions_authoring_foot(): Promise<void> {
         side: "left",
         point: "ball",
         angle: 10,
-        from: "lead",
+        start: "lead",
         peak: "off",
-        until: "on",
-        to: "end",
+        holdEnd: "on",
+        end: "end",
       }),
   );
   TestValidator.predicate(
@@ -309,24 +323,24 @@ export async function test_motions_authoring_foot(): Promise<void> {
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const pivoted: IAutoMovieMotionHumanActionPlan = act(context, phases, [
+    const pivoted: ReadPosture = act(context, phases, [
       AutoMovieMotionHumanFoot.pivot(context, {
         phases,
         side,
         point: "ball",
         yaw: 30,
-        from: "on",
-        to: "off",
+        start: "on",
+        end: "off",
       }),
     ]);
-    const start: IAutoMovieHumanLimbGoal = leg(base, side, on);
+    const start: FootFrame = leg(base, side, on);
     const heading0: number = humanFootHeadingPitch(start.rotation!).heading;
     const heading = (t: number): number =>
       humanFootHeadingPitch(leg(pivoted, side, t).rotation!).heading;
     TestValidator.predicate(
       `a ${side} pivot turns outward by its yaw and holds it`,
       nclose(heading(off), heading0 + outward * 30, 1e-6) &&
-        nclose(heading(end), heading0 + outward * 30, 1e-6) &&
+        nclose(heading(finalHold), heading0 + outward * 30, 1e-6) &&
         nclose(heading(middle), heading0 + outward * 15, 1e-6),
     );
     TestValidator.predicate(
@@ -348,8 +362,8 @@ export async function test_motions_authoring_foot(): Promise<void> {
       side: "left",
       point: "ball",
       yaw,
-      from: "on",
-      to: "off",
+      start: "on",
+      end: "off",
     });
   const overTurned: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
@@ -370,15 +384,15 @@ export async function test_motions_authoring_foot(): Promise<void> {
   );
 
   // 8: determinism.
-  const again: IAutoMovieMotionHumanActionPlan = act(context, phases, [
+  const again: ReadPosture = act(context, phases, [
     AutoMovieMotionHumanFoot.plant(context, plantProps),
   ]);
   const forward: string[] = samples.map((t) =>
-    JSON.stringify(planted.posture(t)),
+    JSON.stringify(planted(t)),
   );
   const backward: string[] = [];
   for (let i: number = samples.length - 1; i >= 0; --i)
-    backward[i] = JSON.stringify(again.posture(samples[i]!));
+    backward[i] = JSON.stringify(again(samples[i]!));
   TestValidator.equals("the same plant samples identically", backward, forward);
 
   // 9: the pivot and rocker write independent axes about the same socket.
@@ -386,25 +400,25 @@ export async function test_motions_authoring_foot(): Promise<void> {
     phases,
     side: "left" as const,
     point: "ball" as const,
-    from: "start" as const,
-    to: "on" as const,
+    start: "start" as const,
+    end: "on" as const,
   };
-  const swing: IAutoMovieMotionHumanActionPlan = act(context, phases, [
+  const swing: ReadPosture = act(context, phases, [
     AutoMovieMotionHumanFoot.pivot(context, { ...gait, yaw: 30 }),
     AutoMovieMotionHumanFoot.rock(context, {
       ...gait,
       angle: 20,
       peak: "on",
-      to: "off",
+      end: "off",
     }),
     AutoMovieMotionHumanFoot.pivot(context, {
       ...gait,
       yaw: -30,
-      from: "on",
-      to: "off",
+      start: "on",
+      end: "off",
     }),
   ]);
-  const start: IAutoMovieHumanLimbGoal = leg(base, "left", 0);
+  const start: FootFrame = leg(base, "left", 0);
   const angles: ReturnType<typeof humanFootHeadingPitch> =
     humanFootHeadingPitch(start.rotation!);
   const ball: IAutoMovieVector3 = socket(start, "left", "ball");
@@ -412,9 +426,9 @@ export async function test_motions_authoring_foot(): Promise<void> {
     [on, 30, -20],
     [middle, 15, -10],
     [off, 0, 0],
-    [end, 0, 0],
+    [finalHold, 0, 0],
   ] as const) {
-    const goal: IAutoMovieHumanLimbGoal = leg(swing, "left", second);
+    const goal: FootFrame = leg(swing, "left", second);
     const direction: ReturnType<typeof humanFootHeadingPitch> =
       humanFootHeadingPitch(goal.rotation!);
     TestValidator.predicate(
@@ -437,13 +451,22 @@ export async function test_motions_authoring_foot(): Promise<void> {
 function act(
   context: IAutoMovieMotionHumanActionContext,
   phases: Parameters<typeof AutoMovieMotionHumanBase.entered>[1]["phases"],
-  parts: IAutoMovieMotionHumanAuthoring.IPart[],
-): IAutoMovieMotionHumanActionPlan {
-  return AutoMovieMotionHumanAuthoring.act(context, {
+  parts: IAutoMovieMotionHumanPreparedPart[],
+): ReadPosture {
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts,
   });
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
+  return (time) => read(time, [], undefined, context.entry.posture);
+}
+
+type ReadPosture = (time: number) => IAutoMovieMotionHumanPosture;
+
+interface FootFrame {
+  point: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
 }
 
 /**

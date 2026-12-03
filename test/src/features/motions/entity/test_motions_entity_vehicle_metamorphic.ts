@@ -55,7 +55,7 @@ export function test_motions_entity_vehicle_metamorphic(): void {
   const seconds: number[] = Array.from(
     { length: 17 },
     (_: unknown, i: number): number =>
-      trajectory.knots[0]! + (trajectory.duration - trajectory.knots[0]!) * (i / 16),
+      trajectory.knots[0]! + (trajectory.end - trajectory.knots[0]!) * (i / 16),
   );
 
   // 1. Mirror.
@@ -86,7 +86,7 @@ export function test_motions_entity_vehicle_metamorphic(): void {
 
   // 2. Time shift.
   const shifted: IAutoMovieMotionEntityPlan = drive(
-    vehicleEntities.plan({ ...base, at: 3 }),
+    vehicleEntities.plan({ ...base, time: 3 }),
   );
   for (const t of seconds)
     TestValidator.predicate(

@@ -4,13 +4,13 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -39,7 +39,7 @@ import { vclose } from "../../internal/vclose";
  *    the rate there is the same from either side and not zero, and the path
  *    is at rest only at the first and the last key.
  * 3. Keys refuse: one key on `keys`; an instant not after the one before on
- *    `keys[1].at`; a limb goal differing from the first key's on
+ *    `keys[1].time`; a limb goal differing from the first key's on
  *    `keys[1].posture.limbs`.
  * 4. Added angles land on the posture before them; the part is one
  *    `layer`-stage modifier on the angles' channels.
@@ -67,9 +67,15 @@ export async function test_motions_authoring_pose(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
-  const start: number = phases.at("start");
-  const contact: number = phases.at("contact");
+  function reader(part: IAutoMovieMotionHumanPreparedPart) {
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases, base: preparedMotion.part(), parts: [part],
+    });
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time: number) => read(time, [], undefined, entry);
+  }
+  const start: number = phases.time("start");
+  const contact: number = phases.time("contact");
   const middle: number = (start + contact) / 2;
 
   const low: IAutoMovieMotionHumanPosture = {
@@ -78,18 +84,17 @@ export async function test_motions_authoring_pose(): Promise<void> {
     yaw: entry.yaw + 40,
     joints: { ...entry.joints, spine: [30, 0, 0] },
   };
-  const keyed: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanPose.keys(
+  const keyed: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.keys(
     context,
     {
       phases,
       keys: [
-        { at: "start", posture: entry },
-        { at: "contact", posture: low },
+        { time: "start", posture: entry },
+        { time: "contact", posture: low },
       ],
     },
   );
-  const write = (seconds: number): IAutoMovieMotionHumanPosture =>
-    keyed.primitives[0]!.write(entry, seconds, before);
+  const write = reader(keyed);
   const spine = (posture: IAutoMovieMotionHumanPosture): number =>
     posture.joints.spine?.[0] ?? 0;
   TestValidator.predicate(
@@ -99,7 +104,7 @@ export async function test_motions_authoring_pose(): Promise<void> {
       nclose(write(contact).yaw, low.yaw, 1e-12) &&
       vclose(
         write(middle).root,
-        AutoMovieEngineVector3.lerp(entry.root, low.root, 0.5),
+        AutoMovieEngineVector3.prepareLerp(entry.root, low.root)(0.5),
         1e-9,
       ) &&
       nclose(write(middle).yaw, entry.yaw + 20, 1e-9) &&
@@ -108,22 +113,22 @@ export async function test_motions_authoring_pose(): Promise<void> {
 
   // Three keys moving the root on: the body passes the middle key without
   // stopping, its rate the same from either side and not zero.
-  const end: number = phases.at("end");
-  const through: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanPose.keys(
+  const end: number = phases.time("end");
+  const through: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.keys(
     context,
     {
       phases,
       keys: [
-        { at: "start", posture: entry },
+        { time: "start", posture: entry },
         {
-          at: "contact",
+          time: "contact",
           posture: {
             ...entry,
             root: AutoMovieEngineVector3.add(entry.root, { x: 0, y: 0, z: 0.5 }),
           },
         },
         {
-          at: "end",
+          time: "end",
           posture: {
             ...entry,
             root: AutoMovieEngineVector3.add(entry.root, { x: 0, y: 0, z: 1.5 }),
@@ -132,8 +137,8 @@ export async function test_motions_authoring_pose(): Promise<void> {
       ],
     },
   );
-  const z = (seconds: number): number =>
-    through.primitives[0]!.write(entry, seconds, before).root.z;
+  const moving = reader(through);
+  const z = (seconds: number): number => moving(seconds).root.z;
   const h: number = 1e-5;
   const leftRate: number = (z(contact) - z(contact - h)) / h;
   const rightRate: number = (z(contact + h) - z(contact)) / h;
@@ -157,15 +162,15 @@ export async function test_motions_authoring_pose(): Promise<void> {
     refusedOn("keys", () =>
       AutoMovieMotionHumanPose.keys(context, {
         phases,
-        keys: [{ at: "start", posture: entry }],
+        keys: [{ time: "start", posture: entry }],
       }),
     ) &&
-      refusedOn("keys[1].at", () =>
+      refusedOn("keys[1].time", () =>
         AutoMovieMotionHumanPose.keys(context, {
           phases,
           keys: [
-            { at: "contact", posture: entry },
-            { at: "start", posture: low },
+            { time: "contact", posture: entry },
+            { time: "start", posture: low },
           ],
         }),
       ) &&
@@ -173,23 +178,18 @@ export async function test_motions_authoring_pose(): Promise<void> {
         AutoMovieMotionHumanPose.keys(context, {
           phases,
           keys: [
-            { at: "start", posture: entry },
-            { at: "contact", posture: { ...low, limbs: {} } },
+            { time: "start", posture: entry },
+            { time: "contact", posture: { ...low, limbs: { rightArm: { point: low.root, bend: low.root } } } },
           ],
         }),
       ),
   );
 
-  const added: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanPose.add(
+  const added: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.add(
     context,
-    { phases, from: "start", to: "end", angles: { neck: [12, 0, 0] } },
+    { phases, start: "start", end: "end", angles: { neck: [12, 0, 0] } },
   );
-  const modifier: IAutoMovieMotionHumanModifier = added.modifiers[0]!;
-  const layered: IAutoMovieMotionHumanPosture = modifier.write({
-    posture: entry,
-    seconds: contact,
-    before,
-  });
+  const layered = reader(added)(contact);
   TestValidator.predicate(
     "added angles land on the posture before them in one layer-stage modifier",
     nclose(
@@ -197,29 +197,27 @@ export async function test_motions_authoring_pose(): Promise<void> {
       12,
       1e-12,
     ) &&
-      modifier.stage === "layer" &&
-      JSON.stringify(modifier.channels) === JSON.stringify(["head"]),
+      added.tracks.every((track) => track.type === "joint" && track.bone === "neck" && track.blend === "add"),
   );
 
   const pitched = humanPostureHeading({ yaw: 0, pitch: 30, roll: 0 });
-  const placed: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanPose.root(
+  const placed: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.root(
     context,
     {
       phases,
       keys: [
         {
-          at: "start",
+          time: "start",
           root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
         },
         {
-          at: "contact",
+          time: "contact",
           root: { position: { x: 0, y: 0, z: 1 }, rotation: pitched },
         },
       ],
     },
   );
-  const rooted = (seconds: number): IAutoMovieMotionHumanPosture =>
-    placed.primitives[0]!.write(entry, seconds, before);
+  const rooted = reader(placed);
   // The entry frame: the entry's root and heading; its forward axis carries
   // the key's metre, and a pitch about its left axis adds to the entry's.
   const forward = AutoMovieEngineQuaternion.rotateVector(
@@ -246,8 +244,7 @@ export async function test_motions_authoring_pose(): Promise<void> {
         1e-9,
       ) &&
       nclose(rooted(middle).pitch, entry.pitch + 15, 1e-6) &&
-      JSON.stringify(placed.primitives[0]!.channels) ===
-        JSON.stringify(["root", "trunk"]),
+      placed.tracks.length === 1 && placed.tracks[0]!.type === "root",
   );
 
   const NOD: IAutoMovieMotionHumanVariation.IRange = {
@@ -258,15 +255,11 @@ export async function test_motions_authoring_pose(): Promise<void> {
     source: { type: "cited", citation: "a test range" },
   };
   const ranged = (level: "novice" | "elite") => {
-    const part: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanPose.add(
+    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.add(
       { ...context, skill: HumanSkill.resolve({ type: "level", level }, "unit") },
-      { phases, from: "start", to: "end", angles: { neck: [NOD, 0, 0] } },
+      { phases, start: "start", end: "end", angles: { neck: [NOD, 0, 0] } },
     );
-    const written: IAutoMovieMotionHumanPosture = part.modifiers[0]!.write({
-      posture: entry,
-      seconds: contact,
-      before: () => entry,
-    });
+    const written = reader(part)(contact);
     return {
       added: written.joints.neck![0] - (entry.joints.neck?.[0] ?? 0),
       variations: part.variations ?? [],

@@ -79,7 +79,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   });
   const ride: IAutoMovieMotionEntityPlan = drive({ entity, vehicle, trajectory });
   const cruising: number[] = [0.35, 0.5, 0.65].map(
-    (share: number): number => trajectory.knots[0]! + trajectory.duration * share,
+    (share: number): number => trajectory.knots[0]! + (trajectory.end - trajectory.knots[0]!) * share,
   );
   const phi: number = Math.atan((v * v) / (g * R));
   for (const seconds of cruising) {
@@ -170,12 +170,12 @@ export function test_motions_entity_vehicle_two_wheel(): void {
       );
       TestValidator.predicate(
         `crank at centre ${k}`,
-        nclose(ride.pose(instant.seconds).travels.crank!, 180 * k, 1e-6),
+        nclose(ride.pose(instant.time).travels.crank!, 180 * k, 1e-6),
       );
       TestValidator.predicate(
         `crank cycle at centre ${k}`,
         nclose(
-          crank.count(instant.seconds) + crank.phase(instant.seconds),
+          crank.count(instant.time) + crank.phase(instant.time),
           k / 2,
           1e-6,
         ),
@@ -321,7 +321,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     seamShift.instants.find(
       (instant: IAutoMovieMotionEntityPlan.IInstant): boolean =>
         instant.name === "shift1",
-    )?.seconds,
+    )?.time,
     sharedKnot,
   );
   let step: number = 1;
@@ -333,7 +333,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   let checked: number = 0;
   for (
     let t: number = road.knots[0]! + 0.05;
-    t < road.duration - 0.05;
+    t < road.end - 0.05;
     t += 0.05
   ) {
     const speed: number = road.at(t).speed;
@@ -365,8 +365,8 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     TestValidator.predicate(
       `no jump across ${shift.name}`,
       Math.abs(
-        shifting.pose(shift.seconds + 1e-6).travels.crank! -
-          shifting.pose(shift.seconds - 1e-6).travels.crank!,
+        shifting.pose(shift.time + 1e-6).travels.crank! -
+          shifting.pose(shift.time - 1e-6).travels.crank!,
       ) < 1e-2,
     );
 
@@ -404,7 +404,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     "the corner is freewheeled",
     begins !== undefined && ends !== undefined,
   );
-  const parked: number = corner.pose(begins!.seconds).travels.crank!;
+  const parked: number = corner.pose(begins!.time).travels.crank!;
   TestValidator.predicate(
     "the outside (right) pedal is down",
     nclose(parked / 360, Math.round(parked / 360), 1e-9),
@@ -413,7 +413,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     TestValidator.predicate(
       `the crank stands still at ${share} of the corner`,
       nclose(
-        corner.pose(begins!.seconds + (ends!.seconds - begins!.seconds) * share)
+        corner.pose(begins!.time + (ends!.time - begins!.time) * share)
           .travels.crank!,
         parked,
         1e-9,
@@ -421,7 +421,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     );
   let reversal: number = 0;
   let last: number = corner.pose(bend.knots[0]!).travels.crank!;
-  for (let t: number = bend.knots[0]!; t <= bend.duration; t += 0.01) {
+  for (let t: number = bend.knots[0]!; t <= bend.end; t += 0.01) {
     const value: number = corner.pose(t).travels.crank!;
     reversal = Math.max(reversal, last - value);
     last = value;

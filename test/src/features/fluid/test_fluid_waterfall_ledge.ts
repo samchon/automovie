@@ -25,7 +25,7 @@ function ledge(
       depth: [0.5, 0.5, 0.5, 0, 0, 0],
       solid: new Array<boolean>(6).fill(false),
       solver: {
-        fixedStepSeconds: 0.015625,
+        fixedStepDuration: 0.015625,
         gravity: 8,
         drag: 0,
         dryDepth: 0,

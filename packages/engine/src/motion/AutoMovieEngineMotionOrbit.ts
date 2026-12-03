@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -15,6 +14,7 @@ import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { orbitAnomaly } from "./internal/orbitAnomaly";
 import { orbitConic } from "./internal/orbitConic";
+import { prepareOrbitAscent } from "./internal/prepareOrbitAscent";
 import { refuseKernel } from "./internal/refuseKernel";
 
 /**
@@ -110,7 +110,7 @@ export namespace AutoMovieEngineMotionOrbit {
     /** The payload, kilograms, not negative. */
     payload: number;
 
-    /** Seconds of coast between stages; 0 when absent. */
+    /** Seconds from a nonfinal burnout to separation and next ignition; 0 when absent. */
     coast?: number;
 
     /** Degrees about +Y from +Z toward +X the rocket pitches over toward. */
@@ -128,13 +128,13 @@ export namespace AutoMovieEngineMotionOrbit {
     /** Each stage's burnout film second. */
     burnouts: readonly number[];
 
-    /** Each stage's separation film second. */
+    /** Each stage's separation film second. The final stage separates at cutoff. */
     separations: readonly number[];
 
-    /** The mass at a film second, kilograms. */
+    /** Attached mass in kilograms, with the dropped mass removed at separation. */
     mass: (t: number) => number;
 
-    /** The thrust at a film second, newtons. */
+    /** Thrust in newtons on each burn's start-inclusive, end-exclusive interval. */
     thrust: (t: number) => number;
   }
 
@@ -212,6 +212,7 @@ export namespace AutoMovieEngineMotionOrbit {
     | "eccentricity"
     | "semiMajor"
     | "parabolic"
+    | "mass"
     | "thrust"
     | "tilt"
     | "ground"
@@ -388,8 +389,8 @@ export namespace AutoMovieEngineMotionOrbit {
    *
    * Use it after a burn: take the state from the first orbit, add the burn, and
    * prepare the orbit this returns. A circular orbit (eccentricity under 1e-8)
-   * puts its periapsis at the node and a prograde equatorial one (inclination under
-   * 1e-8 radians) its node on +Z, so the anomaly then counts from there.
+   * puts its periapsis at the node and an equatorial one (inclination within
+   * 1e-8 radians of 0 or π) its node on +Z. Angles follow the direction of travel.
    *
    * Follows poliastro 21fd771, `src/poliastro/core/elements.py`, `rv2coe`, MIT.
    *
@@ -437,28 +438,29 @@ export namespace AutoMovieEngineMotionOrbit {
   }
 
   /**
-   * Plans a launch through its stages with a gravity turn.
+   * Prepare a staged launch and gravity turn over a level pad.
    *
-   * It claims the rocket's frame, nose +Y along its thrust, and instants
-   * `ignition`, `pitch`, `burnout<k>` and `separation<k>`. Air drag is not
-   * modelled.
+   * The craft climbs vertically, pitches at one degree per second from
+   * `start + pitchTime`, and follows its flight direction when it overtakes
+   * the commanded angle. Local +Y follows the thrust axis. Gravity is uniform
+   * and drag is zero. At a stage boundary the position and velocity carry
+   * through, with the next interval's mass and thrust. The exact final cutoff
+   * retains the outgoing velocity for a following course.
    *
-   * Follows Tsiolkovsky's rocket equation and Culler and Fried 1957, "Universal
-   * gravity turn trajectories". No open source under a usable licence was
-   * found: JSBSim c5858b8 is LGPL.
+   * The plan reports `ignition`, `pitch`, and one-based `burnout<k>` and
+   * `separation<k>` cues in increasing film time. Samples outside the plan
+   * hold its nearest pose at rest.
    *
    * @param props The pad, stages, payload and pitch-over.
-   * @returns The ascent, or a refusal: `thrust` (axis `stages[i].thrust`) under
-   *   the weight: raise it into `feasible`; `ground` (axis `pitch`) for a path
-   *   that meets the ground: pitch later or less.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns The prepared ascent, or a refusal naming its mass, thrust,
+   *   pitch, time, ground clearance or arithmetic limit.
    */
   export function ascend(
     props: IAscent,
   ):
     | IAutoMovieMotionPreparationSuccess<IAscentPlan>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEngineMotionOrbit.ascend", [props]);
+    return prepareOrbitAscent(props);
   }
 
   /**

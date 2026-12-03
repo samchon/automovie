@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanGroupDance,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -19,11 +20,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { ExerciseKey } from "./ExerciseKey";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
@@ -73,10 +74,10 @@ export namespace groupDanceConga {
     const p: IAutoMovieMotionHumanGroupDance.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const framePoint: ReturnType<typeof prepareHumanFramePoint> =
-      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw });
-    const forward: IAutoMovieVector3 = framePoint({ x: 0, y: 0, z: 1 });
-    const left: IAutoMovieVector3 = framePoint({ x: 1, y: 0, z: 0 });
+    const frame: IAutoMovieMotionHumanFrame.IFloor =
+      AutoMovieMotionHumanFrame.floor(entry.root, entry.yaw);
+    const forward: IAutoMovieVector3 = frame.forward;
+    const left: IAutoMovieVector3 = frame.direction({ x: 1, y: 0, z: 0 });
     const step: number = STEP * body.measure.footLength;
     const kick: number = KICK * body.measure.stature;
     const travel: number = TRAVEL * beats.period;

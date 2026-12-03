@@ -119,9 +119,9 @@ export function test_archetypes_animals_canine_attention(): void {
     "the two held turns are marked in film order",
     marks.length === 4 &&
       marks.every(
-        ({ label, seconds }, index: number): boolean =>
+        ({ label, time }, index: number): boolean =>
           label === (index % 2 === 0 ? "attendOn" : "attendOff") &&
-          nclose(seconds, [0.5, 0.75, 1.3, 2.2][index]!),
+          nclose(time, [0.5, 0.75, 1.3, 2.2][index]!),
       ),
   );
   const own: readonly AutoMovieArchetypeRide.IRideInstant[] =
@@ -136,15 +136,15 @@ export function test_archetypes_animals_canine_attention(): void {
 
   const plant: AutoMovieArchetypeRide.IRideInstant | undefined =
     ride.instants.find(
-      ({ label, seconds }): boolean =>
-        label === "leftForeOn" && seconds > cue.from && seconds < cue.to,
+      ({ label, time }): boolean =>
+        label === "leftForeOn" && time > cue.from && time < cue.to,
     );
   if (plant === undefined)
     throw new Error("Expected a left fore footfall inside the second cue");
   const paw: AutoMovieArchetypeQuadrupedBody.Bone =
     AutoMovieArchetypeQuadrupedBody.BONES.leftFore[3];
-  const plantPose: IAutoMovieTransform = world(ride.at(plant.seconds), paw);
-  const firstPlant = layered.at(plant.seconds);
+  const plantPose: IAutoMovieTransform = world(ride.at(plant.time), paw);
+  const firstPlant = layered.at(plant.time);
   const shown: IAutoMovieTransform = world(firstPlant, paw);
   TestValidator.predicate(
     "a bare dog's attention introduces no lead contact",
@@ -165,7 +165,7 @@ export function test_archetypes_animals_canine_attention(): void {
     "shuffled time reads keep the head and planted paw frames",
     equal(early, world(layered.at(0.625), "head")) &&
       equal(shown, plantPose) &&
-      equal(world(layered.at(plant.seconds), paw), plantPose),
+      equal(world(layered.at(plant.time), paw), plantPose),
   );
   TestValidator.equals(
     "the moving target reads each active time and no inactive edge",

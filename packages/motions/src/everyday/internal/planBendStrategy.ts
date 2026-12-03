@@ -49,6 +49,7 @@ import { prepareBendSquat } from "./prepareBendSquat";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { planStand } from "../../compose/locomotion/stand";
+import { prepareStandKeys } from "../../compose/locomotion/prepareStand";
 import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
@@ -67,16 +68,15 @@ export function planBendStrategy(
   target: IAutoMovieVector3,
   wristReach?: number,
   alignTrunk: boolean = false,
+  authored?: IAuthoredBend,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const hold: number = context.params.hold ?? bend.HOLD;
   AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
-  const probe: IAutoMovieMotionHumanActionPlan = planStand(
-    { ...context, params: { hold: 1 } },
-    side,
-  );
-  const upright: IAutoMovieMotionHumanPosture = probe.posture(0);
+  const sway: number | undefined = authored === undefined ? undefined : 0;
+  const stand = prepareStandKeys(context, 1);
+  const upright: IAutoMovieMotionHumanPosture = stand.entry();
   // When the sagittal trajectory is obstructed, direct the upper trunk's
   // inclination toward the unilateral contact. The angle is the lateral
   // displacement of the contact over the pelvis-to-shoulder lever.
@@ -89,8 +89,8 @@ export function planBendStrategy(
       : undefined;
   const floorContact: boolean =
     region === undefined &&
-    probe.contacts.some(
-      ({ support }): boolean =>
+    [stand.supports.left, stand.supports.right].some(
+      (support): boolean =>
         support.kind === "ground" && target.y === (support.height ?? 0),
     );
   const goal: ReturnType<typeof prepareBendGoal> = prepareBendGoal(
@@ -148,7 +148,7 @@ export function planBendStrategy(
   // The body stands under the bend, its sway signed in the bending side's
   // frame, so a left bend mirrors a right one (`stand.plan`).
   const standing: IAutoMovieMotionHumanActionPlan = planStand(
-    { ...context, params: { hold: 2 * down } },
+    { ...context, params: { hold: 2 * down, ...(sway === undefined ? {} : { sway }) } },
     side,
   );
   const atContact: IAutoMovieMotionHumanPosture = standing.posture(down);
@@ -358,17 +358,23 @@ export function planBendStrategy(
       return { ...site, clear: placeShins(readShins(frame.pose)) };
     },
   });
-  const brace: IAutoMovieMotionHumanPrimitive = braceOnThigh(
-    context,
-    free,
-    prepareHumanArmAnglesAngles(free)(context.entry.pose),
-    moving,
-    ratio,
-    armSpan,
-    arms,
-    apart,
-    squat === undefined ? "surface" : "up",
-  );
+  const brace: IAutoMovieMotionHumanPrimitive[] =
+    authored === undefined || authored.brace
+      ? [
+          braceOnThigh(
+            context,
+            free,
+            prepareHumanArmAnglesAngles(free)(context.entry.pose),
+            moving,
+            ratio,
+            armSpan,
+            arms,
+            apart,
+            squat === undefined ? "surface" : "up",
+          ),
+          fingers(free),
+        ]
+      : [];
   function fingers(hand: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
     return hand !== side || !floorContact
       ? humanHandShape({
@@ -390,7 +396,7 @@ export function planBendStrategy(
       base,
       clock: travel,
       contact: "contact",
-      primitives: [sink, reach, brace, fingers(side), fingers(free)],
+      primitives: [sink, reach, fingers(side), ...brace],
     });
   const trajectory: IAutoMovieMotionHumanActionPlan = floorContact
     ? composeMotionHumanAction({
@@ -404,7 +410,7 @@ export function planBendStrategy(
     : armTrajectory;
   // A bracing palm must bear on the front of its thigh (`admitBendBrace`).
   const braced: IAutoMovieMotionHumanPosture | undefined =
-    region === undefined
+    region === undefined || brace.length === 0
       ? undefined
       : prepareAdmitBendBrace(body, trajectory, free)(down);
   if (hold === 0 || window !== null)
@@ -428,4 +434,9 @@ export function planBendStrategy(
     preparePosture: (channels) =>
       withHold(trajectory.preparePosture?.(channels) ?? trajectory.posture),
   };
+}
+
+/** Hand choice for the Base command. The Everyday bend always braces. */
+interface IAuthoredBend {
+  brace: boolean;
 }

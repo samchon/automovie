@@ -1,16 +1,15 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** The forearm and the hand with its fingers, which move as one. */
 const FOREARM: RegExp = /^left(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
@@ -38,41 +37,24 @@ const FOREARM: RegExp = /^left(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
 export async function test_motions_audit_auto_movie_motion_human_audit_tangle_arm(): Promise<void> {
   // Reads every segment's colliders and tangle probes (`body.tangle`), a whole-body read.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
-  );
-  TestValidator.equals(
-    "the quiet stance",
-    [
-      AutoMovieMotionHumanAuditTangle.arm(body, still, "left"),
-      AutoMovieMotionHumanAuditTangle.arm(body, still, "right"),
-    ],
-    [0, 0],
-  );
+  const still = auditStanceMotion(body).bones("a")(0);
+  const left = AutoMovieMotionHumanAuditTangle.prepareArm(body, "left");
+  const right = AutoMovieMotionHumanAuditTangle.prepareArm(body, "right");
+  TestValidator.equals("the quiet stance", [left(still), right(still)], [0, 0]);
   const by: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    still.get("chest")!.worldPosition,
-    still.get("leftHand")!.worldPosition,
+    still[AutoMovieEngineBoneIndex.chest]!.worldPosition,
+    still[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
   );
-  const inside: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-    [...still].map(
-      ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-        AutoMovieHumanoidBone,
-        IAutoMovieResolvedBone,
-      ] => [
-        name,
-        FOREARM.test(name)
-          ? {
-              ...bone,
-              worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by),
-            }
-          : bone,
-      ],
-    ),
+  const inside = still.map((bone) =>
+    bone !== undefined && FOREARM.test(bone.bone)
+      ? {
+          ...bone,
+          worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by),
+        }
+      : bone,
   );
   TestValidator.predicate(
     "the wrist in the chest",
-    AutoMovieMotionHumanAuditTangle.arm(body, inside, "left") > 0 &&
-      AutoMovieMotionHumanAuditTangle.arm(body, inside, "right") === 0,
+    left(inside) > 0 && right(inside) === 0,
   );
 }

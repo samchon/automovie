@@ -1,121 +1,128 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { carrySeatTransition } from "../../../../../packages/motions/src/perform/internal/carrySeatTransition";
+
+import { prepareHumanTransition } from "../../../../../packages/motions/src/perform/internal/prepareHumanTransition";
+import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
+import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { nclose } from "../../internal/nclose";
 
 /**
- * A continuous material seat retains the destination root and lets the joints
- * decay normally. A world seat can hand that root over at a coincident cut.
+ * A continuous material seat preserves the incoming root through an
+ * inertialized cut. The arm still inherits the outgoing pose and decays.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Continuity requires a compatible seat throughout the blend or coincident ground staging. The return always retains the joint decay.
- * @evidence contracts/development/testing.md#behavioral-verification Builds typed entry and contact windows, runs `carrySeatTransition` with an explicit decay callback, and checks the root by identity and the returned joint value for each variant.
- * @evidence contracts/development/testing.md#independent-expectations At elapsed 0.2 the decay supplies flexion 2. The same named material seat or unnamed seat on the same carrier keeps destination root (1, 2, 3). Nonmatching or too-short contact uses the decay root (0.75, 2, 3), while ground staging keeps the destination only when roots coincide.
+ * Scenarios:
+ *
+ * 1. Named and unnamed reads of the same material seat retain the incoming
+ *    root. Another point, another carrier and a shorter contact use decay.
+ * 2. A floor seat hands over to a material seat when their roots coincide.
+ * 3. The same joint offset applies with or without root retention.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Distinguishes compatible seats, the coincident floor handoff and ordinary joint decay.
+ * @evidence contracts/development/testing.md#behavioral-verification Binds the transition of two placed postures with prepared seat windows and observes overlapping and mismatched support at the cut and within the blend.
+ * @evidence contracts/development/testing.md#independent-expectations A compatible seat keeps the incoming root (1, 2, 3). Otherwise the transition starts at the outgoing X of 0.75 m. At the cut every arm inherits 10 degrees and has the same offset after 0.2 s regardless of root retention.
  */
-export function test_motions_perform_carry_seat_transition(): void {
-  type Entry = Parameters<typeof carrySeatTransition>[0];
-  const support: IAutoMovieMotionHumanContactWindow.ISupport = {
+export async function test_motions_perform_carry_seat_transition(): Promise<void> {
+  const { state, context } = await standingPerformanceState();
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  const template: IAutoMovieMotionHumanSegment = person.segments[0]!;
+  const incoming: IAutoMovieMotionHumanPosture = {
+    ...person.initial,
+    root: { x: 1, y: 2, z: 3 },
+    joints: { leftUpperArm: [20, 0, 0] },
+    limbs: {},
+  };
+  const pose: IAutoMoviePose = preparePosedHumanFrame(person.performer.body)(
+    incoming,
+  );
+  const material: IAutoMovieMotionHumanContactWindow.ISupport = {
     kind: "prop",
     subject: "horse",
     point: "saddle",
   };
-  const contact: IAutoMovieMotionHumanContactWindow = {
-    part: "seat",
-    kind: "seat",
-    from: 0.25,
-    to: 0.5,
-    support,
-  };
-  function entry(frame: IAutoMovieMotionHumanContactWindow.ISupport): Entry {
-    const seat: IAutoMovieMotionHumanEntryState.ISupport = {
+  const floor: IAutoMovieMotionHumanContactWindow.ISupport = { kind: "ground" };
+  const fits: IAutoMovieMotionHumanComposed.IFits = { leaf: [], carried: {} };
+  const cases: readonly [
+    string,
+    IAutoMovieMotionHumanContactWindow.ISupport,
+    number,
+    number,
+    boolean,
+  ][] = [
+    ["the same named saddle", material, 0.75, 0.5, true],
+    ["an unnamed seat on the carrier", { kind: "prop", subject: "horse" }, 0.75, 0.5, true],
+    ["another saddle", { ...material, point: "other" }, 0.75, 0.5, false],
+    ["another carrier", { ...material, subject: "other" }, 0.75, 0.5, false],
+    ["a coincident floor seat", floor, 1, 0.5, true],
+    ["a separated floor seat", floor, 0.75, 0.5, false],
+    ["a seat that releases during the blend", material, 0.75, 0.4, false],
+  ];
+  function flexion(read: IAutoMoviePose): number {
+    return read.joints.find(({ bone }) => bone === "leftUpperArm")!.flexion!;
+  }
+  let expected: number | undefined;
+  for (const [name, before, sourceX, end, retained] of cases) {
+    const outgoing: IAutoMovieMotionHumanPosture = {
+      ...incoming,
+      root: { ...incoming.root, x: sourceX },
+      joints: { leftUpperArm: [10, 0, 0] },
+    };
+    const source: IAutoMovieMotionHumanSegment = {
+      ...template,
+      end: 0.25,
+      composed: {
+        ...template.composed,
+        read: () => ({ posture: outgoing, fits }),
+      },
+    };
+    const contact: IAutoMovieMotionHumanPreparedContact = {
       part: "seat",
       kind: "seat",
-      support: frame,
+      start: 0.25,
+      end,
+      support: material,
     };
-    return { base: { kind: "seated" }, supports: [seat] };
-  }
-  const unit = { x: 0, y: 0, z: 0, w: 1 };
-  const pose: IAutoMoviePose = {
-    skeleton: "rider",
-    root: AutoMovieEngineTransform.of({ x: 1, y: 2, z: 3 }, unit),
-    joints: [],
-  };
-  const moved = AutoMovieEngineTransform.of({ x: 0.75, y: 2, z: 3 }, unit);
-  const decay: Parameters<typeof carrySeatTransition>[2] = (
-    elapsed,
-    current,
-  ) => ({
-    ...current,
-    root: moved,
-    joints: [
-      { bone: "leftUpperArm", flexion: 10 * elapsed, abduction: 0, twist: 0 },
-    ],
-  });
-  const held: Parameters<typeof carrySeatTransition>[1] = {
-    from: 0.25,
-    until: 0.5,
-    contacts: [contact],
-    sourceRoot: moved.translation,
-    targetRoot: pose.root!.translation,
-  };
-  const staged = { ...held, sourceRoot: { ...pose.root!.translation } };
-  const cases: readonly [string, Entry, typeof held, boolean][] = [
-    [
-      "the same named saddle through both blend boundaries",
-      entry(support),
-      held,
-      true,
-    ],
-    [
-      "an unnamed seat on the same carrier",
-      entry({ kind: "prop", subject: "horse" }),
-      held,
-      true,
-    ],
-    [
-      "another point on the same carrier",
-      entry({ kind: "prop", subject: "horse", point: "other-saddle" }),
-      held,
-      false,
-    ],
-    [
-      "the same point name on a different carrier",
-      entry({ kind: "prop", subject: "other-horse", point: "saddle" }),
-      held,
-      false,
-    ],
-    [
-      "a coincident world staging handoff",
-      entry({ kind: "ground" }),
-      staged,
-      true,
-    ],
-    [
-      "a world staging handoff with separated roots",
-      entry({ kind: "ground" }),
-      held,
-      false,
-    ],
-    [
-      "a seat that ends before the blend",
-      entry(support),
-      { ...held, contacts: [{ ...contact, to: 0.4 }] },
-      false,
-    ],
-  ];
-  for (const [name, before, window, carried] of cases) {
-    const seen: IAutoMoviePose = carrySeatTransition(
-      before,
-      window,
-      decay,
-    )(0.2, pose);
+    const transition = prepareHumanTransition(
+      person,
+      source,
+      {
+        ...template,
+        offset: 0,
+        entryTime: 0.25,
+        context: {
+          ...context,
+          entry: {
+            ...context.entry,
+            base: { kind: "seated" },
+            supports: [{ part: "seat", kind: "seat", support: before }],
+          },
+        },
+        motion: { ...template.motion, end: 1, contacts: [contact] },
+        composed: {
+          ...template.composed,
+          leaf: () => ({ posture: incoming, fits }),
+        },
+      },
+      { kind: "inertialize", blend: 0.25 },
+    );
+    const atCut: IAutoMoviePose = transition.offset!(0, pose);
+    const during: IAutoMoviePose = transition.offset!(0.2, pose);
+    const joint: number = flexion(during);
+    expected ??= joint;
     TestValidator.predicate(
       name,
-      seen.root === (carried ? pose.root : moved) &&
-        seen.joints[0]?.flexion === 2,
+      nclose(atCut.root!.translation.x, retained ? 1 : sourceX, 1e-9) &&
+        (during.root === pose.root) === retained &&
+        nclose(flexion(atCut), 10, 1e-9) &&
+        joint > 10 &&
+        joint < 20 &&
+        nclose(joint, expected, 1e-9),
     );
   }
 }

@@ -1,5 +1,12 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMoviePose } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePose,
+  IAutoMoviePoseVelocity,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -72,28 +79,21 @@ export function test_engine_motion_sample_pose_velocity(): void {
   function shown(t: number): IAutoMoviePose {
     return knee(t, true);
   }
-  const continued: ReturnType<
-    typeof AutoMovieEngineMotionSampling.samplePoseVelocity
-  > = AutoMovieEngineMotionSampling.samplePoseVelocity(
-    shown,
-    0.4,
+  const codec = AutoMovieEngineKinematics.preparePoseJointCodec();
+  const after = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
+    codec,
     0.001,
     "after",
-    undefined,
-    (t: number): IAutoMoviePose => knee(t, false),
   );
+  const continued = after(shown, 0.4, (t: number): IAutoMoviePose =>
+    knee(t, false),
+  );
+  const kneeIndex = AutoMovieEngineBoneIndex.leftLowerLeg;
   TestValidator.predicate(
     "the continuation's rate under the shown pose",
     continued.pose.joints[0]!.flexion === shown(0.4).joints[0]!.flexion &&
-      nclose(continued.velocity.joints.get("leftLowerLeg")![0], 33.7, 1e-9) &&
-      Math.abs(
-        AutoMovieEngineMotionSampling.samplePoseVelocity(
-          shown,
-          0.4,
-          0.001,
-          "after",
-        ).velocity.joints.get("leftLowerLeg")![0] - 33.7,
-      ) > 1,
+      nclose(continued.velocity.joints[kneeIndex]![0], 33.7, 1e-9) &&
+      Math.abs(after(shown, 0.4).velocity.joints[kneeIndex]![0] - 33.7) > 1,
   );
 
   // 2. The tolerance.
@@ -113,17 +113,19 @@ export function test_engine_motion_sample_pose_velocity(): void {
   );
 
   // 3. One-sided and centred at a kink.
+  const before = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
+    codec,
+    0.001,
+    "before",
+  );
+  const both = AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(codec);
   function read(
     t: number,
     side: "before" | "after" | "both",
-  ): ReturnType<
-    typeof AutoMovieEngineMotionSampling.samplePoseVelocity
-  >["velocity"] {
-    return AutoMovieEngineMotionSampling.samplePoseVelocity(
+  ): IAutoMoviePoseVelocity {
+    return (side === "before" ? before : side === "after" ? after : both)(
       kinked,
       t,
-      1e-3,
-      side,
     ).velocity;
   }
   const cases: readonly (readonly [
@@ -145,9 +147,7 @@ export function test_engine_motion_sample_pose_velocity(): void {
         number,
         number,
       ]): boolean => {
-        const v: ReturnType<
-          typeof AutoMovieEngineMotionSampling.samplePoseVelocity
-        >["velocity"] = read(t, side);
+        const v: IAutoMoviePoseVelocity = read(t, side);
         return (
           nclose(v.linear.x, dx, SLOPE) &&
           nclose(v.linear.z, 1, SLOPE) &&

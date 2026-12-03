@@ -136,6 +136,7 @@ export function test_environment_composition(): void {
     ),
     ["estate/marker", "estate/right", "estate/left"],
   );
+  const heightAt = AutoMovieEngineSpace.prepareHeightAt(environment.stage.space!);
   TestValidator.predicate(
     "prop and stage share the marker model, and both landmarks share their original mesh",
     environment.runtime.props[0]?.model === environment.runtime.models[0] &&
@@ -156,10 +157,10 @@ export function test_environment_composition(): void {
     }) &&
       vclose(environment.stage.set[0]!.position, { x: 13, y: 4.5, z: 4 }) &&
       nclose(
-        AutoMovieEngineSpace.heightAt(environment.stage.space!, 12, 4) ?? NaN,
+        heightAt(12, 4) ?? NaN,
         3.5,
       ) &&
-      AutoMovieEngineSpace.heightAt(environment.stage.space!, 10, 5) === null,
+      heightAt(10, 5) === null,
   );
   const replacement: IAutoMovieEnvironment =
     AutoMovieArchetypeEnvironment.create({

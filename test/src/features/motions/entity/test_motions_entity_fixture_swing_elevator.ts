@@ -56,12 +56,12 @@ export function test_motions_entity_fixture_swing_elevator(): void {
     (instant: IAutoMovieMotionEntityPlan.IInstant, i: number): void => {
       TestValidator.predicate(
         `turn ${i + 1} time`,
-        nclose(instant.seconds, 1 + (i + 1) * half, 1e-12),
+        nclose(instant.time, 1 + (i + 1) * half, 1e-12),
       );
       TestValidator.predicate(
         `turn ${i + 1} angle`,
         nclose(
-          swing.plan.pose(instant.seconds).travels.hanger!,
+          swing.plan.pose(instant.time).travels.hanger!,
           expected[i]!,
           1e-9,
         ),
@@ -69,8 +69,8 @@ export function test_motions_entity_fixture_swing_elevator(): void {
       if (i + 1 < turns.length) {
         const h: number = 1e-4;
         const rate: number =
-          (swing.plan.pose(instant.seconds + h).travels.hanger! -
-            swing.plan.pose(instant.seconds - h).travels.hanger!) /
+          (swing.plan.pose(instant.time + h).travels.hanger! -
+            swing.plan.pose(instant.time - h).travels.hanger!) /
           (2 * h);
         TestValidator.predicate(
           `still at turn ${i + 1}`,
@@ -100,7 +100,7 @@ export function test_motions_entity_fixture_swing_elevator(): void {
       { link: "left", open: 0.5 },
       { link: "right", open: 0.5 },
     ],
-    doorTime: 2,
+    doorDuration: 2,
     trips: [
       { to: 3, start: 1 },
       { to: 1, start: 30 },
@@ -113,7 +113,7 @@ export function test_motions_entity_fixture_swing_elevator(): void {
     return lift.plan.instants.find(
       (instant: IAutoMovieMotionEntityPlan.IInstant): boolean =>
         instant.name === name,
-    )!.seconds;
+    )!.time;
   }
   TestValidator.equals(
     "stands at its landing",

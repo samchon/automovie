@@ -38,7 +38,7 @@ export function test_soft_body_travel_admission(): void {
         ...base,
         solver: {
           ...base.solver,
-          fixedStepSeconds: step,
+          fixedStepDuration: step,
           referenceSpeed: speed,
         },
       },

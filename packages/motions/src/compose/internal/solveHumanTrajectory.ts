@@ -102,22 +102,24 @@ export function prepareHumanTrajectory(
     }
     return { knots, count, dt };
   })();
-  const place: (t: number) => number = interpolate(knots, count, dt, start);
-  return last >= props.end
+  const cut: number | undefined = last >= props.end ? undefined : last;
+  const place: (t: number) => number = interpolate(knots, count, dt, start, cut);
+  return cut === undefined
     ? place
-    : (t: number): number => place(Math.min(t, last));
+    : (t: number): number => place(Math.min(t, cut));
 }
 
 /*
  * The trajectory's cubic through its solved knots, bound outside the construction
  * scope so no posture, FK or ROM state is reachable from it: the knot
- * interval clamped to the span, Catmull-Rom slopes from the neighbouring
- * knots (the end knots repeated) and the cubic Hermite basis. A span of no
- * length has one place, held at every second.
+ * interval clamped to the span, prepared Catmull-Rom slopes through the last
+ * observable interval, and the cubic Hermite basis. A span of no length has
+ * one place, held at every second.
  * Parameter knots: The hips' place at each knot, metres along the heading.
  * Parameter count: The intervals between the knots.
  * Parameter dt: The knots' spacing, seconds.
  * Parameter start: The span's first second.
+ * Parameter cut: The last observable second if the span is clipped.
  * Returns: The place at a second.
  */
 function interpolate(
@@ -125,19 +127,29 @@ function interpolate(
   count: number,
   dt: number,
   start: number,
+  cut: number | undefined,
 ): (t: number) => number {
   if (dt === 0) {
     const held: number = knots[count]!;
     return (): number => held;
   }
+  const lastInterval: number =
+    cut === undefined
+      ? count - 1
+      : Math.min(count - 1, Math.max(0, Math.floor((cut - start) / dt)));
+  const slopes: readonly number[] = Array.from(
+    { length: lastInterval + 2 },
+    (_: unknown, i: number): number =>
+      (knots[Math.min(count, i + 1)]! - knots[Math.max(0, i - 1)]!) / 2,
+  );
   return (t: number): number => {
     const x: number = Math.min(count, Math.max(0, (t - start) / dt));
     const i: number = Math.min(count - 1, Math.floor(x));
     const s: number = x - i;
     const a: number = knots[i]!;
     const b: number = knots[i + 1]!;
-    const ma: number = (b - knots[Math.max(0, i - 1)]!) / 2;
-    const mb: number = (knots[Math.min(count, i + 2)]! - a) / 2;
+    const ma: number = slopes[i]!;
+    const mb: number = slopes[i + 1]!;
     return (
       (2 * s * s * s - 3 * s * s + 1) * a +
       (s * s * s - 2 * s * s + s) * ma +

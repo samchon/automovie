@@ -313,7 +313,7 @@ export async function test_capture_run_order(): Promise<void> {
         ...(await draw(cell)),
         diagnostics: {
           scope: "shot/duel",
-          time: { filmSeconds: cell.time.seconds },
+          time: { filmTime: cell.time.seconds },
           findings: [],
           coverage: [
             {
@@ -341,9 +341,9 @@ export async function test_capture_run_order(): Promise<void> {
   );
   TestValidator.predicate(
     "the off-grid instant precedes frame six in a sparse audit",
-    nclose(audit.coverage[0]!.first.filmSeconds, 0.55) &&
+    nclose(audit.coverage[0]!.first.filmTime, 0.55) &&
       audit.coverage[0]!.first.outputFrame === undefined &&
-      nclose(audit.coverage[1]!.first.filmSeconds, 0.6) &&
+      nclose(audit.coverage[1]!.first.filmTime, 0.6) &&
       audit.coverage[1]!.first.outputFrame === 6 &&
       audit.expectedOutputFrames === undefined &&
       !audit.unresolvedRequiredCoverage,

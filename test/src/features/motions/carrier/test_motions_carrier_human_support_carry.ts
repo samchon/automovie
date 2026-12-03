@@ -31,6 +31,11 @@ const ROUNDING: number = 1e-9;
  * @evidence contracts/development/testing.md#independent-expectations The root and point expectations use a quarter-turn axis exchange and independent linear interpolation of the two origins.
  */
 export function test_motions_carrier_human_support_carry(): void {
+  const quarter = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  })(90);
   function frame(seconds: number): IAutoMovieRigidTransform {
     return seconds === 0
       ? {
@@ -39,17 +44,12 @@ export function test_motions_carrier_human_support_carry(): void {
         }
       : {
           position: { x: 3, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 0, y: 1, z: 0 },
-            90,
-          ),
+          rotation: quarter,
         };
   }
-  const carry: IAutoMovieMotionHumanSupportCarry.ICarry = HumanSupportCarry.of(
-    frame,
-    0,
-    2,
-  );
+  const origin: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+  const readCarry = HumanSupportCarry.prepareOf(frame(0), frame);
+  const carry: IAutoMovieMotionHumanSupportCarry.ICarry = readCarry(2);
   TestValidator.predicate(
     "a point on the bench",
     vclose(
@@ -58,12 +58,7 @@ export function test_motions_carrier_human_support_carry(): void {
       ROUNDING,
     ) && nclose(carry.yaw, 90, ROUNDING),
   );
-  const still: IAutoMovieMotionHumanSupportCarry.ICarry = HumanSupportCarry.of(
-    frame,
-    0,
-    0,
-  );
-  const origin: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+  const still: IAutoMovieMotionHumanSupportCarry.ICarry = readCarry(0);
   const half: IAutoMovieMotionHumanSupportCarry.ICarry =
     HumanSupportCarry.blend(still, carry, origin, 0.5);
   TestValidator.predicate(

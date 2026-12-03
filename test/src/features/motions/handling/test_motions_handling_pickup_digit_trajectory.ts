@@ -78,7 +78,8 @@ const CUTS: IAutoMovieMotionHumanPreparedCuts = {
  *    same grip through the load, lift and carry, with the published cut rows.
  * 2. Composing the closure offset on a sampled grip shows half the requested
  *    vertical lift halfway through lift and the full lift at its endpoint.
- * 3. A negative lift refuses on the lift parameter.
+ * 3. Zero lift takes the grip in place. A negative lift refuses on `lift`.
+ * 4. A hand steadying the other hand's prop cannot lift it independently.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the grip, clock, cuts, rigid lift and typed refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public pickup command directly with one stored body and a fixed capsule. Reads the plan, its isolated posture and the public grip frame.
@@ -119,7 +120,7 @@ export async function test_motions_handling_pickup_digit_trajectory(): Promise<v
     ["gripClosed", "gripClosed", "grip", "liftOff", "lifted", "upright"],
   );
   const [closed, grip, loaded, lifted, upright]: readonly number[] =
-    motion.events.map((event): number => event.ratio * motion.end);
+    motion.events.map((event): number => event.time);
   TestValidator.predicate(
     "the grip loads and lifts on the authored clock",
     nclose(grip!, closed!, CLOCK_ERROR) &&
@@ -128,6 +129,15 @@ export async function test_motions_handling_pickup_digit_trajectory(): Promise<v
       nclose(upright!, motion.end, CLOCK_ERROR) &&
       0 < closed! &&
       lifted! < upright!,
+  );
+  TestValidator.predicate(
+    "the plan reports the shared load time and uses the explicit lift",
+    motion.defaults.some(
+      (use) =>
+        use.key === "grip.load" &&
+        typeof use.value === "number" &&
+        nclose(use.value, LOAD_SECONDS, CLOCK_ERROR),
+    ) && !motion.defaults.some((use) => use.key === "lift.height"),
   );
   const contact = motion.contacts.find(
     (window): boolean => window.kind === "grip" && window.part === "rightHand",
@@ -178,18 +188,52 @@ export async function test_motions_handling_pickup_digit_trajectory(): Promise<v
     );
   }
 
+  const inPlace: IAutoMovieMotionHumanPrepared =
+    AutoMovieMotionHumanHandling.pickUp({
+      ...context,
+      params: { ...PARAMS, lift: 0 },
+    });
+  const closedInPlace = inPlace.events.find(
+    (event) => event.name === "gripClosed",
+  );
+  const liftedInPlace = inPlace.events.find((event) => event.name === "lifted");
+  TestValidator.predicate(
+    "zero lift closes and keeps the grip without a lift-off",
+    closedInPlace !== undefined &&
+      liftedInPlace !== undefined &&
+      nclose(closedInPlace.time, liftedInPlace.time, CLOCK_ERROR) &&
+      !inPlace.events.some((event) => event.name === "liftOff") &&
+      inPlace.holds[0]?.prop === PARAMS.prop,
+  );
   const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
     () =>
       AutoMovieMotionHumanHandling.pickUp({
         ...context,
-        params: { ...PARAMS, lift: -LIFT },
+        params: { ...PARAMS, lift: -1e-6 },
       }),
   );
   TestValidator.equals(
     "negative lift refuses on the lift parameter",
-    [refused?.kind, refused?.axis],
-    ["parameter", "lift"],
+    [refused?.kind, refused?.axis, refused?.feasible],
+    [
+      "parameter",
+      "lift",
+      { kind: "range", minimum: 0, maximum: null, unit: "m" },
+    ],
+  );
+  const steadying: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () =>
+      AutoMovieMotionHumanHandling.pickUp({
+        ...context,
+        entry: { ...context.entry, holds: { left: PARAMS.prop } },
+      }),
+  );
+  TestValidator.equals(
+    "the steadying hand admits only zero lift",
+    [steadying?.kind, steadying?.axis, steadying?.feasible],
+    ["parameter", "lift", { kind: "range", minimum: 0, maximum: 0, unit: "m" }],
   );
 }
 

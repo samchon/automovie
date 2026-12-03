@@ -36,11 +36,11 @@ export function test_engine_motion_lead(): void {
     AutoMovieEngineMotionLead.prepare({
       path: (s: number): IAutoMovieVector3 => ({ x: s, y: 0, z: 0 }),
       distance: 2,
-      from: 0,
-      to: 10,
+      start: 0,
+      end: 10,
     });
-  const facingX: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90);
+  const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const facingX: IAutoMovieRigidTransform["rotation"] = yaw(90);
   const at5: IAutoMovieRigidTransform = straight.root(5);
   const at1: IAutoMovieRigidTransform = straight.root(1);
   const after: IAutoMovieRigidTransform = straight.root(12);
@@ -64,8 +64,8 @@ export function test_engine_motion_lead(): void {
         z: radius * Math.cos(rate * s),
       }),
       distance: 2,
-      from: 0,
-      to: 20,
+      start: 0,
+      end: 20,
     });
   const behind: number = rate * 10 - 2 / radius;
   const onCircle: IAutoMovieRigidTransform = circle.root(10);
@@ -78,10 +78,7 @@ export function test_engine_motion_lead(): void {
     ) &&
       qclose(
         onCircle.rotation,
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          ((behind + Math.PI / 2) * 180) / Math.PI,
-        ),
+        yaw(((behind + Math.PI / 2) * 180) / Math.PI),
         1e-4,
       ),
   );
@@ -91,8 +88,8 @@ export function test_engine_motion_lead(): void {
     AutoMovieEngineMotionLead.prepare({
       path: (s: number): IAutoMovieVector3 => ({ x: 0.5 * s, y: 1, z: -s }),
       distance: 0,
-      from: 0,
-      to: 4,
+      start: 0,
+      end: 4,
     });
   TestValidator.predicate(
     "a zero station rides the holder",
@@ -126,8 +123,8 @@ export function test_engine_motion_lead(): void {
         };
       },
       distance: 1,
-      from: 0,
-      to: 8 * tick,
+      start: 0,
+      end: 8 * tick,
     });
   const facingZ: IAutoMovieRigidTransform["rotation"] = {
     x: 0,

@@ -63,7 +63,7 @@ const MOTION: IAutoMovieMotion = {
   id: "motion-detached",
   skeleton: DETACHED_SKELETON.id,
   duration: 1,
-  loop: false,
+  loop: "none",
   keyframes: [key(0), key(1)],
 };
 

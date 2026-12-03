@@ -33,34 +33,37 @@ export function test_engine_kinematics_hinged_arm_admission(): void {
     target: { x: 0, y: -5, z: 0 },
     range: { min: -Math.PI / 2, max: 0 },
   };
-  const prepared: IAutoMovieHingedArmSwivel.IPreparedTarget =
-    AutoMovieEngineHingedArmSwivel.prepare(chain).target(
-      chain.target,
-      chain.range,
-    );
-  for (const target of [undefined, prepared]) {
-    const solved = AutoMovieEngineKinematics.hingedArmArticulation({
-      ...chain,
-      prepared: target,
-      score: () => ({ overshoot: 0, deviation: 0 }),
-    });
-    TestValidator.predicate(
-      "a distant finite target reports its geometric shortfall",
-      solved !== null && Math.abs(solved.shortfall - 3) <= 2 * Number.EPSILON,
-    );
-  }
+  const atTarget = AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper);
+  const prepared: IAutoMovieHingedArmSwivel.IPreparedTarget = atTarget.target(
+    chain.target,
+    chain.range,
+  );
+  const branches = prepared.branches();
+  TestValidator.predicate(
+    "the geometric branches report the distance beyond the chain's reach",
+    branches !== null &&
+      branches.length > 0 &&
+      branches.every(({ shortfall }) => Math.abs(shortfall - 3) <= 2 * Number.EPSILON),
+  );
+  const solve = AutoMovieEngineKinematics.prepareHingedArmArticulation({});
+  const solved = solve({
+    prepared,
+    score: () => ({ overshoot: 0, deviation: 0 }),
+  });
+  TestValidator.predicate(
+    "the articulation retains the geometric shortfall",
+    solved !== null && Math.abs(solved.shortfall - 3) <= 2 * Number.EPSILON,
+  );
 
   function pole(): number {
     return 0;
   }
   TestValidator.predicate(
     "a reachable placed pole has a valid continuation",
-    AutoMovieEngineKinematics.hingedArmArticulation({
-      ...chain,
-      target: { x: 0, y: -1, z: -1 },
+    AutoMovieEngineKinematics.prepareHingedArmArticulation({ placed: true })({
+      prepared: atTarget.target({ x: 0, y: -1, z: -1 }, chain.range),
       near: { branch: 1, swivel: 0, tolerance: 0.01 },
       pole,
-      placed: true,
       score: () => ({ overshoot: 0, deviation: 0 }),
     })?.shortfall === 0,
   );

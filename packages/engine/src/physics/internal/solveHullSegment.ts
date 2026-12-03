@@ -37,7 +37,8 @@ export function prepareSolveHullSegment(
   const limit: number = 2 * vertices.length + 1;
   const tolerance: number = hull.tolerance;
   const toleranceSquared: number = tolerance * tolerance;
-  const deepest: ReturnType<typeof prepareDeepest> = prepareDeepest(hull);
+  const deepest: ReturnType<typeof prepareDeepestSegment> =
+    prepareDeepestSegment(hull.faces);
   return (a, b) => {
     const work: IHullSegmentWorkspace = hullSegmentWorkspace();
     function support(d: IAutoMovieVector3, out: IVertex): void {
@@ -416,12 +417,11 @@ function triangle(
 /*
  * The parameter minimising the greatest face plane distance along the segment,
  * when that least value is not positive; null when the segment stays outside
- * every face plane's reach, so it does not enter the hull.
+ * the solid.
  */
-function prepareDeepest(
-  hull: IAutoMoviePhysicalHullFaces.IHull,
+export function prepareDeepestSegment(
+  faces: readonly Pick<IAutoMoviePhysicalHullFaces.IFace, "normal" | "offset">[],
 ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number | null {
-  const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
   return (a, b) => {
     const e: IAutoMovieVector3 = minus(b, a);
     const level: Float64Array = new Float64Array(faces.length);

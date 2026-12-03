@@ -1,24 +1,28 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { walkFootStance } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+import {
+  WALK_FOOT_STANCE_HEEL_SHARE,
+  WALK_FOOT_STANCE_RISE,
+  WALK_FOOT_STANCE_STRIKE,
+  prepareWalkFootStance,
+  walkFootStanceInstants,
+  walkFootStanceLanding,
+  walkFootStanceSpan,
+} from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+import {
+  walkStepFootRockers,
+  type IWalkStepFootStep,
+} from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import { walkFootStanceInstants } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
-import { walkFootStanceLanding } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
-import { walkFootStanceSpan } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
-import { walkStepFootRockers } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
-import { WALK_FOOT_STANCE_RISE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
-import { WALK_FOOT_STANCE_HEEL_SHARE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
-import { WALK_FOOT_STANCE_STRIKE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
-import type { IWalkStepFootStep } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 /** Rounding of a few products and sums of seconds. */
@@ -91,31 +95,20 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
         flatAt,
       ]),
   );
+  const rest: (IAutoMovieVector3 | undefined)[] = [];
+  rest[AutoMovieEngineBoneIndex.leftFoot] = { x: 0.09, y: 0.08, z: 0 };
+  rest[AutoMovieEngineBoneIndex.leftToes] = { x: 0.09, y: 0.02, z: 0.13 };
   const body: IHumanFootOffsetBody = {
-    rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
-      ["leftFoot", { x: 0.09, y: 0.08, z: 0 }],
-      ["leftToes", { x: 0.09, y: 0.02, z: 0.13 }],
-    ]),
+    rest,
     surfaces: (await humanFixture("m-average")).surfaces,
   };
   const flat: IAutoMovieMotionHumanFoot.IPlacement = {
     ankle: { x: 0.1, y: 0.08, z: 0.3 },
     rotation: HumanFootRotation(0, 0),
   };
+  const stance = prepareWalkFootStance(body, "left");
   const closing: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
-    walkFootStance(
-      body,
-      "left",
-      flat,
-      0,
-      2,
-      Infinity,
-      -55,
-      0.15,
-      20,
-      false,
-      landing,
-    );
+    stance(flat, 0, 2, Infinity, -55, 0.15, 20, false, landing);
   function pitchOf(
     foot: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot,
     seconds: number,
@@ -130,7 +123,7 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
 
   // 5. The push takes over from the held heel smoothly.
   const raised: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
-    walkFootStance(body, "left", flat, 0, 1, 1.2, -55, 0.2, 20);
+    stance(flat, 0, 1, 1.2, -55, 0.2, 20);
   const rise: number = 1.1;
   TestValidator.predicate(
     "the push starts from the held heel",

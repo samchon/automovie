@@ -8,6 +8,7 @@ import type {
   IAutoMovieProjectile,
   IAutoMovieProjectileContinue,
   IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFlight,
   IAutoMovieProjectileState,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -18,22 +19,27 @@ import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
+import { AutoMovieEnginePhysicalProjectile } from "../physics/AutoMovieEnginePhysicalProjectile";
+import { resolveProjectileTangent } from "../physics/internal/resolveProjectileTangent";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import {
+  ballisticMagnusFactor,
+  prepareBallisticSpin,
+  prepareMagnusLeg,
+} from "./internal/ballisticSpin";
 
 /**
- * A ball's flight in closed form: parabolas under gravity joined at impact
- * keys, the exact second it crosses a gate's plane, its clearance from a
- * ring, the least-speed launch onto a target, a coast against quadratic drag
- * and a held ball's release. Nothing is integrated or scanned: each read is a
- * polynomial, a root or a logarithm, so a flight is prepared once and read at
- * any second in any order.
+ * A ball's flight under gravity and optional Magnus lift, joined at impact
+ * keys. The kernel also finds gate crossings of parabolas, ring clearance and
+ * least-speed launches, and prepares a quadratic-drag coast or a held ball's
+ * release. A flight is prepared once and read at any second in any order.
  *
- * The mechanics are Newtonian: free flight `p(t) = p0 + v0 t + g t^2 / 2`; an
- * impact on a plane reverses the rate along its normal scaled by the
- * restitution and keeps the rate along it (no tangential loss), the impact
- * law of a ball on a hard court; a FIBA size-7 ball rebounds with a
- * restitution of 0.758 to 0.776 (FIBA Official Basketball Rules 2024, Basketball
- * Equipment, 2.4: dropped from 1,800 mm it rebounds to 1,035 to 1,085 mm).
+ * Gravity alone gives `p(t) = p0 + v0 t + g t^2 / 2`. A plane impact
+ * reverses the normal velocity and scales it by restitution. Friction can
+ * exchange tangential speed and spin. A FIBA size-7 ball rebounds to
+ * 1,035–1,085 mm from a drop of 1,800 mm, giving a restitution of
+ * 0.758–0.776 (FIBA Official Basketball Rules 2024, Equipment §2.4).
  */
 export namespace AutoMovieEngineMotionBallistic {
   /** Inputs for one constant-gravity point or sphere leg. */
@@ -286,10 +292,9 @@ export namespace AutoMovieEngineMotionBallistic {
     restitution: number;
 
     /**
-     * Coulomb friction against a spinning ball's sliding contact; none when
-     * absent.
-     *
-     * @todo Not implemented: an impact that gives it keeps its spin.
+     * Nonnegative Coulomb friction, zero when absent. Applied when the
+     * flight supplies spin data and the ball has positive radius, including
+     * a ball that arrives with zero angular velocity.
      */
     friction?: number;
   }
@@ -305,10 +310,10 @@ export namespace AutoMovieEngineMotionBallistic {
     /** Its moment of inertia over mass times radius squared, positive. */
     gyration: number;
 
-    /** The Magnus coefficient, not negative; 1 when absent. */
+    /** Nonnegative multiplier of the displaced-air mass; defaults to 1. */
     magnus?: number;
 
-    /** Seconds the spin takes to halve in air; it keeps its spin when absent. */
+    /** Positive seconds per halving in air, with a constant rate when absent. */
     halflife?: number;
 
     /** Kilograms per cubic metre; `AutoMovieEngineAir.DENSITY` when absent. */
@@ -339,24 +344,28 @@ export namespace AutoMovieEngineMotionBallistic {
     impacts?: readonly IImpactPlane[];
 
     /**
-     * Spin and Magnus lift (MuJoCo da8449a, `src/engine/engine_passive.c`,
-     * `mj_viscousForces`, Apache-2.0); none when absent.
-     *
-     * @todo Not implemented: a flight that gives it throws.
+     * Spin and still-air Magnus lift. Force is `density * (4πr³/3) * magnus`
+     * times `angular × velocity`, following MuJoCo da8449a, `mj_viscousForces`.
+     * Set `magnus` to zero to retain spin and plane friction without lift.
      */
     spin?: ISpin;
 
     /**
-     * Quadratic air drag; none when absent.
+     * Still-air quadratic drag. An absent or zero factor uses the existing
+     * gravity and optional lift law.
      *
-     * @todo Not implemented: a flight that gives it throws.
+     * Positive drag supports passive spin and fixed visual attitude over the
+     * projectile reader's first prepared chunk. A longer span needs a bounded
+     * drag producer. Plane impacts and Magnus lift need a coupled trajectory.
+     * Wind needs a relative-air drag producer.
      */
     drag?: IAutoMovieProjectile.IDrag;
 
     /**
-     * How the body turns in flight; a state carries no rotation when absent.
+     * Fixed visual attitude; a state carries no rotation when absent.
      *
-     * @todo Not implemented: a flight that gives it throws.
+     * @todo Velocity alignment and authored axial spin need rotation rules
+     *   through the impact and rest segments.
      */
     attitude?: IAutoMovieProjectile.IAttitude;
   }
@@ -369,7 +378,7 @@ export namespace AutoMovieEngineMotionBallistic {
     /** The velocity, metres per second. */
     velocity: IAutoMovieVector3;
 
-    /** The angular velocity, world radians per second, when the flight spins. */
+    /** World radians per second, present whenever the flight supplies spin. */
     angular?: IAutoMovieVector3;
 
     /** The rotation, body to world, when the flight states an attitude. */
@@ -387,7 +396,7 @@ export namespace AutoMovieEngineMotionBallistic {
 
   /** A prepared flight. */
   export interface IPrepared {
-    /** The state at a second: the first segment's before it, held after `end`. */
+    /** Samples from `start` to `end`, with boundary states held outside. */
     at: (t: number) => IState;
 
     /** The rebounds in time order, the flight's keys. */
@@ -395,24 +404,87 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * Prepare a flight: from its start, the earliest plane the ball's surface
-   * meets while approaching it is an impact key, where the rate along that
-   * plane's normal turns over scaled by the restitution, and the next
-   * parabola starts. A ball whose rebound rate falls under a millimetre per
-   * second rests on the plane from there. At most 256 impacts are kept.
+   * Prepare a ball flight and its plane rebounds.
+   *
+   * Legs without lift use exact parabolas. A leg with lift uses the engine's
+   * fourth-order Runge–Kutta integrator and a cubic position curve whose rate
+   * gives its velocity. The first falling sphere-plane crossing on each leg
+   * is an impact key. Equal crossings favor the first listed plane, and an
+   * exact impact sample has the outgoing velocity and spin. A rebound below
+   * 1 mm/s along the normal continues along its tangent with its outgoing
+   * spin held. Up to 256 impacts are resolved. Sampling searches the prepared
+   * keys and does constant work within the selected step.
+   *
+   * A free in-film sports-ball leg with positive drag uses the prepared
+   * projectile reader. See OpenStax University Physics, volume 1, §6.4.
+   * It needs a finite positive radius and an elapsed span shorter than the
+   * reader's first chunk.
    *
    * @param flight The flight.
    * @returns The prepared flight.
+   * @throws {RangeError} If spin or its plane friction is outside its domain,
+   *   or lift cannot be prepared over a representable finite span. Positive
+   *   drag also refuses wind, plane impacts, active lift, nonfixed attitude,
+   *   nonpositive or unbounded radius and spans outside the prepared interval.
    */
   export function prepare(flight: IFlight): IPrepared {
-    if (
-      flight.spin !== undefined ||
-      flight.drag !== undefined ||
-      flight.attitude !== undefined
-    )
+    const { attitude, drag, end, spin, radius }: IFlight = flight;
+    const activeDrag: IAutoMovieProjectile.IDrag | undefined =
+      drag !== undefined &&
+      drag.coefficient !== 0 &&
+      drag.area !== 0 &&
+      drag.density !== 0
+        ? drag
+        : undefined;
+    if (attitude !== undefined && attitude.kind !== "fixed") {
+      if (activeDrag !== undefined)
+        throw new RangeError(
+          "Ball flight with drag requires fixed visual attitude.",
+        );
       return pendingKernel("AutoMovieEngineMotionBallistic.prepare", [flight]);
+    }
+    const rotation: IAutoMovieQuaternion | undefined =
+      attitude === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.copy(
+            attitude.rotation ?? AutoMovieEngineQuaternion.identity(),
+          );
     const start: number = flight.start ?? 0;
-    const { end, gravity }: IFlight = flight;
+    const gravity: IAutoMovieVector3 = { ...flight.gravity };
+    if (
+      spin !== undefined &&
+      (radius < 0 ||
+        spin.mass <= 0 ||
+        spin.gyration <= 0 ||
+        (spin.magnus ?? 1) < 0 ||
+        (spin.density ?? 0) < 0 ||
+        (spin.halflife ?? Infinity) <= 0 ||
+        flight.impacts?.some(
+          (plane: IImpactPlane): boolean => (plane.friction ?? 0) < 0,
+        ))
+    )
+      throw new RangeError(
+        "Supply a nonnegative ball radius, Magnus multiplier, density and friction, and positive mass, gyration and spin half-life.",
+      );
+    const factor: number =
+      spin === undefined ? 0 : ballisticMagnusFactor(spin, radius);
+    const halflife: number = spin?.halflife ?? Infinity;
+    if (activeDrag !== undefined) {
+      if (!(radius > 0 && radius < Infinity))
+        throw new RangeError(
+          "Ball flight with drag requires a finite positive radius.",
+        );
+      if (activeDrag.wind !== undefined)
+        throw new RangeError("Ball flight with drag requires still air.");
+      if ((flight.impacts?.length ?? 0) !== 0)
+        throw new RangeError(
+          "Ball flight with drag does not have prepared plane impacts.",
+        );
+      if (factor !== 0)
+        throw new RangeError(
+          "Ball flight with drag requires Magnus lift disabled.",
+        );
+    }
     const planes: IUnitPlane[] = (flight.impacts ?? []).map(
       (p: IImpactPlane): IUnitPlane => {
         const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -423,55 +495,140 @@ export namespace AutoMovieEngineMotionBallistic {
           normal,
           fall: 0.5 * AutoMovieEngineVector3.dot(gravity, normal),
           restitution: p.restitution,
+          friction: p.friction ?? 0,
         };
       },
     );
     const segments: ISegment[] = [];
     const impacts: IImpact[] = [];
     let t0: number = start;
-    let p0: IAutoMovieVector3 = flight.origin;
-    let v0: IAutoMovieVector3 = flight.velocity;
-    let resting: boolean = false;
-    for (let k: number = 0; k < 256 && t0 < end && !resting; ++k) {
+    let p0: IAutoMovieVector3 = { ...flight.origin };
+    let v0: IAutoMovieVector3 = { ...flight.velocity };
+    let angular: IAutoMovieVector3 | undefined =
+      spin === undefined ? undefined : { ...spin.angular };
+    for (let k: number = 0; ; ++k) {
+      const remaining: number = end - t0;
+      const span: number = Math.max(0, remaining);
+      const candidates: readonly IUnitPlane[] = k < 256 ? planes : [];
+      const spinAt: ((t: number) => IAutoMovieVector3) | undefined =
+        angular === undefined ? undefined : prepareBallisticSpin(angular, halflife);
+      const liftRate: IAutoMovieVector3 | undefined =
+        factor === 0 || angular === undefined
+          ? undefined
+          : AutoMovieEngineVector3.scale(angular, factor);
+      const turnRate: number =
+        liftRate === undefined ? 0 : AutoMovieEngineVector3.length(liftRate);
       let hit: number = Infinity;
       let which: number = -1;
-      for (let i: number = 0; i < planes.length; ++i) {
-        const plane: IUnitPlane = planes[i]!;
-        const approach: number = firstApproach(
-          plane.fall,
-          AutoMovieEngineVector3.dot(v0, plane.normal),
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(p0, plane.point),
-            plane.normal,
-          ) - flight.radius,
-          end - t0,
-        );
-        if (approach < hit) {
-          hit = approach;
-          which = i;
+      let free: (t: number) => IState;
+      if (activeDrag !== undefined) {
+        if (!(remaining >= 0 && remaining < Infinity))
+          throw new RangeError(
+            "Ball flight with drag requires a finite, ordered elapsed span.",
+          );
+        const dragged: IAutoMovieProjectileFlight =
+          AutoMovieEnginePhysicalProjectile.dragFlight({
+            origin: p0,
+            velocity: v0,
+            gravity,
+            drag: activeDrag,
+          });
+        // Crossing this boundary would make the live reader integrate again.
+        const preparedEnd: number =
+          dragged.step * AutoMovieEnginePhysicalProjectile.DRAG_CHUNK;
+        if (span >= preparedEnd)
+          throw new RangeError(
+            `Ball flight with drag spans ${span} s and requires less than ${preparedEnd} s to stay in the prepared interval.`,
+          );
+        free = withSpin(dragged.at, spinAt);
+      } else if (
+        span > 0 &&
+        liftRate !== undefined &&
+        turnRate !== 0 &&
+        (AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.cross(liftRate, v0),
+        ) !== 0 ||
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.cross(liftRate, gravity),
+          ) !== 0)
+      ) {
+        const curved: ReturnType<typeof prepareMagnusLeg> = prepareMagnusLeg({
+          origin: p0,
+          velocity: v0,
+          gravity,
+          liftRate,
+          turnRate,
+          spinAt: spinAt!,
+          halflife,
+          radius,
+          span,
+          planes: candidates,
+        });
+        free = curved.state;
+        hit = curved.hit;
+        which = curved.plane;
+      } else {
+        free = withSpin(prepareFree(p0, v0, gravity), spinAt);
+        for (const [i, plane] of candidates.entries()) {
+          const approach: number = firstApproach(
+            plane.fall,
+            AutoMovieEngineVector3.dot(v0, plane.normal),
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(p0, plane.point),
+              plane.normal,
+            ) - radius,
+            span,
+          );
+          if (approach < hit) {
+            hit = approach;
+            which = i;
+          }
         }
       }
-      const free: (t: number) => IState = prepareFree(p0, v0, gravity);
       segments.push({ start: t0, state: free });
       if (which < 0) break;
       const time: number = t0 + hit;
-      const { position: p, velocity: v }: IState = free(hit);
+      const { position: p, velocity: v, angular: arriving }: IState = free(hit);
       const plane: IUnitPlane = planes[which]!;
       const along: number = AutoMovieEngineVector3.dot(v, plane.normal);
       const rebound: number = -along * plane.restitution;
       impacts.push({ time, plane: which });
-      v0 = AutoMovieEngineVector3.addScaled(v, plane.normal, rebound - along);
+      const bounced: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        v,
+        plane.normal,
+        rebound - along,
+      );
+      if (arriving === undefined || plane.friction === 0 || radius === 0) {
+        v0 = bounced;
+        angular = arriving;
+      } else {
+        const tangent: ReturnType<typeof resolveProjectileTangent> =
+          resolveProjectileTangent(
+            AutoMovieEngineVector3.addScaled(v, plane.normal, -along),
+            plane.normal,
+            plane.friction * (rebound - along),
+            { radius, gyration: spin!.gyration, spin: arriving },
+          );
+        v0 = AutoMovieEngineVector3.subtract(bounced, tangent.loss);
+        angular = tangent.spin;
+      }
       p0 = p;
       t0 = time;
       if (rebound < 1e-3) {
-        resting = true;
+        const tangent: IAutoMovieVector3 =
+          angular === undefined || plane.friction === 0 || radius === 0
+            ? AutoMovieEngineVector3.addScaled(v, plane.normal, -along)
+            : AutoMovieEngineVector3.addScaled(v0, plane.normal, -rebound);
         segments.push({
           start: time,
-          state: prepareResting(
-            p,
-            AutoMovieEngineVector3.addScaled(v, plane.normal, -along),
+          state: withSpin(
+            prepareResting(p, tangent),
+            angular === undefined
+              ? undefined
+              : prepareBallisticSpin(angular, Infinity),
           ),
         });
+        break;
       }
     }
     const firstAfter: (t: number) => number =
@@ -485,7 +642,10 @@ export namespace AutoMovieEngineMotionBallistic {
         const held: number = Math.min(Math.max(t, start), end);
         const segment: ISegment =
           segments[Math.max(0, firstAfter(held) - 1)]!;
-        return segment.state(held - segment.start);
+        const state: IState = segment.state(held - segment.start);
+        return rotation === undefined
+          ? state
+          : { ...state, rotation: { ...rotation } };
       },
     };
   }
@@ -737,7 +897,7 @@ export namespace AutoMovieEngineMotionBallistic {
     };
   }
 
-  /** A launch onto a target at a stated speed. */
+  /** Fixed-speed launch data with an unbound target callback. */
   export interface IAim {
     /** The launch point, world metres. */
     origin: IAutoMovieVector3;
@@ -759,33 +919,37 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /** Why an aim is refused. */
-  export type AimRefusal = "speed" | "range" | "lead";
+  export type AimRefusal = "speed" | "range" | "lead" | "target";
 
   /**
-   * Aims a throw or a shot of a stated speed so it meets a still or moving
-   * target.
+   * Reports why a fixed-speed launch cannot be prepared from this input.
    *
-   * Use it when the speed is given. For the gentlest throw that reaches use
-   * `prepareLeastSpeed`.
-   *
-   * Skill and seed change nothing here.
-   *
-   * Follows the range equation in closed form, and bullet3 d3afe76, zlib, where
-   * `drag` is given.
-   *
-   * @param aim The launch and the target.
-   * @returns The launch, or a refusal: `speed` (axis `speed`) not positive:
-   *   give one that is; `range` (axis `speed`) short of the target: use one in
-   *   `feasible`; `lead` (axis `target`) faster than the shot: speed up the
-   *   shot.
-   * @todo Not implemented: the call throws until its body lands.
+   * A scene-bound target with a bounded trajectory is required to admit an
+   * in-film sports-ball or loose-prop launch. The callback is never read.
+   * A nonpositive speed is refused first.
    */
   export function aim(
     aim: IAim,
   ):
     | IAutoMovieMotionPreparationSuccess<ILaunch>
     | IAutoMovieEngineRefusal<AimRefusal> {
-    return pendingKernel("AutoMovieEngineMotionBallistic.aim", [aim]);
+    if (aim.speed <= 0)
+      return {
+        success: false,
+        type: "speed",
+        axis: "speed",
+        value: aim.speed,
+        feasible: null,
+        fix: "Supply a positive launch speed.",
+      };
+    return {
+      success: false,
+      type: "target",
+      axis: "target",
+      value: 0,
+      feasible: null,
+      fix: "Bind an in-film sports-ball or loose-prop launch and a bounded scene target before solving.",
+    };
   }
 
   /** A free flight that may touch a round shape. */
@@ -816,127 +980,80 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * Reads when a ball in free flight first touches a sphere or a capsule, such
-   * as a head, a forearm or a bat.
+   * Requires a scene-bound collider for a ball touching a round shape.
    *
-   * Use it for one round shape. For several shapes, drag or a tail use
-   * `contact`. No refusal.
-   *
-   * Skill and seed change nothing here.
-   *
-   * Follows bullet3 d3afe76,
-   * `src/BulletCollision/NarrowPhaseCollision/btContinuousConvexCollision.cpp`,
-   * zlib, with the contact as the least root of a quartic.
-   *
-   * @param touch The flight and the shape.
-   * @returns Seconds after the start, 0 when they touch there, or null for none
-   *   within the span.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {TypeError} The shape and pose carry no scene collider binding.
    */
-  export function touch(touch: ITouch): number | null {
-    return pendingKernel("AutoMovieEngineMotionBallistic.touch", [touch]);
+  export function touch(_touch: ITouch): number | null {
+    throw new TypeError("Ball touch requires a scene-bound prop collider.");
   }
 
   /**
-   * Reads a flight's first contact with any of several colliders: when, where,
-   * its normal and which one.
+   * Requires scene bindings for a prop flight and its colliders.
    *
-   * Use it for a thrown or shot thing, with a radius or a tail such as an
-   * arrow's. For one sphere or capsule use `touch`.
-   *
-   * Skill and seed change nothing here.
-   *
-   * Follows bullet3 d3afe76,
-   * `src/BulletCollision/NarrowPhaseCollision/btContinuousConvexCollision.cpp`,
-   * zlib.
-   *
-   * @param projectile The flight.
-   * @param colliders What it may meet, their ids unique.
-   * @param span The seconds searched, from its launch.
-   * @param options Its radius, tail and the thinnest collider.
-   * @returns The contact, or null for none.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {TypeError} The flight and geometry callbacks carry no scene
+   *   binding. The callbacks are never read.
    */
   export function contact(
-    projectile: IAutoMovieProjectile,
-    colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
-    span: IAutoMovieProjectileFirstContact.ISpan,
-    options: IAutoMovieProjectileFirstContact.IOptions,
+    _projectile: IAutoMovieProjectile,
+    _colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
+    _span: IAutoMovieProjectileFirstContact.ISpan,
+    _options: IAutoMovieProjectileFirstContact.IOptions,
   ): IAutoMovieHit | null {
-    return pendingKernel("AutoMovieEngineMotionBallistic.contact", [
-      projectile,
-      colliders,
-      span,
-      options,
-    ]);
+    throw new TypeError(
+      "Ball contact requires a scene-bound prop flight and colliders.",
+    );
   }
 
   /**
-   * Continues a flight after a contact: it sticks, bounces, rolls or passes
-   * through, as the caller chose.
+   * Requires a contact witness from a scene-bound ball or loose-prop flight.
    *
-   * Use it with the hit `contact` gave. For bounces on planes alone give them
-   * to `prepare`. No refusal.
-   *
-   * Skill and seed change nothing here.
-   *
-   * Follows Brach 1991, Mechanical Impact Dynamics, chapter 4, for the impact,
-   * and Cross 2002, Am. J. Phys. 70:1093, for a ball's spin.
-   *
-   * @param projectile The flight that made contact.
-   * @param hit Its contact, with the surface's normal.
-   * @param outcome What happens.
-   * @returns The stretch that follows, on the launch's clock.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {TypeError} The hit carries no originating flight and collider
+   *   binding.
    */
   export function rebound(
-    projectile: IAutoMovieProjectile,
-    hit: IAutoMovieHit,
-    outcome: IAutoMovieProjectileContinue.IOutcome,
+    _projectile: IAutoMovieProjectile,
+    _hit: IAutoMovieHit,
+    _outcome: IAutoMovieProjectileContinue.IOutcome,
   ): IAutoMovieProjectileContinue.ISegment {
-    return pendingKernel("AutoMovieEngineMotionBallistic.rebound", [
-      projectile,
-      hit,
-      outcome,
-    ]);
+    throw new TypeError("Ball rebound requires a scene-bound contact witness.");
   }
 
   /**
-   * Prepares a rebound's place and velocity. No refusal.
+   * Requires a continuation from a scene-bound ball or loose-prop contact.
    *
-   * Skill and seed change nothing here.
-   *
-   * Follows Newton's free flight and a roll's constant deceleration.
-   *
-   * @param segment The stretch `rebound` gave.
-   * @returns The reader of the seconds since the launch, at or after the
-   *   stretch's start: the state, world metres and metres per second.
-   * @todo Not implemented: the read throws until its body lands.
+   * @throws {TypeError} The segment carries no originating contact binding.
    */
   export function prepareReboundAt(
-    segment: IAutoMovieProjectileContinue.ISegment,
+    _segment: IAutoMovieProjectileContinue.ISegment,
   ): (t: number) => IAutoMovieProjectileState {
-    return (t: number): IAutoMovieProjectileState =>
-      pendingKernel("AutoMovieEngineMotionBallistic.reboundAt", [segment, t]);
+    throw new TypeError(
+      "Ball rebound sampling requires a scene-bound continuation.",
+    );
   }
 
-  /*
-   * A plane with a unit normal, and half of gravity's share along it.
-   */
+  /** A plane with a unit normal and half of gravity's share along it. */
   interface IUnitPlane {
     point: IAutoMovieVector3;
     normal: IAutoMovieVector3;
     fall: number;
     restitution: number;
+    friction: number;
   }
 
-  /*
-   * One parabola of a flight, or the rest after it: its state by the seconds
-   * since its start.
-   */
+  /** A free or supported leg, with its state by elapsed seconds. */
   interface ISegment {
     start: number;
     state: (t: number) => IState;
+  }
+
+  /** Add the physical spin channel only when the launch supplies it. */
+  function withSpin(
+    translation: (t: number) => IState,
+    spinAt: ((t: number) => IAutoMovieVector3) | undefined,
+  ): (t: number) => IState {
+    if (spinAt === undefined) return translation;
+    return (t: number): IState => ({ ...translation(t), angular: spinAt(t) });
   }
 
   function refuseFlight(
@@ -1003,17 +1120,17 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /*
-   * A free flight's state by the seconds since its start.
+   * A free flight on the air kernel's constant-gravity trajectory.
    */
   function prepareFree(
     p: IAutoMovieVector3,
     v: IAutoMovieVector3,
     g: IAutoMovieVector3,
   ): (t: number) => IState {
-    const parabola: (t: number) => IAutoMovieVector3 = prepareParabola(p, v, g);
-    return (t: number): IState => ({
-      position: parabola(t),
-      velocity: AutoMovieEngineVector3.addScaled(v, g, t),
+    return AutoMovieEngineAir.prepareProjectile({
+      origin: p,
+      velocity: v,
+      gravity: g,
     });
   }
 
@@ -1028,22 +1145,6 @@ export namespace AutoMovieEngineMotionBallistic {
       position: AutoMovieEngineVector3.addScaled(p, v, t),
       velocity: AutoMovieEngineVector3.copy(v),
     });
-  }
-
-  /*
-   * A free flight's centre by the seconds since its start.
-   */
-  function prepareParabola(
-    p: IAutoMovieVector3,
-    v: IAutoMovieVector3,
-    g: IAutoMovieVector3,
-  ): (t: number) => IAutoMovieVector3 {
-    return (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.addScaled(
-        AutoMovieEngineVector3.addScaled(p, v, t),
-        g,
-        0.5 * t * t,
-      );
   }
 
   /*

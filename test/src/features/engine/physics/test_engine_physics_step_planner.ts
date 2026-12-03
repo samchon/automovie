@@ -71,7 +71,7 @@ export function test_engine_physics_step_planner(): void {
     TestValidator.predicate(
       `${count} supports honor the reservation`,
       (): boolean =>
-        planner.at("support-0", 2.2).phase === "reserved" &&
+        planner.prepareAt("support-0")(2.2).phase === "reserved" &&
         planner.steps
           .filter(
             (step: (typeof planner.steps)[number]): boolean =>
@@ -83,6 +83,7 @@ export function test_engine_physics_step_planner(): void {
           ),
     );
     for (const limb of pattern.limbs) {
+      const at = planner.prepareAt(limb.bone);
       const steps: IAutoMovieStepPlanner.IStep[] = planner.steps.filter(
         (step: (typeof planner.steps)[number]): boolean =>
           step.bone === limb.bone,
@@ -90,12 +91,10 @@ export function test_engine_physics_step_planner(): void {
       for (const [index, step] of steps.entries()) {
         const end: number = steps[index + 1]?.start ?? 5;
         if (end <= step.end) continue;
-        const planted: IAutoMovieStepPlanner.IState = planner.at(
-          limb.bone,
+        const planted: IAutoMovieStepPlanner.IState = at(
           step.end + (end - step.end) / 3,
         );
-        const again: IAutoMovieStepPlanner.IState = planner.at(
-          limb.bone,
+        const again: IAutoMovieStepPlanner.IState = at(
           step.end + ((end - step.end) * 2) / 3,
         );
         TestValidator.predicate(

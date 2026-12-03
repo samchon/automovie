@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
-import { readHumanBaseAfter } from "../../../../../packages/motions/src/law/internal/readHumanBaseAfter";
+import { prepareHumanBaseAfter } from "../../../../../packages/motions/src/law/internal/readHumanBaseAfter";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -43,10 +43,9 @@ export function test_motions_law_human_base_after(): void {
     support: { kind: "prop", subject: "bench" },
   };
   const entered: IAutoMovieMotionHumanBase = { kind: "standing" };
-  const atCut: IAutoMovieMotionHumanBase.IAfterProps = {
+  const atCut: Omit<IAutoMovieMotionHumanBase.IAfterProps, "declared"> = {
     entered,
-    declared: undefined,
-    share: 0.5,
+    ratio: 0.5,
     supports: [],
   };
   const seat: IAutoMovieMotionHumanBase = {
@@ -56,31 +55,32 @@ export function test_motions_law_human_base_after(): void {
       yaw: 90,
     },
   };
+  const inferred = prepareHumanBaseAfter({ declared: undefined });
+  const declaredSeat = prepareHumanBaseAfter({ declared: seat });
   TestValidator.predicate(
     "the current support owns the cut's base and keeps a matching declaration",
-    readHumanBaseAfter({
+    declaredSeat({
       ...atCut,
       supports: [knees, lying, sitting],
-      declared: seat,
     }) === seat &&
-      readHumanBaseAfter({ ...atCut, supports: [knees, lying] }).kind ===
+      inferred({ ...atCut, supports: [knees, lying] }).kind ===
         "lying" &&
-      readHumanBaseAfter({ ...atCut, supports: [grounded, knees] }).kind ===
+      inferred({ ...atCut, supports: [grounded, knees] }).kind ===
         "kneeling" &&
-      readHumanBaseAfter({ ...atCut, entered: seat, supports: [grounded] })
+      inferred({ ...atCut, entered: seat, supports: [grounded] })
         .kind === "standing",
   );
   const crouch: IAutoMovieMotionHumanBase = { kind: "crouched" };
   const hanging: IAutoMovieMotionHumanBase = { kind: "hanging" };
+  const declaredHang = prepareHumanBaseAfter({ declared: hanging });
   TestValidator.predicate(
     "an undeclared foot contact retains unsupported base detail until the stated end",
-    readHumanBaseAfter({ ...atCut, entered: crouch, supports: [grounded] }) ===
+    inferred({ ...atCut, entered: crouch, supports: [grounded] }) ===
       crouch &&
-      readHumanBaseAfter({
+      declaredHang({
         ...atCut,
-        declared: hanging,
         supports: [grounded],
-        share: 1,
+        ratio: 1,
       }) === hanging,
   );
 }

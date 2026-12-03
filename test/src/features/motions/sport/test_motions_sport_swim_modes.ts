@@ -236,7 +236,7 @@ export async function test_motions_sport_swim_modes(): Promise<void> {
 
   function breath(swim: IPreparedSwim): void {
     const cue = swim.motion.events.find((event) => event.name === "breath1")!;
-    const time: number = cue.ratio * swim.motion.end;
+    const time: number = cue.time;
     TestValidator.predicate(
       "the crawl's breathing cue reaches the plane's clearance",
       nclose(mouth(swim.bones(time)), WATER + 0.02, 0.004),

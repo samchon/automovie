@@ -6,7 +6,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanActionPlanTooled,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
@@ -119,7 +118,7 @@ export function toolCases(
         used.motion.offers;
       if (offer?.family !== "useTool")
         throw new Error("The tool's motion offers no tool");
-      const tooled: IAutoMovieMotionHumanActionPlanTooled = offer;
+      const tooled: IAutoMovieMotionHumanUseTool.IOffer = offer;
       const at: IAutoMovieVector3 = tooled.tool.on;
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");

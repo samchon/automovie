@@ -46,7 +46,7 @@ export function test_fluid_source_drain_ledger(): void {
     "source delivers rate times elapsed time",
     nclose(
       state.sourceVolume,
-      SOURCE.flowRate * running.solver.fixedStepSeconds * steps,
+      SOURCE.flowRate * running.solver.fixedStepDuration * steps,
       1e-12,
     ),
   );

@@ -55,7 +55,7 @@ export namespace leggedStances {
     props: IProps<Gait, Effector>,
   ): IResult<Effector> | IAutoMovieMotionLeggedFailure {
     const { reading, strides, trajectory } = props;
-    const limbs: readonly IAutoMovieGaitTable.ILimb<Effector>[] =
+    const limbs: readonly IAutoMovieGaitTable.ILimb<Effector, string>[] =
       reading.table.limbs;
     const first: leggedStrides.IStride<Gait> = strides[0]!;
     const start: number = first.start;

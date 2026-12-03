@@ -1,5 +1,5 @@
 import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -10,7 +10,12 @@ import { nclose } from "../../internal/nclose";
  * Scenarios:
  * 1. A broadside plate follows the added-mass and quadratic drag solution.
  * 2. Launch with spin and observe the predicted rotational lift at release.
- * 3. An initially intersecting plate or a nonhorizontal span is refused.
+ * 3. A dense plate turns its broad face over before touching the ground.
+ * 4. An initially intersecting plate or a nonhorizontal span is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the expected descent, release lift, visible turn, and refusal conditions.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public flutter kernel and reads its pose, rates, landing, and refusals directly.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the closed-form broadside fall, circulation at release, a broad-face inversion before ground, and the declared clearance and tilt limits.
  */
 export function test_engine_physics_prop_flutter(): void {
   const props: AutoMovieEnginePhysicalProp.IFlutter = {
@@ -66,6 +71,28 @@ export function test_engine_physics_prop_flutter(): void {
   const horizontal: number = ((addedFace - addedChord) * Math.PI - air * circulation) * -0.5 / (mass + addedChord);
   TestValidator.predicate("rotational lift and added-mass coupling", nclose(release.acceleration.x, horizontal, 1e-8));
   TestValidator.predicate("release pitch rate", nclose(release.angularVelocity.z, Math.PI, 1e-9));
+
+  const tumbling: ReturnType<typeof AutoMovieEnginePhysicalProp.flutter> =
+    AutoMovieEnginePhysicalProp.flutter({
+      ...props,
+      density: 19_300,
+      thickness: 0.005,
+      spin: 720,
+    });
+  if (!tumbling.success) throw new Error(tumbling.fix);
+  // Two turns per second invert the broad face near one quarter second.
+  // A dense plate keeps turning through this point despite air resistance.
+  const inversion: number = props.start + 0.27;
+  const turned: ReturnType<typeof plan.at> = tumbling.value.at(inversion);
+  const q: IAutoMovieQuaternion = turned.transform.rotation;
+  TestValidator.predicate(
+    "the plate turns over while falling",
+    tumbling.value.landing > inversion &&
+      turned.velocity.y < 0 &&
+      turned.angularVelocity.z > 0 &&
+      1 - 2 * (q.x ** 2 + q.z ** 2) < -0.9 &&
+      tumbling.value.regime === "tumble",
+  );
 
   const ground: ReturnType<typeof AutoMovieEnginePhysicalProp.flutter> =
     AutoMovieEnginePhysicalProp.flutter({ ...props, ground: 1.49901 });

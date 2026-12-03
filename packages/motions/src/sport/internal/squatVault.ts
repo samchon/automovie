@@ -9,7 +9,6 @@ import type {
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -307,13 +306,8 @@ export namespace squatVault {
         end,
         base: { kind: "standing" },
         events: [
-          ...support.events.map(
-            (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
-              name: event.name,
-              ratio: scale(event.ratio),
-            }),
-          ),
-          { name: "touchdown", ratio: touchdownRatio },
+          ...support.events,
+          { name: "touchdown", time: touchdown },
         ],
         contacts: [
           ...support.contacts.map(

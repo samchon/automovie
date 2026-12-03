@@ -36,12 +36,11 @@ export function test_engine_composition_mark_support_wrenches(): void {
     wrenches: IAutoMoviePhysicalSupportWrench[],
     seconds: number,
   ): IAutoMovieMark[] {
-    return AutoMovieEngineCompositionContact.markSupportWrenches({
+    return AutoMovieEngineCompositionContact.prepareMarkSupportWrenches({
       wrenches,
-      seconds,
       interval,
       metresPerNewton: 0.002,
-    });
+    })(seconds);
   }
 
   // 1. Allocated force and its shortfall.
@@ -114,17 +113,15 @@ export function test_engine_composition_mark_support_wrenches(): void {
   // 4. Refusals.
   for (const value of [0, -1]) {
     TestValidator.error(`a step of ${value} is refused`, (): void => {
-      AutoMovieEngineCompositionContact.markSupportWrenches({
+      AutoMovieEngineCompositionContact.prepareMarkSupportWrenches({
         wrenches: [],
-        seconds: 0,
         interval: value,
         metresPerNewton: 0.002,
       });
     });
     TestValidator.error(`a scale of ${value} is refused`, (): void => {
-      AutoMovieEngineCompositionContact.markSupportWrenches({
+      AutoMovieEngineCompositionContact.prepareMarkSupportWrenches({
         wrenches: [],
-        seconds: 0,
         interval,
         metresPerNewton: value,
       });
@@ -150,7 +147,7 @@ function wrench(
   }
   return {
     body,
-    seconds,
+    time: seconds,
     origin: { x: 0, y: 1, z: 0 },
     requested: of(requested),
     allocated: of(allocated),

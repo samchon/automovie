@@ -3,6 +3,7 @@ import {
   IAutoMovieConstraintViolation,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftFurnishing,
+  IAutoMovieSoftFurnishingFrame,
   IAutoMovieValidation,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -135,28 +136,32 @@ export function assertSoftFurnishingOwnershipAndLowering(
   function frame(
     furnishing: IAutoMovieSoftFurnishing,
     domain: IAutoMovieSoftBodyDomain,
-  ): ReturnType<typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing> {
-    return AutoMovieEngineSoftFurnishing.lowerSoftFurnishing({
+  ): IAutoMovieSoftFurnishingFrame {
+    return AutoMovieEngineSoftFurnishing.prepareLowerSoftFurnishing({
       furnishing,
       domain,
-      time: 0.5,
-    });
+    })(0.5);
   }
-  const notRun: ReturnType<
-    typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing
-  > = frame(softFurnishing(), panel({ mass: [1] }));
-  const unnamed: ReturnType<
-    typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing
-  > = frame(softFurnishing({ state: "shut" }), panel());
-  const unsupported: ReturnType<
-    typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing
-  > = frame(softFurnishing(), panel({ selfCollision: true }));
-  const resting: ReturnType<
-    typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing
-  > = frame(softFurnishing({ mode: "rest" }), panel());
-  const solved: ReturnType<
-    typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing
-  > = frame(softFurnishing({ state: "open" }), panel());
+  const notRun: IAutoMovieSoftFurnishingFrame = frame(
+    softFurnishing(),
+    panel({ mass: [1] }),
+  );
+  const unnamed: IAutoMovieSoftFurnishingFrame = frame(
+    softFurnishing({ state: "shut" }),
+    panel(),
+  );
+  const unsupported: IAutoMovieSoftFurnishingFrame = frame(
+    softFurnishing(),
+    panel({ selfCollision: true }),
+  );
+  const resting: IAutoMovieSoftFurnishingFrame = frame(
+    softFurnishing({ mode: "rest" }),
+    panel(),
+  );
+  const solved: IAutoMovieSoftFurnishingFrame = frame(
+    softFurnishing({ state: "open" }),
+    panel(),
+  );
   TestValidator.equals(
     "the capability matrix reports what was computed and what was not",
     namedFacts([
@@ -199,9 +204,10 @@ export function assertSoftFurnishingOwnershipAndLowering(
       [
         "mismatchedDomain",
         (): boolean => {
-          const odd: ReturnType<
-            typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing
-          > = frame(softFurnishing({ domain: "other" }), panel());
+          const odd: IAutoMovieSoftFurnishingFrame = frame(
+            softFurnishing({ domain: "other" }),
+            panel(),
+          );
           return (
             odd.analysis.status === "not-run" &&
             odd.state === null &&
@@ -229,13 +235,11 @@ export function assertSoftFurnishingOwnershipAndLowering(
 
   // The default panel steps at 1/64 s and declares 1000 of them, so its clock
   // reaches 15.625 s and no further.
-  const late: ReturnType<
-    typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing
-  > = AutoMovieEngineSoftFurnishing.lowerSoftFurnishing({
+  const lowerAt = AutoMovieEngineSoftFurnishing.prepareLowerSoftFurnishing({
     furnishing: softFurnishing(),
     domain: panel(),
-    time: 16,
   });
+  const late: IAutoMovieSoftFurnishingFrame = lowerAt(16);
   TestValidator.equals(
     "a second the declared budget cannot reach is reported, not thrown",
     namedFacts([
@@ -249,21 +253,11 @@ export function assertSoftFurnishingOwnershipAndLowering(
       ],
       [
         "lastReachable",
-        (): boolean =>
-          AutoMovieEngineSoftFurnishing.lowerSoftFurnishing({
-            furnishing: softFurnishing(),
-            domain: panel(),
-            time: 15.625,
-          }).state?.step === 1_000,
+        (): boolean => lowerAt(15.625).state?.step === 1_000,
       ],
       [
         "beforeTheClock",
-        (): boolean =>
-          AutoMovieEngineSoftFurnishing.lowerSoftFurnishing({
-            furnishing: softFurnishing(),
-            domain: panel(),
-            time: -4,
-          }).state?.step === 0,
+        (): boolean => lowerAt(-4).state?.step === 0,
       ],
     ]),
     {

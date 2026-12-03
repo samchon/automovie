@@ -9,17 +9,16 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanMeeting } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanMeeting";
-import { motionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
+import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /**
  * `AutoMovieMotionHumanMeeting.share` with a given second keeps the kind's
@@ -50,14 +49,14 @@ export async function test_motions_authoring_meeting_share_window(): Promise<voi
     at: IAutoMovieVector3,
     yaw: number,
   ): IAutoMovieMotionMeetingRole {
-    const posture: IAutoMovieMotionHumanPosture = standPosture(body, at, yaw);
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+    const posture: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(at, yaw);
+    const pose: IAutoMoviePose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
     return {
       name,
       subject,
       body,
       posture,
-      bones: poseBones(body, pose),
+      bones: body.poseResolution.resolveMap(pose),
       entry: { posture, pose },
     };
   }
@@ -86,11 +85,11 @@ export async function test_motions_authoring_meeting_share_window(): Promise<voi
           _partner?: unknown,
           window?: IAutoMovieMotionMeeting.IWindow,
         ): IAutoMovieMotionMeeting =>
-          motionMeeting(kind, [initiator, responder], { start: 0 }, window),
+          prepareMotionMeeting(kind)([initiator, responder], { start: 0 }, window),
       },
     );
   function share(
-    extra: Pick<IAutoMovieMotionHumanMeeting.IShare, "at" | "hold">,
+    extra: Pick<IAutoMovieMotionHumanMeeting.IShare, "time" | "hold">,
   ): IAutoMovieMotionHumanMeeting.IShared {
     return AutoMovieMotionHumanMeeting.share(context, {
       kind: "fistBump",
@@ -104,18 +103,18 @@ export async function test_motions_authoring_meeting_share_window(): Promise<voi
 
   // 1. A given second and hold.
   const held: IAutoMovieMotionHumanMeeting.IShared = share({
-    at: 2,
+    time: 2,
     hold: 0.1,
   });
   TestValidator.predicate(
     "a given second and hold meet then and part after the hold",
     nclose(held.meeting.instants.stroke, 2, 1e-12) &&
       nclose(held.meeting.instants.relax, 2.1, 1e-12) &&
-      nclose(held.at, 2, 1e-12),
+      nclose(held.time, 2, 1e-12),
   );
 
   // 2. A given second and the entry's dwell.
-  const rebound: IAutoMovieMotionHumanMeeting.IShared = share({ at: 2 });
+  const rebound: IAutoMovieMotionHumanMeeting.IShared = share({ time: 2 });
   const dwell: number =
     rebound.meeting.instants.relax - rebound.meeting.instants.stroke;
   TestValidator.predicate(
@@ -128,7 +127,7 @@ export async function test_motions_authoring_meeting_share_window(): Promise<voi
   // 3. A second before the natural contact.
   const natural: number = share({}).meeting.instants.stroke;
   const early: IAutoMovieMotionHumanMeeting.IShared = share({
-    at: 0,
+    time: 0,
     hold: 0.4,
   });
   TestValidator.predicate(
@@ -145,14 +144,14 @@ export async function test_motions_authoring_meeting_share_window(): Promise<voi
     {
       subject: "a",
       posture: initiator.entry!.posture,
-      start: 5,
+      offset: 5,
       meeting: (
         kind: IAutoMovieMotionMeetingKind,
         _role: string,
         _partner?: unknown,
         window?: IAutoMovieMotionMeeting.IWindow,
       ): IAutoMovieMotionMeeting =>
-        motionMeeting(kind, [initiator, responder], { start: 0 }, window),
+        prepareMotionMeeting(kind)([initiator, responder], { start: 0 }, window),
     },
   );
   let refused: unknown;

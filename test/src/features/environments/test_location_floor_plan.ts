@@ -206,21 +206,22 @@ export function test_location_floor_plan(): void {
     ],
   );
   const space: IAutoMovieSpace = site.stage.space!;
+  const heightAt = AutoMovieEngineSpace.prepareHeightAt(space);
   TestValidator.equals(
     "support observes the courtyard void, surrounding floor and skybridge",
     [
-      AutoMovieEngineSpace.heightAt(space, 3, 13),
-      AutoMovieEngineSpace.heightAt(space, 1, 13),
-      AutoMovieEngineSpace.heightAt(space, -1, 2),
+      heightAt(3, 13),
+      heightAt(1, 13),
+      heightAt(-1, 2),
     ],
     [null, 3, 3],
   );
   TestValidator.equals(
     "only an open threshold supports a performer in a wall",
     [
-      AutoMovieEngineSpace.heightAt(space, 6, 1.2),
-      AutoMovieEngineSpace.heightAt(space, 6, 2),
-      AutoMovieEngineSpace.heightAt(space, 3, 0),
+      heightAt(6, 1.2),
+      heightAt(6, 2),
+      heightAt(3, 0),
     ],
     [null, 3, null],
   );
@@ -233,8 +234,14 @@ export function test_location_floor_plan(): void {
     door?.model.affordances?.map((contact): string => contact.id).sort(),
     ["pull", "push"],
   );
-  const tread: number | null = AutoMovieEngineSpace.heightAt(space, 2.1, 1.5);
-  const upper: number | null = AutoMovieEngineSpace.heightAt(space, 2.1, 3);
+  const tread: number | null = heightAt(
+    2.1,
+    1.5,
+  );
+  const upper: number | null = heightAt(
+    2.1,
+    3,
+  );
   TestValidator.predicate(
     "shaft leaves the sixth tread and upper floor independently supported",
     tread !== null &&

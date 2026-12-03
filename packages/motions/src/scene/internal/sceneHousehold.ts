@@ -1,21 +1,14 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPutDown,
   IAutoMovieMotionHumanScene,
-  IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
-import { walk } from "../../lexicon/internal/HumanGait";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { wipe as wipeSurface } from "../../tasks/internal/wipe";
 
 /*
@@ -69,15 +62,17 @@ export namespace sceneHousehold {
    * Clear a mug: take it by its grip, carry it when the deposit is out of
    * reach, and set it into a receptacle's socket or on a mark for the next
    * person. The mug stays held until `placed` and rests on the receiving
-   * support after `release`, ready for a following pickup. A receptacle too
-   * small for the mug is refused by the deposit's own fit.
+   * support after `release`, ready for a following pickup. The receptacle
+   * must declare the named receiving socket.
    * Parameter chain: The actor's chain, in reach of the mug.
    * Parameter clear: The mug, grip, hand, optional walk and deposit.
+   * Parameter anchor: A name for the deposit when one is wanted.
    * Returns: The chain ending with the hand free.
    */
   export function clearMug<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
     clear: IAutoMovieMotionHumanScene.IClearMug,
+    anchor?: string,
   ): Chain {
     const hand: AutoMovieHumanSide = clear.hand ?? "right";
     const taken: Chain = chain.play({
@@ -89,15 +84,16 @@ export namespace sceneHousehold {
       clear.walk === undefined
         ? taken
         : taken.play({
-            name: walk.name,
-            template: prepareWalk,
+            name: "walk",
+            template: AutoMovieMotionHumanGait.walk,
             params: clear.walk,
           });
-    return carried.play(
-      AutoMovieMotionHumanHandling.putDownPlaying(
+    return carried.play({
+      ...AutoMovieMotionHumanHandling.putDownPlaying(
         deposit(clear.mug, hand, clear.deposit),
       ),
-    );
+      ...(anchor === undefined ? {} : { anchor }),
+    });
   }
 
   /*
@@ -133,26 +129,6 @@ export namespace sceneHousehold {
         ),
       );
   }
-}
-
-/* Keep the walk's station, cadence, support and facing through the carry. */
-function prepareWalk(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
-): IAutoMovieMotionHumanPrepared {
-  const plan = walk.plan(context);
-  const motion = planHumanAction(plan, context);
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "travel", length: motion.end, fixed: true, event: false }],
-  });
-  const yields = plan.yields ?? walk.yields;
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: { ...phases, events: () => [] },
-    base: prepareHumanPlan(motion),
-    parts: [],
-    interrupts: walk.interrupts,
-    ...(yields === undefined ? {} : { yields }),
-    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
-  });
 }
 
 function deposit(

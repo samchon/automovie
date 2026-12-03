@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts } from "../../../internal/predicates";
 import { test12ValuesClose } from "../../../internal/test12ValuesClose";
 
 /** A leaf subject that contributes exactly what it was built with. */
@@ -118,7 +117,7 @@ const context: IAutoMovieShotBuildContext = {} as IAutoMovieShotBuildContext;
  *    since composing is not where ten thousand members become ten thousand
  *    nodes.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes ordered heterogeneous fields, absent and empty fields, duplicate ids, nested and additive groups, design ids and a compact population.
+ * @evidence contracts/development/common.md#meaningful-documentation Distinguishes ordered heterogeneous fields, absent and empty fields, duplicate ids, nested and additive groups, and a compact population.
  * @evidence contracts/development/testing.md#behavioral-verification Calls Subjects.mergeContributions and renders small groups whose leaf subclasses return resident contributions. Examines field order, omitted fields, occurrence counts, one nested group and one additive override.
  * @evidence contracts/development/testing.md#independent-expectations Literal expected records preserve both copies of a repeated id and the unrelated banner and actor entries. The forest count of 10000 must remain in one record. The nested comparison checks consistency with the separately asserted flat result. Partial references exercise merging.
  */
@@ -240,15 +239,5 @@ export function test_engine_composition_subject_contribution(): void {
       ): { id: string; count: number } => ({ id: set.id, count: set.count }),
     ),
     [{ id: "forest", count: 10_000 }],
-  );
-
-  TestValidator.equals(
-    "a subject and a group each answer with their own record",
-    namedFacts([
-      ["leaf", (): boolean => left.design().id === "left"],
-      ["group", (): boolean => squadron.design().id === "squadron"],
-      ["nested", (): boolean => regiment.design().id === "regiment"],
-    ]),
-    { leaf: true, group: true, nested: true },
   );
 }

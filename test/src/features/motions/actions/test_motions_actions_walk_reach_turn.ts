@@ -1,12 +1,13 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import { walkReachWeight } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
-import { walkReachTurn } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
-import { walkReachFootPivot } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
-import { WALK_REACH_TWIST } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
+import {
+  WALK_REACH_TWIST,
+  walkReachFootPivot,
+  walkReachTurn,
+  walkReachWeight,
+} from "../../../../../packages/motions/src/compose/locomotion/walkReach";
 
 /** Rounding of a few angle sums, degrees. */
 const ROUNDING: number = 1e-9;
@@ -52,13 +53,13 @@ export function test_motions_actions_walk_reach_turn(): void {
     walkReachWeight(foot(0)) === 1 &&
       nclose(
         walkReachWeight(foot(0, 0.125)),
-        1 - AutoMovieEngineMotionSampling.minimumJerkShare(0.5),
+        0.5,
         ROUNDING,
       ) &&
       walkReachWeight(foot(0, 0.5)) === 0 &&
       nclose(
         walkReachWeight(foot(0, 0.875)),
-        AutoMovieEngineMotionSampling.minimumJerkShare(0.5),
+        0.5,
         ROUNDING,
       ),
   );

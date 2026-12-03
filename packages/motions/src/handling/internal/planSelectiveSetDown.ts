@@ -308,6 +308,22 @@ export function planSelectiveSetDown(
     stored: [storedCentre],
     both: [pinchCentre, storedCentre],
   };
+  function limitsOf(phase: Phase): readonly IAutoMovieHumanEffectorPointLimit[] {
+    return [
+      ...CENTRES[phase].map(
+        (contact: IAutoMovieVector3): IAutoMovieHumanEffectorPointLimit => ({
+          contact,
+          bound: prepareSelectiveSetDownGrip.CONTACT,
+        }),
+      ),
+      { contact: WRIST, bound: AutoMovieEngineFilmTolerance.SELF },
+    ];
+  }
+  const limits: Record<Phase, readonly IAutoMovieHumanEffectorPointLimit[]> = {
+    retained: limitsOf("retained"),
+    stored: limitsOf("stored"),
+    both: limitsOf("both"),
+  };
   function goal(
     wrist: IAutoMovieRigidTransform,
     phase: Phase,
@@ -316,15 +332,7 @@ export function planSelectiveSetDown(
       point: wrist.position,
       rotation: wrist.rotation,
       contact: CENTRES[phase][0]!,
-      limits: [
-        ...CENTRES[phase].map(
-          (contact: IAutoMovieVector3): IAutoMovieHumanEffectorPointLimit => ({
-            contact,
-            bound: prepareSelectiveSetDownGrip.CONTACT,
-          }),
-        ),
-        { contact: WRIST, bound: AutoMovieEngineFilmTolerance.SELF },
-      ],
+      limits: limits[phase],
       bend,
       reference,
       clearExternal: tableExternals,
@@ -1384,7 +1392,7 @@ export function planSelectiveSetDown(
     );
   }
   function preparePosture(
-    aimed: (t: number) => IAutoMovieHumanLimbGoal,
+    aimed?: (t: number) => IAutoMovieHumanLimbGoal,
   ): IAutoMovieMotionHumanActionPlan.Read {
     return (t: number): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.min(duration, Math.max(0, t));
@@ -1398,6 +1406,7 @@ export function planSelectiveSetDown(
         lowered(turning, inclined(clamped)),
         current.joints(clamped - current.start),
       );
+      if (aimed === undefined) return shown;
       return {
         ...shown,
         limbs:
@@ -1414,10 +1423,10 @@ export function planSelectiveSetDown(
   const metadata: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events" | "holds" | "mounts"> = {
     end: duration,
     events: [
-      { name: "retainedGrip", ratio: retainedClosed / duration },
-      { name: "selectedGrip", ratio: selectedClosed / duration },
-      { name: "settled", ratio: settled / duration },
-      { name: "release", ratio: released / duration },
+      { name: "retainedGrip", time: retainedClosed },
+      { name: "selectedGrip", time: selectedClosed },
+      { name: "settled", time: settled },
+      { name: "release", time: released },
     ],
     holds: [
       {
@@ -1453,6 +1462,7 @@ export function planSelectiveSetDown(
     support: { kind: "prop", subject: keeper.id, point: stage.retained.grip },
   };
   const retainedSpan: number = duration - retainedClosed;
+  const readWithoutAim: IAutoMovieMotionHumanActionPlan.Read = preparePosture();
   const preparePlan = (
     posture: IAutoMovieMotionHumanActionPlan.Read,
     moved: ReturnType<typeof prepareMoved>,
@@ -1467,6 +1477,9 @@ export function planSelectiveSetDown(
       },
     ],
     posture,
+    // The arm trajectory requests the base without its goal once fitted.
+    preparePosture: (channels) =>
+      channels.includes(limb) ? posture : readWithoutAim,
     verifyDisplayed: (prepareBones, span): void => {
       if (
         span !== undefined &&

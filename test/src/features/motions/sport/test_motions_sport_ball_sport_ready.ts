@@ -1,23 +1,33 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBone,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { ballSport } from "../../../../../packages/motions/src/sport/internal/ballSport";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
  * Volleyball's ready stance (`ballSport` `ready`) holds the hands open and
- * apart with the forearms forward, gripping nothing: not the racket's ready
- * position, whose hands meet on an implied handle.
+ * apart with the forearms forward and both hands free.
  *
  * On the stored m-average body, a 0.6 s ready stance facing +z. The bounds are
  * the kind's contract in `IAutoMovieMotionHumanBallSport`: each hand before
@@ -31,6 +41,10 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  *    of the heading.
  * 3. The whole take passes the motion audit at 24 Hz, so neither hand cuts
  *    into the other or the body.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Specifies wrist separation, forearm heading and whole-take audit.
+ * @evidence contracts/development/testing.md#behavioral-verification Plays the ready plan on a stored body and reads the displayed hands and elbows and the shipped audit.
+ * @evidence contracts/development/testing.md#independent-expectations Shoulder spacing and the court-facing axis set the wrist separation and forearm bounds.
  */
 export async function test_motions_sport_ball_sport_ready(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -46,15 +60,16 @@ export async function test_motions_sport_ball_sport_ready(): Promise<void> {
           proficiency: { type: "level", level: "trained" },
         },
       ],
-      composition: AutoMovieMotionHumanChain.subject("a").ballSport({
-        kind: "ready",
-        hold: 0.6,
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "ballSport",
+        template: ready,
+        params: { hold: 0.6 },
       }).node,
     });
-  const middle: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    performance.bones("a", performance.duration / 2);
+  const middle: IAutoMovieResolvedBones =
+    performance.bones("a")(performance.end / 2);
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return middle.get(bone)!.worldPosition;
+    return middle[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   }
 
   // 1.
@@ -88,4 +103,26 @@ export async function test_motions_sport_ball_sport_ready(): Promise<void> {
 
   // 3.
   assertTakeClean("the ready stance", performance);
+}
+
+/** Play the volleyball plan on its fitted clock so the audit reads its pose. */
+function ready(
+  context: IAutoMovieMotionHumanActionContext<
+    Pick<IAutoMovieMotionHumanBallSport.IParams, "hold">
+  >,
+): IAutoMovieMotionHumanPrepared {
+  const plan = ballSport.plan({
+    ...context,
+    params: { ...context.params, kind: "ready" },
+  });
+  if ("tracks" in plan) return plan;
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "readySpan", length: plan.end, fixed: true, event: false }],
+  });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: prepareHumanPlan(planHumanAction(plan, context)),
+    decisive: "stroke",
+    parts: [],
+  });
 }

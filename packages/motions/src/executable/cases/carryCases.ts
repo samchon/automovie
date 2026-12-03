@@ -115,8 +115,7 @@ export function carryCases(
       const stride: [number, number] = ["rightToeOff2", "rightToeOff3"].map(
         (name: string): number =>
           segment.offset +
-          segment.motion.events.find((e) => e.name === name)!.ratio *
-            segment.motion.end,
+          segment.motion.events.find((e) => e.name === name)!.time,
       ) as [number, number];
       const SAMPLES: number = 48;
       let mean: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -195,8 +194,7 @@ export function carryCases(
         // its end, in film seconds.
         const held: number =
           segment.offset +
-          segment.motion.events.find((e) => e.name === "held")!.ratio *
-            segment.motion.end;
+          segment.motion.events.find((e) => e.name === "held")!.time;
         for (let t: number = held; t <= segment.end + 1e-9; t += 1 / 24) {
           const d: number = AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(

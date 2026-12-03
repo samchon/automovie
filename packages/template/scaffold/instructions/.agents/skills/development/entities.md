@@ -26,7 +26,7 @@ Identify other subjects with the simplest [coarse form](../3d-modeling/coarse-fo
 
 ### What stays out
 
-Carry appearance beyond the coarse form in canon references and the [shared generation prompt](../video/diffusion/prompts.md#shared-description), or in a direct 3D detail option. Use images only for reference or conditioning, and author motion in code.
+Carry appearance beyond the coarse form in canon references and the [shared generation prompt](../video/diffusion/prompts.md#shared-description), or in a direct 3D detail option. Use images as references for coarse motion. A direct finish can use installed material textures and surface graphics.
 
 ## Flames, screens and lettering
 
@@ -42,10 +42,10 @@ Letter only from a font source the shot lists, recorded under [media records](..
 
 Build commissioned detail as an option of the entity. Keep identity, dimensions, pivots, attachments, contacts and controls independent of it.
 
-Author motion, accept catalog cases and review segments on coarse forms. Enable detail only for commissioned delivery, and record that in [project context](../production/project-context.md).
+Author motion, accept catalog cases and review segments on coarse forms. For direct delivery, enable detail to the extent the adopted look requires it. Record the chosen representation in [project context](../production/project-context.md).
 
 Compare both settings on the same segments for proportion, pivots, contacts, deformation, visibility, timing and silhouette.
 
 ## Inspection
 
-Inspect the entity against its cited facts in its catalog cases. For a standalone asset, test the commissioned views and controls. For a scene, inspect the entity's states with the actual cameras, neighboring subjects and motion.
+Inspect the entity against its cited facts. For a scene, check its required states with the actual cameras, neighboring subjects and motion. For a standalone asset, test the commissioned views and controls. For an entity checked in a separate catalog case, use the case's declared views, motion and conditions.

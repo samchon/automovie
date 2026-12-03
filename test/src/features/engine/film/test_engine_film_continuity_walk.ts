@@ -40,7 +40,7 @@ const walk: IAutoMovieMotion = {
       ),
     ],
     1,
-    true,
+    "repeat",
   ),
   id: "walk",
 };

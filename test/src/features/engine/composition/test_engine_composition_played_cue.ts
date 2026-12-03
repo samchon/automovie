@@ -13,9 +13,12 @@ import { TestValidator } from "@nestia/e2e";
 /**
  * Action anchors cue their played events on the film clock.
  *
- * A two-second action declares two contacts one second apart. Its exact
- * first-contact cut still cues the responder, but an earlier cut cannot. A
- * distinct film-time track retains the originally planned second.
+ * Scenarios:
+ *
+ * 1. An uncut two-second action cues the responder at its second contact.
+ * 2. A cut exactly at the first contact preserves that cue and planned timing.
+ * 3. A cut before contact or selection of the abandoned second occurrence refuses.
+ * 4. A distinct film-time cue track retains its authored cue.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes a complete action, a cut exactly at contact, an earlier cut, and a film-time track for the same planned second.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public resolver with typed action and cue-track inputs, and reads its placed entries or typed refusal.
@@ -50,12 +53,12 @@ export function test_engine_composition_played_cue(): void {
             ? {
                 duration: 2,
                 events: [
-                  { name: "contact", share: 0.25 },
-                  { name: "contact", share: 0.75 },
+                  { name: "contact", time: 0.5 },
+                  { name: "contact", time: 1.5 },
                 ],
               }
             : { duration: 1 },
-        cues: { "intended-seat": [{ name: "contact", seconds: 0.5 }] },
+        cues: { "intended-seat": [{ name: "contact", time: 0.5 }] },
       },
     );
   }
@@ -75,14 +78,14 @@ export function test_engine_composition_played_cue(): void {
     "stored timing stays planned",
     exact.entries[0]!.events,
     [
-      { name: "contact", seconds: 0.5 },
-      { name: "contact", seconds: 1.5 },
+      { name: "contact", time: 0.5 },
+      { name: "contact", time: 1.5 },
     ],
   );
 
   let absent: boolean = false;
   try {
-    resolve("seat", 0, { type: "share", share: 0.125 });
+    resolve("seat", 0, { type: "share", ratio: 0.125 });
   } catch (error: unknown) {
     absent =
       error instanceof AutoMovieEngineScheduleError &&
@@ -97,7 +100,7 @@ export function test_engine_composition_played_cue(): void {
   );
   const authored: IAutoMovieSchedule = resolve("intended-seat", 0, {
     type: "share",
-    share: 0.125,
+    ratio: 0.125,
   });
   TestValidator.equals(
     "authored cue track is still usable",

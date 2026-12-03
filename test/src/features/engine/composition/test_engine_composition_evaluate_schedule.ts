@@ -60,39 +60,40 @@ export function test_engine_composition_evaluate_schedule(): void {
   const nod: IAutoMovieScheduleEntry = entry(4, "a", "nod", 1.25, 1.5, "nod");
   const schedule: IAutoMovieSchedule = {
     entries: [reach, dodge, walk, turn, nod],
-    duration: 1.5,
+    end: 1.5,
   };
+  const evaluate = AutoMovieEngineSchedule.prepareEvaluate(schedule);
   function expected(
     seconds: number,
     active: IAutoMovieEvaluateSchedule.IActive[],
     states: Record<string, unknown>,
   ): IAutoMovieEvaluateSchedule.IInstant {
-    return { seconds, active, states };
+    return { time: seconds, active, states };
   }
 
   TestValidator.equals(
     "at an end the next entry begins",
-    AutoMovieEngineSchedule.evaluate(schedule, 1),
-    expected(1, [{ entry: turn, local: 0, phase: 0 }], {
+    evaluate(1),
+    expected(1, [{ entry: turn, local: 0, ratio: 0 }], {
       a: "reach",
       b: "dodge",
     }),
   );
   TestValidator.equals(
     "halfway through the turn the nod starts",
-    AutoMovieEngineSchedule.evaluate(schedule, 1.25),
+    evaluate(1.25),
     expected(
       1.25,
       [
-        { entry: turn, local: 0.25, phase: 0.5 },
-        { entry: nod, local: 0, phase: 0 },
+        { entry: turn, local: 0.25, ratio: 0.5 },
+        { entry: nod, local: 0, ratio: 0 },
       ],
       { a: "reach", b: "dodge" },
     ),
   );
   TestValidator.equals(
     "after everything the later index wins a shared end",
-    AutoMovieEngineSchedule.evaluate(schedule, 2),
+    evaluate(2),
     expected(2, [], { a: "nod", b: "dodge" }),
   );
 }
