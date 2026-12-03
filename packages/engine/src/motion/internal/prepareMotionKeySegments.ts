@@ -30,6 +30,7 @@ export namespace prepareMotionKeySegments {
     clock: prepareMotionKeyClock.IMotionKeyClock,
     channel: Scalar,
     paths: prepareMotionKeySegments.IMotionKeySourcePaths,
+    estimatePeak: boolean = true,
   ): prepareMotionKeySegments.ICompiledMotionKeyChannel<number, number, Curve.IPrepared> | Refusal {
     const values: number[] = [...channel.values];
     if (channel.angle === true)
@@ -49,6 +50,7 @@ export namespace prepareMotionKeySegments {
       clock,
       [{ values, interpolation: channel.interpolation }],
       paths,
+      estimatePeak,
     );
     if (!result.success) return result;
     const { lanes, spans } = result;
@@ -90,6 +92,7 @@ export namespace prepareMotionKeySegments {
     clock: prepareMotionKeyClock.IMotionKeyClock,
     channel: Vector,
     paths: prepareMotionKeySegments.IMotionKeySourcePaths,
+    estimatePeak: boolean = true,
   ):
     | prepareMotionKeySegments.ICompiledMotionKeyChannel<
         IAutoMovieVector3,
@@ -115,7 +118,7 @@ export namespace prepareMotionKeySegments {
         ),
       }),
     );
-    const result = compile(clock, inputs, paths);
+    const result = compile(clock, inputs, paths, estimatePeak);
     if (!result.success) return result;
     const { lanes, spans } = result;
     const measure: prepareMotionKeyClock.IMotionKeyMeasure<IAutoMovieVector3, IAutoMovieVector3> =
@@ -189,7 +192,6 @@ interface ILiveLaneSpan {
 interface ILaneSpan extends ILiveLaneSpan {
   readonly position: readonly F.IMotionKeyFraction[];
   readonly rates: readonly F.IMotionKeyFraction[];
-  readonly rate: IRate;
 }
 
 interface ISpan {
@@ -210,6 +212,7 @@ function compile(
   clock: prepareMotionKeyClock.IMotionKeyClock,
   inputs: readonly ILaneInput[],
   paths: prepareMotionKeySegments.IMotionKeySourcePaths,
+  estimatePeak: boolean,
 ): ICompilation | Refusal {
   const n: number = clock.times.length;
   for (let k: number = 0; k < n; ++k)
@@ -293,21 +296,28 @@ function compile(
     );
     if (bounds === undefined)
       return domain(paths.value(next), inputs[0]!.values[next]!);
-    spans.push({
-      stop,
-      lanes: compiled,
-      ...bounds,
-      peak: stop
+    let peak: number | undefined;
+    if (estimatePeak)
+      peak = stop
         ? F.sqrt(
             normSquared(
               compiled.map(
-                (lane: ILaneSpan): F.IMotionKeyFraction => F.scale(lane.rates[2]!, 3n, 8n),
+                (lane: ILaneSpan): F.IMotionKeyFraction =>
+                  F.scale(lane.rates[2]!, 3n, 8n),
               ),
             ),
             0,
           )
-        : hermitePeak(compiled.map((lane: ILaneSpan): IRate => lane.rate)),
-    });
+        : hermitePeak(
+            compiled.map((lane: ILaneSpan, axis: number): IRate =>
+              coefficients(
+                lanes[axis]!.slopes[i]!,
+                lane.rates[0]!,
+                lane.rates[2]!,
+              ),
+            ),
+          );
+    spans.push({ stop, lanes: compiled, ...bounds, peak });
   }
   return { success: true, lanes, spans };
 }
@@ -522,7 +532,6 @@ function prepareSpan(
     return {
       position: [left, left, left, right, right, right],
       rates: [F.zero, F.zero, F.scale(slope, 5n), F.zero, F.zero],
-      rate: { a: F.zero, b: F.zero, c: F.zero },
       at: (share: number): number => lerp(from, to, share),
       speed: (scale: number): number => peak * scale,
     };
@@ -543,7 +552,6 @@ function prepareSpan(
   return {
     position: [left, inner0, inner1, right],
     rates: [m0, middle, m1],
-    rate: coefficients(slope, m0, m1),
     at: (u: number): number => {
       const mid: number = lerp(b, c, u);
       return lerp(

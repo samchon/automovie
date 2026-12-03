@@ -21,7 +21,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrup
 import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
 import { EquineExpressionConstants } from "./equine/EquineExpressionConstants";
 import { EquineExpressionPose } from "./equine/EquineExpressionPose";
-import { prepareEquineHeadClearance } from "./equine/EquineHeadClearance";
+import { prepareEquineHeadClearance } from "./equine/prepareEquineHeadClearance";
 import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
 import { EquineHeadReach } from "./equine/EquineHeadReach";
 import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";

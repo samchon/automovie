@@ -1,11 +1,13 @@
-import type { IAutoMovieVehicleDifferential } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieVehicleDifferential,
+} from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { WheelchairRecipe } from "./internal/WheelchairRecipe";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 

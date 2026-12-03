@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionProp,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,7 +18,6 @@ import { buildFieldGun } from "./internal/buildFieldGun";
 import { cannonRecoil } from "./internal/cannonRecoil";
 import { cannonTowing } from "./internal/cannonTowing";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
-import type { IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Constructs the cannon archetype from its recipe. */

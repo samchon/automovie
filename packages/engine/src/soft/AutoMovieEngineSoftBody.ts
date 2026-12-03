@@ -277,11 +277,13 @@ export namespace AutoMovieEngineSoftBody {
    *
    * Candidate pairs come from a uniform grid whose cell is the longest segment
    * plus two radii, so two segments within two radii of each other have
-   * midpoints in neighbouring cells; segments are visited in index order and
-   * each one's candidates in ascending order, so the result is deterministic.
-   * The grid describes positions at the start of this call and is not rebuilt
-   * after each projection. Closest-point coincidence has no separating
-   * direction and is skipped. The declared `dt * referenceSpeed <= thickness`
+   * midpoints in neighbouring cells. The 27-cell query follows
+   * PositionBasedDynamics `aa62c44f`, `Simulation/NeighborhoodSearchSpatialHashing.cpp`
+   * (Teschner et al. 2003). The grid snapshots candidate positions at the
+   * start of the pass. Read each source segment's current cell before its
+   * query, then project the candidates in ascending segment order.
+   * Closest-point coincidence has no separating direction and is skipped.
+   * The declared `dt * referenceSpeed <= thickness`
    * admission bound does not clamp actual particle speed; this discrete
    * projection is not continuous collision detection and cannot rule out
    * tunnelling.
@@ -321,25 +323,60 @@ export namespace AutoMovieEngineSoftBody {
       for (let s: number = 0; s < segments; ++s)
         longest = Math.max(longest, distance(predicted, s, s + 1));
       const cell: number = longest + reach;
-      // Each segment's cell before any pair is separated, three coordinates.
-      const cells: Float64Array = new Float64Array(3 * segments);
-      for (let s: number = 0; s < segments; ++s)
-        for (let axis: number = 0; axis < 3; ++axis)
-          cells[3 * s + axis] = cellIndex(predicted, cell, s, axis);
+      // Every candidate's coordinates are read before any pair is separated.
+      const grid: Map<number, Map<number, Map<number, number[]>>> = new Map();
+      for (let b: number = 2; b < segments; ++b) {
+        const x: number = cellIndex(predicted, cell, b, 0);
+        const y: number = cellIndex(predicted, cell, b, 1);
+        const z: number = cellIndex(predicted, cell, b, 2);
+        let rows: Map<number, Map<number, number[]>> | undefined = grid.get(x);
+        if (rows === undefined) {
+          rows = new Map();
+          grid.set(x, rows);
+        }
+        let slices: Map<number, number[]> | undefined = rows.get(y);
+        if (slices === undefined) {
+          slices = new Map();
+          rows.set(y, slices);
+        }
+        let bucket: number[] | undefined = slices.get(z);
+        if (bucket === undefined) {
+          bucket = [];
+          slices.set(z, bucket);
+        }
+        bucket.push(b);
+      }
 
+      const xs: number[] = [];
+      const ys: number[] = [];
+      const zs: number[] = [];
+      const candidates: number[] = [];
       let contacts: number = 0;
-      for (let a: number = 0; a < segments; ++a) {
-        const cx: number = cellIndex(predicted, cell, a, 0);
-        const cy: number = cellIndex(predicted, cell, a, 1);
-        const cz: number = cellIndex(predicted, cell, a, 2);
-        for (let b: number = a + 2; b < segments; ++b)
-          if (
-            Math.abs(cells[3 * b]! - cx) <= 1 &&
-            Math.abs(cells[3 * b + 1]! - cy) <= 1 &&
-            Math.abs(cells[3 * b + 2]! - cz) <= 1 &&
-            separate(moment, a, b)
-          )
-            ++contacts;
+      for (let a: number = 0; a + 2 < segments; ++a) {
+        cordCellNeighbours(cellIndex(predicted, cell, a, 0), xs);
+        cordCellNeighbours(cellIndex(predicted, cell, a, 1), ys);
+        cordCellNeighbours(cellIndex(predicted, cell, a, 2), zs);
+        candidates.length = 0;
+        for (const x of xs) {
+          const rows: Map<number, Map<number, number[]>> | undefined =
+            grid.get(x);
+          if (rows === undefined) continue;
+          for (const y of ys) {
+            const slices: Map<number, number[]> | undefined = rows.get(y);
+            if (slices === undefined) continue;
+            for (const z of zs) {
+              const bucket: number[] | undefined = slices.get(z);
+              if (bucket === undefined) continue;
+              for (let i: number = bucket.length - 1; i >= 0; --i) {
+                const b: number = bucket[i]!;
+                if (b < a + 2) break;
+                candidates.push(b);
+              }
+            }
+          }
+        }
+        candidates.sort((a: number, b: number): number => a - b);
+        for (const b of candidates) if (separate(moment, a, b)) ++contacts;
       }
       return contacts;
     };
@@ -2781,6 +2818,17 @@ function cellIndex(
   return Math.floor(
     (predicted[s * 3 + axis] + predicted[(s + 1) * 3 + axis]) / 2 / cell,
   );
+}
+
+/** Enumerate the distinct cells at distance at most one along an axis. */
+function cordCellNeighbours(centre: number, cells: number[]): void {
+  cells.length = 0;
+  for (let offset: number = -1; offset <= 1; ++offset) {
+    const cell: number = centre + offset;
+    // At large indices an offset can round to the centre or two cells away.
+    if ((offset === 0 || cell !== centre) && Math.abs(cell - centre) <= 1)
+      cells.push(cell);
+  }
 }
 
 /*

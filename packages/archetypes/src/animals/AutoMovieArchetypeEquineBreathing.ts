@@ -198,11 +198,10 @@ export namespace AutoMovieArchetypeEquineBreathing {
       const model: AutoMovieArchetype<Id, D> = base.archetype;
       const posedTrunk: IAutoMovieModelPart | undefined = model.parts[trunk];
       const frame: IAutoMovieTransform | null | undefined = posedTrunk?.transform;
-      const barrel: QuadrupedBarrel.IBar | undefined =
-        posedTrunk?.id === "trunk" && frame != null
-          ? undefined
-          : QuadrupedBarrel.posed(model, "trunk");
-      const trunkFrame: IAutoMovieTransform = barrel?.frame ?? frame!;
+      const trunkFrame: IAutoMovieTransform =
+        posedTrunk?.id === "trunk" && frame !== null && frame !== undefined
+          ? frame
+          : QuadrupedBarrel.posed(model, "trunk").frame;
       const source: AutoMovieArchetypeQuadrupedBody.IBarrelPart =
         AutoMovieArchetypeQuadruped.record(model).barrel.trunk;
       const centre: IAutoMovieVector3 = trunkFrame.translation;

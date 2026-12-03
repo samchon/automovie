@@ -2,6 +2,7 @@ import { AutoMovieEngineSound } from "@automovie/engine";
 import type {
   AutoMovieInspectionShade,
   IAutoMovieControlRecord,
+  IAutoMovieDrawCall,
   IAutoMovieDrawnPass,
 } from "@automovie/interface";
 import {
@@ -33,7 +34,7 @@ import { writeDeliveryMp4Header } from "../internal/writeDeliveryMp4Header";
  * 2. A published render with `--out` writes `<out>/controls/` with every pass's
  *    frames and `record.json`, whose `filmSha256` equals the report's
  *    `source.sha256` and the published film's SHA-256, and whose frame digests
- *    are the files' bytes.
+ *    are the files' bytes. It requests diagnostics only on each beauty pass.
  * 3. Without `--out`, the folder is `media/automovie/<film>/videos/controls/`.
  * 4. A blocked attempt, a limited-range colour box, keeps the former `film.mp4`
  *    and `controls/` byte for byte and installs a `blocked` report whose
@@ -81,6 +82,10 @@ export async function test_cli_render_control_channels(): Promise<void> {
     });
   }
   let encoded: Buffer = header(true);
+  const inspectionRequests: [
+    mode: IAutoMovieDrawCall["inspectionDiagnostics"],
+    pass: AutoMovieInspectionShade | undefined,
+  ][] = [];
   function fixture(
     out?: string,
   ): Parameters<typeof AutoMovieCliRender.renderVideo>[0] {
@@ -108,8 +113,12 @@ export async function test_cli_render_control_channels(): Promise<void> {
           frame: async (
             _seconds: number,
             passes: readonly AutoMovieInspectionShade[],
-          ): Promise<IAutoMovieDrawnPass[]> =>
-            passes.map(
+            inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
+            _background?: IAutoMovieDrawCall["background"],
+            diagnosticPass?: AutoMovieInspectionShade,
+          ): Promise<IAutoMovieDrawnPass[]> => {
+            inspectionRequests.push([inspectionDiagnostics, diagnosticPass]);
+            return passes.map(
               (
                 pass: AutoMovieInspectionShade,
                 slot: number,
@@ -122,7 +131,8 @@ export async function test_cli_render_control_channels(): Promise<void> {
                 },
                 ...(pass === "mask" ? { semanticMask: null } : {}),
               }),
-            ),
+            );
+          },
           // No sound list, so the dialogue mouths are never handed.
           speak: async (): Promise<void> => {},
           close: async (): Promise<void> => {},
@@ -166,6 +176,16 @@ export async function test_cli_render_control_channels(): Promise<void> {
     const out: string = path.join(root, "out");
     const written: Awaited<ReturnType<typeof AutoMovieCliRender.renderVideo>> =
       await AutoMovieCliRender.renderVideo(fixture("out"), run);
+    TestValidator.equals(
+      "each delivery frame requests diagnostics only on its beauty pass",
+      inspectionRequests,
+      [
+        ["delivery", "beauty"],
+        ["delivery", "beauty"],
+        ["delivery", "beauty"],
+        ["delivery", "beauty"],
+      ],
+    );
     const report: any = JSON.parse(
       await fs.readFile(path.join(out, "render-report.json"), "utf8"),
     );

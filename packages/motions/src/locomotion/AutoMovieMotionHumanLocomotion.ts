@@ -1,4 +1,3 @@
-import type { AutoMovieEngineNavigationMesh } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
@@ -17,6 +16,7 @@ import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanNavigation } from "../authoring/AutoMovieMotionHumanNavigation";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -63,16 +63,10 @@ export namespace AutoMovieMotionHumanLocomotion {
   }
 
   /** A walk on a prepared horizontal navigation mesh. */
-  export interface INavigate extends Omit<ITravel, "mode" | "path"> {
-    /** The prepared query for this walkable floor and the body's clearance. */
-    mesh: Pick<AutoMovieEngineNavigationMesh.IPrepared, "route">;
-
-    /** The standing entry's floor site in world metres, on the mesh. */
-    from: IAutoMovieVector3;
-
-    /** The final floor site in world metres, on the mesh. */
-    to: IAutoMovieVector3;
-  }
+  export interface INavigate
+    extends
+      Omit<ITravel, "mode" | "path">,
+      AutoMovieMotionHumanNavigation.IWalkPath {}
 
   /** A stepped turn about the entry stance. */
   export interface ITurnInPlace extends IWindow {
@@ -191,24 +185,14 @@ export namespace AutoMovieMotionHumanLocomotion {
     context: IAutoMovieMotionHumanActionContext<INavigate>,
   ): IAutoMovieMotionHumanPrepared {
     const { mesh, from, to, ...window }: INavigate = context.params;
-    const routed: ReturnType<AutoMovieEngineNavigationMesh.IPrepared["route"]> =
-      mesh.route(from, to);
-    if (!routed.success)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: routed.axis,
-        value: routed.value,
-        reason: `the navigation mesh refused the floor route (${routed.type})`,
-        fix: routed.fix,
-      });
-    const { length, links, waypoints }: AutoMovieEngineNavigationMesh.IRoute =
-      routed.value;
-    AutoMovieMotionHumanRefusal.Bound.above("path", length, 0, "m");
-    AutoMovieMotionHumanRefusal.Bound.within("links", links.length, 0, 0);
-    const [, first, ...remaining]: IAutoMovieVector3[] = waypoints;
+    const path: ITravel["path"] = AutoMovieMotionHumanNavigation.walkPath({
+      mesh,
+      from,
+      to,
+    });
     return travel({
       ...context,
-      params: { ...window, mode: "walk", path: [first!, ...remaining] },
+      params: { ...window, mode: "walk", path },
     });
   }
 

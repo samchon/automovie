@@ -17,16 +17,13 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
-import { prepareResolveArchetypeSpanParts } from "../../core/internal/resolveArchetypeSpanParts";
+import { prepareResolveArchetypeSpanParts } from "../../core/internal/prepareResolveArchetypeSpanParts";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedBarrel } from "./QuadrupedBarrel";
 import { QuadrupedPoseAngles } from "./QuadrupedPoseAngles";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
-import {
-  prepareQuadrupedPoseFloors,
-  type QuadrupedPartFloor,
-} from "./QuadrupedRestFloor";
+import { QuadrupedRestFloor } from "./QuadrupedRestFloor";
 import { QuadrupedRigDelta } from "./QuadrupedRigDelta";
 
 /*
@@ -194,7 +191,7 @@ function prepare<Id extends string, Dimension extends string>(
     (binding: IBinding, index: number): number[] =>
       limbParts.has(binding.part.id) ? [] : [index],
   );
-  const bodyFloors: readonly QuadrupedPartFloor[] = prepareQuadrupedPoseFloors(
+  const bodyFloors: readonly QuadrupedRestFloor.PartFloor[] = QuadrupedRestFloor.preparePose(
     source,
     body.map((index: number): IAutoMovieModelPart => selected[index]!.part),
   );

@@ -52,7 +52,10 @@ import type { IHumanLegKey } from "../compose/prepared/IHumanLegKey";
 import { prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { HUMAN_POSTURE_KNEE } from "../posture/internal/HUMAN_POSTURE_KNEE";
+import { prepareHipJoints } from "../posture/internal/hipJoints";
 import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
+import { prepareHumanPostureShort } from "../posture/internal/prepareHumanPostureShort";
 import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanPosture } from "../posture/AutoMovieMotionHumanPosture";
@@ -494,17 +497,20 @@ export namespace AutoMovieMotionHumanStep {
    * `balance.margin` and a reach of `step.length` capped by the walk's longest
    * step. Each capture step swings one foot from `time` on, one per
    * `step.period`, the foot nearer the first landing first and then
-   * alternating, on a minimum-jerk parabola clearing `step.clearance`; the root
-   * follows the mean of the ankles and keeps its height.
+   * alternating, on a minimum-jerk parabola clearing `step.clearance`. The
+   * root follows the horizontal change of the ankles' mean. At a landing it
+   * lowers only as far as needed for both ankles to stay within knee reach.
    *
-   * Result: a root track keyed at the push and at each landing, and one leg
-   * track per stepping foot keyed at its lift, its swing's apex and its
-   * landing; the events `capture<k>` at each landing; each foot's plants; the
-   * defaults read. Skill and seed change nothing here: the outcome is the
-   * push's.
+   * Result: a root track keyed at the push and each landing, and a leg track
+   * for each foot from the push. The leg track holds its plants and keys each
+   * swing at its lift, apex and landing. The part reports the events
+   * `capture<k>`, the plants and the defaults it reads. Skill and seed change
+   * nothing here: the outcome is the push's.
    *
    * Source: the extrapolated centre of mass and the margin of stability (Hof,
    * Gazendam and Sinke 2005); the capture point (Pratt et al. 2006).
+   * Landing height uses the planted-leg reach rule of Kovar, Schreiner and
+   * Gleicher (2002).
    *
    * @param context The occurrence's context.
    * @param props The phases, the impulse and its instant.
@@ -512,7 +518,8 @@ export namespace AutoMovieMotionHumanStep {
    * @throws {AutoMovieMotionHumanRefusal} `base` on `impulse` when the entry
    *   does not stand on both feet, or when the push is beyond capture
    *   (feasible: the impulse the steps catch; fix: a fall, or a smaller push);
-   *   `parameter` on `time` when the steps outlast the act.
+   *   `parameter` on `time` when the steps outlast the act; `reach` on
+   *   `impulse` when a landing is horizontally beyond a leg's reach.
    */
   export function capture<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -683,13 +690,6 @@ export namespace AutoMovieMotionHumanStep {
         ),
       },
     ];
-    // The root follows the ankles' mean, which moves on each swing's
-    // minimum-jerk progress and rests at every boundary, so stops at the
-    // boundaries hold it exactly.
-    const boundaries: readonly ICaptureStood[] = [
-      entered,
-      ...steps.map((step: ICaptureStep): ICaptureStood => step.stood),
-    ];
     const origin: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       feet.left.ankle,
       feet.right.ankle,
@@ -698,32 +698,59 @@ export namespace AutoMovieMotionHumanStep {
     const heading: IAutoMovieQuaternion = humanPostureHeading(
       context.entry.posture,
     );
+    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> =
+      prepareHipJoints(body)(root, heading, context.entry.posture.joints.hips);
+    const short: ReturnType<ReturnType<typeof prepareHumanPostureShort>> =
+      prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE);
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
           start,
           end: total,
-          position: boundaries.map(
-            (stood: ICaptureStood): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-              const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-                AutoMovieEngineVector3.prepareLerp(
-                  stood.left.ankle,
-                  stood.right.ankle,
-                )(0.5),
-                origin,
+          position: [
+            { type: "stop", time: start, value: root },
+            ...steps.map(({ stood }): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+              const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+                stood.left.ankle,
+                stood.right.ankle,
+              )(0.5);
+              const moved: IAutoMovieVector3 = {
+                x: middle.x - origin.x,
+                y: 0,
+                z: middle.z - origin.z,
+              };
+              const leftDrop: number = short(
+                AutoMovieEngineVector3.add(hips.left, moved),
+                stood.left.ankle,
               );
+              const rightDrop: number = short(
+                AutoMovieEngineVector3.add(hips.right, moved),
+                stood.right.ankle,
+              );
+              if (leftDrop === -Infinity || rightDrop === -Infinity)
+                throw new AutoMovieMotionHumanRefusal({
+                  kind: "reach",
+                  axis: "impulse",
+                  value: props.impulse,
+                  reason: `the landing at ${stood.time} s puts a planted ankle beyond its hip's horizontal reach`,
+                  fix: "use a fall, or a smaller push",
+                });
               return {
                 type: "stop",
                 time: stood.time,
-                value: { x: root.x + moved.x, y: root.y, z: root.z + moved.z },
+                value: {
+                  x: root.x + moved.x,
+                  y: root.y - Math.max(0, leftDrop, rightDrop),
+                  z: root.z + moved.z,
+                },
               };
-            },
-          ),
+            }),
+          ],
           rotation: [{ type: "stop", time: start, value: heading }],
         }),
-        ...moves
-          .filter(({ swings }: ICaptureFoot): boolean => swings.length !== 0)
-          .map(({ side, swings: own }: ICaptureFoot): IAutoMovieMotionHumanPreparedLimb => {
+        ...moves.map(
+          ({ side, swings: own }: ICaptureFoot): IAutoMovieMotionHumanPreparedLimb => {
+            const first: ICaptureSwing | undefined = own[0];
             const keys: IHumanLegKey[] = own.flatMap(
               (swing: ICaptureSwing): IHumanLegKey[] => {
                 const apex: IAutoMovieMotionHumanFoot.IPlacement =
@@ -754,15 +781,23 @@ export namespace AutoMovieMotionHumanStep {
                 ];
               },
             );
-            const last: ICaptureSwing = own[own.length - 1]!;
+            const last: ICaptureSwing | undefined = own.at(-1);
             return prepareHumanLegTrack(context, {
               side,
-              start: own[0]!.start,
+              start,
               end: total,
-              settled: own[0]!.end,
+              ...(first === undefined ? {} : { settled: first.end }),
               keys: [
+                ...(first?.start === start
+                  ? []
+                  : [{
+                      type: "stop" as const,
+                      time: start,
+                      ankle: entered[side].ankle,
+                      rotation: entered[side].rotation,
+                    }]),
                 ...keys,
-                ...(last.end < total
+                ...(last !== undefined && last.end < total
                   ? [
                       {
                         type: "stop" as const,
@@ -774,7 +809,8 @@ export namespace AutoMovieMotionHumanStep {
                   : []),
               ],
             });
-          }),
+          },
+        ),
       ],
       contacts: moves.flatMap(
         ({

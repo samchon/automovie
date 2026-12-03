@@ -172,8 +172,9 @@ export function driveTracked<Link extends string>(
       t: number,
     ): IAutoMovieMotionPose<Link> => {
       const travels: Partial<Record<Link, number>> = {};
+      const sample: vehicleRoll.IRollSample = grid.sample(t, state);
       const displacement: number[] = prepared.map(
-        (belt: IBelt<Link>): number => belt.roll.at(t),
+        (belt: IBelt<Link>): number => belt.roll.atSample(sample),
       );
       for (const [i, belt] of prepared.entries())
         for (const shoe of belt.shoes) shoe.write(displacement[i]!, travels);

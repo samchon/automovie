@@ -18,9 +18,9 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  *
  * 1. On a graded turn, forward and reverse spins and cycle clocks match the
  *    closed form for each wheel's radius about the rear axle's turn centre.
- * 2. At partial pieces, a pose reads the root state, the current roll state
- *    and five quadrature states. At knots and held endpoints it reads only
- *    the root and current roll states. Repeated seeks repeat the same reads.
+ * 2. At partial pieces, a pose reads the root state and five quadrature
+ *    states. At knots and held endpoints it reads only the root state.
+ *    Repeated seeks repeat the same reads.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the direction, grade, wheel geometry and clock reads exercised by the sweep.
  * @evidence contracts/development/testing.md#behavioral-verification Wraps a planned trajectory's state reader in the fixture and observes poses and cycles through AutoMovieMotionVehicle.drive.
@@ -79,17 +79,17 @@ export function test_motions_entity_vehicle_wheel_sampling(): void {
     }));
     const start: number = trajectory.knots[0]!;
     const end: number = trajectory.end;
-    const seeks: [time: number, reads: number][] = [[start - 1, 2]];
+    const seeks: [time: number, reads: number][] = [[start - 1, 1]];
     for (let i: number = 1; i < trajectory.knots.length; ++i) {
       const from: number = trajectory.knots[i - 1]!;
       const to: number = trajectory.knots[i]!;
       seeks.push(
-        [from + (to - from) * 0.125, 7],
-        [from, 2],
-        [from + (to - from) * 0.875, 7],
+        [from + (to - from) * 0.125, 6],
+        [from, 1],
+        [from + (to - from) * 0.875, 6],
       );
     }
-    seeks.push([end, 2], [end + 1, 2], seeks[1]!);
+    seeks.push([end, 1], [end + 1, 1], seeks[1]!);
     for (const [t, expectedReads] of seeks.reverse()) {
       const label: string = (reverse ? "reverse " : "forward ") + t;
       const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);

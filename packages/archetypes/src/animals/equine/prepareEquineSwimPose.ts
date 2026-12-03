@@ -13,7 +13,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedB
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedScapula } from "../quadruped/QuadrupedScapula";
 import type { QuadrupedWorldPose } from "../quadruped/QuadrupedWorldPose";
-import { EquineSwimStroke, prepareEquineSwimStroke } from "./EquineSwimStroke";
+import { EquineSwimStroke } from "./EquineSwimStroke";
 
 /*
  * A floating horse's world pose at one second: the trunk carried level under a
@@ -51,9 +51,9 @@ export function prepareEquineSwimPose(
   const lateral: (angleDeg: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(LATERAL);
   const foreStroke: (phase: number) => EquineSwimStroke.IAngles =
-    prepareEquineSwimStroke("fore");
+    EquineSwimStroke.prepare("fore");
   const hindStroke: (phase: number) => EquineSwimStroke.IAngles =
-    prepareEquineSwimStroke("hind");
+    EquineSwimStroke.prepare("hind");
   // Each bone's parent, at the bone's place in the skeleton's bones.
   const parents: readonly (AutoMovieArchetypeQuadrupedBody.Bone | null)[] =
     AutoMovieArchetypeQuadrupedSkeleton.BONES.map(PARENTS);

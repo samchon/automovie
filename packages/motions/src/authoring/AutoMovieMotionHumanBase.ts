@@ -55,6 +55,7 @@ import { prepareBrace } from "../everyday/internal/brace";
 import { HumanPhysics } from "../law/internal/HumanPhysics";
 import { SURFACE_SWIM_CYCLE_CYCLE } from "../compose/swim/surfaceSwimCycle";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { preparePaceHumanMotion } from "../perform/internal/paceHumanMotion";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { planSwimSurfacePaddle } from "../sport/internal/planSwimSurfacePaddle";
 import { SwimStroke } from "../sport/internal/SwimStroke";
@@ -375,6 +376,8 @@ export namespace AutoMovieMotionHumanBase {
    * The transition reports its actual contact events. A prescribed clock
    * determines when the body settles and when the hold ends. For a mount,
    * those times reach the support and limb preparation before it fits.
+   * A natural descent can lengthen its moving phase to meet the arms' pace.
+   * Its seated hold keeps its duration.
    * @param context The entered body and the support readers.
    * @param props The destination support and the desired seated posture.
    * @param timing An optional surrounding action's seat instants.
@@ -385,11 +388,19 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanSit.IParams,
     timing?: IAutoMovieMotionHumanBase.ISeatClock,
   ): IAutoMovieMotionHumanBase.IPreparedSeating {
-    const planned: IAutoMovieMotionHumanActionPlan = HumanSeating.prepare(
-      { ...context, params: props },
-      timing,
-    );
-    const motion: IHumanPlan = planHumanAction(planned, context);
+    function prepare(
+      entered: IAutoMovieMotionHumanActionContext,
+    ): IAutoMovieMotionHumanActionPlan {
+      return HumanSeating.prepare({ ...entered, params: props }, timing);
+    }
+    const { context: paced, motion: planned }: Pick<
+      preparePaceHumanMotion.IPaced<IAutoMovieMotionHumanActionPlan>,
+      "context" | "motion"
+    > =
+      timing === undefined && context.handover === undefined
+        ? preparePaceHumanMotion(prepare)(context)
+        : { context, motion: prepare(context) };
+    const motion: IHumanPlan = planHumanAction(planned, paced);
     function eventTime(name: string): number {
       // Both seating routes declare these instants on the same body and clock.
       return (

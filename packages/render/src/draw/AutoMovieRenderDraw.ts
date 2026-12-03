@@ -504,10 +504,10 @@ export namespace AutoMovieRenderDraw {
    *    call's second, by `seekShot` when it is a transition's outgoing shot, so
    *    marks, trails, diagnostics, mouths, the camera record and every
    *    structural pass follow the shot on screen. When the subject supplies
-   *    diagnostics, the draw observes the settled scene before the fresh
-   *    inspection is applied, and no seek occurs between this application and
-   *    drawing. The subject's `beforeDraw` runs right after this and every
-   *    other placement, a layer's and each sample's, before any pass's render
+   *    diagnostics, the draw observes the settled scene on the requested
+   *    diagnostic passes before applying the fresh inspection. Drawing uses
+   *    that placement. The subject's `beforeDraw` runs after each placement,
+   *    including transition layers and sub-frame samples, before the render
    *    mode applies;
    * 5. Draws through the camera `AutoMovieRenderInspectionCamera.resolveView`
    *    gives, mark lines at the supersampling factor's width: the `beauty`
@@ -699,13 +699,7 @@ export namespace AutoMovieRenderDraw {
   ): IAutoMovieInspectionDiagnostics | undefined {
     if (subject.inspectPlaced === undefined) return undefined;
     const { scene, camera, width, height, fps, durationSeconds } = subject;
-    const aspect: number = width / height;
-    if (camera.aspect !== aspect) {
-      camera.aspect = aspect;
-      camera.updateProjectionMatrix();
-    }
-    scene.updateMatrixWorld();
-    camera.updateWorldMatrix(true, false);
+    updateInspectionTransforms(subject);
 
     const index: number = Math.round(seconds * fps);
     const outputFrame: number | undefined =
@@ -992,13 +986,16 @@ async function drawCall(
     { ...call.request, stroke: call.request.stroke * factor },
     call.seconds,
     (): void => {
-      diagnostics = AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
-        scene,
-        call.seconds,
-        delivery ? "delivery" : "capture",
-        { renderer, factor: SUPERSAMPLE },
-        picture.byShot,
-      );
+      if (call.omitInspectionDiagnostics !== true)
+        diagnostics = AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
+          scene,
+          call.seconds,
+          delivery ? "delivery" : "capture",
+          { renderer, factor: SUPERSAMPLE },
+          picture.byShot,
+        );
+      else if (scene.inspectPlaced !== undefined)
+        updateInspectionTransforms(scene);
       scene.beforeDraw?.(renderer, call.seconds);
       // Picks read the delivered surfaces, before the inspection swaps
       // materials or layers, through the camera the picture is drawn with.
@@ -1054,6 +1051,18 @@ async function drawCall(
     motionTrails,
     mouths: placement.mouths(),
   });
+}
+
+/** Set the delivery projection and make the placed transforms current. */
+function updateInspectionTransforms(subject: IAutoMovieRenderDrawScene): void {
+  const { scene, camera, width, height } = subject;
+  const aspect: number = width / height;
+  if (camera.aspect !== aspect) {
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+  }
+  scene.updateMatrixWorld();
+  camera.updateWorldMatrix(true, false);
 }
 
 /*

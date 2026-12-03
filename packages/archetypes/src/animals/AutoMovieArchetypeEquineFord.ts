@@ -21,10 +21,10 @@ import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupe
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
 import { EquineFordBarReads } from "./equine/EquineFordBarReads";
 import { EquineFordConstants } from "./equine/EquineFordConstants";
-import { prepareEquineSwimPose } from "./equine/EquineSwimPose";
+import { prepareEquineSwimPose } from "./equine/prepareEquineSwimPose";
 import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
-import { prepareQuadrupedFootingClearance } from "./quadruped/QuadrupedFootingClearance";
-import { prepareQuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
+import { prepareQuadrupedFootingClearance } from "./quadruped/prepareQuadrupedFootingClearance";
+import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 import { QuadrupedWorldPose } from "./quadruped/QuadrupedWorldPose";
 
 /** Operations for an equid crossing authored water and banks. */
@@ -223,7 +223,7 @@ function equineFord<Id extends string, D extends string>(
       (
         limb: AutoMovieArchetypeQuadrupedBody.Limb,
       ): ((transform: IAutoMovieTransform | null) => number) =>
-        prepareQuadrupedRestFloor(
+        QuadrupedRestFloor.prepare(
           EquineFordBarReads.part(
             animal,
             AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
@@ -231,7 +231,7 @@ function equineFord<Id extends string, D extends string>(
         ),
     );
   const headFloor: (transform: IAutoMovieTransform | null) => number =
-    prepareQuadrupedRestFloor(EquineFordBarReads.part(animal, "head"));
+    QuadrupedRestFloor.prepare(EquineFordBarReads.part(animal, "head"));
   const sweep: number =
     level +
     Math.min(

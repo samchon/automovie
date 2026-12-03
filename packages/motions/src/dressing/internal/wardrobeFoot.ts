@@ -281,16 +281,15 @@ export function wardrobeFoot(
       prepareHeldBend({ posture: atWork });
     function armGrip(
       posture: IAutoMovieMotionHumanPosture,
-      grip: IAutoMovieRigidTransform,
+      wrist: IAutoMovieMotionHumanHand.IWrist,
+      prepared?: IAutoMovieVector3,
     ): IAutoMovieMotionHumanPosture {
-      const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(
-        grip.position,
-        grip.rotation,
-      );
       const bend: IAutoMovieVector3 =
-        posture.joints === atWork.joints
-          ? heldBend(wrist)
-          : bendAt({ posture, ...wrist });
+        prepared !== undefined
+          ? { ...prepared }
+          : posture.joints === atWork.joints
+            ? heldBend(wrist)
+            : bendAt({ posture, ...wrist });
       return {
         ...posture,
         limbs: { ...posture.limbs, [limb]: armGoal(wrist, bend) },
@@ -298,7 +297,9 @@ export function wardrobeFoot(
     }
     const offset: IAutoMovieRigidTransform = picked?.frame ??
       AutoMovieEngineRigidTransform.prepareRelative(
-        gripOf(armGrip(atWork, removalGrip!)),
+        gripOf(
+          armGrip(atWork, wristAt(removalGrip!.position, removalGrip!.rotation)),
+        ),
       )(worn);
     const fit: ReturnType<typeof AutoMovieEngineRigidTransform.prepareParent> =
       pickedParent ?? AutoMovieEngineRigidTransform.prepareParent(offset);
@@ -315,12 +316,39 @@ export function wardrobeFoot(
     const pass = wardrobeHands.preparePath(taking, crossing);
     const finishGrip = wardrobeHands.preparePath(crossing, terminal);
     const returnGrip = wardrobeHands.preparePath(terminal, resting);
+    const heldGrip: IAutoMovieRigidTransform = (remove ? pass : finishGrip)(0);
+    const heldWrist: IAutoMovieMotionHumanHand.IWrist = wristAt(
+      heldGrip.position,
+      heldGrip.rotation,
+    );
     // Each leg of the hand's route holds from its start to the next one's.
     function target(t: number): IAutoMovieRigidTransform {
       if (t < gripTime) return approach(t / gripTime);
-      if (t < passTime) return pass((t - gripTime) / (passTime - gripTime));
-      if (t < finish) return finishGrip((t - passTime) / (finish - passTime));
+      if (t < passTime)
+        return remove ? heldGrip : pass((t - gripTime) / (passTime - gripTime));
+      if (t < finish)
+        return remove
+          ? finishGrip((t - passTime) / (finish - passTime))
+          : heldGrip;
       return returnGrip((t - finish) / (base.end - finish));
+    }
+    // The stationary grip and its bend are fixed at the preflight key. The
+    // leg's path still supplies the changing collision frames to the solver.
+    let heldHint: IAutoMovieVector3 | undefined;
+    function aim(
+      t: number,
+      grip: IAutoMovieRigidTransform,
+    ): IAutoMovieMotionHumanPosture {
+      const at: IAutoMovieMotionHumanPosture = base.posture(t);
+      const stationary: boolean = grip === heldGrip;
+      const wrist: IAutoMovieMotionHumanHand.IWrist = stationary
+        ? { point: { ...heldWrist.point }, rotation: { ...heldWrist.rotation } }
+        : wristAt(grip.position, grip.rotation);
+      return armGrip(
+        at,
+        wrist,
+        stationary && at.joints === atWork.joints ? heldHint : undefined,
+      );
     }
     // A demand that leaves the arm out takes no goal of it.
     // The trajectory reads the body and its grip goal separately at the same
@@ -330,7 +358,7 @@ export function wardrobeFoot(
     function posture(t: number): IAutoMovieMotionHumanPosture {
       const known: IAutoMovieMotionHumanPosture | undefined = samples?.get(t);
       if (known !== undefined) return known;
-      const aimed: IAutoMovieMotionHumanPosture = armGrip(base.posture(t), target(t));
+      const aimed: IAutoMovieMotionHumanPosture = aim(t, target(t));
       samples?.set(t, aimed);
       return aimed;
     }
@@ -347,9 +375,14 @@ export function wardrobeFoot(
     // the foot takes the footwear is a reach this body lacks, not a wrong
     // wearable.
     for (const t of [gripTime, passTime, finish]) {
+      const grip: IAutoMovieRigidTransform = target(t);
+      const aimed: IAutoMovieMotionHumanPosture = samples.get(t) ?? aim(t, grip);
+      samples.set(t, aimed);
+      if (grip === heldGrip && aimed.joints === atWork.joints)
+        heldHint = { ...aimed.limbs[limb]!.bend };
       const miss: number = AutoMovieEngineVector3.distance(
-        gripOf(posture(t)).position,
-        target(t).position,
+        gripOf(aimed).position,
+        grip.position,
       );
       if (miss > wardrobeHands.MISS)
         throw new AutoMovieMotionHumanRefusal({

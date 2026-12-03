@@ -1,21 +1,34 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  type AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
 import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import type { IHumanShuffle } from "./IHumanShuffle";
-import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
+import { prepareHumanCurve } from "./prepareHumanCurve";
 
-/*
- * The root over stepping feet: it follows the mean of the two ankles'
- * displacement from the entry's, keyed wherever a foot is, and turns its
- * heading with the stance.
+/**
+ * Prepare the shuffle root over both ankles.
+ *
+ * Keep the ankle midpoint's horizontal travel and lower the pelvis at the
+ * foot keys to keep both legs within reach. The shared footskate correction
+ * gives the vertical limit (Kovar, Schreiner and Gleicher 2002).
  */
 export function prepareHumanShuffleRoot(
   context: IAutoMovieMotionHumanActionContext,
@@ -36,35 +49,18 @@ export function prepareHumanShuffleRoot(
         i === 0 || time > all[i - 1]!,
     );
   const feet: readonly IFoot[] = legs.map(
-    ({ position, limb }: IAutoMovieMotionHumanPreparedLimb): IFoot => ({
-      ankle: prepareReadPreparedVector(position),
-      entered: shuffle.entry[limb === "leftLeg" ? "left" : "right"].ankle,
-    }),
+    ({ position, limb }: IAutoMovieMotionHumanPreparedLimb): IFoot => {
+      const side: AutoMovieHumanSide = limb === "leftLeg" ? "left" : "right";
+      return {
+        side,
+        ankle: prepareReadPreparedVector(position),
+        entered: shuffle.entry[side].ankle,
+      };
+    },
   );
-  return prepareHumanRootTrack({
-    start: shuffle.lift,
-    end: shuffle.end,
-    position: times.map(
-      (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-        type: i === 0 || i === times.length - 1 ? "stop" : "pass",
-        time,
-        value: feet.reduce(
-          (
-            root: IAutoMovieVector3,
-            { ankle, entered }: IFoot,
-          ): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.addScaled(
-              root,
-              AutoMovieEngineVector3.horizontal(
-                AutoMovieEngineVector3.subtract(ankle(time), entered),
-              ),
-              0.5,
-            ),
-          context.entry.posture.root,
-        ),
-      }),
-    ),
-    rotation: Array.from(
+  const rotation: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
+    type: "rotation",
+    keys: Array.from(
       { length: shuffle.count + 1 },
       (
         _unused: unknown,
@@ -79,12 +75,83 @@ export function prepareHumanShuffleRoot(
       }),
     ),
   });
+  const heading: ReturnType<typeof prepareReadPreparedRotation> =
+    prepareReadPreparedRotation(rotation);
+  const { posture }: IAutoMovieMotionHumanActionContext["entry"] =
+    context.entry;
+  const hipOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> =
+    prepareHipJoints(context.body)(
+      { x: 0, y: 0, z: 0 },
+      AutoMovieEngineQuaternion.identity(),
+      posture.joints.hips,
+    );
+  const short: ReturnType<ReturnType<typeof prepareHumanPostureShort>> =
+    prepareHumanPostureShort(context.body)(HUMAN_POSTURE_KNEE);
+  const position: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
+    type: "vector",
+    keys: times.map(
+      (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+        const ankles: IAutoMovieVector3[] = feet.map(
+          ({ ankle }: IFoot): IAutoMovieVector3 => ankle(time),
+        );
+        const root: IAutoMovieVector3 = feet.reduce(
+          (
+            previous: IAutoMovieVector3,
+            { entered }: IFoot,
+            j: number,
+          ): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.addScaled(
+              previous,
+              AutoMovieEngineVector3.horizontal(
+                AutoMovieEngineVector3.subtract(ankles[j]!, entered),
+              ),
+              0.5,
+            ),
+          posture.root,
+        );
+        let drop: number = 0;
+        if (i !== 0) {
+          const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
+            AutoMovieEngineRigidTransform.preparePoint({
+              position: root,
+              rotation: heading(time),
+            });
+          for (const [j, { side }] of feet.entries()) {
+            const needed: number = short(place(hipOffsets[side]), ankles[j]!);
+            if (needed === -Infinity)
+              throw new AutoMovieMotionHumanRefusal({
+                kind: "reach",
+                axis: "travel",
+                value: shuffle.travel,
+                reason: `the ${side} ankle lies beyond its hip's horizontal reach at ${time} s`,
+                fix: "take shorter steps",
+              });
+            drop = Math.max(drop, needed);
+          }
+        }
+        return {
+          type: i === 0 || i === times.length - 1 ? "stop" : "pass",
+          time,
+          value: { ...root, y: root.y - drop },
+        };
+      },
+    ),
+  });
+  return {
+    type: "root",
+    start: shuffle.lift,
+    end: shuffle.end,
+    position,
+    rotation,
+  };
 }
 
 /*
- * A moving foot.
+ * An ankle track that the root has to reach.
  */
 interface IFoot {
+  side: AutoMovieHumanSide;
+
   /* Its ankle at a second, metres. */
   ankle: (t: number) => IAutoMovieVector3;
 

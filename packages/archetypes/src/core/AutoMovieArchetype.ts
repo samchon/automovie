@@ -26,7 +26,7 @@ import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 import { ArchetypeBody } from "./internal/ArchetypeBody";
 import { ArchetypeShapes } from "./internal/ArchetypeShapes";
 import { archetypeAffordance } from "./internal/archetypeAffordance";
-import { preparePoseArchetype } from "./internal/poseArchetype";
+import { preparePoseArchetype } from "./internal/preparePoseArchetype";
 import { reposeArchetype } from "./internal/reposeArchetype";
 
 /**

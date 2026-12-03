@@ -229,6 +229,7 @@ export namespace EquineComfortRows {
       keys: [1],
       events: [],
       goal: (): EquineBodyPose.IGoal => still,
+      fixedGoal: true,
       hold: (t: number): EquineBodyPose.IGoal => ({
         trunk: AutoMovieArchetypeFrame.chain(
           EquineBodyPose.turn(

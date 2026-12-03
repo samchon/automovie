@@ -1,6 +1,5 @@
 import {
   AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -9,13 +8,16 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmShapes } from "./HumanArmShapes";
+import { prepareHumanArmSweepEnds } from "./HumanArmSweepGradient";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
-import { prepareHumanArmWaypointJacobian } from "./HumanArmTrajectoryJacobians";
-import { prepareHumanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
+import {
+  prepareHumanArmCarriedJacobian,
+  prepareHumanArmWaypointJacobian,
+} from "./HumanArmTrajectoryJacobians";
 import type { IHumanArmClearRow } from "./IHumanArmClearRow";
 
 /*
@@ -185,8 +187,8 @@ export namespace HumanArmTrajectoryClear {
               swept = undefined;
             }
         // A sweep of the interval from waypoint `k` spans its own frame step
-        // (`from` to `other`), read in the shape's frame at `k`; its row is
-        // made at the step's later end where that lies inside the transport.
+        // (`from` to `other`), read in the shape's frame at `k`. Center the
+        // detour at the step's later end when it lies inside the transport.
         for (const sweep of at.swept[a]?.[k] ?? []) {
           const short: number = 1000 * (sweep.lower - sweep.clear);
           if (short <= excess) continue;
@@ -194,15 +196,14 @@ export namespace HumanArmTrajectoryClear {
           excess = short;
           deepest = short;
           waypoint = later ? sweep.other : sweep.from;
-          swept = { sweep, later, read: k };
+          swept = { sweep, read: k };
         }
       }
       if (waypoint < 0 || !inner(waypoint)) return undefined;
 
       // Each pair near its bound there, a row: the change of its distance by
       // a change of the arm's coordinates, millimetres per unit, and what the
-      // distance must gain to reach its bound less the tolerance. Only this
-      // waypoint's Jacobian is read, so only it is made.
+      // distance must gain to reach its bound less the tolerance.
       const jac: IHumanArmTrajectoryJacobiansJacobian = jacobianAt(waypoint)(
         x,
         at,
@@ -216,25 +217,32 @@ export namespace HumanArmTrajectoryClear {
       > = at.pairs[a]![waypoint]!;
       const rows: IHumanArmClearRow[] = [];
 
-      // A sweep's row at its inner end: the shape's normal at that end of the
-      // swept probe, read in the shape's frame at the interval's first
-      // waypoint, where the sweep's ends are carried, and turned back into
-      // that end's own frame, on the end's own Jacobian.
+      // Differentiate clearance at the chord's closest point. Each endpoint
+      // contributes in proportion to the detour's weight at its current ratio.
+      const ratio: number = ratios[waypoint]!;
       if (swept !== undefined) {
-        const { sweep, later, read } = swept;
-        const g: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(later ? sweep.turn : sweep.first),
-          HumanArmShapes.prepareNormal(
-            c.frames[a]![read]!,
-            sweep.shape,
-          )(later ? sweep.to : sweep.start),
-        );
+        const { sweep, read } = swept;
+        const gradients: readonly [IAutoMovieVector3, IAutoMovieVector3] =
+          prepareHumanArmSweepEnds(c.frames[a]![read]!.shapes[sweep.shape]!)(
+            sweep,
+          );
+        const endpoints: readonly [number, number] = [sweep.from, sweep.other];
+        const weight: (ratio: number) => number = prepareBump(ratio);
+        const coef: number[] = new Array<number>(c.free[a]!.length).fill(0);
+        for (const [i, endpoint] of endpoints.entries()) {
+          if (endpoint <= from || endpoint >= to) continue;
+          const share: number = weight(ratios[endpoint]!);
+          const gradient: IAutoMovieVector3 = gradients[i]!;
+          const endpointJacobian: IHumanArmTrajectoryJacobiansJacobian =
+            endpoint === waypoint ? jac : jacobianAt(endpoint)(x, at);
+          endpointJacobian.probe(sweep.probe).forEach(
+            (column: IAutoMovieVector3, d: number): void => {
+              coef[d]! += share * AutoMovieEngineVector3.dot(column, gradient);
+            },
+          );
+        }
         rows.push({
-          coef: jac
-            .probe(sweep.probe)
-            .map((v: IAutoMovieVector3): number =>
-              AutoMovieEngineVector3.dot(v, g),
-            ),
+          coef,
           gain: deepest + HUMAN_ARM_TRAJECTORY_TOLERANCE,
         });
       }
@@ -286,7 +294,7 @@ export namespace HumanArmTrajectoryClear {
       c.free[a]!.forEach((d: number, f: number): void => {
         delta[a]![d] = step[f]!;
       });
-      return { ratio: ratios[waypoint]!, delta, depth: excess };
+      return { ratio, delta, depth: excess };
     };
   }
 }
@@ -407,11 +415,6 @@ interface ISweptRow {
    * The sweep.
    */
   sweep: HumanArmTrajectorySweep.ISwept;
-
-  /*
-   * Whether its row is made at its step's later end, other.
-   */
-  later: boolean;
 
   /*
    * The waypoint whose interval it was read over, its shape's frame.

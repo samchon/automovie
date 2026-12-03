@@ -57,13 +57,24 @@ export function prepareHumanShuffle<Instant extends string>(
     });
   const legs: readonly IAutoMovieMotionHumanPreparedLimb[] = feetWindows
     .filter(
-      ({ windows }: IFootWindows): boolean => windows.length !== 0,
+      ({ side, windows }: IFootWindows): boolean =>
+        windows.length !== 0 || context.entry.feet[side].planted,
     )
     .map(
       ({ side, windows }: IFootWindows): IAutoMovieMotionHumanPreparedLimb =>
         prepareHumanLegTrack(context, {
           side,
-          keys: keyHumanShuffleFoot(context.body, shuffle, feet, side, windows),
+          keys:
+            windows.length === 0
+              ? [
+                  {
+                    type: "stop",
+                    time: shuffle.lift,
+                    ankle: shuffle.entry[side].ankle,
+                    rotation: shuffle.entry[side].rotation,
+                  },
+                ]
+              : keyHumanShuffleFoot(context.body, shuffle, feet, side, windows),
           start: shuffle.lift,
           end: shuffle.end,
         }),

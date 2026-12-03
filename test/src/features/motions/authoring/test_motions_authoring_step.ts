@@ -48,10 +48,11 @@ import { vclose } from "../../internal/vclose";
  *    `impulse`). A push 1 µN·s above that limit has the same refusal. A push
  *    1 µN·s below needs a longer window (`parameter`, axis `time`) and lands
  *    its last step at the end of that window. At 0.7 times the limit,
- *    the k-th landing `capture<k>` falls
- *    exactly `k` step periods after the push, the root keeps its height, the
- *    root's horizontal change equals the ankles' midpoint's at the end, and
- *    the feet move along the push; the four defaults read are reported.
+ *    `capture<k>` falls exactly `k` step periods after the push. The opening
+ *    plants hold until lift. The root follows the ankles' midpoint in the
+ *    horizontal plane and lowers when the original height puts an ankle
+ *    beyond reach. An entry with deeper knee bend keeps its height on another
+ *    capture. The part reports the four defaults it reads.
  * 4. `stance`: a hand goal within reach chooses `stay` at the entry root; a
  *    goal 1.1 m ahead chooses `step`, its root moved toward the goal by
  *    exactly the step `Reach.measure` says it needs; the candidates' order
@@ -155,8 +156,9 @@ export async function test_motions_authoring_step(): Promise<void> {
   const push = (
     impulse: IAutoMovieVector3,
     phases: typeof pushPhases = pushPhases,
+    actor: IAutoMovieMotionHumanActionContext = context,
   ): IAutoMovieMotionHumanPreparedPart =>
-    AutoMovieMotionHumanStep.capture(context, {
+    AutoMovieMotionHumanStep.capture(actor, {
       phases,
       impulse,
       time: "recover",
@@ -230,24 +232,107 @@ export async function test_motions_authoring_step(): Promise<void> {
           nclose(e.time, at + (k + 1) * period, 1e-9),
       ),
   );
+  const openingPlants = shoved.contacts.filter((window) => window.start === 0);
   TestValidator.predicate(
-    "the root keeps its height while catching the push",
-    samples
-      .filter((t) => t <= end)
-      .every((t) => nclose(caught(t).root.y, entry.posture.root.y, 1e-9)),
+    "both opening ankles hold their place through their first plant",
+    openingPlants.length === 2 &&
+      openingPlants.every((window) => {
+        const side = window.part === "leftFoot" ? "left" : "right";
+        const sample: number = end * window.end * (1 - Number.EPSILON);
+        return vclose(feet(caught(sample))[side], entry.feet[side].ankle, 1e-9);
+      }),
   );
-  const ankles = (t: number): IAutoMovieVector3 => {
-    const placed = feet(caught(t));
-    return AutoMovieEngineVector3.prepareLerp(placed.left, placed.right)(0.5);
-  };
-  const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankles(end * (1 - Number.EPSILON)), ankles(0));
+  const opening = feet(caught(0));
+  const final: IAutoMovieMotionHumanPosture = caught(end * (1 - Number.EPSILON));
+  const landed = feet(final);
+  const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieEngineVector3.prepareLerp(landed.left, landed.right)(0.5),
+    AutoMovieEngineVector3.prepareLerp(opening.left, opening.right)(0.5),
+  );
   const rootMoved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    caught(end * (1 - Number.EPSILON)).root,
+    final.root,
     caught(0).root,
   );
   TestValidator.predicate(
     "the root follows the ankles' midpoint along the push",
     nclose(rootMoved.x, moved.x, 1e-9) && nclose(rootMoved.z, moved.z, 1e-9) && moved.z > 0,
+  );
+  const hips = body.poseResolution
+    .prepareBones(["leftUpperLeg", "rightUpperLeg"])
+    .map(display(final));
+  const reach: number = body.measure.thigh + body.measure.shank;
+  const restoredSpans: readonly number[] = (["left", "right"] as const).map(
+    (side): number => {
+      const hip = hips[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+      const ankle = landed[side];
+      return Math.hypot(
+        hip.x - ankle.x,
+        hip.y - rootMoved.y - ankle.y,
+        hip.z - ankle.z,
+      );
+    },
+  );
+  TestValidator.predicate(
+    "the root lowers to reach an ankle beyond the original hip height's reach",
+    rootMoved.y < 0 && restoredSpans.some((span) => span > reach),
+  );
+
+  const roomy: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: {
+        ...entry.posture,
+        root: { ...entry.posture.root, y: entry.posture.root.y - 0.2 },
+        limbs: {
+          ...entry.posture.limbs,
+          leftLeg: {
+            point: entry.feet.left.ankle,
+            bend: {
+              ...entry.feet.left.ankle,
+              z: entry.feet.left.ankle.z + body.measure.shank,
+            },
+            rotation: entry.feet.left.rotation,
+            planted: true,
+          },
+          rightLeg: {
+            point: entry.feet.right.ankle,
+            bend: {
+              ...entry.feet.right.ankle,
+              z: entry.feet.right.ankle.z + body.measure.shank,
+            },
+            rotation: entry.feet.right.rotation,
+            planted: true,
+          },
+        },
+      },
+    },
+  );
+  const roomyRefusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => push({ x: 0, y: 0, z: 1500 }, pushPhases, roomy),
+  );
+  const roomyLimit: number =
+    roomyRefusal?.feasible?.kind === "range"
+      ? roomyRefusal.feasible.maximum ?? 0
+      : 0;
+  const roomyStep: IAutoMovieMotionHumanPreparedPart = push(
+    { x: 0, y: 0, z: 0.7 * roomyLimit },
+    pushPhases,
+    roomy,
+  );
+  const roomyRead: ReadPosture = act(roomy, pushPhases, [roomyStep]);
+  TestValidator.predicate(
+    "a capture with enough knee bend keeps its opening height",
+    roomyStep.events.length > 0 &&
+      samples
+        .filter((t) => t < end)
+        .every((t) => nclose(roomyRead(t).root.y, roomy.entry.posture.root.y, 1e-9)) &&
+      nclose(
+        roomyRead(end * (1 - Number.EPSILON)).root.y,
+        roomy.entry.posture.root.y,
+        1e-9,
+      ),
   );
   TestValidator.equals(
     "capture reports the defaults it read",

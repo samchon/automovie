@@ -82,7 +82,7 @@ export function prepareHumanPerformance(
           HumanPropFlight.prepareSweep(self, state)();
         state.flights =
           (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => flights;
-        state.activeFlight = prepareSelectHumanFlight(flights);
+        state.activeFlight = prepareSelectHumanFlight(flights, true);
         return flights;
       },
     );

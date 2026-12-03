@@ -39,13 +39,16 @@ export function prepareHumanKeyReader(
 ): (t: number) => readonly number[] {
   if (channel.type === "scalar") {
     const scalar: Curve.IPrepared = requireHumanKeyCurve(
-      Curve.prepare(channel.keys, { angle: channel.angle === true }),
+      Curve.prepare(channel.keys, {
+        angle: channel.angle === true,
+        peak: false,
+      }),
     );
     return (t: number): readonly number[] => [scalar.at(t)];
   }
   if (channel.type === "vector") {
     const vector: Curve.IPreparedVector = requireHumanKeyCurve(
-      Curve.prepareVector(channel.keys),
+      Curve.prepareVector(channel.keys, { peak: false }),
     );
     return (t: number): readonly number[] => {
       const v: IAutoMovieVector3 = vector.at(t);

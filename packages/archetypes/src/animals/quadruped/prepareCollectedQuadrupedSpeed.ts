@@ -1,27 +1,12 @@
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 
-/*
- * The speed a collected explicit gait's clock is read at: the speed inside
- * its declared domain, and its fastest row while the horse is still above it
- * but inside the parent gait's domain it is being collected out of.
- * Parameter species: The ride's species and selected table.
- * Parameter gait: The committed gait.
- * Parameter speed: The trajectory speed, metres per second.
- * Parameter withers: The animal's withers height, metres.
- * Returns: The speed to read the strict table at; unchanged when no
- * collection rule applies, so the strict reader still refuses.
+/**
+ * Prepare a collected gait's speed range and its parent gait's range.
+ *
+ * The reader caps a speed still inside the parent range at the collected
+ * gait's maximum. The strict gait reader handles speeds outside both ranges.
  */
-export function collectedQuadrupedSpeed(
-  species: AutoMovieArchetypeQuadruped.ISpecies,
-  gait: AutoMovieArchetypeQuadrupedGait.Gait,
-  speed: number,
-  withers: number,
-): number {
-  return prepareCollectedQuadrupedSpeed(species, gait, withers)(speed);
-}
-
-/* Prepare the collected gait's fixed own and parent range. */
 export function prepareCollectedQuadrupedSpeed(
   species: AutoMovieArchetypeQuadruped.ISpecies,
   gait: AutoMovieArchetypeQuadrupedGait.Gait,

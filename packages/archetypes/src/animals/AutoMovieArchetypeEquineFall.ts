@@ -19,7 +19,7 @@ import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedLateralRest } from "./AutoMovieArchetypeQuadrupedLateralRest";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
-import { prepareEquineBlend } from "./equine/EquineBlend";
+import { prepareEquineBlend } from "./equine/prepareEquineBlend";
 
 /**
  * A trained fall from a canter or gallop onto prepared ground: the horse goes

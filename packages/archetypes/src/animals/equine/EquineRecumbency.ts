@@ -15,8 +15,8 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../AutoMovieArchetypeEquineExpressionCue";
-import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
-import { prepareEquineBlend } from "./EquineBlend";
+import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import { prepareEquineBlend } from "./prepareEquineBlend";
 
 /*
  * Lateral recumbency with the limbs extended, as a mare lies during the
@@ -28,7 +28,7 @@ import { prepareEquineBlend } from "./EquineBlend";
  * so all four limbs lie extended, and set down so its lowest part rests on the
  * floor. The horse goes down into it over the authored seconds by blending its
  * halted pose into the lying one on a minimum-jerk share, held on the floor by
- * its lowest part (`EquineBlend`), holds still, and rises back by the reverse
+ * its lowest part (`prepareEquineBlend`), holds still, and rises back by the reverse
  * blend. The lower limbs, which stand out a little from the barrel's side, bear
  * with the flank.
  */
@@ -107,7 +107,7 @@ export namespace EquineRecumbency {
       ...posed.parts
         .filter((part: IAutoMovieModelPart): boolean => part.transform !== null)
         .map((part: IAutoMovieModelPart): number =>
-          prepareQuadrupedRestFloor(
+          QuadrupedRestFloor.prepare(
             part,
             cells,
           )(AutoMovieArchetypeFrame.compose(turned, part.transform!)),

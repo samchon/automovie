@@ -132,6 +132,8 @@ function plan(
     context.body.measure.upperArm + context.body.measure.forearm;
   const supported: IAutoMovieVector3 | undefined =
     support === null ? undefined : supportPoint(tool, support);
+  const handAt: ReturnType<typeof StrikingHeld.prepareHandOffset> =
+    StrikingHeld.prepareHandOffset(tool, 0);
   const staged: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(context, {
     tool,
     clock,
@@ -150,12 +152,7 @@ function plan(
         AutoMovieEngineVector3.scale(world(pose.grip), arm),
       );
       const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-        StrikingHeld.prepareHand(
-          tool,
-          0,
-          world(pose.axis),
-          world(pose.roll),
-        )(origin);
+        handAt(world(pose.axis), world(pose.roll))(origin);
       // A two-handed prop turns about the middle of its hands: the authored
       // grip is that middle, so the support site never sweeps a full grip
       // spacing around the leading hand, out of the other arm's reach.

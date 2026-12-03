@@ -30,15 +30,16 @@ type IShape = ReadonlySet<string>;
  * `A.B` passed as an argument. Reading a member, `A.f(…)` or `A.B.x`, and
  * naming it in a type, `typeof A` or `A.IType`, are not value uses. A
  * namespace merged with a function, class, enum or variable of its name is
- * read as that value and not counted.
+ * read as that value and not counted. References resolve to their lexical
+ * declaration, so shadowing declarations have their own bindings.
  *
  * Scenarios:
  *
- * 1. Hand-written sources report exactly the namespace passed as an argument,
- *    the nested namespace assigned, the imported namespace registered in an
- *    object and spread, and none of the member calls, the type queries, the
- *    type-only namespace passed nor the function merged with a namespace, so
- *    the check cannot pass by reading nothing.
+ * 1. Hand-written sources report a namespace argument, a nested namespace
+ *    assignment, and an imported alias in object properties and spreads.
+ *    Member calls, type queries, type-only namespaces and merged functions
+ *    retain their exemption. Parameters, locals and nested declarations
+ *    using the same name are resolved to their own bindings.
  * 2. No package source uses a namespace as a value.
  */
 export async function test_preparation_namespace_values(): Promise<void> {
@@ -59,6 +60,13 @@ export async function test_preparation_namespace_values(): Promise<void> {
       "const ready: number = punch.phases.READY + punch.plan();",
       "type IPunchLaw = typeof punch | typeof punch.phases;",
       "register(IPunch, merged);",
+      "function parameter(punch: { phases: object }): object {",
+      "  return punch.phases;",
+      "}",
+      "export namespace scoped {",
+      "  namespace punch { export const READY: number = 0; }",
+      "  register(punch);",
+      "}",
     ].join("\n"),
   );
   const reader: IPackageSourceFile = parsePackageSource(
@@ -69,6 +77,13 @@ export async function test_preparation_namespace_values(): Promise<void> {
       'import type { IPunch } from "../../striking/internal/punch";',
       "export const STRIKES: object = { punch: law, ...law };",
       "const reach: IPunch.IParams = { reach: law.plan() };",
+      "function parameter(law: object): object { return { law }; }",
+      "function local(): object {",
+      "  const law: object = {};",
+      "  return { law, ...law };",
+      "}",
+      "function property(host: { law: object }): object { return host.law; }",
+      "register({ law });",
     ].join("\n"),
   );
   const fixture: IPackageSourceViolation[] = namespaceViolations([
@@ -99,6 +114,7 @@ export async function test_preparation_namespace_values(): Promise<void> {
     [
       "3 namespace `law` used as a value",
       "3 namespace `law` used as a value",
+      "11 namespace `law` used as a value",
     ],
   );
 
@@ -128,7 +144,8 @@ function namespaceViolations(
       for (const entry of shape) union.add(entry);
     }
   }
-  const violations: IPackageSourceViolation[] = [];
+  const candidates: INamespaceUse[] = [];
+  const sources: Map<string, ts.SourceFile> = new Map();
   for (const file of files) {
     const bound: Map<string, IShape> = new Map(declared.get(file)!);
     for (const [local, binding] of sourceImports(file.source)) {
@@ -146,15 +163,64 @@ function namespaceViolations(
       const shape: IShape | undefined = bound.get(node.text);
       if (shape === undefined || !isReference(node)) continue;
       const used: ts.Node | undefined = valueUse(node, shape);
-      if (used !== undefined)
-        violations.push({
-          file,
-          node: used,
-          detail: `namespace \`${used.getText(file.source)}\` used as a value`,
-        });
+      if (used === undefined) continue;
+      candidates.push({ file, reference: node, used });
+      sources.set(file.source.fileName, file.source);
     }
   }
+  if (candidates.length === 0) return [];
+
+  const options: ts.CompilerOptions = {
+    noResolve: true,
+    noLib: true,
+    types: [],
+  };
+  const host: ts.CompilerHost = ts.createCompilerHost(options);
+  host.getSourceFile = (fileName: string): ts.SourceFile | undefined =>
+    sources.get(fileName);
+  host.resolveModuleNameLiterals = (names) =>
+    names.map(() => ({ resolvedModule: undefined }));
+  const checker: ts.TypeChecker = ts
+    .createProgram([...sources.keys()], options, host)
+    .getTypeChecker();
+
+  const violations: IPackageSourceViolation[] = [];
+  for (const { file, reference, used } of candidates)
+    if (readsNamespace(reference, file.source, checker))
+      violations.push({
+        file,
+        node: used,
+        detail: `namespace \`${used.getText(file.source)}\` used as a value`,
+      });
   return violations;
+}
+
+interface INamespaceUse {
+  file: IPackageSourceFile;
+  reference: ts.Identifier;
+  used: ts.Node;
+}
+
+/* Check whether the reference reads the declaration indexed for its name. */
+function readsNamespace(
+  reference: ts.Identifier,
+  source: ts.SourceFile,
+  checker: ts.TypeChecker,
+): boolean {
+  const parent: ts.Node = reference.parent;
+  const binding: ts.Symbol | undefined =
+    ts.isShorthandPropertyAssignment(parent)
+      ? checker.getShorthandAssignmentValueSymbol(parent)
+      : checker.getSymbolAtLocation(reference);
+  return (
+    binding?.declarations?.some((declaration: ts.Declaration): boolean => {
+      if (ts.isModuleDeclaration(declaration))
+        return declaration.parent === source;
+      if (!ts.isImportSpecifier(declaration)) return false;
+      const statement: ts.Node = declaration.parent.parent.parent;
+      return ts.isImportDeclaration(statement) && statement.parent === source;
+    }) ?? true
+  );
 }
 
 /*

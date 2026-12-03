@@ -15,11 +15,9 @@ import type {
 import { AutoMovieRecoveryGeometry } from "../../geometry/AutoMovieRecoveryGeometry";
 import { AutoMovieRecoveryScalarIndex } from "../../geometry/AutoMovieRecoveryScalarIndex";
 import { AutoMovieRecoveryShape } from "../../geometry/AutoMovieRecoveryShape";
+import type { IRecoveryCancellation } from "../../internal/IRecoveryCancellation";
 import { prepareCutExact } from "../../internal/mesh-observations/prepareCutExact";
-import {
-  type IRecoveryCancellation,
-  pollRecoveryCancellation,
-} from "../../internal/pollRecoveryCancellation";
+import { pollRecoveryCancellation } from "../../internal/pollRecoveryCancellation";
 
 /*
  * Observe exact source slabs without reading, converting or fitting

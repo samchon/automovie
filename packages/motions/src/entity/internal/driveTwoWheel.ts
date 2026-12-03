@@ -19,6 +19,7 @@ import type {
 import { vehicleAdmission } from "./vehicleAdmission";
 import { vehicleChain } from "./vehicleChain";
 import { vehicleRide } from "./vehicleRide";
+import type { vehicleRoll } from "./vehicleRoll";
 import { vehicleWheels } from "./vehicleWheels";
 
 /*
@@ -118,12 +119,16 @@ export function driveTwoWheel<Link extends string>(
       };
       // The pose's travels are keyed by link, as its contract states them.
       const travels: Partial<Record<Link, number>> = {};
-      for (const spin of wheels.spins(t)) travels[spin.link] = spin.degrees;
+      const sample: vehicleRoll.IRollSample | undefined = wheels.sample(
+        t,
+        state,
+      );
+      for (const spin of wheels.spins(sample)) travels[spin.link] = spin.degrees;
       if (vehicle.fork !== undefined)
         travels[vehicle.fork] = steer(
           forkTurn({ curvature: contact(state, degrees), lean: degrees }),
         );
-      if (chain !== null) travels[chain.link] = chain.crank(t);
+      if (chain !== null) travels[chain.link] = chain.crank(t, sample);
       return { root, links: {}, travels };
     },
     cycles: chain === null ? wheels.cycles : [...wheels.cycles, chain.cycle],

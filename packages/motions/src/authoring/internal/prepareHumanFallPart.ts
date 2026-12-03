@@ -5,11 +5,11 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,8 +21,7 @@ import { requireHumanKeyCurve } from "../../compose/prepared/prepareHumanKeyRead
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import { type IHumanFallPath, prepareHumanFall } from "./prepareHumanFall";
+import type { IHumanFallPath } from "./prepareHumanFall";
 
 interface IShape {
   time: number;
@@ -34,15 +33,14 @@ interface IShape {
 
 /** Place the fall and its airborne shape keys on the action clock. */
 export function prepareHumanFallPart<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanFlight.IFall<Instant>,
+  stature: number,
+  props: IAutoMovieMotionHumanFlight.IFallWindow<Instant>,
+  clock: IAutoMovieMotionInterval,
+  entry: IAutoMovieMotionHumanPosture,
+  path: IHumanFallPath,
 ): IAutoMovieMotionHumanPreparedPart {
-  const { phases }: IAutoMovieMotionHumanFlight.IFall<Instant> = props;
-  const start: number = phases.time(props.start);
-  const end: number = phases.time(props.end);
-  AutoMovieMotionHumanRefusal.Bound.above("end", end, start, "s");
-  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(start);
-  const path: IHumanFallPath = prepareHumanFall(context, props, entry.root, start);
+  const { phases }: IAutoMovieMotionHumanFlight.IFallWindow<Instant> = props;
+  const { start, end }: IAutoMovieMotionInterval = clock;
   const inflated: number | undefined = path.inflated === undefined ? undefined : start + path.inflated;
   const open: number | undefined = props.open === undefined ? undefined : phases.time(props.open);
   if (inflated !== undefined || open !== undefined)
@@ -69,7 +67,7 @@ export function prepareHumanFallPart<Instant extends string>(
     return {
       time,
       type: key.stop === true ? "stop" : "pass",
-      lift: lift * context.body.measure.stature,
+      lift: lift * stature,
       heading: humanPostureHeading({ yaw: entry.yaw + yaw, pitch, roll }),
       joints: { ...entry.joints, ...joints },
     };

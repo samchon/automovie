@@ -8906,10 +8906,10 @@ export namespace AutoMovieEnginePhysics {
    * core, a separate collider at the declared compression limit, takes part in
    * the rigid solve instead.
    *
-   * Each overlapping pair with a compliant first surface (`surfaces`, the lower
-   * collider order first) is measured once at the current poses by convex
-   * signed distance; a pair that has separated, or whose surfaces belong to one
-   * scene body, gets nothing. The normal impulse solves the implicit law over
+   * Visit overlaps in recorded order and measure each pair once by convex
+   * signed distance. The first compliant collider in the pair initiates the
+   * response. Separated pairs and pairs on one scene body receive no impulse.
+   * The normal impulse solves the implicit law over
    * `dt`, using the two compliances in series, compliance-weighted damping and
    * effective inverse mass at the witness midpoint. Coulomb friction opposes
    * tangential slip, bounded by the mean friction times the normal impulse and
@@ -8952,31 +8952,31 @@ export namespace AutoMovieEnginePhysics {
       t: number,
     ): IAutoMovieSolvePhysicalCompliantContacts.IMeasurement[] => {
       const results: IAutoMovieSolvePhysicalCompliantContacts.IMeasurement[] = [];
-      const visited: (readonly [number, number])[] = [];
-      for (const overlap of world.intersections())
-        for (const [first, second] of [
-          [overlap.a, overlap.b],
-          [overlap.b, overlap.a],
-        ] as const) {
-          const a: IAutoMovieSolvePhysicalCompliantContacts.ISurface | undefined =
-            surfaces[first.handle];
-          const b: IAutoMovieSolvePhysicalCompliantContacts.ISurface | undefined =
-            surfaces[second.handle];
-          const low: number = Math.min(first.handle, second.handle);
-          const high: number = Math.max(first.handle, second.handle);
-          if (
-            !a ||
-            a.compliance === 0 ||
-            !b ||
-            a.body === b.body ||
-            visited.some((pair): boolean => pair[0] === low && pair[1] === high)
-          )
-            continue;
-          visited.push([low, high]);
-          const measured: IAutoMovieSolvePhysicalCompliantContacts.IMeasurement | null =
-            respond(first, second, a, b);
-          if (measured !== null) results.push(measured);
-        }
+      const visited: Map<number, Set<number>> = new Map();
+      for (const { a: first, b: second } of world.intersections()) {
+        const a: IAutoMovieSolvePhysicalCompliantContacts.ISurface | undefined =
+          surfaces[first.handle];
+        const b: IAutoMovieSolvePhysicalCompliantContacts.ISurface | undefined =
+          surfaces[second.handle];
+        if (!a || !b || a.body === b.body) continue;
+        const reverse: boolean = a.compliance === 0;
+        if (reverse && b.compliance === 0) continue;
+
+        // Index sorted handles as in Bullet 3.25's btHashedOverlappingPairCache.
+        // Apply responses in overlap order, with the first admitted direction.
+        const low: number = Math.min(first.handle, second.handle);
+        const high: number = Math.max(first.handle, second.handle);
+        let partners: Set<number> | undefined = visited.get(low);
+        if (partners === undefined) {
+          partners = new Set();
+          visited.set(low, partners);
+        } else if (partners.has(high)) continue;
+        partners.add(high);
+
+        const measured: IAutoMovieSolvePhysicalCompliantContacts.IMeasurement | null =
+          reverse ? respond(second, first, b, a) : respond(first, second, a, b);
+        if (measured !== null) results.push(measured);
+      }
       return results;
 
       /*

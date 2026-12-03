@@ -40,17 +40,20 @@ const QUARTER: IAutoMovieQuaternion = {
  *
  * Scenarios:
  *
- * 1. The first launch at 1 s owns its interval. A launch at its exact superseding
- *    instant, 2 s, owns the tie. A grip at 1.25 s excludes the first launch
- *    from later reads. The second launch stops being eligible at 4 s.
+ * 1. The first launch at 1 s owns its interval. Of two launches at its exact
+ *    superseding instant, 2 s, the later receipt in film order owns the tie.
+ *    A grip at 1.25 s excludes the first launch from later reads. The second
+ *    launch stops being eligible at 4 s. Seeking earlier reads the first again.
  * 2. A constant-speed first flight centres advance 2 metres per second. Its
  *    displayed origin is 0.25 m toward +Z from its physical centre.
  * 3. An approach spanning two launches or ending before its own earlier sample
  *    cannot report both frames. Equal requested seconds share one frame.
  * 4. Ground contact takes ownership of the display at its exact time.
+ * 5. An overlapping flight can still display after a later one ends. A launch
+ *    appended during a sweep is visible to the provisional reader.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names launch and grip ownership boundaries, physical center versus displayed origin, approach clock restrictions and exact contact.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the prepared prop flight's active, approach and frame readers on two typed launches and the specified grip cutoff. It observes returned flight identities, explicit positions, shared frame identity and the contact frame.
+ * @evidence contracts/development/testing.md#behavioral-verification Observes receipt identity for tied launches, a reverse seek, a grip cutoff, overlapping intervals and an append during provisional placement. It also reads approach positions, shared frame identity and the frame at contact.
  * @evidence contracts/development/testing.md#independent-expectations At speed 2 m/s the first flight advances 0.5 and 1 m by 1.25 and 1.5 s. Its rotated local offset puts display Z at 0.25 m. The second launch wins at 2 s, the approach needs both timestamps on one flight in order, and the contact frame wins exactly at 3 s.
  */
 export async function test_motions_perform_prop_flight_playback(): Promise<void> {
@@ -111,12 +114,17 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
     ...arrival,
     frame: HumanPropFlightFrame.prepareSample(state, arrival),
   };
-  const flights = [first, second];
+  const tied: IAutoMovieMotionHumanPropFlight.IFlight = {
+    ...first,
+    launch: 2,
+    supersededAt: 2,
+  };
+  const flights = [first, tied, second];
   const self: IAutoMovieMotionHumanPerformanceState = {
     ...state,
     props: [{
       ...state.props[0]!,
-      activeFlight: prepareSelectHumanFlight(flights),
+      activeFlight: prepareSelectHumanFlight(flights, true),
       flights: () => flights,
     }],
   };
@@ -130,7 +138,28 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
       active(2) === second &&
       active(4 - 1 / 1024) === second &&
       active(4) === undefined &&
-      active(4.125) === undefined,
+      active(4.125) === undefined &&
+      active(1.5) === first,
+  );
+
+  const spanning: IAutoMovieMotionHumanPropFlight.IFlight = {
+    ...first,
+    supersededAt: 5,
+  };
+  const overlapping = prepareSelectHumanFlight([spanning, second], true);
+  TestValidator.predicate(
+    "an earlier overlapping launch can own the instant a later one ends",
+    overlapping(2) === second &&
+      overlapping(4) === spanning &&
+      overlapping(4, 2) === undefined,
+  );
+
+  const pending: IAutoMovieMotionHumanPropFlight.IFlight[] = [first];
+  const provisional = prepareSelectHumanFlight(pending);
+  pending.push(second);
+  TestValidator.predicate(
+    "a provisional read can see launches appended during the sweep",
+    provisional(2) === second && provisional(1.5) === first,
   );
 
   const readApproach = HumanPropFlight.prepareApproach(self, "ball");

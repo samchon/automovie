@@ -723,6 +723,38 @@ export namespace IAutoMovieMotionHumanFlight {
     | IAutoMovieMotionHumanFlightFallen
     | IAutoMovieMotionHumanMeasureFailure;
 
+  /** The measured path and its placement on the prepared exit clock. */
+  export interface IPreparedFall {
+    /** Opening, landing and speed from the prepared exit. */
+    readonly measure: Readonly<IAutoMovieMotionHumanFlightFallen>;
+
+    /** Lay out the fall from its prepared exit and add the window's posture keys. */
+    place<Instant extends string>(
+      window: IFallWindow<Instant>,
+    ): IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /**
+   * The cues and posture keys for placing a prepared fall.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFallWindow<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The canopy starts to inflate; required when the fall has a canopy. */
+    open?: Instant;
+
+    /** The feet touch. */
+    end: Instant;
+
+    /** Whole-body postures over the fall; the entry's when absent. */
+    keys?: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[];
+  }
+
   /**
    * A long fall with drag, and a canopy's descent
    * (`AutoMovieMotionHumanFlight.fall`).
@@ -731,21 +763,9 @@ export namespace IAutoMovieMotionHumanFlight {
    */
   export interface IFall<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends IMeasureFall {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
+  > extends IMeasureFall, IFallWindow<Instant> {
     /** The body leaves its support. */
     start: Instant;
-
-    /** The canopy starts to inflate; required with `canopy`. */
-    open?: Instant;
-
-    /** The feet touch. */
-    end: Instant;
-
-    /** Whole-body postures over the fall; the entry's when absent. */
-    keys?: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[];
   }
 
   /** What launches a struck or thrown body. */

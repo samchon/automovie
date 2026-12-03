@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -34,7 +35,7 @@ import type { IHumanPoseBones } from "../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
-import { prepareHumanFall } from "./internal/prepareHumanFall";
+import { type IHumanFallPath, prepareHumanFall } from "./internal/prepareHumanFall";
 import { prepareHumanFallPart } from "./internal/prepareHumanFallPart";
 import { prepareHumanFlightArrest } from "./internal/prepareHumanFlightArrest";
 import { prepareHumanFlightBounce } from "./internal/prepareHumanFlightBounce";
@@ -934,7 +935,56 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IFall<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFallPart(context, props);
+    const clock: IAutoMovieMotionInterval = readFallClock(
+      props,
+      props.phases.time(props.start),
+    );
+    const { entry, path }: IPreparedFallAt = prepareFallAt(
+      context,
+      props,
+      clock.start,
+    );
+    return prepareHumanFallPart(
+      context.body.measure.stature,
+      props,
+      clock,
+      entry,
+      path,
+    );
+  }
+
+  /**
+   * Prepare a fall before timing its opening and touchdown cues.
+   *
+   * Read the displayed root and landing frame once at `start`. Use the
+   * measured seconds for the phase clock, then place the same trajectory
+   * with its posture keys. Placement keeps the prepared exit second and
+   * fits the displayed curve without preparing the drag response again.
+   *
+   * @param context The occurrence's context.
+   * @param props The exit velocity, drag, canopy and landing frame.
+   * @param start The exit second on the action clock. Defaults to zero.
+   * @returns The elapsed measures and the placement command.
+   * @throws {AutoMovieMotionHumanRefusal} For a negative exit second or the
+   *   physical refusals of {@link fall}. Placement applies its cue and key refusals.
+   */
+  export function prepareFall(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureFall,
+    start: number = 0,
+  ): IAutoMovieMotionHumanFlight.IPreparedFall {
+    AutoMovieMotionHumanRefusal.Bound.least("start", start, 0, "s");
+    const stature: number = context.body.measure.stature;
+    const { entry, path }: IPreparedFallAt = prepareFallAt(context, props, start);
+    return {
+      measure: { ...path.measure },
+      place<Instant extends string>(
+        window: IAutoMovieMotionHumanFlight.IFallWindow<Instant>,
+      ): IAutoMovieMotionHumanPreparedPart {
+        const clock: IAutoMovieMotionInterval = readFallClock(window, start);
+        return prepareHumanFallPart(stature, window, clock, entry, path);
+      },
+    };
   }
 
   /**
@@ -1090,6 +1140,31 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanFlightTether(context, props);
   }
+}
+
+interface IPreparedFallAt {
+  entry: IAutoMovieMotionHumanPosture;
+  path: IHumanFallPath;
+}
+
+/** Bind the exit posture and the drag response at the same second. */
+function prepareFallAt(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanFlight.IMeasureFall,
+  start: number,
+): IPreparedFallAt {
+  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(start);
+  return { entry, path: prepareHumanFall(context, props, entry.root, start) };
+}
+
+/** Read the placement window before laying out its trajectory and keys. */
+function readFallClock<Instant extends string>(
+  window: IAutoMovieMotionHumanFlight.IFallWindow<Instant>,
+  start: number,
+): IAutoMovieMotionInterval {
+  const end: number = window.phases.time(window.end);
+  AutoMovieMotionHumanRefusal.Bound.above("end", end, start, "s");
+  return { start, end };
 }
 
 

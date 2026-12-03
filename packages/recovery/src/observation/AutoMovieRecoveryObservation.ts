@@ -132,12 +132,10 @@ import { AutoMovieRecoveryScalarIndex } from "../geometry/AutoMovieRecoveryScala
 import { AutoMovieRecoveryShape } from "../geometry/AutoMovieRecoveryShape";
 import { measureRecoveryChartFace } from "../geometry/internal/measureRecoveryChartFace";
 import { prepareRecoveryChartIncidence } from "../geometry/internal/prepareRecoveryChartIncidence";
+import type { IRecoveryCancellation } from "../internal/IRecoveryCancellation";
 import { RecoveryFeatureChartCutsFans } from "../internal/RecoveryFeatureChartCutsFans";
 import { prepareCutExact } from "../internal/mesh-observations/prepareCutExact";
-import {
-  type IRecoveryCancellation,
-  pollRecoveryCancellation,
-} from "../internal/pollRecoveryCancellation";
+import { pollRecoveryCancellation } from "../internal/pollRecoveryCancellation";
 import { AutoMovieRecoveryTrackLineage } from "./AutoMovieRecoveryTrackLineage";
 import { RecoveryChartBatch } from "./internal/RecoveryChartBatch";
 import { RecoveryChartFitRows } from "./internal/RecoveryChartFitRows";

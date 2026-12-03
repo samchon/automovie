@@ -25,6 +25,7 @@ export * from "./AutoMovieMotionHumanIntercept";
 export * from "./AutoMovieMotionHumanLimits";
 export * from "./AutoMovieMotionHumanLook";
 export * from "./AutoMovieMotionHumanMeeting";
+export * from "./AutoMovieMotionHumanNavigation";
 export * from "./AutoMovieMotionHumanPhases";
 export * from "./AutoMovieMotionHumanPose";
 export * from "./AutoMovieMotionHumanReach";

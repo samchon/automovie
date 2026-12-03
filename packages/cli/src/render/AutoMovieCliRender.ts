@@ -120,6 +120,8 @@ export namespace AutoMovieCliRender {
      *   whose picture stays free of review overlays.
      * @param background `transparent` draws over a transparent background and
      *   returns straight alpha.
+     * @param diagnosticPass Collect diagnostics in this pass. Omit to collect
+     *   them in every pass.
      * @returns The drawn passes, in the order given.
      */
     frame(
@@ -127,6 +129,7 @@ export namespace AutoMovieCliRender {
       passes: readonly AutoMovieInspectionShade[],
       inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
       background?: IAutoMovieDrawCall["background"],
+      diagnosticPass?: AutoMovieInspectionShade,
     ): Promise<IAutoMovieDrawnPass[]>;
 
     /**

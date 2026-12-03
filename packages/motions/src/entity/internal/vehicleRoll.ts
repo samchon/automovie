@@ -60,7 +60,8 @@ export namespace vehicleRoll {
     readonly start: number;
     readonly end: number;
     readonly pieces: readonly IPiece[];
-    sample(t: number): IRollSample;
+    /* Reuse the trajectory state when the pose already read it. */
+    sample(t: number, state?: IAutoMovieMotionTrajectory.IState): IRollSample;
   }
 
   /* A prepared roll. */
@@ -122,11 +123,14 @@ export namespace vehicleRoll {
       start,
       end,
       pieces,
-      sample(t: number): IRollSample {
+      sample(
+        t: number,
+        state?: IAutoMovieMotionTrajectory.IState,
+      ): IRollSample {
         const clamped: number = Math.min(end, Math.max(start, t));
         const index: number = firstAfter(clamped) - 1;
         const piece: IPiece = pieces[index]!;
-        const { distance, progress } = trajectory.at(clamped);
+        const { distance, progress } = state ?? trajectory.at(clamped);
         const half: number = (clamped - piece.start) / 2;
         return {
           piece: index,

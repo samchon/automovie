@@ -28,6 +28,8 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * playback. Its rectangular belt has two shoes, two one-metre vertical sides and
  * two two-metre horizontal sides.
  *
+ * Scenarios:
+ *
  * 1. The shoes start at their authored stations, wind forward over the top
  *    and hold a ground shoe fixed while the chassis passes above it.
  * 2. Reversing winds both shoes backward. Advancing a full loop reaches the
@@ -36,6 +38,8 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  *    and the displayed shoes occupy different stations on their belts.
  * 4. The root retains the authored height and orientation. A fixed shoe
  *    receives a refusal at the exact entrance field.
+ * 5. The two belts share the root read and five quadrature reads. At held
+ *    endpoints both belts use the prepared data and the root read alone.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the displayed geometry, track direction, bend distances, seeking and refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Drives prepared trajectories through the public vehicle and articulated entity paths.
@@ -111,7 +115,26 @@ export function test_motions_entity_vehicle_tracked(): void {
     ...route,
     legs: [{ kind: "turn", angle: 90, radius: 2 }],
   });
-  const bend: IAutoMovieMotionEntityPlan = drive(arc);
+  let reads: number = 0;
+  const bend: IAutoMovieMotionEntityPlan = drive({
+    ...arc,
+    at(t: number): IAutoMovieMotionTrajectory.IState {
+      ++reads;
+      return arc.at(t);
+    },
+  });
+  const start: number = arc.knots[0]!;
+  const partial: number = start + (arc.knots[1]! - start) / 8;
+  for (const [t, expected] of [
+    [partial, 6],
+    [bend.end + 1, 1],
+    [start - 1, 1],
+    [partial, 6],
+  ] as const) {
+    reads = 0;
+    bend.pose(t);
+    TestValidator.equals("shared belt reads at " + t, reads, expected);
+  }
   const end: IAutoMovieMotionPose = bend.pose(bend.end);
   const leftRun: number = Math.PI / 2;
   const rightRun: number = (3 * Math.PI) / 2;

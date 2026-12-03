@@ -19,7 +19,7 @@ import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRe
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
-import { prepareQuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
+import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 
 /** Deterministic lateral-rest planning for a quadruped. */
 export namespace AutoMovieArchetypeQuadrupedLateralRest {
@@ -297,7 +297,7 @@ function support(
   for (const part of animal.parts) {
     if (part.transform === null)
       throw new RangeError(`Lateral rest requires a posed part ${part.id}`);
-    const height: number = prepareQuadrupedRestFloor(
+    const height: number = QuadrupedRestFloor.prepare(
       part,
       cells,
     )(AutoMovieArchetypeFrame.compose(placement, part.transform));

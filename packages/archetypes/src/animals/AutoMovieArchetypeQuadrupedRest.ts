@@ -18,10 +18,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrup
 import { QuadrupedJoints } from "./quadruped/QuadrupedJoints";
 import { QuadrupedPose } from "./quadruped/QuadrupedPose";
 import type { QuadrupedPosePlan } from "./quadruped/QuadrupedPosePlan";
-import {
-  prepareQuadrupedPoseFloors,
-  type QuadrupedPartFloor,
-} from "./quadruped/QuadrupedRestFloor";
+import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 import { QuadrupedRestLimb } from "./quadruped/QuadrupedRestLimb";
 
 /** Plans an authored standing, sternal-rest and rise cycle for a quadruped. */
@@ -124,7 +121,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
     const parts: readonly IAutoMovieModelPart[] = animal.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => structuredClone(part),
     );
-    const floors: readonly QuadrupedPartFloor[] = prepareQuadrupedPoseFloors(animal);
+    const floors: readonly QuadrupedRestFloor.PartFloor[] = QuadrupedRestFloor.preparePose(animal);
     for (const [place, part] of animal.parts.entries())
       floors[place]!(part, part.transform);
     const trunk: IAutoMovieModelPart = bar("trunk");

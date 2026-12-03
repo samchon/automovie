@@ -24,24 +24,22 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * template through the action's time scale
  * (`IAutoMovieMotionHumanActionContext.tempo`).
  */
-export function preparePaceHumanMotion(
-  prepare: (
-    context: IAutoMovieMotionHumanActionContext,
-  ) => IAutoMovieMotionHumanPrepared,
+export function preparePaceHumanMotion<Motion>(
+  prepare: (context: IAutoMovieMotionHumanActionContext) => Motion,
 ): (
   context: IAutoMovieMotionHumanActionContext,
   warm?: readonly IAutoMovieMotionHumanArmPlanned.IWarm[],
-) => preparePaceHumanMotion.IPaced {
+) => preparePaceHumanMotion.IPaced<Motion> {
   return (
     context: IAutoMovieMotionHumanActionContext,
     warm: readonly IAutoMovieMotionHumanArmPlanned.IWarm[] = [],
-  ): preparePaceHumanMotion.IPaced => {
+  ): preparePaceHumanMotion.IPaced<Motion> => {
     const first: number = context.tempo ?? 1;
     function attempt(
       tempo: number,
       sources: readonly ISource[],
       earlier: readonly IAutoMovieMotionHumanArmPlanned.IWarm[],
-    ): preparePaceHumanMotion.IPaced {
+    ): preparePaceHumanMotion.IPaced<Motion> {
       const paced: IAutoMovieMotionHumanActionContext =
         tempo === first ? context : { ...context, tempo };
       let refused: IRefusedGroup | undefined;
@@ -103,12 +101,12 @@ export function preparePaceHumanMotion(
 
 export namespace preparePaceHumanMotion {
   /* A motion and the context it was prepared in, at its time scale. */
-  export interface IPaced {
+  export interface IPaced<Motion = IAutoMovieMotionHumanPrepared> {
     /* The context. */
     context: IAutoMovieMotionHumanActionContext;
 
     /* The motion. */
-    motion: IAutoMovieMotionHumanPrepared;
+    motion: Motion;
 
     /* Arm solutions for another preparation of this occurrence. */
     arms: readonly IAutoMovieMotionHumanArmPlanned.IWarm[];

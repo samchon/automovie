@@ -22,7 +22,7 @@ import type { QuadrupedJoints } from "./QuadrupedJoints";
 import type { QuadrupedLimb } from "./QuadrupedLimb";
 import { QuadrupedPelvis } from "./QuadrupedPelvis";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
-import { prepareQuadrupedRestFloor } from "./QuadrupedRestFloor";
+import { QuadrupedRestFloor } from "./QuadrupedRestFloor";
 import type { QuadrupedRidePoseGoals } from "./QuadrupedRidePoseGoals";
 import { QuadrupedRidePoseTypes } from "./QuadrupedRidePoseTypes";
 import { QuadrupedRideTerminal } from "./QuadrupedRideTerminal";
@@ -111,7 +111,7 @@ export namespace QuadrupedRidePose {
     // The limb bars' places among the parts, which every emitted model keeps in order.
     const limbFloors = animal.parts.flatMap(
       (part, place) => limbBones.includes(part.id)
-        ? [{ place, lowest: prepareQuadrupedRestFloor(part) }]
+        ? [{ place, lowest: QuadrupedRestFloor.prepare(part) }]
         : [],
     );
 

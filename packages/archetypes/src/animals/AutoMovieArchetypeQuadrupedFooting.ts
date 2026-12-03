@@ -18,7 +18,7 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { QuadrupedFootingClip } from "./quadruped/QuadrupedFootingClip";
 import { QuadrupedObstacleShape } from "./quadruped/QuadrupedObstacleShape";
-import { prepareQuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
+import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 
 /** Authored world footing evaluated against emitted rigid parts. */
 export namespace AutoMovieArchetypeQuadrupedFooting {
@@ -290,8 +290,8 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
       part: IAutoMovieModelPart,
       cells: AutoMovieArchetypeConvexCell.Table | undefined,
     ): SolidCheck {
-      const lowest: ReturnType<typeof prepareQuadrupedRestFloor> =
-        prepareQuadrupedRestFloor(part, cells);
+      const lowest: ReturnType<typeof QuadrupedRestFloor.prepare> =
+        QuadrupedRestFloor.prepare(part, cells);
       const solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined =
         QuadrupedFootingClip.solid(part, cells);
       const patches: readonly IPatch[] = surfaces.map(({ plane, frame, clearance }: IPrepareSurface): IPatch => ({

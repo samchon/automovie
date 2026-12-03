@@ -142,7 +142,7 @@ export namespace StrikingHeld {
     return prepareHandOffset(tool, back)(axis, edge);
   }
 
-  /** Bind the tool-local offset before observing the world alignment. */
+  /** Bind the tool-local offset and basis before reading world alignment. */
   export function prepareHandOffset(
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
     back: number,
@@ -151,8 +151,14 @@ export namespace StrikingHeld {
     edge: IAutoMovieVector3,
   ) => (at: IAutoMovieVector3) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const local: IAutoMovieVector3 = StrikingHeldGoal.offset(tool, back);
-    return (axis, edge) => {
-      const rotation: IAutoMovieQuaternion = alignment(tool, axis, edge);
+    const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+      prepareAlignHumanHandSurface({ normal: tool.axis, forward: tool.edge });
+    return (axis: IAutoMovieVector3, edge: IAutoMovieVector3) => {
+      const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
+      const rotation: IAutoMovieQuaternion = align({
+        normal: along,
+        forward: StrikingHeldFrame.square(along, edge),
+      });
       const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         rotation,
         local,
@@ -244,23 +250,6 @@ export namespace StrikingHeld {
       ? []
       : [humanHeldHold(context, tool.held)];
   }
-
-  /*
-   * The same normalized rigid alignment for one-shot and fixed-orientation
-   * placements.
-   */
-  function alignment(
-    tool: IAutoMovieMotionHumanStrikingHeld.ITool,
-    axis: IAutoMovieVector3,
-    edge: IAutoMovieVector3,
-  ): IAutoMovieQuaternion {
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
-    return prepareAlignHumanHandSurface({
-      normal: tool.axis,
-      forward: tool.edge,
-    })({ normal: along, forward: StrikingHeldFrame.square(along, edge) });
-  }
-
 }
 
 /*

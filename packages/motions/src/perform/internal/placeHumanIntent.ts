@@ -60,8 +60,9 @@ export function preparePlaceHumanIntent(
     person.performer.style,
   );
   const over: boolean = intent.parameters?.over === true;
-  const pace: ReturnType<typeof preparePaceHumanMotion> =
-    preparePaceHumanMotion(playing.template);
+  const pace: ReturnType<
+    typeof preparePaceHumanMotion<IAutoMovieMotionHumanPrepared>
+  > = preparePaceHumanMotion(playing.template);
   const locate: ReturnType<typeof prepareLocate> = prepareLocate(self, intent);
   return (start: number): IAutoMovieIntentTiming => {
     let before: IAutoMovieScheduleEntry | undefined;

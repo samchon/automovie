@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
@@ -36,13 +37,14 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. The leader starts its placed walk on one clock. The follower holds
- *    the leader's palm while its stance replays on the follower's clock.
- * 2. Early release conflicts with the delayed closing foot plant.
+ * 1. A neutral wrist on the wider delayed walk exceeds its reach margin.
+ * 2. The follower prepares a bent arm beside the leader. Its stance replays
+ *    on the delayed clock while the hand holds the leader's present palm.
+ * 3. Early release conflicts with the delayed closing foot plant.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the two clocks, retained hand contact and incompatible release.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the linked part through public authoring and compares displayed palm and root positions in shuffled order.
- * @evidence contracts/development/testing.md#independent-expectations The authored delay fixes the event offset, the opening marks fix the stance displacement, and the leader's present palm fixes the retained contact.
+ * @evidence contracts/development/testing.md#independent-expectations The authored delay fixes the event offset, the opening marks fix the stance displacement, and the leader's present palm fixes the retained contact. The cosine rule at 30 degrees of elbow flexion sets the wrist limit.
  */
 export async function test_motions_authoring_step_follow_timed_link(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -93,19 +95,27 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
   const target: IAutoMovieVector3 = palm(leaderOpening, "left");
   const restShoulder: IAutoMovieVector3 = display(leader.entry.posture)
     .bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-  const spacing: IAutoMovieVector3 = {
-    x: target.x - restShoulder.x + Math.sign(target.x - leaderOpening.root.x) * 0.18,
-    y: 0,
-    z: target.z - restShoulder.z - 0.12,
-  };
-  const follower = motionActionContext(body, {}, {
-    subject: "follower", offset: 8.25, at: spacing,
-    actions: { walk: placed },
-    partners: [{ subject: leader.subject, body, plan: {
-      end: placed.end, events: [], contacts: [],
-      posture: (film: number): IAutoMovieMotionHumanPosture => leaderAt(film - leader.offset),
-    } }],
-  });
+  const outside: number = Math.sign(target.x - leaderOpening.root.x);
+  function followerAt(
+    across: number,
+    ahead: number,
+  ): IAutoMovieMotionHumanActionContext {
+    return motionActionContext(body, {}, {
+      subject: "follower",
+      offset: 8.25,
+      at: {
+        x: target.x - restShoulder.x + outside * across,
+        y: 0,
+        z: target.z - restShoulder.z + ahead,
+      },
+      actions: { walk: placed },
+      partners: [{ subject: leader.subject, body, plan: {
+        end: placed.end, events: [], contacts: [],
+        posture: (film: number): IAutoMovieMotionHumanPosture => leaderAt(film - leader.offset),
+      } }],
+    });
+  }
+  const follower: IAutoMovieMotionHumanActionContext = followerAt(0.09, 0.025);
   const delay: number = 0.125;
   const phases = AutoMovieMotionHumanPhases.sequence(follower, { phases: [
     { name: "wait", length: 0.25, fixed: true },
@@ -116,9 +126,42 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
     phases, partner: leader.subject, anchor: "walk", delay, role: "follow", start: "link",
     holds: [{ kind: "bear", effector: { type: "hand", side: "right" }, on: { type: "site", site: "palmLeft" } }],
   } as const;
-  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanMeeting.link(follower, props);
+  const beyond = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanMeeting.link(followerAt(0.18, -0.12), props),
+  );
+  const { upperArm, forearm } = body.measure;
+  const wristLimit: number = Math.sqrt(
+    upperArm ** 2 +
+      forearm ** 2 +
+      2 * upperArm * forearm * Math.cos(Math.PI / 6),
+  );
+  TestValidator.predicate(
+    "a neutral wrist on the wider walk exceeds the elbow's extension margin",
+    beyond?.kind === "reach" && beyond.axis === "holds[0]" &&
+      typeof beyond.value === "number" && beyond.value > wristLimit &&
+      beyond.feasible?.kind === "range" && beyond.feasible.minimum === 0 &&
+      beyond.feasible.maximum !== null &&
+      nclose(beyond.feasible.maximum, wristLimit, 1e-9),
+  );
+
+  const poised: IAutoMovieMotionHumanPosture = {
+    ...follower.entry.posture,
+    joints: { ...follower.entry.posture.joints, rightLowerArm: [65, 0, 0] },
+    limbs: {},
+  };
+  const approach: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanPose.keys(follower, {
+      phases,
+      channels: ["rightArm"],
+      keys: [
+        { time: "start", posture: poised },
+        { time: "end", posture: poised },
+      ],
+    });
+  const linked = AutoMovieMotionHumanAuthoring.over(follower, [approach]);
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanMeeting.link(linked, props);
   const base = AutoMovieMotionHumanBase.entered(follower, { phases });
-  const motion = AutoMovieMotionHumanAuthoring.prepare(follower, { phases, base, parts: [part] });
+  const motion = AutoMovieMotionHumanAuthoring.prepare(follower, { phases, base, parts: [approach, part] });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const frames = motion.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(follower, { target }));
   const marks: readonly IAutoMovieMotionEvent[] = leaderMotion.events.filter(
@@ -145,7 +188,7 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
     );
   }
   const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanMeeting.link(follower, { ...props, end: "settle" }),
+    AutoMovieMotionHumanMeeting.link(linked, { ...props, end: "settle" }),
   );
   TestValidator.predicate("release must admit the delayed ending plant",
     early?.kind === "parameter" && early.axis === "end",

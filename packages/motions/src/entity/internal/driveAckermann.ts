@@ -158,7 +158,8 @@ export function driveAckermann<Link extends string>(
             });
       // The pose's travels are keyed by link, as its contract states them.
       const travels: Partial<Record<Link, number>> = {};
-      for (const spin of wheels.spins(t)) travels[spin.link] = spin.degrees;
+      for (const spin of wheels.spins(wheels.sample(t, state)))
+        travels[spin.link] = spin.degrees;
       // The lock admitted every bend, so the geometry admits every state.
       const steer: IAutoMovieMotionVehicle.ISteer = (
         bicycle({

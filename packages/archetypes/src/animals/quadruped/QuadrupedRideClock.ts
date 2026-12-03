@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { QuadrupedRideAdmission } from "./QuadrupedRideAdmission";
-import { prepareCollectedQuadrupedSpeed } from "./collectedQuadrupedSpeed";
+import { prepareCollectedQuadrupedSpeed } from "./prepareCollectedQuadrupedSpeed";
 
 /*
  * Clock continuation for strides already selected by the shared quadruped ride.

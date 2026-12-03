@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanFlightFallen,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
@@ -12,7 +11,6 @@ import {
   AutoMovieMotionHumanFlight,
   AutoMovieMotionHumanPhases,
 } from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
 
 /** Airborne action templates that use the performer's current exit frame. */
 export namespace AutoMovieMotionHumanAerial {
@@ -41,29 +39,23 @@ export namespace AutoMovieMotionHumanAerial {
    * @returns The prepared descent through the touchdown cue.
    * @throws {AutoMovieMotionHumanRefusal} On a supported entry or when Flight
    *   refuses the supplied drag, opening height, landing frame or keys.
-   * @see AutoMovieMotionHumanFlight.fall
+   * @see AutoMovieMotionHumanFlight.prepareFall
    */
   export function canopyDescent(
     context: IAutoMovieMotionHumanActionContext<ICanopyDescent>,
   ): IAutoMovieMotionHumanPrepared {
     AutoMovieMotionHumanEntry.base(context, ["airborne"]);
-    const { canopy, keys, ...descent }: ICanopyDescent = context.params;
-    const request: IAutoMovieMotionHumanFlight.IMeasureFall = {
-      ...descent,
-      canopy,
-    };
-    const measured: IAutoMovieMotionHumanFlightFallen =
-      AutoMovieMotionHumanRefusal.unwrap(
-        AutoMovieMotionHumanFlight.measureFall(context, request),
-      );
+    const { canopy, keys }: ICanopyDescent = context.params;
+    const { measure, place }: IAutoMovieMotionHumanFlight.IPreparedFall =
+      AutoMovieMotionHumanFlight.prepareFall(context, context.params);
     const phases: IAutoMovieMotionHumanPhases<CanopyInstant | "freeFall"> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
-          { name: "freeFall", length: measured.open, fixed: true, event: false },
+          { name: "freeFall", length: measure.open, fixed: true, event: false },
           { name: "deploy", length: canopy.inflation, fixed: true, event: false },
           {
             name: "full",
-            length: measured.land - measured.open - canopy.inflation,
+            length: measure.land - measure.open - canopy.inflation,
             fixed: true,
             event: false,
           },
@@ -71,10 +63,8 @@ export namespace AutoMovieMotionHumanAerial {
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
-      base: AutoMovieMotionHumanFlight.fall(context, {
-        ...request,
+      base: place({
         phases,
-        start: "start",
         open: "deploy",
         end: "end",
         keys,

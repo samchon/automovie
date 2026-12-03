@@ -83,10 +83,14 @@ export namespace AutoMovieEngineMotionKeyCurve {
     value: number;
   }
 
-  /**
-   * How a channel's values are read.
-   */
-  export interface IOptions {
+  /** Optional estimates for the prepared curve. */
+  export interface IPeakOptions {
+    /** Estimate each segment's speed peak. Defaults to true. */
+    readonly peak?: boolean;
+  }
+
+  /** How a scalar channel's values are read. */
+  export interface IOptions extends IPeakOptions {
     /**
      * Whether the values are angles in degrees, unwrapped along the keys the
      * short way round. Absent, they are plain numbers.
@@ -259,6 +263,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
         ...(options?.angle === undefined ? {} : { angle: options.angle }),
       },
       paths,
+      options?.peak ?? true,
     );
     return "success" in compiled
       ? compiled
@@ -268,6 +273,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
   /** Prepare vector playback on one clock and certify Euclidean speed. */
   export function prepareVector(
     keys: readonly IVectorKey[],
+    options?: IPeakOptions,
   ):
     | IAutoMovieMotionPreparationSuccess<IPreparedVector>
     | IAutoMovieEngineRefusal<RefusalKind> {
@@ -286,6 +292,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
         interpolation: keys,
       },
       paths,
+      options?.peak ?? true,
     );
     return "success" in compiled
       ? compiled

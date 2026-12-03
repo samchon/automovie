@@ -265,6 +265,7 @@ export namespace AutoMovieRenderVideo {
               ["beauty", ...passes],
               "delivery",
               transparent ? "transparent" : undefined,
+              "beauty",
             ),
         );
         const { picture, diagnostics }: IAutoMovieDrawnPass = pictures[0]!;

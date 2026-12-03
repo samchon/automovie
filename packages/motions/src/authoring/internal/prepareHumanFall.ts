@@ -79,7 +79,10 @@ export function prepareHumanFall(
     AutoMovieEngineAir.DENSITY / (2 * context.body.massModel.mass);
   const k: number = factor * drag;
   const terminal: number = Math.sqrt(GRAVITY / k);
-  const launch: IState = { position: origin, velocity: props.velocity ?? ZERO };
+  const launch: IState = {
+    position: { ...origin },
+    velocity: props.velocity === undefined ? ZERO : { ...props.velocity },
+  };
   const descent: IDescent = prepareDescent(
     launch,
     k,

@@ -43,6 +43,9 @@ export interface IAutoMovieDrawCall {
    */
   inspectionDiagnostics?: "delivery";
 
+  /** Omit the placed-scene diagnostic packet for this picture. */
+  omitInspectionDiagnostics?: true;
+
   /**
    * `transparent` draws the `beauty` pass over a transparent background: the
    * scene's own backdrop is left undrawn, the target is cleared to alpha 0, and

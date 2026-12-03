@@ -14,6 +14,7 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanLocomotion,
+  AutoMovieMotionHumanNavigation,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -36,6 +37,7 @@ import { nclose } from "../../internal/nclose";
  *    deadline and refuses a zero pelvis drop.
  * 5. A bent route holds its intermediate stance until the requested restart.
  * 6. The navigation walk leaves the blocked chord to pass an obstacle.
+ *    The route command refuses a walk with coincident endpoints.
  */
 export async function test_motions_locomotion_template_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -270,6 +272,20 @@ function navigateAroundObstacle(body: IAutoMovieMotionHumanBody): void {
     "an endpoint inside the obstacle propagates the mesh refusal",
     [failure?.kind, failure?.axis],
     ["reach", "to"],
+  );
+  const coincident: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () =>
+      AutoMovieMotionHumanNavigation.walkPath({
+        mesh: mesh.value,
+        from: params.from,
+        to: params.from,
+      }),
+  );
+  TestValidator.equals(
+    "coincident mesh endpoints refuse a walking path",
+    [coincident?.kind, coincident?.axis],
+    ["parameter", "path"],
   );
 }
 

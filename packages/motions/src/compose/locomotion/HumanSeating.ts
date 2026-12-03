@@ -616,7 +616,7 @@ export namespace HumanSeating {
       const together: IAutoMovieMotionHumanArmPlanned.ITogether =
         humanArmPlannedTogether(
           context.handover,
-          true,
+          timing === undefined,
           context.tempo,
         );
       return composeMotionHumanAction({

@@ -2,6 +2,9 @@ import { AutoMovieEngineMotionKeyCurve as Curve } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
+
 /**
  * Compares continuous scalar and vector peaks with independent extremum oracles.
  *
@@ -11,6 +14,7 @@ import { TestValidator } from "@nestia/e2e";
  * 2. Stop, flat and linear cases include the closed one-sided limits.
  * 3. Vector peaks cover distinct, double, split, absent and triple roots.
  * 4. Large, tiny, subnormal and widely placed stored inputs retain their scales.
+ * 5. Declining the peak estimate keeps playback, bounds and numeric admission.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the closed extrema, stationary roots and scale cases.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares public scalar and vector channels and reads stored peaks and bounds.
@@ -47,10 +51,11 @@ export function test_engine_motion_key_curve_peak(): void {
     { type: "pass", time: 0, value: 3 },
     { type: "stop", time: 1, value: 3 },
   ]);
-  const linear = Curve.prepare([
+  const linearKeys: readonly Curve.IVelocityKey[] = [
     { type: "velocity", time: 0, value: 0, velocity: 1 },
     { type: "velocity", time: 1, value: 2, velocity: 3 },
-  ]);
+  ];
+  const linear = Curve.prepare(linearKeys);
   const down = Curve.prepare([
     { type: "stop", time: 0, value: 0 },
     { type: "stop", time: 2, value: -4 },
@@ -144,6 +149,55 @@ export function test_engine_motion_key_curve_peak(): void {
       wide.value.at(anchor + 4) === 2 &&
       wide.value.peak(0) === 15 / 4 &&
       wide.value.peak(1) === 15 / 8,
+  );
+
+  const scalarWithoutPeak = Curve.prepare(linearKeys, { peak: false });
+  if (!scalarWithoutPeak.success) throw new Error(scalarWithoutPeak.fix);
+  const scalarSample: Curve.ISample<number, number> =
+    scalarWithoutPeak.value.sample(0.5);
+  TestValidator.predicate(
+    "declining the scalar estimate keeps the polynomial t + t squared",
+    scalarWithoutPeak.value.peak(0) === undefined &&
+      nclose(scalarSample.value, 0.75, 1e-14) &&
+      nclose(scalarSample.rate, 2, 1e-14) &&
+      nclose(scalarWithoutPeak.value.segments[0]!.speedBound, 3, 1e-14) &&
+      scalarWithoutPeak.value.within({ low: 0, high: 2 }).within,
+  );
+
+  const vectorWithoutPeak = Curve.prepareVector(
+    [
+      { type: "velocity", time: 0, value: xyz(0, 0), velocity: xyz(1, 3) },
+      { type: "velocity", time: 1, value: xyz(2, 2), velocity: xyz(3, 1) },
+    ],
+    { peak: false },
+  );
+  if (!vectorWithoutPeak.success) throw new Error(vectorWithoutPeak.fix);
+  const vectorSample: Curve.ISample<IAutoMovieVector3, IAutoMovieVector3> =
+    vectorWithoutPeak.value.sample(0.5);
+  const bound: Curve.IVectorSegment = vectorWithoutPeak.value.segments[0]!;
+  TestValidator.predicate(
+    "declining the vector estimate keeps both axis polynomials and their proof",
+    vectorWithoutPeak.value.peak(0) === undefined &&
+      vclose(vectorSample.value, xyz(0.75, 1.25), 1e-14) &&
+      vclose(vectorSample.rate, xyz(2, 2), 1e-14) &&
+      vclose(bound.box.low, xyz(0, 0), 1e-14) &&
+      vclose(bound.box.high, xyz(2, 2), 1e-14) &&
+      bound.speedBound >= Math.sqrt(10) &&
+      nclose(bound.speedBound, Math.sqrt(10), 1e-14),
+  );
+
+  const unbounded = Curve.prepareVector(
+    [
+      { type: "stop", time: 0, value: xyz(0, 0) },
+      { type: "stop", time: Number.MIN_VALUE, value: xyz(1, 0) },
+    ],
+    { peak: false },
+  );
+  TestValidator.predicate(
+    "declining an estimate still requires a finite speed certificate",
+    !unbounded.success &&
+      unbounded.type === "domain" &&
+      unbounded.axis === "keys[1].value",
   );
 }
 

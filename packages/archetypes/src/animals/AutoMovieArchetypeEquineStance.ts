@@ -256,13 +256,15 @@ export namespace AutoMovieArchetypeEquineStance {
       if (plan.hold !== undefined && t >= held && t < settle)
         return sample(body.solve(plan.hold(t - held), halt.placement), t);
       const share: number =
-        t < held
-          ? jerk.share((t - cue.from) / cue.entry)
-          : t < settle
-            ? 1
-            : plan.end === plan.start
-              ? jerk.share((end - t) / cue.exit)
-              : 1 + jerk.share((t - settle) / cue.exit);
+        plan.fixedGoal === true
+          ? 1
+          : t < held
+            ? jerk.share((t - cue.from) / cue.entry)
+            : t < settle
+              ? 1
+              : plan.end === plan.start
+                ? jerk.share((end - t) / cue.exit)
+                : 1 + jerk.share((t - settle) / cue.exit);
       return sample(
         share === 1 && entryPose !== undefined
           ? copyArchetypePose(entryPose)
