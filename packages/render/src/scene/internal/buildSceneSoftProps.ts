@@ -6,13 +6,11 @@ import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMod
 import { AutoMovieRenderSceneShadow } from "../AutoMovieRenderSceneShadow";
 import type { IAutoMovieRenderSceneSoftProps } from "../IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderSoftBodyObject } from "../IAutoMovieRenderSoftBodyObject";
+import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
+import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
 import { buildSoftBodyObject } from "./buildSoftBodyObject";
 import { restoreRenderModeState } from "./restoreRenderModeState";
-import {
-  type ISoftPropCordSurface,
-  type ISoftPropCordTopology,
-  softPropCordSurface,
-} from "./softPropCordSurface";
+import { softPropCordSurface } from "./softPropCordSurface";
 
 /*
  * Own a scene's soft props without retaining film samples. Each update supplies

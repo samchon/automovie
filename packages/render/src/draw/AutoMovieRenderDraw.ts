@@ -50,14 +50,12 @@ import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "./IAutoMovieRenderDrawSubject";
 import { AutoMovieDrawBeauty } from "./internal/AutoMovieDrawBeauty";
+import { createDrawInspection } from "./internal/createDrawInspection";
 import { describeDrawScene } from "./internal/describeDrawScene";
-import {
-  createDrawInspection,
-  observePlacedInspection,
-  updateInspectionTransforms,
-} from "./internal/observePlacedInspection";
+import { observePlacedInspection } from "./internal/observePlacedInspection";
 import { readDrawResult } from "./internal/readDrawResult";
 import { readMotionTrailSample } from "./internal/readMotionTrailSample";
+import { updateInspectionTransforms } from "./internal/updateInspectionTransforms";
 
 /*
  * Side of the block the beauty pass is drawn at and averaged down from, so its

@@ -23,7 +23,7 @@ import {
   Scene,
 } from "three";
 
-import { createDrawInspection } from "../../../../../packages/render/src/draw/internal/observePlacedInspection";
+import { createDrawInspection } from "../../../../../packages/render/src/draw/internal/createDrawInspection";
 
 /**
  * Adjacent review views share a stock film's validated delivery inspection.

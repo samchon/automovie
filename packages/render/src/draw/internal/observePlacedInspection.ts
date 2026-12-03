@@ -1,77 +1,12 @@
 import { AutoMovieEnginePlayback } from "@automovie/engine";
-import type {
-  IAutoMovieInspectionDiagnostics,
-  IAutoMoviePlaybackLayer,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../IAutoMovieRenderDrawScene";
+import type { IReuseDrawInspection } from "./IReuseDrawInspection";
+import { stockDrawInspectors } from "./stockDrawInspectors";
+import { updateInspectionTransforms } from "./updateInspectionTransforms";
 
-/** The mounted film adapter registers its exact-time stock observer here. */
-export const stockDrawInspectors: WeakMap<
-  IAutoMovieRenderDrawScene,
-  NonNullable<IAutoMovieRenderDrawScene["inspectPlaced"]>
-> = new WeakMap();
-
-/** A detached packet and the settled inputs that produced it. */
-interface IDrawInspectionPacket {
-  readonly key: InspectionKey;
-  readonly diagnostics: IAutoMovieInspectionDiagnostics;
-}
-
-type InspectionKey = readonly (object | number | string | boolean | undefined)[];
-
-interface IReuseDrawInspection {
-  readonly previous: IDrawInspectionPacket | undefined;
-  readonly placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null;
-  beforeRestore(): void;
-  remember(packet: IDrawInspectionPacket): void;
-}
-
-interface IDrawInspection {
-  observe(
-    subject: IAutoMovieRenderDrawScene,
-    seconds: number,
-    mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
-    raster: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
-    byShot: boolean,
-    placed: IReuseDrawInspection["placed"],
-    beforeRestore: () => void,
-  ): IAutoMovieInspectionDiagnostics | undefined;
-  complete(): void;
-}
-
-/** Keep one packet across adjacent completed calls on a single draw page. */
-export function createDrawInspection(): {
-  begin(): IDrawInspection;
-  clear(): void;
-} {
-  let last: IDrawInspectionPacket | undefined;
-  function clear(): void {
-    last = undefined;
-  }
-  return {
-    clear,
-    begin: (): IDrawInspection => {
-      const previous: IDrawInspectionPacket | undefined = last;
-      clear();
-      let next: IDrawInspectionPacket | undefined;
-      return {
-        observe: (subject, seconds, mode, raster, byShot, placed, beforeRestore) =>
-          observePlacedInspection(subject, seconds, mode, raster, byShot, {
-            previous,
-            placed,
-            beforeRestore,
-            remember: (packet: IDrawInspectionPacket): void => {
-              next = packet;
-            },
-          }),
-        complete: (): void => {
-          last = next;
-        },
-      };
-    },
-  };
-}
+type InspectionKey = IReuseDrawInspection.IPacket["key"];
 
 /** Read and validate the settled inspection, optionally reusing a stock draw. */
 export function observePlacedInspection(
@@ -102,7 +37,7 @@ export function observePlacedInspection(
     stockDrawInspectors.get(subject) === subject.inspectPlaced
   ) {
     key = inspectionKey(subject, seconds, mode, auditRaster, byShot, reuse.placed);
-    const previous: IDrawInspectionPacket | undefined = reuse.previous;
+    const previous: IReuseDrawInspection.IPacket | undefined = reuse.previous;
     if (
       previous !== undefined &&
       key.every((value, index): boolean => Object.is(value, previous.key[index]))
@@ -149,20 +84,6 @@ export function observePlacedInspection(
   if (reuse !== undefined && key !== undefined)
     reuse.remember({ key, diagnostics: structuredClone(diagnostics) });
   return diagnostics;
-}
-
-/** Set the delivery projection and make the placed transforms current. */
-export function updateInspectionTransforms(
-  subject: IAutoMovieRenderDrawScene,
-): void {
-  const { scene, camera, width, height } = subject;
-  const aspect: number = width / height;
-  if (camera.aspect !== aspect) {
-    camera.aspect = aspect;
-    camera.updateProjectionMatrix();
-  }
-  scene.updateMatrixWorld();
-  camera.updateWorldMatrix(true, false);
 }
 
 /** Read the delivery state before the observer can make temporary placements. */

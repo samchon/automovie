@@ -4,21 +4,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderCollisionSource } from "../AutoMovieRenderCollisionSource";
-
-/** UVs and triangle winding shared by visible frames of the same ring count. */
-export interface ISoftPropCordTopology {
-  readonly ringCount: number;
-  readonly uvs: number[];
-  readonly indices: number[];
-}
-
-/** The drawable tube, its reusable topology and the particles it follows. */
-export interface ISoftPropCordSurface {
-  readonly surface: IAutoMovieSoftBodySurface;
-  readonly topology: ISoftPropCordTopology;
-  readonly source: AutoMovieRenderCollisionSource.ICord;
-}
+import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
+import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
 
 const RADIAL_SEGMENTS: number = 8;
 const RING_SIZE: number = RADIAL_SEGMENTS + 1;

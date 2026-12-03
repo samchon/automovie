@@ -35,7 +35,7 @@ import { AutoMovieRenderDraw } from "../draw/AutoMovieRenderDraw";
 import type { AutoMovieRenderDrawSubjects } from "../draw/AutoMovieRenderDrawSubjects";
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../draw/IAutoMovieRenderDrawSubject";
-import { stockDrawInspectors } from "../draw/internal/observePlacedInspection";
+import { stockDrawInspectors } from "../draw/internal/stockDrawInspectors";
 import type { IAutoMovieRenderFilm } from "./IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "./IAutoMovieRenderFilmProduction";
 import { assertSingleGuidePass } from "./internal/assertSingleGuidePass";
