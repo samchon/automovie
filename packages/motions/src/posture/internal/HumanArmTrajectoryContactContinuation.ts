@@ -74,8 +74,15 @@ export function HumanArmTrajectoryContactContinuation(
   // src/ompl/geometric/src/PathSimplifier.cpp lines 573-603 and 402-425 at
   // commit 8aac764d8497befd46c85908a9708999807b2926, BSD-3-Clause), read
   // frame by frame as the objective reads the turn.
+  const rotationLimits: (ReturnType<typeof prepareKeeps> | undefined)[][] =
+    c.setups.map((): (ReturnType<typeof prepareKeeps> | undefined)[] => []);
   function keeps(a: number, k: number, q: readonly number[]): boolean {
-    return prepareKeeps(c, a, k, trajectory.read.x[a]![k]!)(q);
+    return (rotationLimits[a]![k] ??= prepareKeeps(
+      c,
+      a,
+      k,
+      trajectory.read.x[a]![k]!,
+    ))(q);
   }
   const ranged: readonly ReturnType<
     typeof HumanArmTrajectoryModel.prepareRanged
@@ -182,7 +189,7 @@ export function HumanArmTrajectoryContactContinuation(
           times: [0, Math.abs(c.times[k]! - c.times[from]!)],
           speed: (): number => pace,
         };
-        return { local, from, k, next };
+        return { local, from, k, next, circles: [] };
       },
     );
     // Each disconnected component gets an independent continuation.
@@ -234,15 +241,12 @@ export function HumanArmTrajectoryContactContinuation(
         ) {
           const interval: IInterval =
             intervals[(k - terminal) * direction - 1]!;
-          // The step's reading and its peak speed, prepared for this step
-          // alone: only the steps the path reaches are read.
+          // Every branch that reaches this step reads the same geometry and
+          // clock with its own coordinates.
           const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-            prepareHumanArmTrajectoryEvaluate(interval.local);
-          const fastest: ReturnType<typeof prepareFastest> = prepareFastest(
-            c,
-            interval.from,
-            interval.k,
-          );
+            (interval.evaluate ??= prepareHumanArmTrajectoryEvaluate(interval.local));
+          const fastest: ReturnType<typeof prepareFastest> =
+            (interval.fastest ??= prepareFastest(c, interval.from, interval.k));
           const last: number[][] = path.map(
             (arm: number[][]): number[] => arm[arm.length - 1]!,
           );
@@ -263,7 +267,7 @@ export function HumanArmTrajectoryContactContinuation(
               // for the lowest-speed admissible seam. The original path's
               // speed as it leaves the step's end.
               const next: number = interval.next;
-              const departure: number =
+              const departure: number = (interval.departure ??=
                 next >= 0 && next < c.n
                   ? prepareFastest(
                       c,
@@ -279,17 +283,21 @@ export function HumanArmTrajectoryContactContinuation(
                         ],
                       ),
                     )
-                  : 0;
+                  : 0);
               if (speed <= Math.max(approach, departure)) break;
             }
           }
           // A held contact whose frame no clear swivel keeps ends the
           // continuation there: no other step may turn the hand off it.
           const seeds: ISeed[] = last.map((q: number[], a: number): ISeed => {
-            const circle: number[] | undefined =
-              prepareHumanArmTrajectoryContactCircle(c, a, k, interval.from)(
-                q,
-              )[0];
+            const circles: ReturnType<typeof prepareHumanArmTrajectoryContactCircle> =
+              (interval.circles[a] ??= prepareHumanArmTrajectoryContactCircle(
+                c,
+                a,
+                k,
+                interval.from,
+              ));
+            const circle: number[] | undefined = circles(q)[0];
             if (circle !== undefined)
               return { pair: [q, circle], unpinned: false };
             const site: HumanArmTrajectoryModel.ISite | undefined =
@@ -323,8 +331,9 @@ export function HumanArmTrajectoryContactContinuation(
           let tracked: number[][][] = seed;
           let measured: HumanArmTrajectoryModel.IEvaluation = evaluate(seed);
           if (measured.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-            const fit: HumanArmOptimiser.IOptimised =
-              HumanArmOptimiser.prepareOptimise(interval.local)(seed);
+            const optimise: ReturnType<typeof HumanArmOptimiser.prepareOptimise> =
+              (interval.optimise ??= HumanArmOptimiser.prepareOptimise(interval.local));
+            const fit: HumanArmOptimiser.IOptimised = optimise(seed);
             if (fit.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) break;
             tracked = fit.x;
             measured = fit.evaluation;
@@ -429,6 +438,19 @@ interface IInterval {
    * The waypoint after it, along the span.
    */
   next: number;
+
+  /*
+   * Readers bound on first use with this step's fixed geometry and clock.
+   */
+  evaluate?: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>;
+  fastest?: ReturnType<typeof prepareFastest>;
+  circles: (ReturnType<typeof prepareHumanArmTrajectoryContactCircle> | undefined)[];
+  optimise?: ReturnType<typeof HumanArmOptimiser.prepareOptimise>;
+
+  /*
+   * The speed of the original trajectory as it leaves this step's end.
+   */
+  departure?: number;
 }
 
 /*
