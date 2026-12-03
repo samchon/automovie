@@ -37,6 +37,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import { prepareContinueHumanFrame } from "./prepareHumanInertialization";
+import { prepareReadHumanEntryPosture } from "./prepareReadHumanEntryPosture";
 import { preparePosedHumanFrame } from "./readHumanFrame";
 import { prepareReadHumanSupports } from "./readHumanSupports";
 
@@ -235,16 +236,14 @@ function prepareEntryPosture(
         each.type === "posture",
     );
   if (track === undefined) return (): undefined => undefined;
-  const { offset: start }: IAutoMovieMotionHumanSegment = previous;
-  const { end: duration } = previous.motion;
+  const readPosture: ReturnType<typeof prepareReadHumanEntryPosture> =
+    prepareReadHumanEntryPosture(person.performer.body, previous, track);
   const layers: readonly IAutoMovieMotionHumanSegment.ILayered[] =
     person.layers.filter(
       ({ layer }: IAutoMovieMotionHumanSegment.ILayered): boolean =>
         layer.name !== BREATH,
     );
-  if (layers.length === 0)
-    return (t: number): IAutoMovieMotionHumanPosture =>
-      track.read(Math.min(duration, Math.max(0, t - start)));
+  if (layers.length === 0) return readPosture;
   // The layers are laid over the posture itself, whose goals stay open.
   const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts(
     layers.map(
@@ -274,9 +273,7 @@ function prepareEntryPosture(
         prepareHumanFrame(context, input.target, input.delay),
     );
   return (t: number): IAutoMovieMotionHumanPosture => {
-    const read: IAutoMovieMotionHumanPosture = track.read(
-      Math.min(duration, Math.max(0, t - start)),
-    );
+    const read: IAutoMovieMotionHumanPosture = readPosture(t);
     function before(): IAutoMovieMotionHumanPosture {
       return read;
     }

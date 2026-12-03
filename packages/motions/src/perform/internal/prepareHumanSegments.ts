@@ -116,11 +116,12 @@ function solve(
   if (segment.anchors !== undefined)
     segment.composed = composeHumanSegment(person, segment);
   if (segment.transition !== undefined) {
+    const { source, kind, duration } = segment.transition;
     segment.transition = prepareHumanTransition(
       person,
-      segment.transition.source,
+      source,
       segment,
-      segment.transition,
+      { kind, blend: duration },
     );
     segment.composed = composeHumanSegment(person, segment);
   }
