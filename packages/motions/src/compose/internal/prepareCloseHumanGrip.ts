@@ -265,7 +265,8 @@ function neighbourOf(
       return "Middle";
     case "Little":
       return "Ring";
-    default:
+    case "Index":
+    case "Thumb":
       return undefined;
   }
 }

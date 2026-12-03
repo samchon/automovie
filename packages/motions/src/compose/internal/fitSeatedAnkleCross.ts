@@ -331,9 +331,10 @@ export function fitSeatedAnkleCross(
         radius(before[AutoMovieEngineBoneIndex[upper]]!.worldPosition, row),
       ),
   );
-  const abductionBreaks: readonly number[] = range.abductionFlexed == null
-    ? []
-    : [0, range.abductionFlexed.flexion];
+  const abductionBreaks: readonly number[] =
+    range.abductionFlexed === undefined || range.abductionFlexed === null
+      ? []
+      : [0, range.abductionFlexed.flexion];
   // The clinical swing cap is convex since the sum of log cosines of the
   // half-angles is concave. The flexion-dependent abduction ceiling is
   // linear between its two breakpoints, which also need admission.

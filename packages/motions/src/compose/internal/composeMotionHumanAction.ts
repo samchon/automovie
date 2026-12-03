@@ -686,7 +686,7 @@ export function composeMotionHumanAction(
     merge: Merger,
   ): Prefix {
     const holds: (t: number) => boolean = prepareHolds(primitive, duration);
-    const { start: start, end: end }: IAutoMovieMotionHumanPrimitive = primitive;
+    const { start, end }: IAutoMovieMotionHumanPrimitive = primitive;
     return (
       t: number,
       current: Evaluation,

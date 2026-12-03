@@ -179,7 +179,7 @@ function prepareCovers(claims: {
         return right.ring;
       case "rightLittle":
         return right.little;
-      default:
+      case undefined:
         return false;
     }
   }

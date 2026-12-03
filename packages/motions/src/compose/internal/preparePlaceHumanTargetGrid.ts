@@ -215,10 +215,11 @@ function prepareNudged(
  */
 function admitNudge(
   axis: "out" | "up" | "forward",
-  value: number = 0,
+  given: number | undefined,
   name: string | undefined,
   names: readonly string[],
 ): number {
+  const value: number = given ?? 0;
   if (Math.abs(value) > HUMAN_TARGET_GRID_NUDGE) {
     const next: string | undefined =
       name === undefined

@@ -70,15 +70,17 @@ export function prepareHumanTrunkPoseTwist(
     const room: (present: number, sign: number) => number =
       prepareHumanTrunkPoseRoom(body, bone, 2);
     return (
-      was: readonly [number, number, number] = HUMAN_TRUNK_POSE_ZERO,
+      was: readonly [number, number, number] | undefined,
       back: number,
-    ): readonly [number, number, number] => [
-      was[0],
-      was[1],
-      was[2] +
-        Math.sign(back) *
-          Math.min(Math.abs(back), room(was[2], Math.sign(back))),
-    ];
+    ): readonly [number, number, number] => {
+      const [pitch, roll, yaw] = was ?? HUMAN_TRUNK_POSE_ZERO;
+      const direction: number = Math.sign(back);
+      return [
+        pitch,
+        roll,
+        yaw + direction * Math.min(Math.abs(back), room(yaw, direction)),
+      ];
+    };
   }
   const neck: ReturnType<typeof prepareRighted> = prepareRighted("neck");
   const head: ReturnType<typeof prepareRighted> = prepareRighted("head");

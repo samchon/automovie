@@ -315,7 +315,7 @@ function prepareSameStanding(
   const bones = new Set<AutoMovieHumanoidBone>(["hips"]);
   for (
     let bone: AutoMovieHumanoidBone | null | undefined = shoulder;
-    bone != null;
+    bone !== null && bone !== undefined;
     bone = body.bones[AutoMovieEngineBoneIndex[bone]]?.parent
   )
     bones.add(bone);

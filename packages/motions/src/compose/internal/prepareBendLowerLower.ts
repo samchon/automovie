@@ -168,11 +168,12 @@ export function prepareBendLowerLower(
  * A section's angles with its half of the frontal inclination.
  */
 function listed(
-  angles: readonly [number, number, number] = [0, 0, 0],
+  angles: readonly [number, number, number] | undefined,
   lateral: number,
   ratio: number,
 ): [number, number, number] {
-  return [angles[0], angles[1] + (lateral * ratio) / 2, angles[2]];
+  const [pitch, roll, yaw] = angles ?? [0, 0, 0];
+  return [pitch, roll + (lateral * ratio) / 2, yaw];
 }
 
 /*

@@ -570,25 +570,23 @@ function prepareReaches(
 function part(
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieMotionHumanContactWindow["part"] {
-  switch (bone) {
-    case "leftHand":
-    case "rightHand":
-    case "leftFoot":
-    case "rightFoot":
-    case "leftUpperArm":
-    case "rightUpperArm":
-    case "leftLowerArm":
-    case "rightLowerArm":
-    case "leftUpperLeg":
-    case "rightUpperLeg":
-    case "leftLowerLeg":
-    case "rightLowerLeg":
-      return bone;
-    case "hips":
-      return "seat";
-    default:
-      return "back";
-  }
+  if (bone === "hips") return "seat";
+  if (
+    bone === "leftHand" ||
+    bone === "rightHand" ||
+    bone === "leftFoot" ||
+    bone === "rightFoot" ||
+    bone === "leftUpperArm" ||
+    bone === "rightUpperArm" ||
+    bone === "leftLowerArm" ||
+    bone === "rightLowerArm" ||
+    bone === "leftUpperLeg" ||
+    bone === "rightUpperLeg" ||
+    bone === "leftLowerLeg" ||
+    bone === "rightLowerLeg"
+  )
+    return bone;
+  return "back";
 }
 
 /*

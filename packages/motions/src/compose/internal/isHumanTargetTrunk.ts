@@ -22,20 +22,19 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  * one on any other bone rides a limb not solved yet.
  */
 export function isHumanTargetTrunk(bone: AutoMovieHumanoidBone): boolean {
-  switch (bone) {
-    case "hips":
-    case "spine":
-    case "chest":
-    case "upperChest":
-    case "neck":
-    case "head":
-    case "leftEye":
-    case "rightEye":
-    case "jaw":
-    case "leftShoulder":
-    case "rightShoulder":
-      return true;
-    default:
-      return false;
-  }
+  return TRUNK.has(bone);
 }
+
+const TRUNK: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>([
+  "hips",
+  "spine",
+  "chest",
+  "upperChest",
+  "neck",
+  "head",
+  "leftEye",
+  "rightEye",
+  "jaw",
+  "leftShoulder",
+  "rightShoulder",
+]);

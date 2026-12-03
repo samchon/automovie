@@ -14,11 +14,10 @@ export function prepareHumanTrunkPoseAddInclination(
   spine: number,
 ) => readonly [number, number, number] {
   return (
-    was: readonly [number, number, number] = HUMAN_TRUNK_POSE_ZERO,
+    was: readonly [number, number, number] | undefined,
     spine: number,
-  ): readonly [number, number, number] => [
-    was[0] + part * spine,
-    was[1],
-    was[2],
-  ];
+  ): readonly [number, number, number] => {
+    const [pitch, roll, yaw] = was ?? HUMAN_TRUNK_POSE_ZERO;
+    return [pitch + part * spine, roll, yaw];
+  };
 }
