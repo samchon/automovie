@@ -20,6 +20,7 @@ import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
 import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { preparePoseBones } from "./preparePoseBones";
+import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 
 /*
  * One arm's room (`HumanArmClearance.room`) read for many joint angles of that
@@ -85,6 +86,9 @@ export function prepareHumanArmRoom(
     side === "left" ? "right" : "left",
   ];
   const obstacles = HumanArmClearance.prepareObstacles(body, other);
+  const fixedObstacles: boolean = readHumanArmObstacleBones(other).every(
+    (bone: AutoMovieHumanoidBone): boolean => !moved.includes(bone),
+  );
   return (
     pose: IAutoMoviePose,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
@@ -113,6 +117,9 @@ export function prepareHumanArmRoom(
     const fixed: ReturnType<
       IAutoMovieMotionHumanBody["poseResolution"]["preparePose"]
     > = body.poseResolution.preparePose(pose, moved);
+    // Only poses in the edited subtree change during the search.
+    const forearmRoom: ReturnType<typeof overshoot> | undefined =
+      fixedObstacles ? overshoot(obstacles(base, placed)) : undefined;
 
     const exceeded: ((degrees: number) => boolean) | undefined =
       threshold === undefined
@@ -123,7 +130,7 @@ export function prepareHumanArmRoom(
       current: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     ): number {
       const forearm: number =
-        overshoot(obstacles(bones, current))(
+        (forearmRoom ?? overshoot(obstacles(bones, current)))(
           bones[elbow]!.worldPosition,
           bones[wrist]!.worldPosition,
         ) - baseline.forearm;
