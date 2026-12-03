@@ -6,6 +6,7 @@ import type {
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { preparePlaceHumanArm } from "./placeHumanArm";
+import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { prepareHumanArmSurfaceLift } from "./HumanArmSurfaceLift";
 import type { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
@@ -552,7 +553,13 @@ export function prepareHumanArmTrajectoryEvaluate(
             objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
         }
       }
-      if (!c.still && native)
+      if (!c.still && native) {
+        // Every material witness reads this candidate's whole-arm curve.
+        // Prepare it at the first witness and share it across its intervals.
+        let curve: ReturnType<typeof prepareHumanArmHermite> | undefined;
+        function readCurve(): ReturnType<typeof prepareHumanArmHermite> {
+          return (curve ??= prepareHumanArmHermite(times, arm));
+        }
         for (let k: number = 0; k + 1 < n; ++k) {
           const sweepMaterial: MaterialSweep | undefined = material[k];
           if (sweepMaterial === undefined) continue;
@@ -561,12 +568,13 @@ export function prepareHumanArmTrajectoryEvaluate(
             placed[a]![k]!,
             placed[a]![next]!,
             pairs[a]!,
-            arm,
+            readCurve,
           );
           for (const sweep of found)
             notes.push(sweptNote(sweep, k, next, k, a, k));
           swept[a]![k] = [...swept[a]![k]!, ...found];
         }
+      }
     }
     if (x.length === 2)
       for (let k: number = 1; k < n; ++k) {

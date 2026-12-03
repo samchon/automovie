@@ -8,8 +8,8 @@ import type { IHumanArmTrajectoryJacobiansMotion } from "./IHumanArmTrajectoryJa
 export interface IHumanArmTrajectoryJacobiansJacobian {
   /*
    * A probe's motion, millimetres per coordinate unit, a vector per free
-   * coordinate, read from the prepared numeric columns. An outer waypoint has
-   * no columns.
+   * coordinate. The linearisation keeps the numeric columns after first use.
+   * An outer waypoint has no columns.
    * Parameter probe: The probe.
    * Returns: Its columns.
    */
@@ -24,12 +24,6 @@ export interface IHumanArmTrajectoryJacobiansJacobian {
    * The hand's rotation vector off its site, degrees per coordinate unit.
    */
   hand: IAutoMovieVector3[];
-
-  /*
-   * The farthest any probe moves per unit of every coordinate together,
-   * millimetres: what a trust region lets a probe travel.
-   */
-  move: number;
 
   /*
    * Each segment's motion.

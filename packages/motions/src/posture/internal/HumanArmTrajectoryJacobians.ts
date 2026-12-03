@@ -21,7 +21,8 @@ import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * The Jacobians of every probe, the contact and the hand's rotation of every
- * arm at every inner waypoint; an outer waypoint's are empty.
+ * arm at every inner waypoint; an outer waypoint's are empty. Probe columns
+ * are assembled only when a row asks for them.
  * Parameter c: The context.
  * Returns: The reader, at each arm's coordinates at each waypoint and the
  * iterate's evaluation, of its Jacobians per arm and waypoint.
@@ -78,7 +79,7 @@ export const HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR: number = 1e-4;
 /*
  * The Jacobians of one arm at one waypoint, the entry `of` makes there: every
  * probe's, the contact's and the hand rotation's columns at an inner
- * waypoint, empty arrays and no move at an outer one.
+ * waypoint and empty arrays at an outer one.
  * Parameter c: The context.
  * Parameter a: The arm.
  * Returns: The preparation, at the waypoint, of the reader of its Jacobians, at
@@ -118,7 +119,6 @@ function waypointJacobian(
       probe: (): IAutoMovieVector3[] => [],
       pad: [],
       hand: [],
-      move: 0,
       segments: [],
     });
   const free: readonly number[] = c.free[a]!;
@@ -161,11 +161,6 @@ function waypointJacobian(
   ): IHumanArmTrajectoryJacobiansJacobian => {
     const here: IAutoMovieMotionHumanArmGeometry.IPlaced = at.placed[a]![k]!;
 
-    // Each probe's columns as numbers, three a free coordinate, made into
-    // vectors only for the probes a row reads (`probe`).
-    const rows: Float64Array = new Float64Array(
-      here.probes.length * columns * 3,
-    );
     const contact: ReturnType<typeof preparePointMotion> | undefined =
       pad === undefined
         ? undefined
@@ -203,22 +198,23 @@ function waypointJacobian(
         hand: motion(column.hand),
       }),
     );
-    let move: number = 0;
-    const scratch: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (let i: number = 0; i < here.probes.length; ++i) {
-      const segment: HumanArmTrajectoryModel.Segment = riding[i]!;
+    // Speed, contact and clearance rows share the columns of each probe they
+    // actually read in this linearisation. Keep numeric columns so every row
+    // still receives its own vectors.
+    const probes: (Float64Array | undefined)[] = [];
+    function prepareProbe(probe: number, point: IAutoMovieVector3): Float64Array {
+      const segment: HumanArmTrajectoryModel.Segment = riding[probe]!;
       const origin: IAutoMovieVector3 =
         segment === "upperArm"
           ? here.shoulder
           : segment === "lowerArm"
             ? here.elbow
             : here.wrist;
-      const point: IAutoMovieVector3 = here.probes[i]![0];
       const dx: number = point.x - origin.x;
       const dy: number = point.y - origin.y;
       const dz: number = point.z - origin.z;
-      let offset: number = 3 * i * columns;
-      let sum: number = 0;
+      const row: Float64Array = new Float64Array(3 * columns);
+      let offset: number = 0;
       for (const column of segments) {
         const twist: IHumanArmTrajectoryJacobiansMotion =
           segment === "upperArm"
@@ -227,27 +223,20 @@ function waypointJacobian(
               ? column.lower
               : column.hand;
         const o: IAutoMovieVector3 = twist.omega;
-        scratch.x = twist.origin.x + (o.y * dz - o.z * dy) * 1000;
-        scratch.y = twist.origin.y + (o.z * dx - o.x * dz) * 1000;
-        scratch.z = twist.origin.z + (o.x * dy - o.y * dx) * 1000;
-        rows[offset++] = scratch.x;
-        rows[offset++] = scratch.y;
-        rows[offset++] = scratch.z;
-        sum += AutoMovieEngineVector3.length(scratch);
+        row[offset++] = twist.origin.x + (o.y * dz - o.z * dy) * 1000;
+        row[offset++] = twist.origin.y + (o.z * dx - o.x * dz) * 1000;
+        row[offset++] = twist.origin.z + (o.x * dy - o.y * dx) * 1000;
       }
-      move = Math.max(move, sum);
+      return row;
     }
     return {
       probe: (probe: number): IAutoMovieVector3[] => {
-        const start: number = 3 * columns * probe;
+        const point: IAutoMovieVector3 | undefined = here.probes[probe]?.[0];
+        if (point === undefined) return [];
+        const row: Float64Array = (probes[probe] ??= prepareProbe(probe, point));
         const out: IAutoMovieVector3[] = [];
-        if (start >= 0 && start < rows.length)
-          for (let f: number = 0; f < columns; ++f)
-            out.push({
-              x: rows[start + 3 * f]!,
-              y: rows[start + 3 * f + 1]!,
-              z: rows[start + 3 * f + 2]!,
-            });
+        for (let f: number = 0; f < row.length; f += 3)
+          out.push({ x: row[f]!, y: row[f + 1]!, z: row[f + 2]! });
         return out;
       },
       pad:
@@ -266,7 +255,6 @@ function waypointJacobian(
                 column: IAutoMovieMotionHumanArmJacobian.IColumn,
               ): IAutoMovieVector3 => turned(column.hand.angular),
             ),
-      move,
       segments,
     };
   };

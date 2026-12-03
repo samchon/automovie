@@ -9,7 +9,7 @@ import type {
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { preparePlaceHumanArm } from "./placeHumanArm";
-import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
+import type { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import { HumanArmShapes } from "./HumanArmShapes";
@@ -33,8 +33,8 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE
  * Parameter n: Its last waypoint, the next one read.
  * Returns: The reader of the confirmed encounters with their relative-chord
  * correction rows, at the arm placed at that waypoint and at its last waypoint,
- * the existing corner-pair readings for this arm and the clinical waypoints used
- * by playback's quintic.
+ * the existing corner-pair readings for this arm and a lazy reader of this
+ * candidate's whole-arm quintic.
  */
 export function prepareHumanArmTrajectoryMaterialSweep(
   c: HumanArmTrajectoryModel.IContext,
@@ -45,7 +45,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
   from: IAutoMovieMotionHumanArmGeometry.IPlaced,
   to: IAutoMovieMotionHumanArmGeometry.IPlaced,
   contacts: HumanArmTrajectoryModel.IEvaluation["pairs"][number],
-  coordinates: readonly (readonly number[])[],
+  readCurve: () => ReturnType<typeof prepareHumanArmHermite>,
 ) => HumanArmTrajectorySweep.ISwept[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
   const material: HumanArmTrajectoryModel.IMaterial | undefined = c.material;
@@ -108,7 +108,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
     from: IAutoMovieMotionHumanArmGeometry.IPlaced,
     to: IAutoMovieMotionHumanArmGeometry.IPlaced,
     contacts: HumanArmTrajectoryModel.IEvaluation["pairs"][number],
-    coordinates: readonly (readonly number[])[],
+    readCurve: () => ReturnType<typeof prepareHumanArmHermite>,
   ): HumanArmTrajectorySweep.ISwept[] => {
     // Each waypoint's first pair of a part and a shape, at their place.
     const starts: (HumanArmTrajectoryPairs.IPair | undefined)[] = [];
@@ -232,8 +232,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
       });
     }
     if (encounters.length === 0) return [];
-    const curve: ReturnType<typeof prepareHumanArmHermite> =
-      prepareHumanArmHermite(c.times, coordinates);
+    const curve: ReturnType<typeof prepareHumanArmHermite> = readCurve();
     return encounters.flatMap(
       ({
         sweep,
