@@ -365,7 +365,7 @@ function prepareAgain(
   settle: prepareHumanContext.IResult["settle"],
   { template }: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
-  { end, events, decisive }: IAutoMovieMotionHumanPrepared,
+  { end, events, decisive, launches }: IAutoMovieMotionHumanPrepared,
   located: ReturnType<ReturnType<typeof prepareLocate>>,
   arms: preparePaceHumanMotion.IPaced["arms"],
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
@@ -380,6 +380,8 @@ function prepareAgain(
       }),
       end,
       events,
+      // The settled sweep and capture receipts refer to the placed launches.
+      launches,
       ...(decisive === undefined ? {} : { decisive }),
     });
 }
