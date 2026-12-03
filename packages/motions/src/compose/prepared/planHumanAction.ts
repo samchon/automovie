@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "./IHumanPlan";
-import { prepareHumanStopScalarCurve } from "./prepareHumanCurve";
+import { prepareHumanStopScalarCurve } from "./prepareHumanStopScalarCurve";
 
 /*
  * A planner's action as the motion a part carries. Placement reads the

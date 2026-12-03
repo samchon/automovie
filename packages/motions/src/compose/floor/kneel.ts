@@ -25,8 +25,10 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { kneelContacts } from "./kneelContacts";
 import { kneelHands } from "./kneelHands";
 import { kneelKeys } from "./kneelKeys";
-import { kneelPhaseTable, prepareKneelPhaseTable } from "./kneelPhaseTable";
-import { kneelWrite, prepareKneelWrite } from "./kneelWrite";
+import { kneelPhaseTable } from "./kneelPhaseTable";
+import { prepareKneelPhaseTable } from "./prepareKneelPhaseTable";
+import { kneelWrite } from "./kneelWrite";
+import { prepareKneelWrite } from "./prepareKneelWrite";
 import { prepareKneelBalance } from "./prepareKneelBalance";
 import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
@@ -170,6 +172,7 @@ export namespace kneel {
       keys.length,
       kind,
       marks,
+      kneel.PHASES,
     )(hold, rise);
     const display: IAutoMovieMotionClock = motionMannerTime(
       motionClockSequence(

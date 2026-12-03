@@ -10,11 +10,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import { humanContactSeconds } from "../internal/humanContactSeconds";
 import { catchObject } from "./catchObject";
+import { stageCatchHands } from "./stageCatchHands";
 
 /* The staged plan and the source prop and launch it admitted. */
 export function prepareStageCatch(
@@ -231,13 +233,4 @@ export function prepareStageCatch(
       ],
     },
   };
-}
-
-/** Read the receiving hands reserved by the staged catch. */
-export function stageCatchHands(
-  params: IAutoMovieMotionHumanCatchObject.IStageParams,
-): readonly AutoMovieHumanSide[] {
-  return params.hands === "one"
-    ? [params.hand ?? "right"]
-    : ["left", "right"];
 }

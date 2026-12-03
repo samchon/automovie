@@ -3,7 +3,7 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 
-import type { IClimbStairsPrintsMove } from "./climbStairsPrints";
+import type { IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
 
 /*
  * The fraction of body weight the right foot bears along the stair clock. A

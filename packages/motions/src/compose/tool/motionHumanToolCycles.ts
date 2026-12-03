@@ -40,12 +40,10 @@ import { HumanToolTurn } from "./HumanToolTurn";
 import { HumanToolWork } from "./HumanToolWork";
 import { prepareToolPlayback } from "./prepareToolPlayback";
 import { useToolClock } from "./useToolClock";
-import {
-  prepareUseToolCycle,
-  type useToolCycle,
-} from "./useToolCycle";
+import { prepareUseToolCycle } from "./prepareUseToolCycle";
+import { type useToolCycle } from "./useToolCycle";
 import { useToolPose } from "./useToolPose";
-import { prepareUseToolTarget } from "./useToolTarget";
+import { prepareUseToolTarget } from "./prepareUseToolTarget";
 import { prepareHumanArmMoveMove } from "../internal/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../internal/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../internal/prepareHumanArmTargetPoint";

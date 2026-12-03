@@ -6,7 +6,7 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareMotionIntervalProgress } from "../internal/prepareMotionIntervalProgress";
-import type { IClimbStairsPrintsMove } from "./climbStairsPrints";
+import type { IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
 
 /*
  * The pelvis's path.

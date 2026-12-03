@@ -15,12 +15,17 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import {
+  humanPostureHeading,
+} from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import {
+  prepareResolveHumanPosture,
+} from "../../posture/internal/prepareResolveHumanPosture";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { floorEntry } from "./floorEntry";
 import { getUpPoses } from "./getUpPoses";
@@ -28,29 +33,7 @@ import { planSupport } from "../locomotion/support";
 import { lieDownPoses } from "./lieDownPoses";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
-
-/** Refuse entries that already stand, sit on a seat, hang or lean. */
-export function requireFloorRiseEntry(
-  context: IAutoMovieMotionHumanActionContext,
-): IAutoMovieMotionHumanBase.Kind {
-  const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
-  if (kind !== "standing" && kind !== "seated" && kind !== "hanging" && kind !== "leaning")
-    return kind;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "base",
-    axis: "base",
-    value: kind,
-    feasible: {
-      kind: "alternatives",
-      values: ["lying", "kneeling", "crouched"],
-    },
-    reason: `getUp rises from the floor, and the body is ${kind} where it starts`,
-    fix:
-      kind === "seated"
-        ? "rise from a seat with rise"
-        : "lie down, kneel or crawl before it, or leave it out",
-  });
-}
+import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
 
 /*
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):

@@ -10,10 +10,12 @@ import type {
 } from "@automovie/interface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareJumpFlightSolve, type IJumpFlightFlight } from "./jumpFlight";
+import { prepareJumpFlightSolve } from "./prepareJumpFlightSolve";
+import { type IJumpFlightFlight } from "./IJumpFlightFlight";
 import type { jumpLanding } from "./jumpLanding";
-import type { IJumpEndpointsEnds } from "./jumpEndpoints";
-import type { IJumpStateState } from "./jumpState";
+import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
+import type { IJumpStateState } from "./IJumpStateState";
+import type { IJumpCaptureCapture } from "./IJumpCaptureCapture";
 
 /*
  * A jump's ballistics and the landing's capture (`jump.plan`): the centre of
@@ -93,7 +95,7 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
 /*
  * What a jump plan solves its flight from.
  */
-export interface IJumpCaptureScope {
+interface IJumpCaptureScope {
   /*
    * The body.
    */
@@ -145,49 +147,3 @@ export interface IJumpCaptureScope {
    */
   endState: IJumpStateState;
 }
-
-/*
- * The flight to the caught landing.
- */
-export interface IJumpCaptureCapture {
-  /*
-   * The centre of mass at take-off.
-   */
-  comT: IAutoMovieVector3;
-
-  /*
-   * The caught landing.
-   */
-  caught: jumpLanding.IJumpLandingLanding;
-
-  /*
-   * The endpoints to the caught landing.
-   */
-  caughtEnds: IJumpEndpointsEnds;
-
-  /*
-   * The centre of mass at the caught touchdown.
-   */
-  caughtCentre: IAutoMovieVector3;
-
-  /*
-   * The vertical take-off speed, metres a second.
-   */
-  vy: IJumpFlightFlight["vy"];
-
-  /*
-   * The flight's time, seconds.
-   */
-  T: IJumpFlightFlight["T"];
-
-  /*
-   * The centre's launch velocity.
-   */
-  launch: IJumpFlightFlight["launch"];
-
-  /*
-   * The centre's landing velocity.
-   */
-  land: IJumpFlightFlight["land"];
-}
-

@@ -64,8 +64,9 @@ export function prepareHumanShuffleRoot(
         i === 0 || time > all[i - 1]!,
     );
   const feet: readonly IFoot[] = legs.map(
-    ({ position, limb }: IAutoMovieMotionHumanPreparedLimb, index: number): IFoot => {
-      const adjusted: IAutoMovieMotionHumanPreparedLimb = ranged?.[index] ?? legs[index]!;
+    (leg: IAutoMovieMotionHumanPreparedLimb, index: number): IFoot => {
+      const { position, limb }: IAutoMovieMotionHumanPreparedLimb = leg;
+      const adjusted: IAutoMovieMotionHumanPreparedLimb = ranged?.[index] ?? leg;
       const side: AutoMovieHumanSide = limb === "leftLeg" ? "left" : "right";
       const windows: readonly IHumanShuffle.ISpan[] =
         side === shuffle.pivot || (side !== shuffle.first && shuffle.drag)

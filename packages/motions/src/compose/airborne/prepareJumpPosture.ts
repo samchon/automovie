@@ -1,29 +1,30 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieHumanPostureRotation,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJumpAirborne,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareJumpAirborneTurning } from "./prepareJumpAirborneTurning";
 import {
-  prepareJumpAirborneTurning,
   type IJumpAirborneTurningReaders,
-  type IJumpAirborneTurningTurning,
-} from "./jumpAirborneTurning";
+} from "./IJumpAirborneTurningReaders";
 import {
-  prepareJumpFlight,
-  type IPrepareJumpFlightReader,
-} from "./prepareJumpFlight";
-import type { IJumpAirborneShape } from "./jumpAirborne";
-import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
-import { humanPosturePreparationArticulated } from "../../posture/internal/humanPosturePreparationArticulated";
+  type IJumpAirborneTurningTurning,
+} from "./IJumpAirborneTurningTurning";
+import { prepareJumpFlight } from "./prepareJumpFlight";
+import { type IPrepareJumpFlightReader } from "./IPrepareJumpFlightReader";
+import type { IJumpAirborneShape } from "./IJumpAirborneShape";
+import type {
+  IHumanPosturePreparationPlaced,
+} from "../../posture/internal/IHumanPosturePreparationPlaced";
+import {
+  humanPosturePreparationArticulated,
+} from "../../posture/internal/humanPosturePreparationArticulated";
+import type { IPrepareJumpPostureConstruction } from "./IPrepareJumpPostureConstruction";
 
 /*
  * Construct the actual jump phase dispatcher and its free-flight reader. The
@@ -117,7 +118,7 @@ export function prepareJumpPosture(
 /*
  * Original local clock coefficients of the actual native middle branch.
  */
-export interface IPrepareJumpPosturePhase {
+interface IPrepareJumpPosturePhase {
   /*
    * Take-off, the push's endpoint, action-local seconds.
    */
@@ -140,7 +141,7 @@ export interface IPrepareJumpPosturePhase {
  * The phase with the flight's ballistic start and the landing's end, as the
  * jump hands them over.
  */
-export interface IPrepareJumpPostureFlight extends IPrepareJumpPosturePhase {
+interface IPrepareJumpPostureFlight extends IPrepareJumpPosturePhase {
   /*
    * The centre of mass at take-off, world metres.
    */
@@ -156,27 +157,11 @@ export interface IPrepareJumpPostureFlight extends IPrepareJumpPosturePhase {
    */
   settled: number;
 }
-/*
- * The posture dispatcher, airborne declarations and display source for one jump.
- */
-export interface IPrepareJumpPostureConstruction {
-  /*
-   * Actual full-phase posture callback, before error location.
-   */
-  posture: IAutoMovieMotionHumanActionPlan["posture"];
-  /*
-   * Original requested flight and handed-back airborne callback.
-   */
-  declared: Pick<
-    IAutoMovieMotionHumanActionPlan,
-    "flight" | "airborne"
-  >;
-}
 
 /*
  * The ground writers and exact same-instant fit producers for the same jump.
  */
-export interface IPrepareJumpPostureGround {
+interface IPrepareJumpPostureGround {
   /*
    * The push's posture at the action's time.
    */
@@ -186,21 +171,4 @@ export interface IPrepareJumpPostureGround {
    * The landing's posture at the action's time.
    */
   landed(t: number): IAutoMovieMotionHumanPosture;
-}
-
-/*
- * Own placement's original exact refusal-location wrapper, without sampling.
- */
-export function prepareJumpPostureLocated(
-  source: IAutoMovieMotionHumanActionPlan["posture"],
-  where: IAutoMovieMotionHumanRefusal.IWhere,
-): IAutoMovieMotionHumanActionPlan["posture"] {
-  return (
-    ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-  ): IAutoMovieMotionHumanPosture =>
-    AutoMovieMotionHumanRefusal.located(
-      where,
-      (): IAutoMovieMotionHumanPosture =>
-        source(...args),
-    );
 }

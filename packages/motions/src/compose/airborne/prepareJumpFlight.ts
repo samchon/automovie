@@ -4,13 +4,24 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanFreeCurve } from "../../posture/internal/prepareHumanFreeCurve";
-import { prepareJumpAirborne, type IJumpAirborneShape } from "./jumpAirborne";
-import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
-import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
-import { prepareHumanPosturePreparationPlaced } from "../../posture/internal/prepareHumanPosturePreparationPlaced";
-import type { IPrepareHumanFreeCurveReader } from "../../posture/internal/IPrepareHumanFreeCurveReader";
+import {
+  prepareHumanFreeCurve,
+} from "../../posture/internal/prepareHumanFreeCurve";
+import { prepareJumpAirborne } from "./prepareJumpAirborne";
+import { type IJumpAirborneShape } from "./IJumpAirborneShape";
+import type {
+  IHumanPosturePreparationPrepared,
+} from "../../posture/internal/IHumanPosturePreparationPrepared";
+import type {
+  IHumanPosturePreparationPlaced,
+} from "../../posture/internal/IHumanPosturePreparationPlaced";
+import {
+  prepareHumanPosturePreparationPlaced,
+} from "../../posture/internal/prepareHumanPosturePreparationPlaced";
+import type {
+  IPrepareHumanFreeCurveReader,
+} from "../../posture/internal/IPrepareHumanFreeCurveReader";
+import type { IPrepareJumpFlightReader } from "./IPrepareJumpFlightReader";
 
 /*
  * Prepare the jump's free-flight reader so a single canonical solve supplies
@@ -50,18 +61,4 @@ export function prepareJumpFlight(
     const prepared: IHumanPosturePreparationPrepared = curve(ratio);
     return placed(prepared)(centre);
   };
-}
-
-/*
- * Native jump flight shape reader.
- */
-
-/*
- * Read the achieved shape at the requested ballistic centre.
- */
-export interface IPrepareJumpFlightReader {
-  /*
-   * The flight's ratio and the world COM.
-   */
-  (ratio: number, centre: IAutoMovieVector3): IHumanPosturePreparationPlaced;
 }

@@ -14,7 +14,8 @@ import type {
 } from "@automovie/interface";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { motionManner } from "../internal/motionManner";
-import { crawlChain, prepareCrawlChain } from "./crawlChain";
+import { crawlChain } from "./crawlChain";
+import { prepareCrawlChain } from "./prepareCrawlChain";
 import { crawlFrame } from "./crawlFrame";
 import { crawlInchwormPose } from "./crawlInchwormPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

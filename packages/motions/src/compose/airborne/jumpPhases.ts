@@ -17,34 +17,39 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+import {
+  HUMAN_ARM_TRAJECTORY_STEP,
+} from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionManner } from "../internal/motionManner";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import {
-  prepareFitJumpAbsorption,
-  type IFitJumpAbsorptionPath,
-} from "./fitJumpAbsorption";
+  prepareHumanSampledTrajectory,
+} from "../../posture/internal/prepareHumanSampledTrajectory";
+import { prepareFitJumpAbsorption } from "./prepareFitJumpAbsorption";
+import { type IFitJumpAbsorptionPath } from "./IFitJumpAbsorptionPath";
+import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
 import {
-  prepareJumpGroundPosture,
   prepareJumpGroundPostureTrajectory,
-} from "./jumpGroundPosture";
+} from "./prepareJumpGroundPostureTrajectory";
 import { jumpPush } from "./jumpPush";
 import { prepareJumpPushPosture } from "./prepareJumpPushPosture";
 import { prepareJumpTouchdownRotation } from "./prepareJumpTouchdownRotation";
+import { prepareJumpPosture } from "./prepareJumpPosture";
 import {
-  prepareJumpPosture,
   type IPrepareJumpPostureConstruction,
-} from "./prepareJumpPosture";
+} from "./IPrepareJumpPostureConstruction";
 import { jumpPath } from "./jumpPath";
 import { jumpJoints } from "./jumpJoints";
 import { prepareRangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import type { IJumpAirborneShape } from "./jumpAirborne";
+import {
+  prepareLowerHumanPosture,
+} from "../../posture/internal/prepareLowerHumanPosture";
+import type { IJumpAirborneShape } from "./IJumpAirborneShape";
 import type { jumpLanding } from "./jumpLanding";
-import type { IJumpEndpointsEnds } from "./jumpEndpoints";
-import type { IJumpFlightFlight } from "./jumpFlight";
-import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
+import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
+import type { IJumpFlightFlight } from "./IJumpFlightFlight";
+import type {
+  HumanArmSwingAngles,
+} from "../../posture/internal/HumanArmSwingAngles";
 
 /*
  * A jump's timed phases and its plan (`jump.plan`): the push, the flight, the
@@ -352,7 +357,7 @@ export function jumpPhases(
 /*
  * What a jump plan builds its phases from.
  */
-export interface IJumpPhasesScope {
+interface IJumpPhasesScope {
   /*
    * The action's context.
    */

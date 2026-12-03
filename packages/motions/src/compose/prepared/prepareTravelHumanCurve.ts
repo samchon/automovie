@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-import { prepareRangeHumanSegment } from "./rangeHumanSegment";
+import { prepareRangeHumanSegment } from "./prepareRangeHumanSegment";
 
 /*
  * How far a curve can travel between two seconds, never less than it does: each

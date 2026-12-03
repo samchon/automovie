@@ -65,7 +65,7 @@ export function retimeHumanTrack(
       return {
         ...track,
         ...retimeHumanTrackBase(track, retiming),
-        ...(track.balanceWindow == null
+        ...(track.balanceWindow === undefined
           ? {}
           : {
               balanceWindow: {
@@ -81,7 +81,7 @@ export function retimeHumanTrack(
                 },
               },
             }),
-        ...(track.physicalWindow == null
+        ...(track.physicalWindow === undefined || track.physicalWindow === null
           ? {}
           : { physicalWindow: retimeHumanSpan(track.physicalWindow, retiming) }),
         ...(track.legsStill === undefined

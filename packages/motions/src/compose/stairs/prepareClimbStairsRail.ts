@@ -28,10 +28,8 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
-import {
-  prepareClimbStairsRailLine,
-  type IClimbStairsRailLineLine,
-} from "./climbStairsRailLine";
+import { prepareClimbStairsRailLine } from "./prepareClimbStairsRailLine";
+import { type IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
 import type { HumanArmJointTrajectoryReader } from "../internal/HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryCarrier } from "../internal/IHumanArmJointTrajectoryCarrier";
 import type { IHumanArmJointTrajectoryInput } from "../internal/IHumanArmJointTrajectoryInput";
