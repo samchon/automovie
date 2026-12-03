@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieRenderSoftPropFrame,
-  IAutoMovieSoftBodySurface,
-} from "@automovie/interface";
+import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
 import type * as THREE from "three";
 
 import { AutoMovieRenderCollisionSource } from "../AutoMovieRenderCollisionSource";
@@ -11,7 +8,11 @@ import type { IAutoMovieRenderSceneSoftProps } from "../IAutoMovieRenderSceneSof
 import type { IAutoMovieRenderSoftBodyObject } from "../IAutoMovieRenderSoftBodyObject";
 import { buildSoftBodyObject } from "./buildSoftBodyObject";
 import { restoreRenderModeState } from "./restoreRenderModeState";
-import { softPropCordSurface } from "./softPropCordSurface";
+import {
+  type ISoftPropCordSurface,
+  type ISoftPropCordTopology,
+  softPropCordSurface,
+} from "./softPropCordSurface";
 
 /*
  * Own a scene's soft props without retaining film samples. Each update supplies
@@ -20,53 +21,56 @@ import { softPropCordSurface } from "./softPropCordSurface";
 export function buildSceneSoftProps(
   scene: THREE.Scene,
 ): IAutoMovieRenderSceneSoftProps {
-  const mounted: Map<string, IAutoMovieRenderSoftBodyObject> = new Map();
+  const mounted: Map<string, IMountedSoftProp> = new Map();
   let closed: boolean = false;
   return {
     update: (frames: readonly IAutoMovieRenderSoftPropFrame[]): void => {
       if (closed) throw new Error("The scene's soft props are closed.");
-      const incoming: Map<string, IAutoMovieRenderSoftPropFrame> = new Map();
-      const cords: Map<string, AutoMovieRenderCollisionSource.ICord | null> =
-        new Map();
+      const incoming: Map<string, IPreparedSoftProp> = new Map();
       for (const frame of frames) {
         if (frame.subject.trim() === "" || incoming.has(frame.subject))
           throw new Error(
             `Invalid or repeated soft prop subject "${frame.subject}".`,
           );
-        const surface: IAutoMovieSoftBodySurface =
+        const cord: ISoftPropCordSurface | null =
           frame.cordRadius === undefined
-            ? frame.surface
-            : softPropCordSurface(frame.surface, frame.cordRadius);
-        incoming.set(frame.subject, { ...frame, surface });
-        cords.set(
-          frame.subject,
-          frame.cordRadius === undefined || surface === frame.surface
             ? null
-            : cordParticles(frame.surface.mesh.positions, frame.cordRadius),
-        );
+            : softPropCordSurface(
+                frame.surface,
+                frame.cordRadius,
+                mounted.get(frame.subject)?.topology,
+              );
+        incoming.set(frame.subject, { frame, cord });
       }
 
-      for (const [subject, frame] of incoming) {
-        const previous: IAutoMovieRenderSoftBodyObject | undefined =
-          mounted.get(subject);
-        if (previous !== undefined) previous.update(frame);
-        else {
+      for (const [subject, { frame, cord }] of incoming) {
+        const drawable: IAutoMovieRenderSoftPropFrame = {
+          ...frame,
+          surface: cord?.surface ?? frame.surface,
+        };
+        let entry: IMountedSoftProp | undefined = mounted.get(subject);
+        if (entry === undefined) {
           const projection: IAutoMovieRenderSoftBodyObject =
-            buildSoftBodyObject(frame);
+            buildSoftBodyObject(drawable);
           projection.object.name = `soft:${subject}`;
-          mounted.set(subject, projection);
+          entry = { projection, topology: undefined };
+          mounted.set(subject, entry);
           AutoMovieRenderSceneShadow.applyParticipation(projection.object);
           scene.add(projection.object);
-        }
+        } else entry.projection.update(drawable);
+
+        // Keep the last visible topology through a fully collapsed frame.
+        if (frame.cordRadius === undefined) entry.topology = undefined;
+        else if (cord !== null) entry.topology = cord.topology;
         // Placed collision checks read the same particles the tube was drawn through.
         AutoMovieRenderCollisionSource.bindCord(
-          mounted.get(subject)!.object,
-          cords.get(subject) ?? null,
+          entry.projection.object,
+          cord?.source ?? null,
         );
       }
 
       const removals: (() => void)[] = [];
-      for (const [subject, projection] of mounted)
+      for (const [subject, { projection }] of mounted)
         if (!incoming.has(subject)) {
           mounted.delete(subject);
           removals.push((): void => {
@@ -78,7 +82,7 @@ export function buildSceneSoftProps(
     dispose: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
       closed = true;
       const removals: (() => void)[] = [];
-      for (const projection of mounted.values())
+      for (const { projection } of mounted.values())
         removals.push((): void => {
           scene.remove(projection.object);
         }, projection.dispose);
@@ -88,28 +92,14 @@ export function buildSceneSoftProps(
   };
 }
 
-/*
- * Consecutive distinct particles, matching the rings softPropCordSurface draws.
- */
-function cordParticles(
-  positions: readonly number[],
-  radius: number,
-): AutoMovieRenderCollisionSource.ICord {
-  const points: number[] = [];
-  for (let offset: number = 0; offset + 2 < positions.length; offset += 3) {
-    const n: number = points.length;
-    if (
-      n !== 0 &&
-      points[n - 3] === positions[offset] &&
-      points[n - 2] === positions[offset + 1] &&
-      points[n - 1] === positions[offset + 2]
-    )
-      continue;
-    points.push(
-      positions[offset]!,
-      positions[offset + 1]!,
-      positions[offset + 2]!,
-    );
-  }
-  return { radius, points };
+/** The mounted mesh and the topology of its last visible cord frame. */
+interface IMountedSoftProp {
+  projection: IAutoMovieRenderSoftBodyObject;
+  topology: ISoftPropCordTopology | undefined;
+}
+
+/** One admitted frame and its drawable cord, when present. */
+interface IPreparedSoftProp {
+  frame: IAutoMovieRenderSoftPropFrame;
+  cord: ISoftPropCordSurface | null;
 }

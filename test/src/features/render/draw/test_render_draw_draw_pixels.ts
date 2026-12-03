@@ -14,13 +14,15 @@ import { encodeDrawPixels } from "../../../../../packages/render/src/draw/intern
  * 2. A 2 by 2 target of opaque red under factor 2 is one opaque red pixel.
  * 3. Half-covered black over a transparent block keeps its straight colour: two
  *    pixels of associated (0, 0, 0, 255) and two empty give alpha 128.
- * 4. A byte count that does not match the size, a factor that does not divide it,
+ * 4. Four supersampled blocks preserve channel order and distinguish rounded
+ *    colour, clamped colour, zero alpha, and opaque averaging.
+ * 5. A byte count that does not match the size, a factor that does not divide it,
  *    a decoded size that is not the asked one and a wrong byte count are
  *    refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Flips framebuffer rows, downsamples supersampled pixels and validates the encoded and decoded raster.
- * @evidence contracts/development/testing.md#behavioral-verification Calls pixel encoding and decoding with explicit one- and two-pixel rows, opaque and partially covered blocks, and separate invalid inputs.
- * @evidence contracts/development/testing.md#independent-expectations Literal RGBA bytes pin row order, averaged color and coverage alpha 128. The invalid byte count, factor and size each identify a distinct refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls pixel encoding and decoding with explicit rows, opaque, partially covered and zero-alpha blocks, and separate invalid inputs.
+ * @evidence contracts/development/testing.md#independent-expectations Literal RGBA bytes pin row order, the rounded and clamped ratios of colour sums to alpha, and alpha averaged over each block. The invalid byte count, factor and size each identify a distinct refusal.
  */
 export function test_render_draw_draw_pixels(): void {
   const flipped: string = encodeDrawPixels(
@@ -64,6 +66,25 @@ export function test_render_draw_draw_pixels(): void {
       ).pixels,
     ],
     [0, 0, 0, 128],
+  );
+
+  const mixed: Uint8Array = Uint8Array.from([
+    // Bottom two rows: zero alpha on the left and opaque on the right.
+    255, 17, 80, 0, 1, 2, 3, 0, 1, 2, 3, 255, 10, 20, 30, 255,
+    4, 5, 6, 0, 7, 8, 9, 0, 3, 6, 9, 255, 4, 8, 12, 255,
+    // Top two rows: partial coverage on the left and clamping on the right.
+    16, 8, 32, 64, 0, 16, 32, 64, 255, 0, 1, 2, 0, 7, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  ]);
+  TestValidator.equals(
+    "mixed blocks",
+    [
+      ...decodeDrawPixels(
+        { pixels: encodeDrawPixels(mixed, 4, 4, 2), width: 2, height: 2 },
+        { width: 2, height: 2 },
+      ).pixels,
+    ],
+    [32, 48, 128, 32, 255, 255, 128, 1, 0, 0, 0, 0, 5, 9, 14, 255],
   );
 
   TestValidator.error("byte count", (): void => {

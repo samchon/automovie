@@ -1,5 +1,6 @@
 import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
 import {
+  AutoMovieRenderCollisionSource,
   AutoMovieRenderThreeKind,
   type IAutoMovieRenderSceneSoftProps,
 } from "@automovie/render";
@@ -17,13 +18,16 @@ import { nclose } from "../../internal/predicates";
  *
  * 1. Three particles with unequal segment lengths through a right-angle corner
  *    each have a ring centred at the particle with the supplied radius.
- * 2. A collapsed frame hides the same mesh; seeking back restores its tube.
- * 3. An omitted cord detaches. Rejected radii or particles leave the prior tube
+ * 2. Moving particles and removing consecutive duplicates preserve the Three.js
+ *    tube attributes, bounds and collision source through a ring count change.
+ * 3. A collapsed frame hides the same mesh and clears its collision source.
+ *    Seeking back restores its tube.
+ * 4. An omitted cord detaches. Rejected radii or particles leave the prior tube
  *    mounted.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names valid unequal cord segments, collapse and seek recovery, invalid updates and omission.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the soft props layer on a Three.js scene and submits typed cord states. Inspect the mounted mesh and its ring positions through visible, collapsed, restored and omitted frames. Refuses malformed inputs through the same layer.
- * @evidence contracts/development/testing.md#independent-expectations The three particle coordinates determine ring centers, and the declared radius determines each ring extent. A collapsed frame hides the existing mesh. Invalid radii or particle tuples leave the earlier visible instance intact, and omission detaches it.
+ * @evidence contracts/development/common.md#meaningful-documentation Names unequal cord segments, changes to the retained ring count, collapse and seek recovery, invalid updates and omission.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the soft props layer on a Three.js scene and submits typed cord states. Reads the mounted geometry, bounds and collision source through frame changes and refuses malformed inputs through the same layer.
+ * @evidence contracts/development/testing.md#independent-expectations The authored particles set ring centres and collision coordinates. A native open Three.js tube supplies the expected attributes and bounds. A collapsed frame hides the existing mesh and clears its collision source. Invalid inputs leave the last valid instance intact, and omission detaches it.
  */
 export function test_render_scene_build_scene_soft_props(): void {
   const centres: readonly THREE.Vector3[] = [
@@ -59,6 +63,37 @@ export function test_render_scene_build_scene_soft_props(): void {
     layer.update([frame]);
     const mesh: THREE.Object3D | undefined = scene.getObjectByName("soft:cord");
     const initiallyProjected: boolean = hasTube(mesh, centres, radius);
+    const moved: readonly THREE.Vector3[] = [
+      new THREE.Vector3(0.13, 0.03, -0.04),
+      new THREE.Vector3(0.09, 0.24, 0.17),
+      new THREE.Vector3(0.21, -0.09, 0.14),
+    ];
+    for (const retained of [moved, [moved[0]!, moved[2]!], moved]) {
+      const particles: THREE.Vector3[] = [retained[0]!, ...retained];
+      particles.push(retained[retained.length - 1]!);
+      const posedRadius: number = radius * 1.27;
+      layer.update([
+        {
+          ...frame,
+          cordRadius: posedRadius,
+          surface: {
+            ...frame.surface,
+            mesh: {
+              ...frame.surface.mesh,
+              positions: particles.flatMap((point: THREE.Vector3): number[] =>
+                point.toArray(),
+              ),
+            },
+          },
+        },
+      ]);
+      TestValidator.predicate(
+        `the mounted cord matches Three.js with ${retained.length} retained rings`,
+        () =>
+          scene.getObjectByName("soft:cord") === mesh &&
+          matchesThreeTube(mesh, retained, posedRadius),
+      );
+    }
     layer.update([
       {
         ...frame,
@@ -76,6 +111,7 @@ export function test_render_scene_build_scene_soft_props(): void {
       mesh !== undefined &&
       AutoMovieRenderThreeKind.isMesh(mesh) &&
       !mesh.visible &&
+      AutoMovieRenderCollisionSource.cord(mesh) === undefined &&
       mesh.userData.step === 3 &&
       scene.getObjectByName("soft:cord") === mesh;
     layer.update([frame]);
@@ -120,6 +156,88 @@ export function test_render_scene_build_scene_soft_props(): void {
   } finally {
     layer.dispose();
   }
+}
+
+/** Compare the open tube and inspection source to the distinct input points. */
+function matchesThreeTube(
+  mesh: THREE.Object3D | undefined,
+  centres: readonly THREE.Vector3[],
+  radius: number,
+): boolean {
+  if (mesh === undefined || !AutoMovieRenderThreeKind.isMesh(mesh)) return false;
+  const expected: THREE.TubeGeometry = new THREE.TubeGeometry(
+    new (class extends THREE.Curve<THREE.Vector3> {
+      public constructor() {
+        super();
+      }
+
+      public override getPointAt(
+        u: number,
+        target: THREE.Vector3,
+      ): THREE.Vector3 {
+        return target.copy(centres[Math.round(u * (centres.length - 1))]!);
+      }
+
+      public override getTangentAt(
+        u: number,
+        target: THREE.Vector3,
+      ): THREE.Vector3 {
+        const from: number = Math.min(
+          centres.length - 2,
+          Math.round(u * (centres.length - 1)),
+        );
+        return target.subVectors(centres[from + 1]!, centres[from]!).normalize();
+      }
+    })(),
+    centres.length - 1,
+    radius,
+  );
+  try {
+    expected.computeBoundingBox();
+    const box: THREE.Box3 = expected.boundingBox!;
+    const sphere: THREE.Sphere = mesh.geometry.boundingSphere!;
+    const cord: AutoMovieRenderCollisionSource.ICord | undefined =
+      AutoMovieRenderCollisionSource.cord(mesh);
+    return (
+      mesh.visible &&
+      cord?.radius === radius &&
+      matchesNumbers(
+        cord.points,
+        centres.flatMap((point: THREE.Vector3): number[] => point.toArray()),
+      ) &&
+      matchesNumbers(
+        sphere.center.toArray(),
+        box.getCenter(new THREE.Vector3()).toArray(),
+      ) &&
+      nclose(sphere.radius, box.min.distanceTo(box.max) / 2, 0) &&
+      matchesNumbers(
+        mesh.geometry.getIndex()!.array,
+        expected.getIndex()!.array,
+      ) &&
+      ["position", "normal", "uv"].every(
+        (attribute: string): boolean =>
+          matchesNumbers(
+            mesh.geometry.getAttribute(attribute).array,
+            expected.getAttribute(attribute).array,
+          ),
+      )
+    );
+  } finally {
+    expected.dispose();
+  }
+}
+
+/** Both sides already contain the rounded SDK values, so require zero error. */
+function matchesNumbers(
+  actual: ArrayLike<number>,
+  expected: ArrayLike<number>,
+): boolean {
+  return (
+    actual.length === expected.length &&
+    Array.from(expected).every((value: number, index: number): boolean =>
+      nclose(actual[index]!, value, 0),
+    )
+  );
 }
 
 /** Observe the indexed rings against their authored world-space centres. */
