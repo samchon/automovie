@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineMotionOscillator,
   AutoMovieEngineQuaternion,
@@ -16,6 +17,7 @@ import type {
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
@@ -34,6 +36,8 @@ import type {
 import { prepareCheckHumanReach } from "../compose/internal/prepareCheckHumanReach";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
+import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -45,6 +49,7 @@ import type {
 } from "../perform/internal/IHumanPerformancePropFlightReader";
 import type { IHumanPropFlightOwnership } from "../perform/internal/IHumanPropFlightOwnership";
 import type { HumanPropLaunchRead } from "../perform/internal/HumanPropLaunchRead";
+import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
@@ -58,7 +63,6 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
 import { prepareHumanLimbBeneath } from "./internal/prepareHumanLimbBeneath";
-import { prepareHumanLimbBeneathGoal } from "./internal/prepareHumanLimbBeneathGoal";
 import { prepareHumanNaturalBend } from "./internal/prepareHumanNaturalBend";
 import { prepareHumanInterceptCapture } from "./internal/prepareHumanInterceptCapture";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
@@ -199,12 +203,11 @@ export namespace AutoMovieMotionHumanIntercept {
    * (`AutoMovieEngineMotionOscillator`; Franklin, Powell and Workman 1998, ch.
    * 6), at the defaults `give.frequency` and `give.damping`. The starting rate
    * is the prop's speed, lowered so the farthest excursion stays within
-   * `give.depth`, so a slow ball gives less. The response is keyed at the
-   * meeting, at its turn and where it has settled to 2 % (Ogata 2010, §5-3),
-   * those within the window: each key is the hand's goal beneath at that second
-   * moved by the response there, in the frame that goal is held in, and the arm
-   * is fitted once at each key on the body as the action is entered, its elbow
-   * on its natural pole (Kim, Li, Milutinović and Rosen 2012). The held prop
+   * `give.depth`, so a slow ball gives less. The arm is fitted at the meeting,
+   * at its turn and where it has settled to 2 % (Ogata 2010, §5-3), those within
+   * the window, with its elbow on the natural pole (Kim, Li, Milutinović and
+   * Rosen 2012). The position curve adds keys only where needed to follow the
+   * displaced goal in its holding frame within film refinement. The held prop
    * travels with the hand through its custody. The weight falls to zero by
    * `until`, over the response's 2 % settling time or over the whole window
    * when that is shorter.
@@ -324,6 +327,14 @@ export namespace AutoMovieMotionHumanIntercept {
       ...spring,
       state: { value: ZERO, rate },
     });
+    const shifts: Map<number, IAutoMovieVector3> = new Map();
+    function shiftAt(time: number): IAutoMovieVector3 {
+      const prepared: IAutoMovieVector3 | undefined = shifts.get(time);
+      if (prepared !== undefined) return prepared;
+      const shift: IAutoMovieVector3 = advance(time - start).value;
+      shifts.set(time, shift);
+      return shift;
+    }
     const held: IHeld[] = props.sides.map(
       (side: AutoMovieHumanSide, i: number): IHeld =>
         prepareHeldAt(context, side, i)(start),
@@ -331,11 +342,7 @@ export namespace AutoMovieMotionHumanIntercept {
     return prepareHumanPart({
       tracks: held.map(
         (hand: IHeld): IAutoMovieMotionHumanPreparedLimb => {
-          const given: (props: {
-            t: number;
-            first: boolean;
-            shift: IAutoMovieVector3;
-          }) => IHumanLimbKey = prepareGiven(context, hand);
+          const given: IGiven = prepareGiven(context, hand, shiftAt);
           return prepareHumanLimbTrack({
             start,
             end,
@@ -346,13 +353,10 @@ export namespace AutoMovieMotionHumanIntercept {
               ? {}
               : { input: hand.beneath.input.name }),
             keys: times.map(
-              (t: number): IHumanLimbKey =>
-                given({
-                  t,
-                  first: t === start,
-                  shift: advance(t - start).value,
-                }),
+              (t: number): IHumanLimbKey => given.key(t, t === start),
             ),
+            position: (): IAutoMovieMotionHumanPreparedCurve =>
+              given.position(times, end),
             command: "AutoMovieMotionHumanIntercept.give",
             ...(context.work === undefined ? {} : { work: context.work }),
           });
@@ -690,57 +694,105 @@ function prepareHeldAt(
 }
 
 /*
- * One key of the give: the held goal at the second, moved by the response's
- * shift there in the frame the goal is held in, its elbow on the natural pole
- * of the moved wrist on the entry body.
+ * Prepare the displaced goal in its holding frame. Its position curve can
+ * refine the response without fitting the arm again between its landmarks.
  */
 function prepareGiven(
   context: IAutoMovieMotionHumanActionContext,
   hand: IHeld,
-): (props: {
-  t: number;
-  first: boolean;
-  shift: IAutoMovieVector3;
-}) => IHumanLimbKey {
+  shiftAt: (t: number) => IAutoMovieVector3,
+): IGiven {
   const hanging: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
     hand.side,
   )(context.entry.posture);
-  const goalOf: (t: number) => IHumanLimbBeneathGoal =
-    prepareHumanLimbBeneathGoal(context, hand.beneath);
   const natural: (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null =
     prepareHumanNaturalBend(context, hand.side);
-  return (props): IHumanLimbKey => {
-    const held: IHumanLimbBeneathGoal = goalOf(props.t);
-    const frame: IAutoMovieRigidTransform | undefined = held.frame;
-    // The hanging arm's bend where the natural pole is undefined: a catch
-    // declares no pole of its own.
-    const bend: IAutoMovieVector3 =
-      natural(AutoMovieEngineVector3.add(held.world, props.shift)) ?? hanging;
-    return {
-      // The hand leaves the meeting moving, so it passes through its first key;
-      // the response is at rest at its turn and once it has settled.
-      type: props.first ? "pass" : "stop",
-      time: props.t,
-      goal: {
-        point: AutoMovieEngineVector3.add(
-          held.point,
-          frame === undefined
-            ? props.shift
-            : AutoMovieEngineRigidTransform.prepareLocalDirection(frame)(
-                props.shift,
-              ),
-        ),
-        rotation: held.rotation,
-        bend:
-          frame === undefined
-            ? bend
-            : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(bend),
-      },
-      pose: context.entry.pose,
-      ...(frame === undefined ? {} : { frame }),
+  const samples: Map<number, IGiveSample> = new Map();
+  function at(t: number): IGiveSample {
+    const prepared: IGiveSample | undefined = samples.get(t);
+    if (prepared !== undefined) return prepared;
+    const held: IHumanLimbBeneathGoal = hand.beneath.goal(t);
+    const shift: IAutoMovieVector3 = shiftAt(t);
+    const sample: IGiveSample = {
+      held,
+      shift,
+      point: AutoMovieEngineVector3.add(
+        held.point,
+        held.frame === undefined
+          ? shift
+          : AutoMovieEngineRigidTransform.prepareLocalDirection(held.frame)(
+              shift,
+            ),
+      ),
     };
+    samples.set(t, sample);
+    return sample;
+  }
+  return {
+    key(t: number, first: boolean): IHumanLimbKey {
+      const { held, point, shift }: IGiveSample = at(t);
+      const frame: IAutoMovieRigidTransform | undefined = held.frame;
+      // A catch declares no pole of its own at a singular natural bend.
+      const bend: IAutoMovieVector3 =
+        natural(AutoMovieEngineVector3.add(held.world, shift)) ?? hanging;
+      return {
+        type: first ? "pass" : "stop",
+        time: t,
+        goal: {
+          point,
+          rotation: held.rotation,
+          bend:
+            frame === undefined
+              ? bend
+              : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(bend),
+        },
+        pose: context.entry.pose,
+        ...(frame === undefined ? {} : { frame }),
+      };
+    },
+    position(
+      times: readonly number[],
+      end: number,
+    ): IAutoMovieMotionHumanPreparedCurve {
+      const stops: ReadonlySet<number> = new Set([...times.slice(1), end]);
+      let curve!: IAutoMovieMotionHumanPreparedCurve;
+      placeHumanKeys({
+        times: times.at(-1) === end ? times : [...times, end],
+        error: (keys: readonly number[]): ((t: number) => number) => {
+          curve = prepareHumanCurve({
+            type: "vector",
+            keys: keys.map(
+              (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+                type: stops.has(time) ? "stop" : "pass",
+                time,
+                value: at(time).point,
+              }),
+            ),
+          });
+          const read: (t: number) => IAutoMovieVector3 =
+            prepareReadPreparedVector(curve);
+          return (t: number): number =>
+            AutoMovieEngineVector3.distance(read(t), at(t).point) /
+            AutoMovieEngineFilmTolerance.REFINEMENT;
+        },
+      });
+      return curve;
+    },
   };
+}
+
+/* The given wrist's discrete fits and its refined position. */
+interface IGiven {
+  key(t: number, first: boolean): IHumanLimbKey;
+  position(times: readonly number[], end: number): IAutoMovieMotionHumanPreparedCurve;
+}
+
+/* One wrist goal and its displacement, reused across its preparation steps. */
+interface IGiveSample {
+  held: IHumanLimbBeneathGoal;
+  point: IAutoMovieVector3;
+  shift: IAutoMovieVector3;
 }
 
 /*

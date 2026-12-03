@@ -16,6 +16,8 @@ import { TestValidator } from "@nestia/e2e";
  * 6. Restore the first problem after infeasible and unbounded solves.
  * 7. Swap an upper-only row for a lower-only row of the same size, clear
  *    both bounds, then restore the first side on the same prepared pattern.
+ * 8. Open a fixed row into a finite interval and fix it again without
+ *    removing either endpoint.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the coefficient, right-hand-side and bound-side updates and their expected effect on primal and objective values.
  * @evidence contracts/development/testing.md#behavioral-verification Read primal solutions, objective values and refusals through the prepared solver while updating coefficients and bound sides.
@@ -133,6 +135,9 @@ export function test_engine_math_sparse_quadratic(): void {
   };
   const solveOne = AutoMovieEngineSparseQuadratic.prepare(one).solve;
   for (const [lower, upper, expected, cost] of [
+    [1, 1, 1, -3],
+    [1, 3, 2, -4],
+    [2.5, 2.5, 2.5, -3.75],
     [-Infinity, 1, 1, -3],
     [3, Infinity, 3, -3],
     [-Infinity, Infinity, 2, -4],

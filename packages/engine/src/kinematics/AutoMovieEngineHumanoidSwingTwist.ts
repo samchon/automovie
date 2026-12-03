@@ -21,12 +21,12 @@ import { AutoMovieEngineSwingTwistRegion } from "./AutoMovieEngineSwingTwistRegi
  * is prepared on first read. Other bones have no entry.
  */
 export const AutoMovieEngineHumanoidSwingTwist: readonly (
-  | IAutoMoviePreparedJointRotationFrame
+  | IDefaultSwingTwistFrame
   | undefined
 )[] = AutoMovieEngineBoneNames.map(
   (
     bone: AutoMovieHumanoidBone,
-  ): IAutoMoviePreparedJointRotationFrame | undefined => {
+  ): IDefaultSwingTwistFrame | undefined => {
     const axes: IAutoMovieJointAxes | undefined =
       AutoMovieEngineHumanoidJointAxes[bone];
     const constraint: IAutoMovieJointConstraint | undefined =
@@ -48,6 +48,7 @@ export const AutoMovieEngineHumanoidSwingTwist: readonly (
     let region: IAutoMovieSwingTwistRegion | undefined;
     return {
       axes,
+      constraint,
       frame: joint.frame,
       get region(): IAutoMovieSwingTwistRegion {
         // Region preparation calls kinematics and math after module initialization.
@@ -60,3 +61,10 @@ export const AutoMovieEngineHumanoidSwingTwist: readonly (
     };
   },
 );
+
+/*
+ * A canonical frame exposes its constraint independently of the lazy region.
+ */
+interface IDefaultSwingTwistFrame extends IAutoMoviePreparedJointRotationFrame {
+  readonly constraint: IAutoMovieJointConstraint;
+}

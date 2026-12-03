@@ -224,8 +224,8 @@ export async function test_motions_authoring_bearing_compress(): Promise<void> {
   const closing: number = phases.time("end");
   TestValidator.predicate(
     "the chest has fully recoiled at either edge of the compression window",
-    (pressed.read(opening).compression ?? 0) === 0 &&
-      (pressed.read(closing).compression ?? 0) === 0,
+    nclose(pressed.read(opening).compression ?? 0, 0, 1e-12) &&
+      nclose(pressed.read(closing).compression ?? 0, 0, 1e-12),
   );
 
   const sternum: IAutoMovieMotionFrameTarget = { type: "site", site: "sternum" };

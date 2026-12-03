@@ -24,6 +24,12 @@ export interface IAutoMovieHumanLimbGoal {
   bend: IAutoMovieVector3;
 
   /**
+   * The law has placed the middle joint at `bend`. The fit keeps that
+   * position where the joint's range and the rest of the limb admit it.
+   */
+  bendPlaced?: true;
+
+  /**
    * What the goal promises about `point` when the limb cannot reach it from
    * where its root joint (shoulder or hip) stands.
    *

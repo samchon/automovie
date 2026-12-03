@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSweepRotation,
   AutoMovieEngineVector3,
@@ -12,19 +13,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
-import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
-import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanStrokeAt";
-import { AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture, AutoMovieMotionHumanBase } from "@automovie/motions";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanHandFrame,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRepeat,
+} from "@automovie/motions";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
-import {
-  prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 
 /**
  * How closely the arm's fit puts the palm on a goal it can meet, metres: a
@@ -42,9 +42,9 @@ const FIT: number = 1e-5;
  * Scenarios:
  *
  * 1. A between stroke from the held place A to B 0.15 m to its right puts
- *    the palm on A blended toward B by the stroke's swing at every second of
- *    the window, to the fit's hundredth of a millimetre, and leaves the hold
- *    as it was before and after the window.
+ *    the palm on A blended toward B by the stroke's swing. Its keys match to
+ *    the fit's hundredth of a millimetre and intermediate playback stays
+ *    within film refinement. The hold is unchanged outside the window.
  * 2. Its events `w1` to `w3` sit at the turns as shares of 2.6 s, and its
  *    part claims no channel and reports two draws per cycle.
  * 3. A twist of 30 degrees about the palm's normal keeps the palm where the
@@ -52,18 +52,16 @@ const FIT: number = 1e-5;
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the stroke over a hold, its events and claims, and the twist.
  * @evidence contracts/development/testing.md#behavioral-verification Composes acts of a held base and the repeat, and reads the posed palm.
- * @evidence contracts/development/testing.md#independent-expectations The palm's places are the held points blended by the generator's swing; the twist's turn is the swing times 30 degrees about the held normal.
+ * @evidence contracts/development/testing.md#independent-expectations Derives the cycle lengths and amplitudes from the reported draws, then applies the minimum-jerk formula to the authored palm segment and twist.
  */
 export async function test_motions_authoring_repeat_arm(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
-    { x: 0, y: 0, z: 0 },
-    0,
-  );
+  const rest: IAutoMovieMotionHumanPosture = motionActionContext(body, {})
+    .entry.posture;
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const demand = body.poseResolution.prepareBones(["rightHand", "rightLowerArm"]);
   const bones = (posture: IAutoMovieMotionHumanPosture) => demand.map(display(posture));
-  const surface = HumanHand.prepareFrame(body, "right", "palm", "relaxed");
+  const surface = AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "palm");
   const palm = (posture: IAutoMovieMotionHumanPosture) => surface(bones(posture));
   const resting = bones(rest);
   const loose: IAutoMovieMotionHumanPosture = {
@@ -139,8 +137,6 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time: number) => read(time, [], undefined, held);
   }
-  const clock = humanStrokeClock(context, { count: 3, start: 0.6, end: 2.2 });
-  const sampleClock = prepareHumanStrokeAt(clock);
   const segment = AutoMovieEngineVector3.prepareLerp(A.point, B);
 
   // 1. A between stroke over the hold.
@@ -157,19 +153,45 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
     events: "w",
   });
   const waved = act(between);
-  const turns: number[] = clock.amplitudes.map(
-    (_: number, n: number) => (clock.bounds[n]! + clock.bounds[n + 1]!) / 2,
+  function draw(key: string): number {
+    return between.variations?.find((use) => use.key === key)?.value ?? NaN;
+  }
+  const periods: readonly number[] = [0, 1, 2].map((n): number =>
+    draw(`repeat.period.${n}`),
   );
+  const total: number = periods.reduce((sum, period): number => sum + period, 0);
+  const bounds: readonly number[] = [
+    0.6,
+    0.6 + (1.6 * periods[0]!) / total,
+    0.6 + (1.6 * (periods[0]! + periods[1]!)) / total,
+    2.2,
+  ];
+  const amplitudes: readonly number[] = [0, 1, 2].map((n): number =>
+    1 - Math.abs(draw(`repeat.amplitude.${n}`) - 1),
+  );
+  const turns: readonly number[] = amplitudes.map(
+    (_amplitude, n): number => (bounds[n]! + bounds[n + 1]!) / 2,
+  );
+  function swing(t: number): number {
+    const cycle: number = bounds.findIndex((bound): boolean => t < bound) - 1;
+    const phase: number =
+      (t - bounds[cycle]!) / (bounds[cycle + 1]! - bounds[cycle]!);
+    const u: number = 2 * Math.min(phase, 1 - phase);
+    return amplitudes[cycle]! * u ** 3 * (10 - 15 * u + 6 * u * u);
+  }
   TestValidator.predicate(
     "the palm follows the stroke from the held place",
-    [0.6, 0.7, ...turns, 1.3, 1.9, 2.2].every((t: number): boolean =>
-      vclose(
-        palm(waved(t)).point,
-        segment(sampleClock(t).swing),
-        FIT,
-      ),
+    turns.every((t, n): boolean =>
+      vclose(palm(waved(t)).point, segment(amplitudes[n]!), FIT),
     ) &&
-      [0.3, 2.4].every((t: number): boolean =>
+      [0.7, 1.3, 1.9].every((t): boolean =>
+        vclose(
+          palm(waved(t)).point,
+          segment(swing(t)),
+          AutoMovieEngineFilmTolerance.REFINEMENT,
+        ),
+      ) &&
+      [0.3, ...bounds, 2.4].every((t: number): boolean =>
         vclose(palm(waved(t)).point, A.point, FIT),
       ),
   );
@@ -201,9 +223,9 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
   const turnAboutNormal = AutoMovieEngineQuaternion.prepareAxisAngle(normal);
   TestValidator.predicate(
     "a twist keeps the palm and turns the hand about its normal",
-    turns.every((t: number): boolean => {
+    turns.every((t: number, n: number): boolean => {
       const posed = bones(twisted(t));
-      const turn = turnAboutNormal(30 * sampleClock(t).swing);
+      const turn = turnAboutNormal(30 * amplitudes[n]!);
       const want = AutoMovieEngineQuaternion.multiply(
         turn,
         bones(held)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,

@@ -215,6 +215,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   let nearest: IGloveGap | undefined;
   let unreachable: AutoMovieMotionHumanRefusal | undefined;
   let blockedStall: AutoMovieMotionHumanRefusal | undefined;
+  let blockedPassage: AutoMovieMotionHumanRefusal | undefined;
   for (const angle of [0, 180, 45, -45, 90, -90, 135, -135]) {
     const rotation: IAutoMovieQuaternion = rotate({
       fingers: axis,
@@ -247,6 +248,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
       },
       retainFittedWrist: true,
     }))];
+    let fitsStalls: boolean = false;
     try {
       const track = prepareHumanLimbTrack({
         body, limb, start: 0, end, keys, command: "AutoMovieMotionHumanReach.thread",
@@ -271,7 +273,9 @@ export function prepareHumanMaterialGlove<Instant extends string>(
           if (probe.bounds(relative(probe.place(inside))).min.z <= lastCuff)
             refuse("opening", clear, "place the entire displayed hand past the material cuff at clear");
         }
-        assigned.admit(tracks, read, clear);
+        assigned.admitClear(inside);
+        fitsStalls = true;
+        assigned.certifyPassage(tracks, read, clear);
         return prepareHumanPart({
           tracks,
           events: [{ name: "opening", time: opening }, { name: "clear", time: clear }],
@@ -293,8 +297,10 @@ export function prepareHumanMaterialGlove<Instant extends string>(
       if (!(error instanceof AutoMovieMotionHumanRefusal) ||
         (error.kind !== "reach" && (error.kind !== "affordance" || error.axis !== "opening")))
         throw error;
-      if (assigned !== undefined && error.kind === "affordance")
-        blockedStall ??= error;
+      if (assigned !== undefined && error.kind === "affordance") {
+        if (fitsStalls) blockedPassage ??= error;
+        else blockedStall ??= error;
+      }
       unreachable ??= error;
     }
   }
@@ -303,6 +309,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     refuse("opening", nearest.gap,
       `glove face ${nearest.face} leaves insufficient clearance for ${bone}/${shape} at film second ${nearest.time}`);
   }
+  if (blockedPassage !== undefined) throw blockedPassage;
   if (blockedStall !== undefined) throw blockedStall;
   if (unreachable !== undefined) throw unreachable;
   return refuse("opening", clear, "five named stalls have no common displayed insertion depth");

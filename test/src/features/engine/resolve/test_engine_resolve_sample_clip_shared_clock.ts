@@ -32,7 +32,7 @@ function track(
  *    and last time but different interior times changes at its own keys.
  * 2. Out-of-order reads and mutation of authored inputs or sampled output keep
  *    the stored times and values intact. The sequence also respects its raw
- *    shot-time rule before the first key.
+ *    shot-time rule before each track's first key.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names exact keys, interior clock differences, the repeat seam and prepared snapshot ownership.
  * @evidence contracts/development/testing.md#behavioral-verification Exercises both prepared clip entry points with two equal time arrays and one nearby clock, changes the input arrays after preparation and modifies a returned sample between reads.
@@ -49,7 +49,7 @@ export function test_engine_resolve_sample_clip_shared_clock(): void {
   );
   const offset: IAutoMovieTrack = track(
     "offset",
-    [0, 1.5, 2.5, 3],
+    [0.25, 1.5, 2.5, 3],
     [10, 20, 30, 40],
     "step",
   );
@@ -109,5 +109,12 @@ export function test_engine_resolve_sample_clip_shared_clock(): void {
   TestValidator.predicate(
     "negative shot time selects no track",
     sequence.sample(-0.75).every((hit) => hit === undefined),
+  );
+  const opening: (IAutoMovieSampledChannel | undefined)[] = sequence.sample(0);
+  TestValidator.predicate(
+    "the opening selects only tracks whose first keys have started",
+    opening[0]?.value[0] === 1 &&
+      opening[1]?.value[0] === 0 &&
+      opening[2] === undefined,
   );
 }

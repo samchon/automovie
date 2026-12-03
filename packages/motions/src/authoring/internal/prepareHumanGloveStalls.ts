@@ -81,6 +81,7 @@ export function prepareHumanGloveStalls({
       return refuse(digit, "the oriented entrance does not cap a closed-ended cloth patch");
     }
   });
+  const entrances = new Map(pockets.map(({ bone, cap }) => [bone, cap] as const));
   return {
     depth(place, minimum): number | undefined {
       let near: number = minimum;
@@ -96,15 +97,8 @@ export function prepareHumanGloveStalls({
       }
       return near <= far ? near + (far - near) / 2 : undefined;
     },
-    admit(tracks, read, clear): void {
-      const ranges = prepareHumanGloveJointBounds(body, tracks);
-      const travellers = new Map<AutoMovieHumanoidBone, ReturnType<typeof prepareTravelHumanBone>>();
-      for (const { bone } of probes)
-        if (!travellers.has(bone))
-          travellers.set(bone, prepareTravelHumanBone(body, tracks, [], bone));
-      const timeClear = samples.find(({ time }): boolean => time === clear)!;
-      const clearPositions: number[] = timeClear.points.flatMap(vector.toTuple);
-      const final: IAutoMovieMotionHumanPosture = read(clear);
+    admitClear(final): void {
+      const clearPositions: number[] = clearance.flatMap(vector.toTuple);
       const budget: IAutoMovieMeshQueryBudget = { remaining: Number.MAX_SAFE_INTEGER };
       for (const stall of pockets) {
         const cavity: IAutoMovieMesh = mesh(clearPositions, [...stall.surface, ...stall.cap]);
@@ -120,24 +114,35 @@ export function prepareHumanGloveStalls({
             return refuse(stall.digit, "the displayed distal solid misses its named stall at clear");
         }
       }
+    },
+    certifyPassage(tracks, read, clear): void {
+      const ranges = prepareHumanGloveJointBounds(body, tracks);
+      const travellers = new Map<AutoMovieHumanoidBone, ReturnType<typeof prepareTravelHumanBone>>();
+      for (const { bone } of probes)
+        if (!travellers.has(bone))
+          travellers.set(bone, prepareTravelHumanBone(body, tracks, [], bone));
+      const budget: IAutoMovieMeshQueryBudget = { remaining: Number.MAX_SAFE_INTEGER };
+      let stationary: ReturnType<typeof prepareSurfaces> | undefined;
       for (let index: number = 1; index < samples.length; ++index) {
         const first: IHumanGloveMaterialKey = samples[index - 1]!;
         const last: IHumanGloveMaterialKey = samples[index]!;
         let cloth: number = 0;
         for (const [i, point] of first.points.entries())
           cloth = Math.max(cloth, vector.distance(point, last.points[i]!));
+        if (cloth !== 0) stationary = undefined;
         let start: number = first.time;
         while (start < last.time) {
-          const fraction: number = (start - first.time) / (last.time - first.time);
-          const positions: number[] = first.points.flatMap(
-            (point, i) => vector.toTuple(vector.prepareLerp(point, last.points[i]!)(fraction)),
-          );
-          const readMesh: IAutoMovieMeshSeparationQuery =
-            AutoMovieEngineGeometry.createMeshSeparationQuery(mesh(positions, indices));
-          const caps: Map<AutoMovieHumanoidBone, IAutoMovieMeshSeparationQuery> = new Map();
-          if (start >= clear)
-            for (const { bone, cap } of pockets)
-              caps.set(bone, AutoMovieEngineGeometry.createMeshSeparationQuery(mesh(positions, cap)));
+          let surfaces: ReturnType<typeof prepareSurfaces>;
+          if (cloth === 0)
+            surfaces = stationary ??= prepareSurfaces(
+              first.points.flatMap(vector.toTuple),
+            );
+          else {
+            const fraction: number = (start - first.time) / (last.time - first.time);
+            surfaces = prepareSurfaces(first.points.flatMap((point, i) =>
+              vector.toTuple(vector.prepareLerp(point, last.points[i]!)(fraction)),
+            ));
+          }
           const posture: IAutoMovieMotionHumanPosture = read(start);
           const vertices: readonly IAutoMovieVector3[][] = probes.map(
             (probe): IAutoMovieVector3[] =>
@@ -145,32 +150,70 @@ export function prepareHumanGloveStalls({
           );
           let end: number = last.time;
           for (;;) {
-            const drift: number = cloth * ((end - start) / (last.time - first.time));
-            const travel = new Map<AutoMovieHumanoidBone, IHumanTravel>();
-            for (const [bone, move] of travellers)
-              travel.set(bone, move({ posture, start, end }));
             const withinRange: boolean = ranges(start, end);
-            if (withinRange && probes.every((probe, i): boolean => {
-              const move: IHumanTravel = travel.get(probe.bone)!;
-              const clearance: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
-                gap, [1, 1, move.turn], [drift, move.place, probe.lever],
-              );
-              if (clearance === undefined) return false;
-              const options = { clearance, budget };
-              if (!readMesh.separated(vertices[i]!, options).certified) return false;
-              return caps.get(probe.bone)?.separated(vertices[i]!, options).certified ?? true;
-            })) break;
-            if (end - start <= Math.min(HUMAN_KEY_FINEST, last.time - first.time) / 2)
+            if (withinRange) {
+              const drift: number = cloth * ((end - start) / (last.time - first.time));
+              const travel = new Map<AutoMovieHumanoidBone, IHumanTravel>();
+              const clears: boolean = probes.every((probe, i): boolean => {
+                let move: IHumanTravel | undefined = travel.get(probe.bone);
+                if (move === undefined) {
+                  move = travellers.get(probe.bone)!({ posture, start, end });
+                  travel.set(probe.bone, move);
+                }
+                const clearance: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+                  gap, [1, 1, move.turn], [drift, move.place, probe.lever],
+                );
+                if (clearance !== undefined) {
+                  const options = { clearance, budget };
+                  if (
+                    surfaces.cloth.separated(vertices[i]!, options).certified &&
+                    (start < clear ||
+                      surfaces.entrance(probe.bone)?.separated(vertices[i]!, options).certified !== false)
+                  )
+                    return true;
+                  if (clearance - gap > gap) return false;
+                }
+                // Further refinement below the film's spatial resolution cannot admit this span.
+                return refuse(start, "the displayed glove passage lacks certified clearance");
+              });
+              if (clears) break;
+            }
+            const split: number = start + (end - start) / 2;
+            if (split <= start || split >= end ||
+              (!withinRange && end - start <= Math.min(HUMAN_KEY_FINEST, last.time - first.time) / 2))
               return refuse(start, withinRange
                 ? "the displayed glove passage lacks certified clearance"
                 : "the glove passage could not keep its prepared joints within the displayed range");
-            end = start + (end - start) / 2;
+            end = split;
           }
           start = end;
         }
       }
     },
   };
+
+  /** Share the surface at stationary cloth keys and prepare caps only when read. */
+  function prepareSurfaces(positions: number[]): {
+    cloth: IAutoMovieMeshSeparationQuery;
+    entrance: (bone: AutoMovieHumanoidBone) => IAutoMovieMeshSeparationQuery | undefined;
+  } {
+    const cloth: IAutoMovieMeshSeparationQuery =
+      AutoMovieEngineGeometry.createMeshSeparationQuery(mesh(positions, indices));
+    const caps = new Map<AutoMovieHumanoidBone, IAutoMovieMeshSeparationQuery>();
+    return {
+      cloth,
+      entrance(bone): IAutoMovieMeshSeparationQuery | undefined {
+        const cap: readonly number[] | undefined = entrances.get(bone);
+        if (cap === undefined) return undefined;
+        const existing: IAutoMovieMeshSeparationQuery | undefined = caps.get(bone);
+        if (existing !== undefined) return existing;
+        const query: IAutoMovieMeshSeparationQuery =
+          AutoMovieEngineGeometry.createMeshSeparationQuery(mesh(positions, cap));
+        caps.set(bone, query);
+        return query;
+      },
+    };
+  }
 }
 
 type Digit = keyof IAutoMovieMotionHumanReach.IThreadGloveStalls;
@@ -202,7 +245,8 @@ interface IStallPassage {
     place: (probe: IHumanGloveProbe) => ReturnType<IHumanGloveProbe["place"]>,
     minimum: number,
   ): number | undefined;
-  admit(
+  admitClear(final: IAutoMovieMotionHumanPosture): void;
+  certifyPassage(
     tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
     read: (t: number) => IAutoMovieMotionHumanPosture,
     clear: number,

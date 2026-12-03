@@ -8,7 +8,6 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformer,
@@ -16,7 +15,6 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSegment,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
   IAutoMovieVector3,
@@ -200,8 +198,8 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
         (segment: IAutoMovieMotionHumanSegment): boolean =>
           segment.id === "sit",
       )!;
-    const ground: number = bearingY(body, sit.context.entry);
-    const ratio: number = (seat.at.y - ground) / height;
+    // Both standing entries bear on the authored ground at y = 0.
+    const ratio: number = seat.at.y / height;
     // Hand-speed admission can stretch the descent while the hold stays fixed.
     const tempo: number = sit.context.tempo ?? 1;
     const descent: number = 2 * (1 + 0.6 * (1 - ratio)) * (tempo / scene.pace);
@@ -236,7 +234,7 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
     ];
     TestValidator.predicate(
       `${scene.label} placed action, response, layer, and authored cue seconds ` +
-        `(pace ${scene.pace}, tempo ${tempo}, floor ${ground} m, ` +
+        `(pace ${scene.pace}, tempo ${tempo}, ` +
         `segment origin ${sit.offset} s, planned duration ${sit.motion.end} s, ` +
         `expected duration ${duration} s)\n` +
         clocks
@@ -478,32 +476,6 @@ function verifyCopies(
     "a replaced time origin cannot borrow the prior placement clock",
     HumanPerformanceActionEvents.action(movedOrigin).events.length,
     0,
-  );
-}
-
-function bearingY(
-  body: IAutoMovieMotionHumanBody,
-  entry: IAutoMovieMotionHumanEntryState,
-): number {
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-    entry.pose,
-  );
-  return Math.min(
-    ...(["left", "right"] as const).flatMap(
-      (side: "left" | "right"): number[] => {
-        if (!entry.feet[side].planted) return [];
-        const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
-        return (["heel", "ball", "toe"] as const).map(
-          (part: "heel" | "ball" | "toe"): number => {
-            const datum: IAutoMovieHumanoidSurfaces.IFrame =
-              body.surfaces.sockets[`${part}${suffix}`];
-            return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-              datum,
-            )(bones[AutoMovieEngineBoneIndex[datum.bone]]!).y;
-          },
-        );
-      },
-    ),
   );
 }
 

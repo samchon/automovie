@@ -229,8 +229,9 @@ export namespace AutoMovieMotionHumanStep {
    * The foot leaves at 18/35 of the time from action start to `time`, preserving
    * the weight-transfer and swing proportions from the source curtsy.
    *
-   * Returns root and leg tracks, ground plants and the named landing event.
-   * Both footprints hold from the landing to the end of the phases.
+   * Returns root and leg tracks, the entered upper-body joints, ground plants
+   * and the named landing event. Both footprints hold from the landing to the
+   * end of the phases.
    *
    * @param context The occurrence's context and displayed standing entry.
    * @param props The phases, landing instant, stepping side and distance in metres.
@@ -276,13 +277,13 @@ export namespace AutoMovieMotionHumanStep {
    * From `start` to `time`, the leading foot swings `travel` metres along
    * the entry heading. The rear foot stays planted and the pelvis advances
    * 55% as far and lowers to keep the legs within reach of their plants.
-   * The swing lifts by 2% of stature at its midpoint. These are the staging
-   * values shared with the advance law. The landed stance holds through the
-   * end of the phases when `back` is absent. Otherwise the return uses the
-   * outbound swing's duration, shortened to fit between landing and `back`.
+   * The swing lifts by 2% of stature at its midpoint and travels horizontally
+   * above the sole's bearing height. The landed stance holds through the end
+   * of the phases when `back` is absent. Otherwise the return uses the outbound
+   * swing's duration, shortened to fit between landing and `back`.
    *
-   * Returns root and leg tracks, plants outside the swings, and events at
-   * `start`, `time` and `back` when supplied.
+   * Returns root and leg tracks, the entered upper-body joints, plants outside
+   * the swings, and events at `start`, `time` and `back` when supplied.
    *
    * @param context The occurrence's context and displayed standing entry.
    * @param props The phases, leading side, travel in metres and instants.
@@ -360,10 +361,10 @@ export namespace AutoMovieMotionHumanStep {
   /**
    * Prepare a walking route with a named pace and its complete foot schedule.
    *
-   * A station, cadence, moving support, manner, timed facing change or
-   * occurrence tempo uses the gait clock. Otherwise the stepped walker keeps
-   * its own stepped schedule to the destination. Both keep their prepared
-   * events and plants on the walk's own clock.
+   * The gait clock carries the outgoing landing of an airborne run. It also
+   * serves stations, cadence, moving supports, manners, timed facing
+   * changes and occurrence tempos. The stepped walker serves ordinary
+   * walks. Both keep their events and plants on the walk's own clock.
    *
    * @param context The occurrence and its displayed entry.
    * @param props The destination, pace, facing and carriage choices.
@@ -374,7 +375,9 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWalkParams,
   ): IAutoMovieMotionHumanStep.IPreparedWalk {
+    const { from, feet }: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
     const useGaitClock: boolean =
+      (from?.family === "run" && !feet.left.planted && !feet.right.planted) ||
       props.manner !== undefined ||
       props.station !== undefined ||
       props.cadence !== undefined ||

@@ -32,8 +32,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * The palm is laid flat on the patch's circle at the point nearest the
  * performer and goes round the circle `count` times (three when the author
  * names none, `wipe.count`), its radius a quarter of the forearm
- * (`wipe.radiusShare`), then returns. `AutoMovieMotionHumanReach.arm` brings
- * the hand to the drawn circle and traces it. `repeat.speed`, measured on a
+ * (`wipe.radiusShare`), then returns. `AutoMovieMotionHumanReach.arm` traces
+ * the circle. `AutoMovieMotionHumanReach.trajectory` plans the approach and
+ * withdrawal so the forearm clears the body. `repeat.speed`, measured on a
  * two-way tool stroke, supplies a provisional pace for the wipe. The circle
  * lies level about the patch's middle, turned
  * with the performer's heading. A patch beyond the standing arm is leaned into
@@ -49,7 +50,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  *
  * Refusals: `parameter` on `count` for a count that is not a whole number of
  * at least 1; `reach` on the circle's goal or points beyond the lean's reach
- * (`AutoMovieMotionHumanReach.arm`).
+ * (`AutoMovieMotionHumanReach.arm`), or an approach or withdrawal that the arm
+ * cannot make clear (`AutoMovieMotionHumanReach.trajectory`).
  *
  * Not yet: leaning on the counter with the free hand (Iwakiri et al. 2007), a
  * held cloth as a prop, and the task sequences (dishwashing, laundry, bed
@@ -128,7 +130,7 @@ export function wipe(
     params.on.kind === "prop"
       ? { kind: "prop", subject: params.on.subject }
       : { kind: "ground" };
-  const arm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+  const stroke: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
     context,
     {
       phases,
@@ -150,6 +152,30 @@ export function wipe(
       shape: "flat",
     },
   );
+  const strokeStart: number = phases.time("strokeStart");
+  const strokeEnd: number = phases.time("strokeEnd");
+  const approach: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanReach.trajectory(context, {
+      part: stroke,
+      side,
+      span: {
+        start: phases.time("start"),
+        ready: strokeStart,
+        relax: strokeStart,
+        end: strokeStart,
+      },
+    });
+  const arm: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanReach.trajectory(context, {
+      part: approach,
+      side,
+      span: {
+        start: strokeEnd,
+        ready: strokeEnd,
+        relax: strokeEnd,
+        end: phases.end,
+      },
+    });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -166,8 +192,8 @@ export function wipe(
             kind: "plant",
             part: `${side}Hand`,
             support,
-            start: phases.time("strokeStart") / phases.end,
-            end: phases.time("strokeEnd") / phases.end,
+            start: strokeStart / phases.end,
+            end: strokeEnd / phases.end,
           },
         ],
       }),

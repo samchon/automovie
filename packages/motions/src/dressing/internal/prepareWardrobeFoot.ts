@@ -1069,15 +1069,15 @@ export function prepareWardrobeFoot(
       const props = {
         context,
         side: hand,
-        certificateOnly: true,
+        certificateOnly: holdSeed === undefined,
         base: { ...base, posture: support },
         rest,
         plan,
       } as const;
       if (holdSeed !== undefined) {
-        // The shoe comes from the carried grip to the actual placement. The
-        // foot can reach its raised key during the same ongoing arm reach.
-        const approachPlan = trajectoryArmGoal({
+        // Continue the approach's displayed arm onto the fitted pull. The
+        // wrist leaves the shoe's site as soon as the foot takes custody.
+        return trajectoryArmGoal({
           ...props,
           hold: holdSeed,
           span: {
@@ -1086,19 +1086,16 @@ export function prepareWardrobeFoot(
             relax: gripTime,
             end: gripTime,
           },
-          after: "angles",
-        });
-        return trajectoryArmGoal({
-          ...props,
-          base: approachPlan.prepare?.() ?? approachPlan,
-          hold: holdSeed,
-          span: {
-            start: gripTime,
-            ready: gripTime,
-            relax: lowerTime,
-            end: base.end,
-            knots: knots.filter((time) => gripTime < time),
-          },
+          transports: [
+            {
+              start: gripTime,
+              ready: gripTime,
+              relax: finish,
+              end: base.end,
+              knots: knots.filter((time) => gripTime < time),
+              hold: holdSeed,
+            },
+          ],
         });
       }
       return trajectoryArmGoal({

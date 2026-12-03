@@ -20,7 +20,7 @@ import { nclose } from "../../internal/nclose";
 
 /**
  * The Viewer places last the shot a painted picture shows most of, so its
- * diagnostics and marks follow that shot, as the draw page's records do.
+ * diagnostics and requested marks follow that shot, as the draw page's records do.
  *
  * Scenarios, on shot A from 0 to 2 s on its clock 1 + t and shot B from 1 s
  * through a one-second cross dissolve, with a subject that observes its placed
@@ -28,13 +28,13 @@ import { nclose } from "../../internal/nclose";
  *
  * 1. Painting 1.25 s, the dissolve's first half, places the outgoing A by
  *    `seekShot` at its own clock and then observes the sample, which offers no
- *    synchronous `place`, and reads the marks, with no `seek` after it.
+ *    synchronous `place`, and reads the requested marks, with no `seek` after it.
  * 2. Painting 1.75 s, its second half, places the live B by `seek`, and the sample
- *    offers `place`.
+ *    offers `place`. A cue-only request skips the mark read.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States both halves of the dissolve and what synchronous placement each sample can expose after selecting a played source cue.
  * @evidence contracts/development/testing.md#behavioral-verification Mounts the inspector around the supplied two-shot subject, drives its playhead and checks the recorded place, seek and observation calls.
- * @evidence contracts/development/testing.md#independent-expectations The one-second dissolve begins at output one. At 1.25 the outgoing shot dominates and is sampled on its own clock. At 1.75 the incoming shot dominates and can use normal placement.
+ * @evidence contracts/development/testing.md#independent-expectations The one-second dissolve begins at output one. At 1.25 the outgoing shot dominates and supplies requested marks from its own placement. At 1.75 the incoming shot dominates and can use normal placement, and the cue-only request needs no marks.
  */
 export async function test_viewer_inspector_mount_inspector_scene_transition(): Promise<void> {
   const recorded: createRecordedFilmSubject.IDouble = createRecordedFilmSubject(
@@ -83,6 +83,7 @@ export async function test_viewer_inspector_mount_inspector_scene_transition(): 
         coverage: [],
       };
     },
+    markKinds: ["contact"],
     marks: (seconds: number): readonly IAutoMovieMark[] => {
       calls.push({ name: "marks", shot: null, numbers: [seconds] });
       return [];
@@ -124,7 +125,9 @@ export async function test_viewer_inspector_mount_inspector_scene_transition(): 
         create: async (): Promise<IAutoMovieRenderDrawScene> => subject,
       },
       name: "film",
-      request: AutoMovieViewerInspector.readAddress("cue=contact&entry=0"),
+      request: AutoMovieViewerInspector.readAddress(
+        "cue=contact&entry=0&marks=contact",
+      ),
       playhead,
       host,
       report: {
@@ -169,12 +172,11 @@ export async function test_viewer_inspector_mount_inspector_scene_transition(): 
   const second: createRecordedFilmSubject.ICall[] = calls.splice(0);
   mounted.dispose();
   TestValidator.predicate(
-    "the live entry is placed last and observed with place",
+    "the live entry is placed last and observed with place without reading marks",
     errors.length === 0 &&
       same(second, [
         step("seek", null, 1.75),
         step("inspect", null, 1.75, 1),
-        step("marks", null, 1.75),
       ]),
   );
 

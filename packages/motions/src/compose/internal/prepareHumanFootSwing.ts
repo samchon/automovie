@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootLowest } from "../../posture/internal/prepareHumanFootLowest";
+import { prepareHumanFootSwingTiming } from "./prepareHumanFootSwingTiming";
 
 /*
  * A stepping foot's placement through its swing: it travels and turns on a
@@ -52,15 +53,10 @@ export function prepareHumanFootSwing(
     prepareHumanFootLowest(body, side);
   const low: number = lowest(from);
   const fall: number = lowest(to) - low;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const clearAt: number = bearing < clearance
-    ? Math.asin(bearing / clearance) / Math.PI
-    : 0;
-  const travel: number = 1 - 2 * clearAt;
+  const timing: ReturnType<typeof prepareHumanFootSwingTiming> =
+    prepareHumanFootSwingTiming(clearance, bearing);
   return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
-    const u: number = Math.min(1, Math.max(0, ratio));
-    const s: number = share(Math.min(1, Math.max(0, (u - clearAt) / travel)));
+    const { travel: s, lift } = timing(ratio);
     const ankle: IAutoMovieVector3 = place(s);
     const rotation: IAutoMovieQuaternion = turn(s);
     // How far the turn carries the sole's lowest point below its line between
@@ -70,7 +66,7 @@ export function prepareHumanFootSwing(
     return {
       ankle: {
         ...ankle,
-        y: ankle.y + clearance * Math.sin(Math.PI * u) + drop,
+        y: ankle.y + lift + drop,
       },
       rotation,
     };

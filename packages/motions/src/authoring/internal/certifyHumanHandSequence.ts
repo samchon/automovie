@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -11,10 +14,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HUMAN_KEY_FINEST } from "../../compose/prepared/HUMAN_KEY_FINEST";
 import type { IHumanClearance } from "../../compose/prepared/IHumanClearance";
-import { prepareClearsHumanSpan } from "../../compose/prepared/prepareClearsHumanSpan";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareUnresolvedHumanSpanTravel } from "../../compose/prepared/prepareUnresolvedHumanSpanTravel";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
@@ -25,8 +27,9 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
  * Certify one hand's own cross-digit pairs by conservative advancement.
  *
  * Wrist motion is common to the pair and cancels. Use the same articulation
- * bounds as `prepareClearsHumanSpan`, derived from FCL ae86ecde (BSD-3-Clause),
- * `include/fcl/math/motion/tbv_motion_bound_visitor-inl.h`.
+ * bounds as the limb certificate, derived from FCL ae86ecde (BSD-3-Clause),
+ * `include/fcl/math/motion/tbv_motion_bound_visitor-inl.h`. Refine by the
+ * unresolved pair's spatial travel so fast fingers can certify between frames.
  */
 export function certifyHumanHandSequence(
   { body, entry }: IAutoMovieMotionHumanActionContext,
@@ -88,7 +91,8 @@ export function certifyHumanHandSequence(
     AutoMovieMotionHumanEvaluator.prepareRead(body, moves);
   const poseOf: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body, entry.pose);
-  const clears: ReturnType<typeof prepareClearsHumanSpan> = prepareClearsHumanSpan(body, clearance, [], tracks);
+  const unresolved: ReturnType<typeof prepareUnresolvedHumanSpanTravel> =
+    prepareUnresolvedHumanSpanTravel(body, clearance, [], tracks);
 
   for (const [index, pose] of poses.entries())
     if (clearance.rooms(pose).some((room: number): boolean => room < 0))
@@ -98,12 +102,19 @@ export function certifyHumanHandSequence(
     const rooms: readonly number[] = clearance.rooms(poseOf(posture));
     if (rooms.some((room: number): boolean => room < 0))
       throw blocked(time, "the digit colliders overlap between keys");
-    const finest: number = Math.min(end, time + HUMAN_KEY_FINEST);
     let next: number = end;
-    while (!clears({ posture, start: time, end: next }, rooms)) {
-      // Halving can skip the finest allowed proof span. Test that span once.
-      const split: number = Math.max(finest, time + (next - time) / 2);
-      if (split <= time || split >= next)
+    for (;;) {
+      const travel: number | null = unresolved(
+        { posture, start: time, end: next },
+        rooms,
+      );
+      if (travel === null) break;
+      const split: number = time + (next - time) / 2;
+      if (
+        travel <= AutoMovieEngineFilmTolerance.REFINEMENT ||
+        split <= time ||
+        split >= next
+      )
         throw blocked(time, "the joint curves do not certify clearance between digits");
       next = split;
     }

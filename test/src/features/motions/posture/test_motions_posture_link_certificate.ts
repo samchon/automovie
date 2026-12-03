@@ -59,7 +59,7 @@ function part(
  * from the segment's solids to the shape less the probes' offset, stopping once
  * it is below the caller's floor; `clearance` is the least distance between two
  * placed segments' shapes less the larger of their parts' offsets, negative
- * infinity where their cores meet. Two spheres' signed distance is their
+ * infinity if separation is unresolved. Two spheres' signed distance is their
  * centres' less their radii, which GJK reads exactly on point cores.
  *
  * Scenarios:
@@ -67,11 +67,11 @@ function part(
  * 1. Spheres of radii 0.1 and 0.2 at centres 1 m apart, offset 0.05: 0.65; with a
  *    second, nearer solid 0.5 m away the least, 0.15.
  * 2. Two placed segments of those spheres, offsets 0.05 and 0.08: 0.62; at centres
- *    0.2 m apart, overlapping by 0.1, −0.18; at one centre, negative infinity.
+ *    0.2 m apart, overlapping by 0.1, −0.18; at one centre, −0.38.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Defines signed probe separation for one or two placed segments, conservative offsets and coincident core behavior.
+ * @evidence contracts/development/common.md#meaningful-documentation Defines signed probe separation for one or two placed segments and conservative offsets, including coincident sphere centres.
  * @evidence contracts/development/testing.md#behavioral-verification Certifies one and two sphere parts at distinct separations and queries two segments with different offsets.
- * @evidence contracts/development/testing.md#independent-expectations Subtracting radii and the required offset gives 0.65, 0.15 and 0.62 m for separated cases, −0.18 m for overlap, and negative infinity for coincident cores.
+ * @evidence contracts/development/testing.md#independent-expectations Subtracting radii and the required offset gives 0.65, 0.15 and 0.62 m for separated cases, −0.18 m for partial overlap and −0.38 m at a shared centre.
  */
 export function test_motions_posture_link_certificate(): void {
   const a: AutoMovieEnginePhysicsGjkTypes.ISolid =
@@ -121,6 +121,6 @@ export function test_motions_posture_link_certificate(): void {
     "two segments' clearance",
     nclose(clearance(placed(0, 0.1), placed(1, 0.2)), 0.62, ROUNDING) &&
       nclose(clearance(placed(0, 0.1), placed(0.2, 0.2)), -0.18, ROUNDING) &&
-      clearance(placed(0, 0.1), placed(0, 0.2)) === -Infinity,
+      nclose(clearance(placed(0, 0.1), placed(0, 0.2)), -0.38, ROUNDING),
   );
 }

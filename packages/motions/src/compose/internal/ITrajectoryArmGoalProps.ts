@@ -56,9 +56,11 @@ export interface ITrajectoryArmGoalProps
    * it to `relax`, the return to `end`. Each is its own trajectory of this arm
    * alone, leaving from the arm the one before left; the members of the
    * first span alone (`rest`, `hold`, `with`, `together`, `beside`, `base`,
-   * `perceived`, `tracked`) do not carry over. None when absent.
+   * `perceived`, `tracked`) do not carry over. A later span can supply its
+   * own hold seed. None when absent.
    */
-  transports?: readonly IAutoMovieMotionHumanArmPlanned.ISpan[];
+  transports?: readonly (IAutoMovieMotionHumanArmPlanned.ISpan &
+    Pick<ITrajectoryArmGoalArm, "hold">)[];
 
   /*
    * The other arm, laid in the same trajectory as one trajectory problem: a

@@ -13,6 +13,13 @@ import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
 
 type Vector = IAutoMovieVector3;
 
+/** Each present sum records at least one contribution, even if it cancels. */
+interface IFlockInfluence {
+  away: Vector | undefined;
+  aligned: Vector | undefined;
+  toward: Vector | undefined;
+}
+
 /** Advance all headings from the previous population before moving any animal. */
 export function prepareFlock(
   props: Crowd.IFlock,
@@ -112,7 +119,7 @@ export function prepareFlock(
     );
 
   const count = Math.ceil((end - start) / step);
-  const visibility = Math.cos(M.radians(props.vision / 2));
+  const visibility = Math.cos(M.radians(props.vision / 2)) - 1e-14;
   const turnRate = M.radians(turn);
   const sigma = M.radians(props.noise);
   const lead = props.lead ?? 0.5;
@@ -123,6 +130,12 @@ export function prepareFlock(
   );
   let points = props.agents.map((agent) => V.copy(agent.at));
   let headings = props.agents.map((agent) => V.normalize(agent.velocity));
+  const zero: Vector = V.create();
+  const influences: IFlockInfluence[] = points.map(() => ({
+    away: undefined,
+    aligned: undefined,
+    toward: undefined,
+  }));
   const tracks = points.map(() => new Array<ReturnType<typeof segment>>());
   const measures: { polarization: number; milling: number }[] = [];
   const forward = V.create(0, 0, 1);
@@ -178,29 +191,22 @@ export function prepareFlock(
     let turnSine: number | undefined;
     const goal = props.goal?.(t);
     const spheres = obstacles.map((o) => ({ at: o.centre(t), reach: o.reach }));
+    accumulateFlockInfluences(
+      points,
+      headings,
+      repulsion,
+      orientation,
+      attraction,
+      visibility,
+      influences,
+      zero,
+    );
     const nextHeadings = headings.map((heading, i) => {
       const at = points[i]!;
-      let away = V.create();
-      let aligned = V.create();
-      let toward = V.create();
-      let orienting = false;
-      let repelling = false;
-      for (let j = 0; j < points.length; ++j) {
-        if (i === j) continue;
-        const offset = V.subtract(points[j]!, at);
-        const d = V.length(offset);
-        if (d === 0 || d > attraction) continue;
-        const dir = V.scale(offset, 1 / d);
-        if (d >= repulsion && V.dot(heading, dir) < visibility - 1e-14)
-          continue;
-        if (d < repulsion) {
-          away = V.subtract(away, dir);
-          repelling = true;
-        } else if (d < orientation) {
-          aligned = V.add(aligned, headings[j]!);
-          orienting = true;
-        } else toward = V.add(toward, dir);
-      }
+      const { aligned, toward, away: neighborRepulsion }: IFlockInfluence =
+        influences[i]!;
+      let away: Vector = neighborRepulsion ?? zero;
+      let repelling: boolean = neighborRepulsion !== undefined;
       for (const obstacle of spheres) {
         const offset = V.subtract(at, obstacle.at);
         if (V.length(offset) < obstacle.reach) {
@@ -210,7 +216,10 @@ export function prepareFlock(
       }
       let desired = repelling
         ? away
-        : V.add(orienting ? V.add(aligned, heading) : aligned, toward);
+        : V.add(
+            aligned === undefined ? zero : V.add(aligned, heading),
+            toward ?? zero,
+          );
       if (V.length(desired) === 0) desired = heading;
       if (!repelling && goal && V.distance(goal, at) > 0)
         desired = V.addScaled(
@@ -287,6 +296,59 @@ export function prepareFlock(
       milling: (t) => measure(t, "milling"),
     },
   };
+}
+
+/** Measure each pair once and add each member's terms in input order. */
+function accumulateFlockInfluences(
+  points: readonly Vector[],
+  headings: readonly Vector[],
+  repulsion: number,
+  orientation: number,
+  attraction: number,
+  visibility: number,
+  sums: readonly IFlockInfluence[],
+  zero: Vector,
+): void {
+  for (const sum of sums) {
+    sum.away = undefined;
+    sum.aligned = undefined;
+    sum.toward = undefined;
+  }
+  for (let i: number = 0; i + 1 < points.length; ++i) {
+    const at: Vector = points[i]!;
+    const sum: IFlockInfluence = sums[i]!;
+    const heading: Vector = headings[i]!;
+    for (let j: number = i + 1; j < points.length; ++j) {
+      const offset: Vector = V.subtract(points[j]!, at);
+      const distance: number = V.length(offset);
+      if (distance === 0 || distance > attraction) continue;
+
+      const other: IFlockInfluence = sums[j]!;
+      const repelling: boolean = distance < repulsion;
+      if (!repelling && sum.away !== undefined && other.away !== undefined)
+        continue;
+      const direction: Vector = V.scale(offset, 1 / distance);
+      if (repelling) {
+        sum.away = V.subtract(sum.away ?? zero, direction);
+        other.away = V.add(other.away ?? zero, direction);
+        continue;
+      }
+
+      const otherHeading: Vector = headings[j]!;
+      const firstSees: boolean =
+        sum.away === undefined && !(V.dot(heading, direction) < visibility);
+      const secondSees: boolean =
+        other.away === undefined &&
+        !(-V.dot(otherHeading, direction) < visibility);
+      if (distance < orientation) {
+        if (firstSees) sum.aligned = V.add(sum.aligned ?? zero, otherHeading);
+        if (secondSees) other.aligned = V.add(other.aligned ?? zero, heading);
+      } else {
+        if (firstSees) sum.toward = V.add(sum.toward ?? zero, direction);
+        if (secondSees) other.toward = V.subtract(other.toward ?? zero, direction);
+      }
+    }
+  }
 }
 
 /** Choose a stable tangent when the target points exactly backward. */

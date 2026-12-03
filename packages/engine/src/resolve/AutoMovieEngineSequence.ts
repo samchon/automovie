@@ -76,6 +76,24 @@ export namespace AutoMovieEngineSequence {
   export function prepareSampleClipSequence(
     clips: readonly IAutoMovieClip[],
   ): ISampleClipSequence {
+    if (clips.length === 1) {
+      const clip: IPreparedTracks = prepareTracks(clips[0]!);
+      return {
+        keys: clip.keys,
+        sample: (t: number): (IAutoMovieSampledChannel | undefined)[] => {
+          let time: number | undefined;
+          return clip.tracks.map(
+            (track: IPreparedTrack): IAutoMovieSampledChannel | undefined => {
+              if (track.start <= t) {
+                time ??= clip.normalize(t);
+                return sampleTrack(track, time);
+              }
+              return undefined;
+            },
+          );
+        },
+      };
+    }
     const prepared: IPreparedTracks[] = clips.map(prepareTracks);
     const keys: string[] = [];
     const places: Map<string, number> = new Map();

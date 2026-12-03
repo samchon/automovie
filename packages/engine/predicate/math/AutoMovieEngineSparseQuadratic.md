@@ -9,16 +9,17 @@ values. A solve returns the minimiser and objective or a typed refusal.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-As in the diagonal conic program, a finite upper endpoint adds an upper
-inequality and a finite lower endpoint adds its negated inequality. Only finite
-endpoints contribute a cone row. Finite paired endpoints retain their original
-encoding, and the solver keeps its existing convergence and refusal criteria.
+As in the diagonal conic program, a fixed row contributes one equation in the
+zero cone. On other rows a finite upper endpoint adds an upper inequality and a
+finite lower endpoint adds its negated inequality. The solver keeps its
+convergence and refusal criteria.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 Preparation owns the input CSC pattern. A solve binds one compact conic pattern
-for the current finite sides and maps each retained coefficient back to its
-input slot. Consecutive solves with the same sides reuse the symbolic factor.
+for the current fixed rows and finite inequality sides, and maps each retained
+coefficient back to its input slot. Consecutive solves with the same conic row
+pattern reuse the symbolic factor.
 Unchanged coefficients also reuse equilibration and the initial factor. The
-solver retains one pattern and one numeric binding. The KKT dimension and
-constraint storage omit every absent side and its associated coefficient slots.
+solver retains one pattern and one numeric binding. Each fixed row uses one KKT
+row and one set of coefficient slots. Absent sides use no slots.

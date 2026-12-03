@@ -268,7 +268,7 @@ async function flightCutPlayback(): Promise<void> {
       nclose(
         toPlant.start * incoming.motion.end,
         (next!.start - share) * full.motion.end,
-        1e-10,
+        HANDOFF_ROUNDING,
       ) &&
       !incoming.context.entry.feet.left.planted &&
       !incoming.context.entry.feet.right.planted,
@@ -295,6 +295,9 @@ async function flightCutPlayback(): Promise<void> {
 
 /** Rounding of one square root, m/s. */
 const ROUNDING: number = 1e-12;
+
+/** Rounding of the performance's contact handoff, seconds. */
+const HANDOFF_ROUNDING: number = 1e-9;
 
 /** The hip height, metres. */
 const HIP: number = 0.9;

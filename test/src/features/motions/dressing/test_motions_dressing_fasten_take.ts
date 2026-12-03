@@ -135,7 +135,7 @@ export async function test_motions_dressing_fasten_take(): Promise<void> {
         nclose(eventTime(motion, "pinched"), stroke) &&
         nclose(release - stroke, DURATION) &&
         nclose(eventTime(motion, "fastened"), release) &&
-        nclose(eventTime(motion, "end"), motion.end),
+        nclose(take.end, offset + motion.end),
     );
     const grip: readonly IAutoMovieMotionHumanPreparedContact[] =
       motion.contacts.filter((contact) => contact.kind === "grip");

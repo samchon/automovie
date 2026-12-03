@@ -1,4 +1,10 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
@@ -14,64 +20,90 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { wipe } from "../../../../../packages/motions/src/tasks/internal/wipe";
 
 /**
- * Wiping a counter in circles passes the take verdicts and keeps its events in
- * order.
+ * Wiping a counter in circles keeps the approach and withdrawal clear of the
+ * body, including the handover from the circular stroke to withdrawal.
  *
- * Scenario, a performer at the origin facing +Z wiping three circles on a world
- * point 225 mm below the elbow, 0.4 m ahead and 0.15 m to the right (the
- * household capture case's counter):
+ * Scenarios:
  *
- * 1. `ready` falls on `strokeStart` and `relax` on `strokeEnd`, which follows
- *    `strokeStart`.
- * 2. On an m-average body the take passes the verdicts.
+ * 1. The right hand wipes three circles at the household capture's counter,
+ *    225 mm below the elbow, 0.4 m ahead and 0.15 m to the right. The cues
+ *    bracket contact and the approach clears the hip.
+ * 2. The left hand wipes the mirrored patch and withdraws without an elbow
+ *    jump at `strokeEnd`.
  */
 export async function test_motions_tasks_wipe_take(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const top: number =
     body.measure.shoulderHeight - body.measure.upperArm - 0.225;
-  const take: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance(
-    {
-      seed: "wipe-take",
-      performers: [
-        {
-          subject: "a",
-          body,
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          proficiency: { type: "level", level: "trained" },
-        },
-      ],
-      props: [],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: "wipe",
-        template: wipe,
-        params: {
-          on: {
-            kind: "point",
-            at: { x: -0.15, y: top, z: 0.4 },
-            frame: "world",
+  const cases: readonly { hand: AutoMovieHumanSide; x: number }[] = [
+    { hand: "right", x: -0.15 },
+    { hand: "left", x: 0.15 },
+  ];
+  for (const { hand, x } of cases) {
+    const take: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance({
+        seed: "wipe-take",
+        performers: [
+          {
+            subject: "a",
+            body,
+            at: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { type: "level", level: "trained" },
           },
-          count: 3,
-        },
-      }).node,
-    },
-  );
-  const segment: IAutoMovieMotionHumanSegment = take
-    .segments("a")
-    .find((s: IAutoMovieMotionHumanSegment): boolean => s.name === "wipe")!;
-  const time = (name: string): number | undefined =>
-    segment.motion.events.find(
-      (e: IAutoMovieMotionEvent): boolean => e.name === name,
-    )?.time;
-  const strokeStart: number | undefined = time("strokeStart");
-  const strokeEnd: number | undefined = time("strokeEnd");
-  TestValidator.equals("ready at strokeStart", time("ready"), strokeStart);
-  TestValidator.equals("relax at strokeEnd", time("relax"), strokeEnd);
-  TestValidator.predicate(
-    "strokeStart before strokeEnd",
-    strokeStart !== undefined &&
-      strokeEnd !== undefined &&
-      strokeStart < strokeEnd,
-  );
-  assertTakeClean("m-average wipe", take);
+        ],
+        props: [],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "wipe",
+          template: wipe,
+          params: {
+            hand,
+            on: { kind: "point", at: { x, y: top, z: 0.4 }, frame: "world" },
+            count: 3,
+          },
+        }).node,
+      });
+    const segment: IAutoMovieMotionHumanSegment = take
+      .segments("a")
+      .find((s: IAutoMovieMotionHumanSegment): boolean => s.name === "wipe")!;
+    const time = (name: string): number | undefined =>
+      segment.motion.events.find(
+        (e: IAutoMovieMotionEvent): boolean => e.name === name,
+      )?.time;
+    const strokeStart: number | undefined = time("strokeStart");
+    const strokeEnd: number | undefined = time("strokeEnd");
+    TestValidator.equals(
+      `${hand} ready at strokeStart`,
+      time("ready"),
+      strokeStart,
+    );
+    TestValidator.equals(`${hand} relax at strokeEnd`, time("relax"), strokeEnd);
+    TestValidator.predicate(
+      `${hand} strokeStart before strokeEnd`,
+      strokeStart !== undefined &&
+        strokeEnd !== undefined &&
+        strokeStart < strokeEnd,
+    );
+    const release: number = segment.offset + strokeEnd!;
+    const elbow: number =
+      hand === "left"
+        ? AutoMovieEngineBoneIndex.leftLowerArm
+        : AutoMovieEngineBoneIndex.rightLowerArm;
+    const bones = take.bones("a");
+    const at = bones(release)[elbow]!.worldPosition;
+    // A microsecond leaves the continuous motion negligible even at the
+    // audit's speed limit, while sampling both sides of the handover.
+    const step: number = 1e-6;
+    const before = bones(release - step)[elbow]!.worldPosition;
+    const after = bones(release + step)[elbow]!.worldPosition;
+    const displacement: number = Math.max(
+      AutoMovieEngineVector3.distance(before, at),
+      AutoMovieEngineVector3.distance(at, after),
+    );
+    TestValidator.predicate(
+      `${hand} elbow displacement at strokeEnd is ${(displacement * 1000).toFixed(3)} mm`,
+      displacement <= AutoMovieEngineFilmTolerance.JUMP,
+    );
+    assertTakeClean(`m-average ${hand} wipe`, take);
+  }
 }

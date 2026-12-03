@@ -4,7 +4,21 @@ import {
   AutoMovieEngineSoftBody,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanObject, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieSoftAnchor, IAutoMovieSoftAnchorBinding, IAutoMovieSoftBodyBoundarySample, IAutoMovieSoftBodyDomain, IAutoMovieSoftCollider, IAutoMovieSoftSkin, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieSoftAnchorBinding,
+  IAutoMovieSoftBodyBoundarySample,
+  IAutoMovieSoftBodyDomain,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanObjectCord } from "./HumanObjectCord";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
@@ -58,11 +72,9 @@ export namespace HumanPerformanceSoftBoundary {
   ) => (k: number) => IAutoMovieResolvedBones;
 
   /*
-   * The displayed bones a soft pass reads, read before its solves: every step
-   * of each person a moving anchor (`actor-bone`), a body capsule or the skin
-   * names, and
-   * the steps of each grip window for its gripping person. The provisional
-   * and settled solves share these bone reads.
+   * Read the bones named by moving anchors, capsule endpoints and skin weights.
+   * Add the grip hand during each grip's step window. The provisional and
+   * settled solves share the prepared reads.
    * Parameter state: The performance.
    * Parameter domain: The soft domain as seeded.
    * Parameter windows: The grip windows on the prop, clipped to the performance.
@@ -77,64 +89,89 @@ export namespace HumanPerformanceSoftBoundary {
     count: number,
     dt: number,
   ): BoneReader {
-    const skin: IAutoMovieSoftSkin | null =
-      "lattice" in domain ? (domain.skin ?? null) : null;
-    const actors: readonly string[] = [
-      ...domain.anchors.flatMap((anchor: IAutoMovieSoftAnchor): string[] =>
-        anchor.binding?.kind === "actor-bone" ? [anchor.binding.actor] : [],
-      ),
-      ...domain.colliders.flatMap((collider: IAutoMovieSoftCollider): string[] =>
-        collider.kind === "body-capsule" ? [collider.actor] : [],
-      ),
-      ...(skin === null ? [] : [skin.actor]),
-    ];
-    for (const subject of [
-      ...actors,
-      ...windows.map(
-        (window: IAutoMovieMotionHumanPerformanceState.IGrip): string =>
-          window.subject,
-      ),
-    ])
-      HumanPerformanceRead.person(state, subject);
-
-    // A grip's particle is bound from the step nearest its closing second and
-    // its socket read at every step it holds.
-    const read: readonly IRead[] = state.people.map(
-      ({ performer: { subject } }: IAutoMovieMotionHumanSegment.IPerson): IRead => {
-        const acts: boolean = actors.includes(subject);
-        const own: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
-          windows.filter(
-            (window: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-              window.subject === subject,
-          );
-        const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-          HumanPerformanceRead.prepareBones(state, subject);
-        return {
-          subject,
-          bones: Array.from(
-            { length: count + 1 },
-            (_: unknown, k: number): IAutoMovieResolvedBones | undefined =>
-              acts ||
-              own.some(
-                ({
-                  start: from,
-                  end: to,
-                }: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-                  Math.max(0, Math.floor(from / dt)) <= k &&
-                  k <= Math.min(count, Math.ceil(to / dt)),
-              )
-                ? shown(k * dt)
-                : undefined,
-          ),
-        };
-      },
-    );
-    return (person: string): ((k: number) => IAutoMovieResolvedBones) => {
-      const found: IRead | undefined = read.find(
-        ({ subject }: IRead): boolean => subject === person,
-      );
-      return (k: number): IAutoMovieResolvedBones => found!.bones[k]!;
+    const actors: Map<string, ISoftBoneDemand> = new Map();
+    const demandOf = (subject: string): ISoftBoneDemand => {
+      let found: ISoftBoneDemand | undefined = actors.get(subject);
+      if (found === undefined) {
+        HumanPerformanceRead.person(state, subject);
+        found = { fixed: new Set(), windows: [] };
+        actors.set(subject, found);
+      }
+      return found;
     };
+    for (const { binding } of domain.anchors)
+      if (binding?.kind === "actor-bone")
+        demandOf(binding.actor).fixed.add(binding.bone);
+    for (const collider of domain.colliders) {
+      if (collider.kind !== "body-capsule") continue;
+      const fixed: Set<AutoMovieHumanoidBone> = demandOf(collider.actor).fixed;
+      fixed.add(collider.capsule.from);
+      fixed.add(collider.capsule.to);
+    }
+    if ("lattice" in domain && domain.skin !== undefined && domain.skin !== null) {
+      const { skin } = domain;
+      const fixed: Set<AutoMovieHumanoidBone> = demandOf(skin.actor).fixed;
+      for (const particle of skin.particles)
+        for (const { bone } of particle.weights) fixed.add(bone);
+    }
+    for (const { subject, side, start, end } of windows)
+      demandOf(subject).windows.push({
+        first: Math.max(0, Math.floor(start / dt)),
+        last: Math.min(count, Math.ceil(end / dt)),
+        hand: side === "left" ? 1 : 2,
+      });
+
+    // Keep one forward-kinematics demand for each hand combination. Like ozz's
+    // LocalToModelJob bounds, the engine reads only the requested hierarchy.
+    // https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/include/ozz/animation/runtime/local_to_model_job.h#L84-L107
+    const read: Map<string, readonly (IAutoMovieResolvedBones | undefined)[]> =
+      new Map();
+    for (const { performer: { subject } } of state.people) {
+      const demand: ISoftBoneDemand | undefined = actors.get(subject);
+      if (demand === undefined) continue;
+      const readers: ((time: number) => IAutoMovieResolvedBones)[] = [];
+      const samples: (IAutoMovieResolvedBones | undefined)[] = Array.from(
+        { length: count + 1 },
+        (_: unknown, k: number): IAutoMovieResolvedBones | undefined => {
+          let hands: number = 0;
+          for (const { first, last, hand } of demand.windows)
+            if (first <= k && k <= last) hands |= hand;
+          if (hands === 0 && demand.fixed.size === 0) return undefined;
+          let shown: ((time: number) => IAutoMovieResolvedBones) | undefined =
+            readers[hands];
+          if (shown === undefined) {
+            const names: Set<AutoMovieHumanoidBone> = new Set(demand.fixed);
+            if ((hands & 1) !== 0) names.add("leftHand");
+            if ((hands & 2) !== 0) names.add("rightHand");
+            shown = HumanPerformanceRead.prepareBones(state, subject, [
+              ...names,
+            ]);
+            readers[hands] = shown;
+          }
+          return shown(k * dt);
+        },
+      );
+      read.set(subject, samples);
+    }
+    return (person: string): ((k: number) => IAutoMovieResolvedBones) => {
+      const samples: readonly (IAutoMovieResolvedBones | undefined)[] =
+        read.get(person)!;
+      const empty: IAutoMovieResolvedBones = [];
+      return (k: number): IAutoMovieResolvedBones => samples[k] ?? empty;
+    };
+  }
+
+  /** The bones an actor's fixed boundaries and grip windows read. */
+  interface ISoftBoneDemand {
+    readonly fixed: Set<AutoMovieHumanoidBone>;
+    readonly windows: IGripBoneWindow[];
+  }
+
+  /** The inclusive steps where a hand can supply a grip observation. */
+  interface IGripBoneWindow {
+    first: number;
+    last: number;
+    hand: 1 | 2;
   }
 
   /*
@@ -267,21 +304,6 @@ export namespace HumanPerformanceSoftBoundary {
     seed: IAutoMovieMotionHumanProp.ISoftDomain;
     spans?: readonly IAutoMovieMotionHumanObject.ISpanEnds[];
   };
-
-  /*
-   * A person's displayed bones by step, those no reader reads left out.
-   */
-  interface IRead {
-    /*
-     * The person.
-     */
-    subject: string;
-
-    /*
-     * The bones.
-     */
-    bones: readonly (IAutoMovieResolvedBones | undefined)[];
-  }
 
   /*
    * The owner's span ends in world metres, from one prop frame and at most one

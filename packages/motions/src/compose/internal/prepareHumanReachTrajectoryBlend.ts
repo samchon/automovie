@@ -10,7 +10,8 @@ import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
 /*
  * Two limb goals blended by a weight: the points and the bends linearly, the
  * rotations by spherical interpolation, the contacts linearly where both
- * declare one. The elbow rule and the freedom carry over where the two agree.
+ * declare one. Bend placement, the elbow rule and freedom carry over where
+ * the two agree.
  * Returns: The reader of the blended goal from the goal at weight 0, the goal
  * at weight 1 and the weight, in [0, 1].
  */
@@ -43,6 +44,9 @@ export function prepareHumanReachTrajectoryBlend(): (
       bend: AutoMovieEngineVector3.prepareLerp(a.bend, b.bend)(weight),
       ...(rotation === undefined ? {} : { rotation }),
       ...(contact === undefined ? {} : { contact }),
+      ...(a.bendPlaced === true && b.bendPlaced === true
+        ? { bendPlaced: true }
+        : {}),
       ...(a.elbow !== undefined && a.elbow === b.elbow
         ? { elbow: a.elbow }
         : {}),

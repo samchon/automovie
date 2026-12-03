@@ -24,8 +24,9 @@ import { vclose } from "../../internal/vclose";
  *
  * 1. Each profile selects its cohort's step length and cadence while the
  *    wait, deadline and final hold keep their authored seconds.
- * 2. Two seeds keep the same foot cues. The entry waits, the root travels,
- *    and repeated reads agree after an interleaved later read.
+ * 2. The same seed replays the local foot cues at another film offset. The
+ *    entry waits, the root travels, and repeated reads agree after an
+ *    interleaved later read.
  * 3. The toddler's lower age boundary is admitted. A smaller age and a
  *    profiled run refuse on their respective axes.
  *
@@ -51,8 +52,7 @@ export async function test_motions_locomotion_body_profile_plan(): Promise<void>
     const replay: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanLocomotion.travel(motionActionContext(body, params, {
         offset: 5,
-        seed: "another",
-        tempo: 0.8,
+        tempo: 1.3,
       }));
     const second = (name: string): number =>
       plan.events.find((event) => event.name === name)?.time ?? -1;
@@ -75,7 +75,7 @@ export async function test_motions_locomotion_body_profile_plan(): Promise<void>
         ),
     );
     TestValidator.predicate(
-      `${label} replays its foot cues across seeds and film offsets`,
+      `${label} replays its foot cues at another film offset`,
       plan.events.some(({ name }) => /HeelStrike\d+$/.test(name)) &&
         plan.events.length === replay.events.length &&
         plan.events.every(({ name, time }, index) =>

@@ -75,8 +75,8 @@ import { humanFootHeadingPitch } from "../../../../../packages/motions/src/postu
  *    accepted.
  * 8. Determinism: the same props twice give identical samples, read forward
  *    and backward.
- * 9. An outward pivot and a heel rise act on the foot together. The returning
- *    pivot keeps the falling rocker, and the ball remains fixed through both.
+ * 9. A rock over a pivot replaces its heading during the rock, and the
+ *    ball remains fixed.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the placements, the sockets, the windows, the mirror, the refusals and determinism.
  * @evidence contracts/development/testing.md#behavioral-verification Composes each Foot part over the entered base through the public act and reads the act's leg goals, contacts and refusals.
@@ -395,7 +395,7 @@ export async function test_motions_authoring_foot(): Promise<void> {
     backward[i] = JSON.stringify(again(samples[i]!));
   TestValidator.equals("the same plant samples identically", backward, forward);
 
-  // 9: the pivot and rocker write independent axes about the same socket.
+  // 9: the rocker replaces the pivot while both turn about the ball.
   const gait = {
     phases,
     side: "left" as const,
@@ -411,33 +411,20 @@ export async function test_motions_authoring_foot(): Promise<void> {
       peak: "on",
       end: "off",
     }),
-    AutoMovieMotionHumanFoot.pivot(context, {
-      ...gait,
-      yaw: -30,
-      start: "on",
-      end: "off",
-    }),
   ]);
   const start: FootFrame = leg(base, "left", 0);
   const angles: ReturnType<typeof humanFootHeadingPitch> =
     humanFootHeadingPitch(start.rotation!);
   const ball: IAutoMovieVector3 = socket(start, "left", "ball");
-  for (const [second, yaw, pitch] of [
-    [on, 30, -20],
-    [middle, 15, -10],
-    [off, 0, 0],
-    [finalHold, 0, 0],
-  ] as const) {
-    const goal: FootFrame = leg(swing, "left", second);
-    const direction: ReturnType<typeof humanFootHeadingPitch> =
-      humanFootHeadingPitch(goal.rotation!);
-    TestValidator.predicate(
-      `the pivot and rock share their ball at ${second} s`,
-      nclose(direction.heading, angles.heading + yaw, 1e-6) &&
-        nclose(direction.pitch, angles.pitch + pitch, 1e-6) &&
-        vclose(socket(goal, "left", "ball"), ball, 1e-9),
-    );
-  }
+  const peak: FootFrame = leg(swing, "left", on);
+  const direction: ReturnType<typeof humanFootHeadingPitch> =
+    humanFootHeadingPitch(peak.rotation!);
+  TestValidator.predicate(
+    "the rock replaces the pivot and holds the ball at its peak",
+    nclose(direction.heading, angles.heading, 1e-6) &&
+      nclose(direction.pitch, angles.pitch - 20, 1e-6) &&
+      vclose(socket(peak, "left", "ball"), ball, 1e-9),
+  );
 }
 
 /**

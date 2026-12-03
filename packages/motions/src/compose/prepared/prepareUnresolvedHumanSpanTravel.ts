@@ -9,28 +9,29 @@ import type { IHumanTravelSpan } from "./IHumanTravelSpan";
 import { prepareTravelHumanPart } from "./prepareTravelHumanPart";
 
 /*
- * Whether every pair's room at a span's first second outlasts what the two
- * parts can travel over it, so none is read before its end (Mirtich 1996).
+ * The first pair's travel bound that its room at the span's start cannot
+ * cover, or null when every pair is clear (Mirtich 1996).
  */
-export function prepareClearsHumanSpan(
+export function prepareUnresolvedHumanSpanTravel(
   body: IAutoMovieMotionHumanBody,
   { pairs, held }: IHumanClearance,
   speeds: readonly IHumanInputSpeed[],
   tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
-): (span: IHumanTravelSpan, rooms: readonly number[]) => boolean {
+): (span: IHumanTravelSpan, rooms: readonly number[]) => number | null {
   const parts: readonly ((span: IHumanTravelSpan) => number)[] = held.map(
     (read: boolean, part: number): ((span: IHumanTravelSpan) => number) =>
       read
         ? prepareTravelHumanPart(body, tracks, speeds, part)
         : (): number => 0,
   );
-  return (span: IHumanTravelSpan, rooms: readonly number[]): boolean => {
+  return (span: IHumanTravelSpan, rooms: readonly number[]): number | null => {
     const travels: readonly number[] = parts.map(
       (travel: (span: IHumanTravelSpan) => number): number => travel(span),
     );
-    return pairs.every(
-      ({ part, other }: IHumanClearance.IPair, i: number): boolean =>
-        travels[part]! + travels[other]! < rooms[i]!,
-    );
+    for (const [i, { part, other }] of pairs.entries()) {
+      const travel: number = travels[part]! + travels[other]!;
+      if (!(travel < rooms[i]!)) return travel;
+    }
+    return null;
   };
 }

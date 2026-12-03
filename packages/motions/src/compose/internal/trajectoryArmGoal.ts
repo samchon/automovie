@@ -83,7 +83,7 @@ import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
 export function trajectoryArmGoal(
   props: ITrajectoryArmGoalProps,
 ): IAutoMovieMotionHumanActionPlan {
-  const later: readonly IAutoMovieMotionHumanArmPlanned.ISpan[] =
+  const later: NonNullable<ITrajectoryArmGoalProps["transports"]> =
     props.transports ?? [];
   if (later.length === 0) return lay(props);
   // The trajectories' goals' families (`IAutoMovieHumanLimbGoal.IFamily`), each
@@ -191,7 +191,7 @@ export function trajectoryArmGoal(
  */
 function chain(
   props: ITrajectoryArmGoalProps,
-  later: readonly IAutoMovieMotionHumanArmPlanned.ISpan[],
+  later: NonNullable<ITrajectoryArmGoalProps["transports"]>,
   decision?: IHumanArmPlannedDecision,
 ): IAutoMovieMotionHumanActionPlan {
   // Every trajectory but the last keeps the angles it ended with until the next
@@ -214,18 +214,20 @@ function chain(
 /* Lay the next transport on the joints and digits the last span showed. */
 function layTransport(
   props: ITrajectoryArmGoalProps,
-  later: readonly IAutoMovieMotionHumanArmPlanned.ISpan[],
+  later: NonNullable<ITrajectoryArmGoalProps["transports"]>,
   index: number,
   previous: IArmTrajectoryPlan,
   decision?: IHumanArmPlannedDecision,
 ): IArmTrajectoryPlan {
+  const { hold, ...span } = later[index]!;
   return lay(
     {
       context: props.context,
       side: props.side,
       plan: previous.goals ?? props.plan,
       base: previous,
-      span: later[index]!,
+      span,
+      ...(hold === undefined ? {} : { hold }),
       after: index === later.length - 1 ? (props.after ?? "goal") : "angles",
       ...(props.disc === undefined ? {} : { disc: props.disc }),
       ...(props.skinDistance === undefined

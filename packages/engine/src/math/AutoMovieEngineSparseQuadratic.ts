@@ -5,6 +5,7 @@ import { equilibrateQuadraticCoefficients } from "./internal/equilibrateQuadrati
 
 type IQuadraticData = equilibrateQuadraticCoefficients.IQuadraticData;
 type IQuadraticEdge = equilibrateQuadraticCoefficients.IQuadraticEdge;
+const EQUALITY = 4;
 
 /**
  * A convex quadratic program with a sparse Hessian: minimise `x^T P x / 2 +
@@ -18,9 +19,10 @@ type IQuadraticEdge = equilibrateQuadraticCoefficients.IQuadraticEdge;
  * Apache-2.0).
  *
  * Prepare once per pattern (`prepare`), then solve each problem of that
- * pattern. Only finite bound sides enter the cone. Consecutive programs with
- * the same sides share their symbolic factorization. When their coefficients
- * also agree, they share equilibration and the initial factor.
+ * pattern. Fixed rows enter the zero cone once. Other finite bound sides enter
+ * the nonnegative cone. Consecutive programs with the same conic row pattern
+ * share their symbolic factorization. When their coefficients also agree, they
+ * share equilibration and the initial factor.
  */
 export namespace AutoMovieEngineSparseQuadratic {
   /** A matrix in compressed sparse columns. */
@@ -107,8 +109,9 @@ export namespace AutoMovieEngineSparseQuadratic {
    * Prepare a sparsity pattern once.
    *
    * @param pattern The Hessian's and the constraints' patterns.
-   * @returns A solver that reuses the elimination tree while the finite bound
-   * sides agree and the initial factor across consecutive right-hand-side updates.
+   * @returns A solver that reuses the elimination tree while the conic row
+   * pattern agrees and the initial factor across consecutive right-hand-side
+   * updates.
    */
   export function prepare(pattern: IPattern): IPrepared {
     const hessian = bind(pattern.hessian, true);
@@ -135,15 +138,26 @@ export namespace AutoMovieEngineSparseQuadratic {
     }));
     let latest: IConicBinding | undefined;
 
-    /** Bind only finite sides, as in the diagonal solver's conic program. */
-    function prepareConic(active: Uint8Array, m: number): IConicBinding {
+    /** Bind fixed rows first, then each remaining finite inequality side. */
+    function prepareConic(
+      active: Uint8Array,
+      m: number,
+      equalities: number,
+    ): IConicBinding {
       const upperRows: Int32Array = new Int32Array(count).fill(-1);
       const lowerRows: Int32Array = new Int32Array(count).fill(-1);
       const originalRows: Int32Array = new Int32Array(m);
       const signs: Float64Array = new Float64Array(m);
-      let next: number = 0;
+      let equality: number = 0;
+      let next: number = equalities;
       for (let row: number = 0; row < count; row++) {
         const sides: number = active[row]!;
+        if (sides === EQUALITY) {
+          upperRows[row] = equality;
+          originalRows[equality] = row;
+          signs[equality++] = 1;
+          continue;
+        }
         if (sides & 1) {
           upperRows[row] = next;
           originalRows[next] = row;
@@ -181,7 +195,7 @@ export namespace AutoMovieEngineSparseQuadratic {
       const data: IQuadraticData = {
         n,
         m,
-        equalities: 0,
+        equalities,
         columns,
         rows: Int32Array.from(rows),
         originalRows,
@@ -244,7 +258,9 @@ export namespace AutoMovieEngineSparseQuadratic {
         scaled,
         rowScales,
         factor,
-        initialize: factor.update(new Float64Array(conic.data.m).fill(1)),
+        initialize: factor.update(
+          new Float64Array(conic.data.m).fill(1, conic.data.equalities),
+        ),
       };
     }
 
@@ -260,33 +276,52 @@ export namespace AutoMovieEngineSparseQuadratic {
           throw new Error(
             "Quadratic problem differs from its prepared pattern.",
           );
-        const bounds: Float64Array = new Float64Array(2 * count);
         const active: Uint8Array = new Uint8Array(count);
         let m: number = 0;
+        let equalities: number = 0;
         let normb: number = 0;
         for (let row: number = 0; row < count; row++) {
           const upper: number = problem.upper[row]!;
           const lower: number = problem.lower[row]!;
           if (lower > upper || upper === -Infinity || lower === Infinity)
             return { success: false, type: "infeasible" };
+          // Clarabel.rs b6aa042, src/solver/core/cones/supportedcone.rs:
+          // ZeroConeT gives a fixed row one equation and no barrier diagonal.
+          if (lower === upper) {
+            active[row] = EQUALITY;
+            equalities++;
+            m++;
+            normb = Math.max(normb, Math.abs(upper));
+            continue;
+          }
           if (upper !== Infinity) {
             active[row] = 1;
-            bounds[m++] = upper;
+            m++;
             normb = Math.max(normb, Math.abs(upper));
           }
           if (lower !== -Infinity) {
             active[row] = active[row]! | 2;
-            bounds[m++] = -lower;
+            m++;
             normb = Math.max(normb, Math.abs(lower));
           }
         }
-        const b: Float64Array = bounds.subarray(0, m);
+        const b: Float64Array = new Float64Array(m);
+        let equality: number = 0;
+        let inequality: number = equalities;
+        for (let row: number = 0; row < count; row++) {
+          const sides: number = active[row]!;
+          if (sides === EQUALITY) b[equality++] = problem.upper[row]!;
+          else {
+            if (sides & 1) b[inequality++] = problem.upper[row]!;
+            if (sides & 2) b[inequality++] = -problem.lower[row]!;
+          }
+        }
         const prior: IConicBinding | undefined = latest;
         const conic: IConicBinding =
           prior !== undefined &&
           active.every((value, row) => value === prior.active[row])
             ? prior
-            : (latest = prepareConic(active, m));
+            : (latest = prepareConic(active, m, equalities));
         let numeric: INumericBinding;
         let scaled: IQuadraticData;
         const previous: INumericBinding | undefined = conic.numeric;
@@ -384,7 +419,7 @@ export namespace AutoMovieEngineSparseQuadratic {
   }
 }
 
-/** Own the graph and most recent numeric factor for one finite-side pattern. */
+/** Own the graph and most recent numeric factor for one conic row pattern. */
 interface IConicBinding {
   active: Uint8Array;
   data: IQuadraticData;

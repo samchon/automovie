@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
@@ -11,13 +14,13 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanDefaults,
+  AutoMovieMotionHumanIntercept,
+  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanIntercept } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanIntercept";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -35,15 +38,15 @@ const HELD: IAutoMovieVector3 = { x: -0.2, y: 1.3, z: 0.45 };
 
 /**
  * The give carries a hand's goal along the incoming velocity and back by the
- * exact damped oscillator, never past the give's depth, and reports where the
- * momentum is spent.
+ * damped oscillator within film refinement, never past the give's depth, and
+ * reports where the momentum is spent.
  *
  * Scenarios:
  *
  * 1. A slow ball (0.3 m/s along -Z) gives at its own speed: at every second after
  *    the meeting the right arm's goal is moved by `v e^(-ζωt) sin(ω_d t) / ω_d`
- *    along -Z, with the defaults' frequency and damping, and is untouched
- *    before the meeting.
+ *    along -Z within film refinement, with the defaults' frequency and
+ *    damping, and is untouched before the meeting.
  * 2. A fast ball (25 m/s) gives at the rate whose excursion just reaches
  *    `give.depth`, so the farthest goal lies exactly that far from the held
  *    place; reading the seconds in reverse order gives the same goals.
@@ -56,7 +59,7 @@ const HELD: IAutoMovieVector3 = { x: -0.2, y: 1.3, z: 0.45 };
  *    when the act prepares.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the slow and fast balls, the depth bound, the turning point and both refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public give part's own modifier, prepare and events on a posture whose arm holds a goal.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the public give part's position curve and events on a posture whose arm holds a goal.
  * @evidence contracts/development/testing.md#independent-expectations The displacement and turning point are the underdamped oscillator's closed form with the frequency, damping and depth read from the defaults table; the depth bound follows from linearity in the initial rate.
  */
 export async function test_motions_authoring_intercept_give(): Promise<void> {
@@ -119,7 +122,10 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
     if (track?.type !== "limb") throw new Error("The give must move the held right arm");
     return { position: prepareReadPreparedVector(track.position), weight: track.weight };
   }
-  const seconds: readonly number[] = [0.3, 0.5, 0.52, 0.6, 0.7, 0.9, 1.0];
+  const seconds: readonly number[] = [
+    0.3,
+    ...Array.from({ length: 61 }, (_, i): number => CONTACT + i / 100),
+  ];
 
   // 1. A slow ball gives at its own speed.
   const slow: IAutoMovieMotionHumanPreparedPart =
@@ -132,13 +138,13 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
   TestValidator.predicate(
     "a slow ball's give is the oscillator at the ball's speed",
     seconds.every((s: number): boolean =>
-      // The modifier's write is its target before the influence weighs it.
+      // The track's target before the influence weighs it.
       s <= CONTACT
         ? vclose(slowGoal.position(s), HELD, 0)
         : vclose(
             slowGoal.position(s),
             { ...HELD, z: HELD.z - 0.3 * unit(s - CONTACT) },
-            1e-12,
+            AutoMovieEngineFilmTolerance.REFINEMENT,
           ),
     ),
   );
@@ -151,6 +157,7 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
       intercept: meeting(25),
     });
   const fastGoal = trajectory(fast);
+  const cappedSpeed: number = depth / unit(turn);
   const forward: IAutoMovieVector3[] = seconds.map(
     (s: number): IAutoMovieVector3 => fastGoal.position(s),
   );
@@ -168,6 +175,14 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
       forward.every(
         (point: IAutoMovieVector3, i: number): boolean =>
           AutoMovieEngineVector3.distance(point, HELD) <= depth + 1e-12 &&
+          vclose(
+            point,
+            {
+              ...HELD,
+              z: HELD.z - cappedSpeed * unit(Math.max(0, seconds[i]! - CONTACT)),
+            },
+            AutoMovieEngineFilmTolerance.REFINEMENT,
+          ) &&
           vclose(point, backward[i]!, 0),
       ),
   );

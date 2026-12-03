@@ -30,7 +30,7 @@ import { HUMAN_SUPPORT_SLIDE_OFF } from "../lexicon/presets/HUMAN_SUPPORT_SLIDE_
 export namespace AutoMovieMotionHumanTerrain {
   /** A level walk with one or more simultaneous media. */
   export interface IMediumWalk {
-    /** The destination in world metres. */
+    /** The floor destination at the midpoint of the final ankles, in world metres. */
     to: IAutoMovieVector3;
 
     /** The floor points to pass before the destination, in world metres. */

@@ -178,8 +178,8 @@ const SIGNS: Readonly<
   ],
   scissors: [
     { type: "pose", digit: "thumb", flexion: THUMB },
-    { type: "pose", digit: "index", flexion: OPEN, spread: -10 },
-    { type: "pose", digit: "middle", flexion: OPEN, spread: 10 },
+    { type: "pose", digit: "index", flexion: OPEN, spread: 10 },
+    { type: "pose", digit: "middle", flexion: OPEN, spread: -10 },
     { type: "pose", digit: "ring", flexion: FOLDED },
     { type: "pose", digit: "little", flexion: FOLDED },
   ],

@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanContactWindow,
@@ -294,13 +295,21 @@ export namespace AutoMovieMotionHumanReach {
           Number.isFinite(track.end) ? track.end : spanEnd,
       ),
     );
+    // The prepared tracks already place the actual arm. Start a later
+    // transport on those displayed joints instead of refitting its earlier
+    // goals and choosing a different elbow on the seam.
+    const base: IAutoMovieMotionHumanActionPlan = {
+      end,
+      events: [...props.part.events],
+      contacts: [],
+      posture: read,
+    };
     const traced: IHumanPlan = planHumanAction(
       trajectoryArmGoal({
         context,
+        base,
         plan: {
-          end,
-          events: [...props.part.events],
-          contacts: [],
+          ...base,
           posture: (t: number): IAutoMovieMotionHumanPosture => {
             const posture: IAutoMovieMotionHumanPosture = read(t);
             const goal: IAutoMovieHumanLimbGoal = held(posture, t);
@@ -815,6 +824,24 @@ export namespace AutoMovieMotionHumanReach {
         command: "AutoMovieMotionHumanReach.point",
         ...(context.work === undefined ? {} : { work: context.work }),
       }),
+      ...Object.entries(HumanHandShape(side, "point")).map(
+        ([bone, angles]): IAutoMovieMotionHumanPreparedTrack =>
+          prepareHumanJointTrack({
+            start: rise,
+            end,
+            weight,
+            bone: bone as AutoMovieHumanoidBone,
+            angles: [
+              {
+                type: "stop",
+                time,
+                value: { x: angles![0], y: angles![1], z: angles![2] },
+              },
+            ],
+            blend: "replace",
+          }),
+      ),
+      // Aim the posed phalanx after the hand shape places its joints.
       prepareHumanAimTrack({
         start: rise,
         end,
@@ -837,23 +864,6 @@ export namespace AutoMovieMotionHumanReach {
           ),
         ),
       }),
-      ...Object.entries(HumanHandShape(side, "point")).map(
-        ([bone, angles]): IAutoMovieMotionHumanPreparedTrack =>
-          prepareHumanJointTrack({
-            start: rise,
-            end,
-            weight,
-            bone: bone as AutoMovieHumanoidBone,
-            angles: [
-              {
-                type: "stop",
-                time,
-                value: { x: angles![0], y: angles![1], z: angles![2] },
-              },
-            ],
-            blend: "replace",
-          }),
-      ),
     ];
     return prepareHumanPart({
       tracks,

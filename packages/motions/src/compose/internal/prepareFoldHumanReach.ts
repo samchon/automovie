@@ -28,10 +28,10 @@ import { HUMAN_REACH_DOWN } from "./HUMAN_REACH_DOWN";
  * and the bend's hint, the distal segment folding away from the hint, the side
  * the joint points to. A point `share` along the distal segment sets the
  * middle joint back from it by that share of the segment, the fold read once
- * more from there. The end joint's goal is the folded segment's end. For an
- * elbow effector, the bend is the contact point and takes priority over wrist
- * rotation. The root joint and the hint are read on the posture so far at
- * each second.
+ * more from there. The end joint's goal is the folded segment's end. An elbow
+ * or knee goal places the bend at the contact point and gives it priority
+ * over the distal joint's rotation. The root joint and the hint are read on
+ * the posture so far at each second.
  */
 export function prepareFoldHumanReach(
   context: IAutoMovieMotionHumanActionContext,
@@ -47,8 +47,12 @@ export function prepareFoldHumanReach(
     t: number,
   ) => IAutoMovieVector3,
 ): IFolded {
-  const elbow: Pick<IAutoMovieHumanLimbGoal, "elbow"> =
-    props.goal.effector.type === "elbow" ? { elbow: "placed" } : {};
+  const placement: Pick<IAutoMovieHumanLimbGoal, "elbow" | "bendPlaced"> =
+    props.goal.effector.type === "elbow"
+      ? { elbow: "placed" }
+      : props.goal.effector.type === "knee"
+        ? { bendPlaced: true }
+        : {};
   const left: boolean = props.side === "left";
   const lower: number =
     limb === "arm" ? context.body.measure.forearm : context.body.measure.shank;
@@ -145,7 +149,7 @@ export function prepareFoldHumanReach(
         AutoMovieEngineVector3.scale(direction, lower),
       ),
       bend: joint,
-      ...elbow,
+      ...placement,
     };
   }
   return { read, uses: least === undefined ? [] : [least.use] };

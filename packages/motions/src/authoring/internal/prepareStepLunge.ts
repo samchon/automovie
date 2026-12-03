@@ -1,4 +1,3 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -7,15 +6,17 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
+import { prepareHumanFootSwingTiming } from "../../compose/internal/prepareHumanFootSwingTiming";
 import { prepareMotionIntervalLinear } from "../../compose/internal/prepareMotionIntervalLinear";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { StrikingAdvance } from "../../striking/internal/StrikingAdvance";
 import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /**
- * Preserve the lift, carry and lowering from StrikingAdvance.ts (eb9a001ca), with the
- * lead foot's travel and instants supplied directly by the caller.
+ * Carry and lower the pelvis as in StrikingAdvance.ts (eb9a001ca), with the
+ * lead sole travelling only after it clears the bearing height.
  */
 export function prepareStepLunge<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -26,22 +27,28 @@ export function prepareStepLunge<Instant extends string>(
   const liftAt: number = phases.time(start);
   const land: number = phases.time(time);
   AutoMovieMotionHumanRefusal.Bound.above("time", land, liftAt, "s");
-  const out: (t: number) => number = phases.ratio(start, time);
+  const out: (t: number) => number = phases.linear(start, time);
   const events: IAutoMovieMotionEvent[] = [
     { name: start, time: liftAt },
     { name: time, time: land },
   ];
   const required: number[] = [0, liftAt, land];
   const swings: { start: number; end: number }[] = [{ start: liftAt, end: land }];
-  let returnProgress: (t: number) => number = (): number => 0;
+  let recover: ((t: number) => IAutoMovieMotionHumanPosture) | undefined;
   if (back !== undefined) {
     const returned: number = phases.time(back);
     AutoMovieMotionHumanRefusal.Bound.above("back", returned, land, "s");
     const returnLift: number = Math.max(land, returned - (land - liftAt));
-    const linear: (t: number) => number = prepareMotionIntervalLinear(returnLift, returned);
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    returnProgress = (t: number): number => share(linear(t));
+    const returning: (t: number) => number = prepareMotionIntervalLinear(
+      returnLift,
+      returned,
+    );
+    recover = (t) =>
+      t <= returnLift
+        ? landed
+        : t >= returned
+          ? entered
+          : moving(returning(t), true);
     required.push(returnLift, returned);
     swings.push({ start: returnLift, end: returned });
     events.push({ name: back, time: returned });
@@ -49,7 +56,16 @@ export function prepareStepLunge<Instant extends string>(
   required.push(phases.end);
   const stand: ReturnType<typeof StrikingAdvance.prepareStood> =
     StrikingAdvance.prepareStood(context, side, humanFrameForward(context.entry.posture.yaw));
-  const lift: number = 0.02 * context.body.measure.stature;
+  const entered: IAutoMovieMotionHumanPosture = stand(0, null);
+  const landed: IAutoMovieMotionHumanPosture = stand(travel, null);
+  const timing: ReturnType<typeof prepareHumanFootSwingTiming> = prepareHumanFootSwingTiming(
+    0.02 * context.body.measure.stature,
+    HUMAN_FOOT_BEARING,
+  );
+  function moving(ratio: number, returning: boolean): IAutoMovieMotionHumanPosture {
+    const { travel: share, lift } = timing(ratio);
+    return stand(travel * (returning ? 1 - share : share), lift);
+  }
   return prepareStepFootwork.prepare(context, {
     end: phases.end,
     required,
@@ -58,12 +74,7 @@ export function prepareStepLunge<Instant extends string>(
     value: travel,
     events,
     swings,
-    read: (t: number): IAutoMovieMotionHumanPosture => {
-      const going: number = out(t);
-      const coming: number = returnProgress(t);
-      const u: number = going < 1 ? going : coming;
-      const swinging: boolean = swings.some(({ start, end }): boolean => start < t && t < end);
-      return stand(travel * (going - coming), swinging ? 4 * lift * u * (1 - u) : null);
-    },
+    read: (t: number): IAutoMovieMotionHumanPosture =>
+      t <= liftAt ? entered : t < land ? moving(out(t), false) : (recover?.(t) ?? landed),
   });
 }

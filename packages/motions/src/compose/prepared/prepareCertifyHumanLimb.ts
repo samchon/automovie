@@ -13,11 +13,10 @@ import {
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanClearance } from "./IHumanClearance";
 import type { IHumanLimbCertificate } from "./IHumanLimbCertificate";
-import type { IHumanTravelSpan } from "./IHumanTravelSpan";
-import { prepareClearsHumanSpan } from "./prepareClearsHumanSpan";
 import { joinHumanParts } from "./joinHumanParts";
 import { prepareMeasureHumanClearance } from "./prepareMeasureHumanClearance";
 import { prepareHumanPart } from "./prepareHumanPart";
+import { prepareUnresolvedHumanSpanTravel } from "./prepareUnresolvedHumanSpanTravel";
 
 /*
  * The first second a limb track is not certified clear of its own body over the
@@ -56,15 +55,13 @@ export function prepareCertifyHumanLimb(
       ...under,
       prepareHumanPart({ tracks: [track], inputs }),
     ];
-    const clears: (
-      span: IHumanTravelSpan,
-      rooms: readonly number[],
-    ) => boolean = prepareClearsHumanSpan(
-      body,
-      clearance,
-      props.speeds,
-      joinHumanParts(beneath).tracks,
-    );
+    const unresolved: ReturnType<typeof prepareUnresolvedHumanSpanTravel> =
+      prepareUnresolvedHumanSpanTravel(
+        body,
+        clearance,
+        props.speeds,
+        joinHumanParts(beneath).tracks,
+      );
     const read: (t: number) => IAutoMovieMotionHumanPosture =
       prepareHumanBeneath({ ...context, beneath });
     return (start: number, end: number): number | undefined => {
@@ -73,7 +70,7 @@ export function prepareCertifyHumanLimb(
         const posture: IAutoMovieMotionHumanPosture = read(t);
         const rooms: readonly number[] = clearance.rooms(assemble(posture).pose);
         let next: number = end;
-        while (!clears({ posture, start: t, end: next }, rooms)) {
+        while (unresolved({ posture, start: t, end: next }, rooms) !== null) {
           next = t + (next - t) / 2;
           if (next - t < HUMAN_KEY_FINEST) return t;
         }

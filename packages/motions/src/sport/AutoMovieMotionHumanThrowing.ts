@@ -161,6 +161,7 @@ export namespace AutoMovieMotionHumanThrowing {
               sides: [side],
               time: "release",
               aim: { type: "velocity", velocity },
+              followDisplayedHand: true,
             },
           );
     return AutoMovieMotionHumanAuthoring.prepare(context, {

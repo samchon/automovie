@@ -342,13 +342,16 @@ async function carry(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const separation: number = 0.68;
   const shoulder: number = body.measure.shoulderHalfWidth;
+  const gripRadius: number = 0.018;
+  const alongPlank: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
   const departure: IAutoMovieRigidTransform = {
     position: { x: 0, y: (body.measure.waistHeight + body.measure.shoulderHeight) / 2, z: 0.36 },
     rotation: IDENTITY,
   };
   const handles: readonly IAutoMovieAffordance[] = [
     {
-      id: "front", kind: "bar", aperture: 0.036, symmetry: "round", extent: null,
+      id: "front", kind: "bar", aperture: 2 * gripRadius, symmetry: "round", extent: null,
       frame: {
         translation: { x: shoulder, y: 0, z: 0 },
         rotation: { x: 0, y: 1, z: 0, w: 0 },
@@ -356,7 +359,7 @@ async function carry(): Promise<void> {
       },
     },
     {
-      id: "rear", kind: "bar", aperture: 0.036, symmetry: "round", extent: null,
+      id: "rear", kind: "bar", aperture: 2 * gripRadius, symmetry: "round", extent: null,
       frame: {
         translation: { x: separation - shoulder, y: 0, z: 0 },
         rotation: IDENTITY,
@@ -366,6 +369,17 @@ async function carry(): Promise<void> {
   ];
   const load: IAutoMovieMotionHumanProp = {
     subject: "plank", frame: departure, points: {}, affordances: handles,
+    shapes: handles.map(({ id, frame }) => ({
+      id,
+      kind: "capsule",
+      material: "wood",
+      radius: gripRadius,
+      halfLength: 0.055,
+      transform: {
+        position: frame.translation,
+        rotation: alongPlank,
+      },
+    })),
   };
   const params: AutoMovieMotionHumanTasks.ICarryWorkLoad = {
     load: load.subject,

@@ -19,9 +19,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
@@ -120,6 +122,32 @@ export namespace prepareStepFootwork {
         rotation: [{ type: "stop", time: 0, value: heading }],
       }),
     ];
+    // Playback starts from the tracks. Give the channels the step does not
+    // drive their displayed entry pose, under any tracks the caller adds.
+    for (const joint of context.entry.pose.joints) {
+      const channel = motionHumanChannel(joint.bone);
+      if (channel === "leftLeg" || channel === "rightLeg") continue;
+      tracks.push({
+        ...prepareHumanJointTrack({
+          start: 0,
+          end,
+          bone: joint.bone,
+          blend: "replace",
+          angles: [
+            {
+              type: "stop",
+              time: 0,
+              value: {
+                x: joint.flexion ?? 0,
+                y: joint.abduction ?? 0,
+                z: joint.twist ?? 0,
+              },
+            },
+          ],
+        }),
+        entered: true,
+      });
+    }
     for (const leg of SIDES) {
       try {
         tracks.push(prepareHumanLimbTrack({
