@@ -111,16 +111,12 @@ export namespace AutoMovieEngineAir {
   }
 
   /**
-   * Bake a projectile's flight into an {@link IAutoMovieClip} for its scene
-   * node: position sampled from {@link prepareProjectile} at `fps`, plus a rotation
-   * track that keeps the model's forward (+Z) pointing down the arc's velocity,
-   * so the arrow noses over as it falls. This is the projectile half of the
-   * `launch` verb (paired with the aim `solveBallisticLaunch` computed): the
-   * host applies the clip to the thrown prop and plays it through
-   * `sampleClip`.
+   * Bake a projectile's position and attitude into a node clip at `fps`.
    *
-   * Samples the closed-form solution, so there is no integration drift; the
-   * last key lands exactly on `duration`.
+   * The first key is at zero and the last is at `duration`. The stated
+   * attitude supplies the rotation, or the model's forward axis follows its
+   * world velocity. Prepare a drag flight through the closing key before
+   * sampling it.
    */
   export function projectileTrajectory(
     node: string,
@@ -128,17 +124,6 @@ export namespace AutoMovieEngineAir {
     duration: number,
     fps: number = 30,
   ): IAutoMovieClip {
-    /*
-     * Bake a projectile's flight into an IAutoMovieClip for its scene node:
-     * position sampled from prepareProjectile at `fps`, plus a rotation track
-     * that keeps the model's forward (+Z) pointing down the arc's velocity, so the
-     * arrow noses over as it falls. This is the projectile half of the `launch`
-     * verb (paired with the aim `solveBallisticLaunch` computed): the host applies
-     * the clip to the thrown prop and plays it through `sampleClip`.
-     *
-     * Samples the closed-form solution, so there is no integration drift; the last
-     * key lands exactly on `duration`.
-     */
     if (duration <= 0)
       throw new RangeError(
         `projectile trajectory duration must be > 0 seconds, but was ${duration}`,
@@ -148,7 +133,17 @@ export namespace AutoMovieEngineAir {
         `projectile trajectory fps must be > 0, but was ${fps}`,
       );
 
-    const at: (t: number) => IAutoMovieProjectileState = prepareProjectile(p);
+    const flight: IAutoMovieProjectile =
+      p.drag === undefined || p.flight !== undefined
+        ? p
+        : {
+            ...p,
+            flight: ProjectileDragFlightImplementation.prepareProjectileDragFlight(
+              p,
+              duration,
+            ),
+          };
+    const at: (t: number) => IAutoMovieProjectileState = prepareProjectile(flight);
     const count: number = Math.max(1, Math.round(duration * fps));
     const times: number[] = [];
     const pos: number[] = [];
