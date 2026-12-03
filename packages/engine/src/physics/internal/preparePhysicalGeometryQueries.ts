@@ -116,7 +116,11 @@ export namespace preparePhysicalGeometryQueries {
         boundsB,
         () =>
           AutoMovieEnginePhysics.readShapePairContact(
-            first, second, poseA, poseB, [boundsA, boundsB],
+            first,
+            second,
+            poseA,
+            poseB,
+            [boundsA, boundsB],
           ),
       );
     };
@@ -180,7 +184,10 @@ export namespace preparePhysicalGeometryQueries {
       const requested: Queries["project"] = geometry.project;
       return requested === project
         ? { ...nearest(pose, point, point).point }
-        : Reflect.apply(requested, geometry, [{ ...shape.collider, pose }, point]);
+        : Reflect.apply(requested, geometry, [
+            { ...shape.collider, pose },
+            point,
+          ]);
     };
   }
 
@@ -246,7 +253,9 @@ function contact(
 }
 
 function project(collider: Collider, point: IAutoMovieVector3): IAutoMovieVector3 {
-  const nearest = AutoMovieEnginePhysics.preparePhysicalShapeNearest(collider.shape);
+  const nearest = AutoMovieEnginePhysics.preparePhysicalShapeNearest(
+    collider.shape,
+  );
   return { ...nearest(collider.pose, point, point).point };
 }
 

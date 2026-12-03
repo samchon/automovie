@@ -11,14 +11,15 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { trajectoryArmGoal } from "./trajectoryArmGoal";
 import { FIT_CLEAR_ARM_POSE_STEP } from "./FIT_CLEAR_ARM_POSE_STEP";
 import type { FitClearArmPoseVerdict } from "./FitClearArmPoseVerdict";
 import type { IFitClearArmPoseProps } from "./IFitClearArmPoseProps";
 import type { IFitClearArmPoseReach } from "./IFitClearArmPoseReach";
+import { trajectoryArmGoal } from "./trajectoryArmGoal";
 
 /*
  * Whether one posture's arm goals have a clear arm pose, judged by the arm
@@ -74,27 +75,27 @@ export function prepareFitClearArmPose(
   return (
     props: Pick<IFitClearArmPoseProps, Live>,
   ): FitClearArmPoseVerdict => {
-  for (const goal of goals) goal(props.posture);
-  const reach: IFitClearArmPoseReach | undefined = props.reach;
-  const seed: IAutoMoviePose = reach?.entry ?? resolve(props.posture).pose;
-  const ready: number = reach?.seconds ?? 0;
-  const relax: number = reach === undefined ? FIT_CLEAR_ARM_POSE_STEP : ready;
-  const end: number =
+    for (const goal of goals) goal(props.posture);
+    const reach: IFitClearArmPoseReach | undefined = props.reach;
+    const seed: IAutoMoviePose = reach?.entry ?? resolve(props.posture).pose;
+    const ready: number = reach?.seconds ?? 0;
+    const relax: number = reach === undefined ? FIT_CLEAR_ARM_POSE_STEP : ready;
+    const end: number =
     reach === undefined ? FIT_CLEAR_ARM_POSE_STEP : ready + reach.back;
-  const plan: IAutoMovieMotionHumanActionPlan = {
-    end: end,
-    events: [],
-    contacts: [],
-    posture: (): IAutoMovieMotionHumanPosture => props.posture,
-  };
+    const plan: IAutoMovieMotionHumanActionPlan = {
+      end: end,
+      events: [],
+      contacts: [],
+      posture: (): IAutoMovieMotionHumanPosture => props.posture,
+    };
   // A stated reach and its return are paced as minimum-jerk movements over
   // their times: each peak is 15/8 of its mean speed over the farthest
   // wrist's travel, the same travel either way.
-  const pace: number | undefined =
+    const pace: number | undefined =
     reach === undefined ? undefined : paceOf(reach);
-  function paceOf(stated: IFitClearArmPoseReach): number {
-    const wrists: IAutoMovieResolvedBones = bones(stated.entry);
-    return Math.max(
+    function paceOf(stated: IFitClearArmPoseReach): number {
+      const wrists: IAutoMovieResolvedBones = bones(stated.entry);
+      return Math.max(
       ...goals.map(
         (goal, i: number): number =>
           ((15 / 8) *
@@ -105,9 +106,9 @@ export function prepareFitClearArmPose(
           Math.min(stated.seconds, stated.back),
       ),
     );
-  }
-  try {
-    const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
+    }
+    try {
+      const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context: { body, entry: { pose: seed } },
       plan,
       side,
@@ -122,15 +123,15 @@ export function prepareFitClearArmPose(
             ],
           }),
     });
-    return {
-      success: true,
-      posture: traced.posture(relax),
-    };
-  } catch (error) {
-    if (error instanceof AutoMovieMotionHumanRefusal)
+      return {
+        success: true,
+        posture: traced.posture(relax),
+      };
+    } catch (error) {
+      if (error instanceof AutoMovieMotionHumanRefusal)
       return { success: false, refusal: error };
-    throw error;
-  }
+      throw error;
+    }
   };
 }
 

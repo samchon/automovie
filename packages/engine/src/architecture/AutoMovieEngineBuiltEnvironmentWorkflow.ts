@@ -1,63 +1,63 @@
 import {
   type IAutoMovieBuiltConnector,
+  type IAutoMovieBuiltElement,
   type IAutoMovieBuiltEnvironment,
+  type IAutoMovieBuiltFloatingBody,
   type IAutoMovieBuiltOpening,
   type IAutoMovieBuiltPlacementBody,
+  type IAutoMovieBuiltPlacementBodyLocator,
+  type IAutoMovieBuiltPopulation,
   type IAutoMovieBuiltSpace,
+  type IAutoMovieBuiltSupportSweepReport,
   type IAutoMovieBuiltSurface,
+  type IAutoMovieConstraintViolation,
   type IAutoMovieEnvironmentOpeningClearance,
   type IAutoMovieEnvironmentSupportReport,
+  type IAutoMovieModel,
+  type IAutoMovieMovablePanel,
   type IAutoMovieOpeningClearance,
+  type IAutoMovieOpeningSweep,
   type IAutoMoviePlanarPoint,
+  type IAutoMoviePropBox,
+  type IAutoMoviePropSpec,
+  type IAutoMoviePropSupportFace,
+  type IAutoMovieQuaternion,
   type IAutoMovieResolveBuiltPlacementBody,
   type IAutoMovieSetPieceSupport,
   type IAutoMovieSpace,
-  type IAutoMovieSubjectContribution,
-  type IAutoMovieViolationAppendSink,
-  type IAutoMovieSubjectBox,
-  type IAutoMovieBuiltElement,
-  type IAutoMovieMovablePanel,
-  type IAutoMovieTravelMotionRevolute,
-  type IAutoMovieVector3,
-  type IAutoMovieTravelMotionPrismatic,
-  type IAutoMovieOpeningSweep,
-  type IAutoMovieModel,
-  type IAutoMoviePropBox,
-  type IAutoMovieTravelMotion,
-  type IAutoMoviePropSupportFace,
-  type IAutoMovieBuiltSupportSweepReport,
-  type IAutoMovieBuiltFloatingBody,
-  type IAutoMovieBuiltPlacementBodyLocator,
-  type IAutoMoviePropSpec,
-  type IAutoMovieWallMount,
-  type IAutoMovieSurface,
   type IAutoMovieStageSetPiece,
-  type IAutoMovieQuaternion,
+  type IAutoMovieSubjectBox,
+  type IAutoMovieSubjectContribution,
+  type IAutoMovieSurface,
+  type IAutoMovieTravelMotion,
+  type IAutoMovieTravelMotionPrismatic,
+  type IAutoMovieTravelMotionRevolute,
   type IAutoMovieValidation,
-  type IAutoMovieConstraintViolation,
-  type IAutoMovieBuiltPopulation,
+  type IAutoMovieVector3,
+  type IAutoMovieViolationAppendSink,
+  type IAutoMovieWallMount,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineBuiltPlanarEpsilon } from "./AutoMovieEngineBuiltPlanarEpsilon";
-import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
 import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
 import { AutoMovieEngineStaging } from "../film/AutoMovieEngineStaging";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { modelRestParts } from "../film/internal/modelRestParts";
 import { modelRestFaces } from "../film/internal/modelRestFaces";
-import { preparePropSupportProbes } from "../film/internal/preparePropSupportProbes";
-import { readSurfaceGround } from "../space/internal/readSurfaceGround";
-import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
-import { AutoMovieEngineSpace } from "../space";
+import { modelRestParts } from "../film/internal/modelRestParts";
 import { modelRestPartsExtent } from "../film/internal/modelRestPartsExtent";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEnginePlanarGeometry } from "./AutoMovieEnginePlanarGeometry";
-import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
-import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
+import { preparePropSupportProbes } from "../film/internal/preparePropSupportProbes";
 import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineSpace } from "../space";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
+import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineBuiltPlanarEpsilon } from "./AutoMovieEngineBuiltPlanarEpsilon";
+import { AutoMovieEnginePlanarGeometry } from "./AutoMovieEnginePlanarGeometry";
+import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
 
 /*
  * How far a world axis may lean from vertical, or from horizontal, and how far
@@ -138,7 +138,9 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
         (candidate: IAutoMovieModel): boolean => candidate.id === piece.model,
       );
       const rest: IAutoMoviePropBox | null =
-        model === undefined ? null : AutoMovieEngineFraming.computeModelRestExtent(model);
+        model === undefined
+          ? null
+          : AutoMovieEngineFraming.computeModelRestExtent(model);
       if (rest === null) continue;
       const matrix: number[] = AutoMovieEngineStaging.setPieceMatrix(piece);
       const corners: IAutoMovieVector3[] = [];
@@ -176,7 +178,11 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
         // The envelope is solved only when a panel needs the box comparison.
         let envelope: IAutoMovieOpeningSweep[] | null = null;
         for (const [index, panel] of opening.operation.panels.entries()) {
-          const base: number[] = restingFrame(environment.elements, staged, panel);
+          const base: number[] = restingFrame(
+            environment.elements,
+            staged,
+            panel,
+          );
           const motion: IAutoMovieTravelMotion = panel.motion;
           const sweep: Sweep | null =
             motion.kind === "revolute"
@@ -494,9 +500,11 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
   export function lowerBuiltEnvironment(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieSubjectContribution {
-    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment({
-      environment,
-    });
+    const validated: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
+      {
+        environment,
+      },
+    );
     if (validated.success === false) {
       const first: IAutoMovieConstraintViolation = validated.violations[0]!;
       throw new Error(
@@ -1260,7 +1268,9 @@ function precedes(
  * the face.
  */
 function prepareUndersideGap(face: IAutoMoviePropSupportFace): ReadSupportGap {
-  const height: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(face.height);
+  const height: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
+    face.height,
+  );
   const probes = preparePropSupportProbes(face);
   return (bounds): number | null => {
     let gap: number | null = null;
@@ -1299,7 +1309,11 @@ function buildingFindings(
   const findings: IAutoMovieSetPieceSupport[] = [];
   for (const { environment, groundY } of buildings) {
     const report: IAutoMovieBuiltSupportSweepReport =
-      AutoMovieEngineBuiltEnvironment.environmentSupportSweep({ environment, groundY, tolerance });
+      AutoMovieEngineBuiltEnvironment.environmentSupportSweep({
+        environment,
+        groundY,
+        tolerance,
+      });
     const floating: readonly IAutoMovieBuiltFloatingBody[] = report.floating.filter(
       (body: IAutoMovieBuiltFloatingBody): boolean =>
         body.body.kind === "element",

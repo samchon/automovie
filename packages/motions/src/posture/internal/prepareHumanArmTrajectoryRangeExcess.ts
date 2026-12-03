@@ -1,5 +1,5 @@
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
  * How far one arm's coordinates at a frame pass their hard ranges: each bounded
@@ -23,9 +23,7 @@ export function prepareHumanArmTrajectoryRangeExcess(
 ): (v: readonly number[]) => number {
   const bounded: IBounded[] = c.free[a]!.flatMap((d: number): IBounded[] => {
     const b: [number, number] | null | undefined = c.bounds[a]![d];
-    return b === null || b === undefined
-      ? []
-      : [{ d, low: b[0], high: b[1] }];
+    return b === null || b === undefined ? [] : [{ d, low: b[0], high: b[1] }];
   });
   return (v: readonly number[]): number => {
     let excess: number = Math.hypot(v[0]!, v[1]!) - swing;

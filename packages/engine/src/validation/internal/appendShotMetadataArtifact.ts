@@ -1,6 +1,6 @@
 import {
-  type IAutoMovieAppendShotMetadataArtifact,
   IAutoMovieConstraintViolation,
+  type IAutoMovieAppendShotMetadataArtifact,
 } from "@automovie/interface";
 
 import { appendCameraClearanceArtifact } from "./appendCameraClearanceArtifact";

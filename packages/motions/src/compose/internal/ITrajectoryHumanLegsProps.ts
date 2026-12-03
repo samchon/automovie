@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import type { ITrajectoryLimbSwivelsSpan } from "./ITrajectoryLimbSwivelsSpan";
 
 /*

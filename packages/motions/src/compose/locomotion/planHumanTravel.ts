@@ -9,12 +9,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareStand } from "./prepareStand";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
-import { prepareRoutedHumanTravel as prepareRouted } from "./prepareRoutedHumanTravel";
 import { preparePlanHumanRoute } from "./preparePlanHumanRoute";
+import { prepareRoutedHumanTravel as prepareRouted } from "./prepareRoutedHumanTravel";
+import { prepareStand } from "./prepareStand";
 
 /*
  * A travel's plan: the entry held, the route's walks and a quiet stand from the

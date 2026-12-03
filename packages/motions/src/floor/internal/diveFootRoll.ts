@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -9,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { dive } from "./dive";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { dive } from "./dive";
 
 /*
  * A foot's roll about its ball, toes down, by an angle: the foot's placement
@@ -47,7 +50,10 @@ export function diveFootRoll(
         foot.rotation,
       );
       return {
-        ankle: AutoMovieEngineVector3.subtract(ball, AutoMovieEngineQuaternion.rotateVector(rotation, local)),
+        ankle: AutoMovieEngineVector3.subtract(
+          ball,
+          AutoMovieEngineQuaternion.rotateVector(rotation, local),
+        ),
         rotation,
       };
     };

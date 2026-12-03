@@ -1,14 +1,14 @@
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegAxis,
 } from "@automovie/interface";
 
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
-import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineEnvelope,
-} from "@automovie/engine";
 
 /**
  * The leg's axis and its section planes, in the left leg's canonical frame.
@@ -61,7 +61,10 @@ export namespace AutoMovieHumanLegAxis {
       from: number,
       span: number,
     ): IAutoMovieHumanLegAxis.ITurn {
-      const axis: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a, b);
+      const axis: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+        a,
+        b,
+      );
       const sine: number = AutoMovieEngineSolidVector.norm(axis);
       return {
         from,

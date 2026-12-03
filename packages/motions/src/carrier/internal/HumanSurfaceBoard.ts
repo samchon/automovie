@@ -19,16 +19,17 @@ import type {
   IAutoMovieMotionHumanSurface,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+
+import type { ITrajectoryArmGoalArm } from "../../compose/internal/ITrajectoryArmGoalArm";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { prepareSkateboardPhrase } from "./prepareSkateboardPhrase";
 import { prepareSurfboardPhrase } from "./prepareSurfboardPhrase";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import type { ITrajectoryArmGoalArm } from "../../compose/internal/ITrajectoryArmGoalArm";
 
 /*
  * Carry a two-foot stance on the actual board's film-clock trajectory. Either

@@ -17,16 +17,16 @@ import type {
 import { kneelKeys } from "../../compose/floor/kneelKeys";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { HumanMountedPaths } from "./HumanMountedPaths";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { HumanMount } from "./HumanMount";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { HumanMount } from "./HumanMount";
+import { HumanMountedPaths } from "./HumanMountedPaths";
 
 /*
  * The key postures of the mounted seat kinds

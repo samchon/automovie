@@ -19,25 +19,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import {
-  prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The load of a workout.

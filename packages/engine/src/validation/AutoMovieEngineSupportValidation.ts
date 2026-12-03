@@ -3,32 +3,32 @@ import {
   IAutoMovieBone,
   IAutoMovieCapsuleProxy,
   IAutoMovieClip,
+  IAutoMovieInteractionEvent,
+  IAutoMovieValidation,
+  IAutoMovieVector3,
   type IAutoMovieDetectFreeFall,
   type IAutoMovieDetectSupportToppling,
   type IAutoMovieFootContactWindow,
   type IAutoMovieFreeFallResult,
   type IAutoMovieHullEdge,
-  IAutoMovieInteractionEvent,
   type IAutoMovieResolvedBone,
   type IAutoMovieSkeletonTopology,
   type IAutoMovieSupportResult,
   type IAutoMovieValidateBalanceSupport,
   type IAutoMovieValidateFootSkate,
   type IAutoMovieValidateGroundContact,
-  IAutoMovieValidation,
-  IAutoMovieVector3,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKinematics } from "../kinematics";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
-import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
-import { AutoMovieEngineKinematics } from "../kinematics";
-import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
+import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
+import { AutoMovieEngineSpace } from "../space";
+import { AutoMovieEngineShapeValidation } from "./AutoMovieEngineShapeValidation";
+import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { CENTER_BONE_EXPECTED } from "./internal/CENTER_BONE_EXPECTED";
 import { CENTER_BONE_REACHABLE } from "./internal/CENTER_BONE_REACHABLE";
 import { DEFAULT_FALL_DURATION } from "./internal/DEFAULT_FALL_DURATION";
@@ -38,18 +38,18 @@ import { DEFAULT_MARGIN } from "./internal/DEFAULT_MARGIN";
 import { DEFAULT_MAX_HORIZONTAL_SPEED } from "./internal/DEFAULT_MAX_HORIZONTAL_SPEED";
 import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
 import { DEFAULT_VELOCITY } from "./internal/DEFAULT_VELOCITY";
-import type { ITimedPosition } from "./internal/ITimedPosition";
 import type { IGroundPenetration } from "./internal/IGroundPenetration";
+import type { ITimedPosition } from "./internal/ITimedPosition";
 import { MARGIN_EXPECTED } from "./internal/MARGIN_EXPECTED";
 import { SUPPORT_BONES_EXPECTED } from "./internal/SUPPORT_BONES_EXPECTED";
 import { SUPPORT_BONE_EXPECTED } from "./internal/SUPPORT_BONE_EXPECTED";
 import { SUPPORT_BONE_REACHABLE } from "./internal/SUPPORT_BONE_REACHABLE";
+import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
 import { empty } from "./internal/empty";
 import { horizontalSpeed } from "./internal/horizontalSpeed";
-import { sampleWindow } from "./internal/sampleWindow";
-import { prepareWeightedCenterOfMass } from "./internal/prepareWeightedCenterOfMass";
 import { prepareValidationPose } from "./internal/prepareValidationPose";
-import { AutoMovieEngineShapeValidation } from "./AutoMovieEngineShapeValidation";
+import { prepareWeightedCenterOfMass } from "./internal/prepareWeightedCenterOfMass";
+import { sampleWindow } from "./internal/sampleWindow";
 
 /** Validate support, balance, ground contact and foot skate. */
 export namespace AutoMovieEngineSupportValidation {
@@ -134,7 +134,11 @@ export namespace AutoMovieEngineSupportValidation {
       fallDuration,
       props.fps ?? DEFAULT_FPS,
     );
-    return { validation: collector.toValidation(), events: [event], trajectory };
+    return {
+      validation: collector.toValidation(),
+      events: [event],
+      trajectory,
+    };
   }
 
   /** Advise a topple when an XZ center lies beyond a support hull and margin. */
@@ -155,7 +159,11 @@ export namespace AutoMovieEngineSupportValidation {
         "support must contain at least one contact point",
         props.support,
       );
-      return { validation: collector.toValidation(), events: [], toppling: null };
+      return {
+        validation: collector.toValidation(),
+        events: [],
+        toppling: null,
+      };
     }
     if (margin < 0) {
       collector.push(
@@ -164,17 +172,25 @@ export namespace AutoMovieEngineSupportValidation {
         `margin must be >= 0, but was ${margin}`,
         margin,
       );
-      return { validation: collector.toValidation(), events: [], toppling: null };
+      return {
+        validation: collector.toValidation(),
+        events: [],
+        toppling: null,
+      };
     }
 
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D()(
       props.support,
     );
-    const distance: number = AutoMovieEngineMath.preparePointHullDistance(hull)(props.centerOfMass);
+    const distance: number = AutoMovieEngineMath.preparePointHullDistance(hull)(
+      props.centerOfMass,
+    );
     if (distance <= margin)
       return { validation: collector.toValidation(), events: [], toppling: null };
 
-    const edge: IAutoMovieHullEdge = AutoMovieEngineMath.prepareNearestHullEdge(hull)(props.centerOfMass);
+    const edge: IAutoMovieHullEdge = AutoMovieEngineMath.prepareNearestHullEdge(hull)(
+      props.centerOfMass,
+    );
     const nearest: IAutoMovieVector3 =
       AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
         edge.start,
@@ -258,7 +274,9 @@ export namespace AutoMovieEngineSupportValidation {
 
     const centerOfMass = prepareWeightedCenterOfMass(reachableBones);
     const hullOf = AutoMovieEngineMath.prepareConvexHull2D();
-    const reachable = new Map(reachableBones.map((bone, place) => [bone, place] as const));
+    const reachable = new Map(
+      reachableBones.map((bone, place) => [bone, place] as const),
+    );
     for (const [supportIndex, support] of props.supports.entries()) {
       const sp: string = `${path}.supports[${supportIndex}]`;
       const centerBone: AutoMovieHumanoidBone | undefined = support.centerBone;
@@ -352,7 +370,9 @@ export namespace AutoMovieEngineSupportValidation {
         support.end,
         sampleRate,
       );
-      const centerAt = centerBone === undefined ? undefined : reachable.get(centerBone);
+      const centerAt = centerBone === undefined
+        ? undefined
+        : reachable.get(centerBone);
       for (
         let sampleIndex: number = 0;
         sampleIndex < times.length;
@@ -364,8 +384,12 @@ export namespace AutoMovieEngineSupportValidation {
           ? centerOfMass(resolved)
           : resolved[centerAt]!.worldPosition;
         // A convex hull also handles a single contact or a collinear pair.
-        const hull = hullOf(supportAt.map((bone) => resolved[bone]!.worldPosition));
-        const distance = AutoMovieEngineMath.preparePointHullDistance(hull)(centerPosition);
+        const hull = hullOf(
+          supportAt.map((bone) => resolved[bone]!.worldPosition),
+        );
+        const distance = AutoMovieEngineMath.preparePointHullDistance(hull)(
+          centerPosition,
+        );
         if (distance > margin && !suppressed) {
           const roundedMargin: number =
             AutoMovieEngineMath.roundToThousandths(margin);
@@ -374,7 +398,13 @@ export namespace AutoMovieEngineSupportValidation {
           const overshoot: number = distance - margin;
           const expected: string = `center-of-mass projection must stay within support hull margin ${roundedMargin}m at t=${roundedTime}s (a pose may be deliberately off-balance; mark physicsIntent if it is intended)`;
           const violationPath: string = `${sp}.samples[${sampleIndex}].centerOfMass.supportDistance`;
-          collector.warn("physics", violationPath, expected, distance, overshoot);
+          collector.warn(
+            "physics",
+            violationPath,
+            expected,
+            distance,
+            overshoot,
+          );
         }
       }
     }
@@ -427,10 +457,17 @@ export namespace AutoMovieEngineSupportValidation {
         ),
     );
 
-    const rateValid: boolean = admitMotionSampleRate(collector, path, sampleRate);
+    const rateValid: boolean = admitMotionSampleRate(
+      collector,
+      path,
+      sampleRate,
+    );
     if (!rateValid) return collector.toValidation();
 
-    const feet = footBones.map((bone) => ({ bone, place: reachableBones.lastIndexOf(bone) }));
+    const feet = footBones.map((bone) => ({
+      bone,
+      place: reachableBones.lastIndexOf(bone),
+    }));
     const endpoints = capsules.map((capsule) => [
       reachableBones.lastIndexOf(capsule.from),
       reachableBones.lastIndexOf(capsule.to),

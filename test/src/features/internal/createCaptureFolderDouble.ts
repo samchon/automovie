@@ -3,15 +3,6 @@ import type {
   IAutoMovieCaptureRecord,
 } from "@automovie/interface";
 
-/** An in-memory capture folder that records what a run claims and writes. */
-interface ICaptureFolderDouble extends IAutoMovieCaptureFolder.IComparison {
-  /** Every name claimed, in order. */
-  readonly claimed: string[];
-
-  /** The files this round wrote or was given, by name. */
-  readonly files: Map<string, Uint8Array>;
-}
-
 /**
  * A capture folder of round `now` opened against the complete record `earlier`
  * of round `before`, whose files it serves for earlier reads.
@@ -54,4 +45,13 @@ export function createCaptureFolderDouble(props: {
       return bytes;
     },
   };
+}
+
+/** An in-memory capture folder that records what a run claims and writes. */
+interface ICaptureFolderDouble extends IAutoMovieCaptureFolder.IComparison {
+  /** Every name claimed, in order. */
+  readonly claimed: string[];
+
+  /** The files this round wrote or was given, by name. */
+  readonly files: Map<string, Uint8Array>;
 }

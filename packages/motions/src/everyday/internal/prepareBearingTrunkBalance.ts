@@ -10,9 +10,9 @@ import type {
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
 import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
-import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 
 /*
  * Turn the lumbar subtree against the currently bearing contact patches without
@@ -77,5 +77,6 @@ export function prepareBearingTrunkBalance(
     const [posture, t, , projection] = args;
     const weight: number = weightAt(t);
     if (weight === 0) return posture;
-    return trunk(posture, weight, projection, undefined, t / duration);  };
+    return trunk(posture, weight, projection, undefined, t / duration);
+  };
 }

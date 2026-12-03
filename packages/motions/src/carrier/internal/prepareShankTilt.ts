@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieVector3,
@@ -48,7 +51,10 @@ export function prepareShankTilt(
     const opening: number = Math.acos(
       Math.min(
         1,
-        Math.max(-1, (thighSquare + span * span - shankSquare) / (double * span)),
+        Math.max(
+          -1,
+          (thighSquare + span * span - shankSquare) / (double * span),
+        ),
       ),
     );
     const kneeForward: number = thigh * Math.sin(toward + opening);

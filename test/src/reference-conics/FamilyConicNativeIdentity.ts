@@ -1,8 +1,8 @@
 import { AutoMovieEngineLoftViewFullSource } from "@automovie/engine";
 import {
-  AutoMovieHumanConicLoft as H,
   AutoMovieHumanF1,
   AutoMovieHumanF1NativeLaw,
+  AutoMovieHumanConicLoft as H,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -62,8 +62,14 @@ namespace FamilyConicNativeIdentity {
   function record(): { families: IRecord[]; milliseconds: number } {
     const started: number = performance.now();
     const original: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
-    const prepared: IAutoMovieHumanF1NativeLaw.IPrepared = AutoMovieHumanF1NativeLaw.prepare(original, AutoMovieHumanF1.constructionFrom(original).sources);
-    const person: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(prepared.fields, prepared);
+    const prepared: IAutoMovieHumanF1NativeLaw.IPrepared = AutoMovieHumanF1NativeLaw.prepare(
+      original,
+      AutoMovieHumanF1.constructionFrom(original).sources,
+    );
+    const person: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.nativeFrom(
+      prepared.fields,
+      prepared,
+    );
 
     // The sources the construction itself asks for: a limb's source without the distal cap its digits replace, as production reads it.
     // A family the construction names no source for is read in its own cap scope.
@@ -116,12 +122,20 @@ namespace FamilyConicNativeIdentity {
   /** Every difference between two records, one line a family and kind. */
   function differences(now: readonly IRecord[], before: readonly IRecord[]): string[] {
     const out: string[] = [];
-    const names: Set<string> = new Set([...now, ...before].map((family: IRecord): string => family.name));
+    const names: Set<string> = new Set(
+      [...now, ...before].map((family: IRecord): string => family.name),
+    );
     for (const name of names) {
-      const a: IRecord | undefined = now.find((family: IRecord): boolean => family.name === name);
-      const b: IRecord | undefined = before.find((family: IRecord): boolean => family.name === name);
+      const a: IRecord | undefined = now.find(
+        (family: IRecord): boolean => family.name === name,
+      );
+      const b: IRecord | undefined = before.find(
+        (family: IRecord): boolean => family.name === name,
+      );
       if (a === undefined || b === undefined) {
-        out.push(name + ": present " + (a === undefined ? "before only" : "now only"));
+        out.push(
+          name + ": present " + (a === undefined ? "before only" : "now only"),
+        );
         continue;
       }
       function say(what: string, most: number): void {
@@ -149,25 +163,49 @@ namespace FamilyConicNativeIdentity {
     const root: string = path.resolve(process.cwd(), "..");
     const args: string[] = process.argv.slice(2);
     function option(name: string): string | undefined {
-      return args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
+      return args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(
+        name.length + 3,
+      );
     }
     const label: string = option("label") ?? new Date().toISOString().replaceAll(":", "-");
-    const out: string = path.join(root, "packages/human/.shots/body-one-shot/native-identity");
+    const out: string = path.join(
+      root,
+      "packages/human/.shots/body-one-shot/native-identity",
+    );
     await fs.mkdir(out, { recursive: true });
     const { families, milliseconds }: { families: IRecord[]; milliseconds: number } = record();
-    await fs.writeFile(path.join(out, label + ".json"), JSON.stringify({ milliseconds, families }));
-    const numbers: number = families.reduce((sum: number, family: IRecord): number => sum + family.knots.length + family.values.flat().length + family.reliefs.reduce((n: number, net: IRecord["reliefs"][number]): number => n + net.heights.length, 0) + (typeof family.points === "string" ? 0 : family.points.length), 0);
-    process.stdout.write(JSON.stringify({ label, families: families.length, numbers, seconds: Math.round(milliseconds) / 1000, unread: families.filter((family: IRecord): boolean => typeof family.points === "string").map((family: IRecord): string => family.name + ": " + String(family.points).slice(0, 120)) }) + "\n");
+    await fs.writeFile(
+      path.join(out, label + ".json"),
+      JSON.stringify({ milliseconds, families }),
+    );
+    const numbers: number = families.reduce(
+      (sum: number, family: IRecord): number => sum + family.knots.length + family.values.flat().length + family.reliefs.reduce((n: number, net: IRecord["reliefs"][number]): number => n + net.heights.length, 0) + (typeof family.points === "string" ? 0 : family.points.length),
+      0,
+    );
+    process.stdout.write(
+      JSON.stringify({ label, families: families.length, numbers, seconds: Math.round(milliseconds) / 1000, unread: families.filter((family: IRecord): boolean => typeof family.points === "string").map((family: IRecord): string => family.name + ": " + String(family.points).slice(0, 120)) }) + "\n",
+    );
     const against: string | undefined = option("against");
     if (against === undefined) return;
-    const before: { families: IRecord[] } = JSON.parse(await fs.readFile(against, "utf8")) as { families: IRecord[] };
+    const before: { families: IRecord[] } = JSON.parse(
+      await fs.readFile(against, "utf8"),
+    ) as { families: IRecord[] };
     const lines: string[] = differences(families, before.families);
-    await fs.writeFile(path.join(out, label + ".differences.txt"), (lines.length === 0 ? "none: every recorded number is equal\n" : lines.join("\n") + "\n"));
-    process.stdout.write(JSON.stringify({ differences: lines.length, first: lines.slice(0, 12) }) + "\n");
+    await fs.writeFile(
+      path.join(out, label + ".differences.txt"),
+      (lines.length === 0
+        ? "none: every recorded number is equal\n"
+        : lines.join("\n") + "\n"),
+    );
+    process.stdout.write(
+      JSON.stringify({ differences: lines.length, first: lines.slice(0, 12) }) + "\n",
+    );
     if (lines.length !== 0) process.exitCode = 2;
   }
 }
 void FamilyConicNativeIdentity.main().catch((error: unknown): void => {
-  process.stderr.write((error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n");
+  process.stderr.write(
+    (error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n",
+  );
   process.exitCode = 1;
 });

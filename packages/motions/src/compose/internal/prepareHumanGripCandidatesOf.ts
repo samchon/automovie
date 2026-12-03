@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
@@ -6,13 +9,13 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { prepareCloseHumanGrip } from "./prepareCloseHumanGrip";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "./HUMAN_GRIP_CANDIDATES_CONTACT";
 import { HUMAN_GRIP_CANDIDATES_TURNS } from "./HUMAN_GRIP_CANDIDATES_TURNS";
-import { humanGripCandidatesTilts } from "./humanGripCandidatesTilts";
-import type { IHumanGripCandidatesOf } from "./IHumanGripCandidatesOf";
-import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanGripCandidatesClosed } from "./IHumanGripCandidatesClosed";
+import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
+import type { IHumanGripCandidatesOf } from "./IHumanGripCandidatesOf";
+import { humanGripCandidatesTilts } from "./humanGripCandidatesTilts";
+import { prepareCloseHumanGrip } from "./prepareCloseHumanGrip";
 
 /*
  * The candidate family of a grasp (see the namespace).

@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type { ISteppingFootSide as ISide } from "./ISteppingFootSide";
 
 export function prepareRangeSteppingFootSide(side: AutoMovieHumanSide): ISide {

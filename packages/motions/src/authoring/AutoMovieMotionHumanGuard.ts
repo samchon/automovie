@@ -38,31 +38,31 @@ import { HUMAN_STANCE_RATE } from "../compose/internal/HUMAN_STANCE_RATE";
 import { HUMAN_STANCE_STAY } from "../compose/internal/HUMAN_STANCE_STAY";
 import { HUMAN_STANCE_TUCK } from "../compose/internal/HUMAN_STANCE_TUCK";
 import { HUMAN_STANCE_TURN } from "../compose/internal/HUMAN_STANCE_TURN";
-import { prepareHumanStanceFeet } from "../compose/internal/prepareHumanStanceFeet";
-import { prepareHumanStanceSink } from "../compose/internal/prepareHumanStanceSink";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { prepareHumanFootSwing } from "../compose/internal/prepareHumanFootSwing";
 import { prepareHumanGuard } from "../compose/internal/prepareHumanGuard";
+import { prepareHumanStanceFeet } from "../compose/internal/prepareHumanStanceFeet";
+import { prepareHumanStanceSink } from "../compose/internal/prepareHumanStanceSink";
 import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
 import type { IHumanLegKey } from "../compose/prepared/IHumanLegKey";
 import type { IHumanPathKey } from "../compose/prepared/IHumanPathKey";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
-import {
-  prepareHumanStopScalarCurve,
-} from "../compose/prepared/prepareHumanStopScalarCurve";
 import { prepareHumanGoalLimb } from "../compose/prepared/prepareHumanGoalLimb";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPathKeys } from "../compose/prepared/prepareHumanPathKeys";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import {
+  prepareHumanStopScalarCurve,
+} from "../compose/prepared/prepareHumanStopScalarCurve";
 import { prepareSwingAnkle } from "../compose/prepared/prepareSwingAnkle";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { preparePlacePreparedBone } from "../perform/internal/preparePlacePreparedBone";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
-import { prepareFitHumanLimb } from "../posture/internal/prepareFitHumanLimb";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { prepareFitHumanLimb } from "../posture/internal/prepareFitHumanLimb";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -103,13 +103,25 @@ export namespace AutoMovieMotionHumanGuard {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
   ): IAutoMovieMotionHumanAuthoring.IPrepare {
     const p: IAutoMovieMotionHumanStep.IParams = context.params;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("steps", p.steps ?? 1);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "steps",
+      p.steps ?? 1,
+    );
     const turn: number = p.turn ?? 0;
-    AutoMovieMotionHumanRefusal.Bound.within("turn", turn, -90 * count, 90 * count, "deg");
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "turn",
+      turn,
+      -90 * count,
+      90 * count,
+      "deg",
+    );
     const stood: IAutoMovieMotionHumanGuard.IStance = stance(context);
     const lead: AutoMovieHumanSide = stood.lead;
     const forward: IAutoMovieVector3 = stood.line;
-    const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, forward);
+    const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      { x: 0, y: 1, z: 0 },
+      forward,
+    );
     const swap: boolean = p.lead !== undefined && p.lead !== lead;
     const transition: boolean = turn !== 0 || swap;
     const share: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
@@ -117,7 +129,14 @@ export namespace AutoMovieMotionHumanGuard {
       { key: "step.stanceShare" },
     );
     const length: number = p.length ?? (transition ? 0 : share.value * stood.length);
-    AutoMovieMotionHumanRefusal.Bound.within("length", length, 0, stood.length, "m", transition ? undefined : "minimum");
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "length",
+      length,
+      0,
+      stood.length,
+      "m",
+      transition ? undefined : "minimum",
+    );
     const period: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
       context,
       { key: "step.period" },
@@ -148,7 +167,11 @@ export namespace AutoMovieMotionHumanGuard {
         travel: AutoMovieEngineVector3.scale(unit, length),
         start: "lift",
         end: "follow",
-        follow: { type: "step", start: "follow", end: count === 1 ? "end" : "rest" },
+        follow: {
+          type: "step",
+          start: "follow",
+          end: count === 1 ? "end" : "rest",
+        },
         count,
         turn: turn / count,
         ...(pivot === undefined ? {} : { pivot }),
@@ -487,7 +510,10 @@ export namespace AutoMovieMotionHumanGuard {
       AutoMovieMotionHumanPose.prepareResolve(context, context.entry.pose);
     const keys: readonly IGuardKey[] = guardFitTimes(beneath, start, end).map(
       (time: number): IGuardKey => {
-        const posture: IAutoMovieMotionHumanPosture = { ...read(time), limbs: {} };
+        const posture: IAutoMovieMotionHumanPosture = {
+          ...read(time),
+          limbs: {},
+        };
         return {
           type: time === start || time === end ? "stop" : "pass",
           time,
@@ -602,7 +628,9 @@ export namespace AutoMovieMotionHumanGuard {
     return {
       lead,
       rear: lead === "left" ? "right" : "left",
-      line: level || length === 0 ? heading : AutoMovieEngineVector3.scale(span, 1 / length),
+      line: level || length === 0
+        ? heading
+        : AutoMovieEngineVector3.scale(span, 1 / length),
       length,
     };
   }
@@ -915,7 +943,11 @@ function prepareGuardFoot(
     step === undefined
       ? undefined
       : prepareHumanFootSwing(context.body, side, leaves, lands, clearance);
-  const range: ReturnType<typeof prepareSwingAnkle> = prepareSwingAnkle(context, side, root);
+  const range: ReturnType<typeof prepareSwingAnkle> = prepareSwingAnkle(
+    context,
+    side,
+    root,
+  );
   const stops: number[] = [root.start];
   if (step !== undefined && step.start > root.start) stops.push(step.start);
   if (step !== undefined) stops.push(step.end);

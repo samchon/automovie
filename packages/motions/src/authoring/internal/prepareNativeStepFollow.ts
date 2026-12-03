@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+
 import type { IFollowSource } from "./IFollowSource";
 import type { IFollowWindow } from "./IFollowWindow";
 import type { IPreparedStepFollow } from "./IPreparedStepFollow";
@@ -9,5 +10,11 @@ export function prepareNativeStepFollow(
   context: IAutoMovieMotionHumanActionContext,
   props: Omit<IFollowWindow, "partner" | "anchor" | "source"> & { anchor: string; source: IFollowSource },
 ): IPreparedStepFollow {
-  return prepareStepFollowSource(context, props, props.source, context.subject, () => context.body);
+  return prepareStepFollowSource(
+    context,
+    props,
+    props.source,
+    context.subject,
+    () => context.body,
+  );
 }

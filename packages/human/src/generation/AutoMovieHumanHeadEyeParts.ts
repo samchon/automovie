@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewAxis, AutoMovieEngineViewSection } from "@automovie/engine";
+import {
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadEyeOpening,
   IAutoMovieHumanHeadLayout,
@@ -8,8 +11,8 @@ import type {
 
 import { AutoMovieHumanHeadMedianProfile } from "./AutoMovieHumanHeadMedianProfile";
 import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
-import { AutoMovieHumanReferenceOutlines } from "./AutoMovieHumanReferenceOutlines";
 import { AutoMovieHumanHeadSourceAxis } from "./AutoMovieHumanHeadSourceAxis";
+import { AutoMovieHumanReferenceOutlines } from "./AutoMovieHumanReferenceOutlines";
 
 /**
  * Original globe and fissure views for the eye module's curve inspection. These
@@ -399,5 +402,8 @@ export namespace AutoMovieHumanHeadEyeParts {
     pupil: [number, number, number];
   }
 
-  interface IOpeningsResultItem { part: IAutoMovieViewPart; pupil: [number, number, number] }
+  interface IOpeningsResultItem {
+    part: IAutoMovieViewPart;
+    pupil: [number, number, number];
+  }
 }

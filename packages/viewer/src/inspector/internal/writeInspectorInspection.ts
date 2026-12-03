@@ -8,5 +8,7 @@ import { AutoMovieRenderInspectionRequest } from "@automovie/render";
 export function writeInspectorInspection(
   request: Pick<IAutoMovieCapturePlanRequest, "inspection">,
 ): string {
-  return JSON.stringify(AutoMovieRenderInspectionRequest.formatRequest(request.inspection));
+  return JSON.stringify(
+    AutoMovieRenderInspectionRequest.formatRequest(request.inspection),
+  );
 }

@@ -5,36 +5,36 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
-import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectory } from "./HumanArmTrajectory";
+import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
+import { HumanArmTrajectoryPaced } from "./HumanArmTrajectoryPaced";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
+import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
-import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTrajectoryAdmission";
+import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
+import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
+import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
+import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "./prepareHumanArmTrajectoryContactCircle";
-import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
-import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
-import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
-import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
-import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
-import { prepareTraceHumanArmWaypoints } from "./prepareTraceHumanArmWaypoints";
-import { HumanArmTrajectoryPaced } from "./HumanArmTrajectoryPaced";
-import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
-import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
-import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
-import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
-import { windowHumanArmTrajectoryContext } from "./windowHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
+import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTrajectoryAdmission";
+import { prepareTraceHumanArmWaypoints } from "./prepareTraceHumanArmWaypoints";
+import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
+import { windowHumanArmTrajectoryContext } from "./windowHumanArmTrajectoryContext";
 
 /*
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused
@@ -92,7 +92,12 @@ export function planHumanArmTrajectory(
       ),
     );
   const fine: HumanArmTrajectoryModel.IContext = trajectory?.read.context ?? contextOf(reading(grid));
-  const whole: HumanArmTrajectoryStretch.IGrid = { reading, contextOf, grid, fine };
+  const whole: HumanArmTrajectoryStretch.IGrid = {
+    reading,
+    contextOf,
+    grid,
+    fine,
+  };
   const initial: HumanArmTrajectoryStretch.IKnots = {
     knots: snapped,
     problem,
@@ -220,10 +225,13 @@ export function planHumanArmTrajectory(
       g = k;
     }
     if (!changed.some((c: boolean): boolean => c)) return laid;
-    const evaluation: HumanArmTrajectoryModel.IEvaluation = laid.read.evaluate(x, {
-      reading: verdict,
-      laid: changed,
-    });
+    const evaluation: HumanArmTrajectoryModel.IEvaluation = laid.read.evaluate(
+      x,
+      {
+        reading: verdict,
+        laid: changed,
+      },
+    );
     const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
     return {
       trajectories: problem.arms.map(
@@ -276,10 +284,15 @@ export function planHumanArmTrajectory(
         );
       },
     );
-    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.prepareBounded(c)(seed);
+    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.prepareBounded(c)(
+      seed,
+    );
     evaluate ??= prepareHumanArmTrajectoryEvaluate(fine);
     const played: IHumanArmTrajectoryReading =
-      prepareReadHumanArmTrajectoryAdmission(c, fine.times, evaluate)(seed, rates);
+      prepareReadHumanArmTrajectoryAdmission(c, fine.times, evaluate)(
+        seed,
+        rates,
+      );
     earlier = {
       ...knotted,
       x: seed,
@@ -389,9 +402,9 @@ function repair(
     );
     if (frames === 0 || 2 * frames >= fine.n) return undefined;
 
-    const x: number[][][] = trajectory.read.x.map((arm: number[][]): number[][] => [
-      ...arm,
-    ]);
+    const x: number[][][] = trajectory.read.x.map(
+      (arm: number[][]): number[][] => [...arm],
+    );
     let complete: boolean = true;
     for (const { from, to } of windows) {
       const selected: number[] = Array.from(

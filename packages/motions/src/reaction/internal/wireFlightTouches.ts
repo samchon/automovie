@@ -178,7 +178,11 @@ export namespace wireFlightTouches {
         projection?: IAutoMovieMotionHumanPosture.Projection,
         evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture => {
-        let posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+        let posture: IAutoMovieMotionHumanPosture = read(
+          t,
+          projection,
+          evaluation,
+        );
         for (const { part, time, point, bend, coming, going } of touches) {
           // Full on its surface for the plateau the contact spans, ramping in
           // and out over `window` on either side of it.

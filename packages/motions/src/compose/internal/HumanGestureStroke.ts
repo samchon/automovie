@@ -1,6 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -23,16 +23,6 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { prepareVaryHumanVariationPlace } from "./prepareVaryHumanVariationPlace";
-import { motionHumanChannel } from "./motionHumanChannel";
-import { motionHumanVariation } from "./motionHumanVariation";
-import { motionManner } from "./motionManner";
-import { humanBaseUnder } from "./humanBaseUnder";
-import { prepareStand } from "../locomotion/prepareStand";
-import { prepareHumanPart } from "../prepared/prepareHumanPart";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
 import { gestureAdmit } from "../../everyday/internal/gestureAdmit";
 import { gestureHands } from "../../everyday/internal/gestureHands";
@@ -42,13 +32,23 @@ import { gestureStroke } from "../../everyday/internal/gestureStroke";
 import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
 import { namedPlace } from "../../everyday/internal/namedPlace";
 import { prepareChinLiftTrack } from "../../everyday/internal/prepareChinLiftTrack";
-import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
 import { prepareGestureTransport } from "../../everyday/internal/prepareGestureTransport";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { humanHandEmblem } from "../../posture/internal/humanHandEmblem";
+import { prepareHumanHandDigit } from "../../posture/internal/prepareHumanHandDigit";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareStand } from "../locomotion/prepareStand";
+import { prepareHumanPart } from "../prepared/prepareHumanPart";
+import { humanBaseUnder } from "./humanBaseUnder";
 import { humanTimingSeconds } from "./humanTimingSeconds";
 import { humanTimingTransport } from "./humanTimingTransport";
+import { motionHumanChannel } from "./motionHumanChannel";
+import { motionHumanVariation } from "./motionHumanVariation";
+import { motionManner } from "./motionManner";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanVariationDuration } from "./prepareHumanVariationDuration";
-import { prepareHumanHandDigit } from "../../posture/internal/prepareHumanHandDigit";
-import { humanHandEmblem } from "../../posture/internal/humanHandEmblem";
+import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
+import { prepareVaryHumanVariationPlace } from "./prepareVaryHumanVariationPlace";
 
 /*
  * A communicative gesture while standing: the hand, head or trunk moves through
@@ -248,7 +248,9 @@ export namespace HumanGestureStroke {
       return stand === undefined ? humanBaseUnder(context, end) : stand(end);
     }
     const at0: IAutoMovieMotionHumanPosture =
-      probeEnd === undefined ? context.entry.posture : under(probeEnd).posture(0);
+      probeEnd === undefined
+        ? context.entry.posture
+        : under(probeEnd).posture(0);
     // The bend of the trunk the gesture is entered on, read once: the places
     // of the air ride it (`gestureStroke.bend`).
     const bent: gestureStroke.IBend | undefined =
@@ -406,7 +408,9 @@ export namespace HumanGestureStroke {
       const direct: readonly AutoMovieHumanoidBone[] = Object.keys(
         gestureJoints.prepareAt(p.kind, cycles, 1)(0, 1),
       ) as AutoMovieHumanoidBone[];
-      const claimed: AutoMovieMotionHumanChannel[] = direct.map(motionHumanChannel);
+      const claimed: AutoMovieMotionHumanChannel[] = direct.map(
+        motionHumanChannel,
+      );
       for (const side of sides) {
         if (!claimed.includes(`${side}Arm`)) claimed.push(`${side}Arm`);
         if (!claimed.includes(`${side}Hand`)) claimed.push(`${side}Hand`);

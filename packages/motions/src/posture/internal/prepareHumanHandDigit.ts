@@ -67,7 +67,7 @@ export function prepareHumanHandDigit(
       Record<AutoMovieHumanoidBone, readonly [number, number, number]>
     >,
   ): IAutoMovieVector3 => {
-  const pose: IAutoMoviePose = {
+    const pose: IAutoMoviePose = {
     skeleton: body.skeleton.id,
     root: null,
     joints: (
@@ -87,16 +87,16 @@ export function prepareHumanHandDigit(
       }),
     ),
   };
-  const bones: IAutoMovieResolvedBones = posing(pose);
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(bones[hand]!.worldRotation),
-      AutoMovieEngineVector3.subtract(
-        bones[distal]!.worldPosition,
-        bones[proximal]!.worldPosition,
+    const bones: IAutoMovieResolvedBones = posing(pose);
+    return AutoMovieEngineVector3.normalize(
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(bones[hand]!.worldRotation),
+        AutoMovieEngineVector3.subtract(
+          bones[distal]!.worldPosition,
+          bones[proximal]!.worldPosition,
+        ),
       ),
-    ),
-  );
+    );
   };
 }
 

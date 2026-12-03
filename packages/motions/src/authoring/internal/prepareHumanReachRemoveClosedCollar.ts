@@ -1,10 +1,10 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -18,6 +18,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
 import { prepareFitHumanLimbKey } from "../../compose/prepared/prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
@@ -46,39 +47,51 @@ export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
   const { garment, phases, held }: typeof props = props;
   const route: IRemovalCourse = course(context, props, times.opening);
   const radius: number = certifyLift(garment, route);
-  const grip: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(context, {
-    phases,
-    side: held!.hand,
-    target: route.target,
-    time: props.times.opening,
-    take: true,
-    recourse: [],
-    stages: [{
-      type: "goal",
-      start: props.times.clear,
-      ...(times.clear === times.end ? {} : { end: "end" as Instant }),
-      goal: {
-        effector: { type: "held", prop: garment },
-        target: { type: "world", transform: route.raised },
-        track: "frozen",
-        align: "frame",
-        freedom: { type: "fixed" },
-      },
-    }],
-  });
+  const grip: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
+    context,
+    {
+      phases,
+      side: held!.hand,
+      target: route.target,
+      time: props.times.opening,
+      take: true,
+      recourse: [],
+      stages: [
+        {
+          type: "goal",
+          start: props.times.clear,
+          ...(times.clear === times.end ? {} : { end: "end" as Instant }),
+          goal: {
+            effector: { type: "held", prop: garment },
+            target: { type: "world", transform: route.raised },
+            track: "frozen",
+            align: "frame",
+            freedom: { type: "fixed" },
+          },
+        },
+      ],
+    },
+  );
   // The retained hold owns custody from closure. Keep the contact for film
   // checks without publishing a second carrying span for the same hand.
   return {
     ...grip,
     tracks: grip.tracks.flatMap((track): IAutoMovieMotionHumanPreparedTrack[] =>
       track.type === "limb" && track.limb === `${held!.hand}Arm`
-        ? [{ ...track, end: times.opening }, prepareLiftWrist(context, track, route, times, radius)]
+        ? [
+            { ...track, end: times.opening },
+            prepareLiftWrist(context, track, route, times, radius),
+          ]
         : [track],
     ),
-    contacts: grip.contacts.map((contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact =>
-      contact.kind === "grip" && contact.support.kind === "prop" && contact.support.subject === garment
-        ? { ...contact, support: { ...contact.support, point: held!.site, carries: false } }
-        : contact,
+    contacts: grip.contacts.map(
+      (contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact =>
+        contact.kind === "grip" && contact.support.kind === "prop" && contact.support.subject === garment
+          ? {
+              ...contact,
+              support: { ...contact.support, point: held!.site, carries: false },
+            }
+          : contact,
     ),
     events: [...grip.events, { name: "collarClear", time: times.clear }],
   };
@@ -103,13 +116,18 @@ function prepareLiftWrist(
   const offset: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareRelative(captured)(route.seated);
   const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    route.raised.position, route.seated.position,
+    route.raised.position,
+    route.seated.position,
   );
   const path = prepareHumanCurve({
     type: "vector",
     keys: [
       { type: "stop", time: opening, value: captured.position },
-      { type: "stop", time: clear, value: AutoMovieEngineVector3.add(captured.position, shift) },
+      {
+        type: "stop",
+        time: clear,
+        value: AutoMovieEngineVector3.add(captured.position, shift),
+      },
     ],
   });
   const turn = prepareHumanCurve({
@@ -125,42 +143,50 @@ function prepareLiftWrist(
   });
   const swivel = prepareReadPreparedScalar(track.swivel);
   const twist = prepareReadPreparedScalar(track.twist);
-  const prepared: Map<number, ILiftKey> = new Map([opening, clear].map(
-    (time: number): [number, ILiftKey] => [time, {
-      swivel: swivel(time) * 180 / Math.PI,
-      twist: twist(time) * 180 / Math.PI,
-    }],
-  ));
+  const prepared: Map<number, ILiftKey> = new Map(
+    [opening, clear].map((time: number): [number, ILiftKey] => [
+      time,
+      {
+        swivel: swivel(time) * 180 / Math.PI,
+        twist: twist(time) * 180 / Math.PI,
+      },
+    ]),
+  );
   function key(time: number, index: number): ILiftKey {
     const known: ILiftKey | undefined = prepared.get(time);
     if (known !== undefined) return known;
-    const seed = fit({
-      type: "pass",
-      time,
-      pose: context.entry.pose,
-      goal: {
-        point: position(time),
-        rotation: captured.rotation,
-        bend: elbow(prior(time, [], posture)).position,
-        elbow: "placed",
-        freedom: { type: "fixed" },
-        reach: "exact",
+    const seed = fit(
+      {
+        type: "pass",
+        time,
+        pose: context.entry.pose,
+        goal: {
+          point: position(time),
+          rotation: captured.rotation,
+          bend: elbow(prior(time, [], posture)).position,
+          elbow: "placed",
+          freedom: { type: "fixed" },
+          reach: "exact",
+        },
       },
-    }, index);
+      index,
+    );
     const made: ILiftKey = { swivel: seed.swivel, twist: seed.twist ?? 0 };
     prepared.set(time, made);
     return made;
   }
   function curve(keys: readonly number[], name: keyof ILiftKey): IAutoMovieMotionHumanPreparedLimb["swivel"] {
-    return radiansHumanCurve(prepareHumanCurve({
-      type: "scalar",
-      angle: true,
-      keys: keys.map((time, index) => ({
-        type: time === opening || time === clear ? "stop" : "pass",
-        time,
-        value: key(time, index)[name],
-      })),
-    }));
+    return radiansHumanCurve(
+      prepareHumanCurve({
+        type: "scalar",
+        angle: true,
+        keys: keys.map((time, index) => ({
+          type: time === opening || time === clear ? "stop" : "pass",
+          time,
+          value: key(time, index)[name],
+        })),
+      }),
+    );
   }
   function lift(keys: readonly number[]): IAutoMovieMotionHumanPreparedLimb {
     return {
@@ -178,12 +204,17 @@ function prepareLiftWrist(
     const lay = prepareLayPreparedLimb(body, candidate);
     return (time: number): number => {
       const shown: IAutoMovieRigidTransform = hand(lay(time, [], posture));
-      const prop: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(shown)(offset);
+      const prop: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(shown)(
+        offset,
+      );
       const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         route.seated.position,
         AutoMovieEngineVector3.subtract(position(time), captured.position),
       );
-      const angle: number = AutoMovieEngineQuaternion.angle(prop.rotation, route.seated.rotation);
+      const angle: number = AutoMovieEngineQuaternion.angle(
+        prop.rotation,
+        route.seated.rotation,
+      );
       return (AutoMovieEngineVector3.distance(prop.position, expected) +
         2 * radius * Math.sin(angle / 2)) / AutoMovieEngineFilmTolerance.REFINEMENT;
     };
@@ -211,17 +242,21 @@ function certifyLift(garment: string, { shapes, colliders, seated, raised }: IRe
   const floor: number = -AutoMovieEngineFilmTolerance.RIGID;
   const gap: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
     AutoMovieEnginePhysics.preparePhysicalShapeGjk(floor);
-  const obstacles: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] = colliders.flatMap(({ pose, shapes }) =>
-    shapes.map((shape: IAutoMoviePhysicalShape): AutoMovieEnginePhysicsGjkTypes.ISolid =>
-      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
-    ),
+  const obstacles: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] = colliders.flatMap(
+    ({ pose, shapes }) =>
+      shapes.map(
+        (shape: IAutoMoviePhysicalShape): AutoMovieEnginePhysicsGjkTypes.ISolid =>
+          AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
+      ),
   );
   let radius: number = 0;
   for (const shape of shapes) {
     const read: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid> =
       AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
     const swept: AutoMovieEnginePhysicsGjkTypes.ISolid = AutoMovieEnginePhysics.physicalShapeGjkCast(
-      read(seated), read(raised), AutoMovieEngineFilmTolerance.REFINEMENT,
+      read(seated),
+      read(raised),
+      AutoMovieEngineFilmTolerance.REFINEMENT,
     );
     if (obstacles.some((other: AutoMovieEnginePhysicsGjkTypes.ISolid): boolean => gap(swept, other).lower < floor))
       throw wardrobeHands.refusal("reach", garment, "the collar rim cannot clear the displayed head or upper body during removal");

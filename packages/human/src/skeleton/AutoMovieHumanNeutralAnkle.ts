@@ -33,6 +33,9 @@ export namespace AutoMovieHumanNeutralAnkle {
     const d: AutoMovieVector3Tuple = body.direction(`${side}Foot`);
     const heading: AutoMovieVector3Tuple = [d[0], 0, d[2]];
     if (Math.hypot(heading[0], heading[2]) <= 1e-9) return [0, 0, 0, 1];
-    return AutoMovieHumanNeutralTurn.arc(heading, AutoMovieHumanNeutralTurn.FORWARD);
+    return AutoMovieHumanNeutralTurn.arc(
+      heading,
+      AutoMovieHumanNeutralTurn.FORWARD,
+    );
   }
 }

@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 
 /*
  * A carried body's pelvis set back off the bearer's neck. A seat on the yoke
@@ -53,15 +53,14 @@ export function prepareHumanCarriedNeckClear(
   // once: the shapes are the bodies' fixed colliders.
   const distances: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
-  >[][][][] = pelvicSegments.map(
-    (a: IAutoMovieMotionHumanColliders.ISegment) =>
-      neckSegments.map((b: IAutoMovieMotionHumanColliders.ISegment) =>
-        a.shapes.map((s) =>
-          b.shapes.map((t) =>
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(s, t),
-          ),
+  >[][][][] = pelvicSegments.map((a: IAutoMovieMotionHumanColliders.ISegment) =>
+    neckSegments.map((b: IAutoMovieMotionHumanColliders.ISegment) =>
+      a.shapes.map((s) =>
+        b.shapes.map((t) =>
+          AutoMovieEnginePhysics.preparePhysicalShapePairDistance(s, t),
         ),
       ),
+    ),
   );
   const pelvicOf: ReturnType<
     typeof prepareHumanColliderPlacementPlace<number>
@@ -78,17 +77,17 @@ export function prepareHumanCarriedNeckClear(
       neckSegments.indexOf(segment),
   );
   return (read: IHumanCarriedCouplingFitRead): IHumanCarriedCouplingFitRead => {
-  const pelvis: IAutoMovieResolvedBone | undefined =
+    const pelvis: IAutoMovieResolvedBone | undefined =
     read.mine[AutoMovieEngineBoneIndex.hips];
-  const neck: IAutoMovieResolvedBone | undefined =
+    const neck: IAutoMovieResolvedBone | undefined =
     read.theirs[AutoMovieEngineBoneIndex.neck];
-  const chest: IAutoMovieResolvedBone | undefined =
+    const chest: IAutoMovieResolvedBone | undefined =
     read.theirs[AutoMovieEngineBoneIndex.chest];
-  if (pelvis === undefined || neck === undefined || chest === undefined)
+    if (pelvis === undefined || neck === undefined || chest === undefined)
     return read;
 
   // The borne pelvis where the fit puts it, and the bearer's neck.
-  const placed: IAutoMovieResolvedBones = read.mine.map(
+    const placed: IAutoMovieResolvedBones = read.mine.map(
     (
       resolved: IAutoMovieResolvedBone | undefined,
     ): IAutoMovieResolvedBone | undefined =>
@@ -101,20 +100,20 @@ export function prepareHumanCarriedNeckClear(
         ),
       },
   );
-  const pelvic: ReturnType<typeof pelvicOf> = pelvicOf(placed);
-  const neckShapes: ReturnType<typeof neckOf> = neckOf(read.theirs);
+    const pelvic: ReturnType<typeof pelvicOf> = pelvicOf(placed);
+    const neckShapes: ReturnType<typeof neckOf> = neckOf(read.theirs);
   // Each shape of the pelvis against each shape of the neck.
-  const pairs: IPair[] = [];
-  for (const m of pelvic)
+    const pairs: IPair[] = [];
+    for (const m of pelvic)
     for (const y of neckShapes)
       for (const row of distances[m.prepared]![y.prepared]!)
         for (const distance of row)
           pairs.push({ pose: m.pose, other: y.pose, distance });
   // The least signed distance between the pelvis, moved by an offset, and
   // the neck.
-  function least(offset: IAutoMovieVector3): number {
-    let found: number = Infinity;
-    for (const { pose, other, distance } of pairs)
+    function least(offset: IAutoMovieVector3): number {
+      let found: number = Infinity;
+      for (const { pose, other, distance } of pairs)
       found = Math.min(
         found,
         distance(
@@ -125,38 +124,38 @@ export function prepareHumanCarriedNeckClear(
           other,
         ),
       );
-    return found;
-  }
-  const gap: number = least({ x: 0, y: 0, z: 0 });
-  if (gap >= 0) return read;
+      return found;
+    }
+    const gap: number = least({ x: 0, y: 0, z: 0 });
+    if (gap >= 0) return read;
 
   // Back across the floor, away from the way the bearer's chest faces. The
   // pelvis meets the neck obliquely (over its top), so the distance grows
   // with a backward shift at the slope of the contact normal on that
   // direction, not one for one: one more distance at the overlap's own
   // depth gives the slope, and the shift is the overlap over it.
-  const yaw: number = (humanFrameHeading(chest.worldRotation) * Math.PI) / 180;
-  const backward: IAutoMovieVector3 = {
-    x: -Math.sin(yaw),
-    y: 0,
-    z: -Math.cos(yaw),
-  };
-  const probe: number = -gap;
-  const slope: number =
+    const yaw: number = (humanFrameHeading(chest.worldRotation) * Math.PI) / 180;
+    const backward: IAutoMovieVector3 = {
+      x: -Math.sin(yaw),
+      y: 0,
+      z: -Math.cos(yaw),
+    };
+    const probe: number = -gap;
+    const slope: number =
     (least(AutoMovieEngineVector3.scale(backward, probe)) - gap) / probe;
-  const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    backward,
-    slope > 0 ? -gap / slope : probe,
-  );
-  const { place }: IHumanCarriedCouplingFitRead["fit"] = read.fit;
-  return {
-    ...read,
-    fit: {
-      ...read.fit,
-      place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(place(point), back),
-    },
-  };
+    const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      backward,
+      slope > 0 ? -gap / slope : probe,
+    );
+    const { place }: IHumanCarriedCouplingFitRead["fit"] = read.fit;
+    return {
+      ...read,
+      fit: {
+        ...read.fit,
+        place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(place(point), back),
+      },
+    };
   };
 }
 

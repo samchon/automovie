@@ -16,8 +16,8 @@ export function prepareHumanWeaponAxis(
   const i: number = chain.ids.indexOf(id);
   if (i < 0)
     return (): never => {
-      throw new Error(`A weapon chain has no capsule "${id}"`);
-    };
+    throw new Error(`A weapon chain has no capsule "${id}"`);
+  };
   const after: number = i + 1;
   return (t: number): readonly [IAutoMovieVector3, IAutoMovieVector3] => {
     const ends: readonly IAutoMovieVector3[] = chain.ends(t);

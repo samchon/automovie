@@ -18,9 +18,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of a few turned metres and degrees. */
-const ROUNDING: number = 1e-9;
-
 /**
  * Check how a foot boards a finite deck in the board's own frame.
  *
@@ -117,7 +114,9 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
               "deck",
               "surface",
               { x: 0, y: 0.08, z: 0 },
-              AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
+              AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+                30,
+              ),
             ),
           ]),
           "board",
@@ -191,3 +190,6 @@ export async function test_motions_carrier_human_surface_board(): Promise<void> 
     },
   );
 }
+
+/** Rounding of a few turned metres and degrees. */
+const ROUNDING: number = 1e-9;

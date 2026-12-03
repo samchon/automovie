@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionClock, IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
+import type {
+  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanPrimitive,
+} from "@automovie/interface";
 
 import { humanJointsPulse } from "./humanJointsPulse";
 import { prepareHumanHeadShare } from "./prepareHumanHeadShare";
@@ -17,10 +20,5 @@ export function humanHeadTilt(
   fall: readonly [string, string],
   degrees: number,
 ): IAutoMovieMotionHumanPrimitive {
-  return humanJointsPulse(
-    clock,
-    rise,
-    fall,
-    prepareHumanHeadShare(1)(degrees),
-  );
+  return humanJointsPulse(clock, rise, fall, prepareHumanHeadShare(1)(degrees));
 }

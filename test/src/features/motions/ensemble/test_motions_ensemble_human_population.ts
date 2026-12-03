@@ -9,20 +9,11 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanPopulation } from "../../../../../packages/motions/src/ensemble/internal/HumanPopulation";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-import { HumanPopulation } from "../../../../../packages/motions/src/ensemble/internal/HumanPopulation";
-
-/** A take's placed action. */
-type ISegment = HumanPopulation.ISegment;
-
-/** A take's performance. */
-type IPerformance = HumanPopulation.IPerformance;
-
-/** Rounding of a quarter turn taken out, metres and quaternion units. */
-const ROUNDING: number = 1e-12;
 
 /**
  * Check normalized standing and cycling templates sampled from a performed
@@ -55,7 +46,9 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
       right: { ...context.entry.feet.right, planted: false },
     },
   };
-  const east = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const east = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    90,
+  );
   const asked: number[] = [];
   function pose(seconds: number): IAutoMoviePose {
     asked.push(seconds);
@@ -214,3 +207,12 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
     "cycle",
   );
 }
+
+/** A take's placed action. */
+type ISegment = HumanPopulation.ISegment;
+
+/** A take's performance. */
+type IPerformance = HumanPopulation.IPerformance;
+
+/** Rounding of a quarter turn taken out, metres and quaternion units. */
+const ROUNDING: number = 1e-12;

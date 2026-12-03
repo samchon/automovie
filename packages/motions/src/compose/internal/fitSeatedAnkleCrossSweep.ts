@@ -106,7 +106,10 @@ function projectedGap(
 ): number {
   if (plane === undefined) return -Infinity;
   const movingMinimum = lowest(
-    AutoMovieEngineQuaternion.rotateVectorY(plane.rotation, moving.pose.position),
+    AutoMovieEngineQuaternion.rotateVectorY(
+      plane.rotation,
+      moving.pose.position,
+    ),
     AutoMovieEngineQuaternion.multiply(plane.rotation, moving.pose.rotation),
   );
   // Both extrema use the same rotated axis. Bound roundoff against the terms

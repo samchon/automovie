@@ -114,10 +114,7 @@ export function test_engine_mass_tensor_spin(): void {
   first[0]![1] = -1;
   if (!nclose(first[1]![0]!, expected[1]![0]!, 1e-12))
     findings.push("editing one owned tensor row changed another");
-  checkTensor(
-    "after returned tensor mutation",
-    tensorOf([part], about),
-  );
+  checkTensor("after returned tensor mutation", tensorOf([part], about));
 
   part.inertiaRotation = AutoMovieEngineQuaternion.identity();
   const velocity: IAutoMovieVector3 = { x: 2, y: -3, z: 5 };
@@ -150,10 +147,7 @@ export function test_engine_mass_tensor_spin(): void {
   spin.x = -1;
   spin.y = Infinity;
   spin.z = -Infinity;
-  checkSpin(
-    "after returned spin mutation",
-    spinAt(rotation, velocity),
-  );
+  checkSpin("after returned spin mutation", spinAt(rotation, velocity));
 
   for (const dense of [true, false]) {
     const tensor: number[][] = dense

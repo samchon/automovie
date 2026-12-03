@@ -33,14 +33,14 @@ import type {
 import { motionHumanMeetingKind } from "../compose/internal/motionHumanMeetingKind";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { humanMeetingClaspForward } from "./internal/humanMeetingClaspForward";
-import { HumanClasp } from "./internal/HumanClasp";
-import { prepareHumanMeetingTabletop } from "./internal/prepareHumanMeetingTabletop";
-import { prepareHumanFramePoint } from "../posture/internal/prepareHumanFramePoint";
 import { HumanHoldMesh } from "../posture/internal/HumanHoldMesh";
+import { prepareHumanFramePoint } from "../posture/internal/prepareHumanFramePoint";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { HumanClasp } from "./internal/HumanClasp";
+import { humanMeetingClaspForward } from "./internal/humanMeetingClaspForward";
 import { prepareHumanMeetingLink } from "./internal/prepareHumanMeetingLink";
 import { prepareHumanMeetingLinkPair } from "./internal/prepareHumanMeetingLinkPair";
+import { prepareHumanMeetingTabletop } from "./internal/prepareHumanMeetingTabletop";
 
 /**
  * What the performers of one meeting read in common: the meeting's key pose

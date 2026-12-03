@@ -52,7 +52,10 @@ export namespace AutoMovieHumanThumbAdduction {
     for (let k: number = steps; k > 0; k--) {
       const share: number = k / steps;
       const along: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
-        AutoMovieHumanSegmentFrame.add(AutoMovieHumanSegmentFrame.scale(own, 1 - share), AutoMovieHumanSegmentFrame.scale(index, share)),
+        AutoMovieHumanSegmentFrame.add(
+          AutoMovieHumanSegmentFrame.scale(own, 1 - share),
+          AutoMovieHumanSegmentFrame.scale(index, share),
+        ),
       );
       if (clear(along)) return { share, along };
     }

@@ -8,4 +8,6 @@ import { LEG_RISE_STEEPEST } from "./LEG_RISE_STEEPEST";
  * Jarratt 1971), and the bisection that follows closes whatever a kink left in
  * as many again.
  */
-export const LEG_RISE_HALVINGS: number = Math.ceil(Math.log2(LEG_RISE_STEEPEST / LEG_RISE_RESOLVED));
+export const LEG_RISE_HALVINGS: number = Math.ceil(
+  Math.log2(LEG_RISE_STEEPEST / LEG_RISE_RESOLVED),
+);

@@ -1,10 +1,10 @@
-import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 // Ported from IHMC Robotics, Euclid (Apache-2.0):
 // src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
 // (computeConvexPolygon2DArea, lineOfSightStartIndex, lineOfSightEndIndex,
 // canObserverSeeEdge, isPoint2DInsideConvexPolygon2D, signed distance and
 // orthogonal projection), and ConvexPolygon2D.scale.
 import { prepareSortedPlanarHull } from "../math/internal/prepareSortedPlanarHull";
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import {
   AutoMovieEnginePhysicalPlanarPolygonEdges,
 } from "./AutoMovieEnginePhysicalPlanarPolygonEdges";
@@ -302,10 +302,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     if (second.length === 0) return (): IPoint[] => [];
     if (second.length < 3)
       return (first): IPoint[] => {
-        if (first.length === 0) return [];
-        const inside: (point: IPoint) => boolean = prepareInside(first);
-        return hull(second.filter(inside));
-      };
+      if (first.length === 0) return [];
+      const inside: (point: IPoint) => boolean = prepareInside(first);
+      return hull(second.filter(inside));
+    };
     const sides = second.map((a, i) => {
       const cross = AutoMovieEnginePhysicalPlanarPolygonEdges.prepareCross(
         a,
@@ -396,24 +396,6 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     return out.length > 0 ? out : [centroid(polygon)];
   }
 
-  function clip(
-    polygon: readonly IPoint[],
-    side: (point: IPoint) => number,
-  ): IPoint[] {
-    const kept: IPoint[] = [];
-    polygon.forEach((p: IPoint, i: number): void => {
-      const q: IPoint = polygon[(i + 1) % polygon.length]!;
-      const sp: number = side(p);
-      const sq: number = side(q);
-      if (sp >= 0) kept.push({ ...p });
-      if (sp >= 0 !== sq >= 0) {
-        const t: number = sp / (sp - sq);
-        kept.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
-      }
-    });
-    return hull(kept);
-  }
-
   /**
    * The rows A p <= b that hold a point inside a polygon (IHMC
    * `PolygonWiggler.convertToInequalityConstraints` l.287-420): one per edge,
@@ -486,11 +468,6 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     z: number;
   }
 
-  interface IVisibleSight {
-    start: number;
-    end: number;
-  }
-
   /** One element of the result of `rows`. */
   export interface IRowsResultItem {
     /** The row's coefficients `[ax, ay]` on the frame's x and y. */
@@ -498,6 +475,29 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
 
     /** The row's bound, metres: the point holds where `a . p <= b`. */
     b: number;
+  }
+
+  function clip(
+    polygon: readonly IPoint[],
+    side: (point: IPoint) => number,
+  ): IPoint[] {
+    const kept: IPoint[] = [];
+    polygon.forEach((p: IPoint, i: number): void => {
+      const q: IPoint = polygon[(i + 1) % polygon.length]!;
+      const sp: number = side(p);
+      const sq: number = side(q);
+      if (sp >= 0) kept.push({ ...p });
+      if (sp >= 0 !== sq >= 0) {
+        const t: number = sp / (sp - sq);
+        kept.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+      }
+    });
+    return hull(kept);
+  }
+
+  interface IVisibleSight {
+    start: number;
+    end: number;
   }
 
   interface IRowsPointResultItem {

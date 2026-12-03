@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * One stepping foot's straight stretch between two trajectory points.

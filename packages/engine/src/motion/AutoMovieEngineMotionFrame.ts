@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { motionFrameSurfacePatch } from "./internal/motionFrameSurfacePatch";
@@ -141,17 +141,17 @@ export namespace AutoMovieEngineMotionFrame {
     return (values): IAt<IAutoMovieMotionFrameSample, Input> => {
       if (typeof values === "function")
         return (t, input) => {
-          const center = plan.bind(values(t, input), "center");
-          const before = t - step;
-          const after = t + step;
-          return difference(
-            copyTransform(
-              center.neighbor!(values(before, input)).at(before, input),
-            ),
-            copyTransform(center.at(t, input)),
-            center.neighbor!(values(after, input)).at(after, input),
-          );
-        };
+        const center = plan.bind(values(t, input), "center");
+        const before = t - step;
+        const after = t + step;
+        return difference(
+          copyTransform(
+            center.neighbor!(values(before, input)).at(before, input),
+          ),
+          copyTransform(center.at(t, input)),
+          center.neighbor!(values(after, input)).at(after, input),
+        );
+      };
 
       const fixed = plan.bind(values, "sample");
       if (plan.still)
@@ -264,10 +264,17 @@ export namespace AutoMovieEngineMotionFrame {
         offset = AutoMovieEngineRigidTransform.prepareRelative(base)(rest ??= child(time));
       }
       offsets.push(offset);
-      readers.push({ frame: parent.frame, weight: parent.weight, compose: prepareCompose(offset, "of") });
+      readers.push({
+        frame: parent.frame,
+        weight: parent.weight,
+        compose: prepareCompose(offset, "of"),
+      });
     }
-    const budget = { maxEntries: Math.max(16, parents.length * 4),
-      maxSweeps: 32, orthogonalityTolerance: 64 * Number.EPSILON };
+    const budget = {
+      maxEntries: Math.max(16, parents.length * 4),
+      maxSweeps: 32,
+      orthogonalityTolerance: 64 * Number.EPSILON,
+    };
     const difference = prepareDifference(STEP);
     const transform: IAttached["transform"] =
       readers.length === 2 ? readPair : readMany;
@@ -326,8 +333,15 @@ export namespace AutoMovieEngineMotionFrame {
       ).rightColumns[0]!;
       return { x, y, z, w };
     }
-    return { success: true, value: { offsets, transform,
-      sample: (t) => difference(transform(t - STEP), transform(t), transform(t + STEP)) } };
+    return {
+      success: true,
+      value: {
+        offsets,
+        transform,
+        sample: (t) =>
+          difference(transform(t - STEP), transform(t), transform(t + STEP)),
+      },
+    };
   }
 }
 

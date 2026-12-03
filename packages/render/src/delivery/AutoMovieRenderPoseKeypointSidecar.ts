@@ -39,7 +39,10 @@ export namespace AutoMovieRenderPoseKeypointSidecar {
     if (props.fps <= 0) throw new Error(`fps must be > 0, but was ${props.fps}`);
     const timeline: IAutoMoviePlaybackTimeline =
       AutoMovieEngineEditorial.sequenceTimeline(props.sequence, props.shots);
-    const times: number[] = AutoMovieRenderScrub.frameTimes(props.fps, timeline.runtime);
+    const times: number[] = AutoMovieRenderScrub.frameTimes(
+      props.fps,
+      timeline.runtime,
+    );
     if (times.length === 0)
       throw new Error(
         `planPoseKeypointSidecar requires at least one frame; fps ${props.fps} and duration ${timeline.runtime} produced zero frames`,
@@ -100,24 +103,34 @@ function prepareActors(
   shot: IAutoMovieShot,
   props: IAutoMoviePlanPoseKeypointSidecarProps,
 ): (t: number) => IAutoMoviePoseKeypointActor[] {
-  const scene = props.scenes.filter((source) => source.id === shot.scene).at(-1);
+  const scene = props.scenes.filter((source) => source.id === shot.scene).at(
+    -1,
+  );
   const camera = scene?.cameras.find((source) => source.id === shot.camera);
   if (scene === undefined || camera === undefined) return () => [];
   const actors = shot.performances.flatMap((performance) => {
     if (performance.motion === null) return [];
-    const motion = props.motions.filter((item) => item.id === performance.motion).at(-1);
-    const node = scene.nodes.filter((item) => item.id === performance.node).at(-1);
+    const motion = props.motions.filter((item) => item.id === performance.motion).at(
+      -1,
+    );
+    const node = scene.nodes.filter((item) => item.id === performance.node).at(
+      -1,
+    );
     if (motion === undefined || node === undefined) return [];
-    const skeleton = props.skeletons.filter((item) => item.id === motion.skeleton).at(-1);
+    const skeleton = props.skeletons.filter((item) => item.id === motion.skeleton).at(
+      -1,
+    );
     if (skeleton === undefined) return [];
     const offset = performance.startOffset;
     const read = prepareSidecarPose(motion);
     const project = prepareSidecarProjection(skeleton, node.transform);
-    return [{
-      node,
-      pose: (t: number): IAutoMoviePose => read(Math.max(0, t - offset)).pose,
-      project,
-    }];
+    return [
+      {
+        node,
+        pose: (t: number): IAutoMoviePose => read(Math.max(0, t - offset)).pose,
+        project,
+      },
+    ];
   });
   if (actors.length === 0) return () => [];
 
@@ -185,7 +198,9 @@ function prepareSidecarPose(
     return AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
   } catch (error) {
     // A source that never appears in a frame never samples its motion.
-    return (): never => { throw error; };
+    return (): never => {
+      throw error;
+    };
   }
 }
 

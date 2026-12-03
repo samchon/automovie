@@ -54,7 +54,10 @@ export function test_engine_kinematics_hinged_arm_facing_singularity(): void {
       score: () => ({ overshoot: 2, deviation: 0 }),
       ...(bounded ? { bound: () => () => 0 } : {}),
     });
-    assert.ok(result, "an excluded arc still has a least violating articulation");
+    assert.ok(
+      result,
+      "an excluded arc still has a least violating articulation",
+    );
     TestValidator.predicate(
       "the violation is independent of the chain's geometric reach",
       result.overshoot === 2 && nclose(result.shortfall, 0, 1e-12),

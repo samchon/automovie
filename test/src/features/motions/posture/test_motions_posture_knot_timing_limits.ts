@@ -1,9 +1,10 @@
+import { TestValidator } from "@nestia/e2e";
+
 import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingTimed";
+import { floorHumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/floorHumanKnotTiming";
 import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
 import { prepareReadHumanKnotTimingPosition } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanKnotTimingPosition";
 import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanKnotTimingState";
-import { floorHumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/floorHumanKnotTiming";
-import { TestValidator } from "@nestia/e2e";
 
 /** The grid's chord error, metres: toppra's `maxErrThreshold`. */
 const PRECISION: number = 1e-4;
@@ -22,30 +23,6 @@ const CHECK_POINTS: number = 9;
  * peak acceleration `(10 / √3) L / T²` equal to the limit over L = 1, a = 1.
  */
 const JERK_TIME: number = Math.sqrt(10 / Math.sqrt(3));
-
-/** A timed piece read at every interval's instants, above the floor. */
-function reads(timed: IHumanKnotTimingTimed): { v: number; a: number }[] {
-  const readState = prepareReadHumanKnotTimingState(timed);
-  const least: number = floorHumanKnotTiming(timed.stations.at(-1)!);
-  const out: { v: number; a: number }[] = [];
-  for (let i: number = 0; i + 1 < timed.gridpoints.length; ++i) {
-    if ((timed.gridpoints[i + 1]! - timed.gridpoints[i]!) / 2 < least) continue;
-    const from: number = timed.times[i]!;
-    const span: number = timed.times[i + 1]! - from;
-    for (let k: number = 0; k < CHECK_POINTS; ++k) {
-      const state: ReturnType<
-        ReturnType<typeof prepareReadHumanKnotTimingState>
-      > = readState(
-        from + (span * k) / (CHECK_POINTS - 1),
-      );
-      out.push({
-        v: Math.abs(state.velocity[0]!),
-        a: Math.abs(state.acceleration[0]!),
-      });
-    }
-  }
-  return out;
-}
 
 /**
  * `parametrizeHumanKnots` against the closed-form bounds on a piece's
@@ -138,4 +115,26 @@ export function test_motions_posture_knot_timing_limits(): void {
             0.25 * (1 + OVERSHOOT) + ROUNDING,
       ),
   );
+}
+
+/** A timed piece read at every interval's instants, above the floor. */
+function reads(timed: IHumanKnotTimingTimed): { v: number; a: number }[] {
+  const readState = prepareReadHumanKnotTimingState(timed);
+  const least: number = floorHumanKnotTiming(timed.stations.at(-1)!);
+  const out: { v: number; a: number }[] = [];
+  for (let i: number = 0; i + 1 < timed.gridpoints.length; ++i) {
+    if ((timed.gridpoints[i + 1]! - timed.gridpoints[i]!) / 2 < least) continue;
+    const from: number = timed.times[i]!;
+    const span: number = timed.times[i + 1]! - from;
+    for (let k: number = 0; k < CHECK_POINTS; ++k) {
+      const state: ReturnType<
+        ReturnType<typeof prepareReadHumanKnotTimingState>
+      > = readState(from + (span * k) / (CHECK_POINTS - 1));
+      out.push({
+        v: Math.abs(state.velocity[0]!),
+        a: Math.abs(state.acceleration[0]!),
+      });
+    }
+  }
+  return out;
 }

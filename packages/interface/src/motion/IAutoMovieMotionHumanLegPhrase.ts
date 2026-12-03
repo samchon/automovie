@@ -1,11 +1,11 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
-import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 import type { IAutoMovieMotionHumanFoot } from "./IAutoMovieMotionHumanFoot";
-import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanLeg } from "./IAutoMovieMotionHumanLeg";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 
 /**
  * Leg phrases: one foot leaving and rejoining its stance on one clock, a lift,

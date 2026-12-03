@@ -97,7 +97,9 @@ export async function test_motions_perform_rotating_display_speed(): Promise<voi
   const { prepareBones } = performance.preparePerformer(yaw.subject);
   const bones = prepareBones([frame.bone]);
   const index: number = AutoMovieEngineBoneIndex[frame.bone];
-  const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame);
+  const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    frame,
+  );
   function read(time: number): IAutoMovieVector3 {
     return place(bones(time)[index]!);
   }
@@ -167,7 +169,10 @@ export async function test_motions_perform_rotating_display_speed(): Promise<voi
     maximum = Math.max(maximum, AutoMovieEngineVector3.distance(point, last) / step);
     last = point;
   }
-  TestValidator.predicate("the cubic certificate covers all displayed rates", maximum <= curved.speed);
+  TestValidator.predicate(
+    "the cubic certificate covers all displayed rates",
+    maximum <= curved.speed,
+  );
 
   const still = { x: 0, y: 0, z: 0 };
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -180,7 +185,10 @@ export async function test_motions_perform_rotating_display_speed(): Promise<voi
       radius: 1 / 64,
     };
   }
-  const geometry = AutoMovieEngineMotionBound.timeOfImpact(sphere("seat"), sphere("gate"));
+  const geometry = AutoMovieEngineMotionBound.timeOfImpact(
+    sphere("seat"),
+    sphere("gate"),
+  );
   if (!geometry.success) throw new Error("Expected round proximity geometry.");
   let samples: number = 0;
   const impact = geometry.value.preparePaths(
@@ -200,11 +208,19 @@ export async function test_motions_perform_rotating_display_speed(): Promise<voi
     },
   );
   if (!impact.success) throw new Error("Expected covered proximity paths.");
-  TestValidator.equals("the distant gate stays clear", impact.value.first(window, 1 / 24 / 2 ** 20), {
-    success: true,
-    type: "clear",
-  });
-  TestValidator.equals("one continuous sample replaces the thirteen grid positions", samples, 1);
+  TestValidator.equals(
+    "the distant gate stays clear",
+    impact.value.first(window, 1 / 24 / 2 ** 20),
+    {
+      success: true,
+      type: "clear",
+    },
+  );
+  TestValidator.equals(
+    "one continuous sample replaces the thirteen grid positions",
+    samples,
+    1,
+  );
 }
 
 function turn(subject: string, axis: "yaw" | "pitch" | "cubic"): AutoMovieMotionHumanChain {

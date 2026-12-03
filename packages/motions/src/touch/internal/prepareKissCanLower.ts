@@ -26,7 +26,10 @@ export function prepareKissCanLower(
   body: IAutoMovieMotionHumanBody,
   stance: IAutoMovieMotionHumanRise.Stance,
 ): (keyed: IAutoMovieMotionHumanPosture, sink: number) => boolean {
-  const resolve = prepareResolveHumanTrunk(body, ["leftUpperLeg", "rightUpperLeg"]);
+  const resolve = prepareResolveHumanTrunk(body, [
+    "leftUpperLeg",
+    "rightUpperLeg",
+  ]);
   const short = prepareHumanPostureShort(body);
   function prepareSide(
     side: AutoMovieHumanSide,

@@ -1,7 +1,7 @@
-import { walkFootStanceSpan } from "./walkFootStanceSpan";
-import { WALK_FOOT_STANCE_PUSH_SHARE } from "./WALK_FOOT_STANCE_PUSH_SHARE";
 import { WALK_FOOT_STANCE_HEEL_SHARE } from "./WALK_FOOT_STANCE_HEEL_SHARE";
+import { WALK_FOOT_STANCE_PUSH_SHARE } from "./WALK_FOOT_STANCE_PUSH_SHARE";
 import { WALK_FOOT_STANCE_RISE } from "./WALK_FOOT_STANCE_RISE";
+import { walkFootStanceSpan } from "./walkFootStanceSpan";
 
 /*
  * The seconds inside a stance where its rockers hand over, the knots its

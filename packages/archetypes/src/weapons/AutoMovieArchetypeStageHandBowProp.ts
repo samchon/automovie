@@ -1,11 +1,12 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
-import { StageHandBowPropRecipe } from "./internal/StageHandBowPropRecipe";
-import { StageBowConstruction } from "./internal/StageBowConstruction";
-import { BowRecipe } from "./internal/BowRecipe";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
+import { BowRecipe } from "./internal/BowRecipe";
+import { StageBowConstruction } from "./internal/StageBowConstruction";
+import { StageHandBowPropRecipe } from "./internal/StageHandBowPropRecipe";
 import { bowLimbs } from "./internal/bowLimbs";
 
 /** Public operations for Auto Movie Archetype Stage Hand Bow Prop. */

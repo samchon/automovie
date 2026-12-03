@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Each hand starts level, with its fingers pointing across to the other role. */
 export function humanMeetingClaspForward(

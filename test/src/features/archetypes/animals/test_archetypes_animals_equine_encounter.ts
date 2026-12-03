@@ -1,8 +1,8 @@
 import {
-  type AutoMovieArchetypeEquine,
   AutoMovieArchetypeEquineEncounter,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeRide,
+  type AutoMovieArchetypeEquine,
 } from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";

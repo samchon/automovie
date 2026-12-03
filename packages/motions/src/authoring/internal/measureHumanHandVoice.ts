@@ -24,11 +24,6 @@ import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones"
 import { prepareHumanHandVoiceTiming } from "./prepareHumanHandVoiceTiming";
 
 export namespace measureHumanHandVoice {
-  type Note = IAutoMovieMotionHumanHand.IVoiceNote;
-  type Instrument = IAutoMovieMotionHumanHand.IVoiceInstrument;
-  type Surface = IAutoMovieMotionHumanHand.DigitSurface;
-  type Voiced = IAutoMovieMotionHumanHandVoicedNote;
-
   export interface IHumanHandVoice {
     result: IAutoMovieMotionHumanHandVoiced;
     prop: IAutoMovieMotionHumanPropReader;
@@ -36,24 +31,6 @@ export namespace measureHumanHandVoice {
     release: number;
     timing: readonly prepareHumanHandVoiceTiming.IHumanVoiceTiming[];
   }
-
-  interface IState {
-    active: readonly IAssignment[];
-    previous?: IState;
-    choice?: IAssignment;
-    span: number;
-    motion: number;
-    approach: number;
-  }
-
-  interface IAssignment extends Voiced {
-    index: number;
-    pitch: number;
-    finger: number;
-    at: number;
-    release: number;
-  }
-
   /**
    * Choose a path through simultaneous string/fret/finger states as in
    * Radisavljevic and Driessen, ICMC 2004, section 2. Keys reuse the practical
@@ -74,13 +51,21 @@ export namespace measureHumanHandVoice {
       kind: "parameter", axis: "sides", value: sides,
       reason: "the score has no playing hand", fix: "name one or both hands",
     });
-    const prop: IAutoMovieMotionHumanPropReader = instrumentProp(context, instrument.prop);
+    const prop: IAutoMovieMotionHumanPropReader = instrumentProp(
+      context,
+      instrument.prop,
+    );
     const piano: boolean = instrument.type === "keys" && isUprightPiano(prop);
     if (instrument.type === "keys")
       AutoMovieMotionHumanRefusal.Bound.above("instrument.travel", instrument.travel, 0, "m");
     if (instrument.type === "fretted") {
-      AutoMovieMotionHumanRefusal.Bound.integer("instrument.frets", instrument.frets);
-      const sounding: AutoMovieHumanSide = (instrument.stop ?? "left") === "left" ? "right" : "left";
+      AutoMovieMotionHumanRefusal.Bound.integer(
+        "instrument.frets",
+        instrument.frets,
+      );
+      const sounding: AutoMovieHumanSide = (instrument.stop ?? "left") === "left"
+        ? "right"
+        : "left";
       if (instrument.sound !== "none" && !sides.includes(sounding))
         refuse({
           kind: "parameter", axis: "sides", value: sides,
@@ -104,11 +89,16 @@ export namespace measureHumanHandVoice {
       right: instrumentDigits(context, "right"),
     };
     const approach = prepareApproach(context, prop);
-    const timing: readonly prepareHumanHandVoiceTiming.IHumanVoiceTiming[] = prepareHumanHandVoiceTiming.prepare(instrument, notes);
+    const timing: readonly prepareHumanHandVoiceTiming.IHumanVoiceTiming[] = prepareHumanHandVoiceTiming.prepare(
+      instrument,
+      notes,
+    );
     const order: number[] = [...timing.keys()];
     if (timing.some(({ at, contact }): boolean => at !== contact))
       order.sort((a: number, b: number): number => timing[a]!.contact - timing[b]!.contact);
-    let frontier: readonly IState[] = [{ active: [], span: 0, motion: 0, approach: 0 }];
+    let frontier: readonly IState[] = [
+      { active: [], span: 0, motion: 0, approach: 0 },
+    ];
     let release: number = 0;
     for (const [position, index] of order.entries()) {
       const note: Note = notes[index]!;
@@ -116,10 +106,19 @@ export namespace measureHumanHandVoice {
       const path: string = `notes[${index}]`;
       midi(`${path}.pitch`, note.pitch);
       release = Math.max(release, clock.clear);
-      const choices: readonly IAssignment[] = assignments(instrument, prop, note, index, clock, hands, fingers, piano);
+      const choices: readonly IAssignment[] = assignments(
+        instrument,
+        prop,
+        note,
+        index,
+        clock,
+        hands,
+        fingers,
+        piano,
+      );
       const onsetComplete: boolean = timing[order[position + 1]!]?.contact !== clock.contact;
-      const approaches: number[] = choices.map(
-        (choice: IAssignment): number => choice.finger === 0 ? 0 : approach(choice.site, choice.side),
+      const approaches: number[] = choices.map((choice: IAssignment): number =>
+        choice.finger === 0 ? 0 : approach(choice.site, choice.side),
       );
       const next = new Map<string, IState>();
       for (const state of frontier) {
@@ -135,7 +134,9 @@ export namespace measureHumanHandVoice {
           )) continue;
           const held: readonly IAssignment[] = [...active, choice];
           const candidate: IState = {
-            active: held, previous: state, choice,
+            active: held,
+            previous: state,
+            choice,
             span: state.span + (onsetComplete ? fretSpan(held) : 0),
             motion: state.motion + transition(instrument, state.choice, choice),
             approach: state.approach + approaches[candidateIndex]!,
@@ -155,23 +156,73 @@ export namespace measureHumanHandVoice {
       frontier = [...next.values()];
     }
     const voiced: Voiced[] = [];
-    let best: IState = frontier.reduce(
-      (a: IState, b: IState): IState => cheaper(b, a) ? b : a,
+    let best: IState = frontier.reduce((a: IState, b: IState): IState =>
+      cheaper(b, a) ? b : a,
     );
     while (best.choice !== undefined) {
       const { index, side, digit, site, fret }: IAssignment = best.choice;
       voiced[index] = { side, site, ...(digit === undefined ? {} : { digit }), ...(fret === undefined ? {} : { fret }) };
       best = best.previous!;
     }
-    return { prop, first: timing[order[0]!]!.contact, release, timing,
-      result: { success: true, notes: voiced, duration: release - notes[0]!.time, end: release } };
+    return {
+      prop,
+      first: timing[order[0]!]!.contact,
+      release,
+      timing,
+      result: {
+        success: true,
+        notes: voiced,
+        duration: release - notes[0]!.time,
+        end: release,
+      },
+    };
+  }
+  export function instrumentDigits(context: IAutoMovieMotionHumanActionContext, side: AutoMovieHumanSide): Surface[] {
+    return TIPS.filter((tip: Surface): boolean =>
+      readHumanDigitBones(side, digitName(tip)).every(
+        (bone: AutoMovieHumanoidBone): boolean =>
+          context.body.topology.reachableBones.includes(bone),
+      ),
+    );
+  }
+  export function digitName(surface: Surface): string {
+    return surface[0]!.toUpperCase() + surface.slice(1, -3);
+  }
+
+  type Note = IAutoMovieMotionHumanHand.IVoiceNote;
+
+  type Instrument = IAutoMovieMotionHumanHand.IVoiceInstrument;
+
+  type Surface = IAutoMovieMotionHumanHand.DigitSurface;
+
+  type Voiced = IAutoMovieMotionHumanHandVoicedNote;
+
+  interface IState {
+    active: readonly IAssignment[];
+    previous?: IState;
+    choice?: IAssignment;
+    span: number;
+    motion: number;
+    approach: number;
+  }
+
+  interface IAssignment extends Voiced {
+    index: number;
+    pitch: number;
+    finger: number;
+    at: number;
+    release: number;
   }
 
   function instrumentProp(context: IAutoMovieMotionHumanActionContext, subject: string): IAutoMovieMotionHumanPropReader {
     try {
       return context.prop(subject);
     } catch {
-      return missing(subject, subject, "the score cannot find its instrument prop");
+      return missing(
+        subject,
+        subject,
+        "the score cannot find its instrument prop",
+      );
     }
   }
 
@@ -192,7 +243,9 @@ export namespace measureHumanHandVoice {
     fingers: Readonly<Record<AutoMovieHumanSide, readonly Surface[]>>,
     piano: boolean,
   ): IAssignment[] {
-    const stop: AutoMovieHumanSide = instrument.type === "fretted" ? instrument.stop ?? "left" : "left";
+    const stop: AutoMovieHumanSide = instrument.type === "fretted"
+      ? (instrument.stop ?? "left")
+      : "left";
     const eligible: readonly AutoMovieHumanSide[] = instrument.type === "fretted"
       ? sides.filter((side: AutoMovieHumanSide): boolean => side === stop)
       : sides;
@@ -201,7 +254,9 @@ export namespace measureHumanHandVoice {
       reason: "the score does not assign this hand to the note's instrument surface",
       fix: "enable the playing hand or choose an assigned hand",
     });
-    const hand: readonly AutoMovieHumanSide[] = note.side === undefined ? eligible : [note.side];
+    const hand: readonly AutoMovieHumanSide[] = note.side === undefined
+      ? eligible
+      : [note.side];
     // The stock upright labels its buttons key1..key88 from A0
     // (AutoMovie 326d7b44d1f28a1a4a0b26b2ca7b78c78217692c, AutoMovieArchetypeUprightPiano).
     if (piano) AutoMovieMotionHumanRefusal.Bound.within(`notes[${index}].pitch`, note.pitch, 21, 108);
@@ -267,7 +322,8 @@ export namespace measureHumanHandVoice {
 
   function fretSpan(assigned: readonly IAssignment[]): number {
     const frets: number[] = assigned.flatMap(
-      ({ fret }: IAssignment): number[] => fret === undefined || fret === 0 ? [] : [fret],
+      ({ fret }: IAssignment): number[] =>
+        fret === undefined || fret === 0 ? [] : [fret],
     );
     return frets.length < 2 ? 0 : Math.max(...frets) - Math.min(...frets);
   }
@@ -278,7 +334,11 @@ export namespace measureHumanHandVoice {
       return previous.fret === 0 || next.fret === 0 ? 0 : Math.abs(previous.fret! - next.fret!);
     if (instrument.type === "keys" && previous.side === next.side && previous.finger !== next.finger) {
       const interval: number = (next.side === "left" ? -1 : 1) * (next.pitch - previous.pitch);
-      const score: number = HumanFingering.spans(previous.finger, next.finger, interval);
+      const score: number = HumanFingering.spans(
+        previous.finger,
+        next.finger,
+        interval,
+      );
       if (score < Infinity) return score;
     }
     return Math.abs(previous.pitch - next.pitch);
@@ -294,11 +354,20 @@ export namespace measureHumanHandVoice {
     context: IAutoMovieMotionHumanActionContext,
     reader: IAutoMovieMotionHumanPropReader,
   ): (site: string, side: AutoMovieHumanSide) => number {
-    const pose: IAutoMovieResolvedBones = preparePoseBones(context.body, ["leftHand", "rightHand"])(context.entry.pose);
-    const toWorld = AutoMovieEngineRigidTransform.preparePoint(reader.frame(context.offset));
-    const affordances = new Map(reader.prop.affordances?.map(
-      (item: IAutoMovieAffordance): [string, IAutoMovieVector3] => [item.id, item.frame.translation],
-    ));
+    const pose: IAutoMovieResolvedBones = preparePoseBones(context.body, ["leftHand", "rightHand"])(
+      context.entry.pose,
+    );
+    const toWorld = AutoMovieEngineRigidTransform.preparePoint(
+      reader.frame(context.offset),
+    );
+    const affordances = new Map(
+      reader.prop.affordances?.map(
+        (item: IAutoMovieAffordance): [string, IAutoMovieVector3] => [
+          item.id,
+          item.frame.translation,
+        ],
+      ),
+    );
     const placed = new Map<string, IEntryApproach>();
     return (site: string, side: AutoMovieHumanSide): number => {
       let target: IEntryApproach | undefined = placed.get(site);
@@ -312,7 +381,9 @@ export namespace measureHumanHandVoice {
       const cached: number | undefined = target.hands[side];
       if (cached !== undefined) return cached;
       const wrist: IAutoMovieVector3 | undefined = pose[AutoMovieEngineBoneIndex[`${side}Hand`]]?.worldPosition;
-      const distance: number = wrist === undefined ? Infinity : AutoMovieEngineVector3.distance(wrist, target.point);
+      const distance: number = wrist === undefined
+        ? Infinity
+        : AutoMovieEngineVector3.distance(wrist, target.point);
       target.hands[side] = distance;
       return distance;
     };
@@ -321,18 +392,6 @@ export namespace measureHumanHandVoice {
   interface IEntryApproach {
     point: IAutoMovieVector3;
     hands: Partial<Record<AutoMovieHumanSide, number>>;
-  }
-
-  export function instrumentDigits(context: IAutoMovieMotionHumanActionContext, side: AutoMovieHumanSide): Surface[] {
-    return TIPS.filter((tip: Surface): boolean =>
-      readHumanDigitBones(side, digitName(tip)).every(
-        (bone: AutoMovieHumanoidBone): boolean => context.body.topology.reachableBones.includes(bone),
-      ),
-    );
-  }
-
-  export function digitName(surface: Surface): string {
-    return surface[0]!.toUpperCase() + surface.slice(1, -3);
   }
 
   function tipOf(surface: Surface): Surface {
@@ -346,8 +405,11 @@ export namespace measureHumanHandVoice {
 
   function missing(prop: string, site: string, reason: string): never {
     return refuse({
-      kind: "affordance", axis: "instrument.prop", value: site,
-      reason: `${prop}: ${reason}`, fix: `supply the instrument site "${site}"`,
+      kind: "affordance",
+      axis: "instrument.prop",
+      value: site,
+      reason: `${prop}: ${reason}`,
+      fix: `supply the instrument site "${site}"`,
     });
   }
 
@@ -361,5 +423,11 @@ export namespace measureHumanHandVoice {
   }
 
   const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-  const TIPS: readonly Surface[] = ["thumbTip", "indexTip", "middleTip", "ringTip", "littleTip"];
+  const TIPS: readonly Surface[] = [
+    "thumbTip",
+    "indexTip",
+    "middleTip",
+    "ringTip",
+    "littleTip",
+  ];
 }

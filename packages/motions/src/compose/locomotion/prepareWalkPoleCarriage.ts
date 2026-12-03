@@ -12,23 +12,19 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "../internal/prepareResolveHumanTrunk";
-import { walkPoleFrame } from "./walkPoleFrame";
-import { walkPoleFramePlant } from "./walkPoleFramePlant";
-import { walkPoleFrameNeutral } from "./walkPoleFrameNeutral";
-import { type IWalkPoleFramePole } from "./IWalkPoleFramePole";
-import { type IWalkPoleFramePlant } from "./IWalkPoleFramePlant";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
-import { walkPoleCarriageRadians as radians } from "./walkPoleCarriageRadians";
-import { WALK_POLE_CARRIAGE_CARRY } from "./WALK_POLE_CARRIAGE_CARRY";
-import { walkPoleCarriageDegrees as degrees } from "./walkPoleCarriageDegrees";
-import { prepareWalkPoleCarriageLine as prepareLine } from "./prepareWalkPoleCarriageLine";
 
-/*
- * A right angle, degrees: the carrying elbow's flexion, the forearm forward.
- */
-const RIGHT: number = 90;
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareResolveHumanTrunk } from "../internal/prepareResolveHumanTrunk";
+import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
+import { type IWalkPoleFramePlant } from "./IWalkPoleFramePlant";
+import { type IWalkPoleFramePole } from "./IWalkPoleFramePole";
+import { WALK_POLE_CARRIAGE_CARRY } from "./WALK_POLE_CARRIAGE_CARRY";
+import { prepareWalkPoleCarriageLine as prepareLine } from "./prepareWalkPoleCarriageLine";
+import { walkPoleCarriageDegrees as degrees } from "./walkPoleCarriageDegrees";
+import { walkPoleCarriageRadians as radians } from "./walkPoleCarriageRadians";
+import { walkPoleFrame } from "./walkPoleFrame";
+import { walkPoleFrameNeutral } from "./walkPoleFrameNeutral";
+import { walkPoleFramePlant } from "./walkPoleFramePlant";
 
 /*
  * The props carried long as the action enters.
@@ -161,6 +157,11 @@ export function prepareWalkPoleCarriage(
   }
   return out;
 }
+
+/*
+ * A right angle, degrees: the carrying elbow's flexion, the forearm forward.
+ */
+const RIGHT: number = 90;
 
 /*
  * A world point in a heading's frame from a root.

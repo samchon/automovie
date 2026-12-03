@@ -5,11 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { staggerNearest } from "./staggerNearest";
 import { prepareStaggerPendulumTrajectories } from "./prepareStaggerPendulumTrajectories";
+import { prepareStaggerTransfer } from "./prepareStaggerTransfer";
+import { staggerNearest } from "./staggerNearest";
 import type { staggerPendulumEntry } from "./staggerPendulumEntry";
 import type { staggerRecover } from "./staggerRecover";
-import { prepareStaggerTransfer } from "./prepareStaggerTransfer";
 
 /*
  * A pushed body's centre of mass over the floor as Hof's inverted pendulum
@@ -226,12 +226,11 @@ export namespace StaggerPendulum {
       sides: readonly AutoMovieHumanSide[],
     ): IAutoMovieVector3[] {
       return hullOf(
-        sides.flatMap(
-          (side: AutoMovieHumanSide): IAutoMovieVector3[] =>
-            soles[side](state.feet[side]).map(
-              (q: IAutoMovieVector3): IAutoMovieVector3 =>
-                flat(AutoMovieEngineVector3.subtract(q, centre)),
-            ),
+        sides.flatMap((side: AutoMovieHumanSide): IAutoMovieVector3[] =>
+          soles[side](state.feet[side]).map(
+            (q: IAutoMovieVector3): IAutoMovieVector3 =>
+              flat(AutoMovieEngineVector3.subtract(q, centre)),
+          ),
         ),
       );
     }
@@ -255,7 +254,10 @@ export namespace StaggerPendulum {
         return {
           p,
           s: AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(offset, ch)),
+            AutoMovieEngineVector3.add(
+              p,
+              AutoMovieEngineVector3.scale(offset, ch),
+            ),
             AutoMovieEngineVector3.scale(v, sh / w),
           ),
           v: AutoMovieEngineVector3.add(
@@ -270,14 +272,15 @@ export namespace StaggerPendulum {
       p: IAutoMovieVector3,
       duration: number,
     ): staggerRecover.IState {
-      const read: staggerRecover.IPhase["read"] = prepareHeld({ p, s: state.s, v: state.v });
+      const read: staggerRecover.IPhase["read"] = prepareHeld({
+        p,
+        s: state.s,
+        v: state.v,
+      });
       const end: staggerRecover.IPhaseState = read(duration);
       return {
         feet: state.feet,
-        phases: [
-          ...state.phases,
-          { start: state.t, p, read },
-        ],
+        phases: [...state.phases, { start: state.t, p, read }],
         steps: state.steps,
         s: end.s,
         v: end.v,
@@ -339,7 +342,12 @@ export namespace StaggerPendulum {
 
       // One span in closed form over the whole shift (`staggerTransfer`).
       const shift: ReturnType<typeof prepareStaggerTransfer> =
-        prepareStaggerTransfer({ p: p0, s: state.s, v: state.v }, p1, duration, w);
+        prepareStaggerTransfer(
+          { p: p0, s: state.s, v: state.v },
+          p1,
+          duration,
+          w,
+        );
       const end: staggerRecover.IPhaseState = shift(duration);
       const rest: staggerRecover.IPhase["read"] = prepareHeld(end);
       return {

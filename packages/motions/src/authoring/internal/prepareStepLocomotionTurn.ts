@@ -27,7 +27,9 @@ export namespace prepareStepLocomotionTurn {
   ): (plan: IAutoMovieMotionHumanActionPlan) => void {
     const { body, entry }: IAutoMovieMotionHumanActionContext = context;
     admitStepMovingOpening(opening);
-    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(entry.velocity.linear);
+    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+      entry.velocity.linear,
+    );
     if (first === undefined || AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.horizontal(AutoMovieEngineVector3.subtract(first, entry.posture.root)),
       velocity,
@@ -39,10 +41,14 @@ export namespace prepareStepLocomotionTurn {
         reason: "the first leg does not continue in the direction of the displayed travel",
         fix: "start along the incoming travel before the corner or enter the turn from rest",
       });
-    const plants: AutoMovieHumanSide[] = SIDES.filter((side): boolean => entry.feet[side].planted);
+    const plants: AutoMovieHumanSide[] = SIDES.filter(
+      (side): boolean => entry.feet[side].planted,
+    );
     if (plants.length === 0)
       fail("support", "airborne", "the moving cut needs a displayed ground plant");
-    const before: IAutoMovieResolvedBones = body.poseResolution.resolveMap(entry.pose);
+    const before: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      entry.pose,
+    );
     const anchors: readonly IAnchor[] = plants.map((side): IAnchor => {
       const part: IAnchor["part"] = `${side}Foot`;
       const support: IAutoMovieMotionHumanEntryState.ISupport | undefined = entry.supports.find((one): boolean =>
@@ -60,7 +66,9 @@ export namespace prepareStepLocomotionTurn {
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
       AutoMovieMotionHumanPosture.prepareDisplay(body);
     return (plan): void => {
-      const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(plan.posture(0)));
+      const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+        display(plan.posture(0)),
+      );
       for (const bone of ["hips", "leftFoot", "rightFoot"] as const) {
         const index: number = AutoMovieEngineBoneIndex[bone];
         const entered: IAutoMovieVector3 = before[index]!.worldPosition;
@@ -80,7 +88,9 @@ export namespace prepareStepLocomotionTurn {
         );
         if (window === undefined)
           return fail("support", part, "the fitted gait drops the entered floor contact at the cut");
-        const opening: IAutoMovieVector3 = sockets(shown).find(({ socket }): boolean => socket === contact.socket)!.point;
+        const opening: IAutoMovieVector3 = sockets(shown).find(
+          ({ socket }): boolean => socket === contact.socket,
+        )!.point;
         if (AutoMovieEngineVector3.distance(opening, contact.point) > AutoMovieEngineFilmTolerance.SLIP)
           fail("support", part, "the fitted gait moves the displayed floor contact at the cut");
       }
@@ -103,7 +113,10 @@ export namespace prepareStepLocomotionTurn {
   /** A failed join names the missing support or the discontinuous bone. */
   function fail(axis: string, value: unknown, reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
-      kind: "cut", axis, value, reason,
+      kind: "cut",
+      axis,
+      value,
+      reason,
       fix: "cut on a shared ground stance and continue directly from the cut second",
     });
   }

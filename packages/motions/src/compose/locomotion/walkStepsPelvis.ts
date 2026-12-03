@@ -4,18 +4,19 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkRoot } from "./prepareWalkRoot";
-import { walkStepFootPushed } from "./walkStepFootPushed";
-import { prepareWalkStepFootSchedule } from "./prepareWalkStepFootSchedule";
-import { walkStepFootRockers } from "./walkStepFootRockers";
-import { type IWalkStepFootStep } from "./IWalkStepFootStep";
-import { type IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
-import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
-import { walkFootStanceLanding } from "./walkFootStanceLanding";
-import { prepareWalkStrideFlying } from "./prepareWalkStrideFlying";
+
 import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
-import type { IWalkStepsPelvisScope } from "./IWalkStepsPelvisScope";
+import { type IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
+import { type IWalkStepFootStep } from "./IWalkStepFootStep";
 import type { IWalkStepsPelvisPelvis } from "./IWalkStepsPelvisPelvis";
+import type { IWalkStepsPelvisScope } from "./IWalkStepsPelvisScope";
+import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
+import { prepareWalkRoot } from "./prepareWalkRoot";
+import { prepareWalkStepFootSchedule } from "./prepareWalkStepFootSchedule";
+import { prepareWalkStrideFlying } from "./prepareWalkStrideFlying";
+import { walkFootStanceLanding } from "./walkFootStanceLanding";
+import { walkStepFootPushed } from "./walkStepFootPushed";
+import { walkStepFootRockers } from "./walkStepFootRockers";
 
 /*
  * A walk's feet and pelvis (`walkSteps.plan`): each footfall's straight push,

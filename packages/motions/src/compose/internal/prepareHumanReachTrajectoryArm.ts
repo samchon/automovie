@@ -4,8 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmTarget,
@@ -21,24 +21,25 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanArmTargetGoal } from "./prepareHumanArmTargetGoal";
-import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
-import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import {
   prepareHumanHandAlignment,
 } from "../../posture/internal/prepareHumanHandAlignment";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
 import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
+import { prepareHumanArmTargetGoal } from "./prepareHumanArmTargetGoal";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
-import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
 
 /*
  * The trajectory of a limb's goal stages, the solver behind

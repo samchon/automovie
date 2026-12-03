@@ -4,12 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** Apple's tablet specification. */
-const IPAD: string = "Apple iPad (10th generation)";
-
-/** Motorola's portable radio data sheet. */
-const RADIO: string = "Motorola MOTOTRBO CP200d";
-
 /**
  * A tablet and a walkie-talkie are sized as their makers publish for every
  * seed, measured on the produced thing, and are held and faced where their slab
@@ -116,3 +110,9 @@ export function test_archetype_props_device_bands(): void {
     [],
   );
 }
+
+/** Apple's tablet specification. */
+const IPAD: string = "Apple iPad (10th generation)";
+
+/** Motorola's portable radio data sheet. */
+const RADIO: string = "Motorola MOTOTRBO CP200d";

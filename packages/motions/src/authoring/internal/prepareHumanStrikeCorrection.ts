@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionTrajectory, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieSuperposeMinimumJerk,
@@ -22,7 +25,11 @@ export function prepareHumanStrikeCorrection(
   const read: ReturnType<typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition> =
     AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition([
       ...units,
-      { start: through, end, displacement: AutoMovieEngineVector3.scale(total, -1) },
+      {
+        start: through,
+        end,
+        displacement: AutoMovieEngineVector3.scale(total, -1),
+      },
     ]);
   const at = (t: number): IAutoMovieVector3 => read(ORIGIN, t);
   const starts: number[] = units.map(({ start }): number => start);

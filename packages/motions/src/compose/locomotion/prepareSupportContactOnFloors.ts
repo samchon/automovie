@@ -7,9 +7,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Where support parts bear in one posture, dropped to the floor: the places

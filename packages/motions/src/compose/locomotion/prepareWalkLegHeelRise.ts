@@ -7,12 +7,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkLegLeanBounded } from "./prepareWalkLegLeanBounded";
-import { prepareWalkLegRise } from "./prepareWalkLegRise";
-import { WALK_LEG_RISE_REACHED } from "./WALK_LEG_RISE_REACHED";
-import { prepareWalkRockerReachBoundary } from "./prepareWalkRockerReachBoundary";
+
 import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
+import { WALK_LEG_RISE_REACHED } from "./WALK_LEG_RISE_REACHED";
+import { prepareWalkLegLeanBounded } from "./prepareWalkLegLeanBounded";
+import { prepareWalkLegRise } from "./prepareWalkLegRise";
+import { prepareWalkRockerReachBoundary } from "./prepareWalkRockerReachBoundary";
 
 /*
  * Prepare a foot's rocker search: the pitch a planted foot takes about its

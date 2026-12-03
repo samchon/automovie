@@ -18,27 +18,28 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { crawl } from "../../floor/internal/crawl";
-import { standQuietKey } from "../../compose/locomotion/standQuietKey";
-import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
-import { carryCrutchHands } from "./carryCrutchHands";
-import { crutchHeldLeg } from "./crutchHeldLeg";
-import { prepareCrutchHeldLeg } from "./prepareCrutchHeldLeg";
-import { crutchStairsFlight } from "./crutchStairsFlight";
-import { prepareReadCrutchToePositions } from "./prepareReadCrutchToePositions";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import {
-  prepareSupportContactPoints,
-} from "../../compose/locomotion/prepareSupportContactPoints";
-import {
-  prepareSupportContactOnFloors,
-} from "../../compose/locomotion/prepareSupportContactOnFloors";
-import { planSupport } from "../../compose/locomotion/planSupport";
+
 import type {
   ISupportTrajectoryTrajectory,
 } from "../../compose/locomotion/ISupportTrajectoryTrajectory";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import {
+  prepareSupportContactOnFloors,
+} from "../../compose/locomotion/prepareSupportContactOnFloors";
+import {
+  prepareSupportContactPoints,
+} from "../../compose/locomotion/prepareSupportContactPoints";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+import { crawl } from "../../floor/internal/crawl";
+import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
+import { carryCrutchHands } from "./carryCrutchHands";
+import { crutchHeldLeg } from "./crutchHeldLeg";
+import { crutchStairsFlight } from "./crutchStairsFlight";
+import { prepareCrutchHeldLeg } from "./prepareCrutchHeldLeg";
+import { prepareReadCrutchToePositions } from "./prepareReadCrutchToePositions";
 
 /*
  * Climbing stairs on two crutches: "up with the good, down with the bad"

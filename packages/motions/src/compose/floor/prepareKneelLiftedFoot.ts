@@ -10,10 +10,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
+
 import {
   prepareHumanFootPoint,
 } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
 import { kneelLiftedFoot } from "./kneelLiftedFoot";
 
 /*
@@ -49,9 +50,7 @@ export function prepareKneelLiftedFoot(
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
   // The toes' range of extension, the same at every call.
-  const limit: number | null = prepareHumanRangeLimit(`${side}Toes`)(
-    "flexion",
-  );
+  const limit: number | null = prepareHumanRangeLimit(`${side}Toes`)("flexion");
   return (
     hip: IAutoMovieVector3,
     goal: IAutoMovieHumanLimbGoal,

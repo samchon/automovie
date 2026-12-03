@@ -111,7 +111,9 @@ export namespace WorkoutGym {
           },
         );
         // Retain the keyed arm's axial rotation so the elbow does not flip at turnover.
-        const angles = decompose(AutoMovieEngineQuaternion.multiply(aimed, turn));
+        const angles = decompose(
+          AutoMovieEngineQuaternion.multiply(aimed, turn),
+        );
         joints[bone] = [angles.flexion, angles.abduction, angles.twist];
       }
       return { ...key, joints };

@@ -1,9 +1,10 @@
 import {
-  type IAutoMovieFootprintRing,
   IAutoMovieSurface,
   IAutoMovieVector3,
+  type IAutoMovieFootprintRing,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
 import { AutoMovieEnginePlanarGeometry } from "../../architecture/AutoMovieEnginePlanarGeometry";
 import { ringsTouch } from "./ringsTouch";
 import { validateRing } from "./validateRing";

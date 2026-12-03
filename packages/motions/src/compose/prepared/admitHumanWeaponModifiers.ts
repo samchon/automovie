@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedWeapon,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";

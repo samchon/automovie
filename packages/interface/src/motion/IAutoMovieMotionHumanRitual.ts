@@ -22,7 +22,6 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * @template Chain The chain every method takes and returns.
  */
 
-
 /** The parameter types of the Ritual methods. */
 export namespace IAutoMovieMotionHumanRitual {
   /**

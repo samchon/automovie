@@ -373,13 +373,6 @@ export namespace AutoMovieArchetypeRowingMachine {
     ),
   };
 
-  interface ICreateLegs {
-    name: AutoMovieArchetypeRowingMachine.Legs | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeRowingMachine.Dimension, number>>
-    >;
-  }
-
   /** The sliding seat's size, the shape of `SEAT`. */
   export interface ISeat {
     /** The seat's width, metres. */
@@ -399,5 +392,12 @@ export namespace AutoMovieArchetypeRowingMachine {
 
     /** Each stretcher plate's height, metres. */
     height: number;
+  }
+
+  interface ICreateLegs {
+    name: AutoMovieArchetypeRowingMachine.Legs | undefined;
+    figures: Readonly<
+      Partial<Record<AutoMovieArchetypeRowingMachine.Dimension, number>>
+    >;
   }
 }

@@ -45,15 +45,23 @@ export async function test_motions_locomotion_body_profile_plan(): Promise<void>
   };
   for (const { profile, step, cadence } of COHORTS) {
     const label: string = profile.kind;
-    const params: AutoMovieMotionHumanLocomotion.ITravel = { ...request, profile };
-    const context = motionActionContext(body, params, { offset: 3, tempo: 1.3 });
+    const params: AutoMovieMotionHumanLocomotion.ITravel = {
+      ...request,
+      profile,
+    };
+    const context = motionActionContext(body, params, {
+      offset: 3,
+      tempo: 1.3,
+    });
     const plan: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanLocomotion.travel(context);
     const replay: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanLocomotion.travel(motionActionContext(body, params, {
-        offset: 5,
-        tempo: 1.3,
-      }));
+      AutoMovieMotionHumanLocomotion.travel(
+        motionActionContext(body, params, {
+          offset: 5,
+          tempo: 1.3,
+        }),
+      );
     const second = (name: string): number =>
       plan.events.find((event) => event.name === name)?.time ?? -1;
     const arrive: number = second("arrive");
@@ -85,7 +93,12 @@ export async function test_motions_locomotion_body_profile_plan(): Promise<void>
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const middle: number = (0.5 + arrive) / 2;
-    const moving: IAutoMovieMotionHumanPosture = read(middle, [], undefined, entry);
+    const moving: IAutoMovieMotionHumanPosture = read(
+      middle,
+      [],
+      undefined,
+      entry,
+    );
     TestValidator.predicate(
       `${label} waits, travels forward, and settles with both feet planted`,
       vclose(read(0.25, [], undefined, entry).root, entry.root) &&
@@ -109,11 +122,14 @@ export async function test_motions_locomotion_body_profile_plan(): Promise<void>
   ] as const) {
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanLocomotion.travel(motionActionContext(body, {
-        ...request,
-        mode,
-        profile: { kind: "toddler", age },
-      })),
+      () =>
+        AutoMovieMotionHumanLocomotion.travel(
+          motionActionContext(body, {
+            ...request,
+            mode,
+            profile: { kind: "toddler", age },
+          }),
+        ),
     );
     TestValidator.equals(
       `${axis} refusal`,

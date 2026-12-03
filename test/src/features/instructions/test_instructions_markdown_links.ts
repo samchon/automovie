@@ -6,33 +6,6 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { toString as markdownText } from "mdast-util-to-string";
 import path from "node:path";
 
-/** A tree of instruction files, with `/`-separated paths from its root. */
-interface ITree {
-  /** The Markdown pages whose links are checked. */
-  pages: string[];
-
-  /** A file's text, or `undefined` when the tree holds no such file. */
-  read(file: string): string | undefined;
-
-  /** Whether the tree holds this file or folder. */
-  exists(target: string): boolean;
-}
-
-/** A link that does not reach its file or heading. */
-interface IBroken {
-  /** The page holding the link. */
-  page: string;
-
-  /** The link's line in that page, from 1. */
-  line: number;
-
-  /** The link's destination as written. */
-  url: string;
-
-  /** What the destination lacks. */
-  reason: "missing file" | "missing heading" | "outside the tree";
-}
-
 /**
  * Every relative Markdown link in the agents' instructions reaches a file, and
  * every heading anchor reaches a heading in the instruction tree a new
@@ -77,6 +50,33 @@ export function test_instructions_markdown_links(): void {
     instructionNavigation(workspace),
     [],
   );
+}
+
+/** A tree of instruction files, with `/`-separated paths from its root. */
+interface ITree {
+  /** The Markdown pages whose links are checked. */
+  pages: string[];
+
+  /** A file's text, or `undefined` when the tree holds no such file. */
+  read(file: string): string | undefined;
+
+  /** Whether the tree holds this file or folder. */
+  exists(target: string): boolean;
+}
+
+/** A link that does not reach its file or heading. */
+interface IBroken {
+  /** The page holding the link. */
+  page: string;
+
+  /** The link's line in that page, from 1. */
+  line: number;
+
+  /** The link's destination as written. */
+  url: string;
+
+  /** What the destination lacks. */
+  reason: "missing file" | "missing heading" | "outside the tree";
 }
 
 /** Report broken links, cycles and unindexed pages in one installed tree. */

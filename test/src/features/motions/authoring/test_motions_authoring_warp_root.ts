@@ -173,10 +173,7 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
         },
         rightArm: {
           point: AutoMovieEngineVector3.add(HAND, ahead),
-          bend: AutoMovieEngineVector3.add(
-            { x: -0.4, y: 1.0, z: 0.1 },
-            ahead,
-          ),
+          bend: AutoMovieEngineVector3.add({ x: -0.4, y: 1.0, z: 0.1 }, ahead),
           rotation: AutoMovieEngineQuaternion.identity(),
         },
       },

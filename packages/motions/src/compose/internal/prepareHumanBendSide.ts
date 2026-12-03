@@ -4,8 +4,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
 import type { IHumanBendSideRank } from "./IHumanBendSideRank";
-import { prepareHumanBendSideAcross } from "./prepareHumanBendSideAcross";
 import { humanBendSideRanked } from "./humanBendSideRanked";
+import { prepareHumanBendSideAcross } from "./prepareHumanBendSideAcross";
 
 /*
  * Fixed radial geometry of one actual ranked elbow sweep.
@@ -27,13 +27,18 @@ export function prepareHumanBendSide(
     prepareHumanBendSideAcross(shoulder, axis);
   const hint: IAutoMovieVector3 = across(bend);
   const unit: IAutoMovieVector3 | undefined =
-    AutoMovieEngineVector3.length(hint) < 1e-9 ? undefined : AutoMovieEngineVector3.normalize(hint);
+    AutoMovieEngineVector3.length(hint) < 1e-9
+      ? undefined
+      : AutoMovieEngineVector3.normalize(hint);
   return (
     candidate: IHumanBendSearchCandidate,
   ): IHumanBendSearchScore => {
     const a: IAutoMovieVector3 = across(candidate.elbow);
     if (unit === undefined || AutoMovieEngineVector3.length(a) < 1e-9)
       return humanBendSideRanked(0, candidate);
-    return humanBendSideRanked(1 - AutoMovieEngineVector3.dot(AutoMovieEngineVector3.normalize(a), unit), candidate);
+    return humanBendSideRanked(
+      1 - AutoMovieEngineVector3.dot(AutoMovieEngineVector3.normalize(a), unit),
+      candidate,
+    );
   };
 }

@@ -22,23 +22,24 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { planStand } from "../../compose/locomotion/planStand";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshakeMeeting } from "./handshakeMeeting";
 import { handshakeOffer } from "./handshakeOffer";
 import { handshakePlayback } from "./handshakePlayback";
 import { handshakeStance } from "./handshakeStance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planStand } from "../../compose/locomotion/planStand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Shaking hands with a partner: both bring the same hand's palm to one shared
@@ -276,28 +277,30 @@ export namespace handshake {
       reference,
       offered,
       fingers,
-    }: IAutoMovieMotionHumanMeeting.IClasped = AutoMovieMotionHumanMeeting.clasp({
-      side,
-      point: meet,
-      amplitude: AMPLITUDE,
-      close: shakes,
-      hands: [
-        {
-          subject: context.subject,
-          body,
-          posture: prepareHumanGraspReachStanding(body)(entered),
-          palm,
-          fingers: meeting.fingers,
-        },
-        {
-          subject: context.params.partner,
-          body: partner,
-          posture: prepareHumanGraspReachStanding(partner)(otherBones),
-          palm: AutoMovieEngineVector3.scale(palm, -1),
-          fingers: AutoMovieEngineVector3.scale(meeting.fingers, -1),
-        },
-      ],
-    });
+    }: IAutoMovieMotionHumanMeeting.IClasped = AutoMovieMotionHumanMeeting.clasp(
+      {
+        side,
+        point: meet,
+        amplitude: AMPLITUDE,
+        close: shakes,
+        hands: [
+          {
+            subject: context.subject,
+            body,
+            posture: prepareHumanGraspReachStanding(body)(entered),
+            palm,
+            fingers: meeting.fingers,
+          },
+          {
+            subject: context.params.partner,
+            body: partner,
+            posture: prepareHumanGraspReachStanding(partner)(otherBones),
+            palm: AutoMovieEngineVector3.scale(palm, -1),
+            fingers: AutoMovieEngineVector3.scale(meeting.fingers, -1),
+          },
+        ],
+      },
+    );
     const turn: IAutoMovieQuaternion = clasp.rotation;
 
     // Where the hand starts and where it returns to.

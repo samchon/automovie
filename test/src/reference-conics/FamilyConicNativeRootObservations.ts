@@ -1,4 +1,3 @@
-import type { FamilyConicNativePremises } from "./FamilyConicNativePremises";
 import { AutoMovieEngineSolidVector as V } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -8,61 +7,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type { FamilyConicNativePremises } from "./FamilyConicNativePremises";
+
 /** Existing actual trace collectors shared by one full native inspection round. */
 export namespace FamilyConicNativeRootObservations {
-  /** Detached actual query; nonfinite/missing jets remain explicit failures. */
-  interface Query {
-    owner: string;
-    role: "part" | "host";
-    sequence: number;
-    station: number | null;
-    phase: number | null;
-    jet?: IAutoMovieSolidSurface.IJet;
-    unavailable?: string;
-  }
-
-  /** Copy the full physical chart jet without evaluating it again. */
-  function copy(jet: IAutoMovieSolidSurface.IJet): IAutoMovieSolidSurface.IJet {
-    return {
-      p: [...jet.p],
-      u: [...jet.u],
-      v: [...jet.v],
-      uu: [...jet.uu],
-      uv: [...jet.uv],
-      vv: [...jet.vv],
-    };
-  }
-
-  /** Existing column inputs, with independently read physical chords/dots. */
-  function columns(
-    event: Extract<IAutoMovieConstructionSplitBandTrace.IEvent, { kind: "prepared" }>,
-  ): unknown[] {
-    return event.columns.map(
-      (column: (typeof event.columns)[number], index: number): unknown => {
-        const chord: AutoMovieVector3Tuple = V.sub(column.end.point, column.start.point);
-        const length: number = V.norm(chord),
-          a: number = V.norm(column.start.first),
-          b: number = V.norm(column.end.first);
-        const startDot: number = V.dot(chord, column.start.first),
-          endDot: number = V.dot(chord, column.end.first);
-        return {
-          column: index,
-          chord,
-          chordLengthMm: length,
-          startDotMm2: startDot,
-          endDotMm2: endDot,
-          startCosine: length > 0 && a > 0 ? startDot / (length * a) : null,
-          endCosine: length > 0 && b > 0 ? endDot / (length * b) : null,
-          backward: event.backward.includes(index),
-          start: column.start,
-          end: column.end,
-          units:
-            "points mm; first mm per normalized cross variable; second mm per normalized cross variable squared; these are not physical station derivatives",
-        };
-      },
-    );
-  }
-
   /** One callback set observes already computed operators; it never repeats them. */
   export interface IObservation {
     /** Actual prepared/local/refusal events; prepared columns retain normalized-cross units. */
@@ -226,5 +174,58 @@ export namespace FamilyConicNativeRootObservations {
       actualAxillaQueries: queries,
       hooks,
     };
+  }
+
+  /** Detached actual query; nonfinite/missing jets remain explicit failures. */
+  interface Query {
+    owner: string;
+    role: "part" | "host";
+    sequence: number;
+    station: number | null;
+    phase: number | null;
+    jet?: IAutoMovieSolidSurface.IJet;
+    unavailable?: string;
+  }
+
+  /** Copy the full physical chart jet without evaluating it again. */
+  function copy(jet: IAutoMovieSolidSurface.IJet): IAutoMovieSolidSurface.IJet {
+    return {
+      p: [...jet.p],
+      u: [...jet.u],
+      v: [...jet.v],
+      uu: [...jet.uu],
+      uv: [...jet.uv],
+      vv: [...jet.vv],
+    };
+  }
+
+  /** Existing column inputs, with independently read physical chords/dots. */
+  function columns(
+    event: Extract<IAutoMovieConstructionSplitBandTrace.IEvent, { kind: "prepared" }>,
+  ): unknown[] {
+    return event.columns.map(
+      (column: (typeof event.columns)[number], index: number): unknown => {
+        const chord: AutoMovieVector3Tuple = V.sub(column.end.point, column.start.point);
+        const length: number = V.norm(chord),
+          a: number = V.norm(column.start.first),
+          b: number = V.norm(column.end.first);
+        const startDot: number = V.dot(chord, column.start.first),
+          endDot: number = V.dot(chord, column.end.first);
+        return {
+          column: index,
+          chord,
+          chordLengthMm: length,
+          startDotMm2: startDot,
+          endDotMm2: endDot,
+          startCosine: length > 0 && a > 0 ? startDot / (length * a) : null,
+          endCosine: length > 0 && b > 0 ? endDot / (length * b) : null,
+          backward: event.backward.includes(index),
+          start: column.start,
+          end: column.end,
+          units:
+            "points mm; first mm per normalized cross variable; second mm per normalized cross variable squared; these are not physical station derivatives",
+        };
+      },
+    );
   }
 }

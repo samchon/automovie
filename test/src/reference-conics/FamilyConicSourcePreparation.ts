@@ -1,9 +1,6 @@
-import type { FamilyConicCaptureInput as Input } from "./FamilyConicCaptureInput";
-import { FamilyConicOriginalCatalog as Original } from "./FamilyConicOriginalCatalog";
-import type { FamilyConicSourceCapture as Source } from "./FamilyConicSourceCapture";
 import {
-  AutoMovieHumanConicLoft as H,
   AutoMovieHumanF1 as F1,
+  AutoMovieHumanConicLoft as H,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicLoft,
@@ -11,11 +8,12 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { FamilyConicCaptureInput as Input } from "./FamilyConicCaptureInput";
+import { FamilyConicOriginalCatalog as Original } from "./FamilyConicOriginalCatalog";
+import type { FamilyConicSourceCapture as Source } from "./FamilyConicSourceCapture";
+
 /** Original source discovery and preparation for one admitted capture invocation. */
 export namespace FamilyConicSourcePreparation {
-  /** Borrow the unchanged public capture-state declaration. */
-  type IState = Source.IState;
-
   /**
    * Observe actual source factories before any whole-tree or physical2 admission.
    *
@@ -31,64 +29,6 @@ export namespace FamilyConicSourcePreparation {
     entries: readonly Original.IEntry[],
   ): Original.IResult {
     return Original.create(entries);
-  }
-
-  /** Clone the requested actual factory relief scope, preserving every global and original family. */
-  function bare(
-    assembly: IAutoMovieHumanF1.IAssembly,
-    names: readonly string[],
-  ): IAutoMovieHumanF1.IAssembly {
-    if (names.length === 0) return assembly;
-    const found: Set<string> = new Set();
-    function family(
-      source: IAutoMovieHumanConicLoft.IFamily,
-    ): IAutoMovieHumanConicLoft.IFamily {
-      if (source.reliefs === undefined) return source;
-      const reliefs: NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]> = source.reliefs.filter(
-        (feature: NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number]): boolean => {
-          if (!names.includes(feature.name)) return true;
-          found.add(feature.name);
-          return false;
-        },
-      );
-      return reliefs.length === source.reliefs.length
-        ? source
-        : { ...source, reliefs };
-    }
-    const body: typeof assembly.body = {
-      trunk: family(assembly.body.trunk),
-      arm: family(assembly.body.arm),
-      hand: family(assembly.body.hand),
-      leg: family(assembly.body.leg),
-      ear: family(assembly.body.ear),
-      nose: family(assembly.body.nose),
-      breast: family(assembly.body.breast),
-    };
-    const digits: IAutoMovieHumanF1.IDigit[] = assembly.digits.map(
-      (digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanF1.IDigit => ({
-        ...digit,
-        family: family(digit.family),
-      }),
-    );
-    const nostril: IAutoMovieHumanConicLoft.IFamily = family(assembly.nostril);
-    const missing: string[] = names.filter(
-      (name: string): boolean => !found.has(name),
-    );
-    if (missing.length > 0)
-      throw new Error(
-        "Bare factory selection is absent: " + missing.join(", "),
-      );
-    return {
-      ...assembly,
-      body,
-      digits,
-      nostril,
-      families: [
-        ...Object.values(body),
-        ...digits.map((digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily => digit.family),
-        nostril,
-      ],
-    };
   }
 
   /**
@@ -163,7 +103,9 @@ export namespace FamilyConicSourcePreparation {
         name?: string,
       ): IAutoMovieViewPart {
         reads.authoredFamilyFactory++;
-        const reference: IAutoMovieHumanConicLoft.IFamily = assembly.reference(family.name);
+        const reference: IAutoMovieHumanConicLoft.IFamily = assembly.reference(
+          family.name,
+        );
         return H.source(
           name === undefined ? reference : H.mirror(reference, name),
         );
@@ -246,6 +188,67 @@ export namespace FamilyConicSourcePreparation {
       reads,
       memory: { before, afterOriginals: process.memoryUsage() },
       frames: [],
+    };
+  }
+
+  /** Borrow the unchanged public capture-state declaration. */
+  type IState = Source.IState;
+
+  /** Clone the requested actual factory relief scope, preserving every global and original family. */
+  function bare(
+    assembly: IAutoMovieHumanF1.IAssembly,
+    names: readonly string[],
+  ): IAutoMovieHumanF1.IAssembly {
+    if (names.length === 0) return assembly;
+    const found: Set<string> = new Set();
+    function family(
+      source: IAutoMovieHumanConicLoft.IFamily,
+    ): IAutoMovieHumanConicLoft.IFamily {
+      if (source.reliefs === undefined) return source;
+      const reliefs: NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]> = source.reliefs.filter(
+        (feature: NonNullable<IAutoMovieHumanConicLoft.IFamily["reliefs"]>[number]): boolean => {
+          if (!names.includes(feature.name)) return true;
+          found.add(feature.name);
+          return false;
+        },
+      );
+      return reliefs.length === source.reliefs.length
+        ? source
+        : { ...source, reliefs };
+    }
+    const body: typeof assembly.body = {
+      trunk: family(assembly.body.trunk),
+      arm: family(assembly.body.arm),
+      hand: family(assembly.body.hand),
+      leg: family(assembly.body.leg),
+      ear: family(assembly.body.ear),
+      nose: family(assembly.body.nose),
+      breast: family(assembly.body.breast),
+    };
+    const digits: IAutoMovieHumanF1.IDigit[] = assembly.digits.map(
+      (digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanF1.IDigit => ({
+        ...digit,
+        family: family(digit.family),
+      }),
+    );
+    const nostril: IAutoMovieHumanConicLoft.IFamily = family(assembly.nostril);
+    const missing: string[] = names.filter(
+      (name: string): boolean => !found.has(name),
+    );
+    if (missing.length > 0)
+      throw new Error(
+        "Bare factory selection is absent: " + missing.join(", "),
+      );
+    return {
+      ...assembly,
+      body,
+      digits,
+      nostril,
+      families: [
+        ...Object.values(body),
+        ...digits.map((digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily => digit.family),
+        nostril,
+      ],
     };
   }
 }

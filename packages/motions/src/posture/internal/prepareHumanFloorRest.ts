@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -5,12 +6,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { preparePoseBones } from "./preparePoseBones";
+
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
 import { prepareLowestHumanColliders } from "./prepareLowestHumanColliders";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
  * Prepare one unchanged body's reader of how a posture rests on a level

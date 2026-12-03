@@ -56,7 +56,9 @@ export namespace AutoMovieHumanGlutealConnection {
         ],
       });
     } catch (error: unknown) {
-      return fail(`Gluteal own footprint: ${error instanceof Error ? error.message : String(error)}`);
+      return fail(
+        `Gluteal own footprint: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
     function chordAt(phi: number): IAutoMovieResult<FootprintContact> {
       const local: ReturnType<typeof read> = read(phi);
@@ -67,7 +69,9 @@ export namespace AutoMovieHumanGlutealConnection {
       if (!chords.success) return chords;
       return chords.value.length === 1
         ? { success: true, value: { y, z, chord: chords.value[0]! } }
-        : fail(`Gluteal footprint phase ${phi} has no unique source-supported parent chord.`);
+        : fail(
+            `Gluteal footprint phase ${phi} has no unique source-supported parent chord.`,
+          );
     }
     let previous: [number, number] | null = null;
     const refinements: RootRefinement[] = [];
@@ -81,7 +85,9 @@ export namespace AutoMovieHumanGlutealConnection {
       let upperAt: RootLimit | null = null;
       for (let i: number = 0; i < count; i++) {
         const phase: number = (2 * Math.PI * i) / count;
-        const contactResult: IAutoMovieResult<FootprintContact> = chordAt(phase);
+        const contactResult: IAutoMovieResult<FootprintContact> = chordAt(
+          phase,
+        );
         if (!contactResult.success) return contactResult;
         const contact: FootprintContact = contactResult.value;
         if (contact.chord.back.x > lower)

@@ -17,11 +17,11 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadDome } from "./AutoMovieHumanHeadDome";
 import { AutoMovieHumanHeadEarFrame } from "./AutoMovieHumanHeadEarFrame";
 import { AutoMovieHumanHeadEarPlate } from "./AutoMovieHumanHeadEarPlate";
 import { AutoMovieHumanHeadEarRidge } from "./AutoMovieHumanHeadEarRidge";
+import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 
 /**
  * Each auricle and the parts inside it, in the ear's own frame

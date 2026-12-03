@@ -41,20 +41,29 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_reach_leg_shift(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const phases = AutoMovieMotionHumanPhases.of(context, {
     approach: 1,
     hold: 0.5,
     release: 1,
   });
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    context.entry.pose,
+  );
   const hip: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
   const { left, right }: typeof context.entry.feet = context.entry.feet;
   const reach: number = body.measure.thigh + body.measure.shank;
   const height: number = right.ankle.y + 0.12;
   const span: number = Math.sqrt(reach ** 2 - (hip.y - height) ** 2);
   const extra: number = 0.04;
-  const ankle: IAutoMovieVector3 = { ...hip, y: height, z: hip.z + span + extra };
+  const ankle: IAutoMovieVector3 = {
+    ...hip,
+    y: height,
+    z: hip.z + span + extra,
+  };
   const sole = body.surfaces.sockets.soleRight;
   const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     right.rotation,
@@ -96,7 +105,10 @@ export async function test_motions_authoring_reach_leg_shift(): Promise<void> {
               transform: {
                 position: AutoMovieEngineVector3.add(
                   ankle,
-                  AutoMovieEngineQuaternion.rotateVector(right.rotation, sole.point),
+                  AutoMovieEngineQuaternion.rotateVector(
+                    right.rotation,
+                    sole.point,
+                  ),
                 ),
                 rotation,
               },
@@ -172,28 +184,40 @@ export async function test_motions_authoring_reach_leg_shift(): Promise<void> {
   const folded = AutoMovieMotionHumanReach.leg(context, {
     phases,
     side: "right",
-    stages: [{
-      type: "goal",
-      start: "contact",
-      end: "release",
-      touch: true,
-      goal: {
-        effector: { type: "knee", side: "right" },
-        target: {
-          type: "world",
-          transform: { position: knee, rotation: AutoMovieEngineQuaternion.identity() },
+    stages: [
+      {
+        type: "goal",
+        start: "contact",
+        end: "release",
+        touch: true,
+        goal: {
+          effector: { type: "knee", side: "right" },
+          target: {
+            type: "world",
+            transform: {
+              position: knee,
+              rotation: AutoMovieEngineQuaternion.identity(),
+            },
+          },
         },
       },
-    }],
+    ],
     back: "end",
   });
   const foldedMotion = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base, parts: [folded],
+    phases,
+    base,
+    parts: [folded],
   });
-  const readFolded = AutoMovieMotionHumanEvaluator.prepareRead(body, foldedMotion);
-  const foldedPose: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(
-    readFolded(phases.time("contact"), [], undefined, context.entry.posture),
-  ));
+  const readFolded = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    foldedMotion,
+  );
+  const foldedPose: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    display(
+      readFolded(phases.time("contact"), [], undefined, context.entry.posture),
+    ),
+  );
   TestValidator.predicate(
     "a knee lands at the authored point with the other leg planted",
     vclose(foldedPose[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition, knee, tolerance) &&

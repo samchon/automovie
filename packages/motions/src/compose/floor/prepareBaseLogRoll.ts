@@ -65,7 +65,9 @@ export function prepareBaseLogRoll(
     });
   const p: IAutoMovieMotionHumanLogRoll = admit(props);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const from: IAutoMovieMotionHumanPose.ILying = AutoMovieMotionHumanPose.lain(entry);
+  const from: IAutoMovieMotionHumanPose.ILying = AutoMovieMotionHumanPose.lain(
+    entry,
+  );
   const sign: number = p.toward === "left" ? 1 : -1;
   // The side rolled toward, level: the supine body's left, turned by the
   // heading, for a positive turn.

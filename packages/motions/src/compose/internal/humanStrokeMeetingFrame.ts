@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanRepeatMeeting,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*

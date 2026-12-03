@@ -1,4 +1,3 @@
-
 /*
  * Equilibrated data: `P̄ = c D P D`, `q̄ = c D q`, `Ā = E A D`, `l̄ = E l`,
  * `ū = E u`, and soft weight `c w / E`.

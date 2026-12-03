@@ -7,6 +7,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieHullEdge,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
@@ -18,21 +20,19 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieHullEdge,
 } from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { humanFootBones } from "../../posture/internal/humanFootBones";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
-import { prepareHumanSupportPatchPoint } from "../../posture/internal/prepareHumanSupportPatchPoint";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanFootBones } from "../../posture/internal/humanFootBones";
+import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
+import { prepareHumanSupportPatchPoint } from "../../posture/internal/prepareHumanSupportPatchPoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Fit the requested mass displacement while preserving a support key's active

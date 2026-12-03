@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanAuditMeasure } from "@automovie/interface";
-import { measureHumanAuditDifference } from "../../../../packages/motions/src/audit/internal/measureHumanAuditDifference";
 
+import { measureHumanAuditDifference } from "../../../../packages/motions/src/audit/internal/measureHumanAuditDifference";
 import { motionCoveringArray } from "./motionCoveringArray";
 import { motionHumanBody } from "./motionHumanBody";
 import type { motionHumanLaw } from "./motionHumanLaw";

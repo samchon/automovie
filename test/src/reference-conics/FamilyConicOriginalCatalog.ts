@@ -1,4 +1,3 @@
-import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 import {
   AutoMovieEngineLoftFrame,
   AutoMovieEngineViewOutline,
@@ -12,6 +11,8 @@ import type {
   IAutoMovieViewPart,
   IAutoMovieViewPartTop,
 } from "@automovie/interface";
+
+import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 
 /** Observe original definitions independently of section/mesh admission; no curve is recovered from a skin. */
 export namespace FamilyConicOriginalCatalog {
@@ -161,65 +162,6 @@ export namespace FamilyConicOriginalCatalog {
 
     /** Missing factories/readings/metadata are not replaced by rings, zeros or another case. */
     unavailable: { id: string; cause: string }[];
-  }
-
-  /** Reuse the scalar owner's named knots and analytic extrema plus bounded display samples. */
-  function stations(outline: IAutoMovieViewOutline.IOutline): number[] {
-    const [a, b]: readonly [number, number] = outline.domain;
-    return [
-      ...new Set([
-        ...outline.knots.map(
-          (knot: IAutoMovieViewPart.IKnot): number => knot.station,
-        ),
-        ...AutoMovieEngineViewOutline.criticalStations(outline),
-        ...Array.from(
-          { length: 17 },
-          (_: unknown, i: number): number => a + ((b - a) * i) / 16,
-        ),
-      ]),
-    ]
-      .filter((s: number): boolean => Number.isFinite(s) && s >= a && s <= b)
-      .sort((a: number, b: number): number => a - b);
-  }
-
-  /** Keep unavailable readers named; a missing point never joins two surviving fragments. */
-  function line(
-    result: IResult,
-    id: string,
-    at: readonly number[],
-    read: (s: number) => readonly number[],
-    colour: string,
-    xray: boolean = false,
-  ): void {
-    let points: N.Point[] = [];
-    let fragment: number = 0;
-    function flush(): void {
-      if (points.length >= 2)
-        result.curves.push({
-          id: fragment === 0 ? id : id + "/fragment/" + fragment,
-          points,
-          closed: false,
-          colour,
-          xray,
-        });
-      points = [];
-      fragment++;
-    }
-    for (const s of at) {
-      try {
-        const value: readonly number[] = read(s);
-        if (value.length !== 3 || !value.every(Number.isFinite))
-          throw new Error("actual source point is nonfinite");
-        points.push([value[0]! / 1000, value[1]! / 1000, value[2]! / 1000]);
-      } catch (error: unknown) {
-        result.unavailable.push({
-          id: id + "@" + s,
-          cause: error instanceof Error ? error.message : String(error),
-        });
-        flush();
-      }
-    }
-    flush();
   }
 
   /**
@@ -510,5 +452,64 @@ export namespace FamilyConicOriginalCatalog {
       });
     }
     return result;
+  }
+
+  /** Reuse the scalar owner's named knots and analytic extrema plus bounded display samples. */
+  function stations(outline: IAutoMovieViewOutline.IOutline): number[] {
+    const [a, b]: readonly [number, number] = outline.domain;
+    return [
+      ...new Set([
+        ...outline.knots.map(
+          (knot: IAutoMovieViewPart.IKnot): number => knot.station,
+        ),
+        ...AutoMovieEngineViewOutline.criticalStations(outline),
+        ...Array.from(
+          { length: 17 },
+          (_: unknown, i: number): number => a + ((b - a) * i) / 16,
+        ),
+      ]),
+    ]
+      .filter((s: number): boolean => Number.isFinite(s) && s >= a && s <= b)
+      .sort((a: number, b: number): number => a - b);
+  }
+
+  /** Keep unavailable readers named; a missing point never joins two surviving fragments. */
+  function line(
+    result: IResult,
+    id: string,
+    at: readonly number[],
+    read: (s: number) => readonly number[],
+    colour: string,
+    xray: boolean = false,
+  ): void {
+    let points: N.Point[] = [];
+    let fragment: number = 0;
+    function flush(): void {
+      if (points.length >= 2)
+        result.curves.push({
+          id: fragment === 0 ? id : id + "/fragment/" + fragment,
+          points,
+          closed: false,
+          colour,
+          xray,
+        });
+      points = [];
+      fragment++;
+    }
+    for (const s of at) {
+      try {
+        const value: readonly number[] = read(s);
+        if (value.length !== 3 || !value.every(Number.isFinite))
+          throw new Error("actual source point is nonfinite");
+        points.push([value[0]! / 1000, value[1]! / 1000, value[2]! / 1000]);
+      } catch (error: unknown) {
+        result.unavailable.push({
+          id: id + "@" + s,
+          cause: error instanceof Error ? error.message : String(error),
+        });
+        flush();
+      }
+    }
+    flush();
   }
 }

@@ -19,14 +19,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Placing a whole-body posture so its displayed hips fall on a wanted world
@@ -211,16 +211,13 @@ export namespace stuntFallPose {
     planted: IFeet,
     ground: number,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-    const frames: ReturnType<typeof prepareAtOrigin> = prepareAtOrigin(
-      body,
-      [
-        ...body.colliders.bones,
-        "leftFoot",
-        "rightFoot",
-        "leftLowerLeg",
-        "rightLowerLeg",
-      ],
-    );
+    const frames: ReturnType<typeof prepareAtOrigin> = prepareAtOrigin(body, [
+      ...body.colliders.bones,
+      "leftFoot",
+      "rightFoot",
+      "leftLowerLeg",
+      "rightLowerLeg",
+    ]);
     const lowestY: ReturnType<typeof prepareHumanColliderMinima> =
       prepareHumanColliderMinima(body);
     const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(

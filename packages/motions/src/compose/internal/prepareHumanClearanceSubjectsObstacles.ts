@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CLEARANCE_SUBJECTS_ORIGIN } from "./HUMAN_CLEARANCE_SUBJECTS_ORIGIN";
-import { prepareHumanClearanceSubjectsYawed } from "./prepareHumanClearanceSubjectsYawed";
 import type {
   IHumanClearanceObstacleReader,
 } from "./IHumanClearanceObstacleReader";
+import { prepareHumanClearanceSubjectsYawed } from "./prepareHumanClearanceSubjectsYawed";
 
 /*
  * The scene's obstacles as convex prisms in the world at a film second: each
@@ -79,8 +79,8 @@ export function prepareHumanClearanceSubjectsObstacles(
   return {
     profile: prisms,
     read: (t: number): readonly IAutoMovieMotionHumanColliders.IExternal[] =>
-      prisms.map(
-        (prism): IAutoMovieMotionHumanColliders.IExternal => prism.read(t),
+      prisms.map((prism): IAutoMovieMotionHumanColliders.IExternal =>
+        prism.read(t),
       ),
   };
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
@@ -9,12 +12,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHumanFrame";
 import { HUMAN_REACH_IDENTITY } from "./HUMAN_REACH_IDENTITY";
 import { HUMAN_REACH_OPPOSED } from "./HUMAN_REACH_OPPOSED";
 import { HUMAN_REACH_ORIGIN } from "./HUMAN_REACH_ORIGIN";
+import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { humanReachTrajectoryPartner } from "./humanReachTrajectoryPartner";
 import { humanReachTrajectoryTracked } from "./humanReachTrajectoryTracked";
 
@@ -47,9 +50,7 @@ export function prepareHumanReachEffectorFrame(
       : AutoMovieMotionHumanVariation.reaction(context, { stimulus: partner });
   if (reaction !== undefined) props.variations.push(...reaction.uses);
   const delay: number =
-    partner === undefined || !live
-      ? 0
-      : (goal.delay ?? reaction?.delay ?? 0);
+    partner === undefined || !live ? 0 : (goal.delay ?? reaction?.delay ?? 0);
   const contact: boolean =
     (goal.align ?? (goal.target.type === "site" ? "contact" : "frame")) ===
     "contact";
@@ -78,7 +79,9 @@ export function prepareHumanReachEffectorFrame(
   const target: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
     context,
     goal.target,
-    delay > 0 ? (film: number): number => (film < contactTime ? delay : 0) : undefined,
+    delay > 0
+      ? (film: number): number => (film < contactTime ? delay : 0)
+      : undefined,
   );
   return (
     posture: IAutoMovieMotionHumanPosture,

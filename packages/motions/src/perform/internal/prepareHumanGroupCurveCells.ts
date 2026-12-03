@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
-import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
+
+import { HUMAN_GROUP_FIXED_TRANSLATION_CELL as FIXED } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
 import type { IHumanGroupCurveCells as ICurveCells } from "./IHumanGroupCurveCells";
 import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGroupTranslationCell";
-import { HUMAN_GROUP_FIXED_TRANSLATION_CELL as FIXED } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
+import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
 
 function prepareCurveCells(curve: IAutoMovieMotionHumanPreparedCurve): ICurveCells {
   const find: (time: number) => number = prepareFindPreparedSegment(curve);

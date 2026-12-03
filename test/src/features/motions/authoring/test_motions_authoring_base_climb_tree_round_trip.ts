@@ -76,9 +76,13 @@ export async function test_motions_authoring_base_climb_tree_round_trip(): Promi
       .play({ name: "ascendTree", params: { ...down, to: 0 }, template: climb })
       .play({ name: "descendTree", params: down, template: climb }).node,
   });
-  const [ascent, descent]: ReturnType<typeof take.segments> = take.segments(subject);
+  const [ascent, descent]: ReturnType<typeof take.segments> = take.segments(
+    subject,
+  );
   assert.ok(ascent && descent);
-  const branch: IAutoMovieMotionHumanPreparedContact[] = terminalPlants(ascent.motion);
+  const branch: IAutoMovieMotionHumanPreparedContact[] = terminalPlants(
+    ascent.motion,
+  );
   assert.deepEqual(
     branch.map(({ part }) => part).sort((a, b): number => a.localeCompare(b)),
     ["leftFoot", "rightFoot"],
@@ -160,7 +164,9 @@ export async function test_motions_authoring_base_climb_tree_round_trip(): Promi
     );
   }
 
-  const floor: IAutoMovieMotionHumanPreparedContact[] = terminalPlants(descent.motion);
+  const floor: IAutoMovieMotionHumanPreparedContact[] = terminalPlants(
+    descent.motion,
+  );
   assert.deepEqual(
     floor.map(({ part }) => part).sort((a, b): number => a.localeCompare(b)),
     ["leftFoot", "rightFoot"],
@@ -178,10 +184,16 @@ export async function test_motions_authoring_base_climb_tree_round_trip(): Promi
       ? { ...part, support: { ...part.support, affordance } }
       : part;
   }
-  refuses(down, changed.map((part) =>
-    part.part === "rightFoot" ? useOtherSite(part, "branch1") : part,
-  ));
-  refuses(down, changed.map((part) => useOtherSite(part, "seat0")));
+  refuses(
+    down,
+    changed.map((part) =>
+      part.part === "rightFoot" ? useOtherSite(part, "branch1") : part,
+    ),
+  );
+  refuses(
+    down,
+    changed.map((part) => useOtherSite(part, "seat0")),
+  );
   refuses({ ...down, tree: "other-oak" }, changed);
 
   /** Measure against the exact prepared entry with the specified support change. */
@@ -222,5 +234,7 @@ function climb(
 function terminalPlants(
   motion: IAutoMovieMotionHumanPrepared,
 ): IAutoMovieMotionHumanPreparedContact[] {
-  return motion.contacts.filter(({ kind, end }): boolean => kind === "plant" && end === 1);
+  return motion.contacts.filter(
+    ({ kind, end }): boolean => kind === "plant" && end === 1,
+  );
 }

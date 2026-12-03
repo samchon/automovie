@@ -19,8 +19,9 @@ import { AutoMovieMotionProp } from "./AutoMovieMotionProp";
 /** Motor-driven actions on authored machine rigs. */
 export namespace AutoMovieMotionMachine {
   /** A bounded motor stroke on a rig with authored follower couplings. */
-  export interface IStroke<Link extends string>
-    extends Omit<IAutoMovieMotionProp.IArticulateProps<Link>, "tracks"> {
+  export interface IStroke<
+    Link extends string,
+  > extends Omit<IAutoMovieMotionProp.IArticulateProps<Link>, "tracks"> {
     /** Motor joint, in degrees for a hinge or metres for a slide. */
     motor: Link;
 
@@ -44,7 +45,10 @@ export namespace AutoMovieMotionMachine {
       entity: props.entity,
       placement: props.placement,
       tracks: [
-        { link: props.motor, profile: { ...props.stroke, type: "jerk-limited" } },
+        {
+          link: props.motor,
+          profile: { ...props.stroke, type: "jerk-limited" },
+        },
       ],
     });
   }
@@ -102,8 +106,9 @@ export namespace AutoMovieMotionMachine {
   }
 
   /** A ticking clock driven at its first gear. */
-  export interface IClock<Link extends string>
-    extends Omit<IStroke<Link>, "stroke"> {
+  export interface IClock<
+    Link extends string,
+  > extends Omit<IStroke<Link>, "stroke"> {
     /** Successive rest-to-rest steps in degrees, in film-second order. */
     ticks: readonly [ITick, ...ITick[]];
   }
@@ -154,8 +159,10 @@ export namespace AutoMovieMotionMachine {
   }
 
   /** A machine moving a separate payload between two resting contacts. */
-  export interface IHandling<Machine extends string, Load extends string>
-    extends Omit<IAutoMovieMotionProp.IArticulateProps<Machine>, "tracks"> {
+  export interface IHandling<
+    Machine extends string,
+    Load extends string,
+  > extends Omit<IAutoMovieMotionProp.IArticulateProps<Machine>, "tracks"> {
     /** The payload goes from this world placement to the release pose. */
     load: IAutoMovieEntity<Load>;
 

@@ -2,6 +2,7 @@ import {
   AutoMovieTextureBinding,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import { AutoMovieEngineRenderTexture } from "../../render/AutoMovieEngineRenderTexture";
 import { validateTextureReference } from "./validateTextureReference";
 

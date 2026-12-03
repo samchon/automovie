@@ -15,8 +15,8 @@ import type {
 
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { motionHumanChannel } from "../internal/motionHumanChannel";
 import type { TrajectoryLimbSwivelsReader } from "../internal/TrajectoryLimbSwivelsReader";
+import { motionHumanChannel } from "../internal/motionHumanChannel";
 import { trajectoryLimbSwivelsSwivels } from "../internal/trajectoryLimbSwivelsSwivels";
 import type { IHumanFitted } from "./IHumanFitted";
 import type { IHumanLegSeeds } from "./IHumanLegSeeds";

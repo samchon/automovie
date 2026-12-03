@@ -27,10 +27,28 @@ export async function test_motions_authoring_base_climb_rope_single(): Promise<v
   const downMoves = check(descent, ["right"], -route.rise);
   assert.ok(downMoves.length > 0);
   for (const move of downMoves) locked(descent, move);
-  assert.ok(vclose(grip("right", descent.bones(0)), grip("right", lone.bones(lone.end)), tolerance));
-  assert.ok(vclose(grip("right", descent.bones(descent.end)), grip("right", lone.bones(lone.contacts.find(({ kind }) => kind === "grip")!.start * lone.end)), tolerance));
+  assert.ok(
+    vclose(
+      grip("right", descent.bones(0)),
+      grip("right", lone.bones(lone.end)),
+      tolerance,
+    ),
+  );
+  assert.ok(
+    vclose(
+      grip("right", descent.bones(descent.end)),
+      grip(
+        "right",
+        lone.bones(
+          lone.contacts.find(({ kind }) => kind === "grip")!.start * lone.end,
+        ),
+      ),
+      tolerance,
+    ),
+  );
   const tooLow = AutoMovieMotionHumanBase.measureClimb(follow, {
-    route: { ...route, rise: -2 }, hands: ["right"],
+    route: { ...route, rise: -2 },
+    hands: ["right"],
   });
   assert.ok(!tooLow.success);
   assert.equal(tooLow.axis, "route.rise");

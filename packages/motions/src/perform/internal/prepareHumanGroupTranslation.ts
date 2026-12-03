@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
-import type { IHumanGroupTranslation as ITranslation } from "./IHumanGroupTranslation";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_GROUP_FIXED_TRANSLATION_CELL as FIXED } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
+import type { IHumanGroupTranslation as ITranslation } from "./IHumanGroupTranslation";
 import { prepareHumanGroupCurveCells as prepareCurveCells } from "./prepareHumanGroupCurveCells";
+import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 
 /** Bind the displayed translation and its polynomial cells on film seconds. */
 export function prepareHumanGroupTranslation(

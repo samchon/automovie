@@ -17,8 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
@@ -27,11 +29,9 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPose } from "./HumanWeaponPose";
 import { HumanWeaponPresentFire } from "./HumanWeaponPresentFire";
-import { prepareHumanWeaponPresentPlacedElbows } from "./prepareHumanWeaponPresentPlacedElbows";
 import { HumanWeaponTrack } from "./HumanWeaponTrack";
 import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareHumanWeaponPresentPlacedElbows } from "./prepareHumanWeaponPresentPlacedElbows";
 
 /*
  * Presenting any held launcher with the weapon as the effector, and the shot's

@@ -27,29 +27,6 @@ import {
 } from "../internal/serviceFixtures";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
-function refuse(
-  network: IAutoMovieServiceNetwork = serviceNetwork(),
-): IAutoMovieValidation {
-  return AutoMovieEngineService.validateServiceNetwork({
-    network,
-    environment,
-  });
-}
-
-/** The same building with every room reduced to a name and no volume. */
-function semantic(): IAutoMovieBuiltEnvironment {
-  const built: IAutoMovieBuiltEnvironment = serviceEnvironment();
-  return {
-    ...built,
-    spaces: built.spaces.map(
-      (space: IAutoMovieBuiltSpace): IAutoMovieBuiltSpace => ({
-        ...space,
-        cells: [],
-      }),
-    ),
-  };
-}
-
 /**
  * A run that leaves the room it started in has been through a wall, and the
  * record has to say so.
@@ -484,4 +461,27 @@ export function test_service_penetration_seal(): void {
     ]),
     { accepted: true, warningCount: true },
   );
+}
+
+function refuse(
+  network: IAutoMovieServiceNetwork = serviceNetwork(),
+): IAutoMovieValidation {
+  return AutoMovieEngineService.validateServiceNetwork({
+    network,
+    environment,
+  });
+}
+
+/** The same building with every room reduced to a name and no volume. */
+function semantic(): IAutoMovieBuiltEnvironment {
+  const built: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  return {
+    ...built,
+    spaces: built.spaces.map(
+      (space: IAutoMovieBuiltSpace): IAutoMovieBuiltSpace => ({
+        ...space,
+        cells: [],
+      }),
+    ),
+  };
 }

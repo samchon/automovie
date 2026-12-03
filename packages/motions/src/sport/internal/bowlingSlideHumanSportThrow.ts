@@ -15,20 +15,20 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { BowlingSlideData } from "./BowlingSlideData";
-import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { BowlingSlideData } from "./BowlingSlideData";
+import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
 
 /*
  * Carry the body on the sliding foot opposite the delivery hand.

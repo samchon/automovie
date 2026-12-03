@@ -51,11 +51,15 @@ import { vclose } from "../../internal/vclose";
 export async function test_motions_authoring_reach_thread_trousers(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const wearer: IAutoMovieMotionHumanPerformer = {
-    subject: "wearer", body, at: ZERO, yaw: 0,
+    subject: "wearer",
+    body,
+    at: ZERO,
+    yaw: 0,
     proficiency: { type: "level", level: "trained" },
   };
   const sit = {
-    name: "seat", params: {},
+    name: "seat",
+    params: {},
     template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
       const measured = AutoMovieMotionHumanBase.prepareSeating(context, {
         seat: {
@@ -69,21 +73,30 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
         },
       });
       const phases = AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "sitting", length: measured.end, fixed: true, event: false }],
+        phases: [
+          { name: "sitting", length: measured.end, fixed: true, event: false },
+        ],
       });
       return AutoMovieMotionHumanAuthoring.prepare(context, {
-        phases, base: measured.part, parts: [],
+        phases,
+        base: measured.part,
+        parts: [],
       });
     },
   };
-  const seatedFilm: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "held shorts", performers: [wearer], props: [],
-    composition: AutoMovieMotionHumanChain.subject(wearer.subject).play(sit).node,
-  });
+  const seatedFilm: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance(
+    {
+      seed: "held shorts",
+      performers: [wearer],
+      props: [],
+      composition: AutoMovieMotionHumanChain.subject(wearer.subject).play(sit).node,
+    },
+  );
   const start: number = seatedFilm.end;
   const rest: IAutoMovieResolvedBones = seatedFilm.bones(wearer.subject)(start);
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.mean([
-    socket(rest, body, "heelLeft"), socket(rest, body, "toeLeft"),
+    socket(rest, body, "heelLeft"),
+    socket(rest, body, "toeLeft"),
   ]);
   const hip: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
   const knee: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition;
@@ -102,7 +115,10 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
       )({ position: offset, rotation });
       return shapes.map((shape): number => AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(frame).max.y);
     }));
-  const lift: number = Math.max(0.24, footTop + rimHalf - centre.y + AutoMovieEngineFilmTolerance.SITE);
+  const lift: number = Math.max(
+    0.24,
+    footTop + rimHalf - centre.y + AutoMovieEngineFilmTolerance.SITE,
+  );
   // Keep the final ankle inside the measured reach. The material's upper
   // waist leaves room for the shin to rise above the cuff.
   const span: number = length * 0.89;
@@ -118,17 +134,29 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
     axis,
     -body.measure.footLength * 0.56,
   );
-  const waistPlane: IAutoMovieVector3 = vector.addScaled(cuffPlane, axis, -0.085);
+  const waistPlane: IAutoMovieVector3 = vector.addScaled(
+    cuffPlane,
+    axis,
+    -0.085,
+  );
   const ready: number = 0.65;
   const opening: number = ready + 0.31;
   const crossing: number = opening + 0.34;
   const finish: number = crossing + 0.34;
   const end: number = start + finish + 0.09;
-  const neutral: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "held shorts", performers: [wearer], props: [],
-    composition: { type: "sequence", parts: [] },
-  });
-  const restGrip: IAutoMovieVector3 = socket(neutral.bones(wearer.subject)(0), body, "gripRight");
+  const neutral: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance(
+    {
+      seed: "held shorts",
+      performers: [wearer],
+      props: [],
+      composition: { type: "sequence", parts: [] },
+    },
+  );
+  const restGrip: IAutoMovieVector3 = socket(
+    neutral.bones(wearer.subject)(0),
+    body,
+    "gripRight",
+  );
 
   function fixture(cuffHalf: number): ITrouserFixture {
     const x: number = centre.x + rimHalf;
@@ -146,9 +174,13 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
     const waistRoom: number = body.measure.thighRadius + (3 * body.measure.ankleHeight) / 4;
     // Keep the held upper waistband open through its fold. The fabric then
     // tapers to the original cuff as the shin comes down toward the foot.
-    const positions: IAutoMovieVector3[] = [...ring(waistPlane, waistRoom), ...ring(split, waistRoom)];
+    const positions: IAutoMovieVector3[] = [
+      ...ring(waistPlane, waistRoom),
+      ...ring(split, waistRoom),
+    ];
     const legs: readonly [number, number][] = [
-      [centre.x, cuffHalf], [centre.x + 2 * rimHalf + 0.035, rimHalf],
+      [centre.x, cuffHalf],
+      [centre.x + 2 * rimHalf + 0.035, rimHalf],
     ];
     // Carry the remaining headroom down the upper taper. Changing the cuff
     // symmetrically leaves the staged crossing and cuff plane fixed.
@@ -164,7 +196,14 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
     function sew(first: readonly number[], next: readonly number[]): void {
       for (const [i, vertex] of first.entries()) {
         const after: number = (i + 1) % first.length;
-        indices.push(vertex, first[after]!, next[after]!, vertex, next[after]!, next[i]!);
+        indices.push(
+          vertex,
+          first[after]!,
+          next[after]!,
+          vertex,
+          next[after]!,
+          next[i]!,
+        );
       }
     }
     sew([0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11]);
@@ -172,13 +211,21 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
     sew([7, 8, 9, 10], [16, 17, 18, 19]);
     const holding: IAutoMovieVector3 = positions[5]!;
     const holder: IAutoMovieMotionHumanPerformer = {
-      ...wearer, subject: "helper", at: AutoMovieEngineVector3.subtract(holding, restGrip),
+      ...wearer,
+      subject: "helper",
+      at: AutoMovieEngineVector3.subtract(holding, restGrip),
     };
     const seam: IAutoMovieVector3 = positions[15]!;
     const guide: IAutoMovieMotionHumanProp = {
-      subject: "cuff-guide", frame: { position: seam, rotation: IDENTITY }, points: {},
+      subject: "cuff-guide",
+      frame: { position: seam, rotation: IDENTITY },
+      points: {},
       motion: (t: number): IAutoMovieRigidTransform => ({
-        position: vector.addScaled(seam, up, 0.05 * Math.min(1, Math.max(0, (t - start) / (ready + 0.5)))),
+        position: vector.addScaled(
+          seam,
+          up,
+          0.05 * Math.min(1, Math.max(0, (t - start) / (ready + 0.5))),
+        ),
         rotation: IDENTITY,
       }),
     };
@@ -191,18 +238,34 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
       } : {}),
     }));
     return {
-      holder, guide,
+      holder,
+      guide,
       prop: {
-        subject: "shorts", frame: { position: ZERO, rotation: IDENTITY }, points: {},
+        subject: "shorts",
+        frame: { position: ZERO, rotation: IDENTITY },
+        points: {},
         soft: {
-          type: "indexed-cloth", version: 1, id: "shorts", units: "meter",
+          type: "indexed-cloth",
+          version: 1,
+          id: "shorts",
+          units: "meter",
           rest: positions.flatMap(({ x, y, z }): number[] => [x, y, z]),
-          mass: positions.map((): number => 0.015), indices, anchors,
+          mass: positions.map((): number => 0.015),
+          indices,
+          anchors,
           rims: { waist: 5, leftCuff: 12, rightCuff: 16 },
-          states: [], colliders: [], wind: null, selfCollision: false,
+          states: [],
+          colliders: [],
+          wind: null,
+          selfCollision: false,
           solver: {
-            fixedStepDuration: 0.04, gravity: { x: 0, y: -2, z: 0 }, drag: 0.06,
-            iterations: 4, stretchCompliance: 0.006, referenceSpeed: 0.025, maxSteps: 256,
+            fixedStepDuration: 0.04,
+            gravity: { x: 0, y: -2, z: 0 },
+            drag: 0.06,
+            iterations: 4,
+            stretchCompliance: 0.006,
+            referenceSpeed: 0.025,
+            maxSteps: 256,
           },
         },
       },
@@ -282,14 +345,26 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
     vector.dot(vector.subtract(point, plane), axis);
   if (signed(socket(before, body, "toeLeft"), waistPlane) >= 0) check.push("the toe crossed before ready");
   if (signed(socket(after, body, "heelLeft"), cuffPlane) <= 0) check.push("the heel did not clear the cuff");
-  for (const [time, plane] of [[opening, waistPlane], [crossing, cuffPlane]] as const) {
+  for (const [time, plane] of [
+    [opening, waistPlane],
+    [crossing, cuffPlane],
+  ] as const) {
     const bones: IAutoMovieResolvedBones = show(start + time);
     const foot: IAutoMovieVector3 = AutoMovieEngineVector3.mean([
-      socket(bones, body, "toeLeft"), socket(bones, body, "heelLeft"),
+      socket(bones, body, "toeLeft"),
+      socket(bones, body, "heelLeft"),
     ]);
     if (!nclose(signed(foot, plane), 0, target)) check.push(`foot centre misses its opening at ${time}`);
   }
-  for (const time of [ready / 2, ready, opening, (opening + crossing) / 2, crossing, finish, finish + 0.09]) {
+  for (const time of [
+    ready / 2,
+    ready,
+    opening,
+    (opening + crossing) / 2,
+    crossing,
+    finish,
+    finish + 0.09,
+  ]) {
     const t: number = start + time;
     const bones: IAutoMovieResolvedBones = show(t);
     if (!vclose(socket(bones, body, "heelRight"), socket(rest, body, "heelRight"), target) ||
@@ -302,7 +377,12 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
     for (const rim of [waistRim(t), cuffRim(t)]) {
       for (const [i, first] of rim.entries()) {
         const last: IAutoMovieVector3 = rim[(i + 1) % rim.length]!;
-        const gap: number = AutoMovieEngineMath.segmentSegmentDistance(heel, toe, first, last);
+        const gap: number = AutoMovieEngineMath.segmentSegmentDistance(
+          heel,
+          toe,
+          first,
+          last,
+        );
         if (gap < body.measure.footBreadth / 2 - AutoMovieEngineFilmTolerance.RIGID)
           check.push(`the displayed foot intersects a material rim at ${t}`);
       }
@@ -310,7 +390,9 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
 
     const positions: number[] = readCloth(t);
     const particles: IAutoMovieVector3[] = cloth.mass.map((_, index) => ({
-      x: positions[index * 3]!, y: positions[index * 3 + 1]!, z: positions[index * 3 + 2]!,
+      x: positions[index * 3]!,
+      y: positions[index * 3 + 1]!,
+      z: positions[index * 3 + 2]!,
     }));
     for (const segment of leg) {
       const displayed = bones[AutoMovieEngineBoneIndex[segment.bone]]!;
@@ -324,7 +406,12 @@ export async function test_motions_authoring_reach_thread_trousers(): Promise<vo
           const b: IAutoMovieVector3 = particles[cloth.indices[i + 1]!]!;
           const c: IAutoMovieVector3 = particles[cloth.indices[i + 2]!]!;
           const middle: IAutoMovieVector3 = vector.mean([a, b, c]);
-          const gap: number = Math.min(distance(a, b), distance(b, c), distance(c, a), distance(middle, middle));
+          const gap: number = Math.min(
+            distance(a, b),
+            distance(b, c),
+            distance(c, a),
+            distance(middle, middle),
+          );
           if (gap < -AutoMovieEngineFilmTolerance.RIGID)
             check.push(`${segment.bone} intersects displayed cloth face ${i / 3} at ${t} s`);
         }
@@ -348,7 +435,9 @@ function socket(
 ): IAutoMovieVector3 {
   const site = body.surfaces.sockets[name];
   const bone = bones[AutoMovieEngineBoneIndex[site.bone]]!;
-  return AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.bone(bone))(site.point);
+  return AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.bone(bone))(
+    site.point,
+  );
 }
 
 interface ITrouserFixture {

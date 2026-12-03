@@ -3,12 +3,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTracePathTime } from "./humanTracePathTime";
+import type { IHumanStrokeTraceTimed } from "./IHumanStrokeTraceTimed";
 import { type IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
-import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
 import { type IHumanTraceLimits } from "./IHumanTraceLimits";
 import { humanTraceLimits } from "./humanTraceLimits";
-import type { IHumanStrokeTraceTimed } from "./IHumanStrokeTraceTimed";
+import { humanTracePathTime } from "./humanTracePathTime";
+import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
 
 /*
  * A closed path timed time-optimally under the hand's rate limits (the

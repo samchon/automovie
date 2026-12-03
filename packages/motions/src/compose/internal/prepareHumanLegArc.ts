@@ -1,9 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareRaiseHumanLegAnkle } from "./prepareRaiseHumanLegAnkle";
 
 /*

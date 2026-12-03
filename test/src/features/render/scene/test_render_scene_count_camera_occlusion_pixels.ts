@@ -20,25 +20,29 @@ import { countCameraOcclusionPixels } from "../../../../../packages/render/src/s
  */
 export function test_render_scene_count_camera_occlusion_pixels(): void {
   const row: Uint8Array = binaryPixels(10, [0, 7, 8]);
-  const single: ReturnType<typeof countCameraOcclusionPixels> = countCameraOcclusionPixels({
-    bytes: row,
-    sampleWidth: 10,
-    sampleHeight: 1,
-    factor: 1,
-    pack: false,
-  });
+  const single: ReturnType<typeof countCameraOcclusionPixels> = countCameraOcclusionPixels(
+    {
+      bytes: row,
+      sampleWidth: 10,
+      sampleHeight: 1,
+      factor: 1,
+      pack: false,
+    },
+  );
   TestValidator.equals("single pass counts without packing", single, {
     count: 3,
     occupancy: undefined,
   });
 
-  const isolated: ReturnType<typeof countCameraOcclusionPixels> = countCameraOcclusionPixels({
-    bytes: row,
-    sampleWidth: 10,
-    sampleHeight: 1,
-    factor: 1,
-    pack: true,
-  });
+  const isolated: ReturnType<typeof countCameraOcclusionPixels> = countCameraOcclusionPixels(
+    {
+      bytes: row,
+      sampleWidth: 10,
+      sampleHeight: 1,
+      factor: 1,
+      pack: true,
+    },
+  );
   TestValidator.equals("isolated pass count", isolated?.count, 3);
   TestValidator.equals(
     "isolated pass packs bits in raster order",

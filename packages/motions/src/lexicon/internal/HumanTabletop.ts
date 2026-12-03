@@ -28,36 +28,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export namespace HumanTabletop {
   /*
-   * Play the public pick up template after a chain's acts.
-   * Parameter chain: The chain the act continues.
-   * Parameter params: The prop, its handle, the hand and the lift.
-   * Returns: The chain after the pick up.
-   */
-  function pick(
-    chain: AutoMovieMotionHumanChain,
-    params: IAutoMovieMotionHumanPickUp.IParams,
-  ): AutoMovieMotionHumanChain {
-    return chain.play({
-      name: "pickUp",
-      template: AutoMovieMotionHumanHandling.pickUp,
-      params,
-    });
-  }
-
-  /*
-   * Play the public put down template after a chain's acts.
-   * Parameter chain: The chain the act continues.
-   * Parameter params: The prop, where it goes and the hand.
-   * Returns: The chain after the put down.
-   */
-  function put(
-    chain: AutoMovieMotionHumanChain,
-    params: IAutoMovieMotionHumanPutDown.IParams,
-  ): AutoMovieMotionHumanChain {
-    return chain.play(AutoMovieMotionHumanHandling.putDownPlaying(params));
-  }
-
-  /*
    * Move a chess piece to a square, first setting a captured piece aside.
    * Parameter chain: The chain the move continues.
    * Parameter params: The board, piece, target, board state and capture.
@@ -242,11 +212,14 @@ export namespace HumanTabletop {
       }),
       { prop: params.right, handle: "grip", hand: "right", lift: 0.05 },
     );
-    return put(put(lifted, { prop: params.left, to: params.at, hand: "left" }), {
-      prop: params.right,
-      onto: { prop: params.leftTop, point: "top", via: "base" },
-      hand: "right",
-    });
+    return put(
+      put(lifted, { prop: params.left, to: params.at, hand: "left" }),
+      {
+        prop: params.right,
+        onto: { prop: params.leftTop, point: "top", via: "base" },
+        hand: "right",
+      },
+    );
   }
 
   /*
@@ -284,5 +257,35 @@ export namespace HumanTabletop {
       pick(chain, { prop: params.die, handle: "grip", hand, lift: 0.08 }),
       { prop: params.die, to: params.to, yaw: 90, hand },
     );
+  }
+
+  /*
+   * Play the public pick up template after a chain's acts.
+   * Parameter chain: The chain the act continues.
+   * Parameter params: The prop, its handle, the hand and the lift.
+   * Returns: The chain after the pick up.
+   */
+  function pick(
+    chain: AutoMovieMotionHumanChain,
+    params: IAutoMovieMotionHumanPickUp.IParams,
+  ): AutoMovieMotionHumanChain {
+    return chain.play({
+      name: "pickUp",
+      template: AutoMovieMotionHumanHandling.pickUp,
+      params,
+    });
+  }
+
+  /*
+   * Play the public put down template after a chain's acts.
+   * Parameter chain: The chain the act continues.
+   * Parameter params: The prop, where it goes and the hand.
+   * Returns: The chain after the put down.
+   */
+  function put(
+    chain: AutoMovieMotionHumanChain,
+    params: IAutoMovieMotionHumanPutDown.IParams,
+  ): AutoMovieMotionHumanChain {
+    return chain.play(AutoMovieMotionHumanHandling.putDownPlaying(params));
   }
 }

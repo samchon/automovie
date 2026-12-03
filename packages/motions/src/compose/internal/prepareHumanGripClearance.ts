@@ -19,8 +19,8 @@ import type {
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_GRIP_CLOSING } from "./HUMAN_GRIP_CLOSING";
-import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import type { IHumanGripPressed } from "./IHumanGripPressed";
+import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { prepareHumanGripPhalanges } from "./prepareHumanGripPhalanges";
 
 /*

@@ -3,8 +3,8 @@ import {
   IAutoMovieSoftTethers,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSoftBodyNeighbours } from "../AutoMovieEngineSoftBodyNeighbours";
 import { AutoMovieEngineSoftBody } from "../AutoMovieEngineSoftBody";
+import { AutoMovieEngineSoftBodyNeighbours } from "../AutoMovieEngineSoftBodyNeighbours";
 
 /*
  * Prepare a domain's tethers, read by the particles a step holds. Each free

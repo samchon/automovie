@@ -293,7 +293,10 @@ function swingsOfLatitude(f: IInterval, k: number): IInterval[] {
   const first: number = Math.asin(least) * DEG;
   const last: number = Math.asin(most) * DEG;
   return [
-    { low: Math.max(0, first - swingTwistReachBound.MARGIN), high: Math.min(180, last + swingTwistReachBound.MARGIN) },
+    {
+      low: Math.max(0, first - swingTwistReachBound.MARGIN),
+      high: Math.min(180, last + swingTwistReachBound.MARGIN),
+    },
     {
       low: Math.max(0, 180 - last - swingTwistReachBound.MARGIN),
       high: Math.min(180, 180 - first + swingTwistReachBound.MARGIN),

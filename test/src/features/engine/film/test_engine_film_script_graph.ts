@@ -52,9 +52,8 @@ export function test_engine_film_script_graph(): void {
     throwsError(
       (): string[] =>
         AutoMovieEngineStory.scriptAncestors(
-          tree.map(
-            (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
-              node.id === "scene1" ? { ...node, parent: "ghost" } : node,
+          tree.map((node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
+            node.id === "scene1" ? { ...node, parent: "ghost" } : node,
           ),
           "b1",
         ),
@@ -66,9 +65,8 @@ export function test_engine_film_script_graph(): void {
     throwsError(
       (): string[] =>
         AutoMovieEngineStory.scriptAncestors(
-          tree.map(
-            (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
-              node.id === "root" ? { ...node, parent: "grp" } : node,
+          tree.map((node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
+            node.id === "root" ? { ...node, parent: "grp" } : node,
           ),
           "b1",
         ),

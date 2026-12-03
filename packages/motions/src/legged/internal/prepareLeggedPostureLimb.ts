@@ -15,14 +15,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { leggedArticulation } from "./leggedArticulation";
-import { leggedPose } from "./leggedPose";
-import type { IPosturePlacedFoot } from "./IPosturePlacedFoot";
+import type { ILimbKey } from "./ILimbKey";
 import type { IPostureFootKey } from "./IPostureFootKey";
 import type { IPostureLimb } from "./IPostureLimb";
-import { refuseLeggedPosture } from "./refuseLeggedPosture";
+import type { IPosturePlacedFoot } from "./IPosturePlacedFoot";
 import type { PostureBend } from "./PostureBend";
-import type { ILimbKey } from "./ILimbKey";
+import { leggedArticulation } from "./leggedArticulation";
+import { leggedPose } from "./leggedPose";
+import { refuseLeggedPosture } from "./refuseLeggedPosture";
 
 /** Fit every supported limb key before preparing its playback. */
 export function prepareLeggedPostureLimb<
@@ -77,7 +77,9 @@ export function prepareLeggedPostureLimb<
   const distalLink: Link | undefined = bend === null || links.length === 3
     ? undefined
     : links[links.length - 2];
-  const demand: Link[] = distalLink === undefined ? [tipLink] : [tipLink, distalLink];
+  const demand: Link[] = distalLink === undefined
+    ? [tipLink]
+    : [tipLink, distalLink];
   const placedLinks: (
     pose: IAutoMovieMotionPose<Link>,
   ) => Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> =
@@ -93,7 +95,9 @@ export function prepareLeggedPostureLimb<
   try {
     const reach: ReturnType<typeof AutoMovieEngineMotionChain.prepareReach> =
       AutoMovieEngineMotionChain.prepareReach({
-        chain, point, solver: leggedPose.SOLVER,
+        chain,
+        point,
+        solver: leggedPose.SOLVER,
       });
     const fitted: ILimbKey[] = [];
     for (const [i, key] of keys.entries()) {
@@ -107,13 +111,18 @@ export function prepareLeggedPostureLimb<
           time,
           tip: key.frame.links[tipLink],
           rotations: base,
-          distal: distalLink === undefined ? undefined : key.frame.links[distalLink]!.rotation,
+          distal: distalLink === undefined
+            ? undefined
+            : key.frame.links[distalLink]!.rotation,
           seated,
         });
         continue;
       }
       const carrier: IAutoMovieRigidTransform = key.frame.links[parent];
-      const direction: IAutoMovieVector3 | undefined = bend?.(carrier, seated ? 1 : 0);
+      const direction: IAutoMovieVector3 | undefined = bend?.(
+        carrier,
+        seated ? 1 : 0,
+      );
       const rotations: IAutoMovieQuaternion[] = close(
         carrier,
         reach({
@@ -126,7 +135,9 @@ export function prepareLeggedPostureLimb<
         tip.rotation,
         direction === undefined ? undefined : { bend: direction, distal: undefined },
       );
-      const placed: Partial<Record<Link, IAutoMovieQuaternion>> = { ...key.pose.links };
+      const placed: Partial<Record<Link, IAutoMovieQuaternion>> = {
+        ...key.pose.links,
+      };
       for (const [slot, link] of links.entries()) placed[link] = rotations[slot]!;
       const measured: Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> =
         placedLinks({ ...key.pose, links: placed });
@@ -135,7 +146,10 @@ export function prepareLeggedPostureLimb<
         actual.position,
         AutoMovieEngineQuaternion.rotateVector(actual.rotation, point),
       );
-      const miss: number = AutoMovieEngineVector3.distance(contact, plant.position);
+      const miss: number = AutoMovieEngineVector3.distance(
+        contact,
+        plant.position,
+      );
       if (miss > AutoMovieEngineFilmTolerance.RIGID)
         return refuseLeggedPosture(
           `keys[${i}].planted`,
@@ -148,14 +162,19 @@ export function prepareLeggedPostureLimb<
         time,
         tip,
         rotations,
-        distal: distalLink === undefined ? undefined : measured[distalLink]!.rotation,
+        distal: distalLink === undefined
+          ? undefined
+          : measured[distalLink]!.rotation,
         seated,
       });
     }
     return { id: plant.id, links, parent, keys: fitted, close, bend };
   } catch (error) {
     return refuseLeggedPosture(
-      "entity.effectors", plant.id, "Give a nondegenerate limb chain.", String(error),
+      "entity.effectors",
+      plant.id,
+      "Give a nondegenerate limb chain.",
+      String(error),
     );
   }
 }
@@ -178,7 +197,8 @@ function prepareBend(
   return (carrier: IAutoMovieRigidTransform, weight: number): IAutoMovieVector3 | undefined => {
     if (weight <= 0) return undefined;
     const standing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      carrier.rotation, neutral,
+      carrier.rotation,
+      neutral,
     );
     return {
       x: standing.x * (1 - weight) + outward * (Math.sin(Math.PI * weight) + weight * departure),

@@ -14,10 +14,10 @@ import type {
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 import { prepareHumanLimbSeeds } from "../../compose/prepared/prepareHumanLimbSeeds";
 import { rankHumanTrack } from "../../compose/prepared/rankHumanTrack";
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
 import { composeHumanSegment } from "./composeHumanSegment";
 import { humanMotionChannels } from "./humanMotionChannels";

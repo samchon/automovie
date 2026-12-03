@@ -6,8 +6,9 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
-import { supportAssistStep } from "../../compose/locomotion/supportAssistStep";
+
 import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { supportAssistStep } from "../../compose/locomotion/supportAssistStep";
 
 /*
  * The two-body compositions: carries with their lift and set-down, a supported

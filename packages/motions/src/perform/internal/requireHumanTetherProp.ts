@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
+
 import { findHumanProp } from "./findHumanProp";
 import { readDeclaredHumanTetherProp as declared } from "./readDeclaredHumanTetherProp";
 

@@ -3,8 +3,9 @@ import {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { animatedBaseAt } from "./animatedBaseAt";
+
 import type { IActorMovementOfProps } from "./IActorMovementOfProps";
+import { animatedBaseAt } from "./animatedBaseAt";
 
 /*
  * Read the actor clip under the staged facing, or null when neither drives

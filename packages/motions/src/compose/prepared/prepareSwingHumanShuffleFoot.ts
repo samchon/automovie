@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootSwing } from "../internal/prepareHumanFootSwing";

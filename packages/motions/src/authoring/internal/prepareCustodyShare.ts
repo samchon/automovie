@@ -1,10 +1,10 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -56,12 +56,12 @@ import { AutoMovieMotionHumanGrip } from "../AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../AutoMovieMotionHumanTrunk";
+import type { IHelmetHandApproach } from "./IHelmetHandApproach";
 import { admitHumanDrivenGripKeys } from "./admitHumanDrivenGripKeys";
 import { isFixedWorldFrameTarget } from "./isFixedWorldFrameTarget";
 import { prepareCustodyFixtureFrame } from "./prepareCustodyFixtureFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
-import type { IHelmetHandApproach } from "./IHelmetHandApproach";
 import { prepareHumanHelmetApproach } from "./prepareHumanHelmetApproach";
 import { uprightHumanPropFrame } from "./uprightHumanPropFrame";
 
@@ -130,7 +130,9 @@ export function prepareCustodyShare<Instant extends string>(
     beneath,
   );
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
-    capture === undefined ? prepareAssembleHumanPosture(context.body) : undefined;
+    capture === undefined
+      ? prepareAssembleHumanPosture(context.body)
+      : undefined;
   const still: IAutoMovieMotionHumanPosture | undefined =
     capture === undefined ? undefined : beneath(0);
   const courseKeys: Map<number, IAutoMovieRigidTransform> = new Map();
@@ -575,7 +577,9 @@ function prepareCourse<Instant extends string>(
   const end: number = Math.max(
     ...holders.map((holder: IShareHolder): number => holder.end),
   );
-  const frame: IAutoMovieMotionFrameTarget | undefined = isFixedWorldFrameTarget(props.frame)
+  const frame: IAutoMovieMotionFrameTarget | undefined = isFixedWorldFrameTarget(
+    props.frame,
+  )
     ? props.frame
     : prepareCustodyFixtureFrame(context, props.frame, end);
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
@@ -585,18 +589,22 @@ function prepareCourse<Instant extends string>(
   // Godot 8bcb7986 (core/math/transform_3d.cpp) composes a local transform
   // by its parent before passing the composed origin and basis on.
   const fixed: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> | undefined =
-    frame === undefined ? undefined : AutoMovieEngineRigidTransform.prepareCompose(
-      AutoMovieMotionHumanFrame.prepareAt(context, { target: frame })(0),
-    );
-  const keys: readonly IShareKey[] = fixed === undefined ? path : path.map(
-    ({ time, pose }: IShareKey): IShareKey => {
-      const world: IAutoMovieRigidTransform = fixed(pose);
-      return {
-        time,
-        pose: props.orientation === "upright" ? uprightHumanPropFrame(world) : world,
-      };
-    },
-  );
+    frame === undefined
+      ? undefined
+      : AutoMovieEngineRigidTransform.prepareCompose(
+          AutoMovieMotionHumanFrame.prepareAt(context, { target: frame })(0),
+        );
+  const keys: readonly IShareKey[] = fixed === undefined
+    ? path
+    : path.map(({ time, pose }: IShareKey): IShareKey => {
+        const world: IAutoMovieRigidTransform = fixed(pose);
+        return {
+          time,
+          pose: props.orientation === "upright"
+            ? uprightHumanPropFrame(world)
+            : world,
+        };
+      });
   const track: IAutoMovieMotionHumanPreparedProp = prepareHumanPropTrack({
     prop: props.prop,
     start: Math.min(...holders.map(({ start }: IShareHolder): number => start)),
@@ -625,7 +633,9 @@ function prepareCourse<Instant extends string>(
   const rotation: (t: number) => IAutoMovieQuaternion =
     prepareReadPreparedRotation(track.rotation);
   const parent: ((t: number) => IAutoMovieRigidTransform) | undefined =
-    input === undefined ? undefined : prepareHumanFrame(context, input.target)(beneath).at;
+    input === undefined
+      ? undefined
+      : prepareHumanFrame(context, input.target)(beneath).at;
   return {
     track,
     ...(input === undefined ? {} : { input }),
@@ -657,7 +667,8 @@ function prepareHand<Instant extends string>(
   const instants: IShareFitKey[] = times.map(setup.at);
   const freedom: AutoMovieMotionHumanContactFreedom.Read | undefined =
     holder.freedom === undefined || holder.freedom.type === "fixed"
-      ? undefined : AutoMovieMotionHumanContactFreedom.prepareAt(context, holder.freedom);
+      ? undefined
+      : AutoMovieMotionHumanContactFreedom.prepareAt(context, holder.freedom);
   const keys: IHumanLimbKey[] = instants.map(
     ({ time, frame, pose }: IShareFitKey): IHumanLimbKey => {
       // The pole hangs down in the world, including when the load turns over.
@@ -859,7 +870,9 @@ function bindHand(
   const opening: IAutoMovieRigidTransform = setup.at(holder.start).frame;
   const hand: "leftHand" | "rightHand" = `${side}Hand`;
   const displayed: IAutoMovieResolvedBone =
-    preparePoseBones(context.body, [hand])(context.entry.pose)[AutoMovieEngineBoneIndex[hand]]!;
+    preparePoseBones(context.body, [hand])(
+      context.entry.pose,
+    )[AutoMovieEngineBoneIndex[hand]]!;
   const entry: IAutoMovieRigidTransform = {
     position: displayed.worldPosition,
     rotation: displayed.worldRotation,

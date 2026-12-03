@@ -56,9 +56,8 @@ export namespace AutoMovieArchetypeBalanceBeam {
     ];
     const corners: IAutoMovieVector3[] = [-length / 2, length / 2].flatMap(
       (z: number): IAutoMovieVector3[] =>
-        section.map(
-          ([x, y]: readonly [number, number]): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.create(x, y, z),
+        section.map(([x, y]: readonly [number, number]): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.create(x, y, z),
         ),
     );
     const builder: AutoMovieArchetypeBuilder<

@@ -1,8 +1,9 @@
-import {
-  validateUniqueIds
-} from "../../../../../packages/engine/src/validation/internal/validateUniqueIds";
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  validateUniqueIds,
+} from "../../../../../packages/engine/src/validation/internal/validateUniqueIds";
 
 /**
  * `validateUniqueIds` reports a repeated record id at the later record's id path.

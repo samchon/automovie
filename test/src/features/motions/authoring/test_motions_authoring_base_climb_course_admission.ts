@@ -40,7 +40,11 @@ export async function test_motions_authoring_base_climb_course_admission(): Prom
     "parameter",
     "route.landing.direction",
   );
-  check({ route: { ...route, rungs: 1 }, hands: ["left"] }, "affordance", "hands");
+  check(
+    { route: { ...route, rungs: 1 }, hands: ["left"] },
+    "affordance",
+    "hands",
+  );
   check(
     {
       route: {

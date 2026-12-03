@@ -8,32 +8,6 @@ import type {
 import { BUILT_OPENING_TEST_NO_ROTATION as NO_ROTATION } from "./BUILT_OPENING_TEST_NO_ROTATION";
 import { createModel } from "./fixtures";
 
-function box(
-  id: string,
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieConvexSpaceCell {
-  return {
-    id,
-    planes: [
-      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
-      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
-      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
-      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
-      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
-      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
-    ],
-  };
-}
-
-function place(x = 0, y = 0, z = 0): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation: NO_ROTATION,
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
 /**
  * One partition wall carrying every opening family this stage must express.
  *
@@ -346,5 +320,31 @@ export function builtOpeningTestPartition(): IAutoMovieBuiltEnvironment {
     ],
     surfaces: [],
     walkable: [],
+  };
+}
+
+function box(
+  id: string,
+  min: IAutoMovieVector3,
+  max: IAutoMovieVector3,
+): IAutoMovieConvexSpaceCell {
+  return {
+    id,
+    planes: [
+      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
+      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
+      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
+      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
+      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
+      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
+    ],
+  };
+}
+
+function place(x = 0, y = 0, z = 0): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: NO_ROTATION,
+    scale: { x: 1, y: 1, z: 1 },
   };
 }

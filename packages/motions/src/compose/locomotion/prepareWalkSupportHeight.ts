@@ -1,18 +1,19 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWalkFoot,
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanWalkFoot,
 } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+
+import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import { type IWalkReachPelvis } from "./IWalkReachPelvis";
+import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
+import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
 import { prepareWalkReachGround } from "./prepareWalkReachGround";
 import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
-import { type IWalkReachPelvis } from "./IWalkReachPelvis";
 import { walkRootDistalShare } from "./walkRootDistalShare";
-import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
-import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
-import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
 
 /*
  * Limit the walking pelvis's rise above the two adjacent double-support

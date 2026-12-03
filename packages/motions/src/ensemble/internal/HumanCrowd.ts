@@ -18,13 +18,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanResponse } from "../../skill/internal/HumanResponse";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "./HUMAN_ATTRIBUTE_EFFECT_READERS";
 import { HumanAttribute } from "./HumanAttribute";
-import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * A crowd that keeps no formation, steered: each member (or each walking group,
@@ -282,9 +282,14 @@ export namespace HumanCrowd {
           const frame: IAutoMovieMotionHumanFormationTrajectory = {
             kind: "trajectory",
             samples: groups.has(member.index)
-              ? samples[agent]!.map(({ time, x, y, z }): IAutoMovieMotionHumanFormation.ISample => ({
-                  time, x: x + dx, y, z: z + dz,
-                }))
+              ? samples[agent]!.map(
+                  ({ time, x, y, z }): IAutoMovieMotionHumanFormation.ISample => ({
+                    time,
+                    x: x + dx,
+                    y,
+                    z: z + dz,
+                  }),
+                )
               : samples[agent]!,
           };
           return { frame, arrival: pass.trajectories[agent]!.arrival };

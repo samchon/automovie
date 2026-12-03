@@ -1,5 +1,13 @@
-import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanFitTargetsAcross } from "./humanFitTargetsAcross";
 
 /*

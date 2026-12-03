@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 
 /*
  * An action's arms handed between two sets of joints by an IK weight (ozz-

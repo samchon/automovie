@@ -29,20 +29,20 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
 import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
 import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Taking a prop a giver holds out: the receiver's half of a handover.
@@ -328,11 +328,11 @@ export namespace receive {
     const returnShape:
       | ReturnType<typeof HumanPrehension.prepareShape>
       | undefined = takes
-      ? undefined
-      : HumanPrehension.prepareShape(
-          { entry: open, open: shapes.entry, closed: shapes.entry },
-          1,
-        );
+        ? undefined
+        : HumanPrehension.prepareShape(
+            { entry: open, open: shapes.entry, closed: shapes.entry },
+            1,
+          );
 
     // The body at a second with the carried hand turned by a yaw, degrees,
     // about the world's up: a hand that took the prop keeps the rotation it

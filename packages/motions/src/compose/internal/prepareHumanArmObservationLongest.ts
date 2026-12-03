@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRate";
 import { prepareHumanArmObservationArcs } from "./prepareHumanArmObservationArcs";
 

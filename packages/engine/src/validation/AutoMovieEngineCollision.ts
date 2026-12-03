@@ -1,39 +1,40 @@
 import {
   IAutoMovieBody,
-  type IAutoMovieBodyCollisionResult,
   IAutoMovieCapsuleProxy,
+  IAutoMovieInteractionEvent,
+  IAutoMovieVector3,
+  type IAutoMovieBodyCollisionResult,
   type IAutoMovieClosestSegmentPoints,
   type IAutoMovieCollisionResponse,
   type IAutoMovieContactReceipt,
   type IAutoMovieDetectBodyCollision,
-  IAutoMovieInteractionEvent,
   type IAutoMoviePlacedContact,
   type IAutoMoviePlacedContinuity,
   type IAutoMovieSceneCollision,
   type IAutoMovieSkeletonTopology,
   type IAutoMovieSweptCapsuleCollision,
-  IAutoMovieVector3,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { preparePhysicalGeometryQueries } from "../physics/internal/preparePhysicalGeometryQueries";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { DEFAULT_GAIN } from "./internal/DEFAULT_GAIN";
 import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
-import type { ISweepCell } from "./internal/ISweepCell";
-import type { ICollisionGroup } from "./internal/ICollisionGroup";
 import type { ICollisionComparisons } from "./internal/ICollisionComparisons";
+import type { ICollisionGroup } from "./internal/ICollisionGroup";
 import type { ICollisionPair } from "./internal/ICollisionPair";
 import type { ICollisionRegion } from "./internal/ICollisionRegion";
 import type { IPenetration } from "./internal/IPenetration";
 import type { IPreparedPart } from "./internal/IPreparedPart";
+import type { ISweepCell } from "./internal/ISweepCell";
 import type { ISweepSample } from "./internal/ISweepSample";
 import type { IWitness } from "./internal/IWitness";
 import { activeAllowances } from "./internal/activeAllowances";
@@ -46,14 +47,13 @@ import { measureStep } from "./internal/measureStep";
 import { measureSupport } from "./internal/measureSupport";
 import { measureWitness } from "./internal/measureWitness";
 import { prepareGroups } from "./internal/prepareGroups";
-import { regionsOf } from "./internal/regionsOf";
 import { prepareValidationPose } from "./internal/prepareValidationPose";
+import { regionsOf } from "./internal/regionsOf";
 import { sample } from "./internal/sample";
 import { squaredBoxGap } from "./internal/squaredBoxGap";
 import { suggestResponse } from "./internal/suggestResponse";
 import { up } from "./internal/up";
 import { validateActorCapsules } from "./internal/validateActorCapsules";
-import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 
 /** Detect and measure collisions and contact between placed bodies. */
 export namespace AutoMovieEngineCollision {
@@ -82,7 +82,11 @@ export namespace AutoMovieEngineCollision {
         `sampleRate must be > 0, but was ${sampleRate}`,
         sampleRate,
       );
-      return { validation: collector.toValidation(), events: [], response: null };
+      return {
+        validation: collector.toValidation(),
+        events: [],
+        response: null,
+      };
     }
 
     // Validate every capsule against its actor's rig before sampling, the same
@@ -450,7 +454,9 @@ export namespace AutoMovieEngineCollision {
 
     for (const [index, left] of groups.entries()) {
       const excluded: ReadonlySet<string> | undefined =
-        left.parts.length === 1 ? exclusions?.get(left.parts[0]!.source.id) : undefined;
+        left.parts.length === 1
+          ? exclusions?.get(left.parts[0]!.source.id)
+          : undefined;
       for (let other: number = index + 1; other < groups.length; ++other) {
         const right: ICollisionGroup = groups[other]!;
         if (!spend("groups")) break;
@@ -524,7 +530,10 @@ export namespace AutoMovieEngineCollision {
     const radius: number = first.radius + second.radius;
 
     const upper: number = up(up(radius) - props.maxPenetration);
-    const lower: number = Math.max(0, down(down(radius) - props.maxPenetration));
+    const lower: number = Math.max(
+      0,
+      down(down(radius) - props.maxPenetration),
+    );
     if (upper <= 0) return { success: true, type: "clear", basis, compared: 0 };
     const upperSquared = up(upper * upper);
     const firstShare = first.radius / radius;

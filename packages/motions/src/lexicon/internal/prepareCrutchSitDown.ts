@@ -25,20 +25,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { seatedHands } from "../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetup";
 import { HumanArmWristShell } from "../../posture/internal/HumanArmWristShell";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetup";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Sit down onto a chair with two crutches, in the prescribed order (Cornell
@@ -293,10 +293,7 @@ export function prepareCrutchSitDown(
     const injuredArm: IAutoMovieHumanLimbGoal =
       clamped < carried
         ? goalA(movedA((clamped - take) / gather))
-        : hold(
-            under,
-            slide(slideTip(k), slideGrip(k)),
-          );
+        : hold(under, slide(slideTip(k), slideGrip(k)));
     const soundArm: IAutoMovieHumanLimbGoal =
       clamped < carried
         ? goalB(movedB((clamped - take) / gather))

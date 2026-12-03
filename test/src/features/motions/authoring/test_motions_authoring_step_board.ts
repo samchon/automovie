@@ -1,12 +1,15 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanStep,
-  IAutoMovieRigidTransform,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
@@ -42,17 +45,38 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_authoring_step_board(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const deck: IAutoMovieMotionHumanProp = {
     subject: "deck",
     points: {
-      left: { point: { ...standing.entry.feet.left.ankle, y: 0, z: standing.entry.feet.left.ankle.z + 0.1 }, normal: { x: 0, y: 1, z: 0 } },
-      right: { point: { ...standing.entry.feet.right.ankle, y: 0, z: standing.entry.feet.right.ankle.z + 0.1 }, normal: { x: 0, y: 1, z: 0 } },
+      left: {
+        point: {
+          ...standing.entry.feet.left.ankle,
+          y: 0,
+          z: standing.entry.feet.left.ankle.z + 0.1,
+        },
+        normal: { x: 0, y: 1, z: 0 },
+      },
+      right: {
+        point: {
+          ...standing.entry.feet.right.ankle,
+          y: 0,
+          z: standing.entry.feet.right.ankle.z + 0.1,
+        },
+        normal: { x: 0, y: 1, z: 0 },
+      },
     },
     frame: deckAt(0),
     motion: deckAt,
   };
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { props: [deck] });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { props: [deck] },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "wait", length: 0.15, fixed: true },
@@ -66,25 +90,42 @@ export async function test_motions_authoring_step_board(): Promise<void> {
     right: { type: "site", entity: "deck", site: "right" },
   };
   const request: IAutoMovieMotionHumanStep.IBoard<"start" | "end" | "wait" | "lift" | "lead" | "boarded"> = {
-    phases, onto, lead: "left", start: "lift", time: "lead", end: "boarded",
+    phases,
+    onto,
+    lead: "left",
+    start: "lift",
+    time: "lead",
+    end: "boarded",
   };
   const base = AutoMovieMotionHumanStep.board(context, request);
-  const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [],
+  });
   const read = prepareAnkles(context, motion);
   const left: number = AutoMovieEngineBoneIndex.leftFoot;
   const lead: number = phases.time("lead");
   const landed = read(lead)[left]!.worldPosition;
   const h: number = 1e-4;
-  TestValidator.equals("sole touchdown inherits deck velocity", nclose(
-    (landed.z - read(lead - h)[left]!.worldPosition.z) / h, SPEED, 1e-3,
-  ), true);
+  TestValidator.equals(
+    "sole touchdown inherits deck velocity",
+    nclose((landed.z - read(lead - h)[left]!.worldPosition.z) / h, SPEED, 1e-3),
+    true,
+  );
   const from = read(1.05);
   const to = read(1.45);
   for (const foot of ["leftFoot", "rightFoot"] as const) {
     const index: number = AutoMovieEngineBoneIndex[foot];
-    TestValidator.equals(`${foot} stays fixed to the carrier`, nclose(
-      to[index]!.worldPosition.z - from[index]!.worldPosition.z, 0.4 * SPEED, 1e-6,
-    ), true);
+    TestValidator.equals(
+      `${foot} stays fixed to the carrier`,
+      nclose(
+        to[index]!.worldPosition.z - from[index]!.worldPosition.z,
+        0.4 * SPEED,
+        1e-6,
+      ),
+      true,
+    );
   }
   TestValidator.equals(
     "both terminal plants name their supporting site",
@@ -98,7 +139,11 @@ export async function test_motions_authoring_step_board(): Promise<void> {
   const backward = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanStep.board(context, { ...request, time: "wait" }),
   );
-  TestValidator.equals("unordered cues identify the lead time", backward?.axis, "time");
+  TestValidator.equals(
+    "unordered cues identify the lead time",
+    backward?.axis,
+    "time",
+  );
   const distant = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanStep.board(context, {
       ...request,
@@ -108,7 +153,11 @@ export async function test_motions_authoring_step_board(): Promise<void> {
       },
     }),
   );
-  TestValidator.equals("a long transfer identifies the landing", distant?.axis, "onto");
+  TestValidator.equals(
+    "a long transfer identifies the landing",
+    distant?.axis,
+    "onto",
+  );
 
   const entered: IAutoMovieMotionHumanActionContext = {
     ...context,
@@ -116,8 +165,16 @@ export async function test_motions_authoring_step_board(): Promise<void> {
       ...context.entry,
       time: 0.1,
       supports: [
-        { part: "leftFoot", kind: "plant", support: { kind: "prop", subject: "deck" } },
-        { part: "rightFoot", kind: "plant", support: { kind: "prop", subject: "deck" } },
+        {
+          part: "leftFoot",
+          kind: "plant",
+          support: { kind: "prop", subject: "deck" },
+        },
+        {
+          part: "rightFoot",
+          kind: "plant",
+          support: { kind: "prop", subject: "deck" },
+        },
       ],
     },
   };
@@ -151,14 +208,24 @@ function prepareAnkles(
   );
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body, entry.pose);
   const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
-  return (t: number): IAutoMovieResolvedBones => feet.map(display(
-    sample(t, inputs.map((input) => input(t)), undefined, entry.posture),
-  ));
+  return (t: number): IAutoMovieResolvedBones => feet.map(
+    display(
+      sample(
+        t,
+        inputs.map((input) => input(t)),
+        undefined,
+        entry.posture,
+      ),
+    ),
+  );
 }
 
 const SPEED: number = 0.12;
 
 /** The deck translates without turning. */
 function deckAt(t: number): IAutoMovieRigidTransform {
-  return { position: { x: 0, y: 0, z: SPEED * t }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  return {
+    position: { x: 0, y: 0, z: SPEED * t },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
 }

@@ -1,11 +1,12 @@
-import { AutoMovieArchetypeFrame, AutoMovieArchetypeRefusal, AutoMovieArchetypeTorch } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeTorch,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
-
-/** Maglite's two torches read. */
-const MAGLITE: string = "Maglite 2-Cell and 3-Cell D LED";
 
 /**
  * A flashlight is one of Maglite's torches whole, measured on the produced thing, and shines along its length from its head.
@@ -42,7 +43,9 @@ export function test_archetype_props_torch_models(): void {
     ["twoCellD", 0.254, 0.674],
     ["threeCellD", 0.313, 0.856],
   ] as const) {
-    const torch: ReturnType<typeof AutoMovieArchetypeTorch.create> = AutoMovieArchetypeTorch.create({ model });
+    const torch: ReturnType<typeof AutoMovieArchetypeTorch.create> = AutoMovieArchetypeTorch.create(
+      { model },
+    );
     const grip: ReturnType<typeof torch.affordance> = torch.affordance("grip");
     const lens: ReturnType<typeof torch.affordance> = torch.affordance("lens");
     const head: ReturnType<typeof archetypeExtent> = archetypeExtent(
@@ -78,3 +81,6 @@ export function test_archetype_props_torch_models(): void {
     findings.push("a fixed length, a model's own figure, is not refused");
   TestValidator.equals("a flashlight is one of its models", findings, []);
 }
+
+/** Maglite's two torches read. */
+const MAGLITE: string = "Maglite 2-Cell and 3-Cell D LED";

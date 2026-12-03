@@ -1,10 +1,11 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import type { IHumanQuadraticInitial } from "./IHumanQuadraticInitial";
-import type { IHumanQuadraticSolveResult } from "./IHumanQuadraticSolveResult";
-import { prepareHumanQuadraticSolve } from "./prepareHumanQuadraticSolve";
+
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
-import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
+import type { IHumanQuadraticInitial } from "./IHumanQuadraticInitial";
 import type { IHumanQuadraticModelModel } from "./IHumanQuadraticModelModel";
+import type { IHumanQuadraticSolveResult } from "./IHumanQuadraticSolveResult";
+import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
+import { prepareHumanQuadraticSolve } from "./prepareHumanQuadraticSolve";
 
 /*
  * Admit and snapshot a fixed convexification without retaining its source.

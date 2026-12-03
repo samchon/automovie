@@ -46,7 +46,11 @@ export function test_engine_physics_prop_slide(): void {
   const down: AutoMovieEnginePhysicalProp.ISlidePlan = admitted(
     slide(slope, 0.2, { x: 0, y: 0, z: 0 }, 2),
   );
-  TestValidator.equals("straight slide has no integrated intervals", down.interval, undefined);
+  TestValidator.equals(
+    "straight slide has no integrated intervals",
+    down.interval,
+    undefined,
+  );
   const accel: number = g * (sin - 0.2 * cos);
   TestValidator.equals("never rests", down.rest, Infinity);
   near("down after 2 s", down.at(2).transform.position, {
@@ -163,7 +167,11 @@ function checkBoundaries(): void {
     "the zero-friction turning second uses the film clock",
     unbraked.turn !== undefined && nclose(unbraked.turn, unbrakedTurn, 1e-12),
   );
-  near("the frictionless turning rate", unbraked.at(unbrakedTurn).velocity, zero);
+  near(
+    "the frictionless turning rate",
+    unbraked.at(unbrakedTurn).velocity,
+    zero,
+  );
   near("at the turn", returning.at(turn).velocity, zero);
   const displacement: number = -turn / 2 + g / 32;
   near(
@@ -255,16 +263,31 @@ function checkTransverse(): void {
   const first: IAutoMovieMotionTrajectoryInterval = read(0);
   const next: IAutoMovieMotionTrajectoryInterval = read(first.end);
   TestValidator.equals("interval clock starts at release", first.start, 0);
-  TestValidator.equals("adjacent interval owns its opening", next.start, first.end);
+  TestValidator.equals(
+    "adjacent interval owns its opening",
+    next.start,
+    first.end,
+  );
   TestValidator.equals("moving tangent at release", first.first[2], 2);
-  TestValidator.equals("held rate at release", across.at(across.start).velocity.z, 0);
-  TestValidator.predicate("interval calls own their arrays", first.startState !== read(0).startState);
+  TestValidator.equals(
+    "held rate at release",
+    across.at(across.start).velocity.z,
+    0,
+  );
+  TestValidator.predicate(
+    "interval calls own their arrays",
+    first.startState !== read(0).startState,
+  );
   const span: number = first.end - first.start;
   const midpoint: number[] = [0, 1, 2].map((axis): number =>
     (first.startState[axis]! + first.endState[axis]!) / 2 +
       (first.first[axis]! - first.last[axis]!) * span / 8,
   );
-  const shown: IAutoMovieVector3 = across.at(across.start + span / 2).transform.position;
-  TestValidator.predicate("original Hermite midpoint",
-    Math.hypot(shown.x - midpoint[0]!, shown.y - midpoint[1]!, shown.z - midpoint[2]!) < 1e-12);
+  const shown: IAutoMovieVector3 = across.at(
+    across.start + span / 2,
+  ).transform.position;
+  TestValidator.predicate(
+    "original Hermite midpoint",
+    Math.hypot(shown.x - midpoint[0]!, shown.y - midpoint[1]!, shown.z - midpoint[2]!) < 1e-12,
+  );
 }

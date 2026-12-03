@@ -155,12 +155,12 @@ function prepareContacted(
     fit: Fit,
     start: IAutoMovieVector3,
   ): IAutoMovieSeededChainFit => {
-  let chosen: IContactPrefix | undefined;
-  let { fitted, frame }: ICaptured = captured(fit, start, undefined);
-  const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    goal.point,
-    AutoMovieEngineQuaternion.rotateVector(asked, contact),
-  );
+    let chosen: IContactPrefix | undefined;
+    let { fitted, frame }: ICaptured = captured(fit, start, undefined);
+    const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      goal.point,
+      AutoMovieEngineQuaternion.rotateVector(asked, contact),
+    );
 
   // Every re-aim of the instant continues the seed its own first fit chose,
   // refined to the cold sweep's resolution: a continued fit moves its swivel
@@ -170,80 +170,86 @@ function prepareContacted(
   // crept a step a pass with the fixed point never reached (measured on a
   // coat's sleeve: 116 of 16,148 re-aims ran all 16 passes, the swivel 30
   // degrees from its seed and the contact still millimetres off).
-  const seed: IAutoMovieSwivelNear | undefined =
+    const seed: IAutoMovieSwivelNear | undefined =
     fitted.seed === null
       ? undefined
       : {
           ...fitted.seed,
           tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
         };
-  let point: IAutoMovieVector3 = start;
-  const history: IReaimIteration[] = [];
-  let nearestRotation: IAutoMovieQuaternion | undefined;
-  let nearest: IAutoMovieSeededChainFit = fitted;
-  let nearestMiss: number = Infinity;
-  let nearestPoint: IAutoMovieVector3 = point;
+    let point: IAutoMovieVector3 = start;
+    const history: IReaimIteration[] = [];
+    let nearestRotation: IAutoMovieQuaternion | undefined;
+    let nearest: IAutoMovieSeededChainFit = fitted;
+    let nearestMiss: number = Infinity;
+    let nearestPoint: IAutoMovieVector3 = point;
 
   // A current orientation changes the offset point; keep its best actual contact if mixing does not close.
-  for (let i: number = 0; i < REAIM_PASSES; ++i) {
-    const reached: IAutoMovieQuaternion =
+    for (let i: number = 0; i < REAIM_PASSES; ++i) {
+      const reached: IAutoMovieQuaternion =
       frame?.rotation ?? fitter.rotation(fitted.pose);
-    const aim: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      anchor,
-      AutoMovieEngineQuaternion.rotateVector(reached, contact),
-    );
-    const miss: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(aim, point);
-    const missSize: number = AutoMovieEngineVector3.length(miss);
-    if (missSize < nearestMiss) {
-      nearest = fitted;
-      nearestPoint = point;
-      chosen = frame;
-      nearestMiss = missSize;
-      if (leg) nearestRotation = reached;
+      const aim: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        anchor,
+        AutoMovieEngineQuaternion.rotateVector(reached, contact),
+      );
+      const miss: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        aim,
+        point,
+      );
+      const missSize: number = AutoMovieEngineVector3.length(miss);
+      if (missSize < nearestMiss) {
+        nearest = fitted;
+        nearestPoint = point;
+        chosen = frame;
+        nearestMiss = missSize;
+        if (leg) nearestRotation = reached;
+      }
+      if (missSize < REAIM_TOLERANCE || i === REAIM_PASSES - 1) break;
+      const next: IAutoMovieVector3 = mixed(aim, miss, history);
+      history.unshift({ image: aim, miss });
+      if (history.length > REAIM_DEPTH) history.pop();
+      point = next;
+      ({ fitted, frame } = captured(fit, point, seed));
     }
-    if (missSize < REAIM_TOLERANCE || i === REAIM_PASSES - 1) break;
-    const next: IAutoMovieVector3 = mixed(aim, miss, history);
-    history.unshift({ image: aim, miss });
-    if (history.length > REAIM_DEPTH) history.pop();
-    point = next;
-    ({ fitted, frame } = captured(fit, point, seed));
-  }
-  if (!leg) {
+    if (!leg) {
     // A projected wrist can miss the requested centre even when its orientation
     // has converged. Close the residual in the actual socket frame.
-    fitted = nearest;
-    point = nearestPoint;
-    frame = chosen;
-    nearestMiss = Infinity;
-    for (let i: number = 0; i < REAIM_PASSES; ++i) {
-      const achieved: IAutoMovieChainBone =
+      fitted = nearest;
+      point = nearestPoint;
+      frame = chosen;
+      nearestMiss = Infinity;
+      for (let i: number = 0; i < REAIM_PASSES; ++i) {
+        const achieved: IAutoMovieChainBone =
         frame === undefined
           ? fitter.effector(fitted.pose)
           : {
               worldPosition: frame.position(),
               worldRotation: frame.rotation,
             };
-      const touching: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        achieved.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(achieved.worldRotation, contact),
-      );
-      const residual: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        anchor,
-        touching,
-      );
-      const error: number = AutoMovieEngineVector3.length(residual);
-      if (error >= nearestMiss) break;
-      nearest = fitted;
-      nearestMiss = error;
-      if (error < REAIM_TOLERANCE || i === REAIM_PASSES - 1) break;
-      point = AutoMovieEngineVector3.add(point, residual);
-      ({ fitted, frame } = captured(fit, point, seed));
+        const touching: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          achieved.worldPosition,
+          AutoMovieEngineQuaternion.rotateVector(
+            achieved.worldRotation,
+            contact,
+          ),
+        );
+        const residual: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          anchor,
+          touching,
+        );
+        const error: number = AutoMovieEngineVector3.length(residual);
+        if (error >= nearestMiss) break;
+        nearest = fitted;
+        nearestMiss = error;
+        if (error < REAIM_TOLERANCE || i === REAIM_PASSES - 1) break;
+        point = AutoMovieEngineVector3.add(point, residual);
+        ({ fitted, frame } = captured(fit, point, seed));
+      }
+      return nearest;
     }
-    return nearest;
-  }
   // The kept fit's aimed point, in the goal rotation's frame, for a fit that
   // continues this one (`IAutoMovieSwivelSeed.aim`).
-  fitted =
+    fitted =
     nearest.seed === null
       ? nearest
       : {
@@ -256,26 +262,26 @@ function prepareContacted(
             ),
           },
         };
-  if (nearestRotation === undefined) return fitted;
-  const toes: number = Math.max(
-    0,
-    humanFootPitch(asked) - humanFootPitch(nearestRotation),
-  );
-  if (toes === 0) return fitted;
+    if (nearestRotation === undefined) return fitted;
+    const toes: number = Math.max(
+      0,
+      humanFootPitch(asked) - humanFootPitch(nearestRotation),
+    );
+    if (toes === 0) return fitted;
 
-  return {
-    pose: {
-      ...fitted.pose,
-      joints: fitted.pose.joints.map(
-        (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
-          joint.bone === bone
-            ? { ...joint, flexion: (joint.flexion ?? 0) + toes }
-            : joint,
-      ),
-    },
-    seed: fitted.seed,
-    ...(fitted.value === undefined ? {} : { value: fitted.value }),
-  };
+    return {
+      pose: {
+        ...fitted.pose,
+        joints: fitted.pose.joints.map(
+          (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
+            joint.bone === bone
+              ? { ...joint, flexion: (joint.flexion ?? 0) + toes }
+              : joint,
+        ),
+      },
+      seed: fitted.seed,
+      ...(fitted.value === undefined ? {} : { value: fitted.value }),
+    };
   };
 }
 

@@ -13,10 +13,10 @@ import type {
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IMotionHumanPerson } from "../../internal/people/IMotionHumanPerson";
-import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
+import type { IMotionHumanPerson } from "../../internal/people/IMotionHumanPerson";
+import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
 
 /**
  * `IAutoMovieBodyMeasure.handBreadth` is the hand's breadth across its

@@ -1,12 +1,21 @@
-import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { readHumanBone } from "../../body/internal/readHumanBone";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
  * Place the partner's audited segments and partition them for a resting hand.
@@ -22,7 +31,9 @@ export function prepareTouchPartnerRest(
   rests: IAutoMovieMotionHumanColliders.IPlaced[];
 } {
   const regions = typeof region === "string" ? [region] : region;
-  const readers = regions.map((region) => prepareTouchRest(partner, region, hand));
+  const readers = regions.map((region) =>
+    prepareTouchRest(partner, region, hand),
+  );
   const place = prepareHumanCollidersPlaced(partner, segments, (segment) => {
     const index = AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
     return readers.some(({ neighbors }) => neighbors[index])
@@ -84,7 +95,10 @@ function prepareTouchRest(
         ? undefined
         : AutoMovieEngineVector3.add(
             carrier.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(carrier.worldRotation, surface.point),
+            AutoMovieEngineQuaternion.rotateVector(
+              carrier.worldRotation,
+              surface.point,
+            ),
           );
     return (
       segment: IAutoMovieMotionHumanColliders.IPlaced,

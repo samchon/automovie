@@ -52,7 +52,10 @@ export function test_motions_authoring_meeting_group_mesh(): void {
   };
   const contacts: readonly IAutoMovieMotionHumanMeeting.IGroupMeshContact[] = [
     { a: { role: "lead", bone: "hips" }, b: { role: "middle", bone: "hips" } },
-    { a: { role: "middle", bone: "hips" }, b: { role: "outside", bone: "hips" } },
+    {
+      a: { role: "middle", bone: "hips" },
+      b: { role: "outside", bone: "hips" },
+    },
     { a: { role: "outside", bone: "hips" }, b: { role: "lead", bone: "hips" } },
   ];
   const input: IAutoMovieMotionHumanMeeting.IGroupMesh = {
@@ -140,11 +143,14 @@ export function test_motions_authoring_meeting_group_mesh(): void {
       y: 0,
       z: 0,
     }),
-    outside: AutoMovieEngineVector3.add(pose.outside!.bones[hip]!.worldPosition, {
-      x: 0,
-      y: 0,
-      z: -0.02,
-    }),
+    outside: AutoMovieEngineVector3.add(
+      pose.outside!.bones[hip]!.worldPosition,
+      {
+        x: 0,
+        y: 0,
+        z: -0.02,
+      },
+    ),
   };
   const anchors: readonly IAutoMovieMotionHumanMeeting.IGroupMeshAnchor[] = [
     { role: "lead", bone: "hips", point: placed.lead! },
@@ -157,7 +163,10 @@ export function test_motions_authoring_meeting_group_mesh(): void {
       contacts: contacts.map(({ a, b }) => ({
         a,
         b,
-        offset: AutoMovieEngineVector3.subtract(placed[a.role]!, placed[b.role]!),
+        offset: AutoMovieEngineVector3.subtract(
+          placed[a.role]!,
+          placed[b.role]!,
+        ),
       })),
     });
   for (const role of roles) {

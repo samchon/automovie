@@ -16,61 +16,6 @@ import {
   roomEnvironment,
 } from "../internal/softFixtures";
 
-/** A pond with 1.5 metres of depth above a flat bed at world Y=-1. */
-function pond(
-  overrides: Partial<IAutoMovieFluidDomain> = {},
-): IAutoMovieFluidDomain {
-  return {
-    version: 1,
-    id: "atrium-pond",
-    units: "meter",
-    grid: {
-      columns: 4,
-      rows: 4,
-      cellX: 1,
-      cellZ: 1,
-      origin: { x: -2, y: -1, z: -2 },
-    },
-    solver: {
-      fixedStepDuration: 0.03125,
-      gravity: 8,
-      drag: 0,
-      dryDepth: 0,
-      referenceDepth: 2,
-      maxSteps: 100,
-    },
-    boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
-    bed: new Array(16).fill(0),
-    depth: new Array(16).fill(1.5),
-    solid: new Array(16).fill(false),
-    sources: [],
-    drains: [],
-    sprays: [],
-    ...overrides,
-  };
-}
-
-const check: Parameters<
-  typeof assertPlantingInstallationGeometry
->[0] = (props: {
-  installations?: IAutoMoviePlantingInstallation[];
-  clusters?: IAutoMoviePlantingCluster[];
-  domains?: IAutoMoviePlantingDomain[];
-  fluidDomains?: IAutoMovieFluidDomain[];
-  semantic?: boolean;
-  ceiling?: number;
-}): ReturnType<typeof AutoMovieEnginePlanting.validatePlantingInstallations> =>
-  AutoMovieEnginePlanting.validatePlantingInstallations({
-    environment: roomEnvironment({
-      semantic: props.semantic,
-      ceiling: props.ceiling,
-    }),
-    installations: props.installations ?? [plantingInstallation()],
-    clusters: props.clusters ?? [plantingCluster()],
-    domains: props.domains ?? [plantingRecipe()],
-    fluidDomains: props.fluidDomains,
-  });
-
 /**
  * The binding between a building and a planting cluster resolves, its typed
  * rules hold, and what could not be derived is reported rather than drawn.
@@ -412,3 +357,58 @@ export function test_planting_installation_binding(): void {
 
   assertPlantingInstallationGeometry(check, pond);
 }
+
+/** A pond with 1.5 metres of depth above a flat bed at world Y=-1. */
+function pond(
+  overrides: Partial<IAutoMovieFluidDomain> = {},
+): IAutoMovieFluidDomain {
+  return {
+    version: 1,
+    id: "atrium-pond",
+    units: "meter",
+    grid: {
+      columns: 4,
+      rows: 4,
+      cellX: 1,
+      cellZ: 1,
+      origin: { x: -2, y: -1, z: -2 },
+    },
+    solver: {
+      fixedStepDuration: 0.03125,
+      gravity: 8,
+      drag: 0,
+      dryDepth: 0,
+      referenceDepth: 2,
+      maxSteps: 100,
+    },
+    boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
+    bed: new Array(16).fill(0),
+    depth: new Array(16).fill(1.5),
+    solid: new Array(16).fill(false),
+    sources: [],
+    drains: [],
+    sprays: [],
+    ...overrides,
+  };
+}
+
+const check: Parameters<
+  typeof assertPlantingInstallationGeometry
+>[0] = (props: {
+  installations?: IAutoMoviePlantingInstallation[];
+  clusters?: IAutoMoviePlantingCluster[];
+  domains?: IAutoMoviePlantingDomain[];
+  fluidDomains?: IAutoMovieFluidDomain[];
+  semantic?: boolean;
+  ceiling?: number;
+}): ReturnType<typeof AutoMovieEnginePlanting.validatePlantingInstallations> =>
+  AutoMovieEnginePlanting.validatePlantingInstallations({
+    environment: roomEnvironment({
+      semantic: props.semantic,
+      ceiling: props.ceiling,
+    }),
+    installations: props.installations ?? [plantingInstallation()],
+    clusters: props.clusters ?? [plantingCluster()],
+    domains: props.domains ?? [plantingRecipe()],
+    fluidDomains: props.fluidDomains,
+  });

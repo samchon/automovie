@@ -19,9 +19,9 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 
 /*
  * The least shoulder abduction that keeps a carrying arm's forearm clear of

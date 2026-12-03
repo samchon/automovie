@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -26,7 +29,10 @@ import { motionActionContext } from "../../internal/motionActionContext";
  */
 export async function test_motions_exercise_juggling_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const neutral: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const neutral: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const palm = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "palm")(
     neutral.entry.pose,
   );
@@ -36,16 +42,22 @@ export async function test_motions_exercise_juggling_plan(): Promise<void> {
     subject: "ball",
     points: {},
     frame: {
-      position: AutoMovieEngineVector3.addScaled(palm.point, palm.normal, radius),
+      position: AutoMovieEngineVector3.addScaled(
+        palm.point,
+        palm.normal,
+        radius,
+      ),
       rotation,
     },
-    shapes: [{
-      id: "ball",
-      kind: "sphere",
-      material: "rubber",
-      radius,
-      transform: { position: { x: 0, y: 0, z: 0 }, rotation },
-    }],
+    shapes: [
+      {
+        id: "ball",
+        kind: "sphere",
+        material: "rubber",
+        radius,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation },
+      },
+    ],
   };
   const params: AutoMovieMotionHumanJuggling.IParams = {
     props: [ball.subject],
@@ -60,7 +72,9 @@ export async function test_motions_exercise_juggling_plan(): Promise<void> {
       props: [ball],
       holds: { right: ball.subject },
     });
-  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanJuggling.juggle(context);
+  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanJuggling.juggle(
+    context,
+  );
   assert.equal(plan.family, "juggle");
   assert.equal(plan.decisive, "relax");
   const thrown = plan.events.find(({ name }) => name === "throw1");
@@ -69,7 +83,10 @@ export async function test_motions_exercise_juggling_plan(): Promise<void> {
   assert.ok(caught && caught.time > 1.5 && caught.time < plan.end);
   assert.equal(plan.events.find(({ name }) => name === "relax")?.time, 2.7);
   assert.equal(plan.interrupts.stand?.[0]?.window.start, "relax");
-  assert.deepEqual(plan.launches.map(({ prop, time }) => [prop, time]), [[ball.subject, 1.5]]);
+  assert.deepEqual(
+    plan.launches.map(({ prop, time }) => [prop, time]),
+    [[ball.subject, 1.5]],
+  );
   assert.equal(plan.holds[0]?.prop, ball.subject);
   assert.equal(plan.holds[0]?.side, "left");
   assert.equal(plan.holds[0]?.start, caught.time / plan.end);

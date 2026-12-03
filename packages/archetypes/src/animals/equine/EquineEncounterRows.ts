@@ -99,21 +99,30 @@ export namespace EquineEncounterRows {
           });
     const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    const contacts = moving.map((limb: AutoMovieArchetypeQuadrupedBody.Limb) => {
-      const contact: AutoMovieArchetypeEquineEncounterCue.IContact = targets[limb]!;
-      const neutral: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        body.chains[limb][4]!,
-        body.chains[limb][3]!,
-      );
-      return {
-        limb,
-        arc: EquineStanceSupport.prepareArc(start.anchors[limb], contact.point, LIFT),
-        direction: AutoMovieEngineVector3.prepareLerp(
-          neutral,
-          AutoMovieEngineVector3.scale(contact.normal, -AutoMovieEngineVector3.length(neutral)),
-        ),
-      };
-    });
+    const contacts = moving.map(
+      (limb: AutoMovieArchetypeQuadrupedBody.Limb) => {
+        const contact: AutoMovieArchetypeEquineEncounterCue.IContact = targets[limb]!;
+        const neutral: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          body.chains[limb][4]!,
+          body.chains[limb][3]!,
+        );
+        return {
+          limb,
+          arc: EquineStanceSupport.prepareArc(
+            start.anchors[limb],
+            contact.point,
+            LIFT,
+          ),
+          direction: AutoMovieEngineVector3.prepareLerp(
+            neutral,
+            AutoMovieEngineVector3.scale(
+              contact.normal,
+              -AutoMovieEngineVector3.length(neutral),
+            ),
+          ),
+        };
+      },
+    );
     return {
       cue,
       start,

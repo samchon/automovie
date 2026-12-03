@@ -20,41 +20,6 @@ const HERO_BYTES: string = FILM_IMPORTED_PROP_BYTES.hero;
 const SIDECAR_BYTES: string = FILM_IMPORTED_PROP_BYTES.sidecar;
 
 /**
- * Forge a fresh imported chair after one mutation, so cases never compound.
- *
- * The owning entry supplies the required refusal path and reason fragment;
- * accepted neighbors use tolerated. No asset bytes are loaded.
- */
-function refuses(
-  mutate: (spec: IAutoMoviePropSpec) => void,
-  path: string,
-  message: string,
-): boolean {
-  const spec: IAutoMoviePropSpec = createImportedPropSpec();
-  mutate(spec);
-  const result: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(spec);
-  return (
-    result.success === false &&
-    result.violations.some(
-      (item: IAutoMovieConstraintViolation): boolean =>
-        item.path === path && item.expected.includes(message),
-    )
-  );
-}
-
-/**
- * The same mutation, asserted to leave the prop forgeable.
- *
- * Calls the real prop forge on fresh input and returns admission to the owning
- * entry's predicate.
- */
-function tolerated(mutate: (spec: IAutoMoviePropSpec) => void): boolean {
-  const spec: IAutoMoviePropSpec = createImportedPropSpec();
-  mutate(spec);
-  return AutoMovieEngineProp.forgeProp(spec).success;
-}
-
-/**
  * A prop may draw a registered external appearance, and stating that reference
  * opens the origin gate exactly as far as the record can be checked: the
  * reference must classify something, the media must be a kind a prop can be,
@@ -433,4 +398,39 @@ export function test_engine_film_prop_imported_appearance(): void {
       andItsArticulationIsStillGated: true,
     },
   );
+}
+
+/**
+ * Forge a fresh imported chair after one mutation, so cases never compound.
+ *
+ * The owning entry supplies the required refusal path and reason fragment;
+ * accepted neighbors use tolerated. No asset bytes are loaded.
+ */
+function refuses(
+  mutate: (spec: IAutoMoviePropSpec) => void,
+  path: string,
+  message: string,
+): boolean {
+  const spec: IAutoMoviePropSpec = createImportedPropSpec();
+  mutate(spec);
+  const result: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(spec);
+  return (
+    result.success === false &&
+    result.violations.some(
+      (item: IAutoMovieConstraintViolation): boolean =>
+        item.path === path && item.expected.includes(message),
+    )
+  );
+}
+
+/**
+ * The same mutation, asserted to leave the prop forgeable.
+ *
+ * Calls the real prop forge on fresh input and returns admission to the owning
+ * entry's predicate.
+ */
+function tolerated(mutate: (spec: IAutoMoviePropSpec) => void): boolean {
+  const spec: IAutoMoviePropSpec = createImportedPropSpec();
+  mutate(spec);
+  return AutoMovieEngineProp.forgeProp(spec).success;
 }

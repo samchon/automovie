@@ -2,15 +2,6 @@ import { AutoMovieEngineConstructionLocalScaleMinorant as Minorant } from "@auto
 import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-type ICap = IAutoMovieConstructionLocalScaleMinorant.ICap;
-type Result = IAutoMovieConstructionLocalScaleMinorant.IResult;
-
-/** One call's result and its certificate calls `[index, factor, forward]`. */
-interface IRun {
-  result: Result;
-  calls: [number, number, boolean][];
-}
-
 /**
  * `AutoMovieEngineConstructionLocalScaleMinorant.create` attenuates a positive
  * scale field by one factor alpha that every literal certificate admits, or
@@ -306,4 +297,13 @@ export function test_engine_geometry_local_scale_boundary(): void {
     0,
     0,
   );
+}
+type ICap = IAutoMovieConstructionLocalScaleMinorant.ICap;
+
+type Result = IAutoMovieConstructionLocalScaleMinorant.IResult;
+
+/** One call's result and its certificate calls `[index, factor, forward]`. */
+interface IRun {
+  result: Result;
+  calls: [number, number, boolean][];
 }

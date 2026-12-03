@@ -1,5 +1,5 @@
 import {
-  AutoMovieArchetypeEscalator
+  AutoMovieArchetypeEscalator,
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
@@ -57,6 +57,8 @@ export function test_archetypes_architecture_escalator_stations(): void {
       ),
     );
   TestValidator.error("the transitions cannot overlap", (): unknown =>
-    AutoMovieArchetypeEscalator.profile({ dimensions: { ...dimensions, rise: 0.5 } }),
+    AutoMovieArchetypeEscalator.profile({
+      dimensions: { ...dimensions, rise: 0.5 },
+    }),
   );
 }

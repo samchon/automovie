@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+
 import type { HumanThreadInput } from "./HumanThreadInput";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
 import { measureHumanReachClosedCollar } from "./measureHumanReachClosedCollar";

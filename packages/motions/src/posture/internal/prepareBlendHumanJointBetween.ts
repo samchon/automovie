@@ -1,6 +1,10 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import { prepareBlendHumanJointPair } from "./prepareBlendHumanJointPair";
+import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
 
 /*
  * Blend one unchanged endpoint pair while body, canonical rig and tuple

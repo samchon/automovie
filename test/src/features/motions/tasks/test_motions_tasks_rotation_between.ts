@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -37,7 +40,10 @@ export function test_motions_tasks_rotation_between(): void {
   );
   TestValidator.equals(
     "no rotation onto itself",
-    AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }),
+    AutoMovieEngineMath.rotationBetween(
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 1, z: 0 },
+    ),
     AutoMovieEngineQuaternion.identity(),
   );
 
@@ -46,7 +52,10 @@ export function test_motions_tasks_rotation_between(): void {
   TestValidator.predicate(
     "a half turn reaches the antiparallel direction",
     vclose(
-      AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineMath.rotationBetween(forward, backward), forward),
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineMath.rotationBetween(forward, backward),
+        forward,
+      ),
       backward,
       1e-12,
     ),
@@ -61,7 +70,10 @@ export function test_motions_tasks_rotation_between(): void {
   TestValidator.predicate(
     "a correction below one nanoradian remains active",
     vclose(
-      AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineMath.rotationBetween(forward, nearForward), forward),
+      AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineMath.rotationBetween(forward, nearForward),
+        forward,
+      ),
       nearForward,
       1e-12,
     ),

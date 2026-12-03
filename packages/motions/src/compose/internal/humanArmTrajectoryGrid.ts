@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 
 /*
@@ -25,7 +26,10 @@ export function humanArmTrajectoryGrid(span: IAutoMovieMotionHumanArmPlanned.ISp
   for (let i: number = 1; i < breaks.length; ++i) {
     const start: number = breaks[i - 1]!;
     const end: number = breaks[i]!;
-    const pieces: number = Math.max(1, Math.ceil((end - start) / HUMAN_ARM_TRAJECTORY_STEP - 1e-9));
+    const pieces: number = Math.max(
+      1,
+      Math.ceil((end - start) / HUMAN_ARM_TRAJECTORY_STEP - 1e-9),
+    );
     for (let j: number = 0; j < pieces; ++j)
       times.push(start + ((end - start) * j) / pieces);
   }

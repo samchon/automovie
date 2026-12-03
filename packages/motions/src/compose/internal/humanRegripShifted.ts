@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -10,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanGraspTarget } from "./HumanGraspTarget";
-import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
 import { humanRegripSite } from "./humanRegripSite";
+import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
 
 /*
  * Where a grip of another site would hold the prop, in the grip frame.

@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { standAbduction } from "../locomotion/standAbduction";
+
 import { STAND_ELBOW } from "../locomotion/STAND_ELBOW";
+import { standAbduction } from "../locomotion/standAbduction";
 
 export namespace jumpJoints {
   /*
@@ -50,7 +51,11 @@ export namespace jumpJoints {
       leftUpperArm: [left, abduction, 0],
       rightUpperArm: [right, abduction, 0],
       leftLowerArm: [STAND_ELBOW + left / JUMP_JOINTS_SHOULDER_PER_ELBOW, 0, 0],
-      rightLowerArm: [STAND_ELBOW + right / JUMP_JOINTS_SHOULDER_PER_ELBOW, 0, 0],
+      rightLowerArm: [
+        STAND_ELBOW + right / JUMP_JOINTS_SHOULDER_PER_ELBOW,
+        0,
+        0,
+      ],
     });
   }
 }

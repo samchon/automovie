@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanObstacle,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanObstacle } from "../../perform/internal/HumanObstacle";
 

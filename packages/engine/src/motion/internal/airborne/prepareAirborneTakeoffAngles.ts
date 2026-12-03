@@ -23,14 +23,21 @@ export function prepareAirborneTakeoffAngles(
   into: IAutoMovieQuaternion,
 ): (q: IAutoMovieQuaternion) => IAutoMovieSolveAirborneTakeoff.IAngles {
   const somersaultTurn: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(AirborneTakeoffAnglesData.LATERAL);
+    AutoMovieEngineQuaternion.prepareAxisAngle(
+      AirborneTakeoffAnglesData.LATERAL,
+    );
   const tiltTurn: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(AirborneTakeoffAnglesData.FORWARD);
+    AutoMovieEngineQuaternion.prepareAxisAngle(
+      AirborneTakeoffAnglesData.FORWARD,
+    );
   return (
     q: IAutoMovieQuaternion,
   ): IAutoMovieSolveAirborneTakeoff.IAngles => {
     const m: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(into, q);
-    const long: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(m, AirborneTakeoffAnglesData.LONGITUDINAL);
+    const long: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      m,
+      AirborneTakeoffAnglesData.LONGITUDINAL,
+    );
     const tilt: number = -Math.asin(Math.max(-1, Math.min(1, long.x)));
     const somersault: number = Math.atan2(long.z, long.y);
     const degrees: number = 180 / Math.PI;

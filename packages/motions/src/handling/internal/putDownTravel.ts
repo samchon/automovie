@@ -126,9 +126,7 @@ export function putDownTravel(
           ? first.wrist(t)
           : insertion.wrist(t - first.duration),
       turn: (t: number): IAutoMovieRigidTransform["rotation"] =>
-        t < first.duration
-          ? first.turn(t)
-          : insertion.turn(t - first.duration),
+        t < first.duration ? first.turn(t) : insertion.turn(t - first.duration),
     };
   }
   return {

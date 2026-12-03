@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
 import { type IJumpFlightFlight } from "./IJumpFlightFlight";
 import type { jumpLanding } from "./jumpLanding";
-import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
 
 /*
  * The flight to the caught landing.

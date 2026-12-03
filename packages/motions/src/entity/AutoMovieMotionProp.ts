@@ -6,8 +6,8 @@ import {
   AutoMovieEngineMotionBallistic,
   AutoMovieEngineMotionCycle,
   AutoMovieEngineMotionProfile,
-  AutoMovieEnginePhysicalProp,
   AutoMovieEnginePhysicalProjectile,
+  AutoMovieEnginePhysicalProp,
   AutoMovieEngineQuaternion,
   AutoMovieEngineWind,
   type IAutoMovieEngineRefusal,
@@ -497,7 +497,9 @@ export namespace AutoMovieMotionProp {
     );
     if (!flight.success) return flight;
     const leg: AutoMovieEngineMotionBallistic.IFlightLeg = flight.value;
-    const rotation: IAutoMovieRigidTransform["rotation"] = { ...frame.rotation };
+    const rotation: IAutoMovieRigidTransform["rotation"] = {
+      ...frame.rotation,
+    };
     const landings: IFractureLanding[] = [];
     const contacts: Readonly<IAutoMovieMotionEntityPlan.IInstant>[] = [];
     let last: number = start;
@@ -510,10 +512,14 @@ export namespace AutoMovieMotionProp {
       if (!floor.success) return floor;
       const contact: ReturnType<
         typeof AutoMovieEnginePhysicalProjectile.firstPlaneContact
-      > = AutoMovieEnginePhysicalProjectile.firstPlaneContact(leg, [floor.value], {
-        window: leg.interval,
-        includeEnd: true,
-      });
+      > = AutoMovieEnginePhysicalProjectile.firstPlaneContact(
+        leg,
+        [floor.value],
+        {
+          window: leg.interval,
+          includeEnd: true,
+        },
+      );
       if (!contact.success) return contact;
       if (contact.value === null)
         return {
@@ -613,7 +619,9 @@ export namespace AutoMovieMotionProp {
   ): IRootResult<Link> {
     const slide: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
       AutoMovieEnginePhysicalProp.slide(props.motion);
-    return slide.success ? bindEntityRootMotion(props.entity, slide.value) : slide;
+    return slide.success
+      ? bindEntityRootMotion(props.entity, slide.value)
+      : slide;
   }
 
   /**
@@ -709,7 +717,9 @@ export namespace AutoMovieMotionProp {
   ): ReturnType<typeof AutoMovieEngineWind.sway> {
     const wind: ReturnType<typeof AutoMovieEngineWind.prepare> =
       AutoMovieEngineWind.prepare(props.wind);
-    return wind.success ? AutoMovieEngineWind.sway(props.branch, wind.value) : wind;
+    return wind.success
+      ? AutoMovieEngineWind.sway(props.branch, wind.value)
+      : wind;
   }
 
   /**
@@ -734,8 +744,9 @@ export namespace AutoMovieMotionProp {
    * @evidence contracts/development/design.md#principled-representation The posed hinge supplies the beam's rest origin and direction.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Derives world placement from the rig without a separate branch transform.
    */
-  export interface IVegetationPose<Link extends string>
-    extends IVegetationHinge<Link> {
+  export interface IVegetationPose<
+    Link extends string,
+  > extends IVegetationHinge<Link> {
     /** The entity, with all other joints fixed. */
     entity: IAutoMovieEntity<Link>;
 
@@ -787,8 +798,9 @@ export namespace AutoMovieMotionProp {
    * @evidence contracts/development/design.md#principled-representation The tuple requires two or more requests. Preparation verifies distinct hinges with one parent and fixed remaining joints.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the single-branch geometry, wind, placement and clock contracts.
    */
-  export interface IVegetationSiblingPose<Link extends string>
-    extends Omit<IVegetationPose<Link>, "link" | "branch"> {
+  export interface IVegetationSiblingPose<
+    Link extends string,
+  > extends Omit<IVegetationPose<Link>, "link" | "branch"> {
     /** Distinct hinges of the same fixed parent. All other joints are fixed. */
     branches: readonly [
       IVegetationHinge<Link>,
@@ -966,12 +978,11 @@ export namespace AutoMovieMotionProp {
     // is whole.
     const onTrack: ReturnType<
       typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-    >[] = moved.map(
-      ({ list }: IMoved<Link>): ((t: number) => number) =>
-        AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-          list.length,
-          (index: number): number => list[index]!.start,
-        ),
+    >[] = moved.map(({ list }: IMoved<Link>): ((t: number) => number) =>
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        list.length,
+        (index: number): number => list[index]!.start,
+      ),
     );
     // Each moved link's value at a second, in the order of `moved`.
     function valuesAt(t: number): number[] {
@@ -1002,8 +1013,8 @@ export namespace AutoMovieMotionProp {
     );
     const whole: IAutoMovieArticulatedRigReader.IDemand = rig.demand();
     // The places of the moved links' values, in the rig's order.
-    const order: number[] = slots.flatMap((slot: number, at: number): number[] =>
-      slot < 0 ? [] : [at],
+    const order: number[] = slots.flatMap(
+      (slot: number, at: number): number[] => slot < 0 ? [] : [at],
     );
     // The track ends once each, in time order.
     const ends: number[] = moved

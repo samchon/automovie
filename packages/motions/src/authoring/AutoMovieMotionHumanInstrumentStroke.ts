@@ -303,7 +303,12 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
       1,
       "",
     );
-    AutoMovieMotionHumanRefusal.Bound.above("travel", Math.abs(to - from), 0, "");
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "travel",
+      Math.abs(to - from),
+      0,
+      "",
+    );
     const lift: IAutoMovieVector3 = {
       x: 0,
       y: AutoMovieMotionHumanRefusal.Bound.above("clearance", clearance, 0, "m"),
@@ -418,7 +423,12 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
       AutoMovieMotionHumanObject.check(context, { prop, kind: "fixture" }),
       axis,
     );
-    AutoMovieMotionHumanObject.site(context, { prop, site, axis, kinds: ["surface"] });
+    AutoMovieMotionHumanObject.site(context, {
+      prop,
+      site,
+      axis,
+      kinds: ["surface"],
+    });
     const surface: IAutoMovieMotionFrameTargetWorld = {
       type: "world",
       transform: AutoMovieMotionHumanFrame.prepareAt(context, {

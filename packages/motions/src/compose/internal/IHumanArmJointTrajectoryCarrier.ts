@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 

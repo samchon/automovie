@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import type { IHumanArmTrajectoryClustersCluster } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryClustersCluster";
 import {
   prepareHumanArmShapeBox,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmShapeBox";
@@ -24,7 +25,6 @@ import {
 } from "../../../../../packages/motions/src/posture/internal/prepareReachesHumanArmCluster";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { nclose } from "../../internal/nclose";
-import type { IHumanArmTrajectoryClustersCluster } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryClustersCluster";
 
 /** Sixteen rounded operations on unit-scale face normals and their weights. */
 const FACE_ROUNDING: number = 16 * Number.EPSILON;

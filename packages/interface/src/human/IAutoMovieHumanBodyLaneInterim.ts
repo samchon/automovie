@@ -1,9 +1,9 @@
-import type { IAutoMovieHumanParameters } from "./IAutoMovieHumanParameters";
 import type { IAutoMovieHumanBodyFrame } from "./IAutoMovieHumanBodyFrame";
 import type { IAutoMovieHumanLimbSources } from "./IAutoMovieHumanLimbSources";
+import type { IAutoMovieHumanParameters } from "./IAutoMovieHumanParameters";
+import type { IAutoMovieHumanTrunkConnection } from "./IAutoMovieHumanTrunkConnection";
 import type { IAutoMovieHumanTrunkInputs } from "./IAutoMovieHumanTrunkInputs";
 import type { IAutoMovieHumanTrunkSolution } from "./IAutoMovieHumanTrunkSolution";
-import type { IAutoMovieHumanTrunkConnection } from "./IAutoMovieHumanTrunkConnection";
 
 /**
  * Resolved trunk, neck and limb source inputs consumed by the interim body

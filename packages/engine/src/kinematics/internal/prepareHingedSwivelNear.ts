@@ -96,7 +96,9 @@ export function prepareHingedSwivelNear<T extends hingedSwivelBounded.IScore>(
 }
 
 export namespace prepareHingedSwivelNear {
-  export interface IHingedSwivelNearProps<T extends hingedSwivelBounded.IScore> {
+  export interface IHingedSwivelNearProps<
+    T extends hingedSwivelBounded.IScore,
+  > {
     /*
      * The seed's branch's scored candidate at a swivel, degrees.
      */

@@ -113,7 +113,10 @@ namespace FamilyConicSkinInspection {
           sameOwner.set(first.owner, (sameOwner.get(first.owner) ?? 0) + 1);
         else {
           const owners: (number | "nonfinite-or-missing")[] = corners.map(
-            (corner: Corner): number | "nonfinite-or-missing" => Number.isFinite(corner.owner) ? corner.owner : "nonfinite-or-missing",
+            (corner: Corner): number | "nonfinite-or-missing" =>
+              Number.isFinite(corner.owner)
+                ? corner.owner
+                : "nonfinite-or-missing",
           );
           const key: string = JSON.stringify(owners);
           const tuple: NonNullable<ReturnType<typeof mixedOwners.get>> = mixedOwners.get(key) ?? {
@@ -228,12 +231,16 @@ namespace FamilyConicSkinInspection {
         : value, 2);
     const file: string = path.join(out, "receipt.json");
     await fs.writeFile(file, receipt, { flag: "wx" });
-    process.stdout.write(JSON.stringify({ out, state: failure === null ? "complete" : "failed", case: input.selected.id, receiptSha256: Input.hash(receipt) }) + "\n");
+    process.stdout.write(
+      JSON.stringify({ out, state: failure === null ? "complete" : "failed", case: input.selected.id, receiptSha256: Input.hash(receipt) }) + "\n",
+    );
     if (failure !== null) throw failure;
   }
 }
 
 void FamilyConicSkinInspection.main().catch((error: unknown): void => {
-  process.stderr.write((error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n");
+  process.stderr.write(
+    (error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n",
+  );
   process.exitCode = 1;
 });

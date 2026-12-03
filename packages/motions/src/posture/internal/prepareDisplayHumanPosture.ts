@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { prepareRefitHumanPosture } from "./prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
@@ -40,7 +41,9 @@ export function prepareDisplayHumanPosture(
       ),
     );
     const displayed: IAutoMoviePose =
-      Object.keys(plants).length === 0 ? clamped : refit(clamped, plants, {}).pose;
+      Object.keys(plants).length === 0
+        ? clamped
+        : refit(clamped, plants, {}).pose;
     return posture.compression === undefined
       ? displayed
       : { ...displayed, compression: posture.compression };

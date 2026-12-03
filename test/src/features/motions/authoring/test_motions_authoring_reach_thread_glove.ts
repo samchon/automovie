@@ -59,20 +59,37 @@ const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
 export async function test_motions_authoring_reach_thread_glove(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const wearer: IAutoMovieMotionHumanPerformer = {
-    body, subject: "wearer", at: origin, yaw: 0,
+    body,
+    subject: "wearer",
+    at: origin,
+    yaw: 0,
     proficiency: { type: "level", level: "trained" },
   };
   const rest = new AutoMovieMotionHumanPerformance({
-    seed: "glove", performers: [wearer], props: [],
+    seed: "glove",
+    performers: [wearer],
+    props: [],
     composition: { type: "sequence", parts: [] },
   });
   const bones: IAutoMovieResolvedBones = rest.bones(wearer.subject)(0);
   const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
-  const centre: IAutoMovieVector3 = { x: shoulder.x + 0.09, y: shoulder.y - 0.3, z: shoulder.z + 0.34 };
-  const grip: IAutoMovieVector3 = socket(bones, "rightHand", body.surfaces.sockets.gripRight.point);
+  const centre: IAutoMovieVector3 = {
+    x: shoulder.x + 0.09,
+    y: shoulder.y - 0.3,
+    z: shoulder.z + 0.34,
+  };
+  const grip: IAutoMovieVector3 = socket(
+    bones,
+    "rightHand",
+    body.surfaces.sockets.gripRight.point,
+  );
   const garment: IGloveFixture = fixture(wearer, grip, centre, 0.137, 0.116);
   const source: AutoMovieMotionHumanPerformance = perform(wearer, garment);
-  const displayed: AutoMovieMotionHumanPerformance = perform(wearer, garment, source);
+  const displayed: AutoMovieMotionHumanPerformance = perform(
+    wearer,
+    garment,
+    source,
+  );
   const cloth = displayed.softRim(garment.glove.subject, "cuff");
   const original = source.softRim(garment.glove.subject, "cuff");
   const show = displayed.bones(wearer.subject);
@@ -80,22 +97,31 @@ export async function test_motions_authoring_reach_thread_glove(): Promise<void>
   const skin: IAutoMovieVector3 = body.surfaces.sockets.palmLeft.point;
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
   const crossing: IAutoMovieVector3 = socket(show(opening), "leftHand", skin);
-  const outline: IAutoMoviePlanarPoint = AutoMovieEnginePlanarGeometry.outlineCentroid(cloth(opening));
+  const outline: IAutoMoviePlanarPoint = AutoMovieEnginePlanarGeometry.outlineCentroid(
+    cloth(opening),
+  );
   const findings: string[] = [];
   if (!vclose(crossing, { ...outline, z: centre.z }, tolerance))
     findings.push(`the palm missed the off-grid cuff centre by ${vector.distance(crossing, { ...outline, z: centre.z })} m`);
-  const cuffShift: number = Math.max(...cloth(opening).map((point, index) => vector.distance(point, cloth(0)[index]!)));
+  const cuffShift: number = Math.max(
+    ...cloth(opening).map((point, index) => vector.distance(point, cloth(0)[index]!)),
+  );
   if (cuffShift < 0.015) findings.push(`the simulated cuff flexed by only ${cuffShift} m`);
 
   const supported: readonly AutoMovieHumanoidBone[] = ["leftFoot", "rightFoot"];
   const digits = body.colliders.segments.filter(({ bone }) =>
-    /^left(?:Hand|Thumb|Index|Middle|Ring|Little)/.test(bone));
-  const prepared = digits.flatMap(({ bone, shapes, offset, rotation }) => shapes.map((shape) => ({
-    bone: bone as AutoMovieHumanoidBone,
-    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
-    local: { position: offset, rotation },
-  })));
+    /^left(?:Hand|Thumb|Index|Middle|Ring|Little)/.test(bone),
+  );
+  const prepared = digits.flatMap(({ bone, shapes, offset, rotation }) =>
+    shapes.map((shape) => ({
+      bone: bone as AutoMovieHumanoidBone,
+      bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+      distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+        shape,
+      ),
+      local: { position: offset, rotation },
+    })),
+  );
   assert.ok(prepared.some(({ bone }) => bone === "leftThumbDistal"));
   assert.ok(prepared.some(({ bone }) => bone === "leftLittleDistal"));
   const heldAt: IAutoMovieVector3 = garment.marker;
@@ -109,14 +135,22 @@ export async function test_motions_authoring_reach_thread_glove(): Promise<void>
       if (!vclose(shown[index]!.worldPosition, bones[index]!.worldPosition, tolerance))
         findings.push(`${bone} lost its support at ${time} s`);
     }
-    const holding: IAutoMovieVector3 = socket(hold(time), "rightHand", body.surfaces.sockets.gripRight.point);
+    const holding: IAutoMovieVector3 = socket(
+      hold(time),
+      "rightHand",
+      body.surfaces.sockets.gripRight.point,
+    );
     if (!vclose(rim[0]!, holding, tolerance) || !vclose(holding, heldAt, tolerance))
       findings.push(`the independent holding hand lost its cuff point at ${time} s`);
     if (rim.some((point, i) => !vclose(point, original(time)[i]!, tolerance)))
       findings.push(`the wearer changed the independently solved cuff at ${time} s`);
     for (const piece of prepared) {
-      const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(shown[AutoMovieEngineBoneIndex[piece.bone]]!);
-      const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(frame)(piece.local);
+      const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+        shown[AutoMovieEngineBoneIndex[piece.bone]]!,
+      );
+      const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(frame)(
+        piece.local,
+      );
       const distance = piece.distance(pose);
       for (const [index, point] of rim.entries()) {
         const gap: number = distance(point, rim[(index + 1) % rim.length]!);
@@ -151,7 +185,9 @@ function perform(
       phases: [{ name: "wait", length, fixed: true, event: false }],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [],
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [],
     });
   }
   return new AutoMovieMotionHumanPerformance({
@@ -215,9 +251,14 @@ function fixture(
   for (let x: number = width; x > 0; --x) boundary.push([x, height]);
   for (let y: number = height; y > 0; --y) boundary.push([0, y]);
   const cuff: number[] = boundary.map(([x, y]): number => point(x, y, 0));
-  const seam: number[] = boundary.map(([x, y]): number => point(x, y, chamber / 2));
-  const front: number[][] = Array.from({ length: height + 1 }, (_, y): number[] =>
-    Array.from({ length: width + 1 }, (_, x): number => point(x, y, chamber)));
+  const seam: number[] = boundary.map(([x, y]): number =>
+    point(x, y, chamber / 2),
+  );
+  const front: number[][] = Array.from(
+    { length: height + 1 },
+    (_, y): number[] =>
+      Array.from({ length: width + 1 }, (_, x): number => point(x, y, chamber)),
+  );
   const outer: number[] = boundary.map(([x, y]): number => front[y]![x]!);
   for (const [i, first] of cuff.entries()) {
     const next: number = (i + 1) % cuff.length;
@@ -226,14 +267,20 @@ function fixture(
   }
   for (let y: number = 0; y < height; ++y)
     for (let x: number = 0; x < width; ++x) {
-      const ring: number[] = [front[y]![x]!, front[y]![x + 1]!, front[y + 1]![x + 1]!, front[y + 1]![x]!];
+      const ring: number[] = [
+        front[y]![x]!,
+        front[y]![x + 1]!,
+        front[y + 1]![x + 1]!,
+        front[y + 1]![x]!,
+      ];
       if ((y !== 1 || ![1, 3, 5, 7].includes(x)) && (y !== 0 || x !== 9)) {
         const [a, b, c, d] = ring;
         face(a!, b!, c!, d!);
         continue;
       }
       const tip: number[] = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(
-        ([column, row]): number => point(column!, row!, chamber + (y === 0 ? 0.037 : 0.058)),
+        ([column, row]): number =>
+          point(column!, row!, chamber + (y === 0 ? 0.037 : 0.058)),
       );
       for (const [i, first] of ring.entries()) {
         const next: number = (i + 1) % ring.length;
@@ -248,12 +295,22 @@ function fixture(
   const marker: IAutoMovieVector3 = nodes[pick]!;
   const corner: IAutoMovieVector3 = nodes[ear]!;
   const holder: IAutoMovieMotionHumanPerformer = {
-    ...wearer, subject: "holder", at: vector.subtract(marker, grip),
+    ...wearer,
+    subject: "holder",
+    at: vector.subtract(marker, grip),
   };
   const guide: IAutoMovieMotionHumanProp = {
-    subject: "cuff-guide", frame: { position: corner, rotation }, points: {},
+    subject: "cuff-guide",
+    frame: { position: corner, rotation },
+    points: {},
     motion(t: number): IAutoMovieRigidTransform {
-      return { position: { ...corner, y: corner.y - Math.min(thickness * 0.22, 0.028) * (t / end) }, rotation };
+      return {
+        position: {
+          ...corner,
+          y: corner.y - Math.min(thickness * 0.22, 0.028) * (t / end),
+        },
+        rotation,
+      };
     },
   };
   const anchors: IAutoMovieSoftAnchor[] = nodes.map((_, particle): IAutoMovieSoftAnchor => {
@@ -268,15 +325,31 @@ function fixture(
     return { id: `staging-${particle}`, particle, position: null };
   });
   const glove: IAutoMovieMotionHumanProp = {
-    subject: "glove", frame: { position: origin, rotation }, points: {},
+    subject: "glove",
+    frame: { position: origin, rotation },
+    points: {},
     soft: {
-      type: "indexed-cloth", version: 1, id: "glove-fabric", units: "meter",
+      type: "indexed-cloth",
+      version: 1,
+      id: "glove-fabric",
+      units: "meter",
       rest: nodes.flatMap(({ x, y, z }): number[] => [x, y, z]),
-      mass: nodes.map((): number => 0.004), indices, rims: { cuff: pick },
-      anchors, states: [], colliders: [], wind: null, selfCollision: false,
+      mass: nodes.map((): number => 0.004),
+      indices,
+      rims: { cuff: pick },
+      anchors,
+      states: [],
+      colliders: [],
+      wind: null,
+      selfCollision: false,
       solver: {
-        fixedStepDuration: 0.04, gravity: { x: 0, y: -2, z: 0 }, drag: 0.06,
-        iterations: 4, stretchCompliance: 0.004, referenceSpeed: 0.025, maxSteps: 64,
+        fixedStepDuration: 0.04,
+        gravity: { x: 0, y: -2, z: 0 },
+        drag: 0.06,
+        iterations: 4,
+        stretchCompliance: 0.004,
+        referenceSpeed: 0.025,
+        maxSteps: 64,
       },
     },
   };

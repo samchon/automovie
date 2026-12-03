@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRegripSite } from "./humanRegripSite";
 import type { IHumanRegripLine } from "./IHumanRegripLine";
+import { humanRegripSite } from "./humanRegripSite";
 
 /*
  * The site's +X line in the world. Any point on the line gives the same turn;

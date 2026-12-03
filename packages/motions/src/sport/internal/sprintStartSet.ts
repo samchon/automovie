@@ -17,19 +17,19 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSetChain } from "./sprintStartSetChain";
 import { sprintStartSetFit } from "./sprintStartSetFit";
 import { sprintStartSetHands } from "./sprintStartSetHands";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The set position's hips, pitch and feet for a body in front of a line.

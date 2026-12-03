@@ -82,19 +82,31 @@ export async function test_motions_carrier_vehicle_cabin_plan(): Promise<void> {
     seed: "vehicle-cabin",
   };
   const driving: AutoMovieMotionHumanVehicleCabin.IDrive = {
-    ...base, wheel: fixture.grips.right, mirror: reading, selector: lever,
+    ...base,
+    wheel: fixture.grips.right,
+    mirror: reading,
+    selector: lever,
   };
   const piloting: AutoMovieMotionHumanVehicleCabin.IPilot = {
-    ...base, yoke: fixture.grips.right, instrument: reading, throttle: lever,
+    ...base,
+    yoke: fixture.grips.right,
+    instrument: reading,
+    throttle: lever,
   };
   for (const row of [
     {
-      prepare: () => AutoMovieMotionHumanVehicleCabin.drive(motionActionContext(body, driving, options)),
+      prepare: () =>
+        AutoMovieMotionHumanVehicleCabin.drive(
+          motionActionContext(body, driving, options),
+        ),
       scan: "mirrorCheck",
       command: "shiftGear",
     },
     {
-      prepare: () => AutoMovieMotionHumanVehicleCabin.pilot(motionActionContext(body, piloting, options)),
+      prepare: () =>
+        AutoMovieMotionHumanVehicleCabin.pilot(
+          motionActionContext(body, piloting, options),
+        ),
       scan: "instrumentScan",
       command: "adjustThrottle",
     },
@@ -111,12 +123,20 @@ export async function test_motions_carrier_vehicle_cabin_plan(): Promise<void> {
         contact.support.subject === "carrier" && contact.support.point === point &&
         contact.start === 0 && contact.end === 1,
       ));
-    const primary = plan.contacts.find((contact) => contact.part === "rightHand");
-    assert.ok(primary?.support.kind === "prop" && primary.support.subject === "right" && primary.support.carries === false);
-    assert.ok(nclose(primary.start * plan.end, 0.75, 1e-12) && primary.end === 1);
+    const primary = plan.contacts.find(
+      (contact) => contact.part === "rightHand",
+    );
+    assert.ok(
+      primary?.support.kind === "prop" && primary.support.subject === "right" && primary.support.carries === false,
+    );
+    assert.ok(
+      nclose(primary.start * plan.end, 0.75, 1e-12) && primary.end === 1,
+    );
     assert.equal(plan.holds.length, 0);
 
-    const operating = plan.contacts.find((contact) => contact.part === "leftHand");
+    const operating = plan.contacts.find(
+      (contact) => contact.part === "leftHand",
+    );
     assert.ok(operating?.support.kind === "prop");
     assert.equal(operating.kind, "grip");
     assert.equal(operating.support.subject, "left");
@@ -125,7 +145,9 @@ export async function test_motions_carrier_vehicle_cabin_plan(): Promise<void> {
     assert.ok(nclose(operating.start * plan.end, 1.5, 1e-12));
     assert.ok(nclose(operating.end * plan.end, 2, 1e-12));
 
-    const claim = plan.claims.find((entry) => entry.holder.effector === "leftHand");
+    const claim = plan.claims.find(
+      (entry) => entry.holder.effector === "leftHand",
+    );
     assert.ok(claim);
     assert.equal(claim.entity, "left");
     assert.equal(claim.site, "bar");
@@ -143,16 +165,30 @@ export async function test_motions_carrier_vehicle_cabin_plan(): Promise<void> {
     );
     assert.ok(nclose(final, 4, 1e-10));
 
-    const read = vehicleRiderFixture.prepareRead(motionActionContext(body, {}, options), plan);
-    const replay = vehicleRiderFixture.prepareRead(motionActionContext(body, {}, options), row.prepare());
+    const read = vehicleRiderFixture.prepareRead(
+      motionActionContext(body, {}, options),
+      plan,
+    );
+    const replay = vehicleRiderFixture.prepareRead(
+      motionActionContext(body, {}, options),
+      row.prepare(),
+    );
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const rightHand = body.poseResolution.prepareBones(["rightHand"]);
     function wrist(t: number): IAutoMovieVector3 {
-      return rightHand.map(display(read(t)))[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      return rightHand.map(
+        display(read(t)),
+      )[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
     }
     const early: IAutoMovieVector3 = wrist(1);
     const late: IAutoMovieVector3 = wrist(2.25);
-    assert.ok(vclose(late, { ...early, z: early.z + 0.1 }, AutoMovieEngineFilmTolerance.SLIP));
+    assert.ok(
+      vclose(
+        late,
+        { ...early, z: early.z + 0.1 },
+        AutoMovieEngineFilmTolerance.SLIP,
+      ),
+    );
     assert.ok(vclose(wrist(1), early, 1e-10));
     assert.ok(vclose(read(2.25).root, replay(2.25).root, 1e-10));
     assert.ok(nclose(read(2.25).root.z - fixture.posture.root.z, 0.18, 1e-8));
@@ -172,9 +208,13 @@ export async function test_motions_carrier_vehicle_cabin_plan(): Promise<void> {
 
 /** Give the rail a single limited hinge and a grip that rides its rotation. */
 function hinged(prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp {
-  const bar: IAutoMovieAffordance = { ...prop.affordances![0]!, rides: "hinge" };
+  const bar: IAutoMovieAffordance = {
+    ...prop.affordances![0]!,
+    rides: "hinge",
+  };
   const pivot: IAutoMovieVector3 = {
-    ...bar.frame.translation, x: bar.frame.translation.x + 0.12,
+    ...bar.frame.translation,
+    x: bar.frame.translation.x + 0.12,
   };
   const hinge: IAutoMovieAffordance = {
     id: "hinge",
@@ -183,14 +223,21 @@ function hinged(prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp {
     travel: 20,
     frame: { ...bar.frame, translation: pivot },
   };
-  const rotate = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const rotate = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   return {
     ...prop,
     affordances: [bar, hinge],
     articulate: (state): IAutoMovieMotionHumanProp.IPosed => {
       const rotation = rotate(state.hinge ?? 0);
       const turn = AutoMovieEngineRigidTransform.prepareCompose({
-        position: AutoMovieEngineVector3.subtract(pivot, AutoMovieEngineQuaternion.rotateVector(rotation, pivot)),
+        position: AutoMovieEngineVector3.subtract(
+          pivot,
+          AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+        ),
         rotation,
       });
       const posed: IAutoMovieRigidTransform = turn({
@@ -198,7 +245,17 @@ function hinged(prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp {
         rotation: bar.frame.rotation,
       });
       return {
-        affordances: [{ ...bar, frame: { ...bar.frame, translation: posed.position, rotation: posed.rotation } }, hinge],
+        affordances: [
+          {
+            ...bar,
+            frame: {
+              ...bar.frame,
+              translation: posed.position,
+              rotation: posed.rotation,
+            },
+          },
+          hinge,
+        ],
         shapes: prop.shapes ?? [],
       };
     },

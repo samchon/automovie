@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanClimbLadder,
 } from "@automovie/interface";
+
 import { HumanLadder } from "../../climbing/internal/HumanLadder";
 import { planLadderAccess } from "../../climbing/internal/planLadderAccess";
 import { planTreeClimb } from "../../climbing/internal/planTreeClimb";
@@ -28,7 +29,10 @@ function prepareCourse(
   if (route.type !== "rope" && hands !== undefined && !(hands.includes("left") && hands.includes("right")))
     throw unsupported("hands", hands, "the staged courses require both hands");
   const { offset }: IAutoMovieMotionHumanActionContext = context;
-  const at: IAutoMovieMotionHumanActionContext = { ...context, offset: offset + start };
+  const at: IAutoMovieMotionHumanActionContext = {
+    ...context,
+    offset: offset + start,
+  };
   let source: IAutoMovieMotionHumanActionPlan;
   switch (route.type) {
     case "ladder": {
@@ -39,7 +43,9 @@ function prepareCourse(
           reason: "the course changes by a nonzero whole number of rungs",
           fix: "give a positive rung count for ascent or a negative count for descent",
         });
-      const direction: IAutoMovieMotionHumanClimbLadder.Direction = route.rungs < 0 ? "down" : "up";
+      const direction: IAutoMovieMotionHumanClimbLadder.Direction = route.rungs < 0
+        ? "down"
+        : "up";
       if (route.landing === undefined) {
         if (direction === "down")
           return planHumanAction(
@@ -72,7 +78,10 @@ function prepareCourse(
           reason: "the landing direction and signed rung count disagree",
           fix: "match the landing direction to the sign of rungs",
         });
-      const landing: IAutoMovieMotionHumanClimbLadder.ILanding = { ...route.landing, direction };
+      const landing: IAutoMovieMotionHumanClimbLadder.ILanding = {
+        ...route.landing,
+        direction,
+      };
       source = planLadderAccess(
         { ...at, params: { ladder: route.ladder, rungs: count, landing } },
         HumanLadder(at, route.ladder),
@@ -92,14 +101,23 @@ function prepareCourse(
     case "hands":
       return prepareBaseHandsCourse(at, route, horizon);
     case "rope":
-      return prepareBaseRopeCourse(context, route, hands ?? ["left", "right"], start, horizon);
+      return prepareBaseRopeCourse(
+        context,
+        route,
+        hands ?? ["left", "right"],
+        start,
+        horizon,
+      );
   }
   return planHumanAction(source, at);
 }
 
 function unsupported(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind: "affordance", axis, value, reason,
+    kind: "affordance",
+    axis,
+    value,
+    reason,
     fix: "stage a two-handed ladder, branch or hand-over-hand course",
   });
 }

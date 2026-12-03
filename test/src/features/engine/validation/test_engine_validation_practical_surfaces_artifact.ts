@@ -1,11 +1,12 @@
-import {
-  appendPracticalSurfacesArtifact
-} from "../../../../../packages/engine/src/validation/internal/appendPracticalSurfacesArtifact";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMoviePracticalSurfaceTrack,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  appendPracticalSurfacesArtifact,
+} from "../../../../../packages/engine/src/validation/internal/appendPracticalSurfacesArtifact";
 
 /**
  * An authored material cue must resolve to one model part on one placement.

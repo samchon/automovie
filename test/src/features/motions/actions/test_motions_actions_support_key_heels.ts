@@ -11,15 +11,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import {
   prepareSupportKeyHeels,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeyHeels";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
-import {
-  prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 
 /**
  * A foot set down anew under a stated stance posture holds that posture's

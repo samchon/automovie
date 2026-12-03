@@ -5,17 +5,9 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanAuditRange } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of a subtraction, degrees. */
-const ROUNDING: number = 1e-9;
-
-/**
- * Both ankles' dorsiflexion, degrees: within the loaded limit, past the
- * unloaded.
- */
-const FLEXION: number = 30;
 
 /**
  * `AutoMovieMotionHumanAuditRange.unloaded` reads a foot that bears no weight
@@ -121,3 +113,12 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_unloaded(
     { overshoot: { value: 0, time: 0, where: "none" }, share: 0 },
   );
 }
+
+/** Rounding of a subtraction, degrees. */
+const ROUNDING: number = 1e-9;
+
+/**
+ * Both ankles' dorsiflexion, degrees: within the loaded limit, past the
+ * unloaded.
+ */
+const FLEXION: number = 30;

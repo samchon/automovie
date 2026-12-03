@@ -1,16 +1,16 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanArmSurfaceLift } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSurfaceLift";
 import { TestValidator } from "@nestia/e2e";
 
-import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
-import { nclose } from "../../internal/nclose";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmSurfaceLiftReading } from "../../../../../packages/motions/src/posture/internal/IHumanArmSurfaceLiftReading";
+import { prepareHumanArmSurfaceLift } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSurfaceLift";
+import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
+import { nclose } from "../../internal/nclose";
 
 /** Two multiplications, one sum and the square root in the unit 3–4–5 triangle. */
 const SPHERE_ROUNDING: number = 4 * Number.EPSILON;

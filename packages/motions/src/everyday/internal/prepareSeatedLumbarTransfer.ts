@@ -11,13 +11,13 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { prepareSeatedPairDepth } from "./prepareSeatedPairDepth";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
+import { prepareSeatedPairDepth } from "./prepareSeatedPairDepth";
 
 /*
  * Find how much flexion the thorax must take from the lumbar spine when the
@@ -40,10 +40,7 @@ export function prepareSeatedLumbarTransfer(
     "rightUpperLeg",
   );
   const requested: readonly AutoMovieHumanoidBone[] = ["spine"];
-  const readSpine: IHumanPoseBones = preparePoseBones(
-    body,
-    requested,
-  );
+  const readSpine: IHumanPoseBones = preparePoseBones(body, requested);
   const placeSpine: ReturnType<typeof prepareHumanCollidersPlaced<undefined>> =
     prepareHumanCollidersPlaced(body, requested);
   const frozen: ReturnType<typeof GymnasticsFlight.prepareFrozen> =
@@ -67,10 +64,7 @@ export function prepareSeatedLumbarTransfer(
     const chest: NonNullable<typeof pose.joints.chest> = pose.joints.chest ?? [
       0, 0, 0,
     ];
-    const limit: number = Math.min(
-      spine[0],
-      (maximum ?? chest[0]) - chest[0],
-    );
+    const limit: number = Math.min(spine[0], (maximum ?? chest[0]) - chest[0]);
     if (limit <= 0) return 0;
     const placed: ReturnType<typeof place> = place(
       readBones(resolve(pose).pose),

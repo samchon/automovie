@@ -4,60 +4,60 @@ import {
   AutoMovieServiceNodeKind,
   AutoMovieServiceUnit,
   AutoMovieWetGrade,
-  type IAutoMovieAppendServiceInsideSpace,
-  type IAutoMovieAppendServiceNetworkNodes,
-  type IAutoMovieAppendServiceNetworkSegments,
   IAutoMovieBoundaryFace,
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltElement,
-  type IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintViolation,
   IAutoMovieFluidDomain,
   IAutoMovieFluidDrain,
   IAutoMovieFluidSource,
-  type IAutoMovieLowerServiceNetwork,
-  type IAutoMovieLowerWetZoneDrainage,
   IAutoMovieModel,
   IAutoMoviePlanarPoint,
-  type IAutoMovieProfilePoint,
   IAutoMoviePropBox,
+  IAutoMovieServiceNetwork,
+  IAutoMovieServiceNode,
+  IAutoMovieServicePenetration,
+  IAutoMovieServicePort,
+  IAutoMovieServiceSegment,
+  IAutoMovieServiceSystem,
+  IAutoMovieStageSetPiece,
+  IAutoMovieValidation,
+  IAutoMovieVector3,
+  IAutoMovieWetZone,
+  type IAutoMovieAppendServiceInsideSpace,
+  type IAutoMovieAppendServiceNetworkNodes,
+  type IAutoMovieAppendServiceNetworkSegments,
+  type IAutoMovieBuiltEnvironment,
+  type IAutoMovieLowerServiceNetwork,
+  type IAutoMovieLowerWetZoneDrainage,
+  type IAutoMovieProfilePoint,
   type IAutoMovieServiceAnalysisSupport,
   type IAutoMovieServiceCheckReport,
   type IAutoMovieServiceClash,
   type IAutoMovieServiceEnvelopeObstructions,
-  IAutoMovieServiceNetwork,
   type IAutoMovieServiceNetworkSchematic,
-  IAutoMovieServiceNode,
-  IAutoMovieServicePenetration,
-  IAutoMovieServicePort,
   type IAutoMovieServiceSchematic,
-  IAutoMovieServiceSegment,
-  IAutoMovieServiceSystem,
   type IAutoMovieServiceSystemLoad,
   type IAutoMovieServiceSystemReach,
-  IAutoMovieStageSetPiece,
   type IAutoMovieSubjectContribution,
   type IAutoMovieValidateServiceNetwork,
   type IAutoMovieValidateWetZones,
-  IAutoMovieValidation,
-  IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieViolationCollector,
-  IAutoMovieWetZone,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineProp } from "../film/AutoMovieEngineProp";
 import { AutoMovieEngineSweep } from "../geometry/AutoMovieEngineSweep";
-import { AutoMovieEngineServiceEpsilon } from "./AutoMovieEngineServiceEpsilon";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { wastePortsOf } from "./internal/wastePortsOf";
-import { requireSystem } from "./internal/requireSystem";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
-import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineServiceEpsilon } from "./AutoMovieEngineServiceEpsilon";
+import { requireSystem } from "./internal/requireSystem";
+import { wastePortsOf } from "./internal/wastePortsOf";
 
 /** Public operations for Auto Movie Engine Service. */
 export namespace AutoMovieEngineService {
@@ -758,7 +758,10 @@ export namespace AutoMovieEngineService {
         Math.abs(local.z) - face.thickness / 2,
       );
 
-    const corners: IAutoMoviePlanarPoint[] = sleeveCorners(local, sleeve.radius);
+    const corners: IAutoMoviePlanarPoint[] = sleeveCorners(
+      local,
+      sleeve.radius,
+    );
     if (!AutoMovieEnginePlanarGeometry.polygonInside(corners, face.outline))
       out.push(
         "type",
@@ -933,7 +936,11 @@ export namespace AutoMovieEngineService {
         throw new Error(
           `wet zone "${zone.id}" cites drain node "${id}", which the network does not declare`,
         );
-      const cell: ILowerWetZoneDrainageCellShape = cellOf(domain, node, zone.id);
+      const cell: ILowerWetZoneDrainageCellShape = cellOf(
+        domain,
+        node,
+        zone.id,
+      );
       for (const port of wastePortsOf(node, systems))
         drains.push({
           id: derivedId(zone.id, port.id, domain, "drain"),
@@ -1503,7 +1510,10 @@ export namespace AutoMovieEngineService {
           ? (forward.get(current) ?? [])
           : system.flow === "to-root"
             ? (backward.get(current) ?? [])
-            : [...(forward.get(current) ?? []), ...(backward.get(current) ?? [])];
+            : [
+                ...(forward.get(current) ?? []),
+                ...(backward.get(current) ?? []),
+              ];
       for (const candidate of next)
         if (!reached.has(candidate)) {
           reached.add(candidate);
@@ -1561,7 +1571,9 @@ export namespace AutoMovieEngineService {
       environment.spaces.map((space: IAutoMovieBuiltSpace): string => space.id),
     );
     const elementIds: Set<string> = new Set(
-      environment.elements.map((item: IAutoMovieBuiltElement): string => item.id),
+      environment.elements.map(
+        (item: IAutoMovieBuiltElement): string => item.id,
+      ),
     );
     const boundaryIds: Set<string> = new Set(
       environment.boundaries.map(

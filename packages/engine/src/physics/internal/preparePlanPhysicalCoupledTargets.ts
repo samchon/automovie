@@ -15,16 +15,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "./PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
-import { prepareInitialPhysicalContactTargets } from "./prepareInitialPhysicalContactTargets";
-import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTargetBones";
-import type { preparePhysicalContactBindingAdmission } from "./preparePhysicalContactBindingAdmission";
 import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
+import { prepareInitialPhysicalContactTargets } from "./prepareInitialPhysicalContactTargets";
+import type { preparePhysicalContactBindingAdmission } from "./preparePhysicalContactBindingAdmission";
+import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTargetBones";
 import { preparePhysicalContactTargetRows } from "./preparePhysicalContactTargetRows";
 import { prepareSolvePhysicalTargetForest } from "./prepareSolvePhysicalTargetForest";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Prepare the fits of a scene's mutually adjustable groups.

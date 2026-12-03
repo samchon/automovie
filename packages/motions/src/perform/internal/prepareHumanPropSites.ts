@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropReader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropReader,
+} from "@automovie/interface";
+
 import { prepareHumanPropSite } from "./prepareHumanPropSite";
 
 /* The named site readers of a resolved prop, using its displayed frame. */

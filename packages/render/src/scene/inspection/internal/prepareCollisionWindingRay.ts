@@ -6,13 +6,6 @@ import type {
 
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 
-type ISurface = Pick<
-  AutoMovieRenderInspectionGeometry.ISurface,
-  "triangles" | "values"
->;
-type IHierarchy = IAutoMovieMeshQueryHierarchy<IAutoMovieSpatialQueryEntry>;
-type ISign = -1 | 0 | 1;
-
 /**
  * Prepare the signed intersection degree of a closed posed triangle chain.
  *
@@ -37,6 +30,13 @@ export function prepareCollisionWindingRay(
       ? countCrossings(surface, hierarchy, point)
       : undefined;
 }
+type ISurface = Pick<
+  AutoMovieRenderInspectionGeometry.ISurface,
+  "triangles" | "values"
+>;
+type IHierarchy = IAutoMovieMeshQueryHierarchy<IAutoMovieSpatialQueryEntry>;
+
+type ISign = -1 | 0 | 1;
 
 function hasDirectedCycle({ triangles, values }: ISurface): boolean {
   if (triangles.length < 12) return false;
@@ -82,7 +82,11 @@ function countCrossings(
   if (node.type === "branch") {
     const left: number | undefined = countCrossings(surface, node.left, point);
     if (left === undefined) return undefined;
-    const right: number | undefined = countCrossings(surface, node.right, point);
+    const right: number | undefined = countCrossings(
+      surface,
+      node.right,
+      point,
+    );
     return right === undefined ? undefined : left + right;
   }
   const { triangles, values } = surface;
@@ -164,8 +168,7 @@ function crossing(
   const sAB: ISign = certifiedSign(ab, boundAB);
   const sBC: ISign = certifiedSign(bc, boundBC);
   const sCA: ISign = certifiedSign(ca, boundCA);
-  if (Math.min(sAB, sBC, sCA) < 0 && Math.max(sAB, sBC, sCA) > 0)
-    return 0;
+  if (Math.min(sAB, sBC, sCA) < 0 && Math.max(sAB, sBC, sCA) > 0) return 0;
   if (sAB === 0 || sBC === 0 || sCA === 0) return undefined;
   const ax: number = a.x - point.x;
   const bx: number = b.x - point.x;

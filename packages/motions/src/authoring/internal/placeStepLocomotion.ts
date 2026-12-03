@@ -107,7 +107,9 @@ export namespace placeStepLocomotion {
             ? plan.posture
             : (plan.preparePosture?.(channels) ?? plan.posture),
       );
-      const settled: IAutoMovieMotionHumanPosture = reads.at(-1)!(last.plan.end);
+      const settled: IAutoMovieMotionHumanPosture = reads.at(-1)!(
+        last.plan.end,
+      );
       return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
         if (t >= arrival) return settled;
         const index: number = stageAt(t) - 1;
@@ -175,8 +177,7 @@ export namespace placeStepLocomotion {
           const next: number = (count[stem] ?? 0) + 1;
           count[stem] = next;
           events.push({ ...event, name: `${stem}${next}`, time });
-        } else if (stage === last)
-          events.push({ ...event, time });
+        } else if (stage === last) events.push({ ...event, time });
       }
       return events;
     });

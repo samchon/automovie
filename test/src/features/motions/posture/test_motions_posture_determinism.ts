@@ -1,14 +1,14 @@
 import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanKnot } from "../../../../../packages/motions/src/posture/internal/IHumanKnot";
+import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 import { parametrizeHumanPath } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanPath";
-import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/prepareMinimizeHumanBrent";
 import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
 import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
-import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/prepareMinimizeHumanBrent";
 
 /** The instants read, in ascending order. */
 const ASCENDING: readonly number[] = Array.from(
@@ -20,64 +20,6 @@ const ASCENDING: readonly number[] = Array.from(
 const SCRAMBLED: readonly number[] = ASCENDING.map(
   (_: number, i: number): number => ASCENDING[(i * 37) % ASCENDING.length]!,
 );
-
-/** A curve through knots with a hold, timed optimally. */
-function trajectory(): IPrepareHumanKnotTrajectoryTrajectory {
-  return prepareHumanKnotTrajectory(
-    [
-      [0, 0],
-      [1, 0.5],
-      [1.5, -0.2],
-    ].map((position: number[], k: number): IHumanKnot => ({
-      position,
-      dwell: k === 1 ? 0.3 : 0,
-    })),
-    {
-      kind: "optimal",
-      segments: [
-        { velocity: 1, acceleration: 2 },
-        { velocity: 0.8, acceleration: 1 },
-      ],
-      precision: 1e-4,
-      overshoot: 0.01,
-    },
-  );
-}
-
-/** A sampled trajectory of a smooth value with a mark and a break. */
-function sampled(): (seconds: number) => number[] {
-  return prepareHumanSampledTrajectory({
-    start: 0,
-    end: 3,
-    marks: [0.9],
-    breaks: [2.1],
-    sample: (t: number): number[] => [Math.sin(2 * t), Math.cos(t)],
-    tolerance: { kind: "absolute", absolute: 1e-4 },
-    step: 1e-3,
-  });
-}
-
-/** A map of reads at the instants, in the given order, keyed by instant. */
-function reads(
-  read: (seconds: number) => readonly number[],
-  order: readonly number[],
-): Map<number, readonly number[]> {
-  return new Map(
-    order.map((t: number): [number, readonly number[]] => [t, read(t)]),
-  );
-}
-
-/** Whether two read maps hold bitwise-equal values at every instant. */
-function identical(
-  a: Map<number, readonly number[]>,
-  b: Map<number, readonly number[]>,
-): boolean {
-  return ASCENDING.every((t: number): boolean =>
-    a
-      .get(t)!
-      .every((v: number, c: number): boolean => Object.is(v, b.get(t)![c])),
-  );
-}
 
 /**
  * The primitives are deterministic and their readers pure: preparing the same
@@ -166,5 +108,63 @@ export function test_motions_posture_determinism(): void {
     equal(knots().times, knots().times) &&
       equal(topp(), topp()) &&
       Object.is(brent().at, brent().at),
+  );
+}
+
+/** A curve through knots with a hold, timed optimally. */
+function trajectory(): IPrepareHumanKnotTrajectoryTrajectory {
+  return prepareHumanKnotTrajectory(
+    [
+      [0, 0],
+      [1, 0.5],
+      [1.5, -0.2],
+    ].map((position: number[], k: number): IHumanKnot => ({
+      position,
+      dwell: k === 1 ? 0.3 : 0,
+    })),
+    {
+      kind: "optimal",
+      segments: [
+        { velocity: 1, acceleration: 2 },
+        { velocity: 0.8, acceleration: 1 },
+      ],
+      precision: 1e-4,
+      overshoot: 0.01,
+    },
+  );
+}
+
+/** A sampled trajectory of a smooth value with a mark and a break. */
+function sampled(): (seconds: number) => number[] {
+  return prepareHumanSampledTrajectory({
+    start: 0,
+    end: 3,
+    marks: [0.9],
+    breaks: [2.1],
+    sample: (t: number): number[] => [Math.sin(2 * t), Math.cos(t)],
+    tolerance: { kind: "absolute", absolute: 1e-4 },
+    step: 1e-3,
+  });
+}
+
+/** A map of reads at the instants, in the given order, keyed by instant. */
+function reads(
+  read: (seconds: number) => readonly number[],
+  order: readonly number[],
+): Map<number, readonly number[]> {
+  return new Map(
+    order.map((t: number): [number, readonly number[]] => [t, read(t)]),
+  );
+}
+
+/** Whether two read maps hold bitwise-equal values at every instant. */
+function identical(
+  a: Map<number, readonly number[]>,
+  b: Map<number, readonly number[]>,
+): boolean {
+  return ASCENDING.every((t: number): boolean =>
+    a
+      .get(t)!
+      .every((v: number, c: number): boolean => Object.is(v, b.get(t)![c])),
   );
 }

@@ -24,7 +24,10 @@ export function prepareWalkLegBehind(
     return Math.acos(
       Math.min(
         1,
-        Math.max(-1, (aa + d ** 2 - bb) / (twice * Math.max(d, WALK_LEG_COINCIDENT))),
+        Math.max(
+          -1,
+          (aa + d ** 2 - bb) / (twice * Math.max(d, WALK_LEG_COINCIDENT)),
+        ),
       ),
     );
   };

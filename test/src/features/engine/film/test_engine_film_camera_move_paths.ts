@@ -2,8 +2,8 @@ import { AutoMovieEngineCamera } from "@automovie/engine";
 import {
   IAutoMovieCamera,
   IAutoMovieCameraAction,
-  type IAutoMovieFramedSubject,
   IAutoMovieVector3,
+  type IAutoMovieFramedSubject,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -21,22 +21,6 @@ const CAMERA: IAutoMovieCamera = {
   far: 1000,
   depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
 };
-
-function frame(
-  move: IAutoMovieCameraAction["move"],
-  start: number = 0,
-  duration: number | "auto" = "auto",
-): IAutoMovieCameraAction {
-  return {
-    verb: "frame",
-    actor: "cam",
-    start,
-    duration,
-    framing: "full",
-    move,
-    on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
-  };
-}
 
 /**
  * Pins the moving paths and the builder's edge branches. Subject height 2 at
@@ -316,4 +300,20 @@ export function test_engine_film_camera_move_paths(): void {
     }),
     null,
   );
+}
+
+function frame(
+  move: IAutoMovieCameraAction["move"],
+  start: number = 0,
+  duration: number | "auto" = "auto",
+): IAutoMovieCameraAction {
+  return {
+    verb: "frame",
+    actor: "cam",
+    start,
+    duration,
+    framing: "full",
+    move,
+    on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
+  };
 }

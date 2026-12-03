@@ -3,75 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { diffCaptureFindings } from "../../../../../packages/render/src/capture/internal/diffCaptureFindings";
 
-type Audit = IAutoMovieInspectionDiagnostics.IAudit;
-
-function finding(): IAutoMovieInspectionDiagnostics.IFinding {
-  return {
-    check: "contact",
-    key: "hand-prop",
-    code: "contact-gap",
-    paths: ["hero/hand"],
-    category: "error",
-    confidence: "confirmed",
-    message: "gap",
-    witness: {},
-  };
-}
-
-/** A finding sampled at 1 fps and coverage on the same or a slower grid. */
-function audit(props: {
-  episode: boolean;
-  checked: boolean;
-  slow?: boolean;
-}): Audit {
-  return {
-    episodes: props.episode
-      ? [
-          {
-            scope: "s",
-            first: {
-              time: { filmTime: 1, outputFrame: 1 },
-              finding: finding(),
-            },
-            worst: {
-              time: { filmTime: 1, outputFrame: 1 },
-              finding: finding(),
-            },
-            last: { filmTime: 2, outputFrame: 2 },
-            samples: 2,
-            sampledShotClock: true,
-          },
-        ]
-      : [],
-    coverage: props.checked
-      ? [
-          {
-            scope: "s",
-            first: { filmTime: 0, outputFrame: 0 },
-            last: { filmTime: 4, outputFrame: props.slow === true ? 2 : 4 },
-            samples: props.slow === true ? 3 : 5,
-            sampledShotClock: true,
-            coverage: {
-              check: "contact",
-              key: "hand-prop",
-              required: true,
-              success: true,
-            },
-          },
-        ]
-      : [],
-    observedOutputFrames: props.checked
-      ? props.slow === true
-        ? 3
-        : 5
-      : props.episode
-        ? 2
-        : 0,
-    hasBlockingFinding: false,
-    unresolvedRequiredCoverage: false,
-  };
-}
-
 /**
  * `diffCaptureFindings` compares the findings of two rounds.
  *
@@ -165,4 +96,73 @@ export function test_render_capture_diff_capture_findings(): void {
       : null,
     ["same", ["not-sampled"]],
   );
+}
+
+type Audit = IAutoMovieInspectionDiagnostics.IAudit;
+
+function finding(): IAutoMovieInspectionDiagnostics.IFinding {
+  return {
+    check: "contact",
+    key: "hand-prop",
+    code: "contact-gap",
+    paths: ["hero/hand"],
+    category: "error",
+    confidence: "confirmed",
+    message: "gap",
+    witness: {},
+  };
+}
+
+/** A finding sampled at 1 fps and coverage on the same or a slower grid. */
+function audit(props: {
+  episode: boolean;
+  checked: boolean;
+  slow?: boolean;
+}): Audit {
+  return {
+    episodes: props.episode
+      ? [
+          {
+            scope: "s",
+            first: {
+              time: { filmTime: 1, outputFrame: 1 },
+              finding: finding(),
+            },
+            worst: {
+              time: { filmTime: 1, outputFrame: 1 },
+              finding: finding(),
+            },
+            last: { filmTime: 2, outputFrame: 2 },
+            samples: 2,
+            sampledShotClock: true,
+          },
+        ]
+      : [],
+    coverage: props.checked
+      ? [
+          {
+            scope: "s",
+            first: { filmTime: 0, outputFrame: 0 },
+            last: { filmTime: 4, outputFrame: props.slow === true ? 2 : 4 },
+            samples: props.slow === true ? 3 : 5,
+            sampledShotClock: true,
+            coverage: {
+              check: "contact",
+              key: "hand-prop",
+              required: true,
+              success: true,
+            },
+          },
+        ]
+      : [],
+    observedOutputFrames: props.checked
+      ? props.slow === true
+        ? 3
+        : 5
+      : props.episode
+        ? 2
+        : 0,
+    hasBlockingFinding: false,
+    unresolvedRequiredCoverage: false,
+  };
 }

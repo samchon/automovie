@@ -3,16 +3,21 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
-import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
-import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
-import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
-import type { IHumanFreeCurveIntervalsScope } from "./IHumanFreeCurveIntervalsScope";
 import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKnot";
+import type { IHumanFreeCurveIntervalsScope } from "./IHumanFreeCurveIntervalsScope";
+import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
+import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
+import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
 
 /*
  * The knots of a free-leg curve (`prepareHumanFreeCurve`) from its origin
@@ -41,12 +46,12 @@ export function prepareHumanFreeCurveIntervals({
   return (
     scope: Omit<IHumanFreeCurveIntervalsScope, "at" | "correct">,
   ): IHumanFreeCurveIntervalsKnot[] => {
-  const { origin }: typeof scope = scope;
-  const span: number = Math.abs(scope.end - scope.start);
-  if (span === 0) return [];
-  const sign: number = scope.end > scope.start ? 1 : -1;
+    const { origin }: typeof scope = scope;
+    const span: number = Math.abs(scope.end - scope.start);
+    if (span === 0) return [];
+    const sign: number = scope.end > scope.start ? 1 : -1;
   // The limbs in the order the origin's fit wrote their seeds.
-  const limbs: readonly ((seeds: Seeds) => Seed)[] = Object.keys(origin.seeds)
+    const limbs: readonly ((seeds: Seeds) => Seed)[] = Object.keys(origin.seeds)
     .map(seedAt)
     .filter((seedOf: (seeds: Seeds) => Seed): boolean => {
       const seed: Seed = seedOf(origin.seeds);
@@ -54,18 +59,18 @@ export function prepareHumanFreeCurveIntervals({
     });
 
   // Each leg's swivel, unwrapped against the knot the solve continues.
-  function swivels(
+    function swivels(
     anchor: IHumanFreeCurveFitAnchor,
     near: readonly number[] | undefined,
   ): number[] {
-    return limbs.map((seedOf: (seeds: Seeds) => Seed, c: number): number => {
-      const swivel: number = seedOf(anchor.seeds)!.swivel;
-      if (near === undefined) return swivel;
-      const turn: number = swivel - near[c]!;
-      return near[c]! + turn - 360 * Math.round(turn / 360);
-    });
-  }
-  const knots: IPrepareHumanAdaptiveKnotsSeededKnots<
+      return limbs.map((seedOf: (seeds: Seeds) => Seed, c: number): number => {
+        const swivel: number = seedOf(anchor.seeds)!.swivel;
+        if (near === undefined) return swivel;
+        const turn: number = swivel - near[c]!;
+        return near[c]! + turn - 360 * Math.round(turn / 360);
+      });
+    }
+    const knots: IPrepareHumanAdaptiveKnotsSeededKnots<
     IHumanFreeCurveFitAnchor | undefined
   > = prepareHumanSeededKnots<IHumanFreeCurveFitAnchor | undefined>({
     start: 0,
@@ -115,13 +120,13 @@ export function prepareHumanFreeCurveIntervals({
   });
 
   // The chain from the origin outward, up to the first knot whose fit failed.
-  const out: IHumanFreeCurveIntervalsKnot[] = [];
-  for (let k: number = 1; k < knots.times.length; ++k) {
-    const anchor: IHumanFreeCurveFitAnchor | undefined = knots.payloads[k];
-    if (anchor === undefined) break;
-    out.push({ ratio: scope.start + sign * knots.times[k]!, anchor });
-  }
-  return out;
+    const out: IHumanFreeCurveIntervalsKnot[] = [];
+    for (let k: number = 1; k < knots.times.length; ++k) {
+      const anchor: IHumanFreeCurveFitAnchor | undefined = knots.payloads[k];
+      if (anchor === undefined) break;
+      out.push({ ratio: scope.start + sign * knots.times[k]!, anchor });
+    }
+    return out;
   };
 }
 
@@ -156,8 +161,7 @@ function excludesFootTurn(
   raw: IAutoMovieMotionHumanPosture,
   prior: IHumanFreeCurveFitAnchor,
 ): boolean {
-  if (raw.rotation !== undefined || !humanPostureRawEligible(raw))
-    return false;
+  if (raw.rotation !== undefined || !humanPostureRawEligible(raw)) return false;
   const goals: readonly IAutoMovieHumanLimbGoal[] = Object.values(raw.limbs);
   if (goals.length * 3 !== prior.rotations.length) return false;
   for (let index: number = 0; index < goals.length; ++index) {

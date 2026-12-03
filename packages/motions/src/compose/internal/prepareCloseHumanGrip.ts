@@ -28,11 +28,11 @@ import type {
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanGripRestOverlap } from "./prepareHumanGripRestOverlap";
 import { HUMAN_GRIP_CLOSING } from "./HUMAN_GRIP_CLOSING";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { prepareHumanGripChain } from "./prepareHumanGripChain";
 import { prepareHumanGripPhalanges } from "./prepareHumanGripPhalanges";
+import { prepareHumanGripRestOverlap } from "./prepareHumanGripRestOverlap";
 
 /*
  * Close a hand's digits on an object. On a box thinner than the digits'

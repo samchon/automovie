@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -7,11 +8,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareMeasureHumanReach } from "./prepareMeasureHumanReach";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 
 /*
  * A limb's reach toward a point on a posture.

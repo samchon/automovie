@@ -2,23 +2,23 @@ import {
   IAutoMovieDiagnostic,
   IAutoMovieFormationMotion,
   IAutoMovieFormationSlotMotion,
+  IAutoMovieSpace,
+  IAutoMovieVector3,
   type IAutoMovieFormationSlotPlacement,
   type IAutoMovieShotContract,
-  IAutoMovieSpace,
   type IAutoMovieValidateFormationGround,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
+import type { IFormationCarry } from "./IFormationCarry";
+import type { IFormationGroundEscape } from "./IFormationGroundEscape";
+import type { IFormationMemberPoint } from "./IFormationMemberPoint";
 import { engineDiagnostic } from "./engineDiagnostic";
-import { prepareFormationGroundEscape } from "./prepareFormationGroundEscape";
 import { formationGroundMembers } from "./formationGroundMembers";
 import { formationGroundSampleTimes } from "./formationGroundSampleTimes";
 import { formationSlotGroundSampleTimes } from "./formationSlotGroundSampleTimes";
-import type { IFormationMemberPoint } from "./IFormationMemberPoint";
-import type { IFormationGroundEscape } from "./IFormationGroundEscape";
-import type { IFormationCarry } from "./IFormationCarry";
+import { prepareFormationGroundEscape } from "./prepareFormationGroundEscape";
 
 /**
  * Sample actual placed members against authored space coverage and height,
@@ -46,7 +46,10 @@ export function validateAutoMovieFormationGround(
         cue.formation === formation.id,
     );
     const sampleMotion =
-      AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(own, formation.id);
+      AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
+        own,
+        formation.id,
+      );
     const slots = sampleMotion.prepareSlots(formation);
     // The outermost members, carried as points through the same transform the
     // runtime places them with, plus every member a cue singles out. The

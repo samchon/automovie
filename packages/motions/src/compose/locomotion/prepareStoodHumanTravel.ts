@@ -7,6 +7,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HUMAN_TRAVEL_FEET as FEET } from "./HUMAN_TRAVEL_FEET";
@@ -30,43 +31,40 @@ export function prepareStoodHumanTravel(
   );
   const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   return (posture) => {
-  const pose: IAutoMovieMotionHumanActionContext["entry"]["pose"] =
+    const pose: IAutoMovieMotionHumanActionContext["entry"]["pose"] =
     resolve(posture).pose;
-  const bones: IAutoMovieResolvedBones = bonesOf(pose);
-  function foot(
+    const bones: IAutoMovieResolvedBones = bonesOf(pose);
+    function foot(
     was: IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide],
     bone: IAutoMovieResolvedBone,
   ): IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide] {
+      return {
+        ...was,
+        ankle: bone.worldPosition,
+        rotation: bone.worldRotation,
+        planted: true,
+        velocity: still,
+        acceleration: still,
+        spin: still,
+      };
+    }
     return {
-      ...was,
-      ankle: bone.worldPosition,
-      rotation: bone.worldRotation,
-      planted: true,
-      velocity: still,
-      acceleration: still,
-      spin: still,
+      ...entry,
+      posture,
+      pose,
+      velocity: { ...entry.velocity, linear: still },
+      feet: {
+        left: foot(entry.feet.left, bones[AutoMovieEngineBoneIndex.leftFoot]!),
+        right: foot(
+          entry.feet.right,
+          bones[AutoMovieEngineBoneIndex.rightFoot]!,
+        ),
+      },
+      supports: [
+        { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
+        { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
+      ],
+      base: { kind: "standing" },
     };
-  }
-  return {
-    ...entry,
-    posture,
-    pose,
-    velocity: { ...entry.velocity, linear: still },
-    feet: {
-      left: foot(
-        entry.feet.left,
-        bones[AutoMovieEngineBoneIndex.leftFoot]!,
-      ),
-      right: foot(
-        entry.feet.right,
-        bones[AutoMovieEngineBoneIndex.rightFoot]!,
-      ),
-    },
-    supports: [
-      { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
-      { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
-    ],
-    base: { kind: "standing" },
-  };
   };
 }

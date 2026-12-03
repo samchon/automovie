@@ -14,12 +14,6 @@ import { HumanSupportCarry } from "../../../../../packages/motions/src/carrier/i
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of a few trigonometric products, degrees and metres. */
-const ROUNDING: number = 1e-9;
-
-/** The chest's share of the trunk's turn (`AutoMovieMotionHumanTrunk.CHEST`). */
-const CHEST: number = 0.6;
-
 /**
  * Check world-fixed aim from a translating or rotating support.
  *
@@ -38,7 +32,11 @@ const CHEST: number = 0.6;
  * @evidence contracts/development/testing.md#independent-expectations The expected yaw follows the eye-to-target triangle, and the fixture calculates root-pivot rotation and the authored trunk proportions directly.
  */
 export function test_motions_carrier_human_support_aim(): void {
-  const yawRotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const yawRotation = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   const aim: IAutoMovieMotionHumanSupportAim.IAim = {
     pivot: { x: 0, y: 1.6, z: 0 },
     target: { x: 0, y: 1.6, z: 10 },
@@ -94,10 +92,7 @@ export function test_motions_carrier_human_support_aim(): void {
       },
     },
   };
-  const aimed: IAutoMovieMotionHumanPosture = prepared.posture(
-    slid,
-    posture,
-  );
+  const aimed: IAutoMovieMotionHumanPosture = prepared.posture(slid, posture);
   const r: number = (yaw * Math.PI) / 180;
   TestValidator.predicate(
     "re-aimed",
@@ -133,3 +128,9 @@ export function test_motions_carrier_human_support_aim(): void {
     1,
   );
 }
+
+/** Rounding of a few trigonometric products, degrees and metres. */
+const ROUNDING: number = 1e-9;
+
+/** The chest's share of the trunk's turn (`AutoMovieMotionHumanTrunk.CHEST`). */
+const CHEST: number = 0.6;

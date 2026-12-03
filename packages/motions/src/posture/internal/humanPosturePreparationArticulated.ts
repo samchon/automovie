@@ -1,5 +1,9 @@
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+} from "@automovie/interface";
+
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture } from "@automovie/interface";
 
 /*
  * A placed posture as the articulation its solve reached: the placed root,

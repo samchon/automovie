@@ -70,7 +70,12 @@ export function test_engine_physics_projectile_first_contact(): void {
   const hit: IAutoMovieHit | null =
     AutoMovieEnginePhysicalProjectile.firstContact(
       arrow,
-      [AutoMovieEnginePhysicalProjectile.shapeCollider("post", shape, { type: "static", pose })],
+      [
+        AutoMovieEnginePhysicalProjectile.shapeCollider("post", shape, {
+          type: "static",
+          pose,
+        }),
+      ],
       { start: 0, end: 1 },
       { radius: 0, tail: { x: 0, y: 0, z: -0.7 }, thickness: 0.06 },
     );
@@ -144,11 +149,10 @@ export function test_engine_physics_projectile_first_contact(): void {
     AutoMovieEnginePhysicalProjectile.firstContact(
       arrow,
       [
-        AutoMovieEnginePhysicalProjectile.shapeCollider(
-          "left",
-          post(10, 0.2),
-          { type: "sampled", at: () => pose },
-        ),
+        AutoMovieEnginePhysicalProjectile.shapeCollider("left", post(10, 0.2), {
+          type: "sampled",
+          at: () => pose,
+        }),
         AutoMovieEnginePhysicalProjectile.shapeCollider(
           "right",
           post(10, -0.2),

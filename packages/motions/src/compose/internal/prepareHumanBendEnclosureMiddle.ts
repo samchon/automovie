@@ -1,10 +1,10 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
+import { HUMAN_BEND_ENCLOSURE_DEGREES } from "./HUMAN_BEND_ENCLOSURE_DEGREES";
 import { HUMAN_BEND_ENCLOSURE_FLOOR } from "./HUMAN_BEND_ENCLOSURE_FLOOR";
 import { HUMAN_BEND_ENCLOSURE_SLACK } from "./HUMAN_BEND_ENCLOSURE_SLACK";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
-import { HUMAN_BEND_ENCLOSURE_DEGREES } from "./HUMAN_BEND_ENCLOSURE_DEGREES";
 
 /*
  * The middle angle `asin(s)` over `[low, high]` of its parameter.
@@ -18,7 +18,9 @@ export function prepareHumanBendEnclosureMiddle(
 ): (low: number, high: number) => IHumanBendEnclosureInterval | null {
   const range: (low: number, high: number) => IHumanBendEnclosureInterval =
     prepareHumanBendEnclosureRange(sine);
-  const pole: number = Math.sqrt(1 - HUMAN_BEND_ENCLOSURE_FLOOR * HUMAN_BEND_ENCLOSURE_FLOOR);
+  const pole: number = Math.sqrt(
+    1 - HUMAN_BEND_ENCLOSURE_FLOOR * HUMAN_BEND_ENCLOSURE_FLOOR,
+  );
   return (low: number, high: number): IHumanBendEnclosureInterval | null => {
     const values: IHumanBendEnclosureInterval = range(low, high);
     if (values[0] < -pole || values[1] > pole) return null;
@@ -42,7 +44,9 @@ function prepareHumanBendEnclosureRange(
   const amplitude: number = Math.hypot(f.b, f.c);
   const peak: number = Math.atan2(f.c, f.b) * HUMAN_BEND_ENCLOSURE_DEGREES;
   const peaks: (low: number, high: number) => boolean = prepareWithin(peak);
-  const dips: (low: number, high: number) => boolean = prepareWithin(peak + 180);
+  const dips: (low: number, high: number) => boolean = prepareWithin(
+    peak + 180,
+  );
   return (low: number, high: number): IHumanBendEnclosureInterval => {
     const ends: IHumanBendEnclosureInterval = [at(low), at(high)];
     const least: number = Math.min(ends[0], ends[1]);

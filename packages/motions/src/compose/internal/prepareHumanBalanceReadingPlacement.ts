@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 
 /*

@@ -1,7 +1,7 @@
 import {
-  type AutoMovieArchetypeTrajectory,
   AutoMovieArchetypeManoeuvre,
   AutoMovieArchetypeRefusal,
+  type AutoMovieArchetypeTrajectory,
 } from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
@@ -24,75 +24,6 @@ const RANGE: AutoMovieArchetypeManoeuvre.ISpeedRange = {
   minimum: 1,
   maximum: 6,
 };
-
-/**
- * A two-second trajectory input with analytic time and distance, and a supplied
- * root frame. No trajectory planner or horse is needed by the samples.
- *
- * @param root The root position at the requested second, metres.
- * @param yaw The root heading at the requested second, degrees.
- * @returns The trajectory reader the primitives consume.
- */
-function trajectory(
-  root: (seconds: number) => IAutoMovieVector3,
-  yaw: (seconds: number) => number,
-): AutoMovieArchetypeTrajectory.IPlan {
-  return {
-    kind: "plan",
-    trajectory: {
-      kind: "timed",
-      samples: [{ time: 0, ...root(0) }, { time: 2, ...root(2) }],
-    },
-    end: 2,
-    length: 4,
-    peak: 2,
-    bends: [],
-    instants: [],
-    legSpans: [],
-    when: (distance: number): number => Math.min(2, Math.max(0, distance / 2)),
-    at: (seconds: number): AutoMovieArchetypeTrajectory.IState => {
-      const t: number = Math.min(2, Math.max(0, seconds));
-      return {
-        distance: 2 * t,
-        progress: 2 * t,
-        speed: 2,
-        curvature: 0,
-        reverse: false,
-        placement: {
-          translation: root(t),
-          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-            { x: 0, y: 1, z: 0 },
-          )(yaw(t)),
-          scale: { x: 1, y: 1, z: 1 },
-        },
-      };
-    },
-  };
-}
-
-/** Whether a timed sample lies at an independently specified floor point. */
-function atPoint(
-  sample: AutoMovieArchetypeTrajectory.ISample | undefined,
-  seconds: number,
-  point: IAutoMovieVector3,
-): boolean {
-  return (
-    sample !== undefined &&
-    sample.time === seconds &&
-    vclose({ x: sample.x, y: sample.y ?? 0, z: sample.z }, point, ROUNDING)
-  );
-}
-
-/** Observe an admission refusal without swallowing other failures. */
-function refused(task: () => unknown): AutoMovieArchetypeRefusal | undefined {
-  try {
-    task();
-  } catch (error: unknown) {
-    if (error instanceof AutoMovieArchetypeRefusal) return error;
-    throw error;
-  }
-  return undefined;
-}
 
 /**
  * The geometry and admission of arc, wheel, station and follower samples, and
@@ -205,7 +136,10 @@ export function test_archetypes_core_manoeuvre(): void {
 
   const windows: AutoMovieArchetypeManoeuvre.IWindow[] =
     AutoMovieArchetypeManoeuvre.facing(
-      trajectory((): IAutoMovieVector3 => ORIGIN, (t: number): number => 360 * t),
+      trajectory(
+        (): IAutoMovieVector3 => ORIGIN,
+        (t: number): number => 360 * t,
+      ),
       { x: 1, y: 0, z: 0 },
       30,
       30,
@@ -222,4 +156,73 @@ export function test_archetypes_core_manoeuvre(): void {
           nclose(window.to, i + 1 / 4, WINDOW),
       ),
   );
+}
+
+/**
+ * A two-second trajectory input with analytic time and distance, and a supplied
+ * root frame. No trajectory planner or horse is needed by the samples.
+ *
+ * @param root The root position at the requested second, metres.
+ * @param yaw The root heading at the requested second, degrees.
+ * @returns The trajectory reader the primitives consume.
+ */
+function trajectory(
+  root: (seconds: number) => IAutoMovieVector3,
+  yaw: (seconds: number) => number,
+): AutoMovieArchetypeTrajectory.IPlan {
+  return {
+    kind: "plan",
+    trajectory: {
+      kind: "timed",
+      samples: [{ time: 0, ...root(0) }, { time: 2, ...root(2) }],
+    },
+    end: 2,
+    length: 4,
+    peak: 2,
+    bends: [],
+    instants: [],
+    legSpans: [],
+    when: (distance: number): number => Math.min(2, Math.max(0, distance / 2)),
+    at: (seconds: number): AutoMovieArchetypeTrajectory.IState => {
+      const t: number = Math.min(2, Math.max(0, seconds));
+      return {
+        distance: 2 * t,
+        progress: 2 * t,
+        speed: 2,
+        curvature: 0,
+        reverse: false,
+        placement: {
+          translation: root(t),
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
+            { x: 0, y: 1, z: 0 },
+          )(yaw(t)),
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      };
+    },
+  };
+}
+
+/** Whether a timed sample lies at an independently specified floor point. */
+function atPoint(
+  sample: AutoMovieArchetypeTrajectory.ISample | undefined,
+  seconds: number,
+  point: IAutoMovieVector3,
+): boolean {
+  return (
+    sample !== undefined &&
+    sample.time === seconds &&
+    vclose({ x: sample.x, y: sample.y ?? 0, z: sample.z }, point, ROUNDING)
+  );
+}
+
+/** Observe an admission refusal without swallowing other failures. */
+function refused(task: () => unknown): AutoMovieArchetypeRefusal | undefined {
+  try {
+    task();
+  } catch (error: unknown) {
+    if (error instanceof AutoMovieArchetypeRefusal) return error;
+    throw error;
+  }
+  return undefined;
 }

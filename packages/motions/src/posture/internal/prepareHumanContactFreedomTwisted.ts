@@ -1,5 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * The asked rotation turned about an axis of the hand by the hand's twist

@@ -13,8 +13,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanHand,
-  IAutoMovieResolvedBone,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -29,10 +29,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-
-const ROUNDING: number = 1e-9;
-const PALM_RADIUS: number = 0.04;
-const BREADTH_ROUNDING: number = 1e-8;
 
 /**
  * Derives the grip's freedom in the resting hand's frame.
@@ -321,3 +317,7 @@ export async function test_motions_compose_contact_freedom_derived(): Promise<vo
       refusal.value === "missing",
   );
 }
+const ROUNDING: number = 1e-9;
+const PALM_RADIUS: number = 0.04;
+
+const BREADTH_ROUNDING: number = 1e-8;

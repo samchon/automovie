@@ -7,13 +7,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanBalanceReading } from "./prepareHumanBalanceReading";
-import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
+
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
 import { HUMAN_BALANCE_TOLERANCE } from "./HUMAN_BALANCE_TOLERANCE";
+import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
+import { prepareHumanBalanceReading } from "./prepareHumanBalanceReading";
 
 /*
  * The hips' backward shift that puts the whole-body centre of mass over the
@@ -135,7 +136,11 @@ export function prepareHumanBalanceShift(
       (r: IHumanBalanceReadingReading): number => (r.flat ? 0 : 1),
       false,
     );
-    const backward: (from: number) => IShiftFirst = prepareFirst(1, ahead, true);
+    const backward: (from: number) => IShiftFirst = prepareFirst(
+      1,
+      ahead,
+      true,
+    );
     const forward: (from: number) => IShiftFirst = prepareFirst(
       -1,
       (r: IHumanBalanceReadingReading): number => -ahead(r),

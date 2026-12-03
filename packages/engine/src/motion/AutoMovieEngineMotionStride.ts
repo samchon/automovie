@@ -121,7 +121,9 @@ export namespace AutoMovieEngineMotionStride {
     const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
 
     // Include the stances that bound a swing at either end of the window.
-    const first: number = Math.floor(props.cycle.turns(props.start) - touchdown);
+    const first: number = Math.floor(
+      props.cycle.turns(props.start) - touchdown,
+    );
     const ending: number = Math.floor(props.cycle.turns(props.end) - touchdown);
     let last: number = ending;
     const stances: IIndexed[] = [];
@@ -334,7 +336,9 @@ function prepareRanged(
     let maxZ: number = -Infinity;
     const nodes: IRangeNode[] | undefined = verify ? [] : undefined;
     function bound(t: number): void {
-      const frame: IAutoMovieTransform = t === middle ? middleFrame : carrier(t);
+      const frame: IAutoMovieTransform = t === middle
+        ? middleFrame
+        : carrier(t);
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         frame.rotation,
       );
@@ -506,13 +510,15 @@ function prepareSample(
     const next = stances[index + 1];
     return {
       stance,
-      swing: next === undefined ? null : {
-        span: next.start - stance.end,
-        x: next.position.x - stance.position.x,
-        y: next.position.y - stance.position.y,
-        z: next.position.z - stance.position.z,
-        turn: ((((next.heading - stance.heading) % 360) + 540) % 360) - 180,
-      },
+      swing: next === undefined
+        ? null
+        : {
+            span: next.start - stance.end,
+            x: next.position.x - stance.position.x,
+            y: next.position.y - stance.position.y,
+            z: next.position.z - stance.position.z,
+            turn: ((((next.heading - stance.heading) % 360) + 540) % 360) - 180,
+          },
     };
   });
   const firstAfter: (t: number) => number =

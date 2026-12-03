@@ -74,7 +74,9 @@ export function test_perform_motion_actor_timeline(): void {
   }
   TestValidator.equals(
     "empty action set",
-    Object.keys(AutoMovieEnginePerformance.compilePerformance([], synth).performances),
+    Object.keys(
+      AutoMovieEnginePerformance.compilePerformance([], synth).performances,
+    ),
     [],
   );
 }

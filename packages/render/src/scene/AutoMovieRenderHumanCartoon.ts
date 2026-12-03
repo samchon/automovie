@@ -568,8 +568,10 @@ export namespace AutoMovieRenderHumanCartoon {
 
   /** A mouth action's separate left and right intensities in [0, 1]. */
   export interface IBilateralMouthIntensity {
-    /** Left intensity. */ left: number;
-    /** Right intensity. */ right: number;
+    /** Left intensity. */
+    left: number;
+    /** Right intensity. */
+    right: number;
   }
 
   /** One eye's gaze; omitted coordinates are zero degrees. */

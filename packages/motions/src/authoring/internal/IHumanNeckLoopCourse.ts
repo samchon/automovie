@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
 } from "@automovie/interface";
+
 import { placeOverHeadPath } from "../../dressing/internal/placeOverHeadPath";
 
 interface ILoopCourse {

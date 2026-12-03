@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -66,28 +67,31 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
     ],
   });
   const poses: readonly IAutoMovieRigidTransform[] = route.path.frames;
-  const bearing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(context, {
-    phases,
-    prop: props.prop,
-    frame: { type: "world", transform: IDENTITY },
-    recourse: [],
-    holders: [
-      { side: route.side, site: route.hold.id, end: "release" },
-      {
-        side: route.other,
-        site: route.brace.id,
-        ...(route.bothHeld ? {} : { start: "lifted" }),
-        end: releasedEarly ? "cleared" : "release",
-      },
-    ],
-    path: [
-      { time: "start", pose: poses[0]! },
-      { time: "lifted", pose: poses[1]! },
-      { time: "cleared", pose: poses[2]! },
-      ...(releasedEarly ? [] : [{ time: "nape" as const, pose: poses[3]! }]),
-      { time: "placed", pose: poses.at(-1)! },
-    ],
-  });
+  const bearing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(
+    context,
+    {
+      phases,
+      prop: props.prop,
+      frame: { type: "world", transform: IDENTITY },
+      recourse: [],
+      holders: [
+        { side: route.side, site: route.hold.id, end: "release" },
+        {
+          side: route.other,
+          site: route.brace.id,
+          ...(route.bothHeld ? {} : { start: "lifted" }),
+          end: releasedEarly ? "cleared" : "release",
+        },
+      ],
+      path: [
+        { time: "start", pose: poses[0]! },
+        { time: "lifted", pose: poses[1]! },
+        { time: "cleared", pose: poses[2]! },
+        ...(releasedEarly ? [] : [{ time: "nape" as const, pose: poses[3]! }]),
+        { time: "placed", pose: poses.at(-1)! },
+      ],
+    },
+  );
   return joinHumanParts([
     ...(route.bothHeld
       ? []

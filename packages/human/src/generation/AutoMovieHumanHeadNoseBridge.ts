@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineNaturalSpline,
   AutoMovieEngineEnvelope,
+  AutoMovieEngineNaturalSpline,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadCompiled,

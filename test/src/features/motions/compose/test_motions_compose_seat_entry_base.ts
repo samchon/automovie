@@ -5,9 +5,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanBaseUnder } from "../../../../../packages/motions/src/compose/internal/humanBaseUnder";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { prepareReadHumanSupports } from "../../../../../packages/motions/src/perform/internal/prepareReadHumanSupports";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * The base used by an upper-body act keeps the support at its entry cut.
@@ -74,8 +74,8 @@ export function test_motions_compose_seat_entry_base(): void {
   const contact:
     | IAutoMovieMotionHumanActionPlan["contacts"][number]
     | undefined = bearing.contacts.find(
-    (window): boolean => window.part === "seat",
-  );
+      (window): boolean => window.part === "seat",
+    );
   TestValidator.predicate(
     "the seat bears in its own material frame for the entire held base",
     contact?.kind === "seat" &&

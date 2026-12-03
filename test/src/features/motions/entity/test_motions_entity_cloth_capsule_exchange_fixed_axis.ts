@@ -35,7 +35,10 @@ export function test_motions_entity_cloth_capsule_exchange_fixed_axis(): void {
   const props: IExchange = {
     ...fixtureProps,
     domain: { ...fixtureProps.domain, rest: [0, 0, 1 / 4, 1, 0, 0, 1, 0, 1] },
-    rotation: { axis: { x: 0, y: 2, z: 0 }, momentOfInertia: 1 / (16 * Math.PI) },
+    rotation: {
+      axis: { x: 0, y: 2, z: 0 },
+      momentOfInertia: 1 / (16 * Math.PI),
+    },
   };
   const tolerance: number = 1e-12;
   const first: number = props.start + 1 / 4;
@@ -43,7 +46,10 @@ export function test_motions_entity_cloth_capsule_exchange_fixed_axis(): void {
   const plan: IPlan = prepare(props);
   const firstRoot: IAutoMovieRigidTransform = plan.prop.pose(first).root;
   const secondRoot: IAutoMovieRigidTransform = plan.prop.pose(second).root;
-  const [a, b]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(plan, second);
+  const [a, b]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(
+    plan,
+    second,
+  );
   TestValidator.predicate(
     "the impulse first changes velocity, then rotates the offset poles about the translating midpoint",
     nclose(plan.at(first).positions[0]!, 1 / 16, tolerance) &&
@@ -60,9 +66,16 @@ export function test_motions_entity_cloth_capsule_exchange_fixed_axis(): void {
 
   const [zero, one, two, three]: IExchange["pins"] = props.pins;
   const rotatedPin: IExchange["pins"] = [
-    zero!, one!, [{ particle: 1, position: { x: 1 / 4, y: 0, z: 0 } }, two![1]!], three!,
+    zero!,
+    one!,
+    [{ particle: 1, position: { x: 1 / 4, y: 0, z: 0 } }, two![1]!],
+    three!,
   ];
-  const linear: IPlan = prepare({ ...props, pins: rotatedPin, rotation: undefined });
+  const linear: IPlan = prepare({
+    ...props,
+    pins: rotatedPin,
+    rotation: undefined,
+  });
   refuses({ ...props, pins: rotatedPin }, "$input.pins[2][0].position");
   const option: NonNullable<IExchange["rotation"]> = props.rotation!;
   const longitudinal: IPlan = prepare({
@@ -72,19 +85,31 @@ export function test_motions_entity_cloth_capsule_exchange_fixed_axis(): void {
   const body: IExchange["prop"]["bodies"][number] = props.prop.bodies[0]!;
   const alignedCenter: IPlan = prepare({
     ...props,
-    prop: { ...props.prop, bodies: [{ ...body, body: { ...body.body, centerOfMass: { x: 1 / 8, y: 0, z: 1 / 4 } } }] },
+    prop: {
+      ...props.prop,
+      bodies: [
+        {
+          ...body,
+          body: { ...body.body, centerOfMass: { x: 1 / 8, y: 0, z: 1 / 4 } },
+        },
+      ],
+    },
   });
   const offsetCenter: IPlan = prepare({
     ...props,
     prop: {
       ...props.prop,
-      bodies: [{
-        ...body,
-        body: { ...body.body, centerOfMass: { x: 1 / 8, y: 0, z: 1 / 8 } },
-      }],
+      bodies: [
+        {
+          ...body,
+          body: { ...body.body, centerOfMass: { x: 1 / 8, y: 0, z: 1 / 8 } },
+        },
+      ],
     },
   });
-  const offsetRoot: IAutoMovieRigidTransform = offsetCenter.prop.pose(second).root;
+  const offsetRoot: IAutoMovieRigidTransform = offsetCenter.prop.pose(
+    second,
+  ).root;
   TestValidator.predicate(
     "an authored center both halves the angular impulse and fixes the rotation pivot",
     qclose(offsetRoot.rotation, { x: 0, y: -Math.sin(Math.PI / 8), z: 0, w: Math.cos(Math.PI / 8) }, tolerance) &&

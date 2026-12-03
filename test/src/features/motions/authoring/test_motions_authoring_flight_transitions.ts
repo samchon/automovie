@@ -66,12 +66,25 @@ export async function test_motions_authoring_flight_transitions(): Promise<void>
  */
 async function checkBounce(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const level: number = standing.entry.feet.left.ankle.y -
     body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    props: [{ subject: "bed", frame: world({ x: 0, y: level, z: 0 }).transform, points: {} }],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      props: [
+        {
+          subject: "bed",
+          frame: world({ x: 0, y: level, z: 0 }).transform,
+          points: {},
+        },
+      ],
+    },
+  );
   const g: number = AutoMovieEngineGravity.STANDARD;
   const weight: number = body.massModel.mass * g;
   const push: number = 0.25;
@@ -101,13 +114,21 @@ async function checkBounce(): Promise<void> {
       nclose(timing.takeoffs[1]!, deepest + (Math.PI * depth) / (2 * secondSpeed), 1e-5),
   );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "bout", length: timing.duration, fixed: true, event: false }],
+    phases: [
+      { name: "bout", length: timing.duration, fixed: true, event: false },
+    ],
   });
   const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.bounce(
-    context, { ...props, phases, start: "start", end: "end" },
+    context,
+    { ...props, phases, start: "start", end: "end" },
   );
   const read = AutoMovieMotionHumanEvaluator.prepareRead(
-    body, AutoMovieMotionHumanAuthoring.prepare(context, { phases, base: part, parts: [] }),
+    body,
+    AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: part,
+      parts: [],
+    }),
   );
   const shown = (t: number): IAutoMovieMotionHumanPosture =>
     read(t, [], undefined, context.entry.posture);
@@ -140,7 +161,8 @@ async function checkBounce(): Promise<void> {
     ["leftFoot", "plant", { kind: "prop", subject: "bed" }],
     ["rightFoot", "plant", { kind: "prop", subject: "bed" }],
   ]);
-  TestValidator.equals("each flight publishes three ordered events",
+  TestValidator.equals(
+    "each flight publishes three ordered events",
     part.events.map((event): string => event.name),
     ["takeoff0", "apex0", "touchdown0", "takeoff1", "apex1", "touchdown1"],
   );
@@ -150,8 +172,10 @@ async function checkBounce(): Promise<void> {
   const fractional = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanFlight.bounced(context, { ...props, count: 1.5 }),
   );
-  TestValidator.equals("the measured refusals identify the parameter",
-    [shortened?.axis, fractional?.axis], ["apex", "count"],
+  TestValidator.equals(
+    "the measured refusals identify the parameter",
+    [shortened?.axis, fractional?.axis],
+    ["apex", "count"],
   );
 }
 
@@ -177,14 +201,19 @@ async function checkArrest(): Promise<void> {
   const hold: number = 0.2;
   const props: IAutoMovieMotionHumanFlight.IArrest<"start" | "wait" | "descent" | "end"> =
     { phases, start: "descent", end: "end", drop, stop, hold };
-  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.arrest(context, props);
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.arrest(
+    context,
+    props,
+  );
   const g: number = AutoMovieEngineGravity.STANDARD;
   const speed: number = Math.sqrt(2 * g * drop);
   const top: number = context.entry.pose.root!.translation.y;
   const braking: number = (speed ** 2) / (2 * (top - drop - stop));
   const caught: number = phases.time("descent") + speed / g;
   const stopped: number = caught + speed / braking;
-  TestValidator.equals("arrest publishes its stages in order", part.events.map((event) => event.name),
+  TestValidator.equals(
+    "arrest publishes its stages in order",
+    part.events.map((event) => event.name),
     ["caught", "stopped", "land"],
   );
   TestValidator.predicate("event times follow the measured speed and braking",
@@ -192,9 +221,19 @@ async function checkArrest(): Promise<void> {
       nclose(part.events[1]!.time, stopped, 1e-12),
   );
   const read = AutoMovieMotionHumanEvaluator.prepareRead(
-    body, AutoMovieMotionHumanAuthoring.prepare(context, { phases, base: part, parts: [] }),
+    body,
+    AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: part,
+      parts: [],
+    }),
   );
-  const y = (t: number): number => read(t, [], undefined, context.entry.posture).root.y;
+  const y = (t: number): number => read(
+    t,
+    [],
+    undefined,
+    context.entry.posture,
+  ).root.y;
   const d: number = 1e-4;
   TestValidator.predicate("the catch preserves speed, then the stopped root holds",
     nclose(y(caught), top - drop, 1e-10) &&
@@ -204,9 +243,14 @@ async function checkArrest(): Promise<void> {
       nclose(y(phases.end - d), 0, 1e-8),
   );
   const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanFlight.arrest(context, { ...props, deceleration: braking / 2 }),
+    AutoMovieMotionHumanFlight.arrest(context, {
+      ...props,
+      deceleration: braking / 2,
+    }),
   );
-  TestValidator.equals("braking is admitted against the bound", [refusal?.kind, refusal?.axis],
+  TestValidator.equals(
+    "braking is admitted against the bound",
+    [refusal?.kind, refusal?.axis],
     ["parameter", "deceleration"],
   );
 }
@@ -223,7 +267,10 @@ async function checkArrest(): Promise<void> {
  */
 async function checkSwing(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const hips: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "link", link: "hips" },
   })(0).position;
@@ -231,7 +278,11 @@ async function checkSwing(): Promise<void> {
   const radius: number = Math.hypot(0.8, 2);
   const omega: number = Math.sqrt(g / radius);
   const theta: number = Math.atan(0.8 / 2);
-  const anchor: IAutoMovieVector3 = { x: hips.x + 0.8, y: hips.y + 2, z: hips.z };
+  const anchor: IAutoMovieVector3 = {
+    x: hips.x + 0.8,
+    y: hips.y + 2,
+    z: hips.z,
+  };
   const time: number = Math.PI / (2 * omega);
   const flight: number = Math.sqrt(0.5 / g);
   const restHip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
@@ -247,55 +298,88 @@ async function checkSwing(): Promise<void> {
     y: anchor.y - radius - 0.25 - landHipOffset.y,
     z: hips.z - landHipOffset.z,
   };
-  const timed: IAutoMovieMotionHumanFlight.ISwung = AutoMovieMotionHumanFlight.swung(context, {
-    anchor: world(anchor), landing: world(landing),
-  });
+  const timed: IAutoMovieMotionHumanFlight.ISwung = AutoMovieMotionHumanFlight.swung(
+    context,
+    {
+      anchor: world(anchor),
+      landing: world(landing),
+    },
+  );
   TestValidator.predicate("the tangent reaches the lower plane from period divided by four",
     nclose(timed.release, time, 5e-4) &&
       nclose(timed.touchdown - timed.release, flight, 5e-4) &&
       nclose(timed.duration - timed.touchdown, 0.35, 1e-12),
   );
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    context.entry.pose,
+  );
   const left: IAutoMovieVector3 = palm(bones, "palmLeft");
   const right: IAutoMovieVector3 = palm(bones, "palmRight");
-  const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(right, left);
+  const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    right,
+    left,
+  );
   const rope: IAutoMovieMotionHumanProp = {
     subject: "rope",
     points: {},
     frame: world(anchor).transform,
-    affordances: [{
-      kind: "bar",
-      id: "grip",
-      extent: null,
-      length: AutoMovieEngineVector3.length(between),
-      frame: {
-        translation: AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.prepareLerp(left, right)(0.5), anchor,
-        ),
-        rotation: AutoMovieEngineMath.rotationBetween({ x: 1, y: 0, z: 0 }, between),
-        scale: { x: 1, y: 1, z: 1 },
+    affordances: [
+      {
+        kind: "bar",
+        id: "grip",
+        extent: null,
+        length: AutoMovieEngineVector3.length(between),
+        frame: {
+          translation: AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.prepareLerp(left, right)(0.5),
+            anchor,
+          ),
+          rotation: AutoMovieEngineMath.rotationBetween(
+            { x: 1, y: 0, z: 0 },
+            between,
+          ),
+          scale: { x: 1, y: 1, z: 1 },
+        },
       },
-    }],
+    ],
   };
-  const posed: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { props: [rope] });
+  const posed: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { props: [rope] },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(posed, {
     phases: [
       { name: "held", length: timed.release, fixed: true, event: false },
-      { name: "release", length: timed.duration - timed.release, fixed: true, event: false },
+      {
+        name: "release",
+        length: timed.duration - timed.release,
+        fixed: true,
+        event: false,
+      },
     ],
   });
-  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.swing(posed, {
-    phases,
-    start: "start",
-    release: "release",
-    end: "end",
-    anchor: world(anchor),
-    landing: world(landing),
-    rope: { type: "site", entity: "rope", site: "grip" },
-  });
-  TestValidator.equals("the performer grips the prop, then plants on the landing",
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.swing(
+    posed,
+    {
+      phases,
+      start: "start",
+      release: "release",
+      end: "end",
+      anchor: world(anchor),
+      landing: world(landing),
+      rope: { type: "site", entity: "rope", site: "grip" },
+    },
+  );
+  TestValidator.equals(
+    "the performer grips the prop, then plants on the landing",
     part.contacts.map((contact) => [contact.part, contact.kind]),
-    [["leftHand", "grip"], ["rightHand", "grip"], ["leftFoot", "plant"], ["rightFoot", "plant"]],
+    [
+      ["leftHand", "grip"],
+      ["rightHand", "grip"],
+      ["leftFoot", "plant"],
+      ["rightFoot", "plant"],
+    ],
   );
   TestValidator.predicate("the grip and the prop track end at the measured release",
     part.tracks.some((track): boolean => track.type === "prop" && track.prop === "rope" &&
@@ -304,7 +388,12 @@ async function checkSwing(): Promise<void> {
     nclose(part.contacts[2]!.start * phases.end, timed.touchdown, 1e-12),
   );
   const show = AutoMovieMotionHumanEvaluator.prepareRead(
-    body, AutoMovieMotionHumanAuthoring.prepare(posed, { phases, base: part, parts: [] }),
+    body,
+    AutoMovieMotionHumanAuthoring.prepare(posed, {
+      phases,
+      base: part,
+      parts: [],
+    }),
   );
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const timeInSwing: number = timed.release / 2;
@@ -315,12 +404,19 @@ async function checkSwing(): Promise<void> {
   const pivoted = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
     AutoMovieEngineMath.degrees(angle),
   );
-  for (const [name, first] of [["palmLeft", left], ["palmRight", right]] as const) {
+  for (const [name, first] of [
+    ["palmLeft", left],
+    ["palmRight", right],
+  ] as const) {
     const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       anchor,
-      AutoMovieEngineQuaternion.rotateVector(pivoted, AutoMovieEngineVector3.subtract(first, anchor)),
+      AutoMovieEngineQuaternion.rotateVector(
+        pivoted,
+        AutoMovieEngineVector3.subtract(first, anchor),
+      ),
     );
-    TestValidator.predicate("each hand retains its point on the swinging rope",
+    TestValidator.predicate(
+      "each hand retains its point on the swinging rope",
       AutoMovieEngineVector3.distance(palm(shown, name), expected) <= 0.001,
     );
   }
@@ -344,10 +440,13 @@ async function checkSwing(): Promise<void> {
   );
   const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanFlight.swung(context, {
-      anchor: world(anchor), landing: world({ ...landing, z: landing.z + 1 }),
+      anchor: world(anchor),
+      landing: world({ ...landing, z: landing.z + 1 }),
     }),
   );
-  TestValidator.equals("a cross-plane landing is refused", [refused?.kind, refused?.axis],
+  TestValidator.equals(
+    "a cross-plane landing is refused",
+    [refused?.kind, refused?.axis],
     ["reach", "landing"],
   );
 
@@ -373,10 +472,15 @@ async function checkSwing(): Promise<void> {
  */
 async function checkRotation(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const velocity: IAutoMovieVector3 = { x: 0, y: 4, z: 0.4 };
   const props: IAutoMovieMotionHumanFlight.IMeasureRotate = {
-    shape: "tuck", somersaults: -1, velocity,
+    shape: "tuck",
+    somersaults: -1,
+    velocity,
   };
   const measured: IAutoMovieMotionHumanFlightRotated = AutoMovieMotionHumanRefusal.unwrap(
     AutoMovieMotionHumanFlight.measureRotate(context, props),
@@ -388,22 +492,39 @@ async function checkRotation(): Promise<void> {
       measured.momentum > 0,
   );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [{ name: "air", length: measured.duration, fixed: true, event: false }],
+    phases: [
+      { name: "air", length: measured.duration, fixed: true, event: false },
+    ],
   });
   const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.rotate(
-    context, { ...props, phases, start: "start", end: "end" },
+    context,
+    { ...props, phases, start: "start", end: "end" },
   );
-  TestValidator.equals("flight publishes shape instants and has no contact",
-    [part.events.map((event) => event.name), part.contacts.length, part.ends?.kind],
+  TestValidator.equals(
+    "flight publishes shape instants and has no contact",
+    [
+      part.events.map((event) => event.name),
+      part.contacts.length,
+      part.ends?.kind,
+    ],
     [["closed", "apex", "opened"], 0, "airborne"],
   );
   const read = AutoMovieMotionHumanEvaluator.prepareRead(
-    body, AutoMovieMotionHumanAuthoring.prepare(context, { phases, base: part, parts: [] }),
+    body,
+    AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: part,
+      parts: [],
+    }),
   );
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const centre = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(body.massModel);
+  const centre = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    body.massModel,
+  );
   const bones = (t: number): IAutoMovieResolvedBones =>
-    body.poseResolution.resolveMap(display(read(t, [], undefined, context.entry.posture)));
+    body.poseResolution.resolveMap(
+      display(read(t, [], undefined, context.entry.posture)),
+    );
   const at = (t: number): IAutoMovieVector3 => centre(bones(t));
   const start: IAutoMovieVector3 = at(0);
   for (const share of [0.73, 0.09, 0.43, 0.91]) {
@@ -415,8 +536,12 @@ async function checkRotation(): Promise<void> {
         nclose(position.z, start.z + velocity.z * time, 0.002),
     );
   }
-  const poseMass = AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(body.massModel);
-  const momentumBetween = AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(body.massModel);
+  const poseMass = AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(
+    body.massModel,
+  );
+  const momentumBetween = AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(
+    body.massModel,
+  );
   const angular = (time: number): IAutoMovieVector3 => {
     const half: number = 0.0001;
     return momentumBetween(
@@ -432,11 +557,23 @@ async function checkRotation(): Promise<void> {
       AutoMovieEngineVector3.distance(first, last) <= 0.03 * measured.momentum,
   );
   const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanFlight.rotate(context, { ...props, phases, start: "air", end: "air" }),
+    AutoMovieMotionHumanFlight.rotate(context, {
+      ...props,
+      phases,
+      start: "air",
+      end: "air",
+    }),
   );
-  TestValidator.equals("rotation requires the measured arrival second", refusal?.axis, "end");
+  TestValidator.equals(
+    "rotation requires the measured arrival second",
+    refusal?.axis,
+    "end",
+  );
 }
 
 function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
-  return { type: "world", transform: { position, rotation: AutoMovieEngineQuaternion.identity() } };
+  return {
+    type: "world",
+    transform: { position, rotation: AutoMovieEngineQuaternion.identity() },
+  };
 }

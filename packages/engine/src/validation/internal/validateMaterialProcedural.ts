@@ -1,10 +1,11 @@
 import {
-  type IAutoMovieColor,
   IAutoMovieMaterial,
+  type IAutoMovieColor,
   type IAutoMovieProceduralSurface,
   type IAutoMovieValidateMaterialProcedural,
   type IAutoMovieViolationAppendSurfaceItemsSink,
 } from "@automovie/interface";
+
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 import { DIRECTIONAL } from "./DIRECTIONAL";
 import { validatePiece } from "./validatePiece";
@@ -48,7 +49,11 @@ export function validateMaterialProcedural(
     );
   collector.positive(`${path}.scale`, surface.scale, "procedural scale");
   surface.colors.forEach((color: IAutoMovieColor, index: number): void =>
-    AutoMovieEngineValidation.validateColor(color, `${path}.colors[${index}]`, collector),
+    AutoMovieEngineValidation.validateColor(
+      color,
+      `${path}.colors[${index}]`,
+      collector,
+    ),
   );
   collector.range(
     `${path}.roughness.atZero`,

@@ -3,14 +3,14 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  FamilyCaseKit
-} from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import type {
-  IMotionCaptureCase
-} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  FamilyCaseKit,
+} from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
+import type {
+  IMotionCaptureCase,
+} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
 import { nclose } from "../../internal/nclose";
 import { resolvedBones } from "../../internal/resolvedBones";
 import { throwsError } from "../../internal/throwsError";

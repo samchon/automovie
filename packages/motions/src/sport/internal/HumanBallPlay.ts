@@ -15,6 +15,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanPropFlight } from "../../perform/internal/HumanPropFlight";
 import { prepareReadHumanGrips } from "../../perform/internal/prepareReadHumanGrips";
 

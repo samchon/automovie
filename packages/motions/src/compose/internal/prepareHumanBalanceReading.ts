@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
-import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
+import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
 import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";
 import { prepareHumanBalanceReadingHeading } from "./prepareHumanBalanceReadingHeading";
+import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
 
 /*
  * A posture's balance, read on one solve of it.
@@ -54,10 +54,7 @@ export function prepareHumanBalanceReading(
       )(placed.centre);
     const candidate: HumanPhysics.SupportOffset =
       propose && margin < 0
-        ? supportOffset(
-            { centre: placed.centre, points: placed.base },
-            forward,
-          )
+        ? supportOffset({ centre: placed.centre, points: placed.base }, forward)
         : null;
     return {
       offset: humanBalanceReadingProjected(placed, forward),

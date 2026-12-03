@@ -77,48 +77,98 @@ export async function test_motions_sport_stride_ball_display(): Promise<void> {
 
   for (const row of cases) {
     const yaw: number = (row.yaw * Math.PI) / 180;
-    const forward: IAutoMovieVector3 = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+    const forward: IAutoMovieVector3 = {
+      x: Math.sin(yaw),
+      y: 0,
+      z: Math.cos(yaw),
+    };
     const left: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
     const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      { ...origin, y: body.measure.chestHeight }, forward, 1.55,
+      { ...origin, y: body.measure.chestHeight },
+      forward,
+      1.55,
     );
     const take: AutoMovieMotionHumanPerformance = film(row, target);
     const label: string = `${row.side} hand at ${row.yaw} degrees`;
     const [flight] = take.flights(ball.subject);
     if (flight === undefined) throw new Error(`${label} should launch the ball.`);
-    TestValidator.predicate(`${label} launch seconds`, nclose(flight.launch, release, 1e-9));
-    TestValidator.predicate(`${label} planned launch speed`,
-      nclose(AutoMovieEngineVector3.length(flight.published.velocity), speed, 1e-9));
+    TestValidator.predicate(
+      `${label} launch seconds`,
+      nclose(flight.launch, release, 1e-9),
+    );
+    TestValidator.predicate(
+      `${label} planned launch speed`,
+      nclose(
+        AutoMovieEngineVector3.length(flight.published.velocity),
+        speed,
+        1e-9,
+      ),
+    );
     TestValidator.predicate(
       `${label} displayed launch speed`,
-      nclose(AutoMovieEngineVector3.length(flight.projectile.velocity), speed, 1e-9),
+      nclose(
+        AutoMovieEngineVector3.length(flight.projectile.velocity),
+        speed,
+        1e-9,
+      ),
     );
 
-    const bones: (time: number) => IAutoMovieResolvedBones = take.bones("thrower");
-    const show: (time: number) => IAutoMovieRigidTransform = take.prop(ball.subject);
-    const lead: number = AutoMovieEngineBoneIndex[row.side === "left" ? "rightFoot" : "leftFoot"];
+    const bones: (time: number) => IAutoMovieResolvedBones = take.bones(
+      "thrower",
+    );
+    const show: (time: number) => IAutoMovieRigidTransform = take.prop(
+      ball.subject,
+    );
+    const lead: number = AutoMovieEngineBoneIndex[row.side === "left"
+      ? "rightFoot"
+      : "leftFoot"];
     const rear: number = AutoMovieEngineBoneIndex[`${row.side}Foot`];
     const hand: number = AutoMovieEngineBoneIndex[`${row.side}Hand`];
     const shoulder: number = AutoMovieEngineBoneIndex[`${row.side}UpperArm`];
     const opening: IAutoMovieResolvedBones = bones(0);
     const landed: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      opening[lead]!.worldPosition, forward, stride,
+      opening[lead]!.worldPosition,
+      forward,
+      stride,
     );
-    TestValidator.predicate(`${label} lifts the opposite ankle`,
-      bones(plant / 2)[lead]!.worldPosition.y > opening[lead]!.worldPosition.y + AutoMovieEngineFilmTolerance.SITE);
-    for (const time of [plant, (plant + release) / 2, release, release + 0.04]) {
+    TestValidator.predicate(
+      `${label} lifts the opposite ankle`,
+      bones(plant / 2)[lead]!.worldPosition.y > opening[lead]!.worldPosition.y + AutoMovieEngineFilmTolerance.SITE,
+    );
+    for (const time of [
+      plant,
+      (plant + release) / 2,
+      release,
+      release + 0.04,
+    ]) {
       const pose: IAutoMovieResolvedBones = bones(time);
-      TestValidator.predicate(`${label} keeps the landed ankle at ${time} seconds`,
-        vclose(pose[lead]!.worldPosition, landed, AutoMovieEngineFilmTolerance.SLIP));
-      TestValidator.predicate(`${label} keeps the rear ankle at ${time} seconds`,
-        vclose(pose[rear]!.worldPosition, opening[rear]!.worldPosition, AutoMovieEngineFilmTolerance.SLIP));
+      TestValidator.predicate(
+        `${label} keeps the landed ankle at ${time} seconds`,
+        vclose(
+          pose[lead]!.worldPosition,
+          landed,
+          AutoMovieEngineFilmTolerance.SLIP,
+        ),
+      );
+      TestValidator.predicate(
+        `${label} keeps the rear ankle at ${time} seconds`,
+        vclose(
+          pose[rear]!.worldPosition,
+          opening[rear]!.worldPosition,
+          AutoMovieEngineFilmTolerance.SLIP,
+        ),
+      );
     }
     const delivered: IAutoMovieResolvedBones = bones(release);
     const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      delivered[hand]!.worldPosition, delivered[shoulder]!.worldPosition,
+      delivered[hand]!.worldPosition,
+      delivered[shoulder]!.worldPosition,
     );
     const outward: number = AutoMovieEngineVector3.dot(arm, left) * (row.side === "left" ? 1 : -1);
-    TestValidator.predicate(`${label} delivers over its own shoulder`, arm.y > 0 && outward > 0);
+    TestValidator.predicate(
+      `${label} delivers over its own shoulder`,
+      arm.y > 0 && outward > 0,
+    );
 
     const offset: IAutoMovieVector3 = gripAt(0);
     for (const time of [plant / 2, plant, release - 1 / 240, release])
@@ -128,21 +178,30 @@ export async function test_motions_sport_stride_ball_display(): Promise<void> {
     const launched: IAutoMovieVector3 = centre(release);
     TestValidator.predicate(
       `${label} flies from the displayed sphere centre`,
-      vclose(flight.projectile.origin, launched, AutoMovieEngineFilmTolerance.SITE),
+      vclose(
+        flight.projectile.origin,
+        launched,
+        AutoMovieEngineFilmTolerance.SITE,
+      ),
     );
     const along: number = AutoMovieEngineVector3.dot(
       flight.projectile.velocity,
       forward,
     );
     const distance: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(target, launched), forward,
+      AutoMovieEngineVector3.subtract(target, launched),
+      forward,
     );
     const arrival: number = release + distance / along;
-    TestValidator.predicate(`${label} arrives in flight during the take`,
-      arrival > release && arrival < Math.min(flight.end, take.end));
+    TestValidator.predicate(
+      `${label} arrives in flight during the take`,
+      arrival > release && arrival < Math.min(flight.end, take.end),
+    );
     const shown: IAutoMovieVector3 = centre(arrival);
-    TestValidator.predicate(`${label} reaches the world aim`,
-      vclose(shown, target, AutoMovieEngineFilmTolerance.SITE));
+    TestValidator.predicate(
+      `${label} reaches the world aim`,
+      vclose(shown, target, AutoMovieEngineFilmTolerance.SITE),
+    );
     centre(plant / 2);
     centre(0);
     TestValidator.predicate(`${label} replays the same ball and plant`,
@@ -152,8 +211,10 @@ export async function test_motions_sport_stride_ball_display(): Promise<void> {
 
     function centre(time: number): IAutoMovieVector3 {
       const frame: IAutoMovieRigidTransform = show(time);
-      return AutoMovieEngineVector3.add(frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphereCentre));
+      return AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphereCentre),
+      );
     }
 
     function gripAt(time: number): IAutoMovieVector3 {
@@ -169,7 +230,11 @@ export async function test_motions_sport_stride_ball_display(): Promise<void> {
     AutoMovieMotionHumanRefusal,
     () => film(cases[0]!, { ...origin, y: 8, z: origin.z + 1.55 }),
   );
-  TestValidator.equals("unreachable world point", [refusal?.kind, refusal?.axis], ["reach", "target"]);
+  TestValidator.equals(
+    "unreachable world point",
+    [refusal?.kind, refusal?.axis],
+    ["reach", "target"],
+  );
 
   function film(row: IDelivery, target: IAutoMovieVector3): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({

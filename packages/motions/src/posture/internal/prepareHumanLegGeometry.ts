@@ -25,8 +25,8 @@ export function prepareHumanLegGeometry(
     body.chains[side === "left" ? "leftLeg" : "rightLeg"];
   if (rest === undefined)
     return (): IAutoMovieHingedChainGeometry => {
-      throw new Error(`The rig has no ${side} leg chain`);
-    };
+    throw new Error(`The rig has no ${side} leg chain`);
+  };
   return (
     pelvis: IAutoMovieQuaternion,
     hip: IAutoMovieVector3,

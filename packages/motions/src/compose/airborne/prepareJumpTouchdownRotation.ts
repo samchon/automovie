@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { jumpLanding } from "./jumpLanding";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Set an angular target for the physical solve and admit the handed-back

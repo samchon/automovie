@@ -14,11 +14,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { poseInitialHoldingArm } from "./poseInitialHoldingArm";
 
 /*

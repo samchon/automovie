@@ -1,7 +1,7 @@
-import { prepareHumanQuadraticConstraintProductRow } from "./prepareHumanQuadraticConstraintProductRow";
-import { prepareHumanQuadraticCurvature } from "./prepareHumanQuadraticCurvature";
 import type { IHumanQuadraticBandResiduals } from "./IHumanQuadraticBandResiduals";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
+import { prepareHumanQuadraticConstraintProductRow } from "./prepareHumanQuadraticConstraintProductRow";
+import { prepareHumanQuadraticCurvature } from "./prepareHumanQuadraticCurvature";
 
 /*
  * The original scaled and unscaled OSQP residuals and normalization values.

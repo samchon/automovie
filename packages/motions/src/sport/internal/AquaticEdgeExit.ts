@@ -16,24 +16,24 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanElbowPlace } from "../../compose/internal/prepareHumanElbowPlace";
 import { prepareHumanHandFingers } from "../../compose/internal/prepareHumanHandFingers";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareHumanElbowPlace } from "../../compose/internal/prepareHumanElbowPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { AquaticEdge } from "./AquaticEdge";
-import { AquaticPosture } from "./AquaticPosture";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { AquaticEdge } from "./AquaticEdge";
+import { AquaticPosture } from "./AquaticPosture";
 
 /*
  * Climb out over a pool's edge unaided, as a swimmer does at a deck a forearm

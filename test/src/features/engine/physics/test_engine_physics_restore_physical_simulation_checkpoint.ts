@@ -12,9 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 
-/** The resumed snapshot's interval; the bake has 30 at 120 Hz. */
-const START: number = 20;
-
 /**
  * A resume restores each causal ledger as the bake held it at its snapshot, so
  * the resumed run's contacts and records equal a fresh bake's
@@ -233,3 +230,6 @@ export function test_engine_physics_restore_physical_simulation_checkpoint(): vo
     }),
   );
 }
+
+/** The resumed snapshot's interval; the bake has 30 at 120 Hz. */
+const START: number = 20;

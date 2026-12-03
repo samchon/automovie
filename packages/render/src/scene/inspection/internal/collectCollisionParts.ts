@@ -82,7 +82,9 @@ export function collectCollisionParts(
       assembly = { groups };
     }
     if (AutoMovieRenderThreeKind.isMesh(object)) {
-      const group: IAutoMovieSceneCollision.IGroup | undefined = assembly?.groups.get(object);
+      const group: IAutoMovieSceneCollision.IGroup | undefined = assembly?.groups.get(
+        object,
+      );
       meshes.push({ mesh: object, ...(group === undefined ? {} : { group }) });
     }
     for (let i: number = object.children.length - 1; i >= 0; --i)

@@ -18,50 +18,50 @@ import type {
   IAutoMovieMotionHumanMartialArt,
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_TARGET_GRID_DISTANCES } from "../../compose/internal/HUMAN_TARGET_GRID_DISTANCES";
+import { HUMAN_TARGET_GRID_LATERALS } from "../../compose/internal/HUMAN_TARGET_GRID_LATERALS";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionManner } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
+import { prepareHumanTargetGridHeight } from "../../compose/internal/prepareHumanTargetGridHeight";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
-import { HUMAN_TARGET_GRID_DISTANCES } from "../../compose/internal/HUMAN_TARGET_GRID_DISTANCES";
-import { HUMAN_TARGET_GRID_LATERALS } from "../../compose/internal/HUMAN_TARGET_GRID_LATERALS";
-import { prepareHumanTargetGridHeight } from "../../compose/internal/prepareHumanTargetGridHeight";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionManner } from "../../compose/internal/motionManner";
-import { MartialArtStancePhrase } from "./MartialArtStancePhrase";
-import { prepareChokuZukiPath } from "./prepareChokuZukiPath";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
-import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import {
   prepareRangeSteppingFoot,
 } from "../../compose/locomotion/prepareRangeSteppingFoot";
 import {
   prepareRangeSteppingFootPitch,
 } from "../../compose/locomotion/prepareRangeSteppingFootPitch";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { MartialArtStancePhrase } from "./MartialArtStancePhrase";
+import { prepareChokuZukiPath } from "./prepareChokuZukiPath";
 
 /*
  * Martial-art forms other than kickboxing: the karate horse stance
@@ -324,16 +324,15 @@ export namespace martialArt {
           "left",
           prepareLead("left", AutoMovieEngineVector3.scale(leftward, out)),
         ),
-        root(
-          (t: number): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.scale(leftward, (out / 2) * into(t)),
-              {
-                x: 0,
-                y: -sink * into(t),
-                z: 0,
-              },
-            ),
+        root((t: number): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(leftward, (out / 2) * into(t)),
+            {
+              x: 0,
+              y: -sink * into(t),
+              z: 0,
+            },
+          ),
         ),
       );
     }
@@ -483,7 +482,10 @@ export namespace martialArt {
       );
       const advance = (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
         const raised: IAutoMovieMotionHumanFoot.IPlacement = arc(t);
-        return { ...raised, ankle: { ...across(travel(t)), y: raised.ankle.y } };
+        return {
+          ...raised,
+          ankle: { ...across(travel(t)), y: raised.ankle.y },
+        };
       };
       const stepper: IAutoMovieMotionHumanPrimitive = stepped("left", advance);
       const flat: number = humanFootPitch(stance.left.rotation);

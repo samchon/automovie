@@ -15,8 +15,8 @@ import type {
   IAutoMovieMotionHumanSimulation,
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMoviePerformanceMode,
-  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalOwnershipEvent,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSegmentState,
   IAutoMoviePhysicalSimulation,
@@ -27,13 +27,13 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
-import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
+import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
 import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
 import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
 import { planHumanSimulationBody } from "./planHumanSimulationBody";
-import { reachHumanSimulation } from "./reachHumanSimulation";
 import { prepareReadHumanSimulatedPose } from "./prepareReadHumanSimulatedPose";
+import { reachHumanSimulation } from "./reachHumanSimulation";
 import { sampleHumanSimulationTargets } from "./sampleHumanSimulationTargets";
 
 /*
@@ -118,15 +118,6 @@ export namespace HumanPerformanceSimulation {
 
     /* Read this member's baked frames. */
     frame: Frame;
-  }
-
-  /* A simulated performer's segments at a local second of the window. */
-  type Frame = (t: number) => Record<string, IAutoMoviePhysicalSegmentState>;
-
-  /** A simulation subject and its bound displayed bone reader. */
-  interface IBoundPerformer {
-    subject: string;
-    displayed: IAutoMovieMotionHumanPerformance.IDisplayedPerformer;
   }
 
   /*
@@ -451,6 +442,15 @@ export namespace HumanPerformanceSimulation {
         ? kinematic
         : read(kinematic, frame(time), owned);
     };
+  }
+
+  /* A simulated performer's segments at a local second of the window. */
+  type Frame = (t: number) => Record<string, IAutoMoviePhysicalSegmentState>;
+
+  /** A simulation subject and its bound displayed bone reader. */
+  interface IBoundPerformer {
+    subject: string;
+    displayed: IAutoMovieMotionHumanPerformance.IDisplayedPerformer;
   }
 
   /*

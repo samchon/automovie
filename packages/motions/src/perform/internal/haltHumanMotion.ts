@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionWeaponContact } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionWeaponContact,
+} from "@automovie/interface";
 
 /*
  * A motion that takes its stops itself, told of its contacts; none for any

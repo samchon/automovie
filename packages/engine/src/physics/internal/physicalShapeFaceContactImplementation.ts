@@ -5,14 +5,15 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieEngineDrawing } from "../../drawing/AutoMovieEngineDrawing";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRigidTransform } from "../../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsFaceContactTypes } from "../AutoMovieEnginePhysicsFaceContactTypes";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGjkTypes";
 import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceContactImplementationData";
-import { AutoMovieEngineDrawing } from "../../drawing/AutoMovieEngineDrawing";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { physicalShapeFrame } from "./physicalShapeFrame";
 import { prepareReadShapeSupport } from "./prepareReadShapeSupport";
 
@@ -102,7 +103,10 @@ function preparePhysicalShapeFaceContact(
       };
       const { centre: at, rotation: q } = frameAt(parent);
       const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-        AutoMovieEngineRigidTransform.preparePoint({ position: at, rotation: q });
+        AutoMovieEngineRigidTransform.preparePoint({
+          position: at,
+          rotation: q,
+        });
       const support: AutoMovieEnginePhysicsGjkTypes.Support = supportAt(at, q);
       const bottom: IAutoMovieVector3 = support({ x: 0, y: -1, z: 0 });
       const minimum: IAutoMovieVector3 = project(bottom);
@@ -175,7 +179,9 @@ function projectTangent(
     project(
       AutoMovieEngineVector3.addScaled(lowest, tangent, -capsule.halfLength),
     ),
-    project(AutoMovieEngineVector3.addScaled(lowest, tangent, capsule.halfLength)),
+    project(
+      AutoMovieEngineVector3.addScaled(lowest, tangent, capsule.halfLength),
+    ),
   ];
 }
 

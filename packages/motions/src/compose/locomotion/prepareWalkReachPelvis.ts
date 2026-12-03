@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import type { IWalkReachPelvis } from "./IWalkReachPelvis";
 import { walkReachTurn } from "./walkReachTurn";
 
@@ -45,11 +46,7 @@ export function prepareWalkReachPelvis(
     return {
       yaw,
       pivots,
-      hips: hipsOf(
-        root,
-        humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-        hips,
-      ),
+      hips: hipsOf(root, humanPostureHeading({ yaw, pitch: 0, roll: 0 }), hips),
     };
   };
 }

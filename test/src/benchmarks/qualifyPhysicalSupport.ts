@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysicalSimulation as Simulation, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEnginePhysicalSimulation as Simulation,
+} from "@automovie/engine";
 import type {
   IAutoMovieFootfallPattern,
   IAutoMovieMotionHumanBody,
@@ -268,9 +273,7 @@ function inspect(
         (candidate: IAutoMovieFootfallPattern["limbs"][number]): boolean =>
           candidate.bone === landing.bone,
       );
-    const tick: number = Math.round(
-      landing.time * run.cache.rate * substeps,
-    );
+    const tick: number = Math.round(landing.time * run.cache.rate * substeps);
 
     // Tracking reads the last integrated tick. The ledger sums its output interval.
     const seconds: number = Math.ceil((tick - 1) / substeps) / run.cache.rate;

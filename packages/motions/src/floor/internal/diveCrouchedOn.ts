@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { dive } from "./dive";
 import { prepareHumanTrunkPosePlanted } from "../../compose/internal/prepareHumanTrunkPosePlanted";
+import { dive } from "./dive";
 
 /*
  * The take-off's crouch at a ratio: a third of the way into the dive's shape,

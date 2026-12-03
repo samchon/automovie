@@ -40,7 +40,7 @@ export function prepareMergeHumanLimbView(
     source: readonly IAutoMovieJointPose[],
     result: readonly IAutoMovieJointPose[],
   ): IAutoMoviePose => {
-  if (result === source) return full;
+    if (result === source) return full;
 
   // The whole pose's records in order: one outside the reduced pose stays,
   // one inside it stays, is replaced or leaves as the fit decided. The fit
@@ -48,10 +48,10 @@ export function prepareMergeHumanLimbView(
   // order, then the records it appended, so the result is read once, in step
   // with the source: the record it stands at is the source's own (kept), the
   // replaced bone's new one (replaced) or another's (the source's record left).
-  const joints: IAutoMovieJointPose[] = [];
-  let next: number = 0;
-  let there: number = 0;
-  full.joints.forEach((joint: IAutoMovieJointPose, index: number): void => {
+    const joints: IAutoMovieJointPose[] = [];
+    let next: number = 0;
+    let there: number = 0;
+    full.joints.forEach((joint: IAutoMovieJointPose, index: number): void => {
     if (view.at[next] !== index) {
       joints.push(joint);
       return;
@@ -70,10 +70,10 @@ export function prepareMergeHumanLimbView(
       ++there;
     }
   });
-  for (; there < result.length; ++there) {
-    const appended: IAutoMovieJointPose = result[there]!;
-    if (appended.bone !== replaced) joints.push(back(appended));
-  }
-  return { ...full, joints };
+    for (; there < result.length; ++there) {
+      const appended: IAutoMovieJointPose = result[there]!;
+      if (appended.bone !== replaced) joints.push(back(appended));
+    }
+    return { ...full, joints };
   };
 }

@@ -1,5 +1,6 @@
-import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
+
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
 /*
  * The converged iterate in the problem's own units: `x = D x`, each row's

@@ -27,11 +27,11 @@ import { AutoMovieCliCaptureHost } from "./AutoMovieCliCaptureHost";
 import type { AutoMovieCliCaptureTypes } from "./AutoMovieCliCaptureTypes";
 import type { IAutoMovieCliChromium } from "./IAutoMovieCliChromium";
 import { AUTOMOVIE_CAPTURE_OPTIONS } from "./internal/AUTOMOVIE_CAPTURE_OPTIONS";
+import type { IWorldRootSeal } from "./internal/IWorldRootSeal";
+import type { IWorldRootSealWritten } from "./internal/IWorldRootSealWritten";
 import { beginCaptureStage } from "./internal/beginCaptureStage";
 import { digestCaptureSource } from "./internal/digestCaptureSource";
 import { readVideoPresentation } from "./internal/readVideoPresentation";
-import type { IWorldRootSeal } from "./internal/IWorldRootSeal";
-import type { IWorldRootSealWritten } from "./internal/IWorldRootSealWritten";
 import { sealWorldRoot } from "./internal/sealWorldRoot";
 
 /*

@@ -67,8 +67,9 @@ export namespace AutoMovieMotionBird {
   export type WingMode = "flap" | "flapBound" | "flapGlide" | "glide" | "soar";
 
   /** The wing law and its binding to the bird's rig. */
-  export interface IWings<Link extends string>
-    extends Omit<AutoMovieEngineMotionWing.IProps, "mode"> {
+  export interface IWings<
+    Link extends string,
+  > extends Omit<AutoMovieEngineMotionWing.IProps, "mode"> {
     /** The wing pose to show along the course. */
     mode: WingMode;
 
@@ -89,8 +90,10 @@ export namespace AutoMovieMotionBird {
   }
 
   /** A course with airborne manoeuvres. */
-  export interface ICourse
-    extends Omit<AutoMovieEngineMotionFlight.IProps, "legs"> {
+  export interface ICourse extends Omit<
+    AutoMovieEngineMotionFlight.IProps,
+    "legs"
+  > {
     /** Legs in the air, in order. */
     legs: readonly Extract<
       AutoMovieEngineMotionFlight.ILeg,

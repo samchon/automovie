@@ -1,8 +1,9 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { StreetFixtureDraw } from "./internal/StreetFixtureDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { StreetFixtureDraw } from "./internal/StreetFixtureDraw";
 
 /** Public operations for Auto Movie Archetype Sign Post. */
 export namespace AutoMovieArchetypeSignPost {
@@ -67,14 +68,12 @@ export namespace AutoMovieArchetypeSignPost {
     builder.convex(
       "sign",
       [-1, 1].flatMap((face: number): IAutoMovieVector3[] =>
-        Array.from(
-          { length: 8 },
-          (_: unknown, k: number): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.create(
-              radius * Math.cos(Math.PI / 8 + (k * Math.PI) / 4),
-              radius * Math.sin(Math.PI / 8 + (k * Math.PI) / 4),
-              (face * BLANK_THICKNESS) / 2,
-            ),
+        Array.from({ length: 8 }, (_: unknown, k: number): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.create(
+            radius * Math.cos(Math.PI / 8 + (k * Math.PI) / 4),
+            radius * Math.sin(Math.PI / 8 + (k * Math.PI) / 4),
+            (face * BLANK_THICKNESS) / 2,
+          ),
         ),
       ),
       centre,

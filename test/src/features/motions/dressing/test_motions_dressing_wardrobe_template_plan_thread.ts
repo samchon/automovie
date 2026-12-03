@@ -43,7 +43,10 @@ const { CLOCK_ERROR, eventTime, stagedWardrobeShoe } = wardrobeTemplatePlanFixtu
  */
 export async function test_motions_dressing_wardrobe_template_plan_thread(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const posed: IAutoMovieResolvedBones =
     body.poseResolution.resolveMap(standing.entry.pose);
   const shoulder: IAutoMovieVector3 =
@@ -53,8 +56,13 @@ export async function test_motions_dressing_wardrobe_template_plan_thread(): Pro
   const jacket: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "jacket",
     AutoMovieArchetypeStageJacket.create({
-      id: "jacket", width: 0.39, depth: 0.3, length: 0.48,
-      sleeveWidth: 0.19, sleeveLength: 0.04, zipTravel: 0.15,
+      id: "jacket",
+      width: 0.39,
+      depth: 0.3,
+      length: 0.48,
+      sleeveWidth: 0.19,
+      sleeveLength: 0.04,
+      zipTravel: 0.15,
     }),
     {
       at: {
@@ -67,11 +75,17 @@ export async function test_motions_dressing_wardrobe_template_plan_thread(): Pro
   );
   for (const kind of ["sleeveIn", "sleeveOut"] as const) {
     const params: AutoMovieMotionHumanWardrobe.IThread = {
-      kind, prop: jacket.subject, side: "left",
-      approach: 1, passage: 0.125, recover: 0.5,
+      kind,
+      prop: jacket.subject,
+      side: "left",
+      approach: 1,
+      passage: 0.125,
+      recover: 0.5,
     };
     const context = motionActionContext(body, params, { props: [jacket] });
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWardrobe.thread(context);
+    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWardrobe.thread(
+      context,
+    );
     assert.equal(motion.decisive, "sleeveClear");
     assert.ok(nclose(eventTime(motion, "sleeveOpening"), 1, CLOCK_ERROR));
     assert.ok(nclose(eventTime(motion, "sleeveClear"), 1.125, CLOCK_ERROR));
@@ -118,13 +132,20 @@ export async function test_motions_dressing_wardrobe_template_plan_thread(): Pro
   assert.ok(sit.ends);
   const posture: IAutoMovieMotionHumanPosture =
     AutoMovieMotionHumanEvaluator.prepareRead(body, sit)(
-      eventTime(sit, "seated"), [], undefined, standing.entry.posture,
+      eventTime(sit, "seated"),
+      [],
+      undefined,
+      standing.entry.posture,
     );
   const { shoe, held } = stagedWardrobeShoe(body, posture);
   for (const kind of ["footwearOn", "footwearOff"] as const) {
     const params: AutoMovieMotionHumanWardrobe.IThread = {
-      kind, prop: shoe.subject, side: "right",
-      approach: 1, passage: 1, recover: 1,
+      kind,
+      prop: shoe.subject,
+      side: "right",
+      approach: 1,
+      passage: 1,
+      recover: 1,
     };
     const context = motionActionContext(body, params, { props: [shoe] });
     assert.equal(
@@ -135,22 +156,31 @@ export async function test_motions_dressing_wardrobe_template_plan_thread(): Pro
     );
   }
   const options: motionActionContext.IOptions = {
-    posture: held, base: sit.ends, props: [shoe], holds: { left: shoe.subject },
+    posture: held,
+    base: sit.ends,
+    props: [shoe],
+    holds: { left: shoe.subject },
     supports: sit.contacts.filter(({ end }) => end === 1),
   };
   // Keep the admitted authored clock separate from the natural-clock fit.
   // The Reach footwear case measures the same geometry and verifies its path.
   const params: AutoMovieMotionHumanWardrobe.IThread = {
-    kind: "footwearOn", prop: shoe.subject, side: "right",
+    kind: "footwearOn",
+    prop: shoe.subject,
+    side: "right",
     approach: 2.1552,
     passage: 0.7056,
     recover: 1.34,
   };
   const clear: number = params.approach + params.passage;
   const seated = motionActionContext(body, params, options);
-  const fitted: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWardrobe.thread(seated);
+  const fitted: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWardrobe.thread(
+    seated,
+  );
   assert.equal(fitted.decisive, "footwearWorn");
-  assert.ok(nclose(eventTime(fitted, "footwearOpening"), params.approach, CLOCK_ERROR));
+  assert.ok(
+    nclose(eventTime(fitted, "footwearOpening"), params.approach, CLOCK_ERROR),
+  );
   assert.ok(nclose(eventTime(fitted, "footwearWorn"), clear, CLOCK_ERROR));
   const wear = fitted.wears.find(({ prop }) => prop === shoe.subject);
   assert.equal(wear?.bone, "rightFoot");

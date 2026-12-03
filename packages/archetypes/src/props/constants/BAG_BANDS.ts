@@ -69,13 +69,7 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
       true,
     ),
     handleDiameter: BagBandsData.NIOSH_WEBBING,
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.3,
-      0.3,
-      BagBandsData.BACKPACK,
-      true,
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 0.3, 0.3, BagBandsData.BACKPACK, true),
   },
   suitcase: {
     handleDiameter: BagBandsData.NIOSH_HANDLE,
@@ -107,13 +101,7 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
       true,
     ),
     handleDiameter: BagBandsData.NIOSH_HANDLE,
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      2.3,
-      2.95,
-      BagBandsData.ATTACHE,
-      true,
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 2.3, 2.95, BagBandsData.ATTACHE, true),
   },
   toolbox: {
     width: AutoMovieArchetypeBand.metres(0.482, 0.482, BagBandsData.TOOLBOX),
@@ -161,12 +149,6 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
       true,
     ),
     handleDiameter: BagBandsData.NIOSH_HANDLE,
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1.62,
-      1.62,
-      BagBandsData.DUFFEL,
-      true,
-    ),
+    mass: AutoMovieArchetypeBand.of("kg", 1.62, 1.62, BagBandsData.DUFFEL, true),
   },
 };

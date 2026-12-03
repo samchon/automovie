@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { assembleHumanArmTarget } from "./assembleHumanArmTarget";
 
 /*

@@ -111,36 +111,6 @@ const scene: IAutoMovieScene = {
   lights: [],
 };
 
-function shotOf(
-  duration: number,
-  objectMotions: IAutoMovieClip[],
-): IAutoMovieShot {
-  return {
-    id: "shot:beat-1",
-    name: null,
-    scene: "scene",
-    camera: "cam",
-    cameraMotion: null,
-    performances: [],
-    objectMotions,
-    duration,
-  };
-}
-
-function stoneAt(
-  duration: number,
-  objectMotions: IAutoMovieClip[],
-): IAutoMovieVector3 {
-  return AutoMovieEngineBeat.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(duration, objectMotions),
-    motions: [],
-  }).actors.find(
-    (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
-  )!.transform.translation;
-}
-
 /**
  * A beat end reports a driven prop where the shot's own clips leave it.
  *
@@ -332,4 +302,34 @@ export function test_engine_film_beat_end_launched_prop(): void {
       1e-9,
     ),
   );
+}
+
+function shotOf(
+  duration: number,
+  objectMotions: IAutoMovieClip[],
+): IAutoMovieShot {
+  return {
+    id: "shot:beat-1",
+    name: null,
+    scene: "scene",
+    camera: "cam",
+    cameraMotion: null,
+    performances: [],
+    objectMotions,
+    duration,
+  };
+}
+
+function stoneAt(
+  duration: number,
+  objectMotions: IAutoMovieClip[],
+): IAutoMovieVector3 {
+  return AutoMovieEngineBeat.resolveBeatEnd({
+    beat: "beat-1",
+    scene,
+    shot: shotOf(duration, objectMotions),
+    motions: [],
+  }).actors.find(
+    (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
+  )!.transform.translation;
 }

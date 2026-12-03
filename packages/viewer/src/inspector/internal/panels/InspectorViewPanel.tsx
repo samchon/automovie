@@ -1,6 +1,9 @@
-import type { IAutoMovieCapturePlanRequest, IAutoMovieInspectionView } from "@automovie/interface";
+import type {
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieInspectionView,
+} from "@automovie/interface";
 import { AutoMovieRenderInspectionRequest } from "@automovie/render";
-import { type ChangeEvent, type JSX, useState } from "react";
+import { useState, type ChangeEvent, type JSX } from "react";
 
 import type { IAutoMovieViewerInspectorAction } from "../../IAutoMovieViewerInspectorAction";
 
@@ -13,12 +16,17 @@ export function InspectorViewPanel(
   props: InspectorViewPanel.IProps,
 ): JSX.Element {
   const text: string = props.request.views[0]!;
-  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(text);
+  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
+    text,
+  );
   const [typed, setTyped] = useState<string | null>(null);
   function send(
     next: IAutoMovieInspectionView,
   ): void {
-    return props.dispatch({ type: "view", view: AutoMovieRenderInspectionRequest.formatView(next) });
+    return props.dispatch({
+      type: "view",
+      view: AutoMovieRenderInspectionRequest.formatView(next),
+    });
   }
   const form: string = view.type === "named" ? view.name : view.type;
   const focus: string =

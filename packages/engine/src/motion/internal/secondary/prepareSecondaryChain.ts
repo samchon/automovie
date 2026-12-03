@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { shortestArcBetween } from "../../../math/internal/shortestArcBetween";
 import { dampedOscillator } from "./dampedOscillator";
@@ -244,7 +244,9 @@ function prepareDisplacement(
   const count: number = knots.length - 1;
   const omega: number = 2 * Math.PI * joint.frequency;
   const windScale: number =
-    windAt === undefined || joint.damping === 0 ? 0 : 2 * (joint.damping * omega);
+    windAt === undefined || joint.damping === 0
+      ? 0
+      : 2 * (joint.damping * omega);
   let airflow: IAutoMovieVector3[] | undefined;
   const carriage: IAutoMovieVector3[] = knots.map(
     ({ time, anchor, centre }: IKnot): IAutoMovieVector3 => {

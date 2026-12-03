@@ -1,14 +1,11 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareWalkPaced } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkPaced";
-import { nclose } from "../../internal/nclose";
 import type {
   IWalkStationPlan,
 } from "../../../../../packages/motions/src/compose/locomotion/IWalkStationPlan";
-
-/** Rounding of a few linear products, seconds. */
-const ROUNDING: number = 1e-12;
+import { prepareWalkPaced } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkPaced";
+import { nclose } from "../../internal/nclose";
 
 /**
  * `prepareWalkPaced` plays a stepping plan on a tabulated clock: at film second `t`
@@ -58,7 +55,11 @@ export function test_motions_actions_walk_paced(): void {
       limbs: {},
     }),
   };
-  const paced: IWalkStationPlan = prepareWalkPaced(plan, 0.5, [0, 0, 0.5, 1, 1, 2]);
+  const paced: IWalkStationPlan = prepareWalkPaced(
+    plan,
+    0.5,
+    [0, 0, 0.5, 1, 1, 2],
+  );
   TestValidator.predicate(
     "the clock",
     nclose(paced.end, 2.5, ROUNDING) &&
@@ -74,5 +75,11 @@ export function test_motions_actions_walk_paced(): void {
       paced.contact === "touch" &&
       nclose(paced.events[1]!.time, 2.25, ROUNDING),
   );
-  TestValidator.predicate("one entry", prepareWalkPaced(plan, 0.5, [0]) === plan);
+  TestValidator.predicate(
+    "one entry",
+    prepareWalkPaced(plan, 0.5, [0]) === plan,
+  );
 }
+
+/** Rounding of a few linear products, seconds. */
+const ROUNDING: number = 1e-12;

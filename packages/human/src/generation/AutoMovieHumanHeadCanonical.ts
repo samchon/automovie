@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewCurves, AutoMovieEngineViewLoft } from "@automovie/engine";
+import {
+  AutoMovieEngineViewCurves,
+  AutoMovieEngineViewLoft,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadCanonical,
@@ -14,7 +17,6 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNeckConstruction } from "./AutoMovieHumanNeckConstruction";
 import { AutoMovieHumanHeadCaliper } from "./AutoMovieHumanHeadCaliper";
 import { AutoMovieHumanHeadEarFrame } from "./AutoMovieHumanHeadEarFrame";
 import { AutoMovieHumanHeadEarPlate } from "./AutoMovieHumanHeadEarPlate";
@@ -22,6 +24,7 @@ import { AutoMovieHumanHeadMassPart } from "./AutoMovieHumanHeadMassPart";
 import { AutoMovieHumanHeadMassSource } from "./AutoMovieHumanHeadMassSource";
 import { AutoMovieHumanHeadNeckLayout } from "./AutoMovieHumanHeadNeckLayout";
 import { AutoMovieHumanHeadTape } from "./AutoMovieHumanHeadTape";
+import { AutoMovieHumanNeckConstruction } from "./AutoMovieHumanNeckConstruction";
 
 /**
  * One canonical original closes calipers and its actual brow-seat tape.

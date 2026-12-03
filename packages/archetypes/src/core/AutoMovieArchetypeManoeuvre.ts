@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
 
 /**
@@ -111,12 +111,8 @@ export namespace AutoMovieArchetypeManoeuvre {
     step: number,
   ): AutoMovieArchetypeTrajectory.ISample[] {
     admitSpeed(archetype, "radius", arc.radius, rate(archetype, arc), range, 0);
-    return sampled(
-      arc.start,
-      arc.end,
-      step,
-      (u: number): IAutoMovieVector3 =>
-        around(arc.centre, arc.radius, arc.bearing + arc.sweep * u),
+    return sampled(arc.start, arc.end, step, (u: number): IAutoMovieVector3 =>
+      around(arc.centre, arc.radius, arc.bearing + arc.sweep * u),
     );
   }
 

@@ -15,6 +15,24 @@ import {
   prepareHumanHandFrameWorldPoint as prepareWorldPoint,
 } from "./prepareHumanHandFrameWorldPoint";
 
+/** Bind the local point of a surface carried by the hand bone. */
+export function prepareHumanHandFramePoint(
+  side: AutoMovieHumanSide,
+  offset: () => IAutoMovieMotionHumanHand.IFrame,
+): (bones: Bones) => IAutoMovieVector3 {
+  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const held = holdOffset(offset);
+  if ("refused" in held)
+    return (): IAutoMovieVector3 => {
+    throw held.refused;
+  };
+  const point = prepareWorldPoint({ ...held.local.point });
+  return (bones: Bones): IAutoMovieVector3 => {
+    const hand: WorldBone = bones[wrist]!;
+    return point(hand.worldPosition, hand.worldRotation);
+  };
+}
+
 /*
  * A surface's offset on the hand, or its refusal, which the reads throw.
  */
@@ -26,22 +44,4 @@ function holdOffset(
   } catch (refused) {
     return { refused };
   }
-}
-
-/** Bind the local point of a surface carried by the hand bone. */
-export function prepareHumanHandFramePoint(
-  side: AutoMovieHumanSide,
-  offset: () => IAutoMovieMotionHumanHand.IFrame,
-): (bones: Bones) => IAutoMovieVector3 {
-  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-  const held = holdOffset(offset);
-  if ("refused" in held)
-    return (): IAutoMovieVector3 => {
-      throw held.refused;
-    };
-  const point = prepareWorldPoint({ ...held.local.point });
-  return (bones: Bones): IAutoMovieVector3 => {
-    const hand: WorldBone = bones[wrist]!;
-    return point(hand.worldPosition, hand.worldRotation);
-  };
 }

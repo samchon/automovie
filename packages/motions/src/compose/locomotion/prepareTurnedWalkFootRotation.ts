@@ -1,8 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
 import { WALK_FOOT_PITCH_ROTATION as PITCH } from "./WALK_FOOT_PITCH_ROTATION";
+import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
 
 /*
  * Rock about the print's own lateral axis. The flat gait keeps its existing
@@ -12,7 +13,8 @@ export function prepareTurnedWalkFootRotation(print: IHumanWalkPrint): (pitch: n
   const { yaw, rotation }: IHumanWalkPrint = print;
   return rotation === undefined
     ? (pitch: number): IAutoMovieQuaternion => levelPitch(yaw, pitch)
-    : (pitch: number): IAutoMovieQuaternion => pitch === 0
-      ? rotation
-      : AutoMovieEngineQuaternion.multiply(rotation, PITCH(pitch));
+    : (pitch: number): IAutoMovieQuaternion =>
+        pitch === 0
+          ? rotation
+          : AutoMovieEngineQuaternion.multiply(rotation, PITCH(pitch));
 }

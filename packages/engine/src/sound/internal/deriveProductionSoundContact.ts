@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
 import type { prepareSampleSoundSubject } from "./prepareSampleSoundSubject";
-import type { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 
 /*
  * The physical quantities of one contact event: each subject's acoustic class

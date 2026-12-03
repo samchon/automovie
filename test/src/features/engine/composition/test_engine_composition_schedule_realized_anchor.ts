@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import {
   AutoMovieEngineComposition,
   AutoMovieEngineSchedule,
@@ -9,6 +7,7 @@ import type {
   IAutoMovieIntentTiming,
   IAutoMovieScheduleLaws,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
 
 /**
  * An anchor exposes its realized cues while retaining the placed plan.
@@ -26,7 +25,10 @@ export function test_engine_composition_schedule_realized_anchor(): void {
     capability: "lead",
     anchor: "carrier",
   };
-  const follower: IAutoMovieIntent = { subject: "follower", capability: "wait" };
+  const follower: IAutoMovieIntent = {
+    subject: "follower",
+    capability: "wait",
+  };
   const last: IAutoMovieIntent = {
     subject: "last",
     capability: "wait",

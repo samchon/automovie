@@ -20,12 +20,12 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMountReach } from "./HumanMountReach";
-import { prepareHumanMountRiderFreeHands } from "./prepareHumanMountRiderFreeHands";
 import type { HumanRideHands } from "./HumanRideHands";
 import { prepareAnkleRidePedalFoot } from "./prepareAnkleRidePedalFoot";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanMountRiderFreeHands } from "./prepareHumanMountRiderFreeHands";
 
 /*
  * What a seated rider's own body gives to stay on a mount's parts: the ankle
@@ -312,7 +312,10 @@ export namespace HumanMountRider {
       let distance: number = Infinity;
       for (const shape of shapes) {
         const candidate: number =
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(frame)(grip.point, grip.point);
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(frame)(
+            grip.point,
+            grip.point,
+          );
         if (handle === undefined || candidate < distance) {
           handle = shape;
           distance = candidate;

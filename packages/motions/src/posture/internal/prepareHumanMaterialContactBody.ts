@@ -14,10 +14,6 @@ import type {
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 
-type IContact = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact
->;
-
 /*
  * Bind the measured exterior and its finite receiving outline. A read
  * places the selected colliders in the current receiving frame.
@@ -62,3 +58,7 @@ export function prepareHumanMaterialContactBody(
     return best;
   };
 }
+
+type IContact = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact
+>;

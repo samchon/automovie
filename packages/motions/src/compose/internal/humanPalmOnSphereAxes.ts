@@ -42,10 +42,7 @@ export function humanPalmOnSphereAxes(
   side: AutoMovieHumanSide,
   radius: number,
 ): IAutoMovieHumanLimbGoalAxisRange[] {
-  const half: number | undefined = HumanHand.halfBreadth(
-    body,
-    side,
-  );
+  const half: number | undefined = HumanHand.halfBreadth(body, side);
   if (half === undefined) return [];
   const band: number = (Math.asin(Math.min(1, half / radius)) * 180) / Math.PI;
   const resolution: number = humanPalmOnSphereResolutionOf(radius);

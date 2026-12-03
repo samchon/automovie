@@ -1,5 +1,8 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /**
  * Seat a retained hand on the driven endpoint without changing when it took

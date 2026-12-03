@@ -1,6 +1,6 @@
 import type {
-  AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -16,6 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
+import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingLegGoals } from "./StrikingLegGoals";
@@ -25,8 +27,6 @@ import { StrikingTarget } from "./StrikingTarget";
 import { defendFootwork } from "./defendFootwork";
 import { defendGeometry } from "./defendGeometry";
 import { strikingReadBack } from "./strikingReadBack";
-import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
-import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
 
 /*
  * A defence against one placed strike: a glove, forearm or shin brought to
@@ -223,9 +223,8 @@ export namespace defend {
     );
     const observe = defendGeometry.prepare(context, timing, support);
     const shape: IMotionPreparedValue<IAutoMovieMotionHumanActionPlan.Read> =
-      motionPrepared(
-        observe,
-        (): Error => strikingReadBack("defend", context.subject),
+      motionPrepared(observe, (): Error =>
+        strikingReadBack("defend", context.subject),
       );
     function preparePosture(
       read: IAutoMovieMotionHumanActionPlan.Read,

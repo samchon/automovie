@@ -4,8 +4,14 @@ import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
 
 /** Exact arithmetic used only while preparing curves and their proofs. */
 export namespace MotionKeyFraction {
-  export const zero: MotionKeyFraction.IMotionKeyFraction = { numerator: 0n, denominator: 1n };
-  export const one: MotionKeyFraction.IMotionKeyFraction = { numerator: 1n, denominator: 1n };
+  export const zero: MotionKeyFraction.IMotionKeyFraction = {
+    numerator: 0n,
+    denominator: 1n,
+  };
+  export const one: MotionKeyFraction.IMotionKeyFraction = {
+    numerator: 1n,
+    denominator: 1n,
+  };
 
   export function make(n: bigint, d: bigint = 1n): MotionKeyFraction.IMotionKeyFraction {
     if (n === 0n) return zero;
@@ -142,7 +148,10 @@ export namespace MotionKeyFraction {
       );
     const grid: number = Math.max(-1074, exponent(a) - 52);
     if (grid > 971) return direction < 0 ? Number.MAX_VALUE : Infinity;
-    const { numerator, denominator }: MotionKeyFraction.IMotionKeyFraction = onGrid(a, grid);
+    const { numerator, denominator }: MotionKeyFraction.IMotionKeyFraction = onGrid(
+      a,
+      grid,
+    );
     let mantissa: bigint = numerator / denominator;
     const remainder: bigint = numerator % denominator;
     if (
@@ -160,7 +169,10 @@ export namespace MotionKeyFraction {
     if (a.numerator === 0n) return 0;
     const grid: number = Math.max(-1074, Math.floor(exponent(a) / 2) - 52);
     if (grid > 971) return direction < 0 ? Number.MAX_VALUE : Infinity;
-    const { numerator, denominator }: MotionKeyFraction.IMotionKeyFraction = onGrid(a, 2 * grid);
+    const { numerator, denominator }: MotionKeyFraction.IMotionKeyFraction = onGrid(
+      a,
+      2 * grid,
+    );
     let mantissa: bigint = integerSqrt(numerator / denominator);
     if (direction > 0 && mantissa * mantissa * denominator < numerator)
       ++mantissa;
@@ -187,6 +199,12 @@ export namespace MotionKeyFraction {
       (value: MotionKeyFraction.IMotionKeyFraction): bigint =>
         value.numerator * (denominator / value.denominator),
     );
+  }
+
+  /** An exact rational with positive denominator. */
+  export interface IMotionKeyFraction {
+    readonly numerator: bigint;
+    readonly denominator: bigint;
   }
 
   function gcd(a: bigint, b: bigint): bigint {
@@ -234,11 +252,5 @@ export namespace MotionKeyFraction {
       if (next >= upper) return upper;
       upper = next;
     }
-  }
-
-  /** An exact rational with positive denominator. */
-  export interface IMotionKeyFraction {
-    readonly numerator: bigint;
-    readonly denominator: bigint;
   }
 }

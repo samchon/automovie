@@ -1,5 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import { type IAutoMovieRenderDrawScene, AutoMovieRenderDraw } from "@automovie/render";
+import {
+  AutoMovieRenderDraw,
+  type IAutoMovieRenderDrawScene,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { Object3D, PerspectiveCamera, Scene } from "three";
 
@@ -79,7 +82,11 @@ export function test_render_draw_observe_placed_inspection(): void {
     },
   };
   const exact: IAutoMovieInspectionDiagnostics =
-    AutoMovieRenderDraw.observeAutoMoviePlacedInspection(subject, 0.5, "viewer")!;
+    AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
+      subject,
+      0.5,
+      "viewer",
+    )!;
   const sample: IAutoMovieRenderDrawScene.IPlacedSample = samples[0]!;
   TestValidator.predicate(
     "actual raster owns the inspection projection",

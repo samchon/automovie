@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
+import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
 import { prepareMotionClockWave } from "./prepareMotionClockWave";
-import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 
 /*
  * An oscillation: the hand is brought to a pose by `ready`, moves back and

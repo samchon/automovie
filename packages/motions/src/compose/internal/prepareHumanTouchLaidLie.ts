@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -9,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTouchPathReach } from "./prepareHumanTouchPathReach";
-import { prepareLayHumanTouchPath } from "./prepareLayHumanTouchPath";
 import { prepareHumanTouchUprightTip } from "./prepareHumanTouchUprightTip";
+import { prepareLayHumanTouchPath } from "./prepareLayHumanTouchPath";
 
 /*
  * What an effector's facing and along axes lie on at a region: the region's
@@ -70,21 +73,21 @@ export function prepareHumanTouchLaidLie(
     return (_posture, _point, normal, travel, facing) => {
       // A flat effector lies along the touched limb, square to the normal,
       // where the segment does not curve away under it.
-      const axis: IAutoMovieVector3 = facing ?? travel;
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        axis,
-        AutoMovieEngineVector3.scale(
-          normal,
-          AutoMovieEngineVector3.dot(axis, normal),
-        ),
-      );
-      return [
+    const axis: IAutoMovieVector3 = facing ?? travel;
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      axis,
+      AutoMovieEngineVector3.scale(
         normal,
-        AutoMovieEngineVector3.length(across) > 1e-6
-          ? AutoMovieEngineVector3.normalize(across)
-          : travel,
-      ];
-    };
+        AutoMovieEngineVector3.dot(axis, normal),
+      ),
+    );
+    return [
+      normal,
+      AutoMovieEngineVector3.length(across) > 1e-6
+        ? AutoMovieEngineVector3.normalize(across)
+        : travel,
+    ];
+  };
   if (lay !== "upright")
     return (_posture, _point, normal, travel) => [normal, travel];
   return (_posture, _point, normal, travel, facing, _from, lean = 0) => {
@@ -97,7 +100,9 @@ export function prepareHumanTouchLaidLie(
       z: toward.z / level,
     };
     // A vessel leaned toward the face, its facing turned with it.
-    const turn: IAutoMovieQuaternion = prepareHumanTouchUprightTip(normal)(lean);
+    const turn: IAutoMovieQuaternion = prepareHumanTouchUprightTip(normal)(
+      lean,
+    );
     return [
       AutoMovieEngineQuaternion.rotateVector(turn, faced),
       AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 }),

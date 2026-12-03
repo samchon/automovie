@@ -19,24 +19,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { AquaticEdge } from "./AquaticEdge";
-import { AquaticPosture } from "./AquaticPosture";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import {
   prepareHumanHandAlignment,
 } from "../../posture/internal/prepareHumanHandAlignment";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { AquaticEdge } from "./AquaticEdge";
+import { AquaticPosture } from "./AquaticPosture";
 
 /*
  * An assisted removal from the water as the American Red Cross Lifeguarding

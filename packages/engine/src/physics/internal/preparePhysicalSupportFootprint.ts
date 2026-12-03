@@ -9,9 +9,9 @@ import type {
 
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysicalStanceBalance";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Prepare the floor-plane outline of a limb's support patch: its contact carriers'
@@ -95,7 +95,9 @@ function prepareShapePoints(
   const corners: readonly IAutoMovieVector3[] | undefined =
     preparePhysicalSupportFootprint.corners(shape);
   if (corners) {
-    const points = corners.map(AutoMovieEnginePhysics.preparePhysicalSupportPoint);
+    const points = corners.map(
+      AutoMovieEnginePhysics.preparePhysicalSupportPoint,
+    );
     return (pose: IAutoMovieRigidTransform): IAutoMovieVector3[] =>
       points.map((read) => read(pose));
   }
@@ -197,14 +199,6 @@ export namespace preparePhysicalSupportFootprint {
   }
 
   /*
-   * One contact carrier with its colliders' lowest heights.
-   */
-  interface ISegmentLowest {
-    bone: string;
-    shapes: ((pose: IAutoMovieRigidTransform) => number)[];
-  }
-
-  /*
    * Every collider the world binds for a segment: its drawn shapes and its
    * simulation-only contact shapes, such as a foot's sole box, which are what
    * meets the floor.
@@ -229,6 +223,14 @@ export namespace preparePhysicalSupportFootprint {
     if (shape.kind === "box" || shape.kind === "hull")
       return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(LOCAL).points;
     return undefined;
+  }
+
+  /*
+   * One contact carrier with its colliders' lowest heights.
+   */
+  interface ISegmentLowest {
+    bone: string;
+    shapes: ((pose: IAutoMovieRigidTransform) => number)[];
   }
 }
 

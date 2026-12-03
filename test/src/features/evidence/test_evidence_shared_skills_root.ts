@@ -265,9 +265,8 @@ export function test_evidence_shared_skills_root(): void {
 
     // 6. A production still holding its own contracts in the retired tree.
     write(story(local, "work/discovery/results.md"));
-    const workOnly: string = refusal(
-      (): IEvidenceConfig =>
-        AutoMovieEvidenceConfig.create({ ...base, skills }),
+    const workOnly: string = refusal((): IEvidenceConfig =>
+      AutoMovieEvidenceConfig.create({ ...base, skills }),
     );
     TestValidator.predicate(
       "the legacy work directory is named with its new home",
@@ -277,8 +276,8 @@ export function test_evidence_shared_skills_root(): void {
     );
     TestValidator.equals(
       "an engineering-only configuration refuses the same layout",
-      refusal(
-        (): IEvidenceConfig => AutoMovieEvidenceConfig.create({ location }),
+      refusal((): IEvidenceConfig =>
+        AutoMovieEvidenceConfig.create({ location }),
       ),
       workOnly,
     );
@@ -288,9 +287,8 @@ export function test_evidence_shared_skills_root(): void {
       workOnly,
     );
     write(story(local, "language/principles/screenplay.md"));
-    const both: string = refusal(
-      (): IEvidenceConfig =>
-        AutoMovieEvidenceConfig.create({ ...base, skills }),
+    const both: string = refusal((): IEvidenceConfig =>
+      AutoMovieEvidenceConfig.create({ ...base, skills }),
     );
     TestValidator.predicate(
       "both legacy directories are named with their new homes",

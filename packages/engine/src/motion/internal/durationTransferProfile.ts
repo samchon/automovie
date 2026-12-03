@@ -28,10 +28,6 @@ import type { AutoMovieEngineMotionProfile as Profile } from "../AutoMovieEngine
 import { buildTransferSolution } from "./buildTransferSolution";
 import { motionProfileTransferRoots } from "./motionProfileTransferRoots";
 
-function square(value: number): number {
-  return value * value;
-}
-
 /** Solve the seven section durations at the selected common end time. */
 export function durationTransferProfile(
   joint: Profile.ITransferJoint,
@@ -157,9 +153,17 @@ export function durationTransferProfile(
         jMax * ph2 + 6 * a0_a0 * ph3) / (12 * jMax_jMax * jMax_jMax);
 
       const t_min: number = -a0 / jMax;
-      const t_max: number = Math.min((tf + 2 * aMin / jMax - (a0 + af) / jMax) / 2, (aMax - a0) / jMax);
+      const t_max: number = Math.min(
+        (tf + 2 * aMin / jMax - (a0 + af) / jMax) / 2,
+        (aMax - a0) / jMax,
+      );
 
-      const roots: number[] = motionProfileTransferRoots.quartic(polynom[0], polynom[1], polynom[2], polynom[3]);
+      const roots: number[] = motionProfileTransferRoots.quartic(
+        polynom[0],
+        polynom[1],
+        polynom[2],
+        polynom[3],
+      );
       for (let t of roots) {
         if (t < t_min || t > t_max) {
           continue;
@@ -210,9 +214,17 @@ export function durationTransferProfile(
         6 * a0_a0 * ph3 + 6 * af_af * ph2) / (12 * jMax_jMax * jMax_jMax);
 
       const t_min: number = -a0 / jMax;
-      const t_max: number = Math.min((tf + ad / jMax - 2 * aMax / jMax) / 2, (aMax - a0) / jMax);
+      const t_max: number = Math.min(
+        (tf + ad / jMax - 2 * aMax / jMax) / 2,
+        (aMax - a0) / jMax,
+      );
 
-      const roots: number[] = motionProfileTransferRoots.quartic(polynom[0], polynom[1], polynom[2], polynom[3]);
+      const roots: number[] = motionProfileTransferRoots.quartic(
+        polynom[0],
+        polynom[1],
+        polynom[2],
+        polynom[3],
+      );
       for (const t of roots) {
         if (t > t_max || t < t_min) {
           continue;
@@ -263,7 +275,12 @@ export function durationTransferProfile(
       const t_min: number = -af / jMax;
       const t_max: number = Math.min(tf - (2 * aMax - a0) / jMax, -aMin / jMax);
 
-      const roots: number[] = motionProfileTransferRoots.quartic(polynom[0], polynom[1], polynom[2], polynom[3]);
+      const roots: number[] = motionProfileTransferRoots.quartic(
+        polynom[0],
+        polynom[1],
+        polynom[2],
+        polynom[3],
+      );
       for (let t of roots) {
         if (t < t_min || t > t_max) {
           continue;
@@ -311,7 +328,12 @@ export function durationTransferProfile(
       const t_min: number = af / jMax;
       const t_max: number = Math.min(tf - aMax / jMax, aMax / jMax);
 
-      const roots: number[] = motionProfileTransferRoots.quartic(polynom[0], polynom[1], polynom[2], polynom[3]);
+      const roots: number[] = motionProfileTransferRoots.quartic(
+        polynom[0],
+        polynom[1],
+        polynom[2],
+        polynom[3],
+      );
       for (let t of roots) {
         if (t < t_min || t > t_max) {
           continue;
@@ -368,7 +390,12 @@ export function durationTransferProfile(
       polynom[2] = 0;
       polynom[3] = pd / (2 * jMax);
 
-      const roots: number[] = motionProfileTransferRoots.cubic(polynom[0], polynom[1], polynom[2], polynom[3]);
+      const roots: number[] = motionProfileTransferRoots.cubic(
+        polynom[0],
+        polynom[1],
+        polynom[2],
+        polynom[3],
+      );
       for (let t of roots) {
         if (t > tf / 4) {
           continue;
@@ -415,18 +442,27 @@ export function durationTransferProfile(
         jMax * (jMax * g1 * g1 + vd_vd * vd + 2 * af * g1 * vd) - 6 * af_p4 * jMax * vd + 36 * af_af * jMax_jMax * vd_vd +
         9 * a0_p4 * p1 + 3 * a0_a0 * ph2) / (144 * jMax_jMax * jMax_jMax * ph4);
 
-      const deriv: number[] = motionProfileTransferRoots.monicDerivative(polynom);
+      const deriv: number[] = motionProfileTransferRoots.monicDerivative(
+        polynom,
+      );
       const dderiv: number[] = motionProfileTransferRoots.derivative(deriv);
 
       // Solve 4th order derivative analytically
-      const d_extremas: number[] = motionProfileTransferRoots.quartic(deriv[1], deriv[2], deriv[3], deriv[4]);
+      const d_extremas: number[] = motionProfileTransferRoots.quartic(
+        deriv[1],
+        deriv[2],
+        deriv[3],
+        deriv[4],
+      );
 
       let tz_current = tz_min;
 
       function checkRoot(t: number): boolean {
         // Single Newton step (regarding pd)
         {
-          const h1: number = Math.sqrt((a0_a0 + af_af) / (2 * jMax_jMax) + (2 * a0 * t + jMax * t * t - vd) / jMax);
+          const h1: number = Math.sqrt(
+            (a0_a0 + af_af) / (2 * jMax_jMax) + (2 * a0 * t + jMax * t * t - vd) / jMax,
+          );
           const orig: number = -pd - (2 * a0_p3 + 4 * af_p3 + 24 * a0 * jMax * t * (af + jMax * (h1 + t - tf)) + 6 * a0_a0 *
             (af + jMax * (2 * t - tf)) + 6 * (a0_a0 + af_af) * jMax * h1 + 12 * af * jMax * (jMax * t * t - vd) + 12 *
             jMax_jMax * (jMax * t * t * (h1 + t - tf) - tf * v0 - h1 * vd)) / (12 * jMax_jMax);
@@ -440,7 +476,9 @@ export function durationTransferProfile(
           return false;
         }
 
-        const h1: number = Math.sqrt((a0_a0 + af_af) / (2 * jMax_jMax) + (t * (2 * a0 + jMax * t) - vd) / jMax);
+        const h1: number = Math.sqrt(
+          (a0_a0 + af_af) / (2 * jMax_jMax) + (t * (2 * a0 + jMax * t) - vd) / jMax,
+        );
 
         times[0] = t;
         times[1] = 0;
@@ -463,21 +501,31 @@ export function durationTransferProfile(
           tz -= orig / motionProfileTransferRoots.evaluate(dderiv, tz);
         }
 
-        const val_new: number = motionProfileTransferRoots.evaluate(polynom, tz);
+        const val_new: number = motionProfileTransferRoots.evaluate(
+          polynom,
+          tz,
+        );
         if (Math.abs(val_new) < 64 * Math.abs(motionProfileTransferRoots.evaluate(dderiv, tz)) * motionProfileTransferRoots.ROOT_TOLERANCE) {
           if (checkRoot(tz)) {
             return true;
           }
         } else if (motionProfileTransferRoots.evaluate(polynom, tz_current) * val_new < 0) {
-          if (checkRoot(motionProfileTransferRoots.bracketRoot(polynom, tz_current, tz))) {
+          if (checkRoot(
+            motionProfileTransferRoots.bracketRoot(polynom, tz_current, tz),
+          )) {
             return true;
           }
         }
         tz_current = tz;
       }
-      const val_max: number = motionProfileTransferRoots.evaluate(polynom, tz_max);
+      const val_max: number = motionProfileTransferRoots.evaluate(
+        polynom,
+        tz_max,
+      );
       if (motionProfileTransferRoots.evaluate(polynom, tz_current) * val_max < 0) {
-        if (checkRoot(motionProfileTransferRoots.bracketRoot(polynom, tz_current, tz_max))) {
+        if (checkRoot(
+          motionProfileTransferRoots.bracketRoot(polynom, tz_current, tz_max),
+        )) {
           return true;
         }
       } else if (Math.abs(val_max) < 8 * Number.EPSILON) {
@@ -509,13 +557,22 @@ export function durationTransferProfile(
         jMax * (jMax * g1 * g1 - vd_vd * vd - 2 * af * g1 * vd) - 6 * af_p4 * jMax * vd - 36 * af_af * jMax_jMax * vd_vd +
         8 * a0_p3 * ph2 + 3 * a0_a0 * ph4) / (144 * jMax_jMax * jMax_jMax * jMax_jMax);
 
-      const deriv: number[] = motionProfileTransferRoots.monicDerivative(polynom);
-      const dderiv: number[] = motionProfileTransferRoots.monicDerivative(deriv);
+      const deriv: number[] = motionProfileTransferRoots.monicDerivative(
+        polynom,
+      );
+      const dderiv: number[] = motionProfileTransferRoots.monicDerivative(
+        deriv,
+      );
 
       let dd_tz_current = tz_min;
       const extremaIntervals: Array<readonly [number, number]> = [];
 
-      const dd_extremas: number[] = motionProfileTransferRoots.quartic(dderiv[1], dderiv[2], dderiv[3], dderiv[4]);
+      const dd_extremas: number[] = motionProfileTransferRoots.quartic(
+        dderiv[1],
+        dderiv[2],
+        dderiv[3],
+        dderiv[4],
+      );
       for (let tz of dd_extremas) {
         if (tz >= tz_max) {
           continue;
@@ -540,7 +597,9 @@ export function durationTransferProfile(
       function checkRoot(t: number): boolean {
         // Double Newton step (regarding pd)
         {
-          let h1: number = Math.sqrt((af_af - a0_a0) / (2 * jMax_jMax) - ((2 * a0 + jMax * t) * t - vd) / jMax);
+          let h1: number = Math.sqrt(
+            (af_af - a0_a0) / (2 * jMax_jMax) - ((2 * a0 + jMax * t) * t - vd) / jMax,
+          );
           let orig: number = -pd + (af_p3 - a0_p3 + 3 * a0_a0 * jMax * (tf - 2 * t)) / (6 * jMax_jMax) + (2 * a0 + jMax *
             t) * t * (tf - t) + (jMax * h1 - af) * h1 * h1 + tf * v0;
           let deriv_newton: number = (a0 + jMax * t) * (2 * (af + jMax * tf) - 3 * jMax * (h1 + t) - a0) / jMax;
@@ -557,7 +616,9 @@ export function durationTransferProfile(
           }
         }
 
-        const h1: number = Math.sqrt((af_af - a0_a0) / (2 * jMax_jMax) - ((2 * a0 + jMax * t) * t - vd) / jMax);
+        const h1: number = Math.sqrt(
+          (af_af - a0_a0) / (2 * jMax_jMax) - ((2 * a0 + jMax * t) * t - vd) / jMax,
+        );
 
         times[0] = t;
         times[1] = 0;
@@ -571,7 +632,11 @@ export function durationTransferProfile(
       }
 
       for (const [begin, finish] of extremaIntervals) {
-        const tz: number = motionProfileTransferRoots.bracketRoot(deriv, begin, finish);
+        const tz: number = motionProfileTransferRoots.bracketRoot(
+          deriv,
+          begin,
+          finish,
+        );
 
         if (tz >= tz_max) {
           continue;
@@ -584,14 +649,18 @@ export function durationTransferProfile(
           }
 
         } else if (motionProfileTransferRoots.evaluate(polynom, tz_current) * p_val < 0) {
-          if (checkRoot(motionProfileTransferRoots.bracketRoot(polynom, tz_current, tz))) {
+          if (checkRoot(
+            motionProfileTransferRoots.bracketRoot(polynom, tz_current, tz),
+          )) {
             return true;
           }
         }
         tz_current = tz;
       }
       if (motionProfileTransferRoots.evaluate(polynom, tz_current) * motionProfileTransferRoots.evaluate(polynom, tz_max) < 0) {
-        if (checkRoot(motionProfileTransferRoots.bracketRoot(polynom, tz_current, tz_max))) {
+        if (checkRoot(
+          motionProfileTransferRoots.bracketRoot(polynom, tz_current, tz_max),
+        )) {
           return true;
         }
       }
@@ -666,7 +735,9 @@ export function durationTransferProfile(
         a0_p3 * (af - jMax * tf) + 6 * a0_a0 * (af - jMax * tf) * (af - jMax * tf) + 24 * af * jMax_jMax * g1 - 4 * a0 *
         (af_p3 - 3 * af_af * jMax * tf + 6 * jMax_jMax * (-pd + tf * vf)) - 12 * jMax_jMax * (-vd_vd + jMax * tf * g2)) /
         3) / jMax;
-      const h1: number = Math.sqrt((a0_a0 + af_af - 2 * a0 * af - 2 * ad * jMax * tf + 2 * h0) / jMax_jMax + tf_tf);
+      const h1: number = Math.sqrt(
+        (a0_a0 + af_af - 2 * a0 * af - 2 * ad * jMax * tf + 2 * h0) / jMax_jMax + tf_tf,
+      );
 
       times[0] = -(a0_a0 + af_af + 2 * a0 * (jMax * tf - af) - 2 * jMax * vd + h0) / (2 * jMax * (-ad + jMax * tf));
       times[1] = 0;
@@ -686,7 +757,9 @@ export function durationTransferProfile(
       const h0: number = Math.sqrt(jMax_jMax * (a0_p4 + af_p4 + 4 * (af_p3 - a0_p3) * jMax * tf + 6 * af_af * jMax_jMax *
         tf_tf + 6 * a0_a0 * (af + jMax * tf) * (af + jMax * tf) + 24 * af * jMax_jMax * g1 - 4 * a0 * (a0_a0 * af + af_p3 +
         3 * af_af * jMax * tf + 6 * jMax_jMax * (-pd + tf * vf)) + 12 * jMax_jMax * (vd_vd + jMax * tf * g2)) / 3) / jMax;
-      const h1: number = Math.sqrt((a0_a0 + af_af - 2 * a0 * af + 2 * ad * jMax * tf + 2 * h0) / jMax_jMax + tf_tf);
+      const h1: number = Math.sqrt(
+        (a0_a0 + af_af - 2 * a0 * af + 2 * ad * jMax * tf + 2 * h0) / jMax_jMax + tf_tf,
+      );
 
       times[0] = 0;
       times[1] = 0;
@@ -763,7 +836,9 @@ export function durationTransferProfile(
   ): boolean {
     // UDUD
     {
-      const h1: number = Math.sqrt(ad_ad / (2 * jMax_jMax) - ad * (aMax - a0) / (jMax_jMax) + (aMax * tf - vd) / jMax);
+      const h1: number = Math.sqrt(
+        ad_ad / (2 * jMax_jMax) - ad * (aMax - a0) / (jMax_jMax) + (aMax * tf - vd) / jMax,
+      );
 
       times[0] = (aMax - a0) / jMax;
       times[1] = tf - ad / jMax - 2 * h1;
@@ -867,7 +942,12 @@ export function durationTransferProfile(
           polynom[2] = 4 * (pd - tf * vf) / jMax;
           polynom[3] = (vd_vd + jMax * tf * g2) / (jMax_jMax);
 
-          const roots: number[] = motionProfileTransferRoots.quartic(polynom[0], polynom[1], polynom[2], polynom[3]);
+          const roots: number[] = motionProfileTransferRoots.quartic(
+            polynom[0],
+            polynom[1],
+            polynom[2],
+            polynom[3],
+          );
           for (let t of roots) {
             if (t > tf / 2 || t > (aMax - a0) / jMax) {
               continue;
@@ -947,9 +1027,17 @@ export function durationTransferProfile(
           tf_tf + 12 * jMax_jMax * (vd_vd + jMax * tf * g2)) / (12 * jMax_jMax * jMax_jMax);
 
         const t_min: number = ad / jMax;
-        const t_max: number = Math.min((aMax - a0) / jMax, (ad / jMax + tf) / 2);
+        const t_max: number = Math.min(
+          (aMax - a0) / jMax,
+          (ad / jMax + tf) / 2,
+        );
 
-        const roots: number[] = motionProfileTransferRoots.quartic(polynom[0], polynom[1], polynom[2], polynom[3]);
+        const roots: number[] = motionProfileTransferRoots.quartic(
+          polynom[0],
+          polynom[1],
+          polynom[2],
+          polynom[3],
+        );
         for (let t of roots) {
           if (t < t_min || t > t_max) {
             continue;
@@ -1039,7 +1127,12 @@ export function durationTransferProfile(
 
         const t_max: number = (a0 - aMin) / jMax;
 
-        const roots: number[] = motionProfileTransferRoots.quartic(polynom[0], polynom[1], polynom[2], polynom[3]);
+        const roots: number[] = motionProfileTransferRoots.quartic(
+          polynom[0],
+          polynom[1],
+          polynom[2],
+          polynom[3],
+        );
         for (let t of roots) {
           if (t > t_max) {
             continue;
@@ -1112,13 +1205,20 @@ export function durationTransferProfile(
           3 * a0_a0 * ph5 - 6 * a0 * (af_p5 - af_p4 * jMax * tf - 4 * af_p3 * jMax * (jMax * tf_tf + vd) + 12 * jMax_jMax *
           (af_af * g2 - af * ph6 + jMax * ph2))) / (6 * jMax_jMax * ph7);
 
-        const roots: number[] = motionProfileTransferRoots.quartic(polynom[0], polynom[1], polynom[2], polynom[3]);
+        const roots: number[] = motionProfileTransferRoots.quartic(
+          polynom[0],
+          polynom[1],
+          polynom[2],
+          polynom[3],
+        );
         for (const t of roots) {
           if (t > tf || t > (aMax - a0) / jMax) {
             continue;
           }
 
-          const h1: number = Math.sqrt(ad_ad / (2 * jMax_jMax) + (a0 * (t + tf) - af * t + jMax * t * tf - vd) / jMax);
+          const h1: number = Math.sqrt(
+            ad_ad / (2 * jMax_jMax) + (a0 * (t + tf) - af * t + jMax * t * tf - vd) / jMax,
+          );
 
           times[0] = t;
           times[1] = tf - ad / jMax - 2 * h1;
@@ -1160,7 +1260,12 @@ export function durationTransferProfile(
       polynom[2] = (a0_a0 + af_af + 10 * a0 * af) * tf_tf + 24 * (tf * (af * v0 - a0 * vf) - pd * ad) + 12 * vd_vd;
       polynom[3] = -3 * tf * ((a0_a0 + af_af + 2 * a0 * af) * tf_tf - 4 * vd * (a0 + af) * tf + 4 * vd_vd);
 
-      const roots: number[] = motionProfileTransferRoots.cubic(polynom[0], polynom[1], polynom[2], polynom[3]);
+      const roots: number[] = motionProfileTransferRoots.cubic(
+        polynom[0],
+        polynom[1],
+        polynom[2],
+        polynom[3],
+      );
       for (const t of roots) {
         if (t > tf) {
           continue;
@@ -1200,12 +1305,27 @@ export function durationTransferProfile(
     return false;
   }
   const sign = pd > tf * v0 ? 1 : -1;
-  const up = [sign * joint.rate, -sign * joint.rate,
-    sign * joint.acceleration, -sign * joint.acceleration, sign * joint.jerk] as const;
+  const up = [
+    sign * joint.rate,
+    -sign * joint.rate,
+    sign * joint.acceleration,
+    -sign * joint.acceleration,
+    sign * joint.jerk,
+  ] as const;
   const down = [-up[0], -up[1], -up[2], -up[3], -up[4]] as const;
   for (const families of [
-    [bothAccelerationsWithCruise, cruise, initialAccelerationWithCruise, finalAccelerationWithCruise],
-    [bothAccelerationLimits, initialAcceleration, finalAcceleration, withoutLimits],
+    [
+      bothAccelerationsWithCruise,
+      cruise,
+      initialAccelerationWithCruise,
+      finalAccelerationWithCruise,
+    ],
+    [
+      bothAccelerationLimits,
+      initialAcceleration,
+      finalAcceleration,
+      withoutLimits,
+    ],
   ]) {
     for (const limits of [up, down]) {
       for (const tryProfile of families) {
@@ -1214,4 +1334,8 @@ export function durationTransferProfile(
     }
   }
   return undefined;
+}
+
+function square(value: number): number {
+  return value * value;
 }

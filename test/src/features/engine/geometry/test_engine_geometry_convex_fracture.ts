@@ -67,12 +67,17 @@ export function test_engine_geometry_convex_fracture(): void {
   );
   TestValidator.predicate(
     "a duplicate site refuses",
-    throwsError(() => AutoMovieEngineConvexFracture.partition(corners, [left, left])),
+    throwsError(() =>
+      AutoMovieEngineConvexFracture.partition(corners, [left, left]),
+    ),
   );
   TestValidator.predicate(
     "an outside site refuses",
     throwsError(() =>
-      AutoMovieEngineConvexFracture.partition(corners, [left, { ...right, x: 2 }]),
+      AutoMovieEngineConvexFracture.partition(corners, [
+        left,
+        { ...right, x: 2 },
+      ]),
     ),
   );
   TestValidator.predicate(

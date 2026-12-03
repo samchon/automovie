@@ -1,4 +1,7 @@
-import { AutoMovieRecoveryFeasibleCapacityError, AutoMovieRecoveryCameraMap } from "@automovie/recovery";
+import {
+  AutoMovieRecoveryCameraMap,
+  AutoMovieRecoveryFeasibleCapacityError,
+} from "@automovie/recovery";
 import { TestValidator } from "@nestia/e2e";
 
 /**

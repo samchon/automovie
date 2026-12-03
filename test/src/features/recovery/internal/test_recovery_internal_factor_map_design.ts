@@ -36,7 +36,12 @@ export function test_recovery_internal_factor_map_design(): void {
   ];
   const right: number[] = [6, 20, 6, 20];
   const factor: ReturnType<typeof AutoMovieRecoveryCameraMap.factorMapDesign> =
-    AutoMovieRecoveryCameraMap.factorMapDesign(design, right, chart.minimumRatio, chart.budget);
+    AutoMovieRecoveryCameraMap.factorMapDesign(
+      design,
+      right,
+      chart.minimumRatio,
+      chart.budget,
+    );
   TestValidator.equals(
     "original and compressed row counts",
     [factor.rows.length, factor.solveRows.length],
@@ -80,12 +85,23 @@ export function test_recovery_internal_factor_map_design(): void {
       ),
   );
   TestValidator.error("exhausted linear budget", (): unknown =>
-    AutoMovieRecoveryCameraMap.factorMapDesign(design, right, chart.minimumRatio, {
-      ...chart.budget,
-      maxLinearEntries: 11,
-    }),
+    AutoMovieRecoveryCameraMap.factorMapDesign(
+      design,
+      right,
+      chart.minimumRatio,
+      {
+        ...chart.budget,
+        maxLinearEntries: 11,
+      },
+    ),
   );
   TestValidator.error("negative damping", (): unknown =>
-    AutoMovieRecoveryCameraMap.solveMapDesign(design, right, chart.minimumRatio, -1, chart.budget),
+    AutoMovieRecoveryCameraMap.solveMapDesign(
+      design,
+      right,
+      chart.minimumRatio,
+      -1,
+      chart.budget,
+    ),
   );
 }

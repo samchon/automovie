@@ -14,15 +14,6 @@ import { planMotionCaptureProps } from "../../../../../packages/motions/src/exec
 import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 
-/** A point. */
-function at(x: number, y: number, z: number): IAutoMovieVector3 {
-  return {
-    x,
-    y,
-    z,
-  };
-}
-
 /**
  * The motion capture harness: a case's playback props, its drawn instants and
  * its inspection marks.
@@ -125,4 +116,13 @@ export async function test_motions_executable_motion_capture(): Promise<void> {
       ["case/drift/0/beyond", "points", true],
     ],
   );
+}
+
+/** A point. */
+function at(x: number, y: number, z: number): IAutoMovieVector3 {
+  return {
+    x,
+    y,
+    z,
+  };
 }

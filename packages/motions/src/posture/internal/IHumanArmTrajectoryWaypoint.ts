@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*

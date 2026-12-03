@@ -1,12 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HUMAN_FIT_TARGETS_ZERO } from "./HUMAN_FIT_TARGETS_ZERO";
+import type { IHumanFitTargetsFrame } from "./IHumanFitTargetsFrame";
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
+import { prepareHumanFitTargetsError } from "./prepareHumanFitTargetsError";
+import { prepareHumanFitTargetsFrame } from "./prepareHumanFitTargetsFrame";
 import { prepareHumanFitTargetsTilt } from "./prepareHumanFitTargetsTilt";
 import { prepareHumanFitTargetsTurn } from "./prepareHumanFitTargetsTurn";
-import type { IHumanFitTargetsFrame } from "./IHumanFitTargetsFrame";
-import { prepareHumanFitTargetsFrame } from "./prepareHumanFitTargetsFrame";
-import { prepareHumanFitTargetsError } from "./prepareHumanFitTargetsError";
-import { HUMAN_FIT_TARGETS_ZERO } from "./HUMAN_FIT_TARGETS_ZERO";
 
 /*
  * Actual distance to the target centre and orientation error.

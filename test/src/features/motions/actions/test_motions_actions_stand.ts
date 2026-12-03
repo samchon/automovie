@@ -5,21 +5,18 @@ import type {
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareStandFeet } from "../../../../../packages/motions/src/compose/locomotion/prepareStandFeet";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { prepareStandFeet } from "../../../../../packages/motions/src/compose/locomotion/prepareStandFeet";
 import {
   prepareStandFeetOffset,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandFeetOffset";
 import {
   prepareWriteStandFeet,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareWriteStandFeet";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
-
-/** Rounding of a forward-kinematics chain, metres. */
-const ROUNDING: number = 1e-9;
 
 /**
  * `standFeet` flattens a quiet stance's planted feet by rolling each about
@@ -100,3 +97,6 @@ export async function test_motions_actions_stand(): Promise<void> {
     ),
   );
 }
+
+/** Rounding of a forward-kinematics chain, metres. */
+const ROUNDING: number = 1e-9;

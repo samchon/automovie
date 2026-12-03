@@ -14,16 +14,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
-import { kneelKeys } from "./kneelKeys";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
+import { kneelKeys } from "./kneelKeys";
 
 /*
  * The feet of a crawl on the knees: each tucked on its toes behind its knee

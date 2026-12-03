@@ -37,7 +37,10 @@ export async function test_motions_perform_unfollowed_channels(): Promise<void> 
   const { state } = await standingPerformanceState();
   const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
   const segment: IAutoMovieMotionHumanSegment = person.segments[0]!;
-  const posture: IAutoMovieMotionHumanPosture = { ...person.initial, limbs: {} };
+  const posture: IAutoMovieMotionHumanPosture = {
+    ...person.initial,
+    limbs: {},
+  };
   const reads: (readonly [number, readonly AutoMovieMotionHumanChannel[] | undefined])[] = [];
   const instants: readonly number[] = [0.5, 1, 1.5, 2, 3, 3.5];
 
@@ -75,13 +78,33 @@ export async function test_motions_perform_unfollowed_channels(): Promise<void> 
   }
 
   const withoutBoth: readonly AutoMovieMotionHumanChannel[] = [
-    "root", "trunk", "leftLeg", "rightLeg", "leftHand", "rightHand", "rightArm",
+    "root",
+    "trunk",
+    "leftLeg",
+    "rightLeg",
+    "leftHand",
+    "rightHand",
+    "rightArm",
   ];
   const withoutArm: readonly AutoMovieMotionHumanChannel[] = [
-    "root", "trunk", "head", "leftLeg", "rightLeg", "leftHand", "rightHand", "rightArm",
+    "root",
+    "trunk",
+    "head",
+    "leftLeg",
+    "rightLeg",
+    "leftHand",
+    "rightHand",
+    "rightArm",
   ];
   const withoutHead: readonly AutoMovieMotionHumanChannel[] = [
-    "root", "trunk", "leftLeg", "rightLeg", "leftHand", "rightHand", "leftArm", "rightArm",
+    "root",
+    "trunk",
+    "leftLeg",
+    "rightLeg",
+    "leftHand",
+    "rightHand",
+    "leftArm",
+    "rightArm",
   ];
   fit([
     { channel: "leftArm", start: 1, end: 2 },

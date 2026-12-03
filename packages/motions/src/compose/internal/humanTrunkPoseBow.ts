@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
 import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
 
 /*

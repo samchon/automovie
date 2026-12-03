@@ -13,15 +13,15 @@ import type {
 
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
+import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
+import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
+import type { IHumanArmPlannedProblemScope } from "./IHumanArmPlannedProblemScope";
+import { humanArmRideGripped } from "./humanArmRideGripped";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanArmObservationSite } from "./prepareHumanArmObservationSite";
-import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
-import { humanArmRideGripped } from "./humanArmRideGripped";
 import { prepareHumanArmRideRiding } from "./prepareHumanArmRideRiding";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
-import type { IHumanArmPlannedProblemScope } from "./IHumanArmPlannedProblemScope";
-import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
 
 /*
  * The trajectory problem of an arms' plan

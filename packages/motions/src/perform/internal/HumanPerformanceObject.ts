@@ -12,9 +12,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../AutoMovieMotionHumanObject";
-import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { findHumanProp } from "./findHumanProp";
+import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
 
 /*
  * The state of the props' articulations over the film: what the acts drive
@@ -164,41 +164,6 @@ export namespace HumanPerformanceObject {
     return out;
   }
 
-  /* Prepare the latest begun writer of each degree, in first-writer order. */
-  function prepareTravel(
-    ordered: readonly IWriter[],
-  ): IAutoMovieMotionHumanPerformanceState.IPropState["travel"] {
-    if (ordered.length === 0) return (): undefined => undefined;
-    const histories: IWriter[][] = [];
-    for (const writer of ordered) {
-      const same: IWriter[] | undefined = histories.find(
-        (history: readonly IWriter[]): boolean =>
-          history[0]!.leader === writer.leader,
-      );
-      if (same === undefined) histories.push([writer]);
-      else same.push(writer);
-    }
-    const read: readonly ((t: number) => IWriter | undefined)[] = histories.map(
-      (history: readonly IWriter[]): ((t: number) => IWriter | undefined) => {
-        const after: (t: number) => number =
-          AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-            history.length,
-            (i: number): number => history[i]!.start,
-          );
-        return (t: number): IWriter | undefined => history[after(t) - 1];
-      },
-    );
-    return (t: number): Record<string, number> => {
-      const out: Record<string, number> = {};
-      for (const latest of read) {
-        const writer: IWriter | undefined = latest(t);
-        if (writer === undefined) break;
-        out[writer.articulation] = writer.travel(Math.min(t, writer.end));
-      }
-      return out;
-    };
-  }
-
   /*
    * A named point of a prop in the prop's own frame at a film second: where its
    * posed contact is when something has moved the prop's parts, its rest place
@@ -253,7 +218,9 @@ export namespace HumanPerformanceObject {
         : undefined;
       return indexed?.id === id
         ? indexed
-        : affordances.find((site: IAutoMovieAffordance): boolean => site.id === id);
+        : affordances.find(
+            (site: IAutoMovieAffordance): boolean => site.id === id,
+          );
     }
     if (articulate === undefined)
       return { rest, posed, articulated: undefined };
@@ -385,6 +352,41 @@ export namespace HumanPerformanceObject {
         state.writers = (): readonly IWriter[] => all;
         state.travel = travel;
       }
+    };
+  }
+
+  /* Prepare the latest begun writer of each degree, in first-writer order. */
+  function prepareTravel(
+    ordered: readonly IWriter[],
+  ): IAutoMovieMotionHumanPerformanceState.IPropState["travel"] {
+    if (ordered.length === 0) return (): undefined => undefined;
+    const histories: IWriter[][] = [];
+    for (const writer of ordered) {
+      const same: IWriter[] | undefined = histories.find(
+        (history: readonly IWriter[]): boolean =>
+          history[0]!.leader === writer.leader,
+      );
+      if (same === undefined) histories.push([writer]);
+      else same.push(writer);
+    }
+    const read: readonly ((t: number) => IWriter | undefined)[] = histories.map(
+      (history: readonly IWriter[]): ((t: number) => IWriter | undefined) => {
+        const after: (t: number) => number =
+          AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+            history.length,
+            (i: number): number => history[i]!.start,
+          );
+        return (t: number): IWriter | undefined => history[after(t) - 1];
+      },
+    );
+    return (t: number): Record<string, number> => {
+      const out: Record<string, number> = {};
+      for (const latest of read) {
+        const writer: IWriter | undefined = latest(t);
+        if (writer === undefined) break;
+        out[writer.articulation] = writer.travel(Math.min(t, writer.end));
+      }
+      return out;
     };
   }
 }

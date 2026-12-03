@@ -7,14 +7,14 @@ import type {
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
-import { motionTrajectoryJerk } from "./motionTrajectoryJerk";
 import type { IMotionTrajectoryPath } from "./IMotionTrajectoryPath";
 import type { IMotionTrajectoryPathJoin } from "./IMotionTrajectoryPathJoin";
 import type { IMotionTrajectoryPathLeg } from "./IMotionTrajectoryPathLeg";
 import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
-import { prepareMotionTrajectoryPath } from "./prepareMotionTrajectoryPath";
+import { motionTrajectoryJerk } from "./motionTrajectoryJerk";
 import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurvature";
+import { prepareMotionTrajectoryPath } from "./prepareMotionTrajectoryPath";
 import { readMotionTrajectorySteepestRate } from "./readMotionTrajectorySteepestRate";
 import { refuseTrajectory } from "./refuseTrajectory";
 
@@ -122,9 +122,7 @@ export namespace motionTrajectoryLegs {
           : from;
       const reachable: number =
         trajectory.acceleration !== undefined || rises
-          ? Math.sqrt(
-              from * from + 2 * accelerationFor(from, value) * span,
-            )
+          ? Math.sqrt(from * from + 2 * accelerationFor(from, value) * span)
           : from;
       const maximum: number = Math.min(reachable, cap);
       if (value < minimum || value > maximum)

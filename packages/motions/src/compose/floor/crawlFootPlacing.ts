@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { crawlFeet } from "./crawlFeet";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { crawlFeet } from "./crawlFeet";
 
 /*
  * Each tucked foot's placement reader at its toe joint (`HumanFoot.prepareAt`

@@ -38,16 +38,28 @@ export namespace stepLocomoteGroundChecks {
       if (contact.part !== "leftFoot" && contact.part !== "rightFoot") continue;
       if (contact.socket !== "heel" && contact.socket !== "toe") continue;
       observed.add(contact.socket);
-      const side: "Left" | "Right" = contact.part === "leftFoot" ? "Left" : "Right";
+      const side: "Left" | "Right" = contact.part === "leftFoot"
+        ? "Left"
+        : "Right";
       const socket = body.surfaces.sockets[`${contact.socket}${side}`];
-      const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
+      const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        socket,
+      );
       const index: number = AutoMovieEngineBoneIndex[socket.bone];
-      const first: IAutoMovieVector3 = locate(bones(contact.start * motion.end)[index]!);
-      const middle: IAutoMovieVector3 = locate(bones((contact.start + contact.end) * motion.end / 2)[index]!);
-      assert.ok(Math.abs(middle.y - height(middle.z)) <= AutoMovieEngineFilmTolerance.SITE,
-        `${contact.part} ${contact.socket} leaves the ground at its plant midpoint`);
-      assert.ok(vclose(first, middle, AutoMovieEngineFilmTolerance.SLIP),
-        `${contact.part} ${contact.socket} slides during its plant`);
+      const first: IAutoMovieVector3 = locate(
+        bones(contact.start * motion.end)[index]!,
+      );
+      const middle: IAutoMovieVector3 = locate(
+        bones((contact.start + contact.end) * motion.end / 2)[index]!,
+      );
+      assert.ok(
+        Math.abs(middle.y - height(middle.z)) <= AutoMovieEngineFilmTolerance.SITE,
+        `${contact.part} ${contact.socket} leaves the ground at its plant midpoint`,
+      );
+      assert.ok(
+        vclose(first, middle, AutoMovieEngineFilmTolerance.SLIP),
+        `${contact.part} ${contact.socket} slides during its plant`,
+      );
     }
     assert.ok(observed.has("heel") && observed.has("toe"));
   }
@@ -60,16 +72,31 @@ export namespace stepLocomoteGroundChecks {
     const flat: IAutoMovieMotionHumanStep.IPreparedLocomotion =
       AutoMovieMotionHumanStep.prepareLocomote(context, route);
     const level: IAutoMovieMotionHumanStep.IPreparedLocomotion =
-      AutoMovieMotionHumanStep.prepareLocomote(context, { ...route, ground: { height: () => 0 } });
+      AutoMovieMotionHumanStep.prepareLocomote(context, {
+        ...route,
+        ground: { height: () => 0 },
+      });
     assert.ok(nclose(flat.end, level.end));
-    const before: (t: number) => IAutoMovieResolvedBones = prepareBones(context, place(context, flat));
-    const after: (t: number) => IAutoMovieResolvedBones = prepareBones(context, place(context, level));
+    const before: (t: number) => IAutoMovieResolvedBones = prepareBones(
+      context,
+      place(context, flat),
+    );
+    const after: (t: number) => IAutoMovieResolvedBones = prepareBones(
+      context,
+      place(context, level),
+    );
     for (const time of [flat.end, 0, flat.end / 2]) {
       const a: IAutoMovieResolvedBones = before(time);
       const b: IAutoMovieResolvedBones = after(time);
       for (const bone of ["hips", "leftFoot", "rightFoot"] as const) {
         const index: number = AutoMovieEngineBoneIndex[bone];
-        assert.ok(vclose(a[index]!.worldPosition, b[index]!.worldPosition, AutoMovieEngineFilmTolerance.REFINEMENT));
+        assert.ok(
+          vclose(
+            a[index]!.worldPosition,
+            b[index]!.worldPosition,
+            AutoMovieEngineFilmTolerance.REFINEMENT,
+          ),
+        );
       }
     }
   }
@@ -102,6 +129,8 @@ export namespace stepLocomoteGroundChecks {
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     return (t: number): IAutoMovieResolvedBones =>
-      body.poseResolution.resolveMap(display(read(t, [], undefined, entry.posture)));
+      body.poseResolution.resolveMap(
+        display(read(t, [], undefined, entry.posture)),
+      );
   }
 }

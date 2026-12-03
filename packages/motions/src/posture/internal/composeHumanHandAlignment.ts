@@ -8,7 +8,9 @@ function composed(
   world: IAutoMovieQuaternion,
   inverse: IAutoMovieQuaternion,
 ): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(world, inverse));
+  return AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(world, inverse),
+  );
 }
 
 export { composed as composeHumanHandAlignment };

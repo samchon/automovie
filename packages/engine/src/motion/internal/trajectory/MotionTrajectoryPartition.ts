@@ -58,19 +58,6 @@ export namespace MotionTrajectoryPartition {
   }
 
   /*
-   * Where an interval with the start stands, or would be inserted.
-   */
-  function place(
-    leaves: readonly IAutoMovieMotionTrajectoryPartition.ILeaf[],
-    start: number,
-  ): number {
-    return AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      leaves.length,
-      (index: number): number => leaves[index]!.start,
-    )(start);
-  }
-
-  /*
    * Own the exact time partition reused by integrations over one unchanged
    * physical history. A new interval follows the controller's actual proposal; a
    * rejected interval is bisected down to the controller's proposed reduction.
@@ -89,5 +76,18 @@ export namespace MotionTrajectoryPartition {
     if (t1 <= t0)
       throw new Error("A reusable trajectory partition needs a forward interval");
     return { start: t0, end: t1, leaves: [] };
+  }
+
+  /*
+   * Where an interval with the start stands, or would be inserted.
+   */
+  function place(
+    leaves: readonly IAutoMovieMotionTrajectoryPartition.ILeaf[],
+    start: number,
+  ): number {
+    return AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      leaves.length,
+      (index: number): number => leaves[index]!.start,
+    )(start);
   }
 }

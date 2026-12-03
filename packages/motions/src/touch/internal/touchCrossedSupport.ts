@@ -21,11 +21,11 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Shoulder assistance and transport timing for hands holding distinct body
@@ -101,10 +101,7 @@ export namespace touchCrossedSupport {
     }
     const ready: number = event("ready");
     const relax: number = event("relax");
-    const bones: readonly AutoMovieHumanoidBone[] = [
-      "rightHand",
-      "leftHand",
-    ];
+    const bones: readonly AutoMovieHumanoidBone[] = ["rightHand", "leftHand"];
     const posed = preparePoseBones(context.body, bones);
     const resolve = prepareResolveHumanPosture(context.body);
     function wrists(t: number): Wrists {
@@ -117,9 +114,7 @@ export namespace touchCrossedSupport {
       ];
     }
     function longest(start: number, end: number): number {
-      const steps: number = Math.ceil(
-        (end - start) / HUMAN_ARM_FRAME_STEP,
-      );
+      const steps: number = Math.ceil((end - start) / HUMAN_ARM_FRAME_STEP);
       const arcs: [number, number] = [0, 0];
       let before: Wrists = wrists(start);
       for (let i: number = 1; i <= steps; ++i) {

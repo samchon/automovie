@@ -6,6 +6,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
 import type { IWalkLegCapsulesRequested } from "./IWalkLegCapsulesRequested";
 import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   prepareHumanFrameFixedPoint,
 } from "../../posture/internal/prepareHumanFrameFixedPoint";

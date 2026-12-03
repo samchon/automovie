@@ -45,7 +45,11 @@ export function test_archetypes_internal_trajectory_lean(): void {
   );
   TestValidator.predicate(
     "reversing flips the balance",
-    nclose(trajectory.lean({ ...state, reverse: true }), -45, 45 * ANGLE_ROUNDING),
+    nclose(
+      trajectory.lean({ ...state, reverse: true }),
+      -45,
+      45 * ANGLE_ROUNDING,
+    ),
   );
   TestValidator.equals(
     "straight trajectory",

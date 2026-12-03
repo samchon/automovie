@@ -15,10 +15,10 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
-import { prepareHumanTouchEffectorPad } from "../../compose/internal/prepareHumanTouchEffectorPad";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/prepareHumanTouchEffectorPad";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { touch } from "../../touch/internal/touch";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";

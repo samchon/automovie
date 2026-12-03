@@ -16,25 +16,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
-import { motionClock } from "../internal/motionClock";
-import { motionManner } from "../internal/motionManner";
-import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
+import { motionClock } from "../internal/motionClock";
+import { motionClockSequence } from "../internal/motionClockSequence";
+import { motionManner } from "../internal/motionManner";
+import { motionMannerTime } from "../internal/motionMannerTime";
+import { prepareStand } from "../locomotion/prepareStand";
 import { kneelContacts } from "./kneelContacts";
 import { kneelHands } from "./kneelHands";
 import { kneelKeys } from "./kneelKeys";
 import { kneelPhaseTable } from "./kneelPhaseTable";
-import { prepareKneelPhaseTable } from "./prepareKneelPhaseTable";
 import { kneelWrite } from "./kneelWrite";
-import { prepareKneelWrite } from "./prepareKneelWrite";
+import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
 import { prepareKneelBalance } from "./prepareKneelBalance";
 import { prepareKneelClock } from "./prepareKneelClock";
+import { prepareKneelPhaseTable } from "./prepareKneelPhaseTable";
 import { prepareKneelPhases } from "./prepareKneelPhases";
-import { motionClockSequence } from "../internal/motionClockSequence";
-import { prepareStand } from "../locomotion/prepareStand";
-import { motionMannerTime } from "../internal/motionMannerTime";
+import { prepareKneelWrite } from "./prepareKneelWrite";
 
 /*
  * Kneeling from standing: on one knee (half kneel), on both knees upright, or
@@ -310,7 +310,9 @@ export namespace kneel {
       stepTrajectories,
     );
     const downEnd: number = display.time(phases[2]!.name);
-    const upStart: number = off === undefined ? Infinity : display.time(off.name);
+    const upStart: number = off === undefined
+      ? Infinity
+      : display.time(off.name);
     // The balance option bends them toward the balance trajectory by its
     // weight, and reads the landing's height on that trajectory too.
     function balancing(
@@ -414,12 +416,14 @@ export namespace kneel {
     // A kneel that rises leaves the body standing; one that stays down
     // leaves it kneeling (a base transition declares the base it
     // ends in).
-    const trajectory: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: { ...base, contacts },
-      clock,
-      contact: marks[0]!,
-      primitives: [kneelBody, ...handParts],
-    });
+    const trajectory: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction(
+      {
+        base: { ...base, contacts },
+        clock,
+        contact: marks[0]!,
+        primitives: [kneelBody, ...handParts],
+      },
+    );
     const physics = HumanPhysics.declared(context.params, window);
     const events = display.events();
     function withHold(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
@@ -445,7 +449,11 @@ export namespace kneel {
         yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
       });
     }
-    return withHold(context.settled === true ? (trajectory.prepare?.() ?? trajectory) : trajectory);
+    return withHold(
+      context.settled === true
+        ? (trajectory.prepare?.() ?? trajectory)
+        : trajectory,
+    );
   }
 
   /*

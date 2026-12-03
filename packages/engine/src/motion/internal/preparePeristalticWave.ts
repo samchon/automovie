@@ -9,18 +9,6 @@ import type { IAutoMovieEngineMotionChainWave } from "../IAutoMovieEngineMotionC
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
 import { refuseKernel } from "./refuseKernel";
 
-interface IPeristalticWaveClock {
-  speed: number;
-  omega: number;
-  spatial: (distance: number) => number;
-  temporal: (t: number) => number;
-}
-
-interface IPeristalticLink {
-  length: number;
-  phase: number;
-}
-
 /**
  * Prepares axial shortening in the chain's local frame.
  *
@@ -105,4 +93,16 @@ export function preparePeristalticWave(
       },
     },
   };
+}
+
+interface IPeristalticWaveClock {
+  speed: number;
+  omega: number;
+  spatial: (distance: number) => number;
+  temporal: (t: number) => number;
+}
+
+interface IPeristalticLink {
+  length: number;
+  phase: number;
 }

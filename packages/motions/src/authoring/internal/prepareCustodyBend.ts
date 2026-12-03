@@ -30,11 +30,6 @@ import { humanFrameScope } from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 
-interface IKey {
-  time: number;
-  travel: readonly number[];
-}
-
 /**
  * Fit a fixed-length hinged pole between its plant and the displayed top grip.
  *
@@ -59,7 +54,8 @@ export function prepareCustodyBend<Instant extends string>(
   const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
     { ...context, prop: (): IAutoMovieMotionHumanPropReader => reader },
-    side, prop,
+    side,
+    prop,
   );
   const tip: IAutoMovieVector3 | undefined = held.affordances.find(
     (site) => site.id === "tip",
@@ -79,7 +75,9 @@ export function prepareCustodyBend<Instant extends string>(
   const length: number = materialGrip.y - tip.y;
   const restChord: number = AutoMovieEngineVector3.distance(tip, materialGrip);
   const ends: readonly number[] = [
-    0, ...hinges.map((hinge) => hinge.frame.translation.y - tip.y), length,
+    0,
+    ...hinges.map((hinge) => hinge.frame.translation.y - tip.y),
+    length,
   ];
   const fractions: readonly number[] = ends.slice(1).map(
     (upper, i) => (upper + ends[i]!) / (2 * length),
@@ -119,8 +117,7 @@ export function prepareCustodyBend<Instant extends string>(
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
   function fit(time: number, wanted: number): IKey {
     if (wanted > restChord + tolerance) refuse(time, wanted, 0, restChord);
-    if (wanted >= restChord - tolerance / 4)
-      return { time, travel: turns(0) };
+    if (wanted >= restChord - tolerance / 4) return { time, travel: turns(0) };
     // A first-mode elastica covers the pole's admissible short-chord branch.
     // Limit the solve to the first hinge that reaches its declared travel.
     const seed: number = parameter(Math.max(0, wanted / restChord));
@@ -133,13 +130,18 @@ export function prepareCustodyBend<Instant extends string>(
     if (wanted <= minimum) return { time, travel: turns(high) };
     const root: number = AutoMovieEngineMath.bracketedRoot(
       (m: number): number => discreteChord(turns(m)) - wanted,
-      0, high, 1e-7,
+      0,
+      high,
+      1e-7,
     );
     return { time, travel: turns(root) };
   }
 
   function chord(time: number): number {
-    return AutoMovieEngineVector3.distance(plant(time).position, grip(time).position);
+    return AutoMovieEngineVector3.distance(
+      plant(time).position,
+      grip(time).position,
+    );
   }
 
   const times: readonly number[] = [...new Set([
@@ -176,7 +178,8 @@ export function prepareCustodyBend<Instant extends string>(
 
   const knots: readonly number[] = keys.map((key) => key.time);
   const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-    knots.length, (index) => knots[index]!,
+    knots.length,
+    (index) => knots[index]!,
   );
   const curves = hinges.map((hinge, index) => ({
     prop,
@@ -240,6 +243,11 @@ export function prepareCustodyBend<Instant extends string>(
       fix: "stage the plant and top hand within the pole's usable chord range",
     });
   }
+}
+
+interface IKey {
+  time: number;
+  travel: readonly number[];
 }
 
 /** Bind refinement to the keys the incoming pose already declares. */

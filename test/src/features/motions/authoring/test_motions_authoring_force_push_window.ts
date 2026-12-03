@@ -30,20 +30,32 @@ export async function test_motions_authoring_force_push_window(): Promise<void> 
     offset: 8,
   };
   const impulseAt = (time: number, x: number) => ({
-    kind: "impulse" as const, subject: "a", at: "sternum" as const,
-    time, impulse: { x, y: 0, z: 0 },
+    kind: "impulse" as const,
+    subject: "a",
+    at: "sternum" as const,
+    time,
+    impulse: { x, y: 0, z: 0 },
   });
   const result = AutoMovieMotionHumanForce.impulse(context, {
     start: 1,
     end: 2,
     pushes: [
-      impulseAt(9, 2), impulseAt(10, 100),
+      impulseAt(9, 2),
+      impulseAt(10, 100),
       {
-        kind: "sustained", subject: "a", at: "sternum",
-        start: 8, end: 9.5, force: { x: 8, y: 0, z: 0 },
+        kind: "sustained",
+        subject: "a",
+        at: "sternum",
+        start: 8,
+        end: 9.5,
+        force: { x: 8, y: 0, z: 0 },
       },
       {
-        kind: "sustained", subject: "a", at: "sternum", start: 9, end: 10,
+        kind: "sustained",
+        subject: "a",
+        at: "sternum",
+        start: 9,
+        end: 10,
         force: { type: "rule", read: (t) => ({ x: 0, y: 0, z: 4 * (t - 9) }) },
       },
     ],

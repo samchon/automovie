@@ -15,8 +15,8 @@ import type {
   IAutoMovieHumanDigitGoal,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
@@ -35,44 +35,31 @@ export namespace prepareInstrumentDigitFits {
     surface: IAutoMovieMotionHumanHand.DigitSurface;
   }
 
-  type Goals = Readonly<Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>>>;
-
-  interface IDigitMiss {
-    digit: AutoMovieHumanDigit;
-    delta: IAutoMovieVector3;
-    distance: number;
-  }
-
-  interface IInstrumentDigitFits {
-    defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
-    offsets(pose: IAutoMoviePose): ReadonlyMap<IAutoMovieMotionHumanHand.DigitSurface, IAutoMovieVector3>;
-    misses(pose: IAutoMoviePose, goals: Goals): readonly IDigitMiss[];
-    preparePointFit(): (pose: IAutoMoviePose, goals: Goals, misses: readonly IDigitMiss[]) => IAutoMoviePose;
-    verify(
-      pose: IAutoMoviePose,
-      at: number,
-      goals: Goals,
-      axis: (digit: AutoMovieHumanDigit) => string,
-    ): void;
-    certify(
-      tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
-      poses: readonly IAutoMoviePose[],
-      start: number,
-      end: number,
-    ): void;
-  }
-
   /** Read the actual fitted tip or pad against its requested contact point. */
   export function prepare(
     context: IAutoMovieMotionHumanActionContext,
     side: AutoMovieHumanSide,
     digits: readonly IInstrumentDigit[],
   ): IInstrumentDigitFits {
-    const point = AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" });
-    const touch = AutoMovieMotionHumanDefaults.number(context, { key: "contact.touch" });
+    const point = AutoMovieMotionHumanDefaults.number(context, {
+      key: "contact.point",
+    });
+    const touch = AutoMovieMotionHumanDefaults.number(context, {
+      key: "contact.touch",
+    });
     const sensors = digits.map(({ digit, surface }: IInstrumentDigit) => {
-      const prepared = HumanHand.prepareFrameRead(context.body, side, surface, "relaxed");
-      return { digit, surface, kind: surface.endsWith("Tip") ? "tip" : "pad", ...prepared };
+      const prepared = HumanHand.prepareFrameRead(
+        context.body,
+        side,
+        surface,
+        "relaxed",
+      );
+      return {
+        digit,
+        surface,
+        kind: surface.endsWith("Tip") ? "tip" : "pad",
+        ...prepared,
+      };
     });
     const chains: AutoMovieHumanoidBone[][] = digits.map(
       ({ digit }: IInstrumentDigit): AutoMovieHumanoidBone[] =>
@@ -90,7 +77,10 @@ export namespace prepareInstrumentDigitFits {
       return sensors.flatMap(({ digit, kind, read }): IDigitMiss[] => {
         const goal: IAutoMovieHumanDigitGoal | undefined = goals[digit];
         if (goal === undefined || goal.surface !== kind) return [];
-        const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(goal.point, read(placed).point);
+        const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          goal.point,
+          read(placed).point,
+        );
         const distance: number = AutoMovieEngineVector3.length(delta);
         return distance > point.value ? [{ digit, delta, distance }] : [];
       });
@@ -170,5 +160,32 @@ export namespace prepareInstrumentDigitFits {
           certifyHumanHandSequence(context, unique, tracks, poses, start, end, touch.value);
       },
     };
+  }
+
+  type Goals = Readonly<Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>>>;
+
+  interface IDigitMiss {
+    digit: AutoMovieHumanDigit;
+    delta: IAutoMovieVector3;
+    distance: number;
+  }
+
+  interface IInstrumentDigitFits {
+    defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
+    offsets(pose: IAutoMoviePose): ReadonlyMap<IAutoMovieMotionHumanHand.DigitSurface, IAutoMovieVector3>;
+    misses(pose: IAutoMoviePose, goals: Goals): readonly IDigitMiss[];
+    preparePointFit(): (pose: IAutoMoviePose, goals: Goals, misses: readonly IDigitMiss[]) => IAutoMoviePose;
+    verify(
+      pose: IAutoMoviePose,
+      at: number,
+      goals: Goals,
+      axis: (digit: AutoMovieHumanDigit) => string,
+    ): void;
+    certify(
+      tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
+      poses: readonly IAutoMoviePose[],
+      start: number,
+      end: number,
+    ): void;
   }
 }

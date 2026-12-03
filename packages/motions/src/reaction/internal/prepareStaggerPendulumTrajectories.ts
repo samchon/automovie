@@ -31,7 +31,10 @@ export function prepareStaggerPendulumTrajectories(
   // The last span whose start is at or before the second: the spans' starts
   // never decrease, as the pendulum appends each at its own clock.
   function stateAt(t: number): staggerRecover.IPhaseState {
-    const found: staggerRecover.IPhase = phases[Math.max(0, firstAfter(t) - 1)]!;
+    const found: staggerRecover.IPhase = phases[Math.max(
+      0,
+      firstAfter(t) - 1,
+    )]!;
     return found.read(Math.max(0, t - found.start));
   }
   return {
@@ -43,7 +46,10 @@ export function prepareStaggerPendulumTrajectories(
       return StaggerPendulum.flat(
         AutoMovieEngineVector3.add(
           centre,
-          AutoMovieEngineVector3.add(s, AutoMovieEngineVector3.scale(v, inverseFrequency)),
+          AutoMovieEngineVector3.add(
+            s,
+            AutoMovieEngineVector3.scale(v, inverseFrequency),
+          ),
         ),
       );
     },

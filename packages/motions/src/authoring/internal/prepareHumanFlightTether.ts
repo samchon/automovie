@@ -27,9 +27,27 @@ export namespace prepareHumanFlightTether {
   ): IAutoMovieMotionHumanPreparedPart {
     const start: number = props.phases.time(props.start);
     const end: number = props.phases.time(props.end);
-    AutoMovieMotionHumanRefusal.Bound.within("start", start, 0, props.phases.end, "s");
-    AutoMovieMotionHumanRefusal.Bound.within("end", end, start, props.phases.end, "s", "minimum");
-    const prepared: ITether = prepareTether(context, props, start, props.velocity);
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "start",
+      start,
+      0,
+      props.phases.end,
+      "s",
+    );
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "end",
+      end,
+      start,
+      props.phases.end,
+      "s",
+      "minimum",
+    );
+    const prepared: ITether = prepareTether(
+      context,
+      props,
+      start,
+      props.velocity,
+    );
     const { taut, lowest }: IAutoMovieMotionHumanFlightTethered = prepared.measure;
     const duration: number = end - start;
     const spans: ISpan[] = [{ start: 0, read: prepared.free }];
@@ -60,7 +78,8 @@ export namespace prepareHumanFlightTether {
       if (cursor < duration) elastic = prepared.elastic(free(next));
     }
     const select: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      spans.length, (i: number): number => spans[i]!.start,
+      spans.length,
+      (i: number): number => spans[i]!.start,
     );
     const read = (t: number): IAutoMovieMotionHumanPosture => {
       const seconds: number = t - start;
@@ -70,7 +89,10 @@ export namespace prepareHumanFlightTether {
       const span: ISpan = spans[select(elapsed) - 1]!;
       return {
         ...prepared.entry,
-        root: { ...prepared.entry.root, y: prepared.level - span.read(elapsed - span.start).extension },
+        root: {
+          ...prepared.entry.root,
+          y: prepared.level - span.read(elapsed - span.start).extension,
+        },
       };
     };
     return prepareHumanPart({
@@ -136,7 +158,9 @@ export namespace prepareHumanFlightTether {
     above("length", length, 0, "m");
     above("stiffness", stiffness, 0, "N/m");
     within("damping", damping, 0, 1, "");
-    const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(start);
+    const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+      start,
+    );
     const anchor: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
       context, { target: props.anchor },
     )(start).position;
@@ -170,13 +194,20 @@ export namespace prepareHumanFlightTether {
     const drag: number = (2 * decay) / omegaSquared;
     const speed: number = -velocity.y;
     const entryState: IState = { extension: initial, speed };
-    const caught: IState = { extension: 0, speed: Math.sqrt(speed ** 2 - 2 * G * initial) };
+    const caught: IState = {
+      extension: 0,
+      speed: Math.sqrt(speed ** 2 - 2 * G * initial),
+    };
     const taut: number = speed < 0
       ? (caught.speed - speed) / G
-      : initial === 0 ? 0 : (-2 * initial) / (caught.speed + speed);
+      : initial === 0
+        ? 0
+        : (-2 * initial) / (caught.speed + speed);
     const first: IElastic = elastic(caught);
     const lowest: number = taut + first.lowest;
-    const deepest: number = first.lowest === Infinity ? equilibrium : first.read(first.lowest).extension;
+    const deepest: number = first.lowest === Infinity
+      ? equilibrium
+      : first.read(first.lowest).extension;
     if (deepest > level)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach", axis: "anchor", value: level - deepest,
@@ -185,14 +216,20 @@ export namespace prepareHumanFlightTether {
       });
     return {
       measure: { success: true, taut, lowest, drop: length + deepest },
-      entry, level, free: prepareFree(entryState), first, elastic, recapture,
+      entry,
+      level,
+      free: prepareFree(entryState),
+      first,
+      elastic,
+      recapture,
       undamped: damping === 0,
     };
 
     function elastic(state: IState): IElastic {
       const advance: ReturnType<typeof AutoMovieEngineMotionOscillator.prepareAdvance> =
         AutoMovieEngineMotionOscillator.prepareAdvance({
-          frequency, damping,
+          frequency,
+          damping,
           state: {
             value: { ...ZERO, y: state.extension - equilibrium },
             rate: { ...ZERO, y: state.speed },
@@ -216,7 +253,10 @@ export namespace prepareHumanFlightTether {
         if (minimum === Infinity || force(minimum) >= 0) return Infinity;
         const lower: number = tension > 0 ? 0 : crossing(rate, derivative, -1);
         return AutoMovieEngineMath.bracketedRoot(
-          force, lower, minimum, 16 * Number.EPSILON * Math.max(1, minimum),
+          force,
+          lower,
+          minimum,
+          16 * Number.EPSILON * Math.max(1, minimum),
         );
       }
 

@@ -37,21 +37,6 @@ import { admitHumanDrivenGripKeys } from "./admitHumanDrivenGripKeys";
 import { humanFrameScope } from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
-interface IWindow {
-  profile: IAutoMovieMotionProfile;
-  start: number;
-  held: number;
-  end: number;
-  back: number | undefined;
-  duration: number;
-}
-
-interface IStation {
-  time: number;
-  frame: IAutoMovieRigidTransform;
-  posture: IAutoMovieMotionHumanPosture;
-}
-
 /**
  * Stage a rest-to-rest swing on a fixed hinge and bind the grip to its live site.
  * The limited hinge and its rigid child handle follow the structure of the
@@ -126,7 +111,11 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   )
     throw hingeTarget(target.site);
   const state: Readonly<Record<string, number>> = reader.state?.(context.offset + held) ?? {};
-  const base: number | null = AutoMovieEngineAffordanceArticulation.travel(sites, state, hinge.id);
+  const base: number | null = AutoMovieEngineAffordanceArticulation.travel(
+    sites,
+    state,
+    hinge.id,
+  );
   if (base === null) throw hingeTarget(hinge.id);
   const { minimum, maximum }: ReturnType<typeof AutoMovieEngineAffordanceValidation.affordanceTravelRange> =
     AutoMovieEngineAffordanceValidation.affordanceTravelRange(hinge);
@@ -166,18 +155,30 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   const [firstStop, secondStop, ...laterStops] = keys;
   const travel: IAutoMovieMotionHumanPreparedCurve = {
     ...prepareHumanCurve({ type: "scalar", keys }),
-    stops: [firstStop.value, secondStop.value, ...laterStops.map(({ value }) => value)],
+    stops: [
+      firstStop.value,
+      secondStop.value,
+      ...laterStops.map(({ value }) => value),
+    ],
   };
   const read: (time: number) => number = prepareReadPreparedScalar(travel);
   const root: IAutoMovieRigidTransform = reader.frame(context.offset + held);
   const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
     AutoMovieEngineRigidTransform.prepareCompose(root);
   const project: NonNullable<typeof contact.articulated> = contact.articulated;
-  const initial: IAutoMovieMotionHumanProp.IPosed = prop.articulate({ ...state, [articulation]: base });
-  const initialSite: IAutoMovieAffordance | undefined = contact.posed(initial.affordances);
+  const initial: IAutoMovieMotionHumanProp.IPosed = prop.articulate({
+    ...state,
+    [articulation]: base,
+  });
+  const initialSite: IAutoMovieAffordance | undefined = contact.posed(
+    initial.affordances,
+  );
   if (initialSite === undefined || initial.shapes === undefined) throw hingeTarget(target.site);
   function frameOf(site: IAutoMovieAffordance): IAutoMovieRigidTransform {
-    return place({ position: site.frame.translation, rotation: site.frame.rotation });
+    return place({
+      position: site.frame.translation,
+      rotation: site.frame.rotation,
+    });
   }
   const first: IAutoMovieRigidTransform = frameOf(initialSite);
   const posed: IAutoMovieMotionHumanPropReader = {
@@ -189,25 +190,39 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   const side: AutoMovieHumanSide = effector.side;
   const gripContext: IAutoMovieMotionHumanActionContext = {
     ...context,
-    prop: (name: string): IAutoMovieMotionHumanPropReader => name === subject ? posed : context.prop(name),
+    prop: (name: string): IAutoMovieMotionHumanPropReader =>
+      name === subject ? posed : context.prop(name),
   };
   const grasp: ReturnType<ReturnType<typeof prepareHumanGripOnAt>> = prepareHumanGripOnAt(
     gripContext, context.body, { subject, affordance: target.site, side, bend: first.position },
   )(context.offset + held);
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(first)({
-    position: grasp.goal.point,
-    rotation: grasp.goal.rotation!,
-  });
-  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(held);
-  const entered: IAutoMovieRigidTransform = humanFrameScope.prepareLink(context.body, `${side}Hand`)(posture);
-  const elbow: IAutoMovieVector3 = humanFrameScope.prepareLink(context.body, `${side}LowerArm`)(posture).position;
+  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(first)(
+    {
+      position: grasp.goal.point,
+      rotation: grasp.goal.rotation!,
+    },
+  );
+  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+    held,
+  );
+  const entered: IAutoMovieRigidTransform = humanFrameScope.prepareLink(context.body, `${side}Hand`)(
+    posture,
+  );
+  const elbow: IAutoMovieVector3 = humanFrameScope.prepareLink(context.body, `${side}LowerArm`)(
+    posture,
+  ).position;
   const input: IAutoMovieMotionHumanPreparedInput = {
     name: `grip.drive.${side}:${subject}:${target.site}`,
     target,
   };
   // The steepest slope of the quintic share is 15/8. Fit and check the arm
   // over angular stations no farther apart than the film's attitude bound.
-  const spans: number = Math.max(1, Math.ceil((15 / 8) * Math.abs(profile.to) / AutoMovieEngineFilmTolerance.SITE_ATTITUDE));
+  const spans: number = Math.max(
+    1,
+    Math.ceil(
+      (15 / 8) * Math.abs(profile.to) / AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+    ),
+  );
   const times: readonly number[] = [...new Set([
     held,
     ...Array.from({ length: spans + 1 }, (_: unknown, i: number): number =>
@@ -215,10 +230,15 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
     ),
     end,
   ])];
-  const last: IAutoMovieRigidTransform = profile.to === 0 ? first : frameAtTravel(finish);
+  const last: IAutoMovieRigidTransform = profile.to === 0
+    ? first
+    : frameAtTravel(finish);
   const { start: strokeStart, end: strokeEnd, to: displacement } = profile;
   function frameAtTravel(value: number): IAutoMovieRigidTransform {
-    const site: IAutoMovieAffordance | undefined = project({ ...state, [articulation]: value });
+    const site: IAutoMovieAffordance | undefined = project({
+      ...state,
+      [articulation]: value,
+    });
     if (site === undefined) throw hingeTarget(handle!.id);
     return frameOf(site);
   }
@@ -258,7 +278,9 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       goal: {
         point: local.position,
         rotation: local.rotation,
-        bend: frame === undefined ? elbow : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(elbow),
+        bend: frame === undefined
+          ? elbow
+          : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(elbow),
       },
     };
   }
@@ -287,40 +309,58 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       ...stations,
       ...times.slice(1).map((to: number, i: number) => station((times[i]! + to) / 2)),
     ],
-    point: AutoMovieEngineRigidTransform.prepareLocalPoint(first)(grasp.target.point),
+    point: AutoMovieEngineRigidTransform.prepareLocalPoint(first)(
+      grasp.target.point,
+    ),
     contact: grasp.goal.contact!,
     rotation: wrist.rotation,
   });
-  const arm: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({ tracks: [track], inputs: [input] });
-  const release: Instant | undefined = back === undefined ? undefined : props.holdEnd;
+  const arm: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+    tracks: [track],
+    inputs: [input],
+  });
+  const release: Instant | undefined = back === undefined
+    ? undefined
+    : props.holdEnd;
   const returning: IAutoMovieMotionHumanPreparedLimb[] = [];
   if (back !== undefined) {
     // Once the grip releases, another action may move the prop independently.
-    const wristAtRelease: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(last)(wrist);
-    returning.push(prepareHumanLimbTrack({
-      ...trackProps,
-      start: end,
-      end: back,
-      keys: [
-        {
-          type: "stop",
-          time: end,
-          pose: context.entry.pose,
-          goal: { point: wristAtRelease.position, rotation: wristAtRelease.rotation, bend: elbow },
-        },
-        entryKey(back),
-      ],
-    }));
+    const wristAtRelease: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(last)(
+      wrist,
+    );
+    returning.push(
+      prepareHumanLimbTrack({
+        ...trackProps,
+        start: end,
+        end: back,
+        keys: [
+          {
+            type: "stop",
+            time: end,
+            pose: context.entry.pose,
+            goal: {
+              point: wristAtRelease.position,
+              rotation: wristAtRelease.rotation,
+              bend: elbow,
+            },
+          },
+          entryKey(back),
+        ],
+      }),
+    );
   }
   return joinHumanParts([
     arm,
-    AutoMovieMotionHumanHand.close({ ...gripContext, beneath: [arm] }, {
-      phases: props.phases,
-      side,
-      target,
-      start: props.time,
-      ...(release === undefined ? {} : { end: release }),
-    }),
+    AutoMovieMotionHumanHand.close(
+      { ...gripContext, beneath: [arm] },
+      {
+        phases: props.phases,
+        side,
+        target,
+        start: props.time,
+        ...(release === undefined ? {} : { end: release }),
+      },
+    ),
     AutoMovieMotionHumanSlot.claim(context, {
       phases: props.phases,
       entity: subject,
@@ -332,10 +372,28 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
     }),
     prepareHumanPart({
       tracks: returning,
-      events: [{ name: "drive", time: held }, { name: "driven", time: end }],
+      events: [
+        { name: "drive", time: held },
+        { name: "driven", time: end },
+      ],
       drives: [{ prop: subject, articulation, travel }],
     }),
   ]);
+}
+
+interface IWindow {
+  profile: IAutoMovieMotionProfile;
+  start: number;
+  held: number;
+  end: number;
+  back: number | undefined;
+  duration: number;
+}
+
+interface IStation {
+  time: number;
+  frame: IAutoMovieRigidTransform;
+  posture: IAutoMovieMotionHumanPosture;
 }
 
 /** Read only a prop's placed capability. */

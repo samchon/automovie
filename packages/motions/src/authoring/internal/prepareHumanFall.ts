@@ -18,16 +18,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 
 export namespace prepareHumanFall {
-  interface IState {
-    position: IAutoMovieVector3;
-    velocity: IAutoMovieVector3;
-  }
-
-  interface IDescent {
-    end: number;
-    at: (t: number) => IState;
-  }
-
   /** A measured fall and its prepared reader on the exit clock. */
   export interface IHumanFallPath {
     measure: IAutoMovieMotionHumanFlightFallen;
@@ -169,12 +159,26 @@ export namespace prepareHumanFall {
     };
   }
 
+  interface IState {
+    position: IAutoMovieVector3;
+    velocity: IAutoMovieVector3;
+  }
+
+  interface IDescent {
+    end: number;
+    at: (t: number) => IState;
+  }
+
   /** A constant drag leg to a plane the given drop below its origin. */
   function prepareDescent(launch: IState, k: number, drop: number): IDescent {
     if (launch.velocity.x === 0 && launch.velocity.z === 0)
       return prepareVertical(launch, k, drop);
     const upper: number = crossingLimit(launch, k, k, drop);
-    const at: IDescent["at"] = prepareDragInterval(launch, upper, (): number => k);
+    const at: IDescent["at"] = prepareDragInterval(
+      launch,
+      upper,
+      (): number => k,
+    );
     // The flight can have an apex, but starts above this plane and crosses it
     // only once. Budget the crossing as distance divided by a speed bound.
     const fastest: number = Math.max(
@@ -246,11 +250,17 @@ export namespace prepareHumanFall {
   /** Upper time bound for a fall with drag between the two factors. */
   function crossingLimit(launch: IState, lowK: number, highK: number, drop: number): number {
     const up: number = Math.max(0, launch.velocity.y);
-    const fastest: number = Math.max(AutoMovieEngineVector3.length(launch.velocity), Math.sqrt(GRAVITY / lowK));
+    const fastest: number = Math.max(
+      AutoMovieEngineVector3.length(launch.velocity),
+      Math.sqrt(GRAVITY / lowK),
+    );
     const depth: number = drop + up * up / (2 * GRAVITY);
     // Below this downward speed, vertical acceleration is at least g/2. Once
     // reached, the same bound prevents the speed from dropping back through it.
-    const down: number = Math.min(Math.sqrt(depth * GRAVITY), GRAVITY / (2 * highK * fastest));
+    const down: number = Math.min(
+      Math.sqrt(depth * GRAVITY),
+      GRAVITY / (2 * highK * fastest),
+    );
     return (up + 2 * down) / GRAVITY + depth / down;
   }
 
@@ -266,19 +276,28 @@ export namespace prepareHumanFall {
         start: 0,
         end,
         x0: [0, 0, 0, x, y, z],
-        tolerance: { relative: 0, absolute: AutoMovieEngineFilmTolerance.REFINEMENT / 100 },
+        tolerance: {
+          relative: 0,
+          absolute: AutoMovieEngineFilmTolerance.REFINEMENT / 100,
+        },
         f: (t: number, state: readonly number[]): IAutoMovieIntegrateMotionTrajectory.IRate => {
           const vx: number = state[3]!;
           const vy: number = state[4]!;
           const vz: number = state[5]!;
           const scale: number = drag(t) * Math.hypot(vx, vy, vz);
-          return { dx: [vx, vy, vz, -scale * vx, -GRAVITY - scale * vy, -scale * vz] };
+          return {
+            dx: [vx, vy, vz, -scale * vx, -GRAVITY - scale * vy, -scale * vz],
+          };
         },
       });
     return (t: number): IState => {
       const a: readonly number[] = trajectory.at(t).x;
       return {
-        position: { x: launch.position.x + a[0]!, y: launch.position.y + a[1]!, z: launch.position.z + a[2]! },
+        position: {
+          x: launch.position.x + a[0]!,
+          y: launch.position.y + a[1]!,
+          z: launch.position.z + a[2]!,
+        },
         velocity: { x: a[3]!, y: a[4]!, z: a[5]! },
       };
     };

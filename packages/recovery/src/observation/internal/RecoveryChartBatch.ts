@@ -36,10 +36,12 @@ export function* RecoveryChartBatch(
     };
     for (const prepared of input.charts)
       try {
-        const independent: IAutoMovieRecoveryChartBoundaryNetwork.IResult = AutoMovieRecoveryObservation.reconcileChartBoundaryNetwork({
-          charts: [prepared],
-          owner: input.owner,
-        });
+        const independent: IAutoMovieRecoveryChartBoundaryNetwork.IResult = AutoMovieRecoveryObservation.reconcileChartBoundaryNetwork(
+          {
+            charts: [prepared],
+            owner: input.owner,
+          },
+        );
         network.charts.push(...independent.charts);
         network.maximumPointChangeMm = Math.max(
           network.maximumPointChangeMm,
@@ -69,14 +71,16 @@ export function* RecoveryChartBatch(
           vertexKeys: chart.physicalKeys,
           sides: chart.sides,
         });
-      const fit: IAutoMovieRecoveryChartSurface.IFitResult = AutoMovieRecoveryChartSurface.fit({
-        ...input.fit,
-        name: chart.name,
-        verticesMm: refined.verticesMm,
-        triangles: refined.triangles,
-        sides: chart.sides,
-        boundaries: chart.boundaries,
-      });
+      const fit: IAutoMovieRecoveryChartSurface.IFitResult = AutoMovieRecoveryChartSurface.fit(
+        {
+          ...input.fit,
+          name: chart.name,
+          verticesMm: refined.verticesMm,
+          triangles: refined.triangles,
+          sides: chart.sides,
+          boundaries: chart.boundaries,
+        },
+      );
       yield {
         success: true,
         name: chart.name,

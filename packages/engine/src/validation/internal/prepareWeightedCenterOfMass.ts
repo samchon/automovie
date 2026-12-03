@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { DEFAULT_SEGMENT_MASS_FRACTION } from "./DEFAULT_SEGMENT_MASS_FRACTION";
 import { SEGMENT_MASS_FRACTION } from "./SEGMENT_MASS_FRACTION";
 

@@ -21,12 +21,12 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { dress } from "../../dressing/internal/dress";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { dressCaseWearable } from "./internal/dressCaseWearable";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
 
 /*
  * Capture cases of the dressing family, from quiet standing, the item first

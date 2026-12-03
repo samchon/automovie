@@ -1,28 +1,27 @@
-import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
-import type { IAutoMovieMotionHumanWalkFacingYaw } from "./IAutoMovieMotionHumanWalkFacingYaw";
-import type { IAutoMovieMotionHumanVariationProfile } from "./IAutoMovieMotionHumanVariationProfile";
-import type { IAutoMovieMotionHumanStepMediumWind } from "./IAutoMovieMotionHumanStepMediumWind";
-import type { IAutoMovieMotionHumanStepMediumWater } from "./IAutoMovieMotionHumanStepMediumWater";
-import type { IAutoMovieMotionHumanStepMediumGround } from "./IAutoMovieMotionHumanStepMediumGround";
-import type { IAutoMovieMotionHumanStepLocomoted } from "./IAutoMovieMotionHumanStepLocomoted";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
-import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
-import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
-import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
+import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanClimbStairs } from "./IAutoMovieMotionHumanClimbStairs";
+import type { IAutoMovieMotionHumanCrossing } from "./IAutoMovieMotionHumanCrossing";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
+import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanGuard } from "./IAutoMovieMotionHumanGuard";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanStepLocomoted } from "./IAutoMovieMotionHumanStepLocomoted";
+import type { IAutoMovieMotionHumanStepMediumGround } from "./IAutoMovieMotionHumanStepMediumGround";
+import type { IAutoMovieMotionHumanStepMediumWater } from "./IAutoMovieMotionHumanStepMediumWater";
+import type { IAutoMovieMotionHumanStepMediumWind } from "./IAutoMovieMotionHumanStepMediumWind";
 import type { IAutoMovieMotionHumanSupportTransfer } from "./IAutoMovieMotionHumanSupportTransfer";
+import type { IAutoMovieMotionHumanVariationProfile } from "./IAutoMovieMotionHumanVariationProfile";
+import type { IAutoMovieMotionHumanWalkFacingYaw } from "./IAutoMovieMotionHumanWalkFacingYaw";
 import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
-
-import type { IAutoMovieMotionHumanCrossing } from "./IAutoMovieMotionHumanCrossing";
 
 /**
  * Contracts of stepping (`AutoMovieMotionHumanStep`): gaits, steps toward a
@@ -63,7 +62,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IToward<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IToward<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The root frame to arrive at; its heading is the facing on arrival. */
@@ -79,7 +80,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface ICapture<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface ICapture<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The impulse, newton-seconds, world. */
@@ -101,7 +104,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IShuffle<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IShuffle<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -175,7 +180,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IFollow<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IFollow<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /**
      * How the foot follows:
      *
@@ -227,8 +234,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IClimb<Instant extends string = IAutoMovieMotionHumanPhases.Instant>
-    extends Omit<IAutoMovieMotionHumanClimbStairs.IParams, "manner"> {
+  export interface IClimb<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends Omit<IAutoMovieMotionHumanClimbStairs.IParams, "manner"> {
     /** The act's phases; the climb starts at their start. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -311,7 +319,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IOver<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IOver<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -339,7 +349,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IOverAt<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IOverAt<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The lead foot leaves the floor. */
     leadToeOff: Instant;
 
@@ -373,7 +385,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface ICross<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface ICross<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -419,7 +433,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface ILunge<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface ILunge<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -578,7 +594,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface ILocomoteWindow<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface ILocomoteWindow<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -594,7 +612,9 @@ export namespace IAutoMovieMotionHumanStep {
     extends IMeasureLocomote, ILocomoteWindow<Instant> {}
 
   /** A two-sole stance sliding on one incline under gravity and friction. */
-  export interface ISlip<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface ISlip<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The slip starts at action zero and occupies the entire finite clock. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -621,7 +641,9 @@ export namespace IAutoMovieMotionHumanStep {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IBoard<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IBoard<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -647,8 +669,9 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /** A timed crossing between two named rectangular dock surfaces. */
-  export interface IDock<Instant extends string = string>
-    extends IAutoMovieMotionHumanSupportTransfer {
+  export interface IDock<
+    Instant extends string = string,
+  > extends IAutoMovieMotionHumanSupportTransfer {
     /** The action's names for the four fixed contact boundaries. */
     cues: IDockCues<Instant>;
   }

@@ -1,5 +1,9 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /*
  * The posture the variables write over another.

@@ -1,3 +1,8 @@
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -8,12 +13,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { preparePoseBones } from "./preparePoseBones";
-import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
+
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
@@ -26,10 +31,7 @@ export function prepareHumanMaterialContactFloor(
   posture: IAutoMovieMotionHumanPosture,
   height: number,
 ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-  const bones: IHumanPoseBones = preparePoseBones(
-    body,
-    names,
-  );
+  const bones: IHumanPoseBones = preparePoseBones(body, names);
   // Each shape's surface-anchor reader is prepared once with its segment.
   const placed: (
     bones: IAutoMovieResolvedBones,
@@ -43,7 +45,10 @@ export function prepareHumanMaterialContactFloor(
             AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape),
         ),
     );
-  const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(HUMAN_MATERIAL_CONTACT_NORMAL, -1);
+  const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    HUMAN_MATERIAL_CONTACT_NORMAL,
+    -1,
+  );
   const resolve = prepareResolveHumanPosture(body);
   return (posture, height) => {
     let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;

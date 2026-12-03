@@ -2,6 +2,7 @@ import {
   IAutoMovieSurface,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 import { validateSurfaceFootprint } from "./validateSurfaceFootprint";
 import { validateSurfaceGround } from "./validateSurfaceGround";
@@ -28,7 +29,11 @@ export function validateSurface(
   validateSurfaceFootprint(surface, path, collector);
   validateSurfaceGround(surface, path, collector);
   if (surface.color !== undefined) {
-    AutoMovieEngineValidation.validateColor(surface.color, `${path}.color`, collector);
+    AutoMovieEngineValidation.validateColor(
+      surface.color,
+      `${path}.color`,
+      collector,
+    );
     const alpha: number | null = surface.color.a;
     if (alpha !== null && alpha !== 1)
       collector.push(

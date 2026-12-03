@@ -27,16 +27,16 @@ import type {
 import * as THREE from "three";
 import {
   Box3,
-  type Camera,
   Frustum,
   Matrix4,
   Mesh,
   Object3D,
-  type OrthographicCamera,
-  type PerspectiveCamera,
   Plane,
   Scene,
   Vector3,
+  type Camera,
+  type OrthographicCamera,
+  type PerspectiveCamera,
 } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
@@ -583,91 +583,6 @@ export namespace AutoMovieRenderInspectionCamera {
     return observeCameraSubject(props);
   }
 
-  /* Grade one subject and retain settled geometry when no sparse ray will run. */
-  function observeCameraSubject(
-    props: AutoMovieRenderInspectionCamera.IObserveProps,
-    prepared?: IPreparedCameraSubject,
-  ): IAutoMovieCameraInspection.IResult {
-    const { camera, scene, target, maxOcclusionRatio, pixels } = props;
-    function unavailable(): IAutoMovieCameraInspection.IResult {
-      return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
-        framing: "unavailable",
-        maxOcclusionRatio,
-        pixels,
-      });
-    }
-    if (target === undefined || !isDisplayed(scene, target)) return unavailable();
-
-    camera.updateWorldMatrix(true, false);
-    target.updateWorldMatrix(true, true);
-    const meshes: Mesh[] | undefined =
-      props.targetBounds === undefined && scene.overrideMaterial === null
-        ? listCameraSubjectMeshes(target, camera)
-        : undefined;
-    const bounds: Box3 | undefined =
-      props.targetBounds === undefined
-        ? meshes === undefined
-          ? undefined
-          : boundCameraSubject(meshes)
-        : toBounds(props.targetBounds);
-    const projection: Matrix4 = new Matrix4().multiplyMatrices(
-      camera.projectionMatrix,
-      camera.matrixWorldInverse,
-    );
-    if (bounds === undefined) return unavailable();
-    // A singular projection has a frustum plane without a normal, which bounds
-    // nothing; Three would normalize that plane by its zero length.
-    if (projection.determinant() === 0) return unavailable();
-
-    const frustum: Frustum = new Frustum().setFromProjectionMatrix(
-      projection,
-      camera.coordinateSystem,
-      camera.reversedDepth,
-    );
-    const framing: IAutoMovieCameraInspection.Framing =
-      // Three orders the normalized inward planes right, left, bottom, top, far, near.
-      outsidePlane(bounds, frustum.planes[5])
-        ? "before-near"
-        : outsidePlane(bounds, frustum.planes[4])
-          ? "past-far"
-          : frustum.planes
-                .slice(0, 4)
-                .some((plane: Plane): boolean => outsidePlane(bounds, plane))
-            ? "outside"
-            : frustum.planes
-                  .slice(0, 4)
-                  .some((plane: Plane): boolean =>
-                    crossesFrustumPlane(bounds, plane),
-                  )
-              ? "crosses-side"
-              : "possible";
-    if (prepared !== undefined && meshes?.every(hasStockCameraBounds)) {
-      prepared.meshes = meshes;
-      prepared.bounds = bounds;
-    }
-    const triangleBudget: number = props.triangleBudget ?? 0;
-    const witnesses: IAutoMovieCameraInspection.IWitnesses | undefined =
-      (framing === "possible" || framing === "crosses-side") &&
-      pixels === undefined &&
-      triangleBudget > 0
-        ? sampleCameraOcclusion({
-            scene,
-            camera,
-            target,
-            bounds,
-            projection,
-            frustum,
-            triangleBudget,
-          })
-        : undefined;
-    return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
-      framing,
-      maxOcclusionRatio,
-      pixels,
-      witnesses,
-    });
-  }
-
   /**
    * Observe active, source-owned requirements on the host's original delivery
    * camera.
@@ -848,7 +763,12 @@ export namespace AutoMovieRenderInspectionCamera {
         });
       coverage.push(
         !clip.success && clip.type === "over-budget"
-          ? { ...nearClip, success: false, type: "deferred", reason: clip.reason }
+          ? {
+              ...nearClip,
+              success: false,
+              type: "deferred",
+              reason: clip.reason,
+            }
           : !clip.success && clip.type === "unmeasured"
             ? {
                 ...nearClip,
@@ -1138,6 +1058,7 @@ export namespace AutoMovieRenderInspectionCamera {
     /** Why the check cannot run. */
     reason: string;
   }
+
   /** Inputs for one required subject's camera frame-edge surface check. */
   export interface IFrameEdgeSurfaceProps {
     /** Admitted meshes with current world matrices and poses. */
@@ -1154,7 +1075,6 @@ export namespace AutoMovieRenderInspectionCamera {
   /** Outcome of one camera frame-edge surface check. */
   export type IFrameEdgeSurfaceResult =
     measureCameraFrameEdgeSurface.IResult;
-
   /**
    * Check a required subject's drawn surface against the sides of the delivered
    * frame, under the caller's triangle budget.
@@ -1237,181 +1157,6 @@ export namespace AutoMovieRenderInspectionCamera {
     const cameras: IViewCameras = {};
     return (props: IResolveViewProps): IResolveViewResult =>
       resolve(props, cameras);
-  }
-
-  function resolve(
-    props: IResolveViewProps,
-    cameras: IViewCameras,
-  ): IResolveViewResult {
-    if (props.width <= 0 || props.height <= 0)
-      throw new Error(
-        `Inspection picture ${props.width} x ${props.height} is not a positive size`,
-      );
-    const aspect: number = props.width / props.height;
-    const view: IAutoMovieInspectionView = props.view;
-
-    // The film camera is drawn as it is.
-    if (view.type === "film")
-      return {
-        camera: props.camera,
-        record: resolveInspectionViewRecord(props.text, props.camera, props),
-      };
-
-    // A fixed camera and a subject's view are a position and a target.
-    const own: ((seconds: number) => IAutoMovieRenderDrawView) | undefined =
-      view.type === "named" ? props.views?.[view.name] : undefined;
-    if (view.type === "fixed" || own !== undefined) {
-      if (
-        view.type === "named" &&
-        (view.orthographic || view.follow || view.focus !== null)
-      )
-        throw new Error(
-          `Inspection view "${props.text}" is the subject's own view, which takes no switch`,
-        );
-      const placed: IAutoMovieRenderDrawView =
-        view.type === "fixed" ? view : own!(props.seconds);
-      const up: IAutoMovieVector3 =
-        view.type === "fixed" && view.up !== null
-          ? view.up
-          : { x: 0, y: 1, z: 0 };
-
-      // A fixed orthographic camera: its scale as written, its clips a quarter and three and a half times the eye's distance, a fitted orthographic view's own clips.
-      if (view.type === "fixed" && view.metresPerPixel !== null) {
-        const distance: number = Math.hypot(
-          placed.target.x - placed.position.x,
-          placed.target.y - placed.position.y,
-          placed.target.z - placed.position.z,
-        );
-        const half: number = (view.metresPerPixel * props.height) / 2;
-        const camera: THREE.OrthographicCamera =
-          (cameras.orthographic ??= new THREE.OrthographicCamera());
-        camera.left = -half * aspect;
-        camera.right = half * aspect;
-        camera.top = half;
-        camera.bottom = -half;
-        camera.near = distance / 4;
-        camera.far = distance * 3.5;
-        camera.updateProjectionMatrix();
-        aim(camera, placed.position, placed.target, up);
-        return {
-          camera,
-          record: resolveInspectionViewRecord(props.text, camera, props, placed.target),
-        };
-      }
-      const camera: THREE.PerspectiveCamera = perspectiveViewCamera(
-        cameras,
-        props.camera.fov,
-        aspect,
-        props.camera.near,
-        props.camera.far,
-      );
-      aim(camera, placed.position, placed.target, up);
-      return {
-        camera,
-        record: resolveInspectionViewRecord(props.text, camera, props, placed.target),
-      };
-    }
-
-    // A named viewpoint is fitted to the bounds.
-    const viewpoints: IAutoMovieRenderViewerViewpoint[] = AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints();
-    const viewpoint: IAutoMovieRenderViewerViewpoint | undefined =
-      viewpoints.find(
-        (candidate: IAutoMovieRenderViewerViewpoint): boolean =>
-          candidate.id === view.name,
-      );
-    if (viewpoint === undefined)
-      throw new Error(
-        `Inspection view "${props.text}" names no view; the names are ${[
-          ...Object.keys(props.views ?? {}),
-          ...viewpoints.map(
-            (candidate: IAutoMovieRenderViewerViewpoint): string => candidate.id,
-          ),
-        ].join(", ")}, besides film and x,y,z:tx,ty,tz`,
-      );
-    if (props.bounds === null)
-      throw new Error(
-        `Inspection view "${props.text}" has nothing to frame: nothing is drawn`,
-      );
-    const up: IAutoMovieVector3 = upOf(viewpoint);
-    if (!view.orthographic) {
-      const pose: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(
-        props.bounds,
-        viewpoint,
-        { fovDeg: props.camera.fov, aspect },
-      );
-      const camera: THREE.PerspectiveCamera = perspectiveViewCamera(
-        cameras,
-        props.camera.fov,
-        aspect,
-        pose.near,
-        pose.far,
-      );
-      aim(camera, pose.position, pose.target, up);
-      return {
-        camera,
-        record: resolveInspectionViewRecord(props.text, camera, props, pose.target),
-      };
-    }
-
-    // Orthographic: stand back along the direction, then fit the frame to the box's corners on the picture plane.
-    const min: IAutoMovieVector3 = props.bounds.min;
-    const max: IAutoMovieVector3 = props.bounds.max;
-    const centre: THREE.Vector3 = new THREE.Vector3(
-      (min.x + max.x) / 2,
-      (min.y + max.y) / 2,
-      (min.z + max.z) / 2,
-    );
-    const radius: number = Math.max(
-      Math.hypot(max.x - min.x, max.y - min.y, max.z - min.z) / 2,
-      FLOOR,
-    );
-    const azimuth: number = THREE.MathUtils.degToRad(viewpoint.azimuthDeg);
-    const elevation: number = THREE.MathUtils.degToRad(viewpoint.elevationDeg);
-    const direction: THREE.Vector3 = new THREE.Vector3(
-      Math.sin(azimuth) * Math.cos(elevation),
-      Math.sin(elevation),
-      Math.cos(azimuth) * Math.cos(elevation),
-    );
-    const camera: THREE.OrthographicCamera =
-      (cameras.orthographic ??= new THREE.OrthographicCamera());
-    camera.near = radius / 2;
-    camera.far = radius * 7;
-    aim(
-      camera,
-      {
-        x: centre.x + direction.x * radius * 2,
-        y: centre.y + direction.y * radius * 2,
-        z: centre.z + direction.z * radius * 2,
-      },
-      { x: centre.x, y: centre.y, z: centre.z },
-      up,
-    );
-    let half: number = FLOOR;
-    const corner: THREE.Vector3 = new THREE.Vector3();
-    for (let k: number = 0; k < 8; k++) {
-      corner
-        .set(
-          (k & 1) === 0 ? min.x : max.x,
-          (k & 2) === 0 ? min.y : max.y,
-          (k & 4) === 0 ? min.z : max.z,
-        )
-        .applyMatrix4(camera.matrixWorldInverse);
-      half = Math.max(half, Math.abs(corner.y), Math.abs(corner.x) / aspect);
-    }
-    half *= viewpoint.distanceFactor;
-    camera.top = half;
-    camera.bottom = -half;
-    camera.right = half * aspect;
-    camera.left = -half * aspect;
-    camera.updateProjectionMatrix();
-    return {
-      camera,
-      record: resolveInspectionViewRecord(props.text, camera, props, {
-        x: centre.x,
-        y: centre.y,
-        z: centre.z,
-      }),
-    };
   }
 
   /**
@@ -1642,8 +1387,289 @@ export namespace AutoMovieRenderInspectionCamera {
     const decoded: IAutoMovieResult<IAutoMovieInspectionCamera> =
       AutoMovieRenderInspectionCamera.decodeRecorded(camera);
     return decoded.success
-      ? AutoMovieRenderInspectionCamera.projectionKey(decoded.value.projectionIdentity)
+      ? AutoMovieRenderInspectionCamera.projectionKey(
+          decoded.value.projectionIdentity,
+        )
       : null;
+  }
+
+  /* Grade one subject and retain settled geometry when no sparse ray will run. */
+  function observeCameraSubject(
+    props: AutoMovieRenderInspectionCamera.IObserveProps,
+    prepared?: IPreparedCameraSubject,
+  ): IAutoMovieCameraInspection.IResult {
+    const { camera, scene, target, maxOcclusionRatio, pixels } = props;
+    function unavailable(): IAutoMovieCameraInspection.IResult {
+      return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection(
+        {
+          framing: "unavailable",
+          maxOcclusionRatio,
+          pixels,
+        },
+      );
+    }
+    if (target === undefined || !isDisplayed(scene, target)) return unavailable();
+
+    camera.updateWorldMatrix(true, false);
+    target.updateWorldMatrix(true, true);
+    const meshes: Mesh[] | undefined =
+      props.targetBounds === undefined && scene.overrideMaterial === null
+        ? listCameraSubjectMeshes(target, camera)
+        : undefined;
+    const bounds: Box3 | undefined =
+      props.targetBounds === undefined
+        ? meshes === undefined
+          ? undefined
+          : boundCameraSubject(meshes)
+        : toBounds(props.targetBounds);
+    const projection: Matrix4 = new Matrix4().multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
+    );
+    if (bounds === undefined) return unavailable();
+    // A singular projection has a frustum plane without a normal, which bounds
+    // nothing; Three would normalize that plane by its zero length.
+    if (projection.determinant() === 0) return unavailable();
+
+    const frustum: Frustum = new Frustum().setFromProjectionMatrix(
+      projection,
+      camera.coordinateSystem,
+      camera.reversedDepth,
+    );
+    const framing: IAutoMovieCameraInspection.Framing =
+      // Three orders the normalized inward planes right, left, bottom, top, far, near.
+      outsidePlane(bounds, frustum.planes[5])
+        ? "before-near"
+        : outsidePlane(bounds, frustum.planes[4])
+          ? "past-far"
+          : frustum.planes
+                .slice(0, 4)
+                .some((plane: Plane): boolean => outsidePlane(bounds, plane))
+            ? "outside"
+            : frustum.planes
+                  .slice(0, 4)
+                  .some((plane: Plane): boolean =>
+                    crossesFrustumPlane(bounds, plane),
+                  )
+              ? "crosses-side"
+              : "possible";
+    if (prepared !== undefined && meshes?.every(hasStockCameraBounds)) {
+      prepared.meshes = meshes;
+      prepared.bounds = bounds;
+    }
+    const triangleBudget: number = props.triangleBudget ?? 0;
+    const witnesses: IAutoMovieCameraInspection.IWitnesses | undefined =
+      (framing === "possible" || framing === "crosses-side") &&
+      pixels === undefined &&
+      triangleBudget > 0
+        ? sampleCameraOcclusion({
+            scene,
+            camera,
+            target,
+            bounds,
+            projection,
+            frustum,
+            triangleBudget,
+          })
+        : undefined;
+    return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection(
+      {
+        framing,
+        maxOcclusionRatio,
+        pixels,
+        witnesses,
+      },
+    );
+  }
+
+  function resolve(
+    props: IResolveViewProps,
+    cameras: IViewCameras,
+  ): IResolveViewResult {
+    if (props.width <= 0 || props.height <= 0)
+      throw new Error(
+        `Inspection picture ${props.width} x ${props.height} is not a positive size`,
+      );
+    const aspect: number = props.width / props.height;
+    const view: IAutoMovieInspectionView = props.view;
+
+    // The film camera is drawn as it is.
+    if (view.type === "film")
+      return {
+        camera: props.camera,
+        record: resolveInspectionViewRecord(props.text, props.camera, props),
+      };
+
+    // A fixed camera and a subject's view are a position and a target.
+    const own: ((seconds: number) => IAutoMovieRenderDrawView) | undefined =
+      view.type === "named" ? props.views?.[view.name] : undefined;
+    if (view.type === "fixed" || own !== undefined) {
+      if (
+        view.type === "named" &&
+        (view.orthographic || view.follow || view.focus !== null)
+      )
+        throw new Error(
+          `Inspection view "${props.text}" is the subject's own view, which takes no switch`,
+        );
+      const placed: IAutoMovieRenderDrawView =
+        view.type === "fixed" ? view : own!(props.seconds);
+      const up: IAutoMovieVector3 =
+        view.type === "fixed" && view.up !== null
+          ? view.up
+          : { x: 0, y: 1, z: 0 };
+
+      // A fixed orthographic camera: its scale as written, its clips a quarter and three and a half times the eye's distance, a fitted orthographic view's own clips.
+      if (view.type === "fixed" && view.metresPerPixel !== null) {
+        const distance: number = Math.hypot(
+          placed.target.x - placed.position.x,
+          placed.target.y - placed.position.y,
+          placed.target.z - placed.position.z,
+        );
+        const half: number = (view.metresPerPixel * props.height) / 2;
+        const camera: THREE.OrthographicCamera =
+          (cameras.orthographic ??= new THREE.OrthographicCamera());
+        camera.left = -half * aspect;
+        camera.right = half * aspect;
+        camera.top = half;
+        camera.bottom = -half;
+        camera.near = distance / 4;
+        camera.far = distance * 3.5;
+        camera.updateProjectionMatrix();
+        aim(camera, placed.position, placed.target, up);
+        return {
+          camera,
+          record: resolveInspectionViewRecord(
+            props.text,
+            camera,
+            props,
+            placed.target,
+          ),
+        };
+      }
+      const camera: THREE.PerspectiveCamera = perspectiveViewCamera(
+        cameras,
+        props.camera.fov,
+        aspect,
+        props.camera.near,
+        props.camera.far,
+      );
+      aim(camera, placed.position, placed.target, up);
+      return {
+        camera,
+        record: resolveInspectionViewRecord(
+          props.text,
+          camera,
+          props,
+          placed.target,
+        ),
+      };
+    }
+
+    // A named viewpoint is fitted to the bounds.
+    const viewpoints: IAutoMovieRenderViewerViewpoint[] = AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints();
+    const viewpoint: IAutoMovieRenderViewerViewpoint | undefined =
+      viewpoints.find(
+        (candidate: IAutoMovieRenderViewerViewpoint): boolean =>
+          candidate.id === view.name,
+      );
+    if (viewpoint === undefined)
+      throw new Error(
+        `Inspection view "${props.text}" names no view; the names are ${[
+          ...Object.keys(props.views ?? {}),
+          ...viewpoints.map(
+            (candidate: IAutoMovieRenderViewerViewpoint): string => candidate.id,
+          ),
+        ].join(", ")}, besides film and x,y,z:tx,ty,tz`,
+      );
+    if (props.bounds === null)
+      throw new Error(
+        `Inspection view "${props.text}" has nothing to frame: nothing is drawn`,
+      );
+    const up: IAutoMovieVector3 = upOf(viewpoint);
+    if (!view.orthographic) {
+      const pose: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(
+        props.bounds,
+        viewpoint,
+        { fovDeg: props.camera.fov, aspect },
+      );
+      const camera: THREE.PerspectiveCamera = perspectiveViewCamera(
+        cameras,
+        props.camera.fov,
+        aspect,
+        pose.near,
+        pose.far,
+      );
+      aim(camera, pose.position, pose.target, up);
+      return {
+        camera,
+        record: resolveInspectionViewRecord(
+          props.text,
+          camera,
+          props,
+          pose.target,
+        ),
+      };
+    }
+
+    // Orthographic: stand back along the direction, then fit the frame to the box's corners on the picture plane.
+    const min: IAutoMovieVector3 = props.bounds.min;
+    const max: IAutoMovieVector3 = props.bounds.max;
+    const centre: THREE.Vector3 = new THREE.Vector3(
+      (min.x + max.x) / 2,
+      (min.y + max.y) / 2,
+      (min.z + max.z) / 2,
+    );
+    const radius: number = Math.max(
+      Math.hypot(max.x - min.x, max.y - min.y, max.z - min.z) / 2,
+      FLOOR,
+    );
+    const azimuth: number = THREE.MathUtils.degToRad(viewpoint.azimuthDeg);
+    const elevation: number = THREE.MathUtils.degToRad(viewpoint.elevationDeg);
+    const direction: THREE.Vector3 = new THREE.Vector3(
+      Math.sin(azimuth) * Math.cos(elevation),
+      Math.sin(elevation),
+      Math.cos(azimuth) * Math.cos(elevation),
+    );
+    const camera: THREE.OrthographicCamera =
+      (cameras.orthographic ??= new THREE.OrthographicCamera());
+    camera.near = radius / 2;
+    camera.far = radius * 7;
+    aim(
+      camera,
+      {
+        x: centre.x + direction.x * radius * 2,
+        y: centre.y + direction.y * radius * 2,
+        z: centre.z + direction.z * radius * 2,
+      },
+      { x: centre.x, y: centre.y, z: centre.z },
+      up,
+    );
+    let half: number = FLOOR;
+    const corner: THREE.Vector3 = new THREE.Vector3();
+    for (let k: number = 0; k < 8; k++) {
+      corner
+        .set(
+          (k & 1) === 0 ? min.x : max.x,
+          (k & 2) === 0 ? min.y : max.y,
+          (k & 4) === 0 ? min.z : max.z,
+        )
+        .applyMatrix4(camera.matrixWorldInverse);
+      half = Math.max(half, Math.abs(corner.y), Math.abs(corner.x) / aspect);
+    }
+    half *= viewpoint.distanceFactor;
+    camera.top = half;
+    camera.bottom = -half;
+    camera.right = half * aspect;
+    camera.left = -half * aspect;
+    camera.updateProjectionMatrix();
+    return {
+      camera,
+      record: resolveInspectionViewRecord(props.text, camera, props, {
+        x: centre.x,
+        y: centre.y,
+        z: centre.z,
+      }),
+    };
   }
 }
 

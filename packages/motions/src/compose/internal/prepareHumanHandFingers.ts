@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

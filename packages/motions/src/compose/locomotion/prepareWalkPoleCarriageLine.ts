@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { walkPoleCarriageRadians as radians } from "./walkPoleCarriageRadians";
 
 /*

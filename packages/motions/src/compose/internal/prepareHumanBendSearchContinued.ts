@@ -1,4 +1,3 @@
-import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -7,12 +6,13 @@ import type {
   IAutoMovieSwivelNear,
 } from "@automovie/interface";
 
-import { prepareHumanBendChain } from "./prepareHumanBendChain";
-import { prepareHumanBendSweep } from "./prepareHumanBendSweep";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
-import { humanBendSearchStrained } from "./humanBendSearchStrained";
 import type { IHumanBendSearchContinued } from "./IHumanBendSearchContinued";
+import { humanBendSearchStrained } from "./humanBendSearchStrained";
+import { prepareHumanBendChain } from "./prepareHumanBendChain";
+import { prepareHumanBendSweep } from "./prepareHumanBendSweep";
+import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 
 /*
  * `AutoMovieMotionHumanBend.solve`'s search with the seed it was chosen at,

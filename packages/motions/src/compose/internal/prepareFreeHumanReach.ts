@@ -4,8 +4,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanContactFreedom } from "./prepareHumanContactFreedom";
+
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import { prepareHumanContactFreedom } from "./prepareHumanContactFreedom";
 
 /*
  * The goal's freedom as the planners read it at a second: a path resolved

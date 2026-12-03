@@ -1,12 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 
 /*
  * Prepare a sole point whose body, socket and toe flexion remain fixed.
@@ -40,5 +43,8 @@ function pointAt(
   local: IAutoMovieVector3,
   foot: IAutoMovieMotionHumanFoot.IPlacement,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(foot.ankle, AutoMovieEngineQuaternion.rotateVector(foot.rotation, local));
+  return AutoMovieEngineVector3.add(
+    foot.ankle,
+    AutoMovieEngineQuaternion.rotateVector(foot.rotation, local),
+  );
 }

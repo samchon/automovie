@@ -40,7 +40,12 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
     const reach: AutoMovieEnginePhysicalSupportSpanContacts.IReachAt<
       AutoMovieEnginePhysicalDisturbanceForm.IState
     >[] = [
-      { center: AutoMovieEnginePhysicalDisturbanceForm.toLocal(swing.frame.origin), radius: scope.input.maximumStep },
+      {
+        center: AutoMovieEnginePhysicalDisturbanceForm.toLocal(
+          swing.frame.origin,
+        ),
+        radius: scope.input.maximumStep,
+      },
     ];
     const { leg } = swing;
     if (leg !== undefined && leg.length > leg.height)
@@ -110,7 +115,11 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
       from: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
       remaining: number,
     ): IPlaceResult => {
-      const { time: t, region: candidate } = preferred(reachable, remaining, scope.swingTimes);
+      const { time: t, region: candidate } = preferred(
+        reachable,
+        remaining,
+        scope.swingTimes,
+      );
       const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
         t > 0 ? (candidate ?? reachable(t)) : [];
       const kept: IPlaceResult = {
@@ -142,7 +151,9 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
         });
       if (!adjusted.adjusted) return kept;
       return {
-        target: AutoMovieEnginePhysicalDisturbanceForm.toWorld(adjusted.position),
+        target: AutoMovieEnginePhysicalDisturbanceForm.toWorld(
+          adjusted.position,
+        ),
         viable: true,
         adjusted: true,
         preferred: t,

@@ -2,10 +2,6 @@ import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-interface IBox extends IAutoMovieMeshQueryHierarchy.IEntry {
-  id: number;
-}
-
 /**
  * `buildMeshQueryHierarchy(entries)` splits boxes at the median of their
  * centres along the node's widest axis (x before y before z on ties, stable
@@ -208,4 +204,8 @@ export function test_engine_geometry_mesh_query_hierarchy(): void {
       branch(leaf(moved.slice(0, 6)), leaf(moved.slice(6))),
     ) && same(bounds(moved), { low: [8, -2, -2], high: [21, -1, -1] }),
   );
+}
+
+interface IBox extends IAutoMovieMeshQueryHierarchy.IEntry {
+  id: number;
 }

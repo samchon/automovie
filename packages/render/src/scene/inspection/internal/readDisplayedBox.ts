@@ -8,12 +8,11 @@ import * as THREE from "three";
 import type { AutoMovieRenderSkinnedMesh } from "../../AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../IAutoMovieRenderMaterialShaderPatch";
+import "../../dualQuaternionSkinning/internal/createDualQuaternionSkinningShaderPatch";
 import { readMaterialShaderPatches } from "../../internal/readMaterialShaderPatches";
 import { ReadAutoMovieDisplayedBoxData } from "./ReadAutoMovieDisplayedBoxData";
 import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
 import { readCollisionTopology } from "./readCollisionTopology";
-
-import "../../dualQuaternionSkinning/internal/createDualQuaternionSkinningShaderPatch";
 
 /*
  * Prove the twelve drawn triangles form one closed local box.
@@ -114,60 +113,6 @@ export namespace readDisplayedBox {
     return stock === undefined ? readDisplayedBox(geometry) : stock.localBox;
   }
 
-  function readStockBox(geometry: IStockBoxGeometry): IStockBoxReading | undefined {
-    if (
-      !Object.is(geometry.constructor, THREE.BoxGeometry) ||
-      geometry.getAttribute !== THREE.BufferGeometry.prototype.getAttribute ||
-      geometry.getIndex !== THREE.BufferGeometry.prototype.getIndex ||
-      geometry.drawRange.start !== 0 ||
-      !(geometry.drawRange.count >= 36) ||
-      geometry.morphAttributes.position?.length
-    )
-      return undefined;
-    const positions = geometry.getAttribute("position");
-    const index: THREE.BufferAttribute | null = geometry.getIndex();
-    if (
-      !AutoMovieRenderThreeKind.isBufferAttribute(positions) ||
-      !(positions.array instanceof Float32Array) ||
-      positions.array.length !== 72 ||
-      positions.count !== 24 ||
-      positions.itemSize !== 3 ||
-      positions.normalized ||
-      positions.getX !== THREE.BufferAttribute.prototype.getX ||
-      positions.getY !== THREE.BufferAttribute.prototype.getY ||
-      positions.getZ !== THREE.BufferAttribute.prototype.getZ ||
-      index === null ||
-      !(index.array instanceof Uint16Array) ||
-      index.array.length !== 36 ||
-      index.count !== 36 ||
-      index.itemSize !== 1 ||
-      index.normalized ||
-      index.getX !== THREE.BufferAttribute.prototype.getX
-    )
-      return undefined;
-    const positionValues: Float32Array = positions.array;
-    const indexValues: Uint16Array = index.array;
-    let slot: IStockBoxSlot | undefined = geometry[STOCK_BOX];
-    if (slot === undefined) {
-      if (!Object.isExtensible(geometry)) return undefined;
-      slot = {};
-      Object.defineProperty(geometry, STOCK_BOX, { value: slot });
-    }
-    const previous: IStockBoxReading | undefined = slot.current;
-    if (
-      previous?.positions === positions &&
-      sameValues(previous.positionValues, positionValues) &&
-      sameValues(previous.indexValues, indexValues)
-    )
-      return previous;
-    return (slot.current = {
-      positions,
-      positionValues: new Float32Array(positionValues),
-      indexValues: new Uint16Array(indexValues),
-      localBox: readDisplayedBox(geometry),
-    });
-  }
-
   /*
    * Admit original opaque stock vertex paths with unchanged geometric output.
    */
@@ -232,32 +177,6 @@ export namespace readDisplayedBox {
   }
 
   /*
-   * A skinned surface must use the same admitted method in its draw path and
-   * pose owner.
-   */
-  function matchesStockShader(
-    mesh: THREE.Mesh,
-    material: THREE.Material,
-  ): boolean {
-    if (
-      !AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ||
-      mesh.method === "linear"
-    )
-      return (
-        material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile
-      );
-    // The skinned material's own shader patches, each named by its key.
-    const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
-      readMaterialShaderPatches(material);
-    return (
-      patches.length === 1 &&
-      patches[0]!.key === ReadAutoMovieDisplayedBoxData.DUAL_QUATERNION_KEY &&
-      material.customProgramCacheKey() ===
-        ReadAutoMovieDisplayedBoxData.DUAL_QUATERNION_KEY
-    );
-  }
-
-  /*
    * Represent the actual affine box corners even under a sheared parent.
    */
   export function place(
@@ -306,6 +225,86 @@ export namespace readDisplayedBox {
       pose: { ...ReadAutoMovieDisplayedBoxData.IDENTITY, position: center },
       shape,
     };
+  }
+
+  function readStockBox(geometry: IStockBoxGeometry): IStockBoxReading | undefined {
+    if (
+      !Object.is(geometry.constructor, THREE.BoxGeometry) ||
+      geometry.getAttribute !== THREE.BufferGeometry.prototype.getAttribute ||
+      geometry.getIndex !== THREE.BufferGeometry.prototype.getIndex ||
+      geometry.drawRange.start !== 0 ||
+      !(geometry.drawRange.count >= 36) ||
+      geometry.morphAttributes.position?.length
+    )
+      return undefined;
+    const positions = geometry.getAttribute("position");
+    const index: THREE.BufferAttribute | null = geometry.getIndex();
+    if (
+      !AutoMovieRenderThreeKind.isBufferAttribute(positions) ||
+      !(positions.array instanceof Float32Array) ||
+      positions.array.length !== 72 ||
+      positions.count !== 24 ||
+      positions.itemSize !== 3 ||
+      positions.normalized ||
+      positions.getX !== THREE.BufferAttribute.prototype.getX ||
+      positions.getY !== THREE.BufferAttribute.prototype.getY ||
+      positions.getZ !== THREE.BufferAttribute.prototype.getZ ||
+      index === null ||
+      !(index.array instanceof Uint16Array) ||
+      index.array.length !== 36 ||
+      index.count !== 36 ||
+      index.itemSize !== 1 ||
+      index.normalized ||
+      index.getX !== THREE.BufferAttribute.prototype.getX
+    )
+      return undefined;
+    const positionValues: Float32Array = positions.array;
+    const indexValues: Uint16Array = index.array;
+    let slot: IStockBoxSlot | undefined = geometry[STOCK_BOX];
+    if (slot === undefined) {
+      if (!Object.isExtensible(geometry)) return undefined;
+      slot = {};
+      Object.defineProperty(geometry, STOCK_BOX, { value: slot });
+    }
+    const previous: IStockBoxReading | undefined = slot.current;
+    if (
+      previous?.positions === positions &&
+      sameValues(previous.positionValues, positionValues) &&
+      sameValues(previous.indexValues, indexValues)
+    )
+      return previous;
+    return (slot.current = {
+      positions,
+      positionValues: new Float32Array(positionValues),
+      indexValues: new Uint16Array(indexValues),
+      localBox: readDisplayedBox(geometry),
+    });
+  }
+
+  /*
+   * A skinned surface must use the same admitted method in its draw path and
+   * pose owner.
+   */
+  function matchesStockShader(
+    mesh: THREE.Mesh,
+    material: THREE.Material,
+  ): boolean {
+    if (
+      !AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ||
+      mesh.method === "linear"
+    )
+      return (
+        material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile
+      );
+    // The skinned material's own shader patches, each named by its key.
+    const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
+      readMaterialShaderPatches(material);
+    return (
+      patches.length === 1 &&
+      patches[0]!.key === ReadAutoMovieDisplayedBoxData.DUAL_QUATERNION_KEY &&
+      material.customProgramCacheKey() ===
+        ReadAutoMovieDisplayedBoxData.DUAL_QUATERNION_KEY
+    );
   }
 }
 

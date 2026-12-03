@@ -1,11 +1,14 @@
-import type { IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import type { IHumanTrunkPoseShape } from "./IHumanTrunkPoseShape";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
-import { prepareHumanTrunkPoseFooting } from "./prepareHumanTrunkPoseFooting";
+import type { IHumanTrunkPoseShape } from "./IHumanTrunkPoseShape";
+import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
 import { prepareHumanTrunkPoseCrouchBack } from "./prepareHumanTrunkPoseCrouchBack";
+import { prepareHumanTrunkPoseFooting } from "./prepareHumanTrunkPoseFooting";
 
 /*
  * Prepare one crouch's planted feet and full-depth balance shift so repeated

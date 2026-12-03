@@ -12,13 +12,14 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { motionHumanHeld } from "../internal/motionHumanHeld";
-import { prepareResolveHumanTrunk } from "../internal/prepareResolveHumanTrunk";
+
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
-import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
+import { motionHumanHeld } from "../internal/motionHumanHeld";
+import { prepareResolveHumanTrunk } from "../internal/prepareResolveHumanTrunk";
 import type { IWalkPoleFrameArm as IArm } from "./IWalkPoleFrameArm";
+import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
+import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
 import { walkPoleFrameArm as arm } from "./walkPoleFrameArm";
 
 /*

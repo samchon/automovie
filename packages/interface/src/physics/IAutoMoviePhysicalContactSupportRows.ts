@@ -10,17 +10,24 @@ import type { IAutoMoviePreparePhysicalGeometry } from "./IAutoMoviePreparePhysi
 export namespace IAutoMoviePhysicalContactSupportRows {
   /** A world endpoint always keeps all three original coordinate rows. */
   export interface ISupport {
-    /** Endpoint carrier. */ bone: string;
-    /** Carrier-local endpoint. */ localPoint?: IAutoMovieVector3;
-    /** Original world goal; fitting must never replace it with an unmet output. */ point: IAutoMovieVector3;
-    /** An explicitly planted patch, independent of anatomical vocabulary. */ patch?: ISupportPatch;
+    /** Endpoint carrier. */
+    bone: string;
+    /** Carrier-local endpoint. */
+    localPoint?: IAutoMovieVector3;
+    /** Original world goal; fitting must never replace it with an unmet output. */
+    point: IAutoMovieVector3;
+    /** An explicitly planted patch, independent of anatomical vocabulary. */
+    patch?: ISupportPatch;
   }
 
   /** The patch object of {@link ISupport}. */
   export interface ISupportPatch {
-    /** Every real carrier of this patch. */ contacts: readonly string[];
-    /** Declared local surface witnesses sharing the plane. */ floorPoints?: readonly ISupportPatchFloorPoint[];
-    /** Original horizontal support plane, metres. */ floor: number;
+    /** Every real carrier of this patch. */
+    contacts: readonly string[];
+    /** Declared local surface witnesses sharing the plane. */
+    floorPoints?: readonly ISupportPatchFloorPoint[];
+    /** Original horizontal support plane, metres. */
+    floor: number;
   }
 
   /**
@@ -29,11 +36,16 @@ export namespace IAutoMoviePhysicalContactSupportRows {
    * borrowed only for this invocation.
    */
   export interface IInput {
-    /** Borrowed fixed geometry for this invocation. */ profile: IAutoMoviePhysicalProfile;
-    /** Original endpoints and explicit support patches. */ supports: readonly IAutoMoviePhysicalContactSupportRows.ISupport[];
-    /** Source scene identity. */ body: string;
-    /** Initialized no-dynamics queries. */ geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
-    /** Global nonpenetration plane, metres. */ floor: number;
+    /** Borrowed fixed geometry for this invocation. */
+    profile: IAutoMoviePhysicalProfile;
+    /** Original endpoints and explicit support patches. */
+    supports: readonly IAutoMoviePhysicalContactSupportRows.ISupport[];
+    /** Source scene identity. */
+    body: string;
+    /** Initialized no-dynamics queries. */
+    geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
+    /** Global nonpenetration plane, metres. */
+    floor: number;
   }
 
   /** One element of `floorPoints` of `ISupportPatch`. */

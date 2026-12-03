@@ -44,19 +44,6 @@ import { nclose } from "../../internal/nclose";
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const FIXTURE: string = "fastener";
-const STROKE: number = 0.026;
-const RADIUS: number = 0.004;
-const DURATION: number = 0.45;
-
-interface ICase {
-  name: "button" | "zip";
-  direction?: "open" | "close";
-  from: number;
-  to: number;
-  travel?: number;
-}
-
 /**
  * Buttoning and zipping place the pinch, drive and release on one clock.
  *
@@ -127,7 +114,11 @@ export async function test_motions_dressing_fasten_take(): Promise<void> {
     const { motion, offset }: IAutoMovieMotionHumanSegment = segment;
     const stroke: number = eventTime(motion, "stroke");
     const release: number = eventTime(motion, "relax");
-    TestValidator.equals(`${label} decisive event`, motion.decisive, "fastened");
+    TestValidator.equals(
+      `${label} decisive event`,
+      motion.decisive,
+      "fastened",
+    );
     TestValidator.predicate(
       `${label} phases and events on the stroke clock`,
       stroke > 0 &&
@@ -139,10 +130,11 @@ export async function test_motions_dressing_fasten_take(): Promise<void> {
     );
     const grip: readonly IAutoMovieMotionHumanPreparedContact[] =
       motion.contacts.filter((contact) => contact.kind === "grip");
-    TestValidator.equals(`${label} working pads`, grip.map((c) => c.region), [
-      "thumbPadRight",
-      "indexPadRight",
-    ]);
+    TestValidator.equals(
+      `${label} working pads`,
+      grip.map((c) => c.region),
+      ["thumbPadRight", "indexPadRight"],
+    );
     TestValidator.predicate(
       `${label} grip window on the fixture`,
       grip.every((contact) =>
@@ -164,6 +156,19 @@ export async function test_motions_dressing_fasten_take(): Promise<void> {
     );
     assertTakeClean(label, take);
   }
+}
+const FIXTURE: string = "fastener";
+const STROKE: number = 0.026;
+const RADIUS: number = 0.004;
+
+const DURATION: number = 0.45;
+
+interface ICase {
+  name: "button" | "zip";
+  direction?: "open" | "close";
+  from: number;
+  to: number;
+  travel?: number;
 }
 
 /** A bent arm gives the fixture room for the straight stroke. */
@@ -213,9 +218,13 @@ function fixture(
   row: ICase,
 ): IAutoMovieMotionHumanProp {
   const thumb: IAutoMovieMotionHumanHand.IFrame =
-    AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "thumbPad")(pose);
+    AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "thumbPad")(
+      pose,
+    );
   const index: IAutoMovieMotionHumanHand.IFrame =
-    AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexPad")(pose);
+    AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexPad")(
+      pose,
+    );
   const middle: IAutoMovieVector3 = {
     x: AutoMovieEngineMath.midpoint(thumb.point.x, index.point.x),
     y: AutoMovieEngineMath.midpoint(thumb.point.y, index.point.y),
@@ -255,20 +264,28 @@ function fixture(
       parts: [hardware.id],
     }),
     testAffordance(
-      "thumb", "surface",
+      "thumb",
+      "surface",
       AutoMovieEngineVector3.addScaled(centre, normal, RADIUS),
       AutoMovieEngineMath.rotationBetween(UP, normal),
       { rides: "slider" },
     ),
     row.name === "button"
       ? testAffordance(
-          "opening", "circular-aperture", shift(centre, STROKE / 2),
-          AutoMovieEngineMath.rotationBetween(UP, X), { radius: 0.006 },
+          "opening",
+          "circular-aperture",
+          shift(centre, STROKE / 2),
+          AutoMovieEngineMath.rotationBetween(UP, X),
+          { radius: 0.006 },
         )
       : testAffordance(
-          "index", "surface",
+          "index",
+          "surface",
           AutoMovieEngineVector3.addScaled(centre, normal, -RADIUS),
-          AutoMovieEngineMath.rotationBetween(UP, AutoMovieEngineVector3.scale(normal, -1)),
+          AutoMovieEngineMath.rotationBetween(
+            UP,
+            AutoMovieEngineVector3.scale(normal, -1),
+          ),
           { rides: "slider" },
         ),
   ];
@@ -294,7 +311,10 @@ function fixture(
         };
       }),
       shapes: [
-        { ...hardware, transform: { ...hardware.transform, position: shift(centre, slider) } },
+        {
+          ...hardware,
+          transform: { ...hardware.transform, position: shift(centre, slider) },
+        },
       ],
     }),
   };
@@ -309,5 +329,7 @@ function site(id: string): IAutoMovieMotionFrameTargetSite {
 }
 
 function eventTime(motion: IAutoMovieMotionHumanPrepared, name: string): number {
-  return motion.events.find((event: IAutoMovieMotionEvent) => event.name === name)!.time;
+  return motion.events.find(
+    (event: IAutoMovieMotionEvent) => event.name === name,
+  )!.time;
 }

@@ -14,8 +14,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanIntercept,
-  IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedHold,
@@ -44,11 +44,11 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import {
   HUMAN_PERFORMANCE_PROP_FLIGHT,
 } from "../perform/internal/HUMAN_PERFORMANCE_PROP_FLIGHT";
+import type { HumanPropLaunchRead } from "../perform/internal/HumanPropLaunchRead";
 import type {
   IHumanPerformancePropFlightReader,
 } from "../perform/internal/IHumanPerformancePropFlightReader";
 import type { IHumanPropFlightOwnership } from "../perform/internal/IHumanPropFlightOwnership";
-import type { HumanPropLaunchRead } from "../perform/internal/HumanPropLaunchRead";
 import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
@@ -62,10 +62,10 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanInterceptCapture } from "./internal/prepareHumanInterceptCapture";
 import { prepareHumanLimbBeneath } from "./internal/prepareHumanLimbBeneath";
 import { prepareHumanNaturalBend } from "./internal/prepareHumanNaturalBend";
-import { prepareHumanInterceptCapture } from "./internal/prepareHumanInterceptCapture";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanPairedIntercept } from "./internal/prepareHumanPairedIntercept";
 
 /**
@@ -262,9 +262,7 @@ export namespace AutoMovieMotionHumanIntercept {
       AutoMovieEngineMotionOscillator.peak(spring);
     const start: number = props.intercept.time;
     const end: number =
-      props.end === undefined
-        ? props.phases.end
-        : props.phases.time(props.end);
+      props.end === undefined ? props.phases.end : props.phases.time(props.end);
     if (!(end > start))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -592,17 +590,20 @@ export namespace AutoMovieMotionHumanIntercept {
     );
     const prepare: number = intercept - minimum;
     const contact: number = prepare + anticipation;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "prepare" | "contact" | "end"> = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "approach",
-          length: { type: "at", time: prepare },
-          event: false,
-        },
-        { name: "prepare", length: { type: "at", time: contact } },
-        { name: "contact", length: recovery, fixed: true },
-      ],
-    });
+    const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "prepare" | "contact" | "end"> = AutoMovieMotionHumanPhases.sequence(
+      context,
+      {
+        phases: [
+          {
+            name: "approach",
+            length: { type: "at", time: prepare },
+            event: false,
+          },
+          { name: "prepare", length: { type: "at", time: contact } },
+          { name: "contact", length: recovery, fixed: true },
+        ],
+      },
+    );
     const base: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanBase.entered(context, { phases });
     const supported: IAutoMovieMotionHumanActionContext = carried

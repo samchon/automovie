@@ -8,8 +8,8 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareReadHumanLimbSeed } from "./prepareReadHumanLimbSeed";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
  * The placement a resolve of a posture's limb goals takes where no fit of an

@@ -25,8 +25,7 @@ export function projectFrustumBox(
     props.min,
     props.max,
   ).map(prepareCameraLocal(props.camera));
-  if (readDepth !== undefined)
-    for (const { z } of corners) readDepth(-z);
+  if (readDepth !== undefined) for (const { z } of corners) readDepth(-z);
   for (const [from, to] of BOX_EDGES)
     if (
       localSegmentMeetsPerspectiveFrustum({

@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineBoneIndex,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -34,8 +34,8 @@ import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPre
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { ReactionFeet } from "../../reaction/internal/ReactionFeet";
-import { wireFlight } from "../../reaction/internal/wireFlight";
 import { prepareWireFlightRoute } from "../../reaction/internal/prepareWireFlightRoute";
+import { wireFlight } from "../../reaction/internal/wireFlight";
 import { wrapReactionDegrees } from "../../reaction/internal/wrapReactionDegrees";
 
 /*
@@ -74,11 +74,16 @@ export function prepareHumanBaseFly<Instant extends string>(
   const grounded: boolean = entry.feet.left.planted && entry.feet.right.planted;
   const release: number = grounded ? start + wireFlight.LIFT * duration : start;
   const arrival: number = land ? end - wireFlight.LIFT * duration : end;
-  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(last, first);
+  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    last,
+    first,
+  );
   const yaw: number = entry.posture.yaw;
   const along: number =
     Math.hypot(travel.x, travel.z) > 1e-6
-      ? wrapReactionDegrees((Math.atan2(travel.x, travel.z) * 180) / Math.PI - yaw)
+      ? wrapReactionDegrees(
+          (Math.atan2(travel.x, travel.z) * 180) / Math.PI - yaw,
+        )
       : 0;
   const turn: number =
     Math.abs(along) > 90 ? wrapReactionDegrees(along - 180) : along;
@@ -100,7 +105,11 @@ export function prepareHumanBaseFly<Instant extends string>(
     { type: "stop", time: release, value: initial },
     { type: "stop", time: start + 0.25 * duration, value: heading },
   ];
-  const position: IAutoMovieMotionHumanPreparedCurve = prepareRoute(route, start, arrival);
+  const position: IAutoMovieMotionHumanPreparedCurve = prepareRoute(
+    route,
+    start,
+    arrival,
+  );
   const rotation: IAutoMovieMotionHumanPreparedCurve =
     prepareHumanCurve({ type: "rotation", keys: facing });
   const root: (time: number) => IAutoMovieVector3 =
@@ -118,11 +127,19 @@ export function prepareHumanBaseFly<Instant extends string>(
     { type: "root", start, end: phases.end, position, rotation },
   ];
   const contacts: IAutoMovieMotionHumanPreparedContact[] =
-    start === 0 ? [] : entered.contacts.map((contact) => ({ ...contact, end: start / phases.end }));
+    start === 0
+      ? []
+      : entered.contacts.map((contact) => ({
+          ...contact,
+          end: start / phases.end,
+        }));
   const split: number = (release + arrival) / 2;
   if (grounded || stance !== undefined) {
     const feet = body.poseResolution.prepareBones([
-      "leftFoot", "rightFoot", "leftLowerLeg", "rightLowerLeg",
+      "leftFoot",
+      "rightFoot",
+      "leftLowerLeg",
+      "rightLowerLeg",
     ]);
     const at = (time: number): IAutoMoviePose => ({
       ...entry.pose,
@@ -167,16 +184,23 @@ export function prepareHumanBaseFly<Instant extends string>(
       });
     }
     if (grounded) {
-      const lift = ReactionFeet.hold({
-        end,
-        events: [],
-        contacts: [],
-        posture: (time: number): IAutoMovieMotionHumanPosture => ({
-          ...entry.posture,
-          root: root(time),
-          limbs: {},
-        }),
-      }, entry, body, release, 0.5 * body.measure.hipHeight, true).posture;
+      const lift = ReactionFeet.hold(
+        {
+          end,
+          events: [],
+          contacts: [],
+          posture: (time: number): IAutoMovieMotionHumanPosture => ({
+            ...entry.posture,
+            root: root(time),
+            limbs: {},
+          }),
+        },
+        entry,
+        body,
+        release,
+        0.5 * body.measure.hipHeight,
+        true,
+      ).posture;
       const clear: number = Math.min(split, release + ReactionFeet.FADE);
       const airborne = free(clear);
       const keys = [start, (start + release) / 2, release].map((time) => ({
@@ -248,20 +272,22 @@ export function prepareHumanBaseFly<Instant extends string>(
       const pose: IAutoMoviePose = at(arrival);
       for (const side of SIDES) {
         const legGoal: IAutoMovieHumanLimbGoal = stance.limbs[`${side}Leg`]!;
-        tracks.push(leg(side, approach, phases.end, [
-          airborne[side],
-          {
-            type: "stop",
-            time: arrival,
-            pose,
-            goal: {
-              ...legGoal,
-              point: AutoMovieEngineVector3.add(legGoal.point, shift),
-              bend: AutoMovieEngineVector3.add(legGoal.bend, shift),
-              rotation: legGoal.rotation!,
+        tracks.push(
+          leg(side, approach, phases.end, [
+            airborne[side],
+            {
+              type: "stop",
+              time: arrival,
+              pose,
+              goal: {
+                ...legGoal,
+                point: AutoMovieEngineVector3.add(legGoal.point, shift),
+                bend: AutoMovieEngineVector3.add(legGoal.bend, shift),
+                rotation: legGoal.rotation!,
+              },
             },
-          },
-        ]));
+          ]),
+        );
         contacts.push({
           part: `${side}Foot`,
           kind: "plant",

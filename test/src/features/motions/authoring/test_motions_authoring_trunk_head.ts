@@ -54,7 +54,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_trunk_head(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     context,
@@ -201,7 +204,9 @@ export async function test_motions_authoring_trunk_head(): Promise<void> {
       },
     },
   );
-  const entering: IAutoMovieResolvedBones = demand.map(crouchContext.entry.pose);
+  const entering: IAutoMovieResolvedBones = demand.map(
+    crouchContext.entry.pose,
+  );
   const depth: number = 0.06;
   const below: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     foreheadOn(entering),
@@ -224,7 +229,9 @@ export async function test_motions_authoring_trunk_head(): Promise<void> {
     crouchContext,
   )(hold);
   const displayLowered = AutoMovieMotionHumanPosture.prepareDisplay(rigid);
-  const heldBones: IAutoMovieResolvedBones = demand.map(displayLowered(lowered));
+  const heldBones: IAutoMovieResolvedBones = demand.map(
+    displayLowered(lowered),
+  );
   const miss: number = AutoMovieEngineVector3.distance(
     foreheadOn(heldBones),
     below,
@@ -280,7 +287,16 @@ export async function test_motions_authoring_trunk_head(): Promise<void> {
     );
   }
 
-  const seconds: readonly number[] = [0.1, 0.3, 0.6, 0.85, 1.1, 1.3, 1.45, phases.time("end")];
+  const seconds: readonly number[] = [
+    0.1,
+    0.3,
+    0.6,
+    0.85,
+    1.1,
+    1.3,
+    1.45,
+    phases.time("end"),
+  ];
   const sample = (time: number): string => JSON.stringify(read(time));
   const forward = seconds.map(sample);
   const backward = [...seconds].reverse().map(sample).reverse();
@@ -298,9 +314,8 @@ export async function test_motions_authoring_trunk_head(): Promise<void> {
     [reach?.kind, reach?.axis],
     ["reach", "goal.target"],
   );
-  const hand = captureRefusal(
-    AutoMovieMotionHumanRefusal,
-    () => build(goal(target, { type: "hand", side: "right" })),
+  const hand = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    build(goal(target, { type: "hand", side: "right" })),
   );
   TestValidator.equals(
     "a hand effector is refused",

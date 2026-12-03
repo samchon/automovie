@@ -69,7 +69,15 @@ export function test_render_scene_build_inspection_marks(): void {
   const red: number[] = [1, 0, 0];
   const blue: number[] = [0, 0, 1];
   const strokes: number[][] = [
-    green, green, green, red, blue, blue, blue, blue, blue,
+    green,
+    green,
+    green,
+    red,
+    blue,
+    blue,
+    blue,
+    blue,
+    blue,
   ];
   function readColors(
     attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,

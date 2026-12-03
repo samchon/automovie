@@ -15,19 +15,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
-
-interface IPreparedSwing {
-  measure: IAutoMovieMotionHumanBaseSwung;
-  profile: AutoMovieEngineMotionProfile.IPendulumPlan;
-  pivot: IAutoMovieVector3;
-  axis: IAutoMovieVector3;
-  opening: number;
-  supports: readonly IAutoMovieMotionHumanEntryState.ISupport[];
-}
 
 function prepareSwing(
   context: IAutoMovieMotionHumanActionContext,
@@ -47,7 +39,14 @@ function prepareSwing(
       reason: "a giant requires a full-rotation drive through the inverted balance",
       fix: "give a pendulum amplitude below 180 degrees",
     });
-  AutoMovieMotionHumanRefusal.Bound.within("amplitude", amplitude, 0, 180, "deg", "both");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "amplitude",
+    amplitude,
+    0,
+    180,
+    "deg",
+    "both",
+  );
   if (holds.length < 1 || holds.length > 2 || entry.supports.length !== holds.length)
     refuseHolds();
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
@@ -87,14 +86,24 @@ function prepareSwing(
   const first: IAutoMovieRigidTransform = frames[0]!;
   const pivot: IAutoMovieVector3 = first.position;
   const line: IAutoMovieVector3 = frames.length === 1
-    ? AutoMovieEngineQuaternion.rotateVector(first.rotation, { x: 1, y: 0, z: 0 })
+    ? AutoMovieEngineQuaternion.rotateVector(first.rotation, {
+        x: 1,
+        y: 0,
+        z: 0,
+      })
     : AutoMovieEngineVector3.subtract(frames[1]!.position, pivot);
   const length: number = Math.hypot(line.x, line.z);
   if (length <= AutoMovieEngineFilmTolerance.REFINEMENT ||
     Math.abs(line.y) > AutoMovieEngineFilmTolerance.REFINEMENT) refuseHolds();
-  const axis: IAutoMovieVector3 = { x: line.x / length, y: 0, z: line.z / length };
+  const axis: IAutoMovieVector3 = {
+    x: line.x / length,
+    y: 0,
+    z: line.z / length,
+  };
   const { parts, centre } =
-    AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel).pose(bones);
+    AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel).pose(
+      bones,
+    );
   const radial: IAutoMovieVector3 = perpendicular(centre);
   const arm: number = AutoMovieEngineVector3.length(radial);
   if (!(arm > 0)) refuseHolds();
@@ -103,39 +112,69 @@ function prepareSwing(
   for (const { centerOfMass, inertia, inertiaRotation, mass: weight } of parts) {
     mass += weight;
     const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(inertiaRotation), axis,
+      AutoMovieEngineQuaternion.inverse(inertiaRotation),
+      axis,
     );
     const offset: IAutoMovieVector3 = perpendicular(centerOfMass);
     moment += inertia.x * local.x ** 2 + inertia.y * local.y ** 2 + inertia.z * local.z ** 2 +
       weight * AutoMovieEngineVector3.dot(offset, offset);
   }
-  const profile: AutoMovieEngineMotionProfile.IPendulumPlan = AutoMovieEngineMotionProfile.prepare({
-    type: "pendulum", start: 0, release: amplitude, pendulum: { rest: 0, mass, moment, arm },
-  });
+  const profile: AutoMovieEngineMotionProfile.IPendulumPlan = AutoMovieEngineMotionProfile.prepare(
+    {
+      type: "pendulum",
+      start: 0,
+      release: amplitude,
+      pendulum: { rest: 0, mass, moment, arm },
+    },
+  );
   const opening: number = Math.atan2(axis.z * radial.x - axis.x * radial.z, -radial.y) /
     AutoMovieEngineQuaternion.DEG2RAD;
   const hips: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const radius: number = AutoMovieEngineVector3.length(perpendicular(hips));
   return {
     measure: {
-      success: true, period: profile.period,
+      success: true,
+      period: profile.period,
       speed: radius * Math.abs(profile.at(profile.period / 4).rate) * AutoMovieEngineQuaternion.DEG2RAD,
     },
-    profile, pivot, axis, opening, supports,
+    profile,
+    pivot,
+    axis,
+    opening,
+    supports,
   };
 
   function perpendicular(point: IAutoMovieVector3): IAutoMovieVector3 {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, pivot);
-    return AutoMovieEngineVector3.subtract(offset,
-      AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(axis, offset)));
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      pivot,
+    );
+    return AutoMovieEngineVector3.subtract(
+      offset,
+      AutoMovieEngineVector3.scale(
+        axis,
+        AutoMovieEngineVector3.dot(axis, offset),
+      ),
+    );
   }
   function refuseHolds(): never {
     throw new AutoMovieMotionHumanRefusal({
-      kind: "reach", axis: "holds", value: holds,
+      kind: "reach",
+      axis: "holds",
+      value: holds,
       reason: "the displayed palms do not define the requested stationary horizontal hinge",
       fix: "establish one or two grips on a stationary horizontal bar first",
     });
   }
+}
+
+interface IPreparedSwing {
+  measure: IAutoMovieMotionHumanBaseSwung;
+  profile: AutoMovieEngineMotionProfile.IPendulumPlan;
+  pivot: IAutoMovieVector3;
+  axis: IAutoMovieVector3;
+  opening: number;
+  supports: readonly IAutoMovieMotionHumanEntryState.ISupport[];
 }
 
 export { prepareSwing as prepareBaseHangingSwingPlan };

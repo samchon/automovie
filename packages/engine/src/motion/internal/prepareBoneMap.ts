@@ -24,7 +24,9 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
  */
 export function prepareBoneMap(
   skeleton: IAutoMovieSkeleton,
-  topology: IAutoMovieSkeletonTopology = AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
+  topology: IAutoMovieSkeletonTopology = AutoMovieEngineKinematics.indexSkeletonTopology(
+    skeleton,
+  ),
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   requested?: readonly AutoMovieHumanoidBone[],

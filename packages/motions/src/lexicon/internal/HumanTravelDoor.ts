@@ -6,14 +6,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkWalking } from "../../compose/locomotion/walkWalking";
-import { planWalk } from "../../compose/locomotion/planWalk";
-import { humanTravelDoorWay } from "./humanTravelDoorWay";
-import { prepareHumanTravelDoorWay } from "./prepareHumanTravelDoorWay";
-import { planReducedOpening } from "./planReducedOpening";
-import { walkCuts } from "../../compose/locomotion/walkCuts";
-import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
+import { planWalk } from "../../compose/locomotion/planWalk";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { humanTravelDoorWay } from "./humanTravelDoorWay";
+import { planReducedOpening } from "./planReducedOpening";
+import { prepareHumanTravelDoorWay } from "./prepareHumanTravelDoorWay";
 
 /*
  * Going through a doorway: travel that squares up before a named opening of one

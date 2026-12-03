@@ -1,11 +1,14 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPreparedLimb, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { admitHumanLimbSpeed } from "./admitHumanLimbSpeed";
-import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
+import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 import { radiansHumanCurve } from "./radiansHumanCurve";

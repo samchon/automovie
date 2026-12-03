@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { builtRouteHeap } from "../architecture/internal/builtRouteHeap";
-import { prepareWalkingCorridor } from "./internal/prepareWalkingCorridor";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { prepareWalkingCorridor } from "./internal/prepareWalkingCorridor";
 
 /** Prepare routes for one upright body on a horizontal navigation mesh. */
 export namespace AutoMovieEngineNavigationMesh {
@@ -258,7 +258,9 @@ export namespace AutoMovieEngineNavigationMesh {
       if (link.both === true)
         crossings.push({ from: to, to: from, cost, length, link: link.id });
     }
-    const corridor = crossings.length === 0 ? prepareWalkingCorridor(mesh.cells, y) : null;
+    const corridor = crossings.length === 0
+      ? prepareWalkingCorridor(mesh.cells, y)
+      : null;
     const graph: IEdge[][] = nodes.map((): IEdge[] => []);
     for (let to: number = 1; corridor === null && to < nodes.length; ++to)
       for (let from: number = 0; from < to; ++from)

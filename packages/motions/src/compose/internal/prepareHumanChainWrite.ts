@@ -15,9 +15,9 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import type { IHumanChainPrepared } from "./IHumanChainPrepared";
-import type { IHumanChainPlaced } from "./IHumanChainPlaced";
 import { HUMAN_CHAIN_LIMB_BONES } from "./HUMAN_CHAIN_LIMB_BONES";
+import type { IHumanChainPlaced } from "./IHumanChainPlaced";
+import type { IHumanChainPrepared } from "./IHumanChainPrepared";
 import { prepareHumanChainAxesOf } from "./prepareHumanChainAxesOf";
 
 /*

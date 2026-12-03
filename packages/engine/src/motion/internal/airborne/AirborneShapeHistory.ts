@@ -77,7 +77,9 @@ export namespace AirborneShapeHistory {
       admit,
       bones: required,
       rates: momentumRates,
-    }: AirborneShapeReduction.IReduction = AirborneShapeReduction.prepareAirborneShapeReduction(model);
+    }: AirborneShapeReduction.IReduction = AirborneShapeReduction.prepareAirborneShapeReduction(
+      model,
+    );
     const requiredIndexes: readonly number[] = required.map(
       (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
     );
@@ -135,7 +137,10 @@ export namespace AirborneShapeHistory {
 
     function relative(t: number, momentum: IMomentum): IAutoMovieVector3 {
       if (stencil === undefined) return momentum(t - difference, t + difference);
-      const centre: number = Math.max(stencil.lower, Math.min(stencil.upper, t));
+      const centre: number = Math.max(
+        stencil.lower,
+        Math.min(stencil.upper, t),
+      );
       const a: number = Math.max(stencil.start, centre - delta);
       const b: number = Math.min(stencil.end, centre + delta);
       const fixed: IAirborneShapeHistoryBoundary | undefined =
@@ -162,7 +167,10 @@ export namespace AirborneShapeHistory {
       const posed: AutoMovieEngineKinematics.IPosedBody = pose(bones);
       const matrix: number[][] = tensor(posed);
       admit(matrix);
-      const rates: AirborneShapeReduction.IRates | undefined = analytic?.(t, bones);
+      const rates: AirborneShapeReduction.IRates | undefined = analytic?.(
+        t,
+        bones,
+      );
       const instantaneous: IAutoMovieBodyMomentum | undefined =
         rates !== undefined &&
         requiredIndexes.every((index: number): boolean => rates[index] !== undefined)

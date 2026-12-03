@@ -12,8 +12,8 @@ import type {
   IAutoMovieMotionHumanBallet,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
@@ -22,18 +22,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
-import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { balletPositions } from "./balletPositions";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 
 /*
  * A pirouette from fourth. The dancer takes fourth in plié by the first beat,

@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
@@ -8,17 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
-import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
-import { HumanArmShapes } from "./HumanArmShapes";
-import { prepareHumanArmSurfaceLift } from "./prepareHumanArmSurfaceLift";
-import type { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import { prepareHumanArmTrajectoryLimits } from "./prepareHumanArmTrajectoryLimits";
-import { prepareHumanArmTrajectoryMaterialSweep } from "./prepareHumanArmTrajectoryMaterialSweep";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { prepareHumanArmTrajectoryRangeExcess } from "./prepareHumanArmTrajectoryRangeExcess";
-import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HUMAN_ARM_TRAJECTORY_ACCELERATION } from "./HUMAN_ARM_TRAJECTORY_ACCELERATION";
 import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
 import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
@@ -30,11 +19,22 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
-import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
-import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
+import { HumanArmShapes } from "./HumanArmShapes";
+import type { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { humanArmSwingRadius } from "./humanArmSwingRadius";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
+import { humanArmSwingRadius } from "./humanArmSwingRadius";
+import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
+import { prepareHumanArmSurfaceLift } from "./prepareHumanArmSurfaceLift";
+import { prepareHumanArmTrajectoryLimits } from "./prepareHumanArmTrajectoryLimits";
+import { prepareHumanArmTrajectoryMaterialSweep } from "./prepareHumanArmTrajectoryMaterialSweep";
+import { prepareHumanArmTrajectoryRangeExcess } from "./prepareHumanArmTrajectoryRangeExcess";
+import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
 
 /*
  * The objective and the constraints' violations of an arms' trajectory at an
@@ -267,7 +267,9 @@ export function prepareHumanArmTrajectoryEvaluate(
     // The sweeps, forward probes and the reverse tests read the same collider
     // placement within this evaluation. Resolve its solids in the visiting
     // reader's order, so an unused solid cannot supply the first refusal.
-    const shaped: (HumanArmShapes.IPlacedColliders | undefined)[][] = x.map(() => []);
+    const shaped: (HumanArmShapes.IPlacedColliders | undefined)[][] = x.map(
+      () => [],
+    );
     function colliders(a: number, k: number): HumanArmShapes.IPlacedColliders {
       return (shaped[a]![k] ??= arms[a]!.colliders[k]!(placed[a]![k]!));
     }
@@ -385,7 +387,9 @@ export function prepareHumanArmTrajectoryEvaluate(
             ? []
             : sameInterval(a, k)
               ? kept!.reading.swept[a]![k]!
-              : links[k]!(placed[a]!, nearOf(a, k, next), (at) => colliders(a, at));
+              : links[k]!(placed[a]!, nearOf(a, k, next), (at) =>
+                  colliders(a, at),
+                );
         // Placed over the trajectory's nearest step.
         for (const sweep of sweeps)
           notes.push(

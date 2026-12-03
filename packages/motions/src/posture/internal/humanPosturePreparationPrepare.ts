@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
-import type { IHumanPostureRoute } from "./IHumanPostureRoute";
+
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
-import { prepareFitHumanPosture } from "./prepareFitHumanPosture";
-import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
+import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
+import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
+import { prepareFitHumanPosture } from "./prepareFitHumanPosture";
 
 /*
  * Solve authoring at this explicit preparation boundary. The authoring is a

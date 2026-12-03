@@ -27,8 +27,7 @@ export function prepareSeatedPairDepth(
     (p: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
       p.bone === second,
   );
-  if (a < 0 || b < 0)
-    return (): number => 0;
+  if (a < 0 || b < 0) return (): number => 0;
   const excessAB: ReturnType<
     typeof AutoMovieMotionHumanAuditTangleModel.prepareExcess
   > = AutoMovieMotionHumanAuditTangleModel.prepareExcess(model, a, b);

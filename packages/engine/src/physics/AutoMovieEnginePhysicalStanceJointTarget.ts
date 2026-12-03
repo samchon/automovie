@@ -46,7 +46,7 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
     // the intended attitude keeps the actual one's turn
     // about that axis, its error's twist about it removed, and the intended
     // spin the actual one's along it.
-    const intended:
+      const intended:
       | AutoMovieEnginePhysicalStanceJointTarget.IHipIntended
       | undefined =
       input.role !== "hip"
@@ -79,38 +79,41 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
                 ),
               ),
             };
-    const parent: IAutoMovieQuaternion =
+      const parent: IAutoMovieQuaternion =
       input.role === "planted"
         ? input.actual.parent
         : input.role === "hip"
           ? intended!.rotation
           : input.goal.parent;
-    const child: IAutoMovieQuaternion =
+      const child: IAutoMovieQuaternion =
       input.role === "planted"
         ? input.latched
         : input.role === "hip"
           ? input.actual.child
           : input.goal.child;
-    const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      parent,
-      parentFrame,
-    );
-    const spin: IAutoMovieVector3 =
+      const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        parent,
+        parentFrame,
+      );
+      const spin: IAutoMovieVector3 =
       input.role === "hip"
-        ? AutoMovieEngineVector3.subtract(input.actual.childSpin, intended!.spin)
+        ? AutoMovieEngineVector3.subtract(
+            input.actual.childSpin,
+            intended!.spin,
+          )
         : AutoMovieEngineVector3.subtract(
             input.goal.childSpin,
             input.goal.parentSpin,
           );
-    const inverse: IAutoMovieQuaternion =
+      const inverse: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.inverse(frame);
-    return {
-      target: AutoMovieEngineQuaternion.multiply(
-        inverse,
-        AutoMovieEngineQuaternion.multiply(child, childFrame),
-      ),
-      velocity: AutoMovieEngineQuaternion.rotateVector(inverse, spin),
-    };
+      return {
+        target: AutoMovieEngineQuaternion.multiply(
+          inverse,
+          AutoMovieEngineQuaternion.multiply(child, childFrame),
+        ),
+        velocity: AutoMovieEngineQuaternion.rotateVector(inverse, spin),
+      };
     };
   }
   /**

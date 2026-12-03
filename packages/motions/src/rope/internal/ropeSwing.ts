@@ -20,12 +20,12 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { ropeLine } from "./ropeLine";
 import { ropeSwingTrajectory } from "./ropeSwingTrajectory";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 
 /*
  * Swing on an upright rope and let go onto a landing. The body hangs from the
@@ -84,7 +84,11 @@ export function ropeSwing(
   const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(level);
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const g: number = AutoMovieEngineGravity.STANDARD;
-  const trajectory: ropeSwingTrajectory.ITrajectory = ropeSwingTrajectory(anchor, u, hips0);
+  const trajectory: ropeSwingTrajectory.ITrajectory = ropeSwingTrajectory(
+    anchor,
+    u,
+    hips0,
+  );
   const stood: number = landing.y + measure.hipHeight;
 
   // Search the forward half swing for the release that lands nearest.

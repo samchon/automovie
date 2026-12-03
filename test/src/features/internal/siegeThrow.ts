@@ -1,6 +1,6 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeSiegeEngine,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
@@ -53,13 +53,13 @@ export namespace siegeThrow {
     const result:
       | IAutoMovieMotionProp.ISuccess<string>
       | IAutoMovieMotionProp.IFailure = AutoMovieMotionProp.articulate<string>({
-      entity: AutoMovieEngineEntity.fromModel(engine),
-      placement: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      },
-      tracks: [track],
-    });
+        entity: AutoMovieEngineEntity.fromModel(engine),
+        placement: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        tracks: [track],
+      });
     if (!result.success) throw new Error(result.reason);
     const plan: IAutoMovieMotionEntityPlan<string> = result.plan;
     const released: IAutoMovieMotionEntityPlan.IInstant | undefined =

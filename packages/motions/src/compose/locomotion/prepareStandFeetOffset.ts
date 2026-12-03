@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
 

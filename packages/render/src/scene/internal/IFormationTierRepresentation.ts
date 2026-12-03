@@ -1,5 +1,5 @@
-import type { IAutoMovieInstancedModelRepresentation } from "../IAutoMovieInstancedModelRepresentation";
 import type { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
+import type { IAutoMovieInstancedModelRepresentation } from "../IAutoMovieInstancedModelRepresentation";
 
 /*
  * Owned tier resources shared by all of its anonymous instance chunks. Static

@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
@@ -68,7 +68,11 @@ export namespace AutoMovieMotionHumanFingerActs {
             },
             { name: stroke.landed, length: stroke.dwell, fixed: true },
             { name: stroke.released, length: stroke.lift, fixed: true },
-            { name: stroke.lifted, length: i === strokes.length - 1 ? settle : 0, fixed: true },
+            {
+              name: stroke.lifted,
+              length: i === strokes.length - 1 ? settle : 0,
+              fixed: true,
+            },
           ],
         ),
       });
@@ -335,7 +339,11 @@ function thumbKeys(
 function recoveredCuts(window: string): IAutoMovieMotionHumanPreparedCuts {
   return AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "stand", window: { start: window, end: 1 }, blend: "deliberate" },
+      {
+        target: "stand",
+        window: { start: window, end: 1 },
+        blend: "deliberate",
+      },
       { target: "walk", window: { start: window, end: 1 }, blend: "deliberate" },
     ],
   });

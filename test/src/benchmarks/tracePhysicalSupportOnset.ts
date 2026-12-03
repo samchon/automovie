@@ -1,4 +1,10 @@
-import { AutoMovieEnginePhysicalBalance, AutoMovieEnginePhysicalSimulation, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalBalance,
+  AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,

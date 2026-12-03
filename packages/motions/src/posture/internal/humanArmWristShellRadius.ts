@@ -53,9 +53,7 @@ export function humanArmWristShellRadius(
     return cosine * Math.cos(t) + sine * Math.sin(t);
   }
   const least: number =
-    nearest <= last
-      ? -Math.hypot(cosine, sine)
-      : Math.min(at(first), at(last));
+    nearest <= last ? -Math.hypot(cosine, sine) : Math.min(at(first), at(last));
   const travel: number =
     2 *
     AutoMovieEngineVector3.length(

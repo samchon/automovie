@@ -1,8 +1,8 @@
 import type { IAutoMovieHumanBodyIdentity } from "./IAutoMovieHumanBodyIdentity";
 import type { IAutoMovieHumanConicLoft } from "./IAutoMovieHumanConicLoft";
-import type { IAutoMovieHumanNativeProjectionPath } from "./IAutoMovieHumanNativeProjectionPath";
 import type { IAutoMovieHumanF1 } from "./IAutoMovieHumanF1";
 import type { IAutoMovieHumanF1SegmentLengths } from "./IAutoMovieHumanF1SegmentLengths";
+import type { IAutoMovieHumanNativeProjectionPath } from "./IAutoMovieHumanNativeProjectionPath";
 
 /** Native F1 material inputs and reusable original-source preparation. */
 export namespace IAutoMovieHumanF1NativeLaw {

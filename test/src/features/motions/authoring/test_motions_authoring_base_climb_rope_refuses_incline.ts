@@ -104,7 +104,12 @@ export async function test_motions_authoring_base_climb_rope_refuses_incline(): 
       socket, AutoMovieEngineVector3.addScaled(line, guide, station(socket)),
       tolerance,
     ));
-  for (const part of ["leftHand", "rightHand", "leftFoot", "rightFoot"] as const) {
+  for (const part of [
+    "leftHand",
+    "rightHand",
+    "leftFoot",
+    "rightFoot",
+  ] as const) {
     assert.ok(entry.supports.some(
       (contact) => contact.part === part && contact.support.kind === "prop" &&
         contact.support.subject === tilted.subject &&
@@ -120,7 +125,9 @@ export async function test_motions_authoring_base_climb_rope_refuses_incline(): 
     for (const socket of [...hands, left, right])
       assert.ok(Math.abs(station(socket) + rise / guide.y) < halfLength);
     const climb: IAutoMovieMotionHumanBaseClimbRope = { ...route, rise };
-    const measured = AutoMovieMotionHumanBase.measureClimb(hanging, { route: climb });
+    const measured = AutoMovieMotionHumanBase.measureClimb(hanging, {
+      route: climb,
+    });
     assert.ok(!measured.success);
     assert.equal(measured.kind, "affordance");
     assert.equal(measured.axis, "route.line");

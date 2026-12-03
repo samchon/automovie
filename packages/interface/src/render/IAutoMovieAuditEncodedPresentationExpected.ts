@@ -6,10 +6,16 @@
  * observations.
  */
 export interface IAutoMovieAuditEncodedPresentationExpected {
-  /** Whole seconds, positive. */ durationSeconds: number;
-  /** Raster width, pixels. */ width: number;
-  /** Raster height, pixels. */ height: number;
-  /** Frames per second, an integer. */ fps: number;
-  /** Audio samples per second; 48000 by default. */ sampleRate?: number;
-  /** Audio channels; 2 by default. */ channels?: number;
+  /** Whole seconds, positive. */
+  durationSeconds: number;
+  /** Raster width, pixels. */
+  width: number;
+  /** Raster height, pixels. */
+  height: number;
+  /** Frames per second, an integer. */
+  fps: number;
+  /** Audio samples per second; 48000 by default. */
+  sampleRate?: number;
+  /** Audio channels; 2 by default. */
+  channels?: number;
 }

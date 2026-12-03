@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -16,51 +17,50 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
-  AutoMovieMotionHumanChannel,
 } from "@automovie/interface";
 
-import { motionManner } from "../internal/motionManner";
-import { prepareMotionIntervalProgress } from "../internal/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { walkCarriage } from "./walkCarriage";
-import { walkClear } from "./walkClear";
-import { walkClock } from "./walkClock";
-import { walkClockWeary } from "./walkClockWeary";
-import { walkClockSteps } from "./walkClockSteps";
-import type { IWalkTempoPlan } from "./IWalkTempoPlan";
-import { prepareWalkHorizontalRoot } from "./prepareWalkHorizontalRoot";
-import { walkLocomoteSwingPlaces } from "./walkLocomoteSwingPlaces";
-import { walkLocomoteSwings } from "./walkLocomoteSwings";
-import { type IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
-import { type IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
-import { prepareWalkPosture } from "./prepareWalkPosture";
-import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
-import { walkStepsTempo } from "./walkStepsTempo";
-import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
-import { walkSwing } from "./walkSwing";
-import { walkWindows } from "./walkWindows";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { walkStationResolve } from "./walkStationResolve";
-import { walkStationCadenced } from "./walkStationCadenced";
-import { prepareWalkFacingShare } from "./prepareWalkFacingShare";
-import { prepareWalkReachShort } from "./prepareWalkReachShort";
-import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
-import { prepareWalkLocomoteGround } from "./prepareWalkLocomoteGround";
-import { type IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
-import { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";
-import { prepareWalkPoleCarriage } from "./prepareWalkPoleCarriage";
-import { walkPoleCarriageGrips } from "./walkPoleCarriageGrips";
-import { walkPoleCarriageKept } from "./walkPoleCarriageKept";
-import { prepareWalkPoleCarriageWrite } from "./prepareWalkPoleCarriageWrite";
-import { type IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 import {
   prepareCarryHumanArmSwing,
 } from "../../posture/internal/prepareCarryHumanArmSwing";
+import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { motionManner } from "../internal/motionManner";
+import { prepareMotionIntervalProgress } from "../internal/prepareMotionIntervalProgress";
 import type { IWalkFootEnd } from "./IWalkFootEnd";
-import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
+import { type IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
+import { type IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
+import { type IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import { type IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
+import type { IWalkTempoPlan } from "./IWalkTempoPlan";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
+import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
+import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
+import { prepareWalkFacingShare } from "./prepareWalkFacingShare";
+import { prepareWalkHorizontalRoot } from "./prepareWalkHorizontalRoot";
+import { prepareWalkLocomoteGround } from "./prepareWalkLocomoteGround";
+import { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";
+import { prepareWalkPoleCarriage } from "./prepareWalkPoleCarriage";
+import { prepareWalkPoleCarriageWrite } from "./prepareWalkPoleCarriageWrite";
+import { prepareWalkPosture } from "./prepareWalkPosture";
+import { prepareWalkReachShort } from "./prepareWalkReachShort";
+import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
+import { walkCarriage } from "./walkCarriage";
+import { walkClear } from "./walkClear";
+import { walkClock } from "./walkClock";
+import { walkClockSteps } from "./walkClockSteps";
+import { walkClockWeary } from "./walkClockWeary";
+import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
+import { walkLocomoteSwingPlaces } from "./walkLocomoteSwingPlaces";
+import { walkLocomoteSwings } from "./walkLocomoteSwings";
+import { walkPoleCarriageGrips } from "./walkPoleCarriageGrips";
+import { walkPoleCarriageKept } from "./walkPoleCarriageKept";
+import { walkStationCadenced } from "./walkStationCadenced";
+import { walkStationResolve } from "./walkStationResolve";
+import { walkStepsTempo } from "./walkStepsTempo";
+import { walkSwing } from "./walkSwing";
+import { walkWindows } from "./walkWindows";
 
 /*
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -136,20 +136,24 @@ export function walkLocomote(
   // A tired member walks slower; a cadenced gait keeps its count (`walkClock.weary`).
   const weary: number = walkClockWeary(context, gait);
   const { plan: steps, clock }: ReturnType<typeof walkClockSteps> =
-    walkClockSteps(context, {
-      body,
-      entry: context.entry,
-      to: p.to,
-      ...(p.via === undefined ? {} : { via: p.via }),
-      ...(p.face === undefined ? {} : { face: p.face }),
-      ...(facing === undefined ? {} : { facing }),
-      speed: speed * share * weary,
-      longest,
-      period: preparePeriod(context, gait),
-      swing: gait.swing,
-      gait,
-      ...walkStationCadenced(context, gait, speed * share * weary),
-    }, lead);
+    walkClockSteps(
+      context,
+      {
+        body,
+        entry: context.entry,
+        to: p.to,
+        ...(p.via === undefined ? {} : { via: p.via }),
+        ...(p.face === undefined ? {} : { face: p.face }),
+        ...(facing === undefined ? {} : { facing }),
+        speed: speed * share * weary,
+        longest,
+        period: preparePeriod(context, gait),
+        swing: gait.swing,
+        gait,
+        ...walkStationCadenced(context, gait, speed * share * weary),
+      },
+      lead,
+    );
   const duration: number = steps.end;
   const claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareWalkReachShort(body);
@@ -223,7 +227,15 @@ export function walkLocomote(
         steps,
         pelvis,
         ground,
-        reached: walkSwing(body, gait, ground.end, swings, places, closing, stepped),
+        reached: walkSwing(
+          body,
+          gait,
+          ground.end,
+          swings,
+          places,
+          closing,
+          stepped,
+        ),
       },
       swings,
       places,
@@ -285,7 +297,10 @@ function prepareEntryTilt(
   const landing: number = steps.events.find(
     ({ name, time }): boolean => time > 0 && /HeelStrike\d+$/.test(name),
   )?.time ?? steps.end;
-  const through: (t: number) => number = prepareMotionIntervalProgress(0, landing);
+  const through: (t: number) => number = prepareMotionIntervalProgress(
+    0,
+    landing,
+  );
   return (t, forward) => {
     const rest: number = 1 - through(t);
     return { pitch: forward + pitch * rest, roll: roll * rest };

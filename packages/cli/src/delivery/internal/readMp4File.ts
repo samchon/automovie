@@ -1,5 +1,6 @@
 import type { Stats } from "node:fs";
 import * as fs from "node:fs/promises";
+
 import type { IMp4Box } from "./IMp4Box";
 import type { IMp4File } from "./IMp4File";
 import { readMp4BoxHeader } from "./readMp4BoxHeader";

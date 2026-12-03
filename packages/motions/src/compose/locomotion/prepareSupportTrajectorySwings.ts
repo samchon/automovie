@@ -1,8 +1,12 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type SupportContactPlace } from "./SupportContactPlace";
 import type { ISupportTrajectoryCrossing } from "./ISupportTrajectoryCrossing";
 import type { ISupportTrajectoryLeg } from "./ISupportTrajectoryLeg";
+import { type SupportContactPlace } from "./SupportContactPlace";
 import { isSupportTrajectoryFoot as foot } from "./isSupportTrajectoryFoot";
 import { supportTrajectorySide as side } from "./supportTrajectorySide";
 

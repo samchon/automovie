@@ -19,35 +19,6 @@ import type {
 
 import type { AutoMovieMotionProp } from "../AutoMovieMotionProp";
 
-type IScene<Link extends string> = Omit<
-  AutoMovieMotionProp.IVegetationPose<Link>,
-  "link" | "branch"
->;
-
-type IResult<Link extends string, Refusal extends string = never> =
-  | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-  | IAutoMovieEngineRefusal<
-      AutoMovieEngineWind.RefusalKind | "hinge" | "clock" | Refusal
-    >;
-
-interface ISelectedHinge<Link extends string>
-  extends AutoMovieMotionProp.IVegetationHinge<Link> {
-  axis: IAutoMovieVector3;
-  path: string;
-}
-
-interface IWorldHinge<Link extends string> {
-  link: Link;
-  branch: AutoMovieEngineWind.IBranch;
-  sign: number;
-  path: string;
-}
-
-interface ITravel<Link extends string> {
-  link: Link;
-  angle: (t: number) => number;
-}
-
 /** Prepare the placed hinges, bind their wind responses and hold their ends. */
 export function prepareVegetationPose<Link extends string>(
   scene: IScene<Link>,
@@ -210,6 +181,36 @@ export function prepareVegetationPose<Link extends string>(
       rate: (): null => null,
     },
   };
+}
+
+type IScene<Link extends string> = Omit<
+  AutoMovieMotionProp.IVegetationPose<Link>,
+  "link" | "branch"
+>;
+
+type IResult<Link extends string, Refusal extends string = never> =
+  | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
+  | IAutoMovieEngineRefusal<
+      AutoMovieEngineWind.RefusalKind | "hinge" | "clock" | Refusal
+    >;
+
+interface ISelectedHinge<
+  Link extends string,
+> extends AutoMovieMotionProp.IVegetationHinge<Link> {
+  axis: IAutoMovieVector3;
+  path: string;
+}
+
+interface IWorldHinge<Link extends string> {
+  link: Link;
+  branch: AutoMovieEngineWind.IBranch;
+  sign: number;
+  path: string;
+}
+
+interface ITravel<Link extends string> {
+  link: Link;
+  angle: (t: number) => number;
 }
 
 /** Align the joint with the bend and bind its own world rest beam. */

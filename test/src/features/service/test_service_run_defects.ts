@@ -23,15 +23,6 @@ import {
 } from "../internal/serviceFixtures";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
-function refuse(
-  network: IAutoMovieServiceNetwork = serviceNetwork(),
-): IAutoMovieValidation {
-  return AutoMovieEngineService.validateServiceNetwork({
-    network,
-    environment,
-  });
-}
-
 /**
  * What a run is allowed to be: two real ports on its own system, joined the way
  * the medium actually travels, along a line that starts and ends where it
@@ -422,4 +413,13 @@ export function test_service_run_defects(): void {
     ]),
     { radius: true, section: true, gap: true, gapMeasured: true },
   );
+}
+
+function refuse(
+  network: IAutoMovieServiceNetwork = serviceNetwork(),
+): IAutoMovieValidation {
+  return AutoMovieEngineService.validateServiceNetwork({
+    network,
+    environment,
+  });
 }

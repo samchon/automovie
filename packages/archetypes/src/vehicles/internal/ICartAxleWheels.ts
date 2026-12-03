@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieVehicle } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieVehicle,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../AutoMovieArchetypeCart";
 

@@ -24,16 +24,8 @@ export const SANITARY_BANDS: Readonly<
       0.865,
       `${SanitaryBandsData.ADA} 606.3, the front of the rim or counter at most 34 in (865 mm) above the floor; the model takes the limit`,
     ),
-    width: AutoMovieArchetypeBand.metres(
-      0.54,
-      0.54,
-      SanitaryBandsData.KINGSTON,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      0.46,
-      0.46,
-      SanitaryBandsData.KINGSTON,
-    ),
+    width: AutoMovieArchetypeBand.metres(0.54, 0.54, SanitaryBandsData.KINGSTON),
+    depth: AutoMovieArchetypeBand.metres(0.46, 0.46, SanitaryBandsData.KINGSTON),
     bowlWidth: AutoMovieArchetypeBand.metres(
       0.406,
       0.406,

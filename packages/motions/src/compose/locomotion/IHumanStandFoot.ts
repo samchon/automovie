@@ -1,5 +1,5 @@
-import type { IHumanStandFootPlanted } from "./IHumanStandFootPlanted";
 import type { IHumanStandFootPlaced } from "./IHumanStandFootPlaced";
+import type { IHumanStandFootPlanted } from "./IHumanStandFootPlanted";
 
 /*
  * One foot of a quiet stance from its entry: planted, it rolls flat about its

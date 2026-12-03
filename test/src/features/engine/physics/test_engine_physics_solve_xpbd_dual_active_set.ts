@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 
 import { nclose } from "../../internal/nclose";
 
-const TOLERANCE: number = 1e-10;
-
 /**
  * Pin the diagonal quadratic minimum and the preferred active rows.
  *
@@ -34,11 +32,7 @@ export function test_engine_physics_solve_xpbd_dual_active_set(): void {
   // At (1, 2, 3, 4) all rows hold and the gradient (3, 4, 3, 7) is
   // the equality normal times 3 plus active inequality normals times 4 and 7.
   expectMinimum(projection, [1, 2, 3, 4], [0, 1]);
-  expectMinimum(
-    { ...projection, prefer: [2, 1, 1] },
-    [1, 2, 3, 4],
-    [1, 0],
-  );
+  expectMinimum({ ...projection, prefer: [2, 1, 1] }, [1, 2, 3, 4], [1, 0]);
 
   // The closest point to the origin on x + y >= 4 is (2, 2), where
   // x >= 1 is slack even though the solver is asked to activate it first.
@@ -83,6 +77,8 @@ export function test_engine_physics_solve_xpbd_dual_active_set(): void {
     "the bounds x >= 2 and x <= 1",
   );
 }
+
+const TOLERANCE: number = 1e-10;
 
 function expectMinimum(
   problem: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetProblem,

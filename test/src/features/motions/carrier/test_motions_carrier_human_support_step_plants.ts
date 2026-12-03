@@ -11,9 +11,6 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanSupportStepPlants } from "../../../../../packages/motions/src/carrier/internal/HumanSupportStepPlants";
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of a quarter turn, metres. */
-const ROUNDING: number = 1e-12;
-
 /**
  * Check support-face readback and sole placement on moving material.
  *
@@ -158,16 +155,15 @@ export function test_motions_carrier_human_support_step_plants(): void {
   };
   const sole: IAutoMovieVector3[] = [0.02, 0.12].flatMap(
     (x: number): IAutoMovieVector3[] =>
-      [-0.1, 0.1].map(
-        (z: number): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
-            deck.origin,
-            AutoMovieEngineQuaternion.rotateVector(deck.rotation, {
-              x,
-              y: 0,
-              z,
-            }),
-          ),
+      [-0.1, 0.1].map((z: number): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(
+          deck.origin,
+          AutoMovieEngineQuaternion.rotateVector(deck.rotation, {
+            x,
+            y: 0,
+            z,
+          }),
+        ),
       ),
   );
   const shift: IAutoMovieVector3 | null = HumanSupportStepPlants.fit(
@@ -181,3 +177,6 @@ export function test_motions_carrier_human_support_step_plants(): void {
       HumanSupportStepPlants.fit({ ...deck, width: 0.09 }, sole) === null,
   );
 }
+
+/** Rounding of a quarter turn, metres. */
+const ROUNDING: number = 1e-12;

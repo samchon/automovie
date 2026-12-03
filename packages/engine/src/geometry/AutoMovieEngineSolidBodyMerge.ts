@@ -20,8 +20,8 @@ import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidDiff } from "./AutoMovieEngineSolidDiff";
 import { AutoMovieEngineSolidJoin } from "./AutoMovieEngineSolidJoin";
 import { AutoMovieEngineSolidMerge } from "./AutoMovieEngineSolidMerge";
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineSolidMeshWrite } from "./AutoMovieEngineSolidMeshWrite";
+import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /** Existing transactional body assembly and frozen host snapshots. */
 export namespace AutoMovieEngineSolidBodyMerge {
@@ -535,10 +535,36 @@ export namespace AutoMovieEngineSolidBodyMerge {
         ? blend
         : {
             ...blend,
-            chain: { ...blend.chain, solid: { surface: guidedSurface, stations } },
+            chain: {
+              ...blend.chain,
+              solid: { surface: guidedSurface, stations },
+            },
           };
     body.blends.push(published);
     return { blend: published, join, diagnostics };
+  }
+
+  /**
+   * Whether a chart point lies in a face's kept region: on the kept side of
+   * every cycle.
+   *
+   * @param face The face.
+   * @param u Its `u`.
+   * @param v Its `v`.
+   * @returns True when kept.
+   */
+  export function kept(
+    face: IAutoMovieSolidBody.IFace,
+    u: number,
+    v: number,
+  ): boolean {
+    return (
+      (face.sourceAtlas === undefined ||
+        face.sourceAtlas.atlas.kept(face.sourceAtlas.face, u, v)) &&
+      face.cycles.every((c: IAutoMovieSolidCycle.ICycle): boolean =>
+        AutoMovieEngineSolidCycle.held(c, u, v, face.surface.period),
+      )
+    );
   }
 
   /** Compare neighboring analytic normals on the mesh grid and its midpoints. */
@@ -573,29 +599,6 @@ export namespace AutoMovieEngineSolidBodyMerge {
       previous = current;
     }
     return false;
-  }
-
-  /**
-   * Whether a chart point lies in a face's kept region: on the kept side of
-   * every cycle.
-   *
-   * @param face The face.
-   * @param u Its `u`.
-   * @param v Its `v`.
-   * @returns True when kept.
-   */
-  export function kept(
-    face: IAutoMovieSolidBody.IFace,
-    u: number,
-    v: number,
-  ): boolean {
-    return (
-      (face.sourceAtlas === undefined ||
-        face.sourceAtlas.atlas.kept(face.sourceAtlas.face, u, v)) &&
-      face.cycles.every((c: IAutoMovieSolidCycle.ICycle): boolean =>
-        AutoMovieEngineSolidCycle.held(c, u, v, face.surface.period),
-      )
-    );
   }
 
   interface IAtlasAcrossResult {

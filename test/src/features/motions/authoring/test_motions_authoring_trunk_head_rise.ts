@@ -78,7 +78,11 @@ export async function test_motions_authoring_trunk_head_rise(): Promise<void> {
   });
   const display = AutoMovieMotionHumanPosture.prepareDisplay(rigid);
   const bones = rigid.poseResolution.prepareBones([
-    "head", "leftFoot", "rightFoot", "leftToes", "rightToes",
+    "head",
+    "leftFoot",
+    "rightFoot",
+    "leftToes",
+    "rightToes",
   ]);
   const entry: IAutoMovieResolvedBones = bones.map(display(posture));
   const region = rigid.surfaces.regions.forehead;
@@ -122,7 +126,10 @@ export async function test_motions_authoring_trunk_head_rise(): Promise<void> {
         effector: { type: "head", point: "forehead" },
         target: {
           type: "world",
-          transform: { position, rotation: AutoMovieEngineQuaternion.identity() },
+          transform: {
+            position,
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
         },
       },
       ...(recourse === undefined ? {} : { recourse }),

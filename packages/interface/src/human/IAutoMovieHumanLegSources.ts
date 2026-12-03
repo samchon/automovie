@@ -2,10 +2,10 @@ import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContr
 import type { IAutoMovieHumanBodyLane } from "./IAutoMovieHumanBodyLane";
 import type { IAutoMovieHumanBodyMeasures } from "./IAutoMovieHumanBodyMeasures";
 import type { IAutoMovieHumanFootConstruction } from "./IAutoMovieHumanFootConstruction";
-import type { IAutoMovieHumanLimbRest } from "./IAutoMovieHumanLimbRest";
-import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 import type { IAutoMovieHumanLegSourceFamily } from "./IAutoMovieHumanLegSourceFamily";
 import type { IAutoMovieHumanLegWalk } from "./IAutoMovieHumanLegWalk";
+import type { IAutoMovieHumanLimbRest } from "./IAutoMovieHumanLimbRest";
+import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
 
 /**
  * Type contracts exchanged by AutoMovieHumanLegSources; runtime evaluation

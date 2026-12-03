@@ -8,10 +8,10 @@ import type {
 import { prepareHumanContactFreedom } from "../compose/internal/prepareHumanContactFreedom";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanContactFreedomAxis } from "../posture/internal/humanContactFreedomAxis";
+import { humanContactFreedomResidual } from "../posture/internal/humanContactFreedomResidual";
 import { prepareHumanContactFreedomHeld } from "../posture/internal/prepareHumanContactFreedomHeld";
 import { prepareHumanContactFreedomMirrored } from "../posture/internal/prepareHumanContactFreedomMirrored";
 import { prepareHumanContactFreedomPoint } from "../posture/internal/prepareHumanContactFreedomPoint";
-import { humanContactFreedomResidual } from "../posture/internal/humanContactFreedomResidual";
 
 /** Resolve and project the turns and slides of a limb's held contact. */
 export namespace AutoMovieMotionHumanContactFreedom {

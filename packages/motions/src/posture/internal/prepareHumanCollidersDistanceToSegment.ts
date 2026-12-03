@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistanceBody";
 
 /*
@@ -39,6 +40,11 @@ export function prepareHumanCollidersDistanceToSegment(
     return (
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanColliders.IDistance => distance(a, b, taper, widest);
+    ): IAutoMovieMotionHumanColliders.IDistance => distance(
+      a,
+      b,
+      taper,
+      widest,
+    );
   };
 }

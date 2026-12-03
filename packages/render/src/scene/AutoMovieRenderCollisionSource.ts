@@ -83,7 +83,9 @@ export namespace AutoMovieRenderCollisionSource {
     for (const part of parts) {
       if (AutoMovieRenderThreeKind.isMesh(part))
         readCollisionTopology.bindGeometry(part.geometry);
-      const placement: THREE.Matrix4 = inverse.clone().multiply(part.matrixWorld);
+      const placement: THREE.Matrix4 = inverse.clone().multiply(
+        part.matrixWorld,
+      );
       const entry: IAssemblyPart = {
         uuid: part.uuid,
         built: placement.toArray(),

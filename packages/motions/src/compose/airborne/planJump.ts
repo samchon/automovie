@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -11,75 +12,38 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
-import { jumpCapture } from "./jumpCapture";
-import { type IJumpCaptureCapture } from "./IJumpCaptureCapture";
-import { prepareJumpEndpoints } from "./prepareJumpEndpoints";
-import { type IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
-import { jumpLanding } from "./jumpLanding";
-import { jumpLandingHeading } from "./jumpLandingHeading";
-import { jumpPhases } from "./jumpPhases";
-import { prepareJumpTakeoff } from "./prepareJumpTakeoff";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import {
   prepareHumanFootOffset,
 } from "../../posture/internal/prepareHumanFootOffset";
 import {
+  prepareHumanFootPivotPlacement,
+} from "../../posture/internal/prepareHumanFootPivotPlacement";
+import {
   prepareHumanFootPoint,
 } from "../../posture/internal/prepareHumanFootPoint";
-import { jumpPath } from "./jumpPath";
-import { prepareJumpAirborneKnee } from "./prepareJumpAirborneKnee";
-import type { jumpPush } from "./jumpPush";
-import type { IJumpStateState } from "./IJumpStateState";
 import {
   prepareHumanFramePoint,
 } from "../../posture/internal/prepareHumanFramePoint";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import {
-  prepareHumanFootPivotPlacement,
-} from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { type IJumpCaptureCapture } from "./IJumpCaptureCapture";
+import { type IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
+import type { IJumpStateState } from "./IJumpStateState";
 import { JUMP_ABSORB } from "./JUMP_ABSORB";
 import { JUMP_RISE } from "./JUMP_RISE";
-
-/*
- * Push-off duration, seconds (provisional; take-off contact of a one-foot
- * jump from walking).
- */
-const JUMP_PUSH: number = 0.3;
-
-interface IJumpTakeoffSupportRefusalNearest {
-  side: AutoMovieHumanSide;
-  start: number;
-  end: number;
-  distance: number;
-}
-
-/*
- * How far the take-off root rises above the entry root, hip heights
- * (provisional).
- */
-const TAKEOFF_RISE: number = 0.03;
-
-/*
- * How far the take-off root lies ahead of the pushing ball, hip heights
- * (provisional).
- */
-const TAKEOFF_AHEAD: number = 0.25;
-
-/*
- * The withdrawn free ankle's height above the rig origin, hip heights
- * (provisional).
- */
-const TUCK_HEIGHT: number = 0.3;
-
-/*
- * The withdrawn free ankle's distance ahead of the rig origin, hip heights
- * (provisional).
- */
-const TUCK_AHEAD: number = 0.1;
+import { jumpCapture } from "./jumpCapture";
+import { jumpLanding } from "./jumpLanding";
+import { jumpLandingHeading } from "./jumpLandingHeading";
+import { jumpPath } from "./jumpPath";
+import { jumpPhases } from "./jumpPhases";
+import type { jumpPush } from "./jumpPush";
+import { prepareJumpAirborneKnee } from "./prepareJumpAirborneKnee";
+import { prepareJumpEndpoints } from "./prepareJumpEndpoints";
+import { prepareJumpTakeoff } from "./prepareJumpTakeoff";
 
 /*
  * Plan a jump.
@@ -222,12 +186,13 @@ export function planJump(
     y: TUCK_HEIGHT * l,
     z: TUCK_AHEAD * l,
   };
-  const knee: jumpPush.IJumpPushProps["knee"] = prepareJumpAirborneKnee(body, heading);
+  const knee: jumpPush.IJumpPushProps["knee"] = prepareJumpAirborneKnee(
+    body,
+    heading,
+  );
 
   const landingKnee: jumpPush.IJumpPushProps["knee"] =
-    headingChange === 0
-      ? knee
-      : prepareJumpAirborneKnee(body, landingHeading);
+    headingChange === 0 ? knee : prepareJumpAirborneKnee(body, landingHeading);
 
   const endProps: Pick<
     jumpPush.IJumpPushProps,
@@ -320,6 +285,43 @@ export function planJump(
     land,
   });
 }
+
+/*
+ * Push-off duration, seconds (provisional; take-off contact of a one-foot
+ * jump from walking).
+ */
+const JUMP_PUSH: number = 0.3;
+
+interface IJumpTakeoffSupportRefusalNearest {
+  side: AutoMovieHumanSide;
+  start: number;
+  end: number;
+  distance: number;
+}
+
+/*
+ * How far the take-off root rises above the entry root, hip heights
+ * (provisional).
+ */
+const TAKEOFF_RISE: number = 0.03;
+
+/*
+ * How far the take-off root lies ahead of the pushing ball, hip heights
+ * (provisional).
+ */
+const TAKEOFF_AHEAD: number = 0.25;
+
+/*
+ * The withdrawn free ankle's height above the rig origin, hip heights
+ * (provisional).
+ */
+const TUCK_HEIGHT: number = 0.3;
+
+/*
+ * The withdrawn free ankle's distance ahead of the rig origin, hip heights
+ * (provisional).
+ */
+const TUCK_AHEAD: number = 0.1;
 
 /*
  * On an unsupported cut, read the nearest actual plant or pivot interval

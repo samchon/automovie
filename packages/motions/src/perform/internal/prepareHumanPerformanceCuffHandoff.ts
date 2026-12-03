@@ -55,12 +55,19 @@ export function prepareHumanPerformanceCuffHandoff(
       !named.some(({ particle }): boolean => particle === cycle[0]))
     refuse("anchors", rim, "select distinct authored anchors including the named rim marker");
 
-  const foot: AutoMovieHumanoidBone = side === "left" ? "leftFoot" : "rightFoot";
-  const person: IAutoMovieMotionHumanSegment.IPerson = HumanPerformanceRead.person(state, wearer);
+  const foot: AutoMovieHumanoidBone = side === "left"
+    ? "leftFoot"
+    : "rightFoot";
+  const person: IAutoMovieMotionHumanSegment.IPerson = HumanPerformanceRead.person(
+    state,
+    wearer,
+  );
   const window: IAutoMovieMotionInterval = { start: time, end: state.end };
   let velocity: IAutoMovieVector3 | undefined;
   if (motion === "constant-velocity") {
-    const segment: IAutoMovieMotionHumanSegment | undefined = person.entered?.(time);
+    const segment: IAutoMovieMotionHumanSegment | undefined = person.entered?.(
+      time,
+    );
     velocity = segment === undefined || person.entered?.(window.end) !== segment ||
       window.end > segment.offset + segment.motion.end ||
       segment.motion.contacts.length !== 0 ||
@@ -77,7 +84,9 @@ export function prepareHumanPerformanceCuffHandoff(
     const from: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
       read(AutoMovieEngineMath.adjacentFloat64(time, false))[index]!,
     );
-    const to: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(read(time)[index]!);
+    const to: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+      read(time)[index]!,
+    );
     if (
       AutoMovieEngineVector3.distance(from.position, to.position) > AutoMovieEngineFilmTolerance.REFINEMENT ||
       AutoMovieEngineQuaternion.angle(from.rotation, to.rotation) * 180 >

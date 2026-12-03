@@ -1,5 +1,13 @@
-import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieQuaternion, IAutoMovieMotionHumanJacobian, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Derivatives of the least turn between the goal and effector normals:
@@ -40,20 +48,29 @@ export function prepareHumanFitTargetSlopesNormal(
         (motion: IAutoMovieMotionHumanJacobian.ITwist): IAutoMovieVector3 =>
           AutoMovieEngineVector3.subtract(
             motion.angular,
-            AutoMovieEngineVector3.scale(w, AutoMovieEngineVector3.dot(w, motion.angular)),
+            AutoMovieEngineVector3.scale(
+              w,
+              AutoMovieEngineVector3.dot(w, motion.angular),
+            ),
           ),
       );
     }
     const angle: number = Math.atan2(sine, cosine);
     return motions.map(
       (motion: IAutoMovieMotionHumanJacobian.ITwist): IAutoMovieVector3 => {
-        const dn: IAutoMovieVector3 = AutoMovieEngineVector3.cross(motion.angular, n);
+        const dn: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+          motion.angular,
+          n,
+        );
         const dc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(w, dn);
         const ds: number = AutoMovieEngineVector3.dot(c, dc) / sine;
         const dt: number = cosine * ds - sine * AutoMovieEngineVector3.dot(w, dn);
         return AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(dc, angle / sine),
-          AutoMovieEngineVector3.scale(c, dt / sine - (angle * ds) / (sine * sine)),
+          AutoMovieEngineVector3.scale(
+            c,
+            dt / sine - (angle * ds) / (sine * sine),
+          ),
         );
       },
     );

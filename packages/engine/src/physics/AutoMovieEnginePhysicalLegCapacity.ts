@@ -128,18 +128,6 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
     point: IAutoMovieVector3;
   }
 
-  interface IComputeJoint {
-    parent: number;
-    frame: IAutoMoviePhysicalJoint["parentFrame"];
-    axes: readonly IComputeAxis[];
-  }
-
-  interface IComputeAxis {
-    unit: IAutoMovieVector3;
-    forward: number;
-    reverse: number;
-  }
-
   /**
    * Where the centre of pressure may lie with no foot carrying more than its
    * share of the vertical force: a foot whose share is bounded by c < 1 holds
@@ -245,5 +233,17 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
      * one or more leaves it unbounded.
      */
     share: number;
+  }
+
+  interface IComputeJoint {
+    parent: number;
+    frame: IAutoMoviePhysicalJoint["parentFrame"];
+    axes: readonly IComputeAxis[];
+  }
+
+  interface IComputeAxis {
+    unit: IAutoMovieVector3;
+    forward: number;
+    reverse: number;
   }
 }

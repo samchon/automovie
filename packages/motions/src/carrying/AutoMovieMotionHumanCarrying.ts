@@ -120,7 +120,9 @@ export namespace AutoMovieMotionHumanCarrying {
       });
     const phases: IAutoMovieMotionHumanPhases<Instant> =
       AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "travel", length: walk.end, fixed: true, event: false }],
+        phases: [
+          { name: "travel", length: walk.end, fixed: true, event: false },
+        ],
         names: { end: "arrive" },
       });
     const base: IAutoMovieMotionHumanPreparedPart = walk.place({

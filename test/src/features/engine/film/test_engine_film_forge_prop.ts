@@ -1,7 +1,7 @@
 import { AutoMovieEngineProp } from "@automovie/engine";
 import {
-  type IAutoMovieForgedProp,
   IAutoMoviePropSpec,
+  type IAutoMovieForgedProp,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 

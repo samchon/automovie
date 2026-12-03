@@ -1,28 +1,28 @@
 import {
   AutoMovieRenderMetric,
-  type IAutoMovieCompareRenderTarget,
-  type IAutoMovieEvaluateRenderBudget,
   IAutoMovieRenderAnalysisGap,
   IAutoMovieRenderBudget,
   IAutoMovieRenderContributor,
   IAutoMovieRenderFinding,
   IAutoMovieRenderInventory,
-  type IAutoMovieRenderReport,
   IAutoMovieRenderTarget,
   IAutoMovieRenderTargetAsset,
-  type IAutoMovieRenderTargetDrift,
   IAutoMovieRenderTargetRenderer,
   IAutoMovieRenderTargetSettings,
-  type IAutoMovieSealRenderTarget,
   IAutoMovieSemanticMask,
+  type IAutoMovieCompareRenderTarget,
+  type IAutoMovieEvaluateRenderBudget,
+  type IAutoMovieRenderReport,
+  type IAutoMovieRenderTargetDrift,
+  type IAutoMovieSealRenderTarget,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePicture } from "./AutoMovieEnginePicture";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineRenderReportMaxContributors } from "./AutoMovieEngineRenderReportMaxContributors";
-import { AutoMovieEngineRenderMetrics } from "./AutoMovieEngineRenderMetrics";
-import { AutoMovieEngineRenderShadow } from "./AutoMovieEngineRenderShadow";
 import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
+import { AutoMovieEnginePicture } from "./AutoMovieEnginePicture";
+import { AutoMovieEngineRenderMetrics } from "./AutoMovieEngineRenderMetrics";
+import { AutoMovieEngineRenderReportMaxContributors } from "./AutoMovieEngineRenderReportMaxContributors";
+import { AutoMovieEngineRenderShadow } from "./AutoMovieEngineRenderShadow";
 
 /** Public operations for Auto Movie Engine Render Target. */
 export namespace AutoMovieEngineRenderTarget {
@@ -43,7 +43,9 @@ export namespace AutoMovieEngineRenderTarget {
    * than against a stored expectation of this code's own output.
    */
   export function autoMovieRenderDigest(text: string): string {
-    return AutoMovieEnginePicture.digestAutoMovieBytes(Uint8Array.from(AutoMovieEnginePicture.utf8Bytes(text)));
+    return AutoMovieEnginePicture.digestAutoMovieBytes(
+      Uint8Array.from(AutoMovieEnginePicture.utf8Bytes(text)),
+    );
   }
 
   /**
@@ -145,8 +147,16 @@ export namespace AutoMovieEngineRenderTarget {
       current.textureDigest ?? "absent",
     );
     compare("renderer.api", reported.renderer.api, current.renderer.api);
-    compare("renderer.vendor", reported.renderer.vendor, current.renderer.vendor);
-    compare("renderer.device", reported.renderer.device, current.renderer.device);
+    compare(
+      "renderer.vendor",
+      reported.renderer.vendor,
+      current.renderer.vendor,
+    );
+    compare(
+      "renderer.device",
+      reported.renderer.device,
+      current.renderer.device,
+    );
     for (const key of [
       "width",
       "height",

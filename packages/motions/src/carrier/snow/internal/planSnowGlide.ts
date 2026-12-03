@@ -212,10 +212,9 @@ export function planSnowGlide(
   // catch and rides it as the pole moves (`AutoMovieMotionHumanGrip.on`, one
   // planned arm over the stroke), lets go at the release and is back by the
   // end; the grip's contact window is the grip owner's.
-  const riding: IAutoMovieMotionHumanPreparedPart = prepareBase(
-    kicked,
-    [kicksRight ? "right" : "left"],
-  );
+  const riding: IAutoMovieMotionHumanPreparedPart = prepareBase(kicked, [
+    kicksRight ? "right" : "left",
+  ]);
   return {
     phases,
     base: riding,
@@ -240,7 +239,9 @@ export function planSnowGlide(
   ): IAutoMovieMotionHumanAuthoring.IPrepare {
     return {
       phases: AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "traverse", length: plan.end, fixed: true, event: false }],
+        phases: [
+          { name: "traverse", length: plan.end, fixed: true, event: false },
+        ],
       }),
       base: prepareBase(plan),
       parts: [],

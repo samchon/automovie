@@ -427,11 +427,6 @@ export namespace AutoMovieArchetypeFood {
     },
   };
 
-  interface ICreateModel {
-    name: AutoMovieArchetypeFood.Model | undefined;
-    figures: AutoMovieArchetypeFood.Figures;
-  }
-
   /** An apple stalk's size, the shape of `STALK`. */
   export interface IStalk {
     /** The apple stalk's radius, metres. */
@@ -457,6 +452,11 @@ export namespace AutoMovieArchetypeFood {
 
     /** The drumstick meat's diameter, metres. */
     diameter: number;
+  }
+
+  interface ICreateModel {
+    name: AutoMovieArchetypeFood.Model | undefined;
+    figures: AutoMovieArchetypeFood.Figures;
   }
 }
 

@@ -7,7 +7,5 @@ import type {
 export function stageCatchHands(
   params: IAutoMovieMotionHumanCatchObject.IStageParams,
 ): readonly AutoMovieHumanSide[] {
-  return params.hands === "one"
-    ? [params.hand ?? "right"]
-    : ["left", "right"];
+  return params.hands === "one" ? [params.hand ?? "right"] : ["left", "right"];
 }

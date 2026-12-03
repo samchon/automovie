@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * A striking limb's free trajectory read on the contact scan's own knots: the

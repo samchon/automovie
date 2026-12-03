@@ -10,21 +10,21 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanBody } from "../../internal/motionHumanBody";
-import {
-  prepareJumpAirborneTurning,
-} from "../../../../../packages/motions/src/compose/airborne/prepareJumpAirborneTurning";
 import type {
   IJumpAirborneTurningTurning,
 } from "../../../../../packages/motions/src/compose/airborne/IJumpAirborneTurningTurning";
-import { nclose } from "../../internal/nclose";
-import { throwsError } from "../../internal/throwsError";
-import {
-  prepareJumpFlightSolve,
-} from "../../../../../packages/motions/src/compose/airborne/prepareJumpFlightSolve";
 import type {
   IJumpFlightFlight,
 } from "../../../../../packages/motions/src/compose/airborne/IJumpFlightFlight";
+import {
+  prepareJumpAirborneTurning,
+} from "../../../../../packages/motions/src/compose/airborne/prepareJumpAirborneTurning";
+import {
+  prepareJumpFlightSolve,
+} from "../../../../../packages/motions/src/compose/airborne/prepareJumpFlightSolve";
+import { motionHumanBody } from "../../internal/motionHumanBody";
+import { nclose } from "../../internal/nclose";
+import { throwsError } from "../../internal/throwsError";
 
 /** Rounding of a few square roots and products. */
 const ROUNDING: number = 1e-12;

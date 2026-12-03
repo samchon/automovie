@@ -65,10 +65,7 @@ export function manoeuvreWheel(
   const turned: ReturnType<typeof prepareTurn> = prepareTurn(pivot, sweep);
   for (const walk of walks) {
     const at: IAutoMovieVector3 = turned(walk.start);
-    const off: number = Math.hypot(
-      at.x - walk.end.at.x,
-      at.z - walk.end.at.z,
-    );
+    const off: number = Math.hypot(at.x - walk.end.at.x, at.z - walk.end.at.z);
     if (off > manoeuvreWheel.FIT)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",

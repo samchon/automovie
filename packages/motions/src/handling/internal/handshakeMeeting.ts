@@ -21,11 +21,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { handshakeOffer } from "./handshakeOffer";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The meeting of a handshake (`motionMeeting`): one record for both

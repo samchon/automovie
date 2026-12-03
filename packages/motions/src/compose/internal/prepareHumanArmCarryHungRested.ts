@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 
 /*

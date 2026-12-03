@@ -18,22 +18,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactInterval } from "../../posture/internal/IHumanMaterialContactInterval";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 import {
   prepareHumanMaterialContact,
 } from "../../posture/internal/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
 import { prepareHumanMaterialContactFloor } from "../../posture/internal/prepareHumanMaterialContactFloor";
-import type { IHumanMaterialContactInterval } from "../../posture/internal/IHumanMaterialContactInterval";
 import { prepareHumanMaterialContactIntervals } from "../../posture/internal/prepareHumanMaterialContactIntervals";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Measure the held knee/shin exterior at the nominal landing, stance and
@@ -242,7 +242,9 @@ export function prepareDryKneeSupport(
   const origin: IAutoMovieRigidTransform | undefined = carrier?.at(
     context.offset,
   ).frame;
-  const carry = origin === undefined ? undefined : prepareCarryHumanPosture(origin);
+  const carry = origin === undefined
+    ? undefined
+    : prepareCarryHumanPosture(origin);
   function prepareCorrected(
     read: IAutoMovieMotionHumanActionPlan.Read,
   ): IAutoMovieMotionHumanActionPlan.Read {

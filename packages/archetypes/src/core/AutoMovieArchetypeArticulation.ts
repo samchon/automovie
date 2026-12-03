@@ -121,8 +121,8 @@ export namespace AutoMovieArchetypeArticulation {
         frame:
           owner === undefined
             ? undefined
-            : part.transform ??
-              (upright ??= AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 })),
+            : (part.transform ??
+              (upright ??= AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }))),
       };
     });
     const pose = (state: ReadonlyMap<string, number>): IResult => {
@@ -197,6 +197,15 @@ export namespace AutoMovieArchetypeArticulation {
     rest: IPosed,
   ): (state: ReadonlyMap<string, number>) => IProjection {
     return prepareProjection(rest, prepareModel(archetype, rest));
+  }
+
+  /** The result of `range`. */
+  export interface IRangeResult {
+    /** Least travel in the kind's unit, or null for an end without a limit. */
+    minimum: number | null;
+
+    /** Greatest travel in the kind's unit, or null for an end without a limit. */
+    maximum: number | null;
   }
 
   function prepareProjection(
@@ -375,15 +384,6 @@ export namespace AutoMovieArchetypeArticulation {
       return { travels, motion: motionAt };
     };
     return { byId, partOwners, project };
-  }
-
-  /** The result of `range`. */
-  export interface IRangeResult {
-    /** Least travel in the kind's unit, or null for an end without a limit. */
-    minimum: number | null;
-
-    /** Greatest travel in the kind's unit, or null for an end without a limit. */
-    maximum: number | null;
   }
 }
 

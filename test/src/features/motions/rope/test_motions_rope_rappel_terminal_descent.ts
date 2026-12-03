@@ -54,15 +54,23 @@ export async function test_motions_rope_rappel_terminal_descent(): Promise<void>
     },
     points: {},
     fixed: true,
-    affordances: [testAffordance(
-      "line", "bar", line,
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-      { length: 3.4 },
-    )],
+    affordances: [
+      testAffordance(
+        "line",
+        "bar",
+        line,
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+        { length: 3.4 },
+      ),
+    ],
   };
   const subject: string = "climber";
   const params: IAutoMovieMotionHumanRopeDescend = {
-    kind: "descend", rope: rope.subject, line: "line", style: "rappel", speed: 0.35,
+    kind: "descend",
+    rope: rope.subject,
+    line: "line",
+    style: "rappel",
+    speed: 0.35,
   };
   const take: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
     seed: "terminal-rope-descent",
@@ -105,7 +113,9 @@ export async function test_motions_rope_rappel_terminal_descent(): Promise<void>
   assert.ok(descent !== undefined && next !== undefined);
   assert.equal(descent.context.entry.base.kind, "hanging");
   assert.equal(next.context.entry.base.kind, "standing");
-  assert.ok(next.context.entry.feet.left.planted && next.context.entry.feet.right.planted);
+  assert.ok(
+    next.context.entry.feet.left.planted && next.context.entry.feet.right.planted,
+  );
 
   const pose: (t: number) => IAutoMovieResolvedBones = take.bones(subject);
   const grip = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" });
@@ -113,7 +123,9 @@ export async function test_motions_rope_rappel_terminal_descent(): Promise<void>
   const held: IAutoMovieVector3 = grip(start).position;
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
   assert.ok(Math.hypot(held.x - line.x, held.z - line.z) <= tolerance);
-  assert.ok(vclose(grip(pose(descent.offset - 0.02)).position, held, tolerance));
+  assert.ok(
+    vclose(grip(pose(descent.offset - 0.02)).position, held, tolerance),
+  );
 
   const { contacts, end } = descent.motion;
   const braking = contacts.filter(({ kind }) => kind === "grip");
@@ -128,12 +140,16 @@ export async function test_motions_rope_rappel_terminal_descent(): Promise<void>
 
   const left = ground("left");
   const right = ground("right");
-  assert.ok(0 < left.start && left.start < right.start && right.start < brake.end);
+  assert.ok(
+    0 < left.start && left.start < right.start && right.start < brake.end,
+  );
   const failures: string[] = [];
   for (const side of ["left", "right"] as const) {
     const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
     const readers = (["heel", "toe"] as const).map(readSocket);
-    const planted: IAutoMovieMotionHumanPreparedContact = side === "left" ? left : right;
+    const planted: IAutoMovieMotionHumanPreparedContact = side === "left"
+      ? left
+      : right;
     assert.ok(planted.socket === "heel" || planted.socket === "ball");
     const pivot = readSocket(planted.socket);
     const earlier: IAutoMovieResolvedBones = pose(descent.offset - 0.02);
@@ -156,18 +172,27 @@ export async function test_motions_rope_rappel_terminal_descent(): Promise<void>
 
     function readSocket(part: "heel" | "ball" | "toe"): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
       const socket = body.surfaces.sockets[`${part}${suffix}`];
-      const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
+      const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        socket,
+      );
       const index: number = AutoMovieEngineBoneIndex[socket.bone];
-      return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => locate(bones[index]!);
+      return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => locate(
+        bones[index]!,
+      );
     }
   }
   assert.deepEqual(failures, []);
   assert.throws(
-    () => HumanRope.rope({ ...descent.context, params: { ...params, speed: 0 } }),
+    () =>
+      HumanRope.rope({ ...descent.context, params: { ...params, speed: 0 } }),
     (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "speed",
   );
   assert.throws(
-    () => HumanRope.rope({ ...descent.context, params: { ...params, style: "fastRope", distance: 0.04 } }),
+    () =>
+      HumanRope.rope({
+        ...descent.context,
+        params: { ...params, style: "fastRope", distance: 0.04 },
+      }),
     (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "hands",
   );
 

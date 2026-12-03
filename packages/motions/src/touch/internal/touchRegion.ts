@@ -19,10 +19,10 @@ import type {
 
 import { isHumanTargetTrunk } from "../../compose/internal/isHumanTargetTrunk";
 import { prepareTouchRegionFrame } from "../../compose/internal/prepareTouchRegionFrame";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { touchSite } from "./touchSite";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Where the touch law reads a region at a second: on which bones, and moved to
@@ -80,9 +80,7 @@ export namespace touchRegion {
           ? [surface.bone]
           : undefined;
       const frames: IHumanPoseBones | undefined =
-        requested === undefined
-          ? undefined
-          : preparePoseBones(body, requested);
+        requested === undefined ? undefined : preparePoseBones(body, requested);
       const resolved: ReturnType<typeof prepareResolveHumanPosture> | undefined =
         requested === undefined
           ? undefined

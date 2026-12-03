@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { CostumeConstruction } from "./internal/CostumeConstruction";
 import { ArmourTorso } from "./internal/ArmourTorso";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
 
 /** Public operations for Auto Movie Archetype Costume Mail. */
 export namespace AutoMovieArchetypeCostumeMail {

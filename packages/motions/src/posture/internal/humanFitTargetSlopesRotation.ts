@@ -1,5 +1,8 @@
-import type { IAutoMovieVector3, IAutoMovieMotionHumanJacobian } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Derivatives of -Log(goal current^-1), using the inverse right Jacobian of
@@ -28,7 +31,10 @@ export function humanFitTargetSlopesRotation(
         omega,
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.scale(cross, 0.5),
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(e, cross), factor),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.cross(e, cross),
+            factor,
+          ),
         ),
       );
     },

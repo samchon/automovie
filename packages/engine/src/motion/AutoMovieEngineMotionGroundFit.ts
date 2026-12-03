@@ -191,9 +191,21 @@ export namespace AutoMovieEngineMotionGroundFit {
         reason: "no support point carries the plane",
       });
     const headroom: number = 2 ** Math.ceil(Math.log2(count + 1));
-    const centroidX: ICentroidAxis = prepareCentroidAxis(contacts, "x", headroom);
-    const centroidY: ICentroidAxis = prepareCentroidAxis(contacts, "y", headroom);
-    const centroidZ: ICentroidAxis = prepareCentroidAxis(contacts, "z", headroom);
+    const centroidX: ICentroidAxis = prepareCentroidAxis(
+      contacts,
+      "x",
+      headroom,
+    );
+    const centroidY: ICentroidAxis = prepareCentroidAxis(
+      contacts,
+      "y",
+      headroom,
+    );
+    const centroidZ: ICentroidAxis = prepareCentroidAxis(
+      contacts,
+      "z",
+      headroom,
+    );
     const deferDivision: boolean =
       centroidX.divisor !== 1 ||
       centroidY.divisor !== 1 ||

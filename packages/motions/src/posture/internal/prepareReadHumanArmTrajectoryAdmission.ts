@@ -1,7 +1,7 @@
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
+import type { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /*
  * The reading of an arms' trajectory as it is played back: the knots'

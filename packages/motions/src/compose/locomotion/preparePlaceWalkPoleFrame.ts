@@ -8,9 +8,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
+
 import type { IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
 import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
+import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
 
 /*
  * Each holding hand's goal for the prop placed by its line.

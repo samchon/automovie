@@ -15,12 +15,12 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import { motionClock } from "../../compose/internal/motionClock";
+import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
 
 /*
  * Prepare the backward socket travel that precedes seat contact. The absolute

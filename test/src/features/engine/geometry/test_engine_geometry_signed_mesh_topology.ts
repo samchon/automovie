@@ -38,7 +38,10 @@ export function test_engine_geometry_signed_mesh_topology(): void {
   const pair = AutoMovieEngineGeometry.createSignedMeshQuery({
     ...left,
     positions: [...left.positions, ...right.positions],
-    indices: [...right.indices!.map((v: number): number => v + 6), ...left.indices!],
+    indices: [
+      ...right.indices!.map((v: number): number => v + 6),
+      ...left.indices!,
+    ],
   });
   TestValidator.predicate("left inside", pair([0, 0, 0]).signedDistance < 0);
   TestValidator.predicate("right inside", pair([3, 0, 0]).signedDistance < 0);
@@ -49,12 +52,17 @@ export function test_engine_geometry_signed_mesh_topology(): void {
   // 2.
   const unindexed: IAutoMovieMesh = {
     ...left,
-    positions: left.indices!.flatMap((v: number): number[] => left.positions.slice(3 * v, 3 * v + 3)),
+    positions: left.indices!.flatMap((v: number): number[] =>
+      left.positions.slice(3 * v, 3 * v + 3),
+    ),
     indices: null,
   };
   TestValidator.predicate(
     "welded",
-    nclose(AutoMovieEngineGeometry.createSignedMeshQuery(unindexed)([2, 0, 0]).signedDistance, 1),
+    nclose(
+      AutoMovieEngineGeometry.createSignedMeshQuery(unindexed)([2, 0, 0]).signedDistance,
+      1,
+    ),
   );
   TestValidator.predicate(
     "unused position",

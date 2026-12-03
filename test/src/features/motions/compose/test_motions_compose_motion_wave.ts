@@ -6,9 +6,6 @@ import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { throwsError } from "../../internal/throwsError";
 
-/** Rounding of one sine and two quintics, unitless. */
-const ROUNDING: number = 1e-12;
-
 /**
  * `motionClock.prepareWave` is `n` whole cycles of `sin(2πnu)` over a clock's
  * window, grown in and out over the first and last half cycle by minimum-jerk
@@ -71,3 +68,6 @@ export function test_motions_compose_motion_wave(): void {
     ),
   );
 }
+
+/** Rounding of one sine and two quintics, unitless. */
+const ROUNDING: number = 1e-12;

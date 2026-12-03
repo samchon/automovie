@@ -6,8 +6,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -35,18 +35,25 @@ export function prepareWardrobeFootPullRoll(
   const read = preparePoseBones(body, [shank]);
   const shapeBounds = prepareHumanColliderPlacementPlace(
     body.colliders.segments.filter(({ bone }) => bone === shank),
-    ({ shapes }) => shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),
+    ({ shapes }) =>
+      shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),
   );
-  const pullAlong = AutoMovieEngineQuaternion.rotateVector(pull.frame.rotation, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const pullAlong = AutoMovieEngineQuaternion.rotateVector(
+    pull.frame.rotation,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   return (shoe, support, wrist) => {
     const pivot = AutoMovieEngineRigidTransform.preparePoint(shoe)(
       pull.frame.translation,
     );
-    const axis = AutoMovieEngineQuaternion.rotateVector(shoe.rotation, pullAlong);
+    const axis = AutoMovieEngineQuaternion.rotateVector(
+      shoe.rotation,
+      pullAlong,
+    );
     const back = AutoMovieEngineQuaternion.rotateVector(shoe.rotation, {
       x: 0,
       y: 0,
@@ -60,7 +67,9 @@ export function prepareWardrobeFootPullRoll(
     if (AutoMovieEngineVector3.length(across) <= 1e-9) return wrist;
     const rear = AutoMovieEngineVector3.normalize(across);
     const upright = AutoMovieEngineVector3.cross(axis, rear);
-    const up = upright.y >= 0 ? upright : AutoMovieEngineVector3.scale(upright, -1);
+    const up = upright.y >= 0
+      ? upright
+      : AutoMovieEngineVector3.scale(upright, -1);
     const offset = AutoMovieEngineVector3.subtract(wrist.point, pivot);
     const old = AutoMovieEngineVector3.dot(offset, rear);
     const high = AutoMovieEngineVector3.dot(offset, up);

@@ -6,22 +6,6 @@ import { nclose } from "../internal/nclose";
 import { qclose } from "../internal/qclose";
 import { vclose } from "../internal/vclose";
 
-function roundTrip(
-  title: string,
-  t: IAutoMovieVector3,
-  r: IAutoMovieQuaternion,
-  s: IAutoMovieVector3,
-): void {
-  const d: {
-    position: IAutoMovieVector3;
-    rotation: IAutoMovieQuaternion;
-    scale: IAutoMovieVector3;
-  } = AutoMovieEngineMatrix4.decompose(AutoMovieEngineMatrix4.compose(t, r, s));
-  TestValidator.predicate(`${title}: position`, vclose(d.position, t));
-  TestValidator.predicate(`${title}: scale`, vclose(d.scale, s, 1e-5));
-  TestValidator.predicate(`${title}: rotation`, qclose(d.rotation, r, 1e-5));
-}
-
 /**
  * Compose/decompose round trips recover authored position, scale and rotation
  * across trace and largest-diagonal extraction branches.
@@ -87,4 +71,20 @@ export function test_resolve_matrix4_decompose(): void {
       1e-6,
     ),
   );
+}
+
+function roundTrip(
+  title: string,
+  t: IAutoMovieVector3,
+  r: IAutoMovieQuaternion,
+  s: IAutoMovieVector3,
+): void {
+  const d: {
+    position: IAutoMovieVector3;
+    rotation: IAutoMovieQuaternion;
+    scale: IAutoMovieVector3;
+  } = AutoMovieEngineMatrix4.decompose(AutoMovieEngineMatrix4.compose(t, r, s));
+  TestValidator.predicate(`${title}: position`, vclose(d.position, t));
+  TestValidator.predicate(`${title}: scale`, vclose(d.scale, s, 1e-5));
+  TestValidator.predicate(`${title}: rotation`, qclose(d.rotation, r, 1e-5));
 }

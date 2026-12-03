@@ -1,6 +1,6 @@
 import {
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -17,9 +17,9 @@ import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanFollow } from "./IHumanFollow";
 import type { IHumanFollowKey } from "./IHumanFollowKey";
 import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
-import { preparePlaceHumanBeneath } from "./preparePlaceHumanBeneath";
 import { prepareHumanFollowChain } from "./prepareHumanFollowChain";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { preparePlaceHumanBeneath } from "./preparePlaceHumanBeneath";
 import { prepareSwingHumanChain } from "./prepareSwingHumanChain";
 
 /*

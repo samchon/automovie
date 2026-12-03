@@ -6,9 +6,9 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { inverseRotationVectorJacobian } from "../../../math/internal/inverseRotationVectorJacobian";
 import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
-import type { prepareMotionTrajectoryInterval } from "./prepareMotionTrajectoryInterval";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
+import type { prepareMotionTrajectoryInterval } from "./prepareMotionTrajectoryInterval";
 
 /**
  * Prepare orientation projections for trajectory playback.

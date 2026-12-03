@@ -52,7 +52,10 @@ export namespace AutoMovieMotionHumanExpressive {
     const { side, letters, approach, recover } = context.params;
     AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
     const cues: readonly ILetterCue[] = letters.map(
-      (letter: ILetter, i: number): ILetterCue => ({ ...letter, name: `letter.${i + 1}` }),
+      (letter: ILetter, i: number): ILetterCue => ({
+        ...letter,
+        name: `letter.${i + 1}`,
+      }),
     );
     const last: string = cues.at(-1)!.name;
     const phases: IAutoMovieMotionHumanPhases<string> =
@@ -206,7 +209,10 @@ export namespace AutoMovieMotionHumanExpressive {
         {
           name: "opening",
           length: AutoMovieMotionHumanRefusal.Bound.above(
-            "opening", opening, 0, "s",
+            "opening",
+            opening,
+            0,
+            "s",
           ),
           fixed: true,
           event: false,

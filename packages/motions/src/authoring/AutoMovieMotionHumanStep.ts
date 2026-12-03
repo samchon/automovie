@@ -6,87 +6,87 @@ import {
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
-  IAutoMovieBodyMeasure,
-  IAutoMovieMotionHumanProxemics,
-  IAutoMovieMotionHumanMeasureFailure,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieRigidTransform,
-  IAutoMovieResolveBalanceOutcome,
-  IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionEvent,
   AutoMovieHumanSide,
+  IAutoMovieBodyMeasure,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanApproach,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanProxemics,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieQuaternion,
+  IAutoMovieResolveBalanceOutcome,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkLongestStep } from "../compose/locomotion/walkLongestStep";
-import { WALK_FROUDE } from "../compose/locomotion/WALK_FROUDE";
-import { walkWalking } from "../compose/locomotion/walkWalking";
-import { planHumanGait } from "../compose/locomotion/planHumanGait";
-import { runGait } from "../compose/locomotion/runGait";
-import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import type { IPlannedWalk } from "../compose/locomotion/IPlannedWalk";
-import { planHumanWalk } from "../compose/locomotion/planHumanWalk";
-import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
-import { prepareHumanShuffle } from "../compose/prepared/prepareHumanShuffle";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
-import { prepareHumanBalanceReadingPlacement } from "../compose/internal/prepareHumanBalanceReadingPlacement";
 import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
-import { prepareHumanLegArc } from "../compose/internal/prepareHumanLegArc";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import { prepareHumanBalanceReadingPlacement } from "../compose/internal/prepareHumanBalanceReadingPlacement";
+import { prepareHumanLegArc } from "../compose/internal/prepareHumanLegArc";
+import type { IHumanWalkStep } from "../compose/locomotion/IHumanWalkStep";
+import type { IPlannedWalk } from "../compose/locomotion/IPlannedWalk";
+import { WALK_FROUDE } from "../compose/locomotion/WALK_FROUDE";
+import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";
+import { planHumanGait } from "../compose/locomotion/planHumanGait";
+import { planHumanWalk } from "../compose/locomotion/planHumanWalk";
+import { planWalkApproach } from "../compose/locomotion/planWalkApproach";
+import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
+import { runGait } from "../compose/locomotion/runGait";
+import { walkApproachChest } from "../compose/locomotion/walkApproachChest";
+import { walkCuts } from "../compose/locomotion/walkCuts";
+import { walkLongestStep } from "../compose/locomotion/walkLongestStep";
+import { walkWalking } from "../compose/locomotion/walkWalking";
 import type { IHumanLegKey } from "../compose/prepared/IHumanLegKey";
+import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { prepareHumanShuffle } from "../compose/prepared/prepareHumanShuffle";
+import { climbStairsStepTiming } from "../compose/stairs/climbStairsStepTiming";
+import { planHumanClimb } from "../compose/stairs/planHumanClimb";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanPosture } from "../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_POSTURE_KNEE } from "../posture/internal/HUMAN_POSTURE_KNEE";
+import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "../posture/internal/prepareHumanPostureShort";
-import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { AutoMovieMotionHumanPosture } from "../posture/AutoMovieMotionHumanPosture";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanGap } from "./internal/humanGap";
+import { placeStepLocomotion } from "./internal/placeStepLocomotion";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareStepBoard } from "./internal/prepareStepBoard";
 import { prepareStepCross } from "./internal/prepareStepCross";
 import { prepareStepDock } from "./internal/prepareStepDock";
 import { prepareStepFollow } from "./internal/prepareStepFollow";
-import { prepareStepLunge } from "./internal/prepareStepLunge";
-import { placeStepLocomotion } from "./internal/placeStepLocomotion";
 import { prepareStepLocomotion } from "./internal/prepareStepLocomotion";
-import { prepareStepShuffleLocomotion } from "./internal/prepareStepShuffleLocomotion";
+import { prepareStepLunge } from "./internal/prepareStepLunge";
 import { prepareStepOver } from "./internal/prepareStepOver";
+import { prepareStepShuffleLocomotion } from "./internal/prepareStepShuffleLocomotion";
 import { prepareStepSlip } from "./internal/prepareStepSlip";
-import { walkApproachChest } from "../compose/locomotion/walkApproachChest";
-import { planWalkApproach } from "../compose/locomotion/planWalkApproach";
-import { climbStairsStepTiming } from "../compose/stairs/climbStairsStepTiming";
-import { planHumanClimb } from "../compose/stairs/planHumanClimb";
-import { walkCuts } from "../compose/locomotion/walkCuts";
-import type { IHumanWalkStep } from "../compose/locomotion/IHumanWalkStep";
-import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";
 
 /**
  * Moves the body's support in whole steps: travelling to a root frame, catching
@@ -414,10 +414,14 @@ export namespace AutoMovieMotionHumanStep {
           });
     const phases: IAutoMovieMotionHumanStep.IPreparedWalk["phases"] =
       AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "travel", length: walk.end, fixed: true, event: false }],
+        phases: [
+          { name: "travel", length: walk.end, fixed: true, event: false },
+        ],
       });
     const base: IAutoMovieMotionHumanPreparedPart =
-      "place" in walk ? walk.place({ phases, start: "start", end: "end" }) : walk;
+      "place" in walk
+        ? walk.place({ phases, start: "start", end: "end" })
+        : walk;
     return { phases, base };
   }
 
@@ -538,13 +542,7 @@ export namespace AutoMovieMotionHumanStep {
         reason: `the steps take ${plan.end.toFixed(3)} s, but ${props.start} to ${props.end} lasts ${(end - start).toFixed(3)} s`,
         fix: "lengthen the window to the steps' seconds or step to a nearer target",
       });
-    return prepareHumanWalk(
-      context,
-      plan,
-      route,
-      start,
-      props.phases.end,
-    );
+    return prepareHumanWalk(context, plan, route, start, props.phases.end);
   }
 
   /**
@@ -981,7 +979,9 @@ export namespace AutoMovieMotionHumanStep {
     const longest: number = AutoMovieMotionHumanDefaults.number(context, {
       key: "step.length",
     }).value;
-    const needsStep: boolean = needs.some((need: INeed): boolean => need.step > 0);
+    const needsStep: boolean = needs.some(
+      (need: INeed): boolean => need.step > 0,
+    );
     for (const candidate of props.candidates) {
       if (!needsStep)
         return { candidate, root: { position: entry.root, rotation } };
@@ -1357,7 +1357,9 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ISlip<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareStepSlip(context, props, () => AutoMovieMotionHumanBase.entered(context, props));
+    return prepareStepSlip(context, props, () =>
+      AutoMovieMotionHumanBase.entered(context, props),
+    );
   }
 
   /**
@@ -1374,109 +1376,6 @@ export namespace AutoMovieMotionHumanStep {
     props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
     return prepareLocomotion(context, props);
-  }
-
-  /** Prepare at a known opening or at the beginning of an unplaced schedule. */
-  function prepareLocomotion(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanStep.IMeasureLocomote,
-    opening?: number,
-  ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
-    if (props.mode === "shuffle")
-      return prepareStepShuffleLocomotion(context, props);
-    const stepped: prepareStepLocomotion.IStepLocomotion | undefined = prepareStepLocomotion.prepare(
-      context, props, opening,
-    );
-    if (stepped !== undefined)
-      return {
-        end: stepped.end,
-        place: <Instant extends string>(
-          window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
-        ): IAutoMovieMotionHumanPreparedPart =>
-          placeStepped(context, stepped, window, opening ?? window.phases.time(window.start)),
-      };
-    const { plan }: IPlannedWalk = AutoMovieMotionHumanRefusal.unwrap(
-      planHumanWalk(context, props),
-    );
-    return {
-      end: plan.end,
-      place: <Instant extends string>(
-        window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
-      ): IAutoMovieMotionHumanPreparedPart =>
-        placeWalk(context, plan, props, window, opening ?? window.phases.time(window.start)),
-    };
-  }
-
-  /** Place a stepped schedule without replanning its gait or fitting its feet. */
-  function placeStepped<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    stepped: prepareStepLocomotion.IStepLocomotion,
-    window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
-    start: number,
-  ): IAutoMovieMotionHumanPreparedPart {
-    const end: number = window.phases.time(window.end);
-    const arrival: number = start + stepped.end;
-    AutoMovieMotionHumanRefusal.Bound.least("end", end, arrival, "s");
-    if (stepped.stages.length === 0)
-      return AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
-    const stages: placeStepLocomotion.IStepLocomotionStage[] = stepped.stages.map(
-      (stage: placeStepLocomotion.IStepLocomotionStage): placeStepLocomotion.IStepLocomotionStage => ({
-        ...stage, start: start + stage.start,
-      }),
-    );
-    const part: IAutoMovieMotionHumanPreparedPart = placeStepLocomotion.place(
-      context.entry, stages, arrival, window.phases.end,
-    );
-    return stepped.profile === undefined ? part : {
-      ...part, variations: [...stepped.profile.uses, ...part.variations],
-    };
-  }
-
-  function placeWalk<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    plan: IPlannedWalk["plan"],
-    props: IAutoMovieMotionHumanStep.IMeasureLocomote,
-    window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
-    start: number,
-  ): IAutoMovieMotionHumanPreparedPart {
-    const end: number = window.phases.time(window.end);
-    const arrival: number = start + plan.end;
-    if (end < arrival)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "end",
-        value: end,
-        feasible: {
-          kind: "range",
-          minimum: arrival,
-          maximum: null,
-          unit: "s",
-        },
-        reason: `the walk takes ${plan.end} s from ${start} s, and its window ends at ${end} s`,
-        fix: "end the window later, by the walk's prepared duration",
-      });
-    const entered: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
-    return joinHumanParts([
-      {
-        ...entered,
-        // The entered arms and fingers are the walk's fallback pose.
-        tracks: entered.tracks.map(
-          (track): IAutoMovieMotionHumanPreparedTrack => {
-            if (track.type !== "joint") return track;
-            const channel = motionHumanChannel(track.bone);
-            return channel.endsWith("Arm") || channel.endsWith("Hand")
-              ? { ...track, driven: false }
-              : track;
-          },
-        ),
-        contacts: entered.contacts.filter(
-          (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
-            contact.part !== "leftFoot" && contact.part !== "rightFoot",
-        ),
-      },
-      prepareHumanWalk(context, plan, props, start, window.phases.end),
-    ]);
   }
 
   /**
@@ -1499,7 +1398,10 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
     try {
       if (props.mode === "shuffle") return prepareStepShuffleLocomotion(context, props).measure();
-      const stepped: prepareStepLocomotion.IStepLocomotion | undefined = prepareStepLocomotion.prepare(context, props);
+      const stepped: prepareStepLocomotion.IStepLocomotion | undefined = prepareStepLocomotion.prepare(
+        context,
+        props,
+      );
       if (stepped !== undefined) return measureStepped(context, stepped);
       const planned: IPlannedWalk | IAutoMovieMotionHumanMeasureFailure =
         planHumanWalk(context, props);
@@ -1580,6 +1482,118 @@ export namespace AutoMovieMotionHumanStep {
     props: IAutoMovieMotionHumanStep.IDock<Instant>,
   ): IAutoMovieMotionHumanStep.IPreparedDock<Instant> {
     return prepareStepDock(context, props);
+  }
+
+  /** Prepare at a known opening or at the beginning of an unplaced schedule. */
+  function prepareLocomotion(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanStep.IMeasureLocomote,
+    opening?: number,
+  ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
+    if (props.mode === "shuffle")
+      return prepareStepShuffleLocomotion(context, props);
+    const stepped: prepareStepLocomotion.IStepLocomotion | undefined = prepareStepLocomotion.prepare(
+      context,
+      props,
+      opening,
+    );
+    if (stepped !== undefined)
+      return {
+        end: stepped.end,
+        place: <Instant extends string>(
+          window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+        ): IAutoMovieMotionHumanPreparedPart =>
+          placeStepped(context, stepped, window, opening ?? window.phases.time(window.start)),
+      };
+    const { plan }: IPlannedWalk = AutoMovieMotionHumanRefusal.unwrap(
+      planHumanWalk(context, props),
+    );
+    return {
+      end: plan.end,
+      place: <Instant extends string>(
+        window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+      ): IAutoMovieMotionHumanPreparedPart =>
+        placeWalk(context, plan, props, window, opening ?? window.phases.time(window.start)),
+    };
+  }
+
+  /** Place a stepped schedule without replanning its gait or fitting its feet. */
+  function placeStepped<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    stepped: prepareStepLocomotion.IStepLocomotion,
+    window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+    start: number,
+  ): IAutoMovieMotionHumanPreparedPart {
+    const end: number = window.phases.time(window.end);
+    const arrival: number = start + stepped.end;
+    AutoMovieMotionHumanRefusal.Bound.least("end", end, arrival, "s");
+    if (stepped.stages.length === 0)
+      return AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
+    const stages: placeStepLocomotion.IStepLocomotionStage[] = stepped.stages.map(
+      (stage: placeStepLocomotion.IStepLocomotionStage): placeStepLocomotion.IStepLocomotionStage => ({
+        ...stage,
+        start: start + stage.start,
+      }),
+    );
+    const part: IAutoMovieMotionHumanPreparedPart = placeStepLocomotion.place(
+      context.entry,
+      stages,
+      arrival,
+      window.phases.end,
+    );
+    return stepped.profile === undefined
+      ? part
+      : {
+          ...part,
+          variations: [...stepped.profile.uses, ...part.variations],
+        };
+  }
+
+  function placeWalk<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    plan: IPlannedWalk["plan"],
+    props: IAutoMovieMotionHumanStep.IMeasureLocomote,
+    window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+    start: number,
+  ): IAutoMovieMotionHumanPreparedPart {
+    const end: number = window.phases.time(window.end);
+    const arrival: number = start + plan.end;
+    if (end < arrival)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "end",
+        value: end,
+        feasible: {
+          kind: "range",
+          minimum: arrival,
+          maximum: null,
+          unit: "s",
+        },
+        reason: `the walk takes ${plan.end} s from ${start} s, and its window ends at ${end} s`,
+        fix: "end the window later, by the walk's prepared duration",
+      });
+    const entered: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
+    return joinHumanParts([
+      {
+        ...entered,
+        // The entered arms and fingers are the walk's fallback pose.
+        tracks: entered.tracks.map(
+          (track): IAutoMovieMotionHumanPreparedTrack => {
+            if (track.type !== "joint") return track;
+            const channel = motionHumanChannel(track.bone);
+            return channel.endsWith("Arm") || channel.endsWith("Hand")
+              ? { ...track, driven: false }
+              : track;
+          },
+        ),
+        contacts: entered.contacts.filter(
+          (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
+            contact.part !== "leftFoot" && contact.part !== "rightFoot",
+        ),
+      },
+      prepareHumanWalk(context, plan, props, start, window.phases.end),
+    ]);
   }
 }
 
@@ -1687,18 +1701,29 @@ function measureStepped(
   context: IAutoMovieMotionHumanActionContext,
   stepped: prepareStepLocomotion.IStepLocomotion,
 ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
-  const feet = context.body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
+  const feet = context.body.poseResolution.prepareBones([
+    "leftFoot",
+    "rightFoot",
+  ]);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(context.body);
   const footfalls: IAutoMovieMotionHumanStep.ILocomoteFootfall[] = [];
   for (const { start, plan } of stepped.stages)
     for (const event of plan.events) {
-      const side: AutoMovieHumanSide | undefined = /^leftHeelStrike\d+$/.test(event.name)
-        ? "left" : /^rightHeelStrike\d+$/.test(event.name) ? "right" : undefined;
+      const side: AutoMovieHumanSide | undefined = /^leftHeelStrike\d+$/.test(
+        event.name,
+      )
+        ? "left"
+        : /^rightHeelStrike\d+$/.test(event.name)
+          ? "right"
+          : undefined;
       if (side === undefined) continue;
       const bones = feet.map(display(plan.posture(event.time)));
       footfalls.push({
-        side, time: start + event.time,
-        point: AutoMovieEngineVector3.horizontal(bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition),
+        side,
+        time: start + event.time,
+        point: AutoMovieEngineVector3.horizontal(
+          bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
+        ),
       });
     }
   return { success: true, duration: stepped.end, footfalls };

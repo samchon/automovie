@@ -144,7 +144,9 @@ export namespace carryHumanHolds {
       right: !humanMotionDrives(segment.motion, "right"),
     };
     let changed: boolean = false;
-    for (const [time, hands] of [...endings].sort(([a], [b]): number => a - b)) {
+    for (const [time, hands] of [...endings].sort(
+      ([a], [b]): number => a - b,
+    )) {
       // Take the displayed left limit, including any fading channels on the
       // carrier. The exact entry read would also retain outgoing free joints.
       const before: number = Math.max(

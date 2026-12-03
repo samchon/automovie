@@ -36,6 +36,67 @@ import { HumanSurface } from "../../lexicon/internal/HumanSurface";
  */
 export namespace sceneWinter {
   /*
+   * A snowboard run: step onto the staged board, ride it with the chosen
+   * edge change, and either step off after the stop or stay bound for a
+   * continuing run.
+   * Parameter chain: The rider's chain, standing beside the board.
+   * Parameter run: The mount point, the ride and the optional dismount.
+   * Returns: The chain ending bound on the board or standing beside it.
+   */
+  export function snowboardRun<Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    run: IAutoMovieMotionHumanScene.ISnowboardRun,
+  ): Chain {
+    const ridden: Chain = chain
+      .play({
+        name: HumanSurface.supportStep.name,
+        template: supportStep,
+        params: { to: run.mount, onto: run.ride.on },
+        anchor: `${run.id}/bind`,
+      })
+      .play({
+        name: "snowboardRide",
+        template: snowboardRide,
+        params: run.ride,
+        anchor: `${run.id}/ride`,
+      });
+    return run.dismount === undefined
+      ? ridden
+      : ridden.play({
+          name: HumanSurface.supportStep.name,
+          template: supportStep,
+          params: { to: run.dismount, from: run.ride.on },
+          anchor: `${run.id}/off`,
+        });
+  }
+
+  /*
+   * A sled run: sit on the stationary sled, ride its authored descent to the
+   * stop within the sit's hold, and stand up off it onto the ground.
+   * Parameter chain: The rider's chain, standing at the sled.
+   * Parameter run: The ride and the side to stand up to.
+   * Returns: The chain ending standing beside the sled.
+   */
+  export function sledRun<Chain extends AutoMovieMotionHumanChainCore>(
+    chain: Chain,
+    run: IAutoMovieMotionHumanScene.ISledRun,
+  ): Chain {
+    return chain
+      .play({
+        name: "sledRide",
+        template: sledRide,
+        params: run.ride,
+        anchor: `${run.id}/ride`,
+      })
+      .play({
+        name: "rise",
+        template: rise.template,
+        params: run.exit === undefined ? {} : { to: run.exit },
+        anchor: `${run.id}/off`,
+      });
+  }
+
+  /*
    * A board ride admitted with each foot on its binding and one chosen edge on
    * the snow at `edgeAt`. It publishes `edge` at that second.
    */
@@ -150,67 +211,6 @@ export namespace sceneWinter {
         : { ...seated, seat: { ...seated.seat, armrests } };
     return AutoMovieMotionHumanEveryday.sit({ ...context, params });
   }
-
-  /*
-   * A snowboard run: step onto the staged board, ride it with the chosen
-   * edge change, and either step off after the stop or stay bound for a
-   * continuing run.
-   * Parameter chain: The rider's chain, standing beside the board.
-   * Parameter run: The mount point, the ride and the optional dismount.
-   * Returns: The chain ending bound on the board or standing beside it.
-   */
-  export function snowboardRun<Chain extends AutoMovieMotionHumanChainCore>(
-    chain: Chain,
-    run: IAutoMovieMotionHumanScene.ISnowboardRun,
-  ): Chain {
-    const ridden: Chain = chain
-      .play({
-        name: HumanSurface.supportStep.name,
-        template: supportStep,
-        params: { to: run.mount, onto: run.ride.on },
-        anchor: `${run.id}/bind`,
-      })
-      .play({
-        name: "snowboardRide",
-        template: snowboardRide,
-        params: run.ride,
-        anchor: `${run.id}/ride`,
-      });
-    return run.dismount === undefined
-      ? ridden
-      : ridden.play({
-          name: HumanSurface.supportStep.name,
-          template: supportStep,
-          params: { to: run.dismount, from: run.ride.on },
-          anchor: `${run.id}/off`,
-        });
-  }
-
-  /*
-   * A sled run: sit on the stationary sled, ride its authored descent to the
-   * stop within the sit's hold, and stand up off it onto the ground.
-   * Parameter chain: The rider's chain, standing at the sled.
-   * Parameter run: The ride and the side to stand up to.
-   * Returns: The chain ending standing beside the sled.
-   */
-  export function sledRun<Chain extends AutoMovieMotionHumanChainCore>(
-    chain: Chain,
-    run: IAutoMovieMotionHumanScene.ISledRun,
-  ): Chain {
-    return chain
-      .play({
-        name: "sledRide",
-        template: sledRide,
-        params: run.ride,
-        anchor: `${run.id}/ride`,
-      })
-      .play({
-        name: "rise",
-        template: rise.template,
-        params: run.exit === undefined ? {} : { to: run.exit },
-        anchor: `${run.id}/off`,
-      });
-  }
 }
 
 function supportStep(
@@ -238,10 +238,7 @@ function prepareWinterPlan(
         ? motion
         : {
             ...motion,
-            events: [
-              ...motion.events,
-              { name: event.name, time: event.time },
-            ],
+            events: [...motion.events, { name: event.name, time: event.time }],
           },
     ),
     parts: [],
@@ -313,8 +310,12 @@ function admitEdge(
 ): void {
   const other: IAutoMovieMotionHumanScene.ISnowboardRide["edge"] =
     edge === "leftEdge" ? "rightEdge" : "leftEdge";
-  const biting: IAutoMovieRigidTransform | undefined = board.prepareSite?.(edge)(t);
-  const free: IAutoMovieRigidTransform | undefined = board.prepareSite?.(other)(t);
+  const biting: IAutoMovieRigidTransform | undefined = board.prepareSite?.(edge)(
+    t,
+  );
+  const free: IAutoMovieRigidTransform | undefined = board.prepareSite?.(other)(
+    t,
+  );
   if (
     biting === undefined ||
     free === undefined ||

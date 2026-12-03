@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,14 +13,14 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { HumanMount } from "./HumanMount";
-import { HumanMountPush } from "./HumanMountPush";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { HumanMount } from "./HumanMount";
+import { HumanMountPush } from "./HumanMountPush";
 
 /*
  * A foot's end on a high seat.
@@ -55,7 +59,9 @@ export function HumanMountPlace(
       ),
     );
     const span: readonly [number, number] = HumanMount.span(body);
-    const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(ankle, hip));
+    const d: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(ankle, hip),
+    );
     const bend: IAutoMovieVector3 = prepareHumanFramePoint({
       origin: hip,
       yaw,

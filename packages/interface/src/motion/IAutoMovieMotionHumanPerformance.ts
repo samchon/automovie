@@ -1,6 +1,6 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";

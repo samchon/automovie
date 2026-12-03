@@ -89,7 +89,10 @@ export function test_engine_motion_trajectory_path(): void {
   ): IAutoMovieVector3 {
     return plan.at(plan.when(distance)).placement.translation;
   }
-  const nearVertical: IAutoMovieMotionTrajectory.IPlan = grade(2 ** -300, 2 ** 300);
+  const nearVertical: IAutoMovieMotionTrajectory.IPlan = grade(
+    2 ** -300,
+    2 ** 300,
+  );
   TestValidator.equals(
     "a steep grade can have representable length even when its slope squared overflows",
     nearVertical.length,

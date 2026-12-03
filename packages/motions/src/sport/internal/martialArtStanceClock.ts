@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import type { MartialArtStanceForms } from "./MartialArtStanceForms";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import type { MartialArtStanceForms } from "./MartialArtStanceForms";
 
 /*
  * A stance form's timetable: the lead step in (`ready`), the forward transfer

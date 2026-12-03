@@ -6,56 +6,6 @@ import zlib from "node:zlib";
 import { rejectsError } from "../internal/rejectsError";
 
 /**
- * A PNG file built with Node's own zlib from header fields and filtered rows,
- * as an independent encoder.
- */
-function png(
-  header: {
-    width: number;
-    height: number;
-    depth: number;
-    colour: number;
-    interlace?: number;
-  },
-  rows: number[][],
-  extra: [string, number[]][] = [],
-  split: number = 1,
-): Uint8Array {
-  function chunk(type: string, data: Buffer): Buffer {
-    const out: Buffer = Buffer.alloc(12 + data.length);
-    out.writeUInt32BE(data.length, 0);
-    out.write(type, 4, "latin1");
-    data.copy(out, 8);
-    out.writeUInt32BE(
-      zlib.crc32(out.subarray(4, 8 + data.length)),
-      8 + data.length,
-    );
-    return out;
-  }
-  const ihdr: Buffer = Buffer.alloc(13);
-  ihdr.writeUInt32BE(header.width, 0);
-  ihdr.writeUInt32BE(header.height, 4);
-  ihdr.set([header.depth, header.colour, 0, 0, header.interlace ?? 0], 8);
-  const data: Buffer = zlib.deflateSync(Buffer.from(rows.flat()));
-  const parts: Buffer[] = [];
-  const size: number = Math.ceil(data.length / split);
-  for (let at: number = 0; at < data.length; at += size)
-    parts.push(chunk("IDAT", data.subarray(at, at + size)));
-  return new Uint8Array(
-    Buffer.concat([
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-      chunk("IHDR", ihdr),
-      ...extra.map(
-        ([type, bytes]: [string, number[]]): Buffer =>
-          chunk(type, Buffer.from(bytes)),
-      ),
-      ...parts,
-      chunk("IEND", Buffer.alloc(0)),
-    ]),
-  );
-}
-
-/**
  * PNG stills are written and read by the render package alone, through
  * `CompressionStream` and `DecompressionStream`: a picture it encodes decodes
  * to the same pixels, and it reads the colour types, depths and row filters
@@ -244,5 +194,55 @@ export async function test_capture_png_codec(): Promise<void> {
         }),
       "do not match",
     ),
+  );
+}
+
+/**
+ * A PNG file built with Node's own zlib from header fields and filtered rows,
+ * as an independent encoder.
+ */
+function png(
+  header: {
+    width: number;
+    height: number;
+    depth: number;
+    colour: number;
+    interlace?: number;
+  },
+  rows: number[][],
+  extra: [string, number[]][] = [],
+  split: number = 1,
+): Uint8Array {
+  function chunk(type: string, data: Buffer): Buffer {
+    const out: Buffer = Buffer.alloc(12 + data.length);
+    out.writeUInt32BE(data.length, 0);
+    out.write(type, 4, "latin1");
+    data.copy(out, 8);
+    out.writeUInt32BE(
+      zlib.crc32(out.subarray(4, 8 + data.length)),
+      8 + data.length,
+    );
+    return out;
+  }
+  const ihdr: Buffer = Buffer.alloc(13);
+  ihdr.writeUInt32BE(header.width, 0);
+  ihdr.writeUInt32BE(header.height, 4);
+  ihdr.set([header.depth, header.colour, 0, 0, header.interlace ?? 0], 8);
+  const data: Buffer = zlib.deflateSync(Buffer.from(rows.flat()));
+  const parts: Buffer[] = [];
+  const size: number = Math.ceil(data.length / split);
+  for (let at: number = 0; at < data.length; at += size)
+    parts.push(chunk("IDAT", data.subarray(at, at + size)));
+  return new Uint8Array(
+    Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      chunk("IHDR", ihdr),
+      ...extra.map(
+        ([type, bytes]: [string, number[]]): Buffer =>
+          chunk(type, Buffer.from(bytes)),
+      ),
+      ...parts,
+      chunk("IEND", Buffer.alloc(0)),
+    ]),
   );
 }

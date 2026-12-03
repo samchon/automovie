@@ -284,4 +284,3 @@ type ReaderPartner =
  * Another performer of a mutual act.
  */
 type IPartner = IAutoMovieMotionHumanActionContext.IPartner;
-

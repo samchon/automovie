@@ -1,7 +1,6 @@
-
-import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
-import type { IHumanQuadraticPreparationOwner } from "./IHumanQuadraticPreparationOwner";
 import type { IHumanQuadraticInteriorSessionPoint } from "./IHumanQuadraticInteriorSessionPoint";
+import type { IHumanQuadraticPreparationOwner } from "./IHumanQuadraticPreparationOwner";
+import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
 
 /*
  * One caller's session of solves.

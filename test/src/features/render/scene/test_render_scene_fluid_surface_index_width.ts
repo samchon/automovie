@@ -42,9 +42,10 @@ export function test_render_scene_fluid_surface_index_width(): void {
     AutoMovieRenderFluidSurface.buildFluidSurfaceObject({ surface: sample });
   const geometry: THREE.BufferGeometry = surface.object.geometry;
   try {
-    const narrow: THREE.BufferAttribute = expectIndex(Uint16Array, [
-      0, 1, 65534,
-    ]);
+    const narrow: THREE.BufferAttribute = expectIndex(
+      Uint16Array,
+      [0, 1, 65534],
+    );
     const narrowArray: THREE.TypedArray = narrow.array;
     const initialVersion: number = narrow.version;
     narrow.addUpdateRange(0, 1);
@@ -67,18 +68,20 @@ export function test_render_scene_fluid_surface_index_width(): void {
     assert.equal(wide.version, wideVersion + 1);
 
     updateIndex([1, 65534, 0]);
-    const demoted: THREE.BufferAttribute = expectIndex(Uint16Array, [
-      1, 65534, 0,
-    ]);
+    const demoted: THREE.BufferAttribute = expectIndex(
+      Uint16Array,
+      [1, 65534, 0],
+    );
     assert.notEqual(demoted, wide);
     assert.equal(demoted.version, wide.version + 1);
 
     const borrowedArray: Uint16Array = new Uint16Array([3, 4, 5]);
     demoted.array = borrowedArray;
     updateIndex([0, 1, 65534]);
-    const fresh: THREE.BufferAttribute = expectIndex(Uint16Array, [
-      0, 1, 65534,
-    ]);
+    const fresh: THREE.BufferAttribute = expectIndex(
+      Uint16Array,
+      [0, 1, 65534],
+    );
     assert.notEqual(fresh, demoted);
     assert.deepEqual(Array.from(borrowedArray), [3, 4, 5]);
 

@@ -63,7 +63,18 @@ export function test_engine_soft_cloth_swept_fold(): void {
   );
 
   const crossed: Float64Array = Float64Array.of(
-    -1, 0, 0, 1, 0, 0, 0, -1, 0.05, 0, 1, 0.05,
+    -1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    -1,
+    0.05,
+    0,
+    1,
+    0.05,
   );
   const separated: Float64Array = crossed.slice();
   const edgeContact: IAutoMovieProjectSoftClothSelfContact.IResult =

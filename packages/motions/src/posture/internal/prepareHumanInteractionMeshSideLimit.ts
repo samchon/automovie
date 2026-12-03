@@ -1,8 +1,12 @@
-import { AutoMovieEngineVector3, AutoMovieEngineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
-import { prepareHumanInteractionMeshSideAt } from "./prepareHumanInteractionMeshSideAt";
 import { humanInteractionMeshSideTriple } from "./humanInteractionMeshSideTriple";
+import { prepareHumanInteractionMeshSideAt } from "./prepareHumanInteractionMeshSideAt";
 
 /*
  * Largest admissible fraction of a Cartesian step.
@@ -27,20 +31,38 @@ export function prepareHumanInteractionMeshSideLimit(
     for (const { a, b, c, d } of corners) {
       const origin: IAutoMovieVector3 = a(x);
       const move: IAutoMovieVector3 = a(step);
-      const e1: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b(x), origin);
-      const e2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c(x), origin);
-      const e3: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(d(x), origin);
+      const e1: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        b(x),
+        origin,
+      );
+      const e2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        c(x),
+        origin,
+      );
+      const e3: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        d(x),
+        origin,
+      );
       const f1: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         e1,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(b(step), move), fraction),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(b(step), move),
+          fraction,
+        ),
       );
       const f2: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         e2,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(c(step), move), fraction),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(c(step), move),
+          fraction,
+        ),
       );
       const f3: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         e3,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(d(step), move), fraction),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(d(step), move),
+          fraction,
+        ),
       );
       const initial: number = humanInteractionMeshSideTriple(e1, e2, e3);
       const floor: number = (1 - COMPRESSION) * initial;

@@ -69,8 +69,12 @@ export function prepareHumanFloorReading(
           return {
             index,
             transform: shape.transform,
-            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape),
-            candidates: shape.kind === "hull" ? undefined : prepareCandidates(shape),
+            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(
+              shape,
+            ),
+            candidates: shape.kind === "hull"
+              ? undefined
+              : prepareCandidates(shape),
           };
         }),
       };

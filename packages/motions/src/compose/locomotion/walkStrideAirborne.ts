@@ -1,4 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type { IWalkStrideFeet } from "./IWalkStrideFeet";
 
 /*

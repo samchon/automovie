@@ -94,7 +94,9 @@ export function prepareHumanGloveJointBounds(
       );
     };
   });
-  return (start, end): boolean => checks.every((check): boolean => check(start, end));
+  return (start, end): boolean => checks.every((check): boolean =>
+    check(start, end),
+  );
 }
 
 type ICheck = (start: number, end: number) => boolean;

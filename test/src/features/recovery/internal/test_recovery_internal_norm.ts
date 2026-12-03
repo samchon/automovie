@@ -22,5 +22,9 @@ export function test_recovery_internal_norm(): void {
     "a unit vector",
     unit[0] === 0 && nclose(unit[1], 0.6, 1e-15) && nclose(unit[2], 0.8, 1e-15),
   );
-  TestValidator.equals("the zero vector", AutoMovieRecoveryGeometry.norm([0, 0, 0]), [0, 0, 0]);
+  TestValidator.equals(
+    "the zero vector",
+    AutoMovieRecoveryGeometry.norm([0, 0, 0]),
+    [0, 0, 0],
+  );
 }

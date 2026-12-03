@@ -14,6 +14,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HUMAN_REACH_OPPOSED } from "../../compose/internal/HUMAN_REACH_OPPOSED";
 import { placeOverHeadPath } from "../../dressing/internal/placeOverHeadPath";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
@@ -68,17 +69,27 @@ function prepareRoute(
   const placed: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareParent(wardrobeHands.frame(wear))({
       position: crown.position,
-      rotation: AutoMovieEngineQuaternion.multiply(crown.rotation, HUMAN_REACH_OPPOSED),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        crown.rotation,
+        HUMAN_REACH_OPPOSED,
+      ),
     });
   // The wear socket's inward +Y measures the shell above its rim.
   const depth: number = custodySiteExtent(reader.prop, wear.frame, "above");
   const upward: IAutoMovieVector3 =
-    AutoMovieEngineQuaternion.rotateVector(crown.rotation, { x: 0, y: 1, z: 0 });
+    AutoMovieEngineQuaternion.rotateVector(crown.rotation, {
+      x: 0,
+      y: 1,
+      z: 0,
+    });
   const lifted: IAutoMovieRigidTransform = {
     rotation: placed.rotation,
     position: AutoMovieEngineVector3.add(
       placed.position,
-      AutoMovieEngineVector3.scale(upward, depth + AutoMovieEngineFilmTolerance.SITE),
+      AutoMovieEngineVector3.scale(
+        upward,
+        depth + AutoMovieEngineFilmTolerance.SITE,
+      ),
     ),
   };
   const actor: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
@@ -91,7 +102,10 @@ function prepareRoute(
       : prepareHumanCollidersPlaced(partner.body, UPPER)(
           partner.prepareBones(UPPER)(context.offset),
         );
-  const sweep: placeOverHeadPath.ISweep = prepareHumanOverHeadClearance(reader.prop.shapes ?? [], [...actor, ...receiving]);
+  const sweep: placeOverHeadPath.ISweep = prepareHumanOverHeadClearance(
+    reader.prop.shapes ?? [],
+    [...actor, ...receiving],
+  );
   if (!placeOverHeadPath.clearsOriginSpan(entry, lifted, sweep, -AutoMovieEngineFilmTolerance.RIGID) ||
       !placeOverHeadPath.clearsOriginSpan(lifted, placed, sweep, -AutoMovieEngineFilmTolerance.RIGID))
     throw new AutoMovieMotionHumanRefusal({
@@ -102,7 +116,11 @@ function prepareRoute(
       fix: "present the shell farther out, lower the recipient's head or use a shell that fits",
     });
   return {
-    entry, lifted, placed, side, other,
+    entry,
+    lifted,
+    placed,
+    side,
+    other,
     hold: heldBrace ? brace : hold,
     brace: heldBrace ? hold : brace,
     bothHeld: context.entry.holds[other] === props.prop,
@@ -111,11 +129,19 @@ function prepareRoute(
 
 function refuseWear(value: string, reason: string): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind: "affordance", axis: "wear", value, reason,
+    kind: "affordance",
+    axis: "wear",
+    value,
+    reason,
     fix: "use a held rigid shell with a compatible wear socket and both side walls",
   });
 }
 
-const UPPER: readonly AutoMovieHumanoidBone[] = ["head", "neck", "chest", "upperChest"];
+const UPPER: readonly AutoMovieHumanoidBone[] = [
+  "head",
+  "neck",
+  "chest",
+  "upperChest",
+];
 
 export { prepareRoute as prepareHumanOverHeadRoute };

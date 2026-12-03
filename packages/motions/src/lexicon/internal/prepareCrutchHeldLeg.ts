@@ -20,19 +20,19 @@ import type {
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareHumanArmHermite } from "../../posture/internal/prepareHumanArmHermite";
-import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
+import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/WALK_FOOT_CLEARANCE";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
 import type { IHumanSequentialConvexConstraint } from "../../posture/internal/IHumanSequentialConvexConstraint";
+import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
+import { prepareHumanArmHermite } from "../../posture/internal/prepareHumanArmHermite";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
+import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { CrutchHeldLegData } from "./CrutchHeldLegData";
-import { prepareCrutchHeldLegSweptDepth } from "./prepareCrutchHeldLegSweptDepth";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
-import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/WALK_FOOT_CLEARANCE";
-import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
 import { crutchHeldLeg } from "./crutchHeldLeg";
+import { prepareCrutchHeldLegSweptDepth } from "./prepareCrutchHeldLegSweptDepth";
 
 /*
  * The injured leg a crutch gait holds off the floor once the hands bear
@@ -143,7 +143,11 @@ export function prepareCrutchHeldLeg(
     return {
       source,
       target,
-      excess: AutoMovieMotionHumanAuditTangleModel.prepareExcess(model, source, target),
+      excess: AutoMovieMotionHumanAuditTangleModel.prepareExcess(
+        model,
+        source,
+        target,
+      ),
     };
   });
   // The leg's joint angles written into a posture at a share of the fold.
@@ -225,7 +229,10 @@ export function prepareCrutchHeldLeg(
     return Math.min(a.y, b.y) - props.floor!(t) - WALK_FOOT_CLEARANCE;
   }
   function plan(from: crutchHeldLeg.IRaised): number[][] {
-    const bases = knots.map((t: number) => ({ posture: read(t), ratio: fold(t) }));
+    const bases = knots.map((t: number) => ({
+      posture: read(t),
+      ratio: fold(t),
+    }));
     const first: number[] = [
       from.upper[0],
       from.upper[1],

@@ -55,7 +55,9 @@ export function prepareSeedPhysicalChainTarget(
   const anchors = fixed.chain.map((bone) =>
     AutoMovieEnginePhysics.preparePhysicalJointPoint(fixed.profile, bone),
   );
-  const endpoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(fixed.localPoint);
+  const endpoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+    fixed.localPoint,
+  );
   return (
     moment: Omit<
       IAutoMovieSeedPhysicalChainTarget.IInput,
@@ -89,7 +91,9 @@ function seed(
   const distinct: string[] = places.map(
     (place: number): string => input.chain[place]!,
   );
-  const endpoint: IAutoMovieVector3 = endpointOf(input.targets[input.chain.at(-1)!]!);
+  const endpoint: IAutoMovieVector3 = endpointOf(
+    input.targets[input.chain.at(-1)!]!,
+  );
   const virtual: boolean =
     distinct.length === 2 &&
     AutoMovieEngineVector3.length(

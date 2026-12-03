@@ -40,8 +40,13 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_reach_point(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const entered: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
+  const entered: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    context.entry.pose,
+  );
   const shoulder: IAutoMovieVector3 =
     entered[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const phases = AutoMovieMotionHumanPhases.of(context, {
@@ -58,7 +63,12 @@ export async function test_motions_authoring_reach_point(): Promise<void> {
   };
   const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.point(
     context,
-    { phases, times: { point: "contact", relax: "release" }, side: "right", target },
+    {
+      phases,
+      times: { point: "contact", relax: "release" },
+      side: "right",
+      target,
+    },
   );
   const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
     context,

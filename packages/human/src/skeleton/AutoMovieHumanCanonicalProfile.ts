@@ -17,11 +17,11 @@ import type {
   IAutoMovieJointAxes,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-  IAutoMoviePhysicalProfile,
 } from "@automovie/interface";
 
 import { AutoMovieHumanCanonicalSolids } from "./AutoMovieHumanCanonicalSolids";
@@ -604,7 +604,9 @@ function soleOf(
     if (shape.kind !== "hull" || (!heel && !fore)) continue;
     const points: IAutoMovieVector3[] = shape.points.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEnginePhysics.preparePhysicalSupportPoint(point)(shape.transform),
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(point)(
+          shape.transform,
+        ),
     );
     for (const point of points) vertices.push({ point, heel });
     centroids.push(

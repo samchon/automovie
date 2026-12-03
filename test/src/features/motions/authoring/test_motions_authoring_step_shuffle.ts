@@ -1,11 +1,14 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -65,7 +68,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_step_shuffle(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext<object> = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext<object> = motionActionContext(
+    body,
+    {},
+  );
   const phases: IAutoMovieMotionHumanPhases<"lift" | "follow" | "rest" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -86,7 +92,9 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
   type ReadPosture = (time: number) => IAutoMovieMotionHumanPosture;
   function compose(part: IAutoMovieMotionHumanPreparedPart, clock: IAutoMovieMotionHumanPhases<string> = phases, owner = context): ReadPosture {
     const motion = AutoMovieMotionHumanAuthoring.prepare(owner, {
-      phases: clock, base: AutoMovieMotionHumanBase.entered(owner, { phases: clock }), parts: [part],
+      phases: clock,
+      base: AutoMovieMotionHumanBase.entered(owner, { phases: clock }),
+      parts: [part],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time) => read(time, [], undefined, owner.entry.posture);
@@ -94,9 +102,14 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const demand = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
   function foot(posture: IAutoMovieMotionHumanPosture, side: "left" | "right") {
-    return demand.map(display(posture))[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition;
+    return demand.map(
+      display(posture),
+    )[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition;
   }
-  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.shuffle(context, props);
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.shuffle(
+    context,
+    props,
+  );
   const plan: ReadPosture = compose(part);
   const entry = context.entry;
   const ankle = (side: "left" | "right", seconds: number): IAutoMovieVector3 =>
@@ -125,7 +138,10 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
     vclose(
       middle,
       AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(entry.feet.left.ankle, AutoMovieEngineVector3.scale(travel, 0.5)),
+        AutoMovieEngineVector3.add(
+          entry.feet.left.ankle,
+          AutoMovieEngineVector3.scale(travel, 0.5),
+        ),
         { x: 0, y: clearance, z: 0 },
       ),
       1e-9,
@@ -206,18 +222,24 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
         { name: "d", length: 0.15, event: false },
       ],
     });
-  const repeated: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.shuffle(context, {
-    phases: halves,
-    travel,
-    first: "left",
-    start: "a",
-    end: "b",
-    follow: { type: "step", start: "b", end: "c" },
-    count: 2,
-  });
+  const repeated: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.shuffle(
+    context,
+    {
+      phases: halves,
+      travel,
+      first: "left",
+      start: "a",
+      end: "b",
+      follow: { type: "step", start: "b", end: "c" },
+      count: 2,
+    },
+  );
   const repeatedPlan = compose(repeated, halves);
   const twiceAhead = (side: "left" | "right"): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(entry.feet[side].ankle, AutoMovieEngineVector3.scale(travel, 2));
+    AutoMovieEngineVector3.add(
+      entry.feet[side].ankle,
+      AutoMovieEngineVector3.scale(travel, 2),
+    );
   TestValidator.predicate(
     "two steps end twice the travel ahead and step2 closes the act",
     vclose(foot(repeatedPlan(halves.end * (1 - Number.EPSILON)), "left"), twiceAhead("left"), 1e-9) &&
@@ -294,12 +316,15 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
       },
     },
   };
-  const landing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.shuffle(raised, {
-    phases,
-    travel: { x: 0, y: 0, z: 0 },
-    start: "lift",
-    end: "follow",
-  });
+  const landing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.shuffle(
+    raised,
+    {
+      phases,
+      travel: { x: 0, y: 0, z: 0 },
+      start: "lift",
+      end: "follow",
+    },
+  );
   const landed = compose(landing, phases, raised);
   TestValidator.predicate(
     "an airborne entry foot lands first at the bearing foot's height and bears nothing before",
@@ -323,7 +348,9 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
       vclose(foot(single(follow), "right"), entry.feet.right.ankle, 1e-9),
   );
 
-  const again: ReadPosture = compose(AutoMovieMotionHumanStep.shuffle(context, props));
+  const again: ReadPosture = compose(
+    AutoMovieMotionHumanStep.shuffle(context, props),
+  );
   const seconds: number[] = [0, lift, (lift + follow) / 2, follow, rest, end];
   TestValidator.predicate(
     "the same props give the same samples",

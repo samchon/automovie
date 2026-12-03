@@ -21,30 +21,6 @@ import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
-type Link = "root" | "trunk" | "low" | "high";
-type Input = AutoMovieMotionProp.IVegetationSiblingPose<Link>;
-type Output = ReturnType<typeof AutoMovieMotionProp.vegetationSiblingPose<Link>>;
-type Frames = Readonly<Record<Link, IAutoMovieRigidTransform>>;
-
-interface ITipExpectation {
-  hinge: AutoMovieMotionProp.IVegetationHinge<Link>;
-  anchor: IAutoMovieVector3;
-  vertical: number;
-  depth: number;
-  sign: number;
-}
-
-interface IIsolatedBranch {
-  hinge: AutoMovieMotionProp.IVegetationHinge<Link>;
-  at: (t: number) => Frames;
-}
-
-interface IRefusalExpectation {
-  change: Partial<Input>;
-  type: Exclude<Output, { success: true }>["type"];
-  axis: string;
-}
-
 /**
  * Pose two sibling branch hinges together in one prepared shot wind field.
  *
@@ -268,6 +244,30 @@ export function test_motions_entity_prop_vegetation_sibling_pose(): void {
       !result.success && result.type === type && result.axis === axis,
     );
   }
+}
+type Link = "root" | "trunk" | "low" | "high";
+type Input = AutoMovieMotionProp.IVegetationSiblingPose<Link>;
+type Output = ReturnType<typeof AutoMovieMotionProp.vegetationSiblingPose<Link>>;
+
+type Frames = Readonly<Record<Link, IAutoMovieRigidTransform>>;
+
+interface ITipExpectation {
+  hinge: AutoMovieMotionProp.IVegetationHinge<Link>;
+  anchor: IAutoMovieVector3;
+  vertical: number;
+  depth: number;
+  sign: number;
+}
+
+interface IIsolatedBranch {
+  hinge: AutoMovieMotionProp.IVegetationHinge<Link>;
+  at: (t: number) => Frames;
+}
+
+interface IRefusalExpectation {
+  change: Partial<Input>;
+  type: Exclude<Output, { success: true }>["type"];
+  axis: string;
 }
 
 function orchard(): Input {

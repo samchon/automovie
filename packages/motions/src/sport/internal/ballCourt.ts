@@ -26,11 +26,11 @@ import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLo
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { BALL_SPORT_INTERRUPTS } from "./BALL_SPORT_INTERRUPTS";
 import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtHand } from "./ballCourtHand";
-import { prepareBallCourtHand } from "./prepareBallCourtHand";
 import { ballCourtSphere } from "./ballCourtSphere";
-import { BALL_SPORT_INTERRUPTS } from "./BALL_SPORT_INTERRUPTS";
+import { prepareBallCourtHand } from "./prepareBallCourtHand";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its
@@ -204,12 +204,22 @@ export function ballCourt(
       ? [
           { type: "goal", goal: palm(side, 0, 0), start: "ready" },
           { type: "goal", goal: palm(side, 1, 0), start: "stroke" },
-          { type: "goal", goal: palm(side, 1, 1), start: "strokeEnd", end: "relax" },
+          {
+            type: "goal",
+            goal: palm(side, 1, 1),
+            start: "strokeEnd",
+            end: "relax",
+          },
         ]
       : [
           { type: "goal", goal: held(0, 0), start: "ready" },
           { type: "goal", goal: held(1, 0), start: "stroke" },
-          { type: "goal", goal: palm(side, 1, 1), start: "strokeEnd", end: "relax" },
+          {
+            type: "goal",
+            goal: palm(side, 1, 1),
+            start: "strokeEnd",
+            end: "relax",
+          },
         ];
 
   // The hands that hold the ball as the phrase enters carry it; a hand that

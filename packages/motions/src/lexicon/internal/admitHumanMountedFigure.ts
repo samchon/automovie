@@ -43,8 +43,18 @@ export function admitHumanMountedFigure(
   let left: string | undefined = hands.left;
   let right: string | undefined = hands.right;
   const figure: IAutoMovieMotionHumanMounted.IFigure = figures[index]!;
-  AutoMovieMotionHumanRefusal.Bound.above(`figures.${index}.transfer`, figure.transfer, 0, "s");
-  AutoMovieMotionHumanRefusal.Bound.least(`figures.${index}.seconds`, figure.hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above(
+    `figures.${index}.transfer`,
+    figure.transfer,
+    0,
+    "s",
+  );
+  AutoMovieMotionHumanRefusal.Bound.least(
+    `figures.${index}.seconds`,
+    figure.hold,
+    0,
+    "s",
+  );
   const [required, optional]: readonly [
     readonly HumanMountedSeats.Part[],
     readonly HumanMountedSeats.Part[],
@@ -129,9 +139,7 @@ export function admitHumanMountedFigure(
   // An entered figure's stirrups are the entry's own, and a hand ride pushes both reins once a stride.
   for (const side of ["left", "right"] as const) {
     const stirrup: string | undefined =
-      side === "left"
-        ? figure.supports?.leftFoot
-        : figure.supports?.rightFoot;
+      side === "left" ? figure.supports?.leftFoot : figure.supports?.rightFoot;
     if (figure.seat === "entered" && stirrup !== undefined && !planted[side])
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",

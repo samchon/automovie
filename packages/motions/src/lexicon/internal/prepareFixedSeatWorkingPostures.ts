@@ -13,14 +13,14 @@ import type {
 
 import { seated } from "../../everyday/internal/seated";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import type { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
 import { prepareFixedSeatFootSwing } from "./prepareFixedSeatFootSwing";
 import { prepareFixedSeatTrunk } from "./prepareFixedSeatTrunk";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import type { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
 
 /*
  * Alternatives to an unsupported pelvic tilt on one working seat. Foot
@@ -59,90 +59,89 @@ export function prepareFixedSeatWorkingPostures(
     requested: number,
     wrists: Points,
   ): OptionalDesign => {
-  if (requested <= 0) return undefined;
-  const cap: ReturnType<ReturnType<typeof prepareFixedSeatFootSwing>> = swing(
-    poseAt,
-    requested,
-  );
-  if (cap === undefined || cap >= requested) return undefined;
-  const supported: IAutoMovieMotionHumanPosture = poseAt(cap);
-  const designs: readonly Joints[] = trunk(supported)(wrists);
-  if (!designs.length) return undefined;
-  const neutral: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
+    if (requested <= 0) return undefined;
+    const cap: ReturnType<ReturnType<typeof prepareFixedSeatFootSwing>> = swing(
+      poseAt,
+      requested,
+    );
+    if (cap === undefined || cap >= requested) return undefined;
+    const supported: IAutoMovieMotionHumanPosture = poseAt(cap);
+    const designs: readonly Joints[] = trunk(supported)(wrists);
+    if (!designs.length) return undefined;
+    const neutral: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(origin.rotation),
       humanPostureHeading(poseAt(0)),
     );
-  const tilt: ReturnType<typeof tiltAbout> = tiltAbout(cap);
-  const placing: readonly ReturnType<typeof prepareWithTrunk>[] = designs.map(
-    (design: Joints): ReturnType<typeof prepareWithTrunk> =>
-      prepareWithTrunk(design),
-  );
-  return function* alternatives(
+    const tilt: ReturnType<typeof tiltAbout> = tiltAbout(cap);
+    const placing: readonly ReturnType<typeof prepareWithTrunk>[] = designs.map(
+      (design: Joints): ReturnType<typeof prepareWithTrunk> =>
+        prepareWithTrunk(design),
+    );
+    return function* alternatives(
     raw: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieRigidTransform,
   ): Alternatives {
-    const level: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
+      const level: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
       AutoMovieEngineQuaternion.multiply(frame.rotation, neutral);
-    const turn: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
+      const turn: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(level),
         humanPostureHeading(raw),
       );
-    const sign: number = turn.w < 0 ? -1 : 1;
-    const degrees: number =
+      const sign: number = turn.w < 0 ? -1 : 1;
+      const degrees: number =
       (2 * Math.atan2(sign * turn.x, sign * turn.w)) /
       AutoMovieEngineQuaternion.DEG2RAD;
-    if (degrees <= cap) return;
-    const angles: ReturnType<typeof humanPostureHeadingAngles> =
+      if (degrees <= cap) return;
+      const angles: ReturnType<typeof humanPostureHeadingAngles> =
       humanPostureHeadingAngles(
         AutoMovieEngineQuaternion.multiply(level, tilt),
       );
-    const base: IAutoMovieMotionHumanPosture = {
-      ...raw,
-      ...angles,
-      root: rooted(socketOf(raw), angles),
-    };
-    const ratio: number = Math.min(1, (degrees - cap) / (requested - cap));
-    for (const place of placing) yield place(base, ratio);
-
-    const before: ReturnType<typeof read> = read(
-      resolve({ ...raw, limbs: {} }).pose,
-    );
-    const old: Points = {
-      left: before[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-      right: before[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
-    };
-    const fitted: ReturnType<ReturnType<typeof prepareFixedSeatTrunk>> =
-      trunk(base);
-    for (const aligned of fitted(old))
-      yield prepareWithTrunk(aligned)(base, 1);
-    const left: IAutoMovieMotionHumanPosture["limbs"]["leftArm"] =
-      raw.limbs.leftArm;
-    const right: IAutoMovieMotionHumanPosture["limbs"]["rightArm"] =
-      raw.limbs.rightArm;
-    if (!left || !right) return;
-    for (const branch of fitted({
-      left: left.point,
-      right: right.point,
-    })) {
-      const candidate: IAutoMovieMotionHumanPosture = prepareWithTrunk(branch)(
-        base,
-        1,
-      );
-      const feedback: Feedback = yield candidate;
-      if (!feedback.neck) continue;
-      if (!limit?.flexion) continue;
-      const entry: Angles = candidate.joints.neck ?? ZERO;
-      yield {
-        ...candidate,
-        joints: {
-          ...candidate.joints,
-          neck: [limit.flexion.min, entry[1], entry[2]],
-        },
+      const base: IAutoMovieMotionHumanPosture = {
+        ...raw,
+        ...angles,
+        root: rooted(socketOf(raw), angles),
       };
-    }
-  };
+      const ratio: number = Math.min(1, (degrees - cap) / (requested - cap));
+      for (const place of placing) yield place(base, ratio);
+
+      const before: ReturnType<typeof read> = read(
+        resolve({ ...raw, limbs: {} }).pose,
+      );
+      const old: Points = {
+        left: before[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+        right: before[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+      };
+      const fitted: ReturnType<ReturnType<typeof prepareFixedSeatTrunk>> =
+      trunk(base);
+      for (const aligned of fitted(old)) yield prepareWithTrunk(aligned)(base, 1);
+      const left: IAutoMovieMotionHumanPosture["limbs"]["leftArm"] =
+      raw.limbs.leftArm;
+      const right: IAutoMovieMotionHumanPosture["limbs"]["rightArm"] =
+      raw.limbs.rightArm;
+      if (!left || !right) return;
+      for (const branch of fitted({
+        left: left.point,
+        right: right.point,
+      })) {
+        const candidate: IAutoMovieMotionHumanPosture = prepareWithTrunk(branch)(
+          base,
+          1,
+        );
+        const feedback: Feedback = yield candidate;
+        if (!feedback.neck) continue;
+        if (!limit?.flexion) continue;
+        const entry: Angles = candidate.joints.neck ?? ZERO;
+        yield {
+          ...candidate,
+          joints: {
+            ...candidate.joints,
+            neck: [limit.flexion.min, entry[1], entry[2]],
+          },
+        };
+      }
+    };
   };
 }
 

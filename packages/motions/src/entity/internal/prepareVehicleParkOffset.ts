@@ -14,13 +14,11 @@ export function prepareVehicleParkOffset(
   parks: readonly IVehiclePark[],
 ): (angle: number) => number {
   let offset: number = 0;
-  const prepared: IPark[] = parks.map(
-    (park: IVehiclePark): IPark => {
-      const before: number = offset;
-      offset += park.delta;
-      return { ...park, before, after: offset, span: park.end - park.start };
-    },
-  );
+  const prepared: IPark[] = parks.map((park: IVehiclePark): IPark => {
+    const before: number = offset;
+    offset += park.delta;
+    return { ...park, before, after: offset, span: park.end - park.start };
+  });
   const entered: (angle: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       prepared.length,

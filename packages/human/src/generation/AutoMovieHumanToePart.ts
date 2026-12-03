@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 
 /**
  * Toe skin from foot-axis observations, with parallel source section planes.

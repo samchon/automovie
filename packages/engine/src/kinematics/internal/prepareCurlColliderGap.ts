@@ -25,12 +25,14 @@ export function prepareCurlColliderGap(
     return (
       frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
     ): ((bone: AutoMovieHumanoidBone, radius: number) => prepareCurlColliderGap.Gap) => {
-      const distance: AutoMovieEnginePhysics.ISegmentDistance =
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(frame);
-      return (_bone: AutoMovieHumanoidBone, radius: number): prepareCurlColliderGap.Gap =>
+    const distance: AutoMovieEnginePhysics.ISegmentDistance =
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+          frame,
+        );
+    return (_bone: AutoMovieHumanoidBone, radius: number): prepareCurlColliderGap.Gap =>
         (from: IAutoMovieVector3, to: IAutoMovieVector3): number =>
           distance(from, to) - radius;
-    };
+  };
 
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     shape.transform.rotation,
@@ -64,7 +66,9 @@ export function prepareCurlColliderGap(
     const after: AutoMovieEnginePhysics.ISegmentDistance | undefined =
       shortened === undefined
         ? undefined
-        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shortened)(frame);
+        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shortened)(
+            frame,
+          );
     return (bone: AutoMovieHumanoidBone, radius: number): prepareCurlColliderGap.Gap => {
       if (bone !== restOverlap.bone)
         return (from: IAutoMovieVector3, to: IAutoMovieVector3): number =>

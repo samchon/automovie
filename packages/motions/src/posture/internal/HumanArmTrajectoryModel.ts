@@ -6,16 +6,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanArmBase } from "./IHumanArmBase";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { HumanArmPart } from "./HumanArmPart";
+import type { HumanArmSegment } from "./HumanArmSegment";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IHumanArmBase } from "./IHumanArmBase";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "./humanArmSwingRadius";
-import type { HumanArmPart } from "./HumanArmPart";
 import type { prepareHumanArmPartContacts } from "./prepareHumanArmPartContacts";
-import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * The objective and the constraints of an arms' trajectory

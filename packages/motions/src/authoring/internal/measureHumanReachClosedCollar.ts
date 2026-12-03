@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import type { HumanThreadInput } from "./HumanThreadInput";
@@ -12,12 +13,20 @@ export function measureHumanReachClosedCollar(
   context: IAutoMovieMotionHumanActionContext,
   props: HumanThreadInput,
 ): IHumanThreadMeasure {
-  const { entry, opening, clear }: ICollarCourse = course(context, props, "measure");
+  const { entry, opening, clear }: ICollarCourse = course(
+    context,
+    props,
+    "measure",
+  );
   const first: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(entry.position, opening.position),
   );
   const last: number = first + humanTimingTransport(
     AutoMovieEngineVector3.distance(opening.position, clear.position),
   );
-  return { opening: first, clear: last, end: last + humanTimingSeconds("brief") };
+  return {
+    opening: first,
+    clear: last,
+    end: last + humanTimingSeconds("brief"),
+  };
 }

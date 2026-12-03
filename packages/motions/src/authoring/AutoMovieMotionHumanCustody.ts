@@ -1,7 +1,6 @@
-import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineAir,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGeometry,
   AutoMovieEngineGravity,
@@ -47,28 +46,30 @@ import type {
   IAutoMoviePhysicalShapeSphere,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanCustodyReboundBall } from "../compose/internal/IHumanCustodyReboundBall";
 import { aimHumanCustodyAngle } from "../compose/internal/aimHumanCustodyAngle";
 import { humanCustodyDemands } from "../compose/internal/humanCustodyDemands";
 import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
 import { humanCustodyGrip } from "../compose/internal/humanCustodyGrip";
-import { measureCustodyPush } from "../compose/internal/measureCustodyPush";
-import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCustodyPlaced";
 import { humanCustodyPlacement } from "../compose/internal/humanCustodyPlacement";
-import { prepareHumanCustodyRebound } from "../compose/internal/prepareHumanCustodyRebound";
-import type { IHumanCustodyReboundBall } from "../compose/internal/IHumanCustodyReboundBall";
+import { humanHeldHold } from "../compose/internal/humanHeldHold";
+import { measureCustodyPush } from "../compose/internal/measureCustodyPush";
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { prepareBallisticElevation } from "../compose/internal/prepareBallisticElevation";
+import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCustodyPlaced";
+import { prepareHumanCustodyRebound } from "../compose/internal/prepareHumanCustodyRebound";
 import { prepareHumanCustodyReboundBall } from "../compose/internal/prepareHumanCustodyReboundBall";
+import { prepareHumanHeldPoint } from "../compose/internal/prepareHumanHeldPoint";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanLevelTrack } from "../compose/prepared/prepareHumanLevelTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { putDownPlan } from "../handling/internal/putDownPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -84,25 +85,24 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { admitCustodyRest } from "./internal/admitCustodyRest";
 import { custodySiteExtent } from "./internal/custodySiteExtent";
+import { handoverContact } from "./internal/handoverContact";
 import { measureCustodyJuggle } from "./internal/measureCustodyJuggle";
 import { measureCustodyPace } from "./internal/measureCustodyPace";
-import { prepareCustodyBend } from "./internal/prepareCustodyBend";
 import { planSelectiveSetDown } from "./internal/planSelectiveSetDown";
+import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
+import { prepareCustodyAxialTurn } from "./internal/prepareCustodyAxialTurn";
+import { prepareCustodyBend } from "./internal/prepareCustodyBend";
 import { prepareCustodyCradle } from "./internal/prepareCustodyCradle";
 import { prepareCustodyJuggle } from "./internal/prepareCustodyJuggle";
-import { prepareCustodyAxialTurn } from "./internal/prepareCustodyAxialTurn";
+import { prepareCustodyOffer } from "./internal/prepareCustodyOffer";
+import { prepareCustodyPush } from "./internal/prepareCustodyPush";
 import { prepareCustodyShare } from "./internal/prepareCustodyShare";
 import { prepareCustodyStrikeRebound } from "./internal/prepareCustodyStrikeRebound";
-import { prepareCustodyPush } from "./internal/prepareCustodyPush";
 import { prepareCustodyToss } from "./internal/prepareCustodyToss";
 import { prepareFixedHeldPropRegrip } from "./internal/prepareFixedHeldPropRegrip";
-import { prepareHumanWristAttachment } from "./internal/prepareHumanWristAttachment";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import { humanHeldHold } from "../compose/internal/humanHeldHold";
-import { prepareHumanHeldPoint } from "../compose/internal/prepareHumanHeldPoint";
-import { handoverContact } from "./internal/handoverContact";
-import { prepareCustodyOffer } from "./internal/prepareCustodyOffer";
+import { prepareHumanWristAttachment } from "./internal/prepareHumanWristAttachment";
 
 /**
  * Who holds a prop and where it goes next: carried, set to rest, worn, mounted
@@ -214,7 +214,9 @@ export namespace AutoMovieMotionHumanCustody {
     side: AutoMovieHumanSide,
   ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanCustody.IWristAttachment {
     const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-    const socket = body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
+    const socket = body.surfaces.sockets[side === "left"
+      ? "gripLeft"
+      : "gripRight"];
     const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
       wrist,
       socket.bone,
@@ -291,7 +293,9 @@ export namespace AutoMovieMotionHumanCustody {
       );
       forward = AutoMovieEngineQuaternion.rotateVector(heading, { x: 0, y: 0, z: 1 });
     } else {
-      const before: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(context);
+      const before: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(
+        context,
+      );
       const shoulderFrame: IAutoMovieRigidTransform = prepareHumanFrame(context, {
         type: "link",
         link: shoulder,
@@ -396,7 +400,9 @@ export namespace AutoMovieMotionHumanCustody {
     );
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "setDown", length: motion.end, fixed: true, event: false }],
+        phases: [
+          { name: "setDown", length: motion.end, fixed: true, event: false },
+        ],
       });
     return {
       phases: { ...phases, events: (): IAutoMovieMotionEvent[] => [] },
@@ -491,10 +497,18 @@ export namespace AutoMovieMotionHumanCustody {
         reason: "a target or angle strike needs a drag-free prop",
         fix: "give the strike's initial velocity",
       });
-    const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
+    const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(
+      prop,
+    );
     const rebound: ReturnType<typeof prepareCustodyStrikeRebound> | undefined =
       aim.type === "deflect"
-        ? prepareCustodyStrikeRebound(context, reader, props.effector, aim, time)
+        ? prepareCustodyStrikeRebound(
+            context,
+            reader,
+            props.effector,
+            aim,
+            time,
+          )
         : undefined;
     const frame: IAutoMovieRigidTransform = rebound?.frame ?? reader.frame(filmTime);
     const velocity: IAutoMovieVector3 = aim.type === "deflect"
@@ -623,7 +637,9 @@ export namespace AutoMovieMotionHumanCustody {
         take: true,
         ...(props.grip === undefined ? {} : { grip: props.grip }),
       }),
-      prepareHumanPart({ events: transferEvent(props.phases.events(), "taken", time) }),
+      prepareHumanPart({
+        events: transferEvent(props.phases.events(), "taken", time),
+      }),
     ]);
   }
 
@@ -687,7 +703,9 @@ export namespace AutoMovieMotionHumanCustody {
         start: props.time,
       }),
       prepareHumanPart({
-        contacts: [humanCustodyGrip(side, props.prop, 0, time / props.phases.end, true)],
+        contacts: [
+          humanCustodyGrip(side, props.prop, 0, time / props.phases.end, true),
+        ],
         events: transferEvent(props.phases.events(), "released", time),
       }),
     ]);
@@ -2009,9 +2027,7 @@ export namespace AutoMovieMotionHumanCustody {
         fix: "take the prop back at an instant after the release",
       });
     const reboundProp: IAutoMovieMotionHumanProp | undefined =
-      aim.type === "rebound"
-        ? context.prop(props.prop).prop
-        : undefined;
+      aim.type === "rebound" ? context.prop(props.prop).prop : undefined;
     const restitution: number | undefined = reboundProp?.body?.restitution;
     if (aim.type === "rebound" && restitution === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -2030,7 +2046,9 @@ export namespace AutoMovieMotionHumanCustody {
     // ball, spinning off the surface's friction, not as a sliding point.
     const prop: IAutoMovieMotionHumanProp =
       reboundProp ?? context.prop(props.prop).prop;
-    const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
+    const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(
+      prop,
+    );
     // The grip offset comes from entry. The parts beneath pose that grip at
     // the launch and, for a rebound, at the return to the same hand.
     const heldFrame: (t: number) => IAutoMovieRigidTransform =
@@ -2398,9 +2416,7 @@ function passed<Instant extends string>(
       fix: "name a site of the held prop",
     });
   const occupied: string | undefined =
-    receiving === "left"
-      ? context.entry.holds.left
-      : context.entry.holds.right;
+    receiving === "left" ? context.entry.holds.left : context.entry.holds.right;
   if (occupied !== undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -2442,14 +2458,25 @@ function passed<Instant extends string>(
       fix: "close the receiving grip at least the overlap before the end",
     });
   const degrees: number = move.turn ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.within("move.turn", degrees, -FOREARM, FOREARM, "degrees");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "move.turn",
+    degrees,
+    -FOREARM,
+    FOREARM,
+    "degrees",
+  );
   const turn: IAutoMovieMotionHumanPreparedPart | undefined = degrees === 0
     ? undefined
     : prepareCustodyAxialTurn(context, held, move.site.site, degrees, {
-      start: window.start, end: window.end, through: release, motionEnd,
-    });
+        start: window.start,
+        end: window.end,
+        through: release,
+        motionEnd,
+      });
   const receivingContext: IAutoMovieMotionHumanActionContext =
-    turn === undefined ? context : withTurningProp(context, turn, held.prop, motionEnd);
+    turn === undefined
+      ? context
+      : withTurningProp(context, turn, held.prop, motionEnd);
   return joinHumanParts([
     ...(turn === undefined ? [] : [turn]),
     AutoMovieMotionHumanGrip.on(receivingContext, {
@@ -2504,8 +2531,11 @@ function withTurningProp(
       },
     }),
   };
-  return { ...under, prop: (subject: string): IAutoMovieMotionHumanPropReader =>
-    subject === prop ? reader : context.prop(subject) };
+  return {
+    ...under,
+    prop: (subject: string): IAutoMovieMotionHumanPropReader =>
+      subject === prop ? reader : context.prop(subject),
+  };
 }
 
 /*
@@ -2691,7 +2721,10 @@ function translatedGrip(
 ): IAutoMovieRigidTransform {
   return {
     rotation: frame.rotation,
-    position: AutoMovieEngineVector3.add(frame.position, AutoMovieEngineVector3.subtract(to, from)),
+    position: AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineVector3.subtract(to, from),
+    ),
   };
 }
 
@@ -2786,7 +2819,9 @@ function prepareBounced(
   const ball: (lift: number) => IHumanCustodyReboundBall =
     prepareHumanCustodyReboundBall(body, sphere);
   return (frame: IAutoMovieRigidTransform): IHumanCustodyReboundBall =>
-    ball(sphere.radius - AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre).y);
+    ball(
+      sphere.radius - AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre).y,
+    );
 }
 
 /*

@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieRigidTransform,

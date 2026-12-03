@@ -1,4 +1,7 @@
-import { AutoMovieEngineComposition, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineComposition,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -32,8 +35,14 @@ export async function test_motions_perform_chronological_proximity(): Promise<vo
     proximityDisplayFixture.performer(body, "independent", 2),
   ];
   const seed: string = "chronological-proximity";
-  const before = new AutoMovieMotionHumanPerformance({ composition: first.node, performers, seed });
-  const origin: IAutoMovieVector3 = proximityDisplayFixture.seat(before, "first")(0);
+  const before = new AutoMovieMotionHumanPerformance({
+    composition: first.node,
+    performers,
+    seed,
+  });
+  const origin: IAutoMovieVector3 = proximityDisplayFixture.seat(before, "first")(
+    0,
+  );
   const distance: number = 1 / 16;
   const start: number = 5 / 8;
   const reaction: number = 1 / 4;
@@ -41,47 +50,82 @@ export async function test_motions_perform_chronological_proximity(): Promise<vo
   const next: number = start + 1 / 2 - distance;
   const stale: number = start + (1 - (start - reaction) - distance) / 2;
   const refreshed: number = start + 1 - stop - distance;
-  TestValidator.predicate("the stale and committed paths reverse candidate order", stale < next && next < refreshed);
+  TestValidator.predicate(
+    "the stale and committed paths reverse candidate order",
+    stale < next && next < refreshed,
+  );
 
   const left = first.until({
     type: "proximity",
     proximity: {
       effector: "seat",
-      target: { kind: "point", frame: "world", at: { ...origin, x: origin.x + stop + distance } },
+      target: {
+        kind: "point",
+        frame: "world",
+        at: { ...origin, x: origin.x + stop + distance },
+      },
       distance,
     },
   });
   const nearPartner = partner.until({
     type: "proximity",
-    proximity: { effector: "seat", target: { kind: "person", subject: "first", region: "seat" }, distance },
+    proximity: {
+      effector: "seat",
+      target: { kind: "person", subject: "first", region: "seat" },
+      distance,
+    },
   });
   const nearIndependent = independent.until({
     type: "proximity",
     proximity: {
       effector: "seat",
-      target: { kind: "point", frame: "world", at: { ...origin, x: origin.x + 2 + 1 / 2 } },
+      target: {
+        kind: "point",
+        frame: "world",
+        at: { ...origin, x: origin.x + 2 + 1 / 2 },
+      },
       distance,
     },
   });
-  for (const order of [[nearPartner, nearIndependent], [nearIndependent, nearPartner]]) {
+  for (const order of [
+    [nearPartner, nearIndependent],
+    [nearIndependent, nearPartner],
+  ]) {
     const performance = new AutoMovieMotionHumanPerformance({
       composition: AutoMovieEngineComposition.sequence(
         left,
-        AutoMovieEngineComposition.parallel(...order.map((act) => AutoMovieEngineComposition.at("first", act, start))),
+        AutoMovieEngineComposition.parallel(
+          ...order.map((act) => AutoMovieEngineComposition.at("first", act, start)),
+        ),
       ),
       performers,
       seed,
     });
-    for (const [subject, expected] of [["first", stop], ["independent", next], ["partner", refreshed]] as const) {
-      const entry = performance.schedule.entries.find((e) => e.subject === subject)!;
-      TestValidator.predicate(`${subject} cuts on the displayed timeline`, entry.cut !== undefined && nclose(entry.end, expected, 1e-10));
+    for (const [subject, expected] of [
+      ["first", stop],
+      ["independent", next],
+      ["partner", refreshed],
+    ] as const) {
+      const entry = performance.schedule.entries.find(
+        (e) => e.subject === subject,
+      )!;
+      TestValidator.predicate(
+        `${subject} cuts on the displayed timeline`,
+        entry.cut !== undefined && nclose(entry.end, expected, 1e-10),
+      );
     }
     TestValidator.predicate(
       "the partner approaches the earlier performer's held material site",
-      nclose(AutoMovieEngineVector3.distance(
-        proximityDisplayFixture.seat(performance, "first")(refreshed - reaction),
-        proximityDisplayFixture.seat(performance, "partner")(refreshed),
-      ), distance, 1e-8),
+      nclose(
+        AutoMovieEngineVector3.distance(
+          proximityDisplayFixture.seat(performance, "first")(
+            refreshed - reaction,
+          ),
+          proximityDisplayFixture.seat(performance, "partner")(refreshed),
+        ),
+        distance,
+        1e-8,
+      ),
     );
   }
 }

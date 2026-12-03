@@ -49,7 +49,9 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  */
 export function test_motions_entity_vehicle_tracked(): void {
   const { entity, vehicle }: IFixture = fixture();
-  const placed: IAutoMovieEntity.IPrepared = AutoMovieEngineEntity.prepare(entity);
+  const placed: IAutoMovieEntity.IPrepared = AutoMovieEngineEntity.prepare(
+    entity,
+  );
   const route: Omit<IAutoMovieMotionTrajectory.ITrajectory, "legs"> = {
     start: { x: 0, z: 0, heading: 0 },
     time: 2,
@@ -79,7 +81,11 @@ export function test_motions_entity_vehicle_tracked(): void {
       vclose(rolled.leftLower!.position, first.leftLower!.position) &&
       vclose(rolled.rightLower!.position, first.rightLower!.position),
   );
-  const corner: IAutoMovieRigidTransform = local(forward, straight.when(2.25), "leftUpper");
+  const corner: IAutoMovieRigidTransform = local(
+    forward,
+    straight.when(2.25),
+    "leftUpper",
+  );
   TestValidator.predicate(
     "shoe winds down around the leading corner",
     vclose(corner.position, { x: 1, y: 0.75, z: 1 }) &&
@@ -90,7 +96,11 @@ export function test_motions_entity_vehicle_tracked(): void {
       }),
   );
   const unwrapped: IAutoMovieRigidTransform = local(forward, half, "leftUpper");
-  const wrapped: IAutoMovieRigidTransform = local(forward, straight.when(6.5), "leftUpper");
+  const wrapped: IAutoMovieRigidTransform = local(
+    forward,
+    straight.when(6.5),
+    "leftUpper",
+  );
   TestValidator.predicate(
     "a whole belt loop returns the shoe to the same material frame",
     vclose(wrapped.position, unwrapped.position) &&
@@ -106,7 +116,11 @@ export function test_motions_entity_vehicle_tracked(): void {
     legs: [{ kind: "straight", length: 3, reverse: true }],
   });
   const reverse: IAutoMovieMotionEntityPlan = drive(backing);
-  const before: IAutoMovieRigidTransform = local(reverse, backing.when(0.5), "leftUpper");
+  const before: IAutoMovieRigidTransform = local(
+    reverse,
+    backing.when(0.5),
+    "leftUpper",
+  );
   TestValidator.predicate(
     "reverse travel winds the shoe onto the rear vertical",
     vclose(before.position, { x: 1, y: 0.5, z: -1 }) &&
@@ -219,9 +233,12 @@ export function test_motions_entity_vehicle_tracked(): void {
   function drive(
     trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IAutoMovieMotionEntityPlan {
-    const result = AutoMovieMotionVehicle.drive({ trajectory, entity, vehicle });
-    if (!result.success)
-      throw new Error(result.axis + ": " + result.reason);
+    const result = AutoMovieMotionVehicle.drive({
+      trajectory,
+      entity,
+      vehicle,
+    });
+    if (!result.success) throw new Error(result.axis + ": " + result.reason);
     return result.plan;
   }
   function local(

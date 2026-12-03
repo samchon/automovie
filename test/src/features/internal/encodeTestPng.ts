@@ -14,21 +14,6 @@ const CRC_TABLE: Uint32Array = Uint32Array.from(
   },
 );
 
-function crc32(bytes: Uint8Array): number {
-  let c: number = 0xffffffff;
-  for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-function chunk(type: string, body: Uint8Array): Buffer {
-  const head: Buffer = Buffer.alloc(8);
-  head.writeUInt32BE(body.length, 0);
-  head.write(type, 4, "latin1");
-  const tail: Buffer = Buffer.alloc(4);
-  tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), body])), 0);
-  return Buffer.concat([head, body, tail]);
-}
-
 /**
  * Encode authored 8-bit samples as a base64 PNG with the requested filter per
  * scanline, independently of the viewer's decoder: filtering runs forward from
@@ -101,4 +86,19 @@ export function encodeTestPng(props: {
     ),
     chunk("IEND", new Uint8Array(0)),
   ]).toString("base64");
+}
+
+function crc32(bytes: Uint8Array): number {
+  let c: number = 0xffffffff;
+  for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function chunk(type: string, body: Uint8Array): Buffer {
+  const head: Buffer = Buffer.alloc(8);
+  head.writeUInt32BE(body.length, 0);
+  head.write(type, 4, "latin1");
+  const tail: Buffer = Buffer.alloc(4);
+  tail.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), body])), 0);
+  return Buffer.concat([head, body, tail]);
 }

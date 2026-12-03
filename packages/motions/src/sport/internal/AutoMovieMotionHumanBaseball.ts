@@ -21,30 +21,30 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanHandShape } from "../../compose/internal/humanHandShape";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionManner } from "../../compose/internal/motionManner";
-import { exercise } from "../../exercise/internal/exercise";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { baseballGroundBall } from "./baseballGroundBall";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
+import { exercise } from "../../exercise/internal/exercise";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { baseballGroundBall } from "./baseballGroundBall";
 
 /*
  * Baseball and softball positions without the bat's swing or the pitch : the
@@ -245,7 +245,6 @@ export namespace AutoMovieMotionHumanBaseball {
       humanBasePlants();
     const arm: number = m.upperArm + m.forearm;
 
-
     switch (p.kind) {
       case "catcherCrouch": {
         // Keep the hand guarded at the proximal edge of the thigh. The
@@ -264,10 +263,12 @@ export namespace AutoMovieMotionHumanBaseball {
           "grip",
           "fist",
         )();
-        const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface(grip)({
-          normal: { x: 0, y: 0, z: -1 },
-          forward: { x: 0, y: 1, z: 0 },
-        });
+        const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface(grip)(
+          {
+            normal: { x: 0, y: 0, z: -1 },
+            forward: { x: 0, y: 1, z: 0 },
+          },
+        );
         const wrist: IAutoMovieMotionHumanHand.IWrist = HumanHand.preparePlace(
           body,
           "right",

@@ -12,15 +12,15 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingPose,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanBearing,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRefusal,
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -28,6 +28,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
@@ -35,26 +39,25 @@ import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/au
 import { AutoMovieMotionHumanBearing } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { prepareReadHumanStance } from "../../../../../packages/motions/src/authoring/internal/prepareReadHumanStance";
-import { prepareHumanCarriedGrip } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedGrip";
+import { prepareCarriedHoldGeometry } from "../../../../../packages/motions/src/compose/internal/prepareCarriedHoldGeometry";
 import { prepareHumanCarriedCouplingPoseBones } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedCouplingPoseBones";
 import { prepareHumanCarriedCouplingPoseStance } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedCouplingPoseStance";
 import { prepareHumanCarriedCouplingPoseStood } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedCouplingPoseStood";
-import { prepareCarriedHoldGeometry } from "../../../../../packages/motions/src/compose/internal/prepareCarriedHoldGeometry";
+import { prepareHumanCarriedGrip } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedGrip";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
-import { motionCoupleContext } from "../../internal/motionCoupleContext";
-import { motionHumanBody } from "../../internal/motionHumanBody";
-import { nclose } from "../../internal/nclose";
-import { vclose } from "../../internal/vclose";
+import { prepareReadPreparedWeight } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedWeight";
 import { humanFrameHeading } from "../../../../../packages/motions/src/posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
+import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import {
   prepareHumanHandGoal,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanHandGoal";
 import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbGoalWorld";
-import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
-import { prepareReadPreparedWeight } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedWeight";
+import { motionCoupleContext } from "../../internal/motionCoupleContext";
+import { motionHumanBody } from "../../internal/motionHumanBody";
+import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 /**
  * A piggyback: the borne sternum on the bearer's upper back, the borne arms
@@ -157,494 +160,6 @@ const STANDS: Readonly<Record<Subject, IAutoMovieVector3>> = {
   b: { x: 0, y: 0, z: -0.4 },
   c: { x: -0.8, y: 0, z: 0 },
 };
-
-/**
- * A context of one performer of the cast, the meeting solving as the
- * performance would.
- */
-function context(
-  subject: Subject,
-  bodies: Readonly<Record<Subject, IAutoMovieMotionHumanBody>>,
-  solves: IAutoMovieMotionCoupling[],
-): IAutoMovieMotionHumanActionContext {
-  return motionCoupleContext(
-    subject,
-    {
-      a: { body: bodies.a, at: STANDS.a },
-      b: { body: bodies.b, at: STANDS.b },
-      c: { body: bodies.c, at: STANDS.c },
-    },
-    { bearer: "a", borne: "b", second: "c" },
-    solves,
-  );
-}
-/** The act's phases: a 0.4 s reach, a 2 s hold and a 0.4 s release. */
-function phases(
-  c: IAutoMovieMotionHumanActionContext,
-): IAutoMovieMotionHumanPhases<string> {
-  return AutoMovieMotionHumanPhases.sequence(c, {
-    phases: [
-      { name: "reach", length: 0.4 },
-      { name: "hold", length: 2, still: true },
-      { name: "release", length: 0.4 },
-    ],
-  });
-}
-
-/** The refusal a call throws, or null. */
-function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
-  try {
-    run();
-  } catch (error) {
-    if (error instanceof AutoMovieMotionHumanRefusal) return error;
-    throw error;
-  }
-  return null;
-}
-
-/** A region's surface point on a body in a posture, world metres. */
-function region(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  name: AutoMovieHumanoidRegion,
-): IAutoMovieVector3 {
-  const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-    body.surfaces.regions[name];
-  const pose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
-  const bone = body.poseResolution.prepareBones([frame.bone]).map(pose)[AutoMovieEngineBoneIndex[frame.bone]]!;
-  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(bone);
-}
-
-function readPart(
-  c: IAutoMovieMotionHumanActionContext,
-  clock: IAutoMovieMotionHumanPhases<string>,
-  part: IAutoMovieMotionHumanPreparedPart,
-) {
-  const read = AutoMovieMotionHumanEvaluator.prepareRead(
-    c.body,
-    preparePartMotion(c, clock, part),
-  );
-  return (time: number) => read(time, [], undefined, c.entry.posture);
-}
-
-/** Prepare a bearing part over the fixture's entered base. */
-function preparePartMotion(
-  c: IAutoMovieMotionHumanActionContext,
-  clock: IAutoMovieMotionHumanPhases<string>,
-  part: IAutoMovieMotionHumanPreparedPart,
-): IAutoMovieMotionHumanPrepared {
-  return AutoMovieMotionHumanAuthoring.prepare(c, {
-    phases: clock,
-    base: AutoMovieMotionHumanBase.entered(c, { phases: clock }),
-    parts: [part],
-  });
-}
-
-/** How far apart two locking palms may lie, metres: a hand's thickness. */
-const MEET: number = 0.05;
-
-interface IClaspHandReading {
-  palm: IAutoMovieVector3;
-  pelvis: IAutoMovieVector3;
-  anchor: IAutoMovieRigidTransform;
-  targetInAnchor?: IAutoMovieVector3;
-  targetInWorld?: IAutoMovieVector3;
-}
-
-interface IClaspReading {
-  gap: number;
-  first: IClaspHandReading;
-  second: IClaspHandReading;
-  frame: IAutoMovieMotionCoupling.IBearerFrame;
-  secondFloorOffset: IAutoMovieVector3;
-  diagnostics?: { first: unknown; second: unknown };
-}
-
-/**
- * The distance between the two helpers' locking palms at the middle of the
- * hold, each clasping the other's wrist under `at` (or, with `at` absent, at
- * the other's wrist as it stands): the first helper (`a`) at the origin facing
- * +Z, the second (`c`) where the coupling puts its anchor bone, as an author
- * staging the pair would place it.
- */
-function claspGap(
-  bodies: Readonly<Record<Subject, IAutoMovieMotionHumanBody>>,
-  at: AutoMovieHumanoidRegion | undefined,
-): IClaspReading {
-  const clasped = (
-    role: "bearer" | "second",
-    region: AutoMovieHumanoidRegion,
-    held: IAutoMovieMotionHumanBearing.ICoupleHold,
-  ): IAutoMovieMotionHumanBearing.ICoupleHold => ({
-    ...held,
-    grips: {
-      type: "bearer",
-      role,
-      region,
-      ...(at === undefined ? {} : { at }),
-    },
-  });
-  const key: IAutoMovieMotionHumanBearing.ICoupleKey = {
-    ...SUPPORTED,
-    holds: [null, clasped("second", "wristLeft", SUPPORTED.holds[1]!)],
-  };
-  const secondKey: IAutoMovieMotionHumanBearing.ICoupleKey = {
-    rests: SUPPORTED_LEFT.rests,
-    on: SUPPORTED_LEFT.on,
-    turn: SUPPORTED_LEFT.turn,
-    pitch: SUPPORTED_LEFT.pitch,
-    legs: SUPPORTED_LEFT.legs,
-    clings: SUPPORTED_LEFT.clings,
-    holds: [clasped("bearer", "wristRight", SUPPORTED_LEFT.holds[0]!), null],
-  };
-  const roles = { bearer: "a", borne: "b", second: "c" };
-  const solves: IAutoMovieMotionCoupling[] = [];
-  const plan = (
-    cast: Readonly<Record<string, motionCoupleContext.IMember>>,
-    who: "a" | "c",
-  ) => {
-    const c: IAutoMovieMotionHumanActionContext = motionCoupleContext(
-      who,
-      cast,
-      roles,
-      solves,
-    );
-    const p: IAutoMovieMotionHumanPhases<string> = phases(c);
-    const part = AutoMovieMotionHumanBearing.couple(c, {
-      role: who === "a" ? "bearer" : "second",
-      partners: TRIO,
-      key,
-      secondKey,
-      phases: p,
-      start: "hold",
-      end: "release",
-      reach: "start",
-      back: "end",
-    });
-    return { c, motion: preparePartMotion(c, p, part), coupling: solves.at(-1)! };
-  };
-  const cast: Record<string, motionCoupleContext.IMember> = {
-    a: { body: bodies.a, at: STANDS.a },
-    b: { body: bodies.b, at: STANDS.b },
-    c: { body: bodies.c, at: STANDS.c },
-  };
-  plan(cast, "a");
-  const coupling: IAutoMovieMotionCoupling = solves[0]!;
-  const frame = coupling.bearers!["second"]!;
-  const still = { incline: 0, depth: 0 };
-  const first: IAutoMovieResolvedBone = prepareHumanCarriedCouplingPoseStood(bodies.a)(still)[AutoMovieEngineBoneIndex[coupling.anchor]]!;
-  const own: IAutoMovieResolvedBone = prepareHumanCarriedCouplingPoseStood(bodies.c)(still)[AutoMovieEngineBoneIndex[frame.anchor]]!;
-  const yaw: number = humanFrameHeading(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(first.worldRotation, frame.rotation),
-      AutoMovieEngineQuaternion.inverse(own.worldRotation),
-    ),
-  );
-  const placed: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.add(
-      first.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        first.worldRotation,
-        frame.position,
-      ),
-    ),
-    AutoMovieEngineQuaternion.rotateVector(
-      humanFrameTurn(yaw),
-      own.worldPosition,
-    ),
-  );
-  const staged: Record<string, motionCoupleContext.IMember> = {
-    ...cast,
-    c: { body: bodies.c, at: { x: placed.x, y: 0, z: placed.z }, yaw },
-  };
-  const middle: number = 1.4;
-  function observe(
-    who: "a" | "c",
-    role: "bearer" | "second",
-    name: "palmRight" | "palmLeft",
-    anchor: AutoMovieHumanoidBone,
-  ): { reading: IClaspHandReading; diagnose: () => unknown } {
-    const body: IAutoMovieMotionHumanBody = bodies[who];
-    const surface = body.surfaces.regions[name];
-    const planned = plan(staged, who);
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, planned.motion);
-    const show = AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const pose = show(read(middle, [], undefined, planned.c.entry.posture));
-    const bones = body.poseResolution
-      .prepareBones([surface.bone, anchor, "hips"])
-      .map(pose);
-    const { worldPosition: position, worldRotation: rotation } =
-      bones[AutoMovieEngineBoneIndex[anchor]]!;
-    const palm: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-        surface,
-      )(bones[AutoMovieEngineBoneIndex[surface.bone]]!);
-    const target = coupling.contacts.find(
-      (contact): boolean =>
-        contact.kind === "bear" &&
-        contact.on.role === role &&
-        contact.on.region === name,
-    )?.at;
-    // `at` is measured in the first anchor. The second hand writes the same
-    // point in its own anchor before either arm is fitted.
-    const local: IAutoMovieVector3 | undefined =
-      target === undefined || role === "bearer"
-        ? target
-        : AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(frame.rotation),
-            AutoMovieEngineVector3.subtract(target, frame.position),
-          );
-    return {
-      reading: {
-        palm,
-        pelvis: bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
-        anchor: { position, rotation },
-        ...(local === undefined
-          ? {}
-          : {
-              targetInAnchor: local,
-              targetInWorld: AutoMovieEngineVector3.add(
-                position,
-                AutoMovieEngineQuaternion.rotateVector(rotation, local),
-              ),
-            }),
-      },
-      diagnose: () => {
-        try {
-          return diagnoseClaspHand(
-            planned.c,
-            planned.motion,
-            bodies.b,
-            planned.coupling,
-            role,
-            role === "bearer" ? key : secondKey,
-            middle,
-            pose,
-          );
-        } catch (error: unknown) {
-          return { error: String(error) };
-        }
-      },
-    };
-  }
-  const firstPalm = observe("a", "bearer", "palmRight", coupling.anchor);
-  const secondPalm = observe("c", "second", "palmLeft", frame.anchor);
-  const gap: number = AutoMovieEngineVector3.distance(
-    firstPalm.reading.palm,
-    secondPalm.reading.palm,
-  );
-  return {
-    gap,
-    first: firstPalm.reading,
-    second: secondPalm.reading,
-    frame,
-    secondFloorOffset: placed,
-    ...(at === undefined || gap <= MEET
-      ? {}
-      : { diagnostics: { first: firstPalm.diagnose(), second: secondPalm.diagnose() } }),
-  };
-}
-
-/** Trace the failed named hold from its arm writer through display. */
-function diagnoseClaspHand(
-  c: IAutoMovieMotionHumanActionContext,
-  motion: IAutoMovieMotionHumanPrepared,
-  borne: IAutoMovieMotionHumanBody,
-  coupling: IAutoMovieMotionCoupling,
-  role: "bearer" | "second",
-  key: IAutoMovieMotionHumanBearing.ICoupleKey,
-  time: number,
-  displayed: IAutoMoviePose,
-): unknown {
-  const { body } = c;
-  const side = role === "bearer" ? "right" : "left";
-  const limb = `${side}Arm` as const;
-  const slot = side === "left" ? 0 : 1;
-  const hand =
-    body.surfaces.regions[side === "left" ? "palmLeft" : "palmRight"];
-  const upper = `${side}UpperArm` as const;
-  const lower = `${side}LowerArm` as const;
-  const track = motion.tracks.find(
-    (part) => part.type === "posture" && part.name === "couple",
-  );
-  if (track?.type !== "posture")
-    return { tracks: motion.tracks.map((part) => part.type) };
-  const written = track.read(time);
-  const merged = AutoMovieMotionHumanEvaluator.prepareSample(body, motion, false)(
-    time,
-    [],
-    undefined,
-    c.entry.posture,
-  ).posture;
-
-  // Reopen the named grip on the same stance and with the same tangent and
-  // palm goal factories as the writer. The writer samples its prepared fit.
-  const authored = key.holds[slot]!;
-  const hold: IAutoMovieMotionHumanCarried.IHold = {
-    ...authored.place,
-    fingers: authored.fingers,
-    shape: authored.shape,
-  };
-  const row: IAutoMovieMotionHumanCarried.IRow = {
-    ...key,
-    mine: key.rests!,
-    theirs: key.on!,
-    holds: slot === 0 ? [hold, null] : [null, hold],
-  };
-  const { anchor, places } = prepareCarriedHoldGeometry(borne, coupling, row)(
-    role,
-  );
-  const anchorIndex: number = AutoMovieEngineBoneIndex[anchor];
-  const anchorBones = prepareHumanCarriedCouplingPoseBones(body, anchor, [
-    anchor,
-  ]);
-  const stance = prepareHumanCarriedCouplingPoseStance(body)({
-    incline: 0,
-    depth: 0,
-  });
-  const inverse = AutoMovieEngineQuaternion.inverse(
-    anchorBones(stance)[anchorIndex]!.worldRotation,
-  );
-  const held = places[slot]!;
-  const grip: IAutoMovieMotionHumanCarriedCouplingPose.IGrip = {
-    ...held,
-    normal: AutoMovieEngineQuaternion.rotateVector(inverse, {
-      x: 0,
-      y: -1,
-      z: 0,
-    }),
-    forward:
-      held.forward ??
-      AutoMovieEngineQuaternion.rotateVector(inverse, { x: 0, y: 0, z: 1 }),
-  };
-  const tangent = prepareHumanCarriedGrip(
-    body,
-    side,
-    anchor,
-    hold,
-    places[1 - slot] === null,
-  )(stance, grip);
-  const beneath = prepareReadHumanStance(c)(time);
-  const frame = anchorBones(beneath)[anchorIndex]!;
-  const rotate = (direction: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, direction);
-  const world = prepareHumanHandGoal(body, side, {
-    bend: "front",
-    shape: hold.shape,
-  })(
-    beneath,
-    {
-      point: AutoMovieEngineVector3.add(frame.worldPosition, rotate(grip.point)),
-      normal: rotate(grip.normal),
-    },
-    tangent === undefined ? undefined : rotate(tangent),
-  );
-  const unturn = AutoMovieEngineQuaternion.inverse(frame.worldRotation);
-  const inAnchor = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
-      unturn,
-      AutoMovieEngineVector3.subtract(point, frame.worldPosition),
-    );
-  const goal: IAutoMovieHumanLimbGoal = {
-    ...world,
-    point: inAnchor(world.point),
-    bend: inAnchor(world.bend),
-    rotation: AutoMovieEngineQuaternion.multiply(unturn, world.rotation!),
-    on: anchor,
-    clearanceOn: grip.clearance,
-  };
-  const open = prepareResolveHumanPosture(body)({
-    ...beneath,
-    limbs: { ...beneath.limbs, [limb]: goal },
-  });
-  const asked = prepareHumanLimbGoalWorld(body, limb)(open.pose, goal);
-  const bones = body.poseResolution.prepareBones([upper, lower, hand.bone]);
-  const palm = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(hand);
-  function contact(
-    position: IAutoMovieVector3,
-    rotation: IAutoMovieQuaternion,
-  ): IAutoMovieVector3 {
-    return goal.contact === undefined
-      ? position
-      : AutoMovieEngineVector3.add(
-          position,
-          AutoMovieEngineQuaternion.rotateVector(rotation, goal.contact),
-        );
-  }
-  function measure(pose: IAutoMoviePose) {
-    const resolved = bones.map(pose);
-    const wrist = resolved[AutoMovieEngineBoneIndex[hand.bone]]!;
-    return {
-      shoulder: resolved[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
-      elbow: resolved[AutoMovieEngineBoneIndex[lower]]!.worldPosition,
-      wrist: wrist.worldPosition,
-      palm: palm(wrist),
-      contact: contact(wrist.worldPosition, wrist.worldRotation),
-    };
-  }
-  function rawPose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
-    return {
-      skeleton: body.skeleton.id,
-      root: AutoMovieEngineTransform.of(
-        posture.root,
-        humanPostureHeading(posture),
-      ),
-      joints: (Object.keys(posture.joints) as AutoMovieHumanoidBone[]).map(
-        (bone) => {
-          const [flexion, abduction, twist] = posture.joints[bone]!;
-          return { bone, flexion, abduction, twist };
-        },
-      ),
-    };
-  }
-  const fitted = measure(open.pose);
-  function clearance(parts: readonly IAutoMovieMotionHumanColliders.IPlaced[]) {
-    return parts.map(({ bone, pose, shapes }) => {
-      const distances = shapes.map((shape) =>
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
-      );
-      return {
-        bone,
-        goalWrist: Math.min(
-          ...distances.map((distance) => distance(asked.point, asked.point)),
-        ),
-        openForearm: Math.min(
-          ...distances.map((distance) => distance(fitted.elbow, fitted.wrist)),
-        ),
-      };
-    });
-  }
-  return {
-    track: {
-      channels: track.channels,
-      start: track.start,
-      end: track.end,
-      weight: prepareReadPreparedWeight(track)(time),
-      openGoal: written.limbs[limb] ?? null,
-    },
-    goal: {
-      anchor,
-      wrist: asked.point,
-      bend: asked.bend,
-      rotation: asked.rotation,
-      contact: contact(asked.point, asked.rotation!),
-    },
-    reach: {
-      wristDistance: AutoMovieEngineVector3.distance(fitted.shoulder, asked.point),
-      armLength: body.measure.upperArm + body.measure.forearm,
-    },
-    openBeforeProjection: fitted,
-    openAfterProjection: measure(body.projection(open.pose)),
-    openSeed: open.seeds[limb],
-    rawWriter: measure(rawPose(written)),
-    rawMerged: measure(rawPose(merged)),
-    display: measure(displayed),
-    colliders: {
-      clear: clearance(asked.clear ?? []),
-      rests: clearance(asked.rests ?? []),
-    },
-  };
-}
 
 /**
  * `AutoMovieMotionHumanBearing.couple` gives each role of a body borne on
@@ -1044,4 +559,512 @@ export function test_motions_authoring_bearing_couple(): void {
       found !== null && found.kind === kind && found.axis === axis,
     );
   }
+}
+/**
+ * A context of one performer of the cast, the meeting solving as the
+ * performance would.
+ */
+function context(
+  subject: Subject,
+  bodies: Readonly<Record<Subject, IAutoMovieMotionHumanBody>>,
+  solves: IAutoMovieMotionCoupling[],
+): IAutoMovieMotionHumanActionContext {
+  return motionCoupleContext(
+    subject,
+    {
+      a: { body: bodies.a, at: STANDS.a },
+      b: { body: bodies.b, at: STANDS.b },
+      c: { body: bodies.c, at: STANDS.c },
+    },
+    { bearer: "a", borne: "b", second: "c" },
+    solves,
+  );
+}
+
+/** The act's phases: a 0.4 s reach, a 2 s hold and a 0.4 s release. */
+function phases(
+  c: IAutoMovieMotionHumanActionContext,
+): IAutoMovieMotionHumanPhases<string> {
+  return AutoMovieMotionHumanPhases.sequence(c, {
+    phases: [
+      { name: "reach", length: 0.4 },
+      { name: "hold", length: 2, still: true },
+      { name: "release", length: 0.4 },
+    ],
+  });
+}
+
+/** The refusal a call throws, or null. */
+function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof AutoMovieMotionHumanRefusal) return error;
+    throw error;
+  }
+  return null;
+}
+
+/** A region's surface point on a body in a posture, world metres. */
+function region(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+  name: AutoMovieHumanoidRegion,
+): IAutoMovieVector3 {
+  const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
+    body.surfaces.regions[name];
+  const pose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
+  const bone = body.poseResolution.prepareBones([frame.bone]).map(
+    pose,
+  )[AutoMovieEngineBoneIndex[frame.bone]]!;
+  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
+    bone,
+  );
+}
+
+function readPart(
+  c: IAutoMovieMotionHumanActionContext,
+  clock: IAutoMovieMotionHumanPhases<string>,
+  part: IAutoMovieMotionHumanPreparedPart,
+) {
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(
+    c.body,
+    preparePartMotion(c, clock, part),
+  );
+  return (time: number) => read(time, [], undefined, c.entry.posture);
+}
+
+/** Prepare a bearing part over the fixture's entered base. */
+function preparePartMotion(
+  c: IAutoMovieMotionHumanActionContext,
+  clock: IAutoMovieMotionHumanPhases<string>,
+  part: IAutoMovieMotionHumanPreparedPart,
+): IAutoMovieMotionHumanPrepared {
+  return AutoMovieMotionHumanAuthoring.prepare(c, {
+    phases: clock,
+    base: AutoMovieMotionHumanBase.entered(c, { phases: clock }),
+    parts: [part],
+  });
+}
+
+/** How far apart two locking palms may lie, metres: a hand's thickness. */
+const MEET: number = 0.05;
+
+interface IClaspHandReading {
+  palm: IAutoMovieVector3;
+  pelvis: IAutoMovieVector3;
+  anchor: IAutoMovieRigidTransform;
+  targetInAnchor?: IAutoMovieVector3;
+  targetInWorld?: IAutoMovieVector3;
+}
+
+interface IClaspReading {
+  gap: number;
+  first: IClaspHandReading;
+  second: IClaspHandReading;
+  frame: IAutoMovieMotionCoupling.IBearerFrame;
+  secondFloorOffset: IAutoMovieVector3;
+  diagnostics?: { first: unknown; second: unknown };
+}
+
+/**
+ * The distance between the two helpers' locking palms at the middle of the
+ * hold, each clasping the other's wrist under `at` (or, with `at` absent, at
+ * the other's wrist as it stands): the first helper (`a`) at the origin facing
+ * +Z, the second (`c`) where the coupling puts its anchor bone, as an author
+ * staging the pair would place it.
+ */
+function claspGap(
+  bodies: Readonly<Record<Subject, IAutoMovieMotionHumanBody>>,
+  at: AutoMovieHumanoidRegion | undefined,
+): IClaspReading {
+  const clasped = (
+    role: "bearer" | "second",
+    region: AutoMovieHumanoidRegion,
+    held: IAutoMovieMotionHumanBearing.ICoupleHold,
+  ): IAutoMovieMotionHumanBearing.ICoupleHold => ({
+    ...held,
+    grips: {
+      type: "bearer",
+      role,
+      region,
+      ...(at === undefined ? {} : { at }),
+    },
+  });
+  const key: IAutoMovieMotionHumanBearing.ICoupleKey = {
+    ...SUPPORTED,
+    holds: [null, clasped("second", "wristLeft", SUPPORTED.holds[1]!)],
+  };
+  const secondKey: IAutoMovieMotionHumanBearing.ICoupleKey = {
+    rests: SUPPORTED_LEFT.rests,
+    on: SUPPORTED_LEFT.on,
+    turn: SUPPORTED_LEFT.turn,
+    pitch: SUPPORTED_LEFT.pitch,
+    legs: SUPPORTED_LEFT.legs,
+    clings: SUPPORTED_LEFT.clings,
+    holds: [clasped("bearer", "wristRight", SUPPORTED_LEFT.holds[0]!), null],
+  };
+  const roles = { bearer: "a", borne: "b", second: "c" };
+  const solves: IAutoMovieMotionCoupling[] = [];
+  const plan = (
+    cast: Readonly<Record<string, motionCoupleContext.IMember>>,
+    who: "a" | "c",
+  ) => {
+    const c: IAutoMovieMotionHumanActionContext = motionCoupleContext(
+      who,
+      cast,
+      roles,
+      solves,
+    );
+    const p: IAutoMovieMotionHumanPhases<string> = phases(c);
+    const part = AutoMovieMotionHumanBearing.couple(c, {
+      role: who === "a" ? "bearer" : "second",
+      partners: TRIO,
+      key,
+      secondKey,
+      phases: p,
+      start: "hold",
+      end: "release",
+      reach: "start",
+      back: "end",
+    });
+    return {
+      c,
+      motion: preparePartMotion(c, p, part),
+      coupling: solves.at(-1)!,
+    };
+  };
+  const cast: Record<string, motionCoupleContext.IMember> = {
+    a: { body: bodies.a, at: STANDS.a },
+    b: { body: bodies.b, at: STANDS.b },
+    c: { body: bodies.c, at: STANDS.c },
+  };
+  plan(cast, "a");
+  const coupling: IAutoMovieMotionCoupling = solves[0]!;
+  const frame = coupling.bearers!["second"]!;
+  const still = { incline: 0, depth: 0 };
+  const first: IAutoMovieResolvedBone = prepareHumanCarriedCouplingPoseStood(bodies.a)(
+    still,
+  )[AutoMovieEngineBoneIndex[coupling.anchor]]!;
+  const own: IAutoMovieResolvedBone = prepareHumanCarriedCouplingPoseStood(bodies.c)(
+    still,
+  )[AutoMovieEngineBoneIndex[frame.anchor]]!;
+  const yaw: number = humanFrameHeading(
+    AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.multiply(first.worldRotation, frame.rotation),
+      AutoMovieEngineQuaternion.inverse(own.worldRotation),
+    ),
+  );
+  const placed: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieEngineVector3.add(
+      first.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(
+        first.worldRotation,
+        frame.position,
+      ),
+    ),
+    AutoMovieEngineQuaternion.rotateVector(
+      humanFrameTurn(yaw),
+      own.worldPosition,
+    ),
+  );
+  const staged: Record<string, motionCoupleContext.IMember> = {
+    ...cast,
+    c: { body: bodies.c, at: { x: placed.x, y: 0, z: placed.z }, yaw },
+  };
+  const middle: number = 1.4;
+  function observe(
+    who: "a" | "c",
+    role: "bearer" | "second",
+    name: "palmRight" | "palmLeft",
+    anchor: AutoMovieHumanoidBone,
+  ): { reading: IClaspHandReading; diagnose: () => unknown } {
+    const body: IAutoMovieMotionHumanBody = bodies[who];
+    const surface = body.surfaces.regions[name];
+    const planned = plan(staged, who);
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(
+      body,
+      planned.motion,
+    );
+    const show = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const pose = show(read(middle, [], undefined, planned.c.entry.posture));
+    const bones = body.poseResolution
+      .prepareBones([surface.bone, anchor, "hips"])
+      .map(pose);
+    const { worldPosition: position, worldRotation: rotation } =
+      bones[AutoMovieEngineBoneIndex[anchor]]!;
+    const palm: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        surface,
+      )(bones[AutoMovieEngineBoneIndex[surface.bone]]!);
+    const target = coupling.contacts.find(
+      (contact): boolean =>
+        contact.kind === "bear" &&
+        contact.on.role === role &&
+        contact.on.region === name,
+    )?.at;
+    // `at` is measured in the first anchor. The second hand writes the same
+    // point in its own anchor before either arm is fitted.
+    const local: IAutoMovieVector3 | undefined =
+      target === undefined || role === "bearer"
+        ? target
+        : AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(frame.rotation),
+            AutoMovieEngineVector3.subtract(target, frame.position),
+          );
+    return {
+      reading: {
+        palm,
+        pelvis: bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+        anchor: { position, rotation },
+        ...(local === undefined
+          ? {}
+          : {
+              targetInAnchor: local,
+              targetInWorld: AutoMovieEngineVector3.add(
+                position,
+                AutoMovieEngineQuaternion.rotateVector(rotation, local),
+              ),
+            }),
+      },
+      diagnose: () => {
+        try {
+          return diagnoseClaspHand(
+            planned.c,
+            planned.motion,
+            bodies.b,
+            planned.coupling,
+            role,
+            role === "bearer" ? key : secondKey,
+            middle,
+            pose,
+          );
+        } catch (error: unknown) {
+          return { error: String(error) };
+        }
+      },
+    };
+  }
+  const firstPalm = observe("a", "bearer", "palmRight", coupling.anchor);
+  const secondPalm = observe("c", "second", "palmLeft", frame.anchor);
+  const gap: number = AutoMovieEngineVector3.distance(
+    firstPalm.reading.palm,
+    secondPalm.reading.palm,
+  );
+  return {
+    gap,
+    first: firstPalm.reading,
+    second: secondPalm.reading,
+    frame,
+    secondFloorOffset: placed,
+    ...(at === undefined || gap <= MEET
+      ? {}
+      : { diagnostics: { first: firstPalm.diagnose(), second: secondPalm.diagnose() } }),
+  };
+}
+
+/** Trace the failed named hold from its arm writer through display. */
+function diagnoseClaspHand(
+  c: IAutoMovieMotionHumanActionContext,
+  motion: IAutoMovieMotionHumanPrepared,
+  borne: IAutoMovieMotionHumanBody,
+  coupling: IAutoMovieMotionCoupling,
+  role: "bearer" | "second",
+  key: IAutoMovieMotionHumanBearing.ICoupleKey,
+  time: number,
+  displayed: IAutoMoviePose,
+): unknown {
+  const { body } = c;
+  const side = role === "bearer" ? "right" : "left";
+  const limb = `${side}Arm` as const;
+  const slot = side === "left" ? 0 : 1;
+  const hand =
+    body.surfaces.regions[side === "left" ? "palmLeft" : "palmRight"];
+  const upper = `${side}UpperArm` as const;
+  const lower = `${side}LowerArm` as const;
+  const track = motion.tracks.find(
+    (part) => part.type === "posture" && part.name === "couple",
+  );
+  if (track?.type !== "posture")
+    return { tracks: motion.tracks.map((part) => part.type) };
+  const written = track.read(time);
+  const merged = AutoMovieMotionHumanEvaluator.prepareSample(body, motion, false)(
+    time,
+    [],
+    undefined,
+    c.entry.posture,
+  ).posture;
+
+  // Reopen the named grip on the same stance and with the same tangent and
+  // palm goal factories as the writer. The writer samples its prepared fit.
+  const authored = key.holds[slot]!;
+  const hold: IAutoMovieMotionHumanCarried.IHold = {
+    ...authored.place,
+    fingers: authored.fingers,
+    shape: authored.shape,
+  };
+  const row: IAutoMovieMotionHumanCarried.IRow = {
+    ...key,
+    mine: key.rests!,
+    theirs: key.on!,
+    holds: slot === 0 ? [hold, null] : [null, hold],
+  };
+  const { anchor, places } = prepareCarriedHoldGeometry(borne, coupling, row)(
+    role,
+  );
+  const anchorIndex: number = AutoMovieEngineBoneIndex[anchor];
+  const anchorBones = prepareHumanCarriedCouplingPoseBones(body, anchor, [
+    anchor,
+  ]);
+  const stance = prepareHumanCarriedCouplingPoseStance(body)({
+    incline: 0,
+    depth: 0,
+  });
+  const inverse = AutoMovieEngineQuaternion.inverse(
+    anchorBones(stance)[anchorIndex]!.worldRotation,
+  );
+  const held = places[slot]!;
+  const grip: IAutoMovieMotionHumanCarriedCouplingPose.IGrip = {
+    ...held,
+    normal: AutoMovieEngineQuaternion.rotateVector(inverse, {
+      x: 0,
+      y: -1,
+      z: 0,
+    }),
+    forward:
+      held.forward ??
+      AutoMovieEngineQuaternion.rotateVector(inverse, { x: 0, y: 0, z: 1 }),
+  };
+  const tangent = prepareHumanCarriedGrip(
+    body,
+    side,
+    anchor,
+    hold,
+    places[1 - slot] === null,
+  )(stance, grip);
+  const beneath = prepareReadHumanStance(c)(time);
+  const frame = anchorBones(beneath)[anchorIndex]!;
+  const rotate = (direction: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, direction);
+  const world = prepareHumanHandGoal(body, side, {
+    bend: "front",
+    shape: hold.shape,
+  })(
+    beneath,
+    {
+      point: AutoMovieEngineVector3.add(frame.worldPosition, rotate(grip.point)),
+      normal: rotate(grip.normal),
+    },
+    tangent === undefined ? undefined : rotate(tangent),
+  );
+  const unturn = AutoMovieEngineQuaternion.inverse(frame.worldRotation);
+  const inAnchor = (point: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieEngineQuaternion.rotateVector(
+      unturn,
+      AutoMovieEngineVector3.subtract(point, frame.worldPosition),
+    );
+  const goal: IAutoMovieHumanLimbGoal = {
+    ...world,
+    point: inAnchor(world.point),
+    bend: inAnchor(world.bend),
+    rotation: AutoMovieEngineQuaternion.multiply(unturn, world.rotation!),
+    on: anchor,
+    clearanceOn: grip.clearance,
+  };
+  const open = prepareResolveHumanPosture(body)({
+    ...beneath,
+    limbs: { ...beneath.limbs, [limb]: goal },
+  });
+  const asked = prepareHumanLimbGoalWorld(body, limb)(open.pose, goal);
+  const bones = body.poseResolution.prepareBones([upper, lower, hand.bone]);
+  const palm = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    hand,
+  );
+  function contact(
+    position: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieVector3 {
+    return goal.contact === undefined
+      ? position
+      : AutoMovieEngineVector3.add(
+          position,
+          AutoMovieEngineQuaternion.rotateVector(rotation, goal.contact),
+        );
+  }
+  function measure(pose: IAutoMoviePose) {
+    const resolved = bones.map(pose);
+    const wrist = resolved[AutoMovieEngineBoneIndex[hand.bone]]!;
+    return {
+      shoulder: resolved[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
+      elbow: resolved[AutoMovieEngineBoneIndex[lower]]!.worldPosition,
+      wrist: wrist.worldPosition,
+      palm: palm(wrist),
+      contact: contact(wrist.worldPosition, wrist.worldRotation),
+    };
+  }
+  function rawPose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
+    return {
+      skeleton: body.skeleton.id,
+      root: AutoMovieEngineTransform.of(
+        posture.root,
+        humanPostureHeading(posture),
+      ),
+      joints: (Object.keys(posture.joints) as AutoMovieHumanoidBone[]).map(
+        (bone) => {
+          const [flexion, abduction, twist] = posture.joints[bone]!;
+          return { bone, flexion, abduction, twist };
+        },
+      ),
+    };
+  }
+  const fitted = measure(open.pose);
+  function clearance(parts: readonly IAutoMovieMotionHumanColliders.IPlaced[]) {
+    return parts.map(({ bone, pose, shapes }) => {
+      const distances = shapes.map((shape) =>
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
+      );
+      return {
+        bone,
+        goalWrist: Math.min(
+          ...distances.map((distance) => distance(asked.point, asked.point)),
+        ),
+        openForearm: Math.min(
+          ...distances.map((distance) => distance(fitted.elbow, fitted.wrist)),
+        ),
+      };
+    });
+  }
+  return {
+    track: {
+      channels: track.channels,
+      start: track.start,
+      end: track.end,
+      weight: prepareReadPreparedWeight(track)(time),
+      openGoal: written.limbs[limb] ?? null,
+    },
+    goal: {
+      anchor,
+      wrist: asked.point,
+      bend: asked.bend,
+      rotation: asked.rotation,
+      contact: contact(asked.point, asked.rotation!),
+    },
+    reach: {
+      wristDistance: AutoMovieEngineVector3.distance(
+        fitted.shoulder,
+        asked.point,
+      ),
+      armLength: body.measure.upperArm + body.measure.forearm,
+    },
+    openBeforeProjection: fitted,
+    openAfterProjection: measure(body.projection(open.pose)),
+    openSeed: open.seeds[limb],
+    rawWriter: measure(rawPose(written)),
+    rawMerged: measure(rawPose(merged)),
+    display: measure(displayed),
+    colliders: {
+      clear: clearance(asked.clear ?? []),
+      rests: clearance(asked.rests ?? []),
+    },
+  };
 }

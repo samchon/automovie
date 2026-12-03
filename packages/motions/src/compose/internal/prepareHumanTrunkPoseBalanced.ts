@@ -1,11 +1,14 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BALANCE_REACH } from "./HUMAN_BALANCE_REACH";
+import { placeHumanRoot } from "./placeHumanRoot";
 import { prepareHumanBalanceMargin } from "./prepareHumanBalanceMargin";
 import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
 import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { placeHumanRoot } from "./placeHumanRoot";
 
 /*
  * The hips' backward shift along the heading that puts the centre of mass of

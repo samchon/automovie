@@ -34,22 +34,10 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
-import { prepareBaseEntryGrip } from "./prepareBaseEntryGrip";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
+import { prepareBaseEntryGrip } from "./prepareBaseEntryGrip";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { readHumanFrameProp } from "./readHumanFrameProp";
-
-interface IHandhold {
-  subject: string;
-  site: string;
-  frame: IAutoMovieRigidTransform;
-}
-
-interface IShift {
-  bearing: AutoMovieHumanSide;
-  fixed: IAutoMovieHumanLimbGoal;
-  move: (t: number) => IAutoMovieHumanLimbGoal;
-}
 
 /**
  * Prepare continuous support transfers on stationary named overhead holds.
@@ -72,8 +60,8 @@ export function prepareBaseHandsCourse(
       fix: "give the first grip and at least one next hold",
     });
   const readers: Map<string, IAutoMovieMotionHumanPropReader> = new Map();
-  const holds: readonly IHandhold[] = route.holds.map(
-    (target, i): IHandhold => bindHold(context, readers, target, i),
+  const holds: readonly IHandhold[] = route.holds.map((target, i): IHandhold =>
+    bindHold(context, readers, target, i),
   );
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const pose: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(0);
@@ -89,7 +77,10 @@ export function prepareBaseHandsCourse(
   const entered: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(body, {
     side: first,
   })(bones).position;
-  const miss: number = AutoMovieEngineVector3.distance(entered, handhold.frame.position);
+  const miss: number = AutoMovieEngineVector3.distance(
+    entered,
+    handhold.frame.position,
+  );
   if (miss > AutoMovieEngineFilmTolerance.SITE)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach", axis: "route.holds[0]", value: miss,
@@ -127,15 +118,30 @@ export function prepareBaseHandsCourse(
   for (const [subject, reader] of readers) admitStationary(context, subject, reader, horizon ?? clock.end);
 
   const setHand: ReturnType<typeof prepareHangHands> = prepareHangHands(body);
-  const grips: readonly IAutoMovieHumanLimbGoal[] = holds.map(({ frame }, i): IAutoMovieHumanLimbGoal => {
-    if (i === 0) return initial[first];
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP);
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, ACROSS);
-    return { ...setHand(normal, along)(side(i))(pose, frame.position), planted: true, reach: "exact" };
-  });
+  const grips: readonly IAutoMovieHumanLimbGoal[] = holds.map(
+    ({ frame }, i): IAutoMovieHumanLimbGoal => {
+      if (i === 0) return initial[first];
+      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        UP,
+      );
+      const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        ACROSS,
+      );
+      return {
+        ...setHand(normal, along)(side(i))(pose, frame.position),
+        planted: true,
+        reach: "exact",
+      };
+    },
+  );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const windows: readonly AutoMovieEngineMotionBrachiation.IHold[] = clock.holds.slice(0, -1);
+  const windows: readonly AutoMovieEngineMotionBrachiation.IHold[] = clock.holds.slice(
+    0,
+    -1,
+  );
   const shifts: readonly IShift[] = windows.map(({ hold, start, end }): IShift => {
     const from: IAutoMovieHumanLimbGoal = hold === 0 ? initial[spare] : grips[hold - 1]!;
     const into: IAutoMovieHumanLimbGoal = grips[hold + 1]!;
@@ -173,7 +179,10 @@ export function prepareBaseHandsCourse(
       start: start / clock.end,
       end: Math.min(clock.end, end) / clock.end,
       support: {
-        kind: "prop", subject: holds[hold]!.subject, point: holds[hold]!.site, carries: false,
+        kind: "prop",
+        subject: holds[hold]!.subject,
+        point: holds[hold]!.site,
+        carries: false,
       },
     }),
   );
@@ -187,27 +196,40 @@ export function prepareBaseHandsCourse(
     ),
     posture(t): IAutoMovieMotionHumanPosture {
       const { position }: IAutoMovieRigidTransform = clock.at(t).transform;
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(position, opening);
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        position,
+        opening,
+      );
       const terminal: boolean = t >= clock.end;
       const shift: IShift = shifts[segment(t)]!;
-      const moving: IAutoMovieHumanLimbGoal = terminal ? grips.at(-1)! : shift.move(t);
-      const fixed: IAutoMovieHumanLimbGoal = terminal ? { ...shift.fixed, planted: false } : shift.fixed;
+      const moving: IAutoMovieHumanLimbGoal = terminal
+        ? grips.at(-1)!
+        : shift.move(t);
+      const fixed: IAutoMovieHumanLimbGoal = terminal
+        ? { ...shift.fixed, planted: false }
+        : shift.fixed;
       return {
         ...pose,
-        root: AutoMovieEngineVector3.add(pose.root, swings ? delta : { ...delta, y: 0 }),
+        root: AutoMovieEngineVector3.add(
+          pose.root,
+          swings ? delta : { ...delta, y: 0 },
+        ),
         limbs: shift.bearing === "left"
           ? { leftArm: fixed, rightArm: moving }
           : { rightArm: fixed, leftArm: moving },
       };
     },
   };
-  return planHumanAction(trajectoryArmGoal({
-    context,
-    plan,
-    side: first,
-    with: [{ side: spare }],
-    span: { start: 0, ready: 0, relax: clock.end, end: clock.end },
-  }), { settled: true });
+  return planHumanAction(
+    trajectoryArmGoal({
+      context,
+      plan,
+      side: first,
+      with: [{ side: spare }],
+      span: { start: 0, ready: 0, relax: clock.end, end: clock.end },
+    }),
+    { settled: true },
+  );
 
   function side(i: number): AutoMovieHumanSide {
     return i % 2 === 0 ? first : spare;
@@ -224,6 +246,18 @@ export function prepareBaseHandsCourse(
       reach: "exact",
     };
   }
+}
+
+interface IHandhold {
+  subject: string;
+  site: string;
+  frame: IAutoMovieRigidTransform;
+}
+
+interface IShift {
+  bearing: AutoMovieHumanSide;
+  fixed: IAutoMovieHumanLimbGoal;
+  move: (t: number) => IAutoMovieHumanLimbGoal;
 }
 
 /** Bind a named site without treating a moving actor or prop as a fixed rail. */
@@ -250,7 +284,9 @@ function bindHold(
     }
   }
   throw new AutoMovieMotionHumanRefusal({
-    kind: "affordance", axis: `route.holds[${i}]`, value: target,
+    kind: "affordance",
+    axis: `route.holds[${i}]`,
+    value: target,
     reason: "a continuous course bears on a named site on a fixed prop",
     fix: "give a prop and its bar, rope or ledge site",
   });
@@ -271,7 +307,9 @@ function admitStationary(
   );
   if (fixed) return;
   throw new AutoMovieMotionHumanRefusal({
-    kind: "affordance", axis: "route.holds", value: subject,
+    kind: "affordance",
+    axis: "route.holds",
+    value: subject,
     reason: "a continuous course needs stationary holds through its end",
     fix: "use a stationary bar or ledge",
   });
@@ -284,7 +322,9 @@ function firstHand(context: IAutoMovieMotionHumanActionContext, first: IHandhold
     if (entered(side, ({ subject, point }) => subject === first.subject && point === first.site)) return side;
   }
   throw new AutoMovieMotionHumanRefusal({
-    kind: "base", axis: "route.holds[0]", value: first.site,
+    kind: "base",
+    axis: "route.holds[0]",
+    value: first.site,
     reason: "neither hand enters holding the first site",
     fix: "start hanging from the first hold",
   });

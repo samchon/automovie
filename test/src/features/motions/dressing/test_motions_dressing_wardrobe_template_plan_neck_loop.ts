@@ -40,7 +40,9 @@ const IDENTITY: IAutoMovieRigidTransform = {
  */
 export async function test_motions_dressing_wardrobe_template_plan_neck_loop(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const recipient: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
+  const recipient: IAutoMovieMotionHumanBody = await humanFixtureBody(
+    "f-small",
+  );
   const partner: IAutoMovieMotionHumanActionContext = motionActionContext(
     recipient,
     {},
@@ -104,11 +106,16 @@ export async function test_motions_dressing_wardrobe_template_plan_neck_loop(): 
       posture,
       props: [prop],
       holds: { left: prop.subject, right: prop.subject },
-      partners: [{
-        subject: params.partner,
-        body: recipient,
-        plan: syntheticHumanPlan({ duration: 3, posture: partner.entry.posture }),
-      }],
+      partners: [
+        {
+          subject: params.partner,
+          body: recipient,
+          plan: syntheticHumanPlan({
+            duration: 3,
+            posture: partner.entry.posture,
+          }),
+        },
+      ],
     });
   const motion: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanWardrobe.placeOverHead(context);
@@ -118,7 +125,9 @@ export async function test_motions_dressing_wardrobe_template_plan_neck_loop(): 
   for (const [event, time] of [
     ["lifted", 1], ["placed", 2], ["release", 2.25], ["relax", 2.75],
   ] as const) assert.equal(eventTime(motion, event), time);
-  const wear = motion.wears.find(({ prop: subject }) => subject === prop.subject);
+  const wear = motion.wears.find(
+    ({ prop: subject }) => subject === prop.subject,
+  );
   assert.equal(wear?.wearer, params.partner);
   assert.equal(wear?.start, 2.25 / 2.75);
   assert.equal(motion.holds.length, 0);

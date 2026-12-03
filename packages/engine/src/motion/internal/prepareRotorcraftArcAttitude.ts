@@ -6,39 +6,6 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 
-/** A vector and its first two time derivatives in world axes. */
-interface IAxis {
-  value: IAutoMovieVector3;
-  rate: IAutoMovieVector3;
-  acceleration: IAutoMovieVector3;
-}
-
-/** The world angular rates and the orientation of the rotor frame. */
-interface IAttitude {
-  rotation: () => IAutoMovieQuaternion;
-  rate: IAutoMovieVector3;
-  moment: (inertia: IAutoMovieVector3) => IAutoMovieVector3;
-}
-
-/** Norm bounds on successive derivatives of a unit axis. */
-interface IBounds {
-  rate: number;
-  acceleration: number;
-  jerk: number;
-}
-
-/** Prepared orientation and a bound on the body moment rate. */
-interface IPreparedAttitude {
-  at: (t: number) => IAttitude;
-  momentSlope: (from: number, to: number, maxInertia: number) => number;
-}
-
-/** Prepared normalization of an affine vector. */
-interface IPreparedAxis {
-  at: (t: number) => IAxis;
-  bounds: (from: number, to: number) => IBounds;
-}
-
 /**
  * Recover attitude and torque from affine gravity-compensated acceleration.
  *
@@ -137,6 +104,39 @@ export function prepareRotorcraftArcAttitude(
       return maxInertia * (beta + 3 * omega * alpha);
     },
   };
+}
+
+/** A vector and its first two time derivatives in world axes. */
+interface IAxis {
+  value: IAutoMovieVector3;
+  rate: IAutoMovieVector3;
+  acceleration: IAutoMovieVector3;
+}
+
+/** The world angular rates and the orientation of the rotor frame. */
+interface IAttitude {
+  rotation: () => IAutoMovieQuaternion;
+  rate: IAutoMovieVector3;
+  moment: (inertia: IAutoMovieVector3) => IAutoMovieVector3;
+}
+
+/** Norm bounds on successive derivatives of a unit axis. */
+interface IBounds {
+  rate: number;
+  acceleration: number;
+  jerk: number;
+}
+
+/** Prepared orientation and a bound on the body moment rate. */
+interface IPreparedAttitude {
+  at: (t: number) => IAttitude;
+  momentSlope: (from: number, to: number, maxInertia: number) => number;
+}
+
+/** Prepared normalization of an affine vector. */
+interface IPreparedAxis {
+  at: (t: number) => IAxis;
+  bounds: (from: number, to: number) => IBounds;
 }
 
 /** Evaluate a normalized affine vector and bound its rates on any subspan. */

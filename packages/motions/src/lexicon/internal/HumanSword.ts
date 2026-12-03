@@ -15,7 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingAdvance } from "../../striking/internal/StrikingAdvance";
@@ -25,8 +27,6 @@ import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { HumanSwordCutAt } from "./HumanSwordCutAt";
 import { HumanSwordTiming } from "./HumanSwordTiming";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Blade work with the blade as the effector: the cut on the eight lines, and

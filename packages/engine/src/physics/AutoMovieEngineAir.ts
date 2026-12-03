@@ -1,11 +1,11 @@
 import {
+  IAutoMovieVector3,
   type IAutoMovieBallisticSolution,
   type IAutoMovieClip,
   type IAutoMovieProjectile,
   type IAutoMovieProjectileFlight,
   type IAutoMovieProjectileState,
   type IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";

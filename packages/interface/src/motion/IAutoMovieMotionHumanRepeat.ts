@@ -1,14 +1,14 @@
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanRepeatBetween } from "./IAutoMovieMotionHumanRepeatBetween";
-import type { IAutoMovieMotionHumanRepeatTrace } from "./IAutoMovieMotionHumanRepeatTrace";
 import type { IAutoMovieMotionHumanRepeatAim } from "./IAutoMovieMotionHumanRepeatAim";
 import type { IAutoMovieMotionHumanRepeatAimCentered } from "./IAutoMovieMotionHumanRepeatAimCentered";
-import type { IAutoMovieMotionHumanRepeatTwist } from "./IAutoMovieMotionHumanRepeatTwist";
+import type { IAutoMovieMotionHumanRepeatBetween } from "./IAutoMovieMotionHumanRepeatBetween";
+import type { IAutoMovieMotionHumanRepeatJoint } from "./IAutoMovieMotionHumanRepeatJoint";
+import type { IAutoMovieMotionHumanRepeatMeeting } from "./IAutoMovieMotionHumanRepeatMeeting";
 import type { IAutoMovieMotionHumanRepeatPivot } from "./IAutoMovieMotionHumanRepeatPivot";
 import type { IAutoMovieMotionHumanRepeatSlide } from "./IAutoMovieMotionHumanRepeatSlide";
-import type { IAutoMovieMotionHumanRepeatMeeting } from "./IAutoMovieMotionHumanRepeatMeeting";
-import type { IAutoMovieMotionHumanRepeatJoint } from "./IAutoMovieMotionHumanRepeatJoint";
+import type { IAutoMovieMotionHumanRepeatTrace } from "./IAutoMovieMotionHumanRepeatTrace";
+import type { IAutoMovieMotionHumanRepeatTwist } from "./IAutoMovieMotionHumanRepeatTwist";
 
 /**
  * Contracts of a repeated stroke (`AutoMovieMotionHumanRepeat`): a wave, a

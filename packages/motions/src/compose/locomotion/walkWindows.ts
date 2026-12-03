@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
+
+import { WALK_WINDOWS_STEP } from "./WALK_WINDOWS_STEP";
 import { walkReachFootPivot } from "./walkReachFootPivot";
 import { walkWindowsEvents } from "./walkWindowsEvents";
-import { WALK_WINDOWS_STEP } from "./WALK_WINDOWS_STEP";
 
 /*
  * The events and contact windows of a gait's footstep plan.

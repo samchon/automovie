@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import { type IStandFootPlacement } from "./IStandFootPlacement";
 import { preparePlaceStandFoot } from "./preparePlaceStandFoot";

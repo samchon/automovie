@@ -86,7 +86,10 @@ export function prepareAdmitPuckContact(
   };
   const halfWidth: number = (blade.width ?? 0) / 2;
   const halfDepth: number = (blade.depth ?? 0) / 2;
-  const distance = AutoMovieEnginePhysics.prepareFiniteFaceDistance(halfWidth, halfDepth);
+  const distance = AutoMovieEnginePhysics.prepareFiniteFaceDistance(
+    halfWidth,
+    halfDepth,
+  );
   return (t: number, closureTime: number): void => {
     const needsClosure = held.left === undefined || held.right === undefined;
     const entry = needsClosure ? fittedHands(closureTime) : undefined;
@@ -96,8 +99,13 @@ export function prepareAdmitPuckContact(
     function offset(side: AutoMovieHumanSide): IAutoMovieRigidTransform {
       return held[side] ?? AutoMovieMotionHumanObject.prepareClosure(frames[side](entry!))(prop);
     }
-    const fit = AutoMovieMotionHumanObject.prepareHeld(offset("left"), offset("right"));
-    const impact = t === closureTime && entry !== undefined ? entry : fittedHands(t);
+    const fit = AutoMovieMotionHumanObject.prepareHeld(
+      offset("left"),
+      offset("right"),
+    );
+    const impact = t === closureTime && entry !== undefined
+      ? entry
+      : fittedHands(t);
     const fitted = fit(frames.left(impact), frames.right(impact));
     const face: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareCompose(fitted)(placed);

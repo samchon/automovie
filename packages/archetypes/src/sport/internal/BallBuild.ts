@@ -153,11 +153,7 @@ export namespace BallBuild {
         0.6,
         `${BallBuildData.IHF}: circumference 58 to 60 cm`,
       ),
-      mass: BallBuildData.kg(
-        0.425,
-        0.475,
-        `${BallBuildData.IHF}: 425 to 475 g`,
-      ),
+      mass: BallBuildData.kg(0.425, 0.475, `${BallBuildData.IHF}: 425 to 475 g`),
     },
     tennis: {
       diameter: AutoMovieArchetypeBand.metres(
@@ -255,19 +251,11 @@ export namespace BallBuild {
       mass: BallBuildData.kg(0.00267, 0.00277, BallBuildData.ITTF_MASS),
     },
     padel: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.0635,
-        0.0677,
-        BallBuildData.FIP,
-      ),
+      diameter: AutoMovieArchetypeBand.metres(0.0635, 0.0677, BallBuildData.FIP),
       mass: BallBuildData.kg(0.056, 0.0594, BallBuildData.FIP),
     },
     squash: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.0395,
-        0.0405,
-        BallBuildData.WSF,
-      ),
+      diameter: AutoMovieArchetypeBand.metres(0.0395, 0.0405, BallBuildData.WSF),
       mass: BallBuildData.kg(0.023, 0.025, BallBuildData.WSF),
     },
     pool: {

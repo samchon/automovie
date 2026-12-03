@@ -129,7 +129,12 @@ export namespace HumanSurfaceGlide {
       0,
       "s",
     );
-    const speed: number = AutoMovieMotionHumanRefusal.Bound.above("speed", params.speed, 0, "m/s");
+    const speed: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "speed",
+      params.speed,
+      0,
+      "m/s",
+    );
     const acquire: number = end * ACQUIRE;
     const braking: number = params.stop === true ? end * BRAKE : 0;
     const brakeStart: number = end - braking;

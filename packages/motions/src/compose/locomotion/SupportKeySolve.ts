@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type SupportContactPlace } from "./SupportContactPlace";
 

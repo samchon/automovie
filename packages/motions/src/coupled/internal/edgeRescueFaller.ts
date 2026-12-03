@@ -15,11 +15,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { edgeRescueScene } from "./edgeRescueScene";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * The faller's part in an edge rescue, closed form over the shared scene:
@@ -153,7 +154,10 @@ export function edgeRescueFaller(
           ...AutoMovieEngineVector3.prepareLerp(climbed.root, kneelRoot)(0.5),
           y: Math.max(climbed.root.y, scene.lip.y + OVER),
         };
-  const kneeled: IAutoMovieMotionHumanPosture = { ...kneelPose, root: kneelRoot };
+  const kneeled: IAutoMovieMotionHumanPosture = {
+    ...kneelPose,
+    root: kneelRoot,
+  };
   // What each moment reads, prepared once from the postures it moves between.
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk

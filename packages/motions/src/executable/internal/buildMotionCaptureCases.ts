@@ -1,7 +1,7 @@
-import type { IMotionCaptureCase } from "./IMotionCaptureCase";
 import { FamilyCaseKit } from "../cases/FamilyCaseKit";
 import { listMotionCaptureCases } from "../cases/listMotionCaptureCases";
 import { prepareMotionCaptureCases } from "../cases/prepareMotionCaptureCases";
+import type { IMotionCaptureCase } from "./IMotionCaptureCase";
 
 /*
  * Build the motion cases a harness run names, one at a time: every one of each

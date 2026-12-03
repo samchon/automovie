@@ -96,7 +96,8 @@ export namespace AutoMovieMotionHumanLocomotion {
 
   /** A walk with an authored pelvis lowering during travel. */
   export interface ICrouchWalk
-    extends IWindow,
+    extends
+      IWindow,
       Pick<IAutoMovieMotionHumanBase.IRoute, "target" | "via" | "arrivalFacing"> {
     /** Mean pelvis displacement during the gait, negative, in hip heights. */
     pelvis: number;
@@ -352,7 +353,12 @@ export namespace AutoMovieMotionHumanLocomotion {
   ): IAutoMovieMotionHumanPrepared {
     const { stop, firstSeconds, secondSeconds, ...route }: IRouteWithStop =
       context.params;
-    AutoMovieMotionHumanRefusal.Bound.above("firstSeconds", firstSeconds, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "firstSeconds",
+      firstSeconds,
+      0,
+      "s",
+    );
     AutoMovieMotionHumanRefusal.Bound.above(
       "secondSeconds",
       secondSeconds,

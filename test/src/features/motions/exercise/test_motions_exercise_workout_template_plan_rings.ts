@@ -35,16 +35,27 @@ const { IDENTITY, time } = workoutTemplatePlanFixtures;
  */
 export async function test_motions_exercise_workout_template_plan_rings(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
-  const staged: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture: {
-      ...entry,
-      root: { ...entry.root, y: entry.root.y + 0.2 },
-      joints: { ...entry.joints, leftUpperArm: [170, 0, 0], rightUpperArm: [170, 0, 0] },
-      limbs: {},
+  const entry: IAutoMovieMotionHumanPosture = motionActionContext(
+    body,
+    {},
+  ).entry.posture;
+  const staged: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: {
+        ...entry,
+        root: { ...entry.root, y: entry.root.y + 0.2 },
+        joints: {
+          ...entry.joints,
+          leftUpperArm: [170, 0, 0],
+          rightUpperArm: [170, 0, 0],
+        },
+        limbs: {},
+      },
+      supports: [],
     },
-    supports: [],
-  });
+  );
   const props: readonly IAutoMovieMotionHumanProp[] = SIDES.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanProp => {
       const grip: IAutoMovieAffordance = {
@@ -92,13 +103,18 @@ export async function test_motions_exercise_workout_template_plan_rings(): Promi
       nclose(time(plan, "held"), 1.5) &&
       nclose(plan.end, 1.5),
   );
-  TestValidator.equals("the hang begins at supported", plan.decisive, "supported");
+  TestValidator.equals(
+    "the hang begins at supported",
+    plan.decisive,
+    "supported",
+  );
   for (const side of SIDES) {
     const grip = plan.contacts.find(({ part }) => part === `${side}Hand`);
-    TestValidator.equals(`${side} ring grip`, [grip?.kind, grip?.support], [
-      "grip",
-      { kind: "prop", subject: `${side}Ring`, point: "grip" },
-    ]);
+    TestValidator.equals(
+      `${side} ring grip`,
+      [grip?.kind, grip?.support],
+      ["grip", { kind: "prop", subject: `${side}Ring`, point: "grip" }],
+    );
     TestValidator.predicate(
       `${side} ring window`,
       grip !== undefined && nclose(grip.start * plan.end, 0.5) &&
@@ -106,7 +122,12 @@ export async function test_motions_exercise_workout_template_plan_rings(): Promi
     );
   }
   TestValidator.equals("terminal cut keeps both grips", plan.interrupts.any, [
-    { window: { start: "held", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] },
+    {
+      window: { start: "held", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      keep: ["grip"],
+    },
   ]);
   const bar: IAutoMovieMotionHumanProp = {
     ...props[0]!,
@@ -117,20 +138,26 @@ export async function test_motions_exercise_workout_template_plan_rings(): Promi
     })),
   };
   const deadHang: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.deadHang(
-    motionActionContext<AutoMovieMotionHumanWorkout.IHang>(body, {
-      ...params,
-      left: { type: "site", entity: "bar", site: "leftRing" },
-      right: { type: "site", entity: "bar", site: "rightRing" },
-    }, {
-      pose: staged.entry.pose,
-      posture: staged.entry.posture,
-      supports: [],
-      props: [bar],
-    }),
+    motionActionContext<AutoMovieMotionHumanWorkout.IHang>(
+      body,
+      {
+        ...params,
+        left: { type: "site", entity: "bar", site: "leftRing" },
+        right: { type: "site", entity: "bar", site: "rightRing" },
+      },
+      {
+        pose: staged.entry.pose,
+        posture: staged.entry.posture,
+        supports: [],
+        props: [bar],
+      },
+    ),
   );
   TestValidator.equals(
     "the dead hang retains two grips on one bar",
-    deadHang.contacts.filter(({ kind }) => kind === "grip").map(({ support }) => support),
+    deadHang.contacts.filter(({ kind }) => kind === "grip").map(
+      ({ support }) => support,
+    ),
     [
       { kind: "prop", subject: "bar", point: "leftRing" },
       { kind: "prop", subject: "bar", point: "rightRing" },
@@ -138,9 +165,17 @@ export async function test_motions_exercise_workout_template_plan_rings(): Promi
   );
   const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanWorkout.hangRings({ ...context, params: { ...params, hold: 0 } }),
+    () =>
+      AutoMovieMotionHumanWorkout.hangRings({
+        ...context,
+        params: { ...params, hold: 0 },
+      }),
   );
-  TestValidator.equals("zero ring hold", [refused?.kind, refused?.axis], ["parameter", "hold"]);
+  TestValidator.equals(
+    "zero ring hold",
+    [refused?.kind, refused?.axis],
+    ["parameter", "hold"],
+  );
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

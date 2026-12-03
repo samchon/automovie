@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanShapeFraming } from "./prepareHumanShapeFraming";
-import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
+import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
+import { prepareHumanShapeFraming } from "./prepareHumanShapeFraming";
 
 /*
  * The room of a reading's colliders, read by every candidate: the chest, its
@@ -89,4 +89,3 @@ function framed(
       ),
   );
 }
-

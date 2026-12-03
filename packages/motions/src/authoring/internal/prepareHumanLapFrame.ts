@@ -34,7 +34,11 @@ export function prepareHumanLapFrame(
   const body: IAutoMovieMotionHumanActionContext["body"] = partner?.body ?? context.body;
   const left: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.thighFrontLeft;
   const right: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.thighFrontRight;
-  const requested: readonly AutoMovieHumanoidBone[] = [...LEGS, left.bone, right.bone];
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    ...LEGS,
+    left.bone,
+    right.bone,
+  ];
 
   const offset: number = context.offset;
   const delay: HumanFrameDelay = props.delay;

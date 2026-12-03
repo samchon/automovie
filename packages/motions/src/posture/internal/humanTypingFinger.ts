@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
+
 import type { IHumanTypingFinger } from "./IHumanTypingFinger";
 
 /*

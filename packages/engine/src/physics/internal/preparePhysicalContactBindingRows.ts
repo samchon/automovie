@@ -14,10 +14,10 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
 import { preparePhysicalGeometryQueries } from "./preparePhysicalGeometryQueries";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Compile contact and separation rows against resolved source and receiver

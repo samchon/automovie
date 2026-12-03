@@ -186,11 +186,23 @@ export namespace AutoMovieHumanFootConnection {
     };
   }
 
-  interface IChordBranch { y: number; jet: AutoMovieScalarJet2 | null }
+  interface IChordBranch {
+    y: number;
+    jet: AutoMovieScalarJet2 | null;
+  }
 
-  interface IChordLower { y: number; jet: AutoMovieScalarJet2 | null }
+  interface IChordLower {
+    y: number;
+    jet: AutoMovieScalarJet2 | null;
+  }
 
-  interface IChordUpper { y: number; jet: AutoMovieScalarJet2 | null }
+  interface IChordUpper {
+    y: number;
+    jet: AutoMovieScalarJet2 | null;
+  }
 
-  interface IAnkleCut { phase: number; point: AutoMovieVector3Tuple }
+  interface IAnkleCut {
+    phase: number;
+    point: AutoMovieVector3Tuple;
+  }
 }

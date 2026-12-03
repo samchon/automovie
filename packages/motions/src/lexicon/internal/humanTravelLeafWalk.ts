@@ -7,8 +7,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -23,21 +23,21 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { planHumanGait } from "../../compose/locomotion/planHumanGait";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
-import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
-import { prepareWalkPaced } from "../../compose/locomotion/prepareWalkPaced";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
 import type { IWalkStationPlan } from "../../compose/locomotion/IWalkStationPlan";
-import type {
-  WalkStationHorizontalRoot,
-} from "../../compose/locomotion/WalkStationHorizontalRoot";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import type {
   WalkStationHorizontalPoint,
 } from "../../compose/locomotion/WalkStationHorizontalPoint";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import type {
+  WalkStationHorizontalRoot,
+} from "../../compose/locomotion/WalkStationHorizontalRoot";
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { prepareWalkPaced } from "../../compose/locomotion/prepareWalkPaced";
+import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
 
 /*
  * The walk a person takes with a door they pull open, the hand on its handle:
@@ -639,7 +639,11 @@ function over(
   const scale: number = paced.end / duration;
   const share = (was: number): number => Math.min(1, was * scale);
   const prepareOver = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
-    (t, projection, evaluation) => read(Math.min(t, paced.end), projection, evaluation);
+    (t, projection, evaluation) => read(
+      Math.min(t, paced.end),
+      projection,
+      evaluation,
+    );
   return {
     ...paced,
     end: duration,

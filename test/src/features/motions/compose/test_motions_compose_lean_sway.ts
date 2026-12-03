@@ -11,12 +11,12 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanTrunkPoseSway } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseSway";
-import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /** Rounding of the hips' placed shift, metres. */
 const ROUNDING: number = 1e-6;
@@ -57,7 +57,9 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
   function bones(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieResolvedBones {
-    return preparePoseBones(body)(prepareResolveHumanPosture(body)(posture).pose);
+    return preparePoseBones(body)(
+      prepareResolveHumanPosture(body)(posture).pose,
+    );
   }
   function hips(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     return bones(posture)[AutoMovieEngineBoneIndex.hips]!.worldPosition;

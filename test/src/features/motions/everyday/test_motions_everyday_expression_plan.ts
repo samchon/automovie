@@ -85,11 +85,17 @@ async function checkExpression(): Promise<void> {
   for (const plan of [laugh, replay, alternate])
     checkBeat("laugh", plan, "voice", 0.125, "recover", 1.385, 1.76);
   const notes: readonly IAutoMovieMotionEvent[] = laugh.events.filter(isNote);
-  const repeated: readonly IAutoMovieMotionEvent[] = replay.events.filter(isNote);
-  const changed: readonly IAutoMovieMotionEvent[] = alternate.events.filter(isNote);
-  TestValidator.equals("laugh note names", notes.map((note) => note.name), [
-    "note1", "note2", "note3", "note4", "note5", "note6",
-  ]);
+  const repeated: readonly IAutoMovieMotionEvent[] = replay.events.filter(
+    isNote,
+  );
+  const changed: readonly IAutoMovieMotionEvent[] = alternate.events.filter(
+    isNote,
+  );
+  TestValidator.equals(
+    "laugh note names",
+    notes.map((note) => note.name),
+    ["note1", "note2", "note3", "note4", "note5", "note6"],
+  );
   TestValidator.predicate("six increasing peaks inside the voiced window", () =>
     notes.every((note, index) =>
       note.time > (notes[index - 1]?.time ?? 0.125) && note.time < 1.385,
@@ -102,9 +108,16 @@ async function checkExpression(): Promise<void> {
     ),
   );
   TestValidator.predicate("another seed changes a peak time", () =>
-    notes.some((note, index) => !nclose(note.time, changed[index]!.time, EPSILON)),
+    notes.some(
+      (note, index) => !nclose(note.time, changed[index]!.time, EPSILON),
+    ),
   );
-  for (const bone of ["jaw", "chest", "leftShoulder", "rightShoulder"] as const) {
+  for (const bone of [
+    "jaw",
+    "chest",
+    "leftShoulder",
+    "rightShoulder",
+  ] as const) {
     const pulse: IAutoMovieMotionHumanPreparedJoint = joint(laugh, bone);
     TestValidator.predicate(`${bone} pulses during the laugh notes`, () =>
       nclose(pulse.start, 0.125, EPSILON) && nclose(pulse.end, 1.385, EPSILON),
@@ -121,17 +134,24 @@ async function checkExpression(): Promise<void> {
       nclose(joint(plan, "jaw").angles.coefficients[0]!, row.jaw, EPSILON) &&
       nclose(joint(plan, "head").angles.coefficients[0]!, row.head, EPSILON),
     );
-    TestValidator.equals(`${kind} keeps the hands free`, handContacts(plan), []);
+    TestValidator.equals(
+      `${kind} keeps the hands free`,
+      handContacts(plan),
+      [],
+    );
   }
   const negative: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanExpression.vocalize(
-      motionActionContext(body, { kind: "shout" as const, hold: -0.001 }),
-    ),
+    () =>
+      AutoMovieMotionHumanExpression.vocalize(
+        motionActionContext(body, { kind: "shout" as const, hold: -0.001 }),
+      ),
   );
-  TestValidator.equals("negative vocal hold", [negative?.kind, negative?.axis], [
-    "parameter", "phases[1].length",
-  ]);
+  TestValidator.equals(
+    "negative vocal hold",
+    [negative?.kind, negative?.axis],
+    ["parameter", "phases[1].length"],
+  );
 
   for (const row of PAIN_ROWS) {
     const { params, side, region, bone, release, end }: IPainRow = row;
@@ -140,16 +160,24 @@ async function checkExpression(): Promise<void> {
     const plan: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanExpression.painClutch(context);
     checkBeat(params.site, plan, "grip", 0.625, "release", release, end);
-    const contacts: readonly IAutoMovieMotionHumanPreparedContact[] = handContacts(plan);
-    TestValidator.equals(`${params.site} clutches its own site`, contacts.map((c) => ({
-      part: c.part,
-      kind: c.kind,
-      support: c.support,
-    })), [{
-      part: `${side}Hand`,
-      kind: "grip",
-      support: { kind: "person", subject: "actor", type: "region", region },
-    }]);
+    const contacts: readonly IAutoMovieMotionHumanPreparedContact[] = handContacts(
+      plan,
+    );
+    TestValidator.equals(
+      `${params.site} clutches its own site`,
+      contacts.map((c) => ({
+        part: c.part,
+        kind: c.kind,
+        support: c.support,
+      })),
+      [
+        {
+          part: `${side}Hand`,
+          kind: "grip",
+          support: { kind: "person", subject: "actor", type: "region", region },
+        },
+      ],
+    );
     TestValidator.predicate(`${params.site} holds only from grip to release`, () =>
       nclose(contacts[0]!.start * end, 0.625, EPSILON) &&
       nclose(contacts[0]!.end * end, release, EPSILON),
@@ -169,34 +197,41 @@ async function checkExpression(): Promise<void> {
   const params: AutoMovieMotionHumanExpression.IPainClutch = { site: "head" };
   const busy: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanExpression.painClutch(
-      motionActionContext(body, params, { holds: { right: "bag" } }),
-    ),
+    () =>
+      AutoMovieMotionHumanExpression.painClutch(
+        motionActionContext(body, params, { holds: { right: "bag" } }),
+      ),
   );
-  TestValidator.equals("an occupied right hand cannot clutch", [busy?.kind, busy?.axis, busy?.value], [
-    "affordance", "hand", "bag",
-  ]);
+  TestValidator.equals(
+    "an occupied right hand cannot clutch",
+    [busy?.kind, busy?.axis, busy?.value],
+    ["affordance", "hand", "bag"],
+  );
   const bearing: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanExpression.painClutch(
-      motionActionContext(body, params, {
-        supports: [
-          { part: "rightHand", kind: "bear", support: { kind: "ground" } },
-        ],
-      }),
-    ),
+    () =>
+      AutoMovieMotionHumanExpression.painClutch(
+        motionActionContext(body, params, {
+          supports: [
+            { part: "rightHand", kind: "bear", support: { kind: "ground" } },
+          ],
+        }),
+      ),
   );
-  TestValidator.equals("a supporting hand cannot clutch",
+  TestValidator.equals(
+    "a supporting hand cannot clutch",
     [bearing?.kind, bearing?.axis, bearing?.value],
     ["affordance", "hand", "rightHand"],
   );
   const negativeClutch: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanExpression.painClutch(
-      motionActionContext(body, { ...params, hold: -0.001 }),
-    ),
+    () =>
+      AutoMovieMotionHumanExpression.painClutch(
+        motionActionContext(body, { ...params, hold: -0.001 }),
+      ),
   );
-  TestValidator.equals("negative clutch hold",
+  TestValidator.equals(
+    "negative clutch hold",
     [negativeClutch?.kind, negativeClutch?.axis],
     ["parameter", "phases[1].length"],
   );
@@ -298,9 +333,21 @@ async function checkRolls(): Promise<void> {
     );
     const start: number = 0.4;
     const stop: number = start + count;
-    const peaks: readonly IAutoMovieMotionEvent[] = plan.events.filter(({ name }) => name.startsWith("rollPeak"));
-    const replayed: readonly IAutoMovieMotionEvent[] = replay.events.filter(({ name }) => name.startsWith("rollPeak"));
-    checkBeat(params.kind, plan, "strokeStart", start, "recover", stop + 0.15, stop + 0.55);
+    const peaks: readonly IAutoMovieMotionEvent[] = plan.events.filter(
+      ({ name }) => name.startsWith("rollPeak"),
+    );
+    const replayed: readonly IAutoMovieMotionEvent[] = replay.events.filter(
+      ({ name }) => name.startsWith("rollPeak"),
+    );
+    checkBeat(
+      params.kind,
+      plan,
+      "strokeStart",
+      start,
+      "recover",
+      stop + 0.15,
+      stop + 0.55,
+    );
     TestValidator.equals(`${params.kind} peak count`, peaks.length, count);
     TestValidator.predicate(`${params.kind} replays every peak inside the roll window`,
       peaks.every(({ name, time }, index) =>
@@ -309,21 +356,31 @@ async function checkRolls(): Promise<void> {
         nclose(time, replayed[index]?.time ?? -1, EPSILON),
       ),
     );
-    TestValidator.equals(`${params.kind} acts only on the named joints`,
+    TestValidator.equals(
+      `${params.kind} acts only on the named joints`,
       plan.tracks.flatMap((track) =>
         track.type === "joint" && track.blend === "add" ? [track.bone] : [],
       ),
       [...bones],
     );
-    TestValidator.equals(`${params.kind} makes no hand contact`, handContacts(plan), []);
+    TestValidator.equals(
+      `${params.kind} makes no hand contact`,
+      handContacts(plan),
+      [],
+    );
   }
   const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanExpression.selfAction(
-      motionActionContext(body, { kind: "neckRoll", count: 0 }),
-    ),
+    () =>
+      AutoMovieMotionHumanExpression.selfAction(
+        motionActionContext(body, { kind: "neckRoll", count: 0 }),
+      ),
   );
-  TestValidator.equals("zero roll count", [refusal?.kind, refusal?.axis], ["parameter", "count"]);
+  TestValidator.equals(
+    "zero roll count",
+    [refusal?.kind, refusal?.axis],
+    ["parameter", "count"],
+  );
 }
 
 /** Check the two displayed skin surfaces over the lumbar hold. */
@@ -336,13 +393,21 @@ function checkLowerBackContact(
 ): void {
   const { body } = context;
   const region = side === "left" ? "handBackLeft" : "handBackRight";
-  TestValidator.equals(`${side} hand's contacting surface`, contact.region, region);
+  TestValidator.equals(
+    `${side} hand's contacting surface`,
+    contact.region,
+    region,
+  );
   const back: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.lowerBack;
   const hand: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[region];
   const readBack =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(back);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      back,
+    );
   const readHand =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(hand);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      hand,
+    );
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
   const display = motionActionContext.prepareDisplay(body);
   const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -356,7 +421,10 @@ function checkLowerBackContact(
     const spine: IAutoMovieResolvedBone =
       beneath.bones[AutoMovieEngineBoneIndex[back.bone]]!;
     const frame: IAutoMovieMotionFrameSample = {
-      transform: { position: spine.worldPosition, rotation: spine.worldRotation },
+      transform: {
+        position: spine.worldPosition,
+        rotation: spine.worldRotation,
+      },
       velocity: still,
       angularVelocity: still,
       acceleration: still,
@@ -366,8 +434,14 @@ function checkLowerBackContact(
     ).bones;
     const touched = readBack(bones[AutoMovieEngineBoneIndex[back.bone]]!);
     const effector = readHand(bones[AutoMovieEngineBoneIndex[hand.bone]]!);
-    const gap: number = AutoMovieEngineVector3.distance(effector.point, touched.point);
-    const facing: number = AutoMovieEngineVector3.dot(effector.normal, touched.normal);
+    const gap: number = AutoMovieEngineVector3.distance(
+      effector.point,
+      touched.point,
+    );
+    const facing: number = AutoMovieEngineVector3.dot(
+      effector.normal,
+      touched.normal,
+    );
     TestValidator.predicate(
       `${side} hand meets the lumbar site with opposed normals at ${time} s (${gap} m, normal dot ${facing})`,
       gap <= AutoMovieEngineFilmTolerance.SITE && facing <= opposed,
@@ -414,7 +488,10 @@ function checkBeat(
       );
       return matching.length === 1 && nclose(matching[0]!.time, at, EPSILON);
     });
-  TestValidator.predicate(`${name} ends at ${end} s`, nclose(plan.end, end, EPSILON));
+  TestValidator.predicate(
+    `${name} ends at ${end} s`,
+    nclose(plan.end, end, EPSILON),
+  );
   TestValidator.predicate(`${name} preserves the entry stance`, () =>
     (["leftFoot", "rightFoot"] as const).every((part) =>
       plan.contacts.some((contact) =>
@@ -423,12 +500,25 @@ function checkBeat(
       ),
     ),
   );
-  TestValidator.equals(`${name} cut targets`, Object.keys(plan.interrupts), ["stand", "gesture"]);
+  TestValidator.equals(`${name} cut targets`, Object.keys(plan.interrupts), [
+    "stand",
+    "gesture",
+  ]);
   for (const target of ["stand", "gesture"] as const) {
     const cut = plan.interrupts[target]![0]!;
-    TestValidator.equals(`${name} cut window to ${target}`, cut.window, { start: release, end: 1 });
-    TestValidator.equals(`${name} cut kind to ${target}`, [cut.kind, cut.entry], ["inertialize", 0]);
-    TestValidator.predicate(`${name} cut to ${target} blends over 0.15 s`, nclose(cut.blend!, 0.15, EPSILON));
+    TestValidator.equals(`${name} cut window to ${target}`, cut.window, {
+      start: release,
+      end: 1,
+    });
+    TestValidator.equals(
+      `${name} cut kind to ${target}`,
+      [cut.kind, cut.entry],
+      ["inertialize", 0],
+    );
+    TestValidator.predicate(
+      `${name} cut to ${target} blends over 0.15 s`,
+      nclose(cut.blend!, 0.15, EPSILON),
+    );
   }
 }
 
@@ -442,9 +532,30 @@ interface IVocalRow {
 }
 
 const VOCAL_ROWS: readonly IVocalRow[] = [
-  { params: { kind: "scream" }, voice: 0.125, recover: 1, end: 1.375, jaw: 29, head: -10 },
-  { params: { kind: "shout" }, voice: 0.25, recover: 0.625, end: 1, jaw: 18, head: 4 },
-  { params: { kind: "shout", hold: 0 }, voice: 0.25, recover: 0.25, end: 0.625, jaw: 18, head: 4 },
+  {
+    params: { kind: "scream" },
+    voice: 0.125,
+    recover: 1,
+    end: 1.375,
+    jaw: 29,
+    head: -10,
+  },
+  {
+    params: { kind: "shout" },
+    voice: 0.25,
+    recover: 0.625,
+    end: 1,
+    jaw: 18,
+    head: 4,
+  },
+  {
+    params: { kind: "shout", hold: 0 },
+    voice: 0.25,
+    recover: 0.25,
+    end: 0.625,
+    jaw: 18,
+    head: 4,
+  },
 ];
 
 interface IPainRow {
@@ -457,11 +568,46 @@ interface IPainRow {
 }
 
 const PAIN_ROWS: readonly IPainRow[] = [
-  { params: { site: "head" }, side: "right", region: "templeRight", bone: "head", release: 1.375, end: 1.875 },
-  { params: { site: "chest", hand: "left", hold: 0.5 }, side: "left", region: "sternum", bone: "chest", release: 1.125, end: 1.625 },
-  { params: { site: "back" }, side: "right", region: "lowerBack", bone: "spine", release: 1.375, end: 1.875 },
-  { params: { site: "back", hand: "left" }, side: "left", region: "lowerBack", bone: "spine", release: 1.375, end: 1.875 },
-  { params: { site: "neck", hand: "left" }, side: "left", region: "neckLeft", bone: "neck", release: 1.375, end: 1.875 },
+  {
+    params: { site: "head" },
+    side: "right",
+    region: "templeRight",
+    bone: "head",
+    release: 1.375,
+    end: 1.875,
+  },
+  {
+    params: { site: "chest", hand: "left", hold: 0.5 },
+    side: "left",
+    region: "sternum",
+    bone: "chest",
+    release: 1.125,
+    end: 1.625,
+  },
+  {
+    params: { site: "back" },
+    side: "right",
+    region: "lowerBack",
+    bone: "spine",
+    release: 1.375,
+    end: 1.875,
+  },
+  {
+    params: { site: "back", hand: "left" },
+    side: "left",
+    region: "lowerBack",
+    bone: "spine",
+    release: 1.375,
+    end: 1.875,
+  },
+  {
+    params: { site: "neck", hand: "left" },
+    side: "left",
+    region: "neckLeft",
+    bone: "neck",
+    release: 1.375,
+    end: 1.875,
+  },
 ];
 
 const EPSILON: number = 1e-9;

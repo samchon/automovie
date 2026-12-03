@@ -139,8 +139,6 @@ interface IReading {
  */
 type IPrepareDanceFootTrajectoryReadNext = { beat: number; at: IOffset };
 
-
-
 /*
  * The record of `IPrepareDanceFootTrajectoryResult`'s site.
  */

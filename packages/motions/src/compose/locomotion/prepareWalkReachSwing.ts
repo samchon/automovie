@@ -12,23 +12,24 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
-import { prepareWalkLegAnkleRange } from "./prepareWalkLegAnkleRange";
-import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanArticulatedFootHeight";
-import { WALK_FOOT_CLEARANCE } from "./WALK_FOOT_CLEARANCE";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import type { IWalkSwingPelvis } from "./IWalkSwingPelvis";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanArticulatedFootHeight";
+import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import type { IPrepareWalkReachSwingReached } from "./IPrepareWalkReachSwingReached";
+import type { IWalkSwingPelvis } from "./IWalkSwingPelvis";
 import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
+import { WALK_FOOT_CLEARANCE } from "./WALK_FOOT_CLEARANCE";
+import { prepareWalkLegAnkleRange } from "./prepareWalkLegAnkleRange";
+import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
 import { prepareWalkReachSwingSaturate } from "./prepareWalkReachSwingSaturate";
 
 /*
@@ -88,9 +89,7 @@ export function prepareWalkReachSwing(
   const sideAt: number = Math.tan((bounds.side * Math.PI) / 180);
   const { twist, fade }: IBounds = bounds;
   const hipOf: (settled: IWalkSwingPelvis) => IAutoMovieVector3 =
-    side === "left"
-      ? ({ hips }) => hips.left
-      : ({ hips }) => hips.right;
+    side === "left" ? ({ hips }) => hips.left : ({ hips }) => hips.right;
   const behind: (reach: number) => number =
     prepareWalkLegBehind(body);
   const heel: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
@@ -249,7 +248,9 @@ export function prepareWalkReachSwing(
     // trial lift fits the ankle's range again. The lift reaches at most the
     // least toe clearance: restoring a higher scheduled clearance would feed
     // the turn it answers (a raised ankle leans the shank further).
-    const toe: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number = toeAt(foot.toes);
+    const toe: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number = toeAt(
+      foot.toes,
+    );
     function lowest(placement: IAutoMovieMotionHumanFoot.IPlacement): number {
       return Math.min(toe(placement), heel(placement));
     }

@@ -1,3 +1,9 @@
+import { AutoMovieEngineConstruction } from "@automovie/engine";
+import { AutoMovieHumanF1 } from "@automovie/human";
+import type { IAutoMovieHumanF1 } from "@automovie/interface";
+import fs from "node:fs/promises";
+import path from "node:path";
+
 import { FamilyConicCaptureContext as Capture } from "./FamilyConicCaptureContext";
 import { FamilyConicCaptureFrame as Frame } from "./FamilyConicCaptureFrame";
 import { FamilyConicCaptureViews as Views } from "./FamilyConicCaptureViews";
@@ -5,11 +11,6 @@ import { FamilyConicNearest as D } from "./FamilyConicNearest";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieEngineConstruction } from "@automovie/engine";
-import { AutoMovieHumanF1 } from "@automovie/human";
-import type { IAutoMovieHumanF1 } from "@automovie/interface";
-import fs from "node:fs/promises";
-import path from "node:path";
 
 /**
  * Where the generated f1 leaves its reference, as a map: every triangle of the generated skin is painted by how far it stands from the
@@ -520,10 +521,10 @@ export namespace FamilyConicDeviationCapture {
     const T: number = mesh.indices.length / 3;
     function point(v: number): V3 {
       return [
-      mesh.positions[v * 3]! * 1000,
-      mesh.positions[v * 3 + 1]! * 1000,
-      mesh.positions[v * 3 + 2]! * 1000,
-    ];
+        mesh.positions[v * 3]! * 1000,
+        mesh.positions[v * 3 + 1]! * 1000,
+        mesh.positions[v * 3 + 2]! * 1000,
+      ];
     }
     function ownerOf(t: number): number {
       const [a, b, c]: number[] = [0, 1, 2].map(
@@ -532,7 +533,9 @@ export namespace FamilyConicDeviationCapture {
       return a === b || a === c ? a! : b!;
     }
     function cellOf(p: V3): string {
-      return [0, 1, 2].map((c: number): number => Math.floor(p[c]! / side)).join(",");
+      return [0, 1, 2].map((c: number): number => Math.floor(p[c]! / side)).join(
+        ",",
+      );
     }
     const cells: Map<string, Map<number, IOwnerShare>> = new Map();
     function share(cell: string, owner: number): IOwnerShare {

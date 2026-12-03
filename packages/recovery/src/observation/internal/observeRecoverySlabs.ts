@@ -139,7 +139,12 @@ export function observeRecoverySlabs(
         index.cut(saved.coordinateMm),
       );
       const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
-        AutoMovieRecoveryShape.bindSavedSectionCuts({ saved, contours, prepared, checkpoint });
+        AutoMovieRecoveryShape.bindSavedSectionCuts({
+          saved,
+          contours,
+          prepared,
+          checkpoint,
+        });
       if (!bound.success)
         return {
           operator,

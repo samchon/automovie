@@ -29,158 +29,6 @@ const CEILING: {
   v: { x: 0, y: 0, z: 1 },
 };
 
-/** One coffer per lattice cell, on the 0.5 m grid the whole ceiling shares. */
-function coffers(
-  id: string,
-  region: IAutoMoviePatternPoint[],
-  material: string,
-): IAutoMovieSurfacePatternZone {
-  return zone({
-    id,
-    region,
-    origin: { u: 0.25, v: 0.25 },
-    period: { u: 0.5, v: 0.5 },
-    reach: { u: 0.5, v: 0.5 },
-    material,
-    generate: ({
-      column,
-      row,
-      origin,
-    }: {
-      column: number;
-      row: number;
-      origin: IAutoMoviePatternPoint;
-      period: { u: number; v: number };
-    }): {
-      id: string;
-      center: { u: number; v: number };
-      size: { u: number; v: number };
-      rotationDeg: number;
-      grainDeg: number;
-      mirror: false;
-    }[] => [
-      {
-        id: `c${column},${row}`,
-        center: { u: origin.u + 0.25, v: origin.v + 0.25 },
-        size: { u: 0.5, v: 0.5 },
-        rotationDeg: 0,
-        grainDeg: 0,
-        mirror: false,
-      },
-    ],
-  });
-}
-
-/** One mitred length of moulding, cut to its own trapezoid of the border. */
-function moulding(
-  id: string,
-  region: IAutoMoviePatternPoint[],
-  center: IAutoMoviePatternPoint,
-  length: number,
-  rotationDeg: number,
-): IAutoMovieSurfacePatternZone {
-  return zone({
-    id,
-    region,
-    origin: { u: 0, v: 0 },
-    period: { u: 10, v: 10 },
-    reach: { u: 3.1, v: 2.1 },
-    material: "moulding",
-    generate: ({
-      column,
-      row,
-    }: {
-      column: number;
-      row: number;
-      origin: IAutoMoviePatternPoint;
-      period: { u: number; v: number };
-    }): {
-      id: string;
-      center: IAutoMoviePatternPoint;
-      size: { u: number; v: number };
-      rotationDeg: number;
-      grainDeg: number;
-      mirror: false;
-    }[] =>
-      column !== 0 || row !== 0
-        ? []
-        : [
-            {
-              id: "trim",
-              center,
-              size: { u: length, v: 0.25 },
-              rotationDeg,
-              grainDeg: rotationDeg,
-              mirror: false,
-            },
-          ],
-  });
-}
-
-function ceiling(minimumPiece: number): IAutoMovieSurfacePatternResult {
-  return AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
-    pattern: pattern({
-      id: "coffered-ceiling",
-      zones: [
-        moulding(
-          "border-south",
-          [
-            { u: 0, v: 0 },
-            { u: 3, v: 0 },
-            { u: 2.75, v: 0.25 },
-            { u: 0.25, v: 0.25 },
-          ],
-          { u: 1.5, v: 0.125 },
-          3,
-          0,
-        ),
-        moulding(
-          "border-east",
-          [
-            { u: 3, v: 0 },
-            { u: 3, v: 2 },
-            { u: 2.75, v: 1.75 },
-            { u: 2.75, v: 0.25 },
-          ],
-          { u: 2.875, v: 1 },
-          2,
-          90,
-        ),
-        moulding(
-          "border-north",
-          [
-            { u: 0, v: 2 },
-            { u: 0.25, v: 1.75 },
-            { u: 2.75, v: 1.75 },
-            { u: 3, v: 2 },
-          ],
-          { u: 1.5, v: 1.875 },
-          3,
-          0,
-        ),
-        moulding(
-          "border-west",
-          [
-            { u: 0, v: 0 },
-            { u: 0.25, v: 0.25 },
-            { u: 0.25, v: 1.75 },
-            { u: 0, v: 2 },
-          ],
-          { u: 0.125, v: 1 },
-          2,
-          90,
-        ),
-        coffers("field-west", rectangle(0.25, 0.25, 1.25, 1.75), "coffer"),
-        coffers("field-east", rectangle(1.75, 0.25, 2.75, 1.75), "coffer"),
-        coffers("field-south", rectangle(1.25, 0.25, 1.75, 0.75), "coffer"),
-        coffers("field-north", rectangle(1.25, 1.25, 1.75, 1.75), "coffer"),
-        coffers("inlay", rectangle(1.25, 0.75, 1.75, 1.25), "rosette"),
-      ],
-      minimumPiece,
-    }),
-  });
-}
-
 /**
  * Lay nine authored ceiling regions as mitred borders, square field modules and
  * a distinct centre material.
@@ -425,4 +273,156 @@ export function test_architecture_surface_pattern_coffers(): void {
       depth: true,
     },
   );
+}
+
+/** One coffer per lattice cell, on the 0.5 m grid the whole ceiling shares. */
+function coffers(
+  id: string,
+  region: IAutoMoviePatternPoint[],
+  material: string,
+): IAutoMovieSurfacePatternZone {
+  return zone({
+    id,
+    region,
+    origin: { u: 0.25, v: 0.25 },
+    period: { u: 0.5, v: 0.5 },
+    reach: { u: 0.5, v: 0.5 },
+    material,
+    generate: ({
+      column,
+      row,
+      origin,
+    }: {
+      column: number;
+      row: number;
+      origin: IAutoMoviePatternPoint;
+      period: { u: number; v: number };
+    }): {
+      id: string;
+      center: { u: number; v: number };
+      size: { u: number; v: number };
+      rotationDeg: number;
+      grainDeg: number;
+      mirror: false;
+    }[] => [
+      {
+        id: `c${column},${row}`,
+        center: { u: origin.u + 0.25, v: origin.v + 0.25 },
+        size: { u: 0.5, v: 0.5 },
+        rotationDeg: 0,
+        grainDeg: 0,
+        mirror: false,
+      },
+    ],
+  });
+}
+
+/** One mitred length of moulding, cut to its own trapezoid of the border. */
+function moulding(
+  id: string,
+  region: IAutoMoviePatternPoint[],
+  center: IAutoMoviePatternPoint,
+  length: number,
+  rotationDeg: number,
+): IAutoMovieSurfacePatternZone {
+  return zone({
+    id,
+    region,
+    origin: { u: 0, v: 0 },
+    period: { u: 10, v: 10 },
+    reach: { u: 3.1, v: 2.1 },
+    material: "moulding",
+    generate: ({
+      column,
+      row,
+    }: {
+      column: number;
+      row: number;
+      origin: IAutoMoviePatternPoint;
+      period: { u: number; v: number };
+    }): {
+      id: string;
+      center: IAutoMoviePatternPoint;
+      size: { u: number; v: number };
+      rotationDeg: number;
+      grainDeg: number;
+      mirror: false;
+    }[] =>
+      column !== 0 || row !== 0
+        ? []
+        : [
+            {
+              id: "trim",
+              center,
+              size: { u: length, v: 0.25 },
+              rotationDeg,
+              grainDeg: rotationDeg,
+              mirror: false,
+            },
+          ],
+  });
+}
+
+function ceiling(minimumPiece: number): IAutoMovieSurfacePatternResult {
+  return AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+    pattern: pattern({
+      id: "coffered-ceiling",
+      zones: [
+        moulding(
+          "border-south",
+          [
+            { u: 0, v: 0 },
+            { u: 3, v: 0 },
+            { u: 2.75, v: 0.25 },
+            { u: 0.25, v: 0.25 },
+          ],
+          { u: 1.5, v: 0.125 },
+          3,
+          0,
+        ),
+        moulding(
+          "border-east",
+          [
+            { u: 3, v: 0 },
+            { u: 3, v: 2 },
+            { u: 2.75, v: 1.75 },
+            { u: 2.75, v: 0.25 },
+          ],
+          { u: 2.875, v: 1 },
+          2,
+          90,
+        ),
+        moulding(
+          "border-north",
+          [
+            { u: 0, v: 2 },
+            { u: 0.25, v: 1.75 },
+            { u: 2.75, v: 1.75 },
+            { u: 3, v: 2 },
+          ],
+          { u: 1.5, v: 1.875 },
+          3,
+          0,
+        ),
+        moulding(
+          "border-west",
+          [
+            { u: 0, v: 0 },
+            { u: 0.25, v: 0.25 },
+            { u: 0.25, v: 1.75 },
+            { u: 0, v: 2 },
+          ],
+          { u: 0.125, v: 1 },
+          2,
+          90,
+        ),
+        coffers("field-west", rectangle(0.25, 0.25, 1.25, 1.75), "coffer"),
+        coffers("field-east", rectangle(1.75, 0.25, 2.75, 1.75), "coffer"),
+        coffers("field-south", rectangle(1.25, 0.25, 1.75, 0.75), "coffer"),
+        coffers("field-north", rectangle(1.25, 1.25, 1.75, 1.75), "coffer"),
+        coffers("inlay", rectangle(1.25, 0.75, 1.75, 1.25), "rosette"),
+      ],
+      minimumPiece,
+    }),
+  });
 }

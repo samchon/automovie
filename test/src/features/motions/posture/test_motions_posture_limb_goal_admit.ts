@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { prepareApplyHumanLimbFit } from "../../../../../packages/motions/src/posture/internal/prepareApplyHumanLimbFit";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { prepareApplyHumanLimbFit } from "../../../../../packages/motions/src/posture/internal/prepareApplyHumanLimbFit";
 import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/prepareFitHumanLimb";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
  * A limb goal that misses a required field, or places the limb by a number that

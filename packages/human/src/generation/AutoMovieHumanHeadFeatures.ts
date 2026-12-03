@@ -9,13 +9,13 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadMedianProfile } from "./AutoMovieHumanHeadMedianProfile";
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadDome } from "./AutoMovieHumanHeadDome";
+import { AutoMovieHumanHeadLipContact } from "./AutoMovieHumanHeadLipContact";
 import { AutoMovieHumanHeadLipPart } from "./AutoMovieHumanHeadLipPart";
 import { AutoMovieHumanHeadMassPart } from "./AutoMovieHumanHeadMassPart";
+import { AutoMovieHumanHeadMedianProfile } from "./AutoMovieHumanHeadMedianProfile";
 import { AutoMovieHumanHeadNosePart } from "./AutoMovieHumanHeadNosePart";
-import { AutoMovieHumanHeadLipContact } from "./AutoMovieHumanHeadLipContact";
+import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 
 /**
  * The face's parts that join the head mass, each drawn from its views in its
@@ -329,7 +329,13 @@ export namespace AutoMovieHumanHeadFeatures {
         ];
   }
 
-  interface IAttemptReturned { success: true; parts: IAutoMovieHumanHeadFeatures.IFeature[] }
+  interface IAttemptReturned {
+    success: true;
+    parts: IAutoMovieHumanHeadFeatures.IFeature[];
+  }
 
-  interface IAttemptThrew { success: false; error: unknown }
+  interface IAttemptThrew {
+    success: false;
+    error: unknown;
+  }
 }

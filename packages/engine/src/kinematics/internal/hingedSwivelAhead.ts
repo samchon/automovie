@@ -1,5 +1,3 @@
-
-
 /*
  * Reads of a candidate's actual deferred objective and second key.
  */
@@ -14,13 +12,13 @@ export namespace hingedSwivelAhead {
   ): (a: IScore, b: IScore) => boolean {
     if (tie === undefined)
       return (a: IScore, b: IScore): boolean => {
-        const early: number | undefined =
+      const early: number | undefined =
           a.deviation < b.deviation ? exact(a) : undefined;
-        if (early !== undefined && early < b.deviation) return true;
-        const theirs: number = exact(b);
-        if (a.exact !== undefined && a.deviation >= theirs) return false;
-        return (early ?? exact(a)) < theirs;
-      };
+      if (early !== undefined && early < b.deviation) return true;
+      const theirs: number = exact(b);
+      if (a.exact !== undefined && a.deviation >= theirs) return false;
+      return (early ?? exact(a)) < theirs;
+    };
 
     // With a tie width the deviation is compared by its bucket of that width,
     // which is a total preorder: a band around each pair (`|a - b| <= tie`) is

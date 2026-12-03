@@ -17,17 +17,18 @@ import type {
   IAutoMovieMotionHumanRoundOff,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { standEntry } from "../../compose/locomotion/standEntry";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { GymnasticsWheel } from "./GymnasticsWheel";
 import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { cartwheel } from "./cartwheel";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { standEntry } from "../../compose/locomotion/standEntry";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * A round-off: a cartwheel that travels along the way the body faced, turns

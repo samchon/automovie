@@ -23,17 +23,18 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
-import { humanHandEmblem } from "./humanHandEmblem";
-import { HumanHandShape } from "./HumanHandShape";
-import { preparePoseBones } from "./preparePoseBones";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";
+import { HumanHandShape } from "./HumanHandShape";
 import type { IHumanPinchSeed } from "./IHumanPinchSeed";
-import { preparePoseHumanJoints } from "./preparePoseHumanJoints";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import { humanHandEmblem } from "./humanHandEmblem";
 import { prepareHumanPinchJacobian } from "./prepareHumanPinchJacobian";
+import { preparePoseBones } from "./preparePoseBones";
+import { preparePoseHumanJoints } from "./preparePoseHumanJoints";
 
 /*
  * The precision pinch: the thumb and index pads opposed along one axis, an
@@ -137,12 +138,14 @@ function prepareSeed(
           constraint === null || constraint[axis] !== null,
       ).map((axis: AutoMovieClinicalAxis): IVariable => ({ digit, axis })),
   );
-  const digits = digitBones.map((bone: AutoMovieHumanoidBone, digit: number) => ({
-    bone,
-    flexion: placeOf(variables, digit, "flexion"),
-    abduction: placeOf(variables, digit, "abduction"),
-    twist: placeOf(variables, digit, "twist"),
-  }));
+  const digits = digitBones.map(
+    (bone: AutoMovieHumanoidBone, digit: number) => ({
+      bone,
+      flexion: placeOf(variables, digit, "flexion"),
+      abduction: placeOf(variables, digit, "abduction"),
+      twist: placeOf(variables, digit, "twist"),
+    }),
+  );
   // The digits' clamped records, in the digits' order.
   function fitted(x: readonly number[]): IAutoMovieJointPose[] {
     return digits.map(
@@ -196,13 +199,12 @@ function prepareSeed(
       thumbPad.bone,
       indexPad.bone,
       lever,
-      variables.map(
-        (_variable: IVariable, i: number): number =>
-          i === end
-            ? couplingScale
-            : i === middle
-              ? -HUMAN_DIGIT_COUPLING * couplingScale
-              : 0,
+      variables.map((_variable: IVariable, i: number): number =>
+        i === end
+          ? couplingScale
+          : i === middle
+            ? -HUMAN_DIGIT_COUPLING * couplingScale
+            : 0,
       ),
     );
   const frames: IHumanPoseBones = preparePoseBones(body, [
@@ -229,7 +231,10 @@ function prepareSeed(
         at.thumb.point,
         at.index.point,
       );
-      const along: number = AutoMovieEngineVector3.dot(between, at.index.normal);
+      const along: number = AutoMovieEngineVector3.dot(
+        between,
+        at.index.normal,
+      );
       const across: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         between,
         at.index.normal,
@@ -280,7 +285,7 @@ function prepareSeed(
       ),
   };
   return (width: number): IHumanPinchSeed => {
-  const solved: number[] = AutoMovieEngineKinematics.prepareFitDigitDescent(
+    const solved: number[] = AutoMovieEngineKinematics.prepareFitDigitDescent(
     variables.length,
     {
       ...descent,
@@ -288,18 +293,18 @@ function prepareSeed(
     },
   )(first);
 
-  const result: IAutoMoviePose = pose(fitted(solved));
-  const bones: IAutoMovieResolvedBones = frames(result);
-  const at: IPads = pads(bones);
-  const wrist: IAutoMovieResolvedBone = bones[wristIndex]!;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    wrist.worldRotation,
-  );
-  const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    at.thumb.point,
-    at.index.point,
-  );
-  return {
+    const result: IAutoMoviePose = pose(fitted(solved));
+    const bones: IAutoMovieResolvedBones = frames(result);
+    const at: IPads = pads(bones);
+    const wrist: IAutoMovieResolvedBone = bones[wristIndex]!;
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      wrist.worldRotation,
+    );
+    const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      at.thumb.point,
+      at.index.point,
+    );
+    return {
     joints: {
       ...joints,
       ...Object.fromEntries(
@@ -357,10 +362,7 @@ function prepareOpposed(
     const chainOf: ReturnType<typeof prepareHumanGripChain> =
       prepareHumanGripChain(body, side);
     return prepareOpposes(
-      Math.max(
-        chainOf("Thumb").radii[2],
-        chainOf("Index").radii[2],
-      ),
+      Math.max(chainOf("Thumb").radii[2], chainOf("Index").radii[2]),
     );
   } catch (refused) {
     return (): boolean => {
@@ -404,7 +406,9 @@ function preparePlace(
   const index: number = AutoMovieEngineBoneIndex[frame.bone];
   const place: ReturnType<
     typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame);
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    frame,
+  );
   return (bones: IAutoMovieResolvedBones): IPlace => {
     const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
       place(bones[index]!);

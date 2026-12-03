@@ -185,7 +185,9 @@ export namespace AirborneMomentumDefect {
         AutoMovieEngineMotionTrajectoryFailure["rejection"]
       >["probe"] = error.rejection?.probe;
       const trialEnd: number | null =
-        error.rejection === undefined ? null : error.time + error.rejection.step;
+        error.rejection === undefined
+          ? null
+          : error.time + error.rejection.step;
       const context: IFailureContext = {
         targetMomentum: [target.x, target.y, target.z],
         momentumBudget:

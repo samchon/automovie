@@ -43,7 +43,11 @@ export function test_archetypes_core_sea_tangent(): void {
   TestValidator.predicate(
     "the yawed deck lies on the same tangent plane",
     vclose(
-      AutoMovieEngineQuaternion.rotateVector(floated.rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(floated.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
       { x: -2 / length, y: 4 / length, z: 1 / length },
       TANGENT_ROUNDING,
     ),

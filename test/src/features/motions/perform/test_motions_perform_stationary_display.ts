@@ -23,14 +23,14 @@ import {
   prepareFindSettledHumanSegment,
 } from "../../../../../packages/motions/src/perform/internal/prepareFindSettledHumanSegment";
 import {
+  prepareReadHumanFrame,
+} from "../../../../../packages/motions/src/perform/internal/prepareReadHumanFrame";
+import {
   prepareStationaryHumanDisplay,
 } from "../../../../../packages/motions/src/perform/internal/prepareStationaryHumanDisplay";
 import {
   prepareStationaryHumanMaterial,
 } from "../../../../../packages/motions/src/perform/internal/prepareStationaryHumanMaterial";
-import {
-  prepareReadHumanFrame,
-} from "../../../../../packages/motions/src/perform/internal/prepareReadHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose, vclose } from "../../internal/predicates";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
@@ -67,7 +67,10 @@ export async function test_motions_perform_stationary_display(): Promise<void> {
     };
   });
   const person: Person = placed(source, [still], 5);
-  const display: ReturnType<typeof prepareStationaryHumanDisplay> = prepareStationaryHumanDisplay(person, ["hips"]);
+  const display: ReturnType<typeof prepareStationaryHumanDisplay> = prepareStationaryHumanDisplay(
+    person,
+    ["hips"],
+  );
   const known: IAutoMovieResolvedBones | undefined = display({ start: 2.5, end: 3.25 })?.();
   TestValidator.predicate(
     "one pose on the proven window",
@@ -84,17 +87,21 @@ export async function test_motions_perform_stationary_display(): Promise<void> {
     display({ start: 4, end: 4.75 }) !== undefined &&
       display({ start: 4, end: 5 }) === undefined,
   );
-  const provisional: ReturnType<typeof prepareStationaryHumanDisplay> = prepareStationaryHumanDisplay({
-    ...person,
-    entered: undefined,
-  });
+  const provisional: ReturnType<typeof prepareStationaryHumanDisplay> = prepareStationaryHumanDisplay(
+    {
+      ...person,
+      entered: undefined,
+    },
+  );
   TestValidator.predicate(
     "unsettled placement supplies no certificate",
     provisional({ start: 2.5, end: 3.25 }) === undefined,
   );
 
   const moving: Person = placed(source, [still, excursion()]);
-  const frame: ReturnType<typeof prepareReadHumanFrame> = prepareReadHumanFrame(moving);
+  const frame: ReturnType<typeof prepareReadHumanFrame> = prepareReadHumanFrame(
+    moving,
+  );
   const x = (t: number): number => frame(t).pose.root!.translation.x;
   TestValidator.predicate(
     "equal endpoints preserve the native root excursion between them",
@@ -117,7 +124,9 @@ export async function test_motions_perform_stationary_display(): Promise<void> {
       }),
     },
   ]);
-  const writtenFrame: ReturnType<typeof prepareReadHumanFrame> = prepareReadHumanFrame(written);
+  const writtenFrame: ReturnType<typeof prepareReadHumanFrame> = prepareReadHumanFrame(
+    written,
+  );
   TestValidator.predicate(
     "the last writer overrides the still posture",
     nclose(writtenFrame(3.25).pose.root!.translation.x, 1.25) &&
@@ -162,7 +171,10 @@ function verifyStationaryMaterial(person: Person): void {
     first: site(bone, 1),
     second: site(bone, -1),
   }));
-  const window: IAutoMovieMotionHumanActionPlan.IDisplayedInterval = { start: 2.5, end: 3.25 };
+  const window: IAutoMovieMotionHumanActionPlan.IDisplayedInterval = {
+    start: 2.5,
+    end: 3.25,
+  };
   const contacts = prepareStationaryHumanMaterial(first, second, sites, 0.01)(
     window,
   );
@@ -238,7 +250,10 @@ function placed(
   tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
   next?: number,
 ): Person {
-  const motion: IAutoMovieMotionHumanPrepared = { ...preparedMotion.of(tracks), end: 2 };
+  const motion: IAutoMovieMotionHumanPrepared = {
+    ...preparedMotion.of(tracks),
+    end: 2,
+  };
   const first: IAutoMovieMotionHumanSegment = {
     ...source.segments[0]!,
     index: 0,

@@ -40,7 +40,10 @@ export function preparePhysicalPropFlutter(
     );
   if (density <= AIR_DENSITY)
     return refuseKernel("size", "density", density, "give a plate denser than the air");
-  const rawSpan: IAutoMovieVector3 = Quaternion.rotateVector(props.from.rotation, Z);
+  const rawSpan: IAutoMovieVector3 = Quaternion.rotateVector(
+    props.from.rotation,
+    Z,
+  );
   const spanTilt: number = Math.asin(Math.min(1, Math.abs(rawSpan.y))) / Quaternion.DEG2RAD;
   if (spanTilt > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
     return refuseKernel(
@@ -56,7 +59,10 @@ export function preparePhysicalPropFlutter(
     );
   const span: IAutoMovieVector3 = Vector.normalize(Vector.horizontal(rawSpan));
   const forward: IAutoMovieVector3 = Vector.cross(UP, span);
-  const rawChord: IAutoMovieVector3 = Quaternion.rotateVector(props.from.rotation, X);
+  const rawChord: IAutoMovieVector3 = Quaternion.rotateVector(
+    props.from.rotation,
+    X,
+  );
   const angle: number = Math.atan2(rawChord.y, Vector.dot(rawChord, forward));
   const origin: IAutoMovieVector3 = { ...props.from.position };
   const height: number = origin.y - ground;
@@ -76,7 +82,9 @@ export function preparePhysicalPropFlutter(
   const yaw: IAutoMovieQuaternion = Quaternion.prepareAxisAngle(UP)(
     Math.atan2(span.x, span.z) / Quaternion.DEG2RAD,
   );
-  const pitchFrame: (degrees: number) => IAutoMovieQuaternion = Quaternion.prepareAxisAngle(Z);
+  const pitchFrame: (degrees: number) => IAutoMovieQuaternion = Quaternion.prepareAxisAngle(
+    Z,
+  );
   function rotation(pitch: number): IAutoMovieQuaternion {
     return Quaternion.multiply(yaw, pitchFrame(pitch / Quaternion.DEG2RAD));
   }
@@ -99,7 +107,10 @@ export function preparePhysicalPropFlutter(
   // eight still-air descent estimates, including the initial ballistic rise.
   const horizon: number =
     8 * (rise / gravity + Math.sqrt(2 * raised / gravity) + raised / terminal);
-  const referenceSpeed: number = Math.max(terminal, Math.hypot(alongChord, vertical));
+  const referenceSpeed: number = Math.max(
+    terminal,
+    Math.hypot(alongChord, vertical),
+  );
   const step: number = Math.min(
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
     chord / (20 * referenceSpeed),
@@ -143,7 +154,9 @@ export function preparePhysicalPropFlutter(
   const duration: number = trajectory.end;
   const landing: number = start + duration;
   const touch: number[] = trajectory.at(duration).x;
-  const rest: IAutoMovieQuaternion = rotation(Math.round(touch[4]! / Math.PI) * Math.PI);
+  const rest: IAutoMovieQuaternion = rotation(
+    Math.round(touch[4]! / Math.PI) * Math.PI,
+  );
   const final: IAutoMovieVector3 = position(duration, touch[0]!, thickness / 2);
   const initial: IAutoMovieQuaternion = rotation(angle);
   const interval: (t: number) => IAutoMovieMotionTrajectoryInterval = trajectory.interval!;

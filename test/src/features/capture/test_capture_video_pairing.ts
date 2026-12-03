@@ -30,14 +30,6 @@ const SOURCE: IAutoMovieCaptureSubject = {
   marks: [],
 };
 
-/** A flat 16 by 9 picture of one shade. */
-function flat(shade: number): IAutoMovieRasterImage {
-  const pixels: Uint8ClampedArray = new Uint8ClampedArray(16 * 9 * 4);
-  for (let offset: number = 0; offset < pixels.length; offset += 4)
-    pixels.set([shade, shade, shade, 255], offset);
-  return { width: 16, height: 9, pixels };
-}
-
 /**
  * A video file is captured from its own frames through the injected process
  * runner, around its detected cuts, and paired second by second with the stills
@@ -290,6 +282,14 @@ export async function test_capture_video_pairing(): Promise<void> {
       ["unmatched", null, "t001.000-film-depth"],
     ],
   );
+}
+
+/** A flat 16 by 9 picture of one shade. */
+function flat(shade: number): IAutoMovieRasterImage {
+  const pixels: Uint8ClampedArray = new Uint8ClampedArray(16 * 9 * 4);
+  for (let offset: number = 0; offset < pixels.length; offset += 4)
+    pixels.set([shade, shade, shade, 255], offset);
+  return { width: 16, height: 9, pixels };
 }
 
 /** The comparison mode and both cell names, leaving causes to the round test. */

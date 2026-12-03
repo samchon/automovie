@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanFreedomChoice } from "@automovie/interface";
+
 import { HUMAN_FREEDOM_CHOICE_EXACT } from "./HUMAN_FREEDOM_CHOICE_EXACT";
-import { HUMAN_FREEDOM_CHOICE_REFINE } from "./HUMAN_FREEDOM_CHOICE_REFINE";
 import { HUMAN_FREEDOM_CHOICE_FITS } from "./HUMAN_FREEDOM_CHOICE_FITS";
+import { HUMAN_FREEDOM_CHOICE_REFINE } from "./HUMAN_FREEDOM_CHOICE_REFINE";
 
 /*
  * Choose a pose's values.
@@ -129,7 +130,9 @@ export function humanFreedomChoiceChosen(
     const found: IChosenSearchResult = search(
       seed.values,
       seed.miss,
-      seed === first ? HUMAN_FREEDOM_CHOICE_REFINE : HUMAN_FREEDOM_CHOICE_REFINE.slice(1),
+      seed === first
+        ? HUMAN_FREEDOM_CHOICE_REFINE
+        : HUMAN_FREEDOM_CHOICE_REFINE.slice(1),
       fits,
     );
     fits = found.fits;
@@ -141,7 +144,6 @@ export function humanFreedomChoiceChosen(
   }
   return { values: best, miss: least };
 }
-
 
 type IChosenB = { miss: number };
 

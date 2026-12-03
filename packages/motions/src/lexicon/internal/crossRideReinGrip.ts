@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmReachAttitude } from "../../compose/internal/prepareHumanArmReachAttitude";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/prepareHumanArmReachAttitude";
 import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";
@@ -68,7 +68,9 @@ export function crossRideReinGrip(
   if (shown !== undefined) {
     // The hand's turn as the law before asked it, its arm's goal, so the hold continues that goal exactly; the displayed hand where it gave none.
     const asked: IAutoMovieQuaternion | undefined = (
-      side === "left" ? shown.posture.limbs.leftArm : shown.posture.limbs.rightArm
+      side === "left"
+        ? shown.posture.limbs.leftArm
+        : shown.posture.limbs.rightArm
     )?.rotation;
     const bone: AutoMovieHumanoidBone =
       side === "left" ? "leftHand" : "rightHand";

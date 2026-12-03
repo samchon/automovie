@@ -23,6 +23,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanHeldGrasped } from "../../compose/internal/prepareHumanHeldGrasped";
+import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
+import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
@@ -30,10 +34,6 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspUsePreparation } from "./HumanGraspUsePreparation";
 import { HumanGraspWorn } from "./HumanGraspWorn";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
-import { prepareHumanHeldGrasped } from "../../compose/internal/prepareHumanHeldGrasped";
-import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
-import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
 
 /*
  * A grasp chosen for what the tool is taken up for, and not only for the reach:
@@ -172,7 +172,10 @@ export namespace HumanGraspUse {
       ahead,
       socket,
       roll: rollAt,
-    }: HumanGraspUsePreparation.IPrepared = HumanGraspUsePreparation(props, closure);
+    }: HumanGraspUsePreparation.IPrepared = HumanGraspUsePreparation(
+      props,
+      closure,
+    );
 
     // Worn: the key is the thing on the place it is worn (`HumanGraspWorn`).
     if (props.use.line === "worn")
@@ -236,28 +239,28 @@ export namespace HumanGraspUse {
     return (
       wrist: IAutoMovieMotionHumanHand.IWrist,
     ): IAutoMovieMotionHumanGrasp.IKey => {
-    const laid: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      turn,
-      wrist.rotation,
-    );
-    const inHand: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(wrist.rotation),
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
-          world.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            world.rotation,
-            tip.frame.translation,
+      const laid: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        turn,
+        wrist.rotation,
+      );
+      const inHand: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(wrist.rotation),
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(
+            world.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              world.rotation,
+              tip.frame.translation,
+            ),
           ),
+          wrist.point,
         ),
-        wrist.point,
-      ),
-    );
-    const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
+      );
+      const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
       props.use.line === "along"
         ? undefined
         : StrikingHeldFrame.read(grasp(wrist), { tip: props.use.tip });
-    const back: number =
+      const back: number =
       tool === undefined || site !== undefined
         ? 0
         : AutoMovieEngineVector3.length(tool.tip);
@@ -269,35 +272,35 @@ export namespace HumanGraspUse {
     // closed hand's depth inside the body added as a cost. A law that
     // presents the tool chooses its roll the same way (`StrikingRoll`), so
     // the grasp is judged at the roll the law will take.
-    function keyed(roll: number): IAutoMovieMotionHumanHand.IWrist {
-      const rolled: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(rollAt(roll), laid),
-      );
-      return {
-        point: AutoMovieEngineVector3.subtract(
-          site ?? ahead,
-          AutoMovieEngineQuaternion.rotateVector(
-            rolled,
-            tool === undefined
-              ? inHand
-              : AutoMovieEngineVector3.add(
-                  socket,
-                  AutoMovieEngineVector3.subtract(
-                    tool.tip,
-                    AutoMovieEngineVector3.scale(tool.axis, back),
+      function keyed(roll: number): IAutoMovieMotionHumanHand.IWrist {
+        const rolled: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(rollAt(roll), laid),
+        );
+        return {
+          point: AutoMovieEngineVector3.subtract(
+            site ?? ahead,
+            AutoMovieEngineQuaternion.rotateVector(
+              rolled,
+              tool === undefined
+                ? inHand
+                : AutoMovieEngineVector3.add(
+                    socket,
+                    AutoMovieEngineVector3.subtract(
+                      tool.tip,
+                      AutoMovieEngineVector3.scale(tool.axis, back),
+                    ),
                   ),
-                ),
+            ),
           ),
-        ),
-        rotation: rolled,
-      };
-    }
+          rotation: rolled,
+        };
+      }
 
     // A use's key is the same contact-pivot goal and two-point measure the
     // presenting action uses; fitting only the wrist judges another task.
-    function key(roll: number): IAutoMovieMotionHumanGrasp.IKey {
-      const keyedWrist: IAutoMovieMotionHumanHand.IWrist = keyed(roll);
-      if (tool !== undefined)
+      function key(roll: number): IAutoMovieMotionHumanGrasp.IKey {
+        const keyedWrist: IAutoMovieMotionHumanHand.IWrist = keyed(roll);
+        if (tool !== undefined)
         return demand({
           posture,
           tool,
@@ -314,27 +317,27 @@ export namespace HumanGraspUse {
           back,
           bound: StrikingRoll.MISS,
         });
-      return {
-        posture,
-        wrist: keyedWrist,
-        bend: hang,
-        judge: (bones: IAutoMovieResolvedBones): number => {
-          const fitted: IAutoMovieResolvedBone = bones[hand]!;
-          return AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.add(
-                fitted.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(
-                  fitted.worldRotation,
-                  inHand,
+        return {
+          posture,
+          wrist: keyedWrist,
+          bend: hang,
+          judge: (bones: IAutoMovieResolvedBones): number => {
+            const fitted: IAutoMovieResolvedBone = bones[hand]!;
+            return AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(
+                AutoMovieEngineVector3.add(
+                  fitted.worldPosition,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    fitted.worldRotation,
+                    inHand,
+                  ),
                 ),
+                site!,
               ),
-              site!,
-            ),
-          );
-        },
-      };
-    }
+            );
+          },
+        };
+      }
 
     // Each roll fits the arm alone, on the entry's pose resolved once without it for every
     // candidate (it reads no wrist), never the whole body. Each arm fit is
@@ -347,21 +350,24 @@ export namespace HumanGraspUse {
     // upright roll judged 60.5 mm off where a cold fit holds it within 3.8 mm).
     // Even a roll continued from its neighbour a refinement step away moved
     // its miss by 0.5 mm.
-    function missed(roll: number): number {
-      const candidate: IAutoMovieMotionHumanGrasp.IKey = key(roll);
-      const candidateWrist: IAutoMovieMotionHumanHand.IWrist = candidate.wrist;
-      const goal: IAutoMovieHumanLimbGoal = candidate.goal ?? {
+      function missed(roll: number): number {
+        const candidate: IAutoMovieMotionHumanGrasp.IKey = key(roll);
+        const candidateWrist: IAutoMovieMotionHumanHand.IWrist = candidate.wrist;
+        const goal: IAutoMovieHumanLimbGoal = candidate.goal ?? {
         point: candidateWrist.point,
         rotation: candidateWrist.rotation,
         bend: hang,
         elbow: "strain",
       };
-      const arm: IAutoMovieSeededChainFit = fit(base, goal, ["left", "right"]);
+        const arm: IAutoMovieSeededChainFit = fit(base, goal, [
+          "left",
+          "right",
+        ]);
       // Both judges read the hand bone alone (the grip socket and the held
       // point ride it), so only the hand is placed.
-      const bones: IAutoMovieResolvedBones = placeHand(arm.pose);
-      const fitted: IAutoMovieResolvedBone = bones[hand]!;
-      const kept: number =
+        const bones: IAutoMovieResolvedBones = placeHand(arm.pose);
+        const fitted: IAutoMovieResolvedBone = bones[hand]!;
+        const kept: number =
         props.clear === undefined
           ? 0
           : Math.min(
@@ -371,22 +377,22 @@ export namespace HumanGraspUse {
                 rotation: fitted.worldRotation,
               }),
             );
-      const miss: number = candidate.judge!(bones) - kept;
-      return miss;
-    }
-    const roll: number = humanFreedomChoiceChosen({
-      tried: seeds.map((degrees: number): number[] => [degrees]),
-      freedoms: [
-        {
-          kind: "wrapped",
-          step: props.side === "left" ? -ROLL : ROLL,
-          period: 360,
-        },
-      ],
-      judge: (values: readonly number[]): number[] => [missed(values[0]!)],
-    }).values[0]!;
-    const selected: IAutoMovieMotionHumanGrasp.IKey = key(roll);
-    return selected;
+        const miss: number = candidate.judge!(bones) - kept;
+        return miss;
+      }
+      const roll: number = humanFreedomChoiceChosen({
+        tried: seeds.map((degrees: number): number[] => [degrees]),
+        freedoms: [
+          {
+            kind: "wrapped",
+            step: props.side === "left" ? -ROLL : ROLL,
+            period: 360,
+          },
+        ],
+        judge: (values: readonly number[]): number[] => [missed(values[0]!)],
+      }).values[0]!;
+      const selected: IAutoMovieMotionHumanGrasp.IKey = key(roll);
+      return selected;
     };
   }
 }

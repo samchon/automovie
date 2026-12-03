@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { IHumanFrameReader } from "./IHumanFrameReader";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";

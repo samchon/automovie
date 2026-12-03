@@ -33,7 +33,9 @@ export function prepareStepLunge<Instant extends string>(
     { name: time, time: land },
   ];
   const required: number[] = [0, liftAt, land];
-  const swings: { start: number; end: number }[] = [{ start: liftAt, end: land }];
+  const swings: { start: number; end: number }[] = [
+    { start: liftAt, end: land },
+  ];
   let recover: ((t: number) => IAutoMovieMotionHumanPosture) | undefined;
   if (back !== undefined) {
     const returned: number = phases.time(back);
@@ -55,7 +57,11 @@ export function prepareStepLunge<Instant extends string>(
   }
   required.push(phases.end);
   const stand: ReturnType<typeof StrikingAdvance.prepareStood> =
-    StrikingAdvance.prepareStood(context, side, humanFrameForward(context.entry.posture.yaw));
+    StrikingAdvance.prepareStood(
+      context,
+      side,
+      humanFrameForward(context.entry.posture.yaw),
+    );
   const entered: IAutoMovieMotionHumanPosture = stand(0, null);
   const landed: IAutoMovieMotionHumanPosture = stand(travel, null);
   const timing: ReturnType<typeof prepareHumanFootSwingTiming> = prepareHumanFootSwingTiming(
@@ -75,6 +81,10 @@ export function prepareStepLunge<Instant extends string>(
     events,
     swings,
     read: (t: number): IAutoMovieMotionHumanPosture =>
-      t <= liftAt ? entered : t < land ? moving(out(t), false) : (recover?.(t) ?? landed),
+      t <= liftAt
+        ? entered
+        : t < land
+          ? moving(out(t), false)
+          : (recover?.(t) ?? landed),
   });
 }

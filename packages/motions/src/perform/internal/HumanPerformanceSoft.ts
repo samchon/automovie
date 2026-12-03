@@ -1,4 +1,13 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPerformanceSoft, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSustainedForce, IAutoMovieSoftAnchor, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPerformanceSoft,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieSoftAnchor,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { collectHumanGrips } from "./collectHumanGrips";
 import { findHumanProp } from "./findHumanProp";

@@ -16,6 +16,7 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
@@ -63,7 +64,9 @@ export async function test_motions_authoring_frame_hit(): Promise<void> {
   const measure = prepareHumanCollidersDistance(body);
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieResolvedBones => body.poseResolution.resolveMap(display(posture));
+  ): IAutoMovieResolvedBones => body.poseResolution.resolveMap(
+    display(posture),
+  );
   const posed = bones(across);
   const forearm: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(
@@ -96,7 +99,11 @@ export async function test_motions_authoring_frame_hit(): Promise<void> {
 
   // 1. The belly, through the forearm in the way.
   const hit = AutoMovieMotionHumanFrame.prepareHit(context, {});
-  const first: IAutoMovieRigidTransform = hit({ from, direction: back, time: 0.3 });
+  const first: IAutoMovieRigidTransform = hit({
+    from,
+    direction: back,
+    time: 0.3,
+  });
   TestValidator.predicate(
     "the hit lies on the body and faces the ray's start",
     onBody(first, across) &&
@@ -115,7 +122,10 @@ export async function test_motions_authoring_frame_hit(): Promise<void> {
   );
 
   // 3. A partner's back.
-  const partner: IAutoMovieMotionHumanPosture = stand({ x: 0, y: 0, z: 1.5 }, 0);
+  const partner: IAutoMovieMotionHumanPosture = stand(
+    { x: 0, y: 0, z: 1.5 },
+    0,
+  );
   const shared: IAutoMovieMotionHumanActionContext<object> =
     motionActionContext(
       body,

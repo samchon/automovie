@@ -10,13 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanMount } from "./HumanMount";
-import { HumanMountOnFrame } from "./HumanMountOnFrame";
-import { HumanMountPush } from "./HumanMountPush";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 import { WALK_LIFT } from "../../compose/locomotion/WALK_LIFT";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { HumanMount } from "./HumanMount";
 import type { HumanMountFlight } from "./HumanMountFlight";
+import { HumanMountOnFrame } from "./HumanMountOnFrame";
+import { HumanMountPush } from "./HumanMountPush";
 
 /*
  * The flight's reader of each leg.
@@ -122,13 +122,7 @@ export function prepareHumanMountFlight(
       const laid: IAutoMovieHumanLimbGoal = leg(
         {
           ...foot,
-          bend: pole(
-            hip,
-            foot.ankle,
-            facing,
-            landingPole,
-            share,
-          ),
+          bend: pole(hip, foot.ankle, facing, landingPole, share),
         },
         places[side].rests && t >= props.bearing[side],
       );

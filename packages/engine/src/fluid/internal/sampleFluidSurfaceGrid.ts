@@ -6,12 +6,6 @@ import type {
 
 import type { prepareFluidSurfaceGrid } from "./prepareFluidSurfaceGrid";
 
-/** Prepared axes, nonsolid quads and fixed domain values for one surface. */
-type IFluidSurfaceGrid = ReturnType<typeof prepareFluidSurfaceGrid>;
-
-/** One precomputed cell centre and stencil from a prepared grid axis. */
-type IFluidSurfaceAxisCell = IFluidSurfaceGrid["rows"][number];
-
 /** Project one compatible solved state onto the prepared grid. */
 export function sampleFluidSurfaceGrid(
   grid: IFluidSurfaceGrid,
@@ -19,7 +13,9 @@ export function sampleFluidSurfaceGrid(
 ): IAutoMovieFluidSurface {
   const { originY, bed, dry, columns, rows, quads }: IFluidSurfaceGrid = grid;
   const { depth, velocityX, velocityZ }: IAutoMovieFluidState = state;
-  const elevation: Float64Array = new Float64Array(columns.length * rows.length);
+  const elevation: Float64Array = new Float64Array(
+    columns.length * rows.length,
+  );
   for (let cell: number = 0; cell < elevation.length; ++cell)
     elevation[cell] = bed[cell] + depth[cell];
 
@@ -99,3 +95,9 @@ export function sampleFluidSurfaceGrid(
     flow,
   };
 }
+
+/** Prepared axes, nonsolid quads and fixed domain values for one surface. */
+type IFluidSurfaceGrid = ReturnType<typeof prepareFluidSurfaceGrid>;
+
+/** One precomputed cell centre and stencil from a prepared grid axis. */
+type IFluidSurfaceAxisCell = IFluidSurfaceGrid["rows"][number];

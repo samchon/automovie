@@ -1,8 +1,8 @@
 import {
+  IAutoMovieGeometryResult,
   type IAutoMovieGeometryActorReader,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryPose,
-  IAutoMovieGeometryResult,
 } from "@automovie/interface";
 
 import { createGeometryActorReader } from "./createGeometryActorReader";

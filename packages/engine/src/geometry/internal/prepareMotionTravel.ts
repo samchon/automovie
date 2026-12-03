@@ -30,16 +30,17 @@ export function prepareMotionTravel(
   const ends: number[] = [];
   const speeds: number[] = [];
   for (const bound of bounds) {
-    const spanStart: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(bound.start);
-    const speed: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(bound.speed);
+    const spanStart: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(
+      bound.start,
+    );
+    const speed: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(
+      bound.speed,
+    );
     const endPrefix: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.add(
       prefix,
       MotionKeyFraction.multiply(
         speed,
-        MotionKeyFraction.subtract(
-          MotionKeyFraction.from(bound.end),
-          spanStart,
-        ),
+        MotionKeyFraction.subtract(MotionKeyFraction.from(bound.end), spanStart),
       ),
     );
     spans.push({ start: spanStart, speed, prefix, endPrefix });
@@ -81,7 +82,9 @@ export function prepareMotionTravel(
     const first: number = Math.min(after(from), spans.length - 1);
     const last: number = from === to ? first : firstEnd(to);
     const origin: MotionKeyFraction.IMotionKeyFraction = integral(from);
-    const limit: MotionKeyFraction.IMotionKeyFraction = from === to ? origin : integral(to);
+    const limit: MotionKeyFraction.IMotionKeyFraction = from === to
+      ? origin
+      : integral(to);
     let speed: number = 0;
     for (let i: number = first; i <= last; ++i)
       speed = Math.max(speed, speeds[i]!);

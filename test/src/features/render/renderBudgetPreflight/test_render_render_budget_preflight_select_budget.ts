@@ -28,10 +28,7 @@ export function test_render_render_budget_preflight_select_budget(): void {
   };
   TestValidator.equals(
     "the declared tier",
-    AutoMovieRenderBudgetPreflight.selectBudget(
-      [review, delivery],
-      "delivery",
-    ),
+    AutoMovieRenderBudgetPreflight.selectBudget([review, delivery], "delivery"),
     delivery,
   );
   TestValidator.equals(

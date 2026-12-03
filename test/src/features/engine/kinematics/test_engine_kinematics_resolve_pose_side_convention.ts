@@ -193,12 +193,6 @@ const CASES: ICase[] = [
 ];
 
 /**
- * Clinical angle of the motion, degrees: 30 past each axis's neutral, the
- * T-pose arm resting at abduction 90.
- */
-const ANGLE = 30;
-
-/**
  * Pins that every paired humanoid joint's clinical angle means the same
  * anatomical motion on the left and the right, through
  * `AutoMovieEngineHumanoidJointAxes` and `AutoMovieEngineHumanoidRestFrame`.
@@ -259,6 +253,12 @@ export function test_engine_kinematics_resolve_pose_side_convention(): void {
     );
   }
 }
+
+/**
+ * Clinical angle of the motion, degrees: 30 past each axis's neutral, the
+ * T-pose arm resting at abduction 90.
+ */
+const ANGLE = 30;
 
 /** The test angle relative to one bone's clinical neutral. */
 function joint(bone: AutoMovieHumanoidBone, axis: Axis): IAutoMovieJointPose {

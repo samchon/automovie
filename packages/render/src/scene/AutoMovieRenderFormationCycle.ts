@@ -446,7 +446,10 @@ export namespace AutoMovieRenderFormationCycle {
     cycle: IAutoMovieRenderFormationCycle,
     segments: readonly IAutoMovieFormationCadenceSegment[],
   ): IAutoMovieRenderFormationCadence {
-    return writeFormationCycleCadence(cycle, formationCycleCadence(cycle, segments));
+    return writeFormationCycleCadence(
+      cycle,
+      formationCycleCadence(cycle, segments),
+    );
   }
 
   /** Prepare this tier's completed cadence history and its live uniform write. */
@@ -461,17 +464,6 @@ export namespace AutoMovieRenderFormationCycle {
     return (t) => {
       writeFormationCycleCadence(cycle, read(t));
     };
-  }
-
-  function writeFormationCycleCadence(
-    cycle: IAutoMovieRenderFormationCycle,
-    cadence: IAutoMovieRenderFormationCadence,
-  ): IAutoMovieRenderFormationCadence {
-    cycle.active = cadence.take;
-    cycle.uniforms.automovieCycleTexture.value = cadence.take.texture;
-    cycle.uniforms.automovieCycleAdvance.value = cadence.advance;
-    cycle.uniforms.automovieCycleTurn.value = cadence.turn;
-    return cadence;
   }
 
   /**
@@ -535,6 +527,17 @@ export namespace AutoMovieRenderFormationCycle {
     // without the injection, and the crowd would freeze for reasons invisible in
     // the source.
     material.needsUpdate = true;
+  }
+
+  function writeFormationCycleCadence(
+    cycle: IAutoMovieRenderFormationCycle,
+    cadence: IAutoMovieRenderFormationCadence,
+  ): IAutoMovieRenderFormationCadence {
+    cycle.active = cadence.take;
+    cycle.uniforms.automovieCycleTexture.value = cadence.take.texture;
+    cycle.uniforms.automovieCycleAdvance.value = cadence.advance;
+    cycle.uniforms.automovieCycleTurn.value = cadence.turn;
+    return cadence;
   }
 }
 

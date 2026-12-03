@@ -5,23 +5,23 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieJoint,
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { prepareMonotoneInverse } from "./prepareMonotoneInverse";
-import { vehicleRoll } from "./vehicleRoll";
-import { vehicleWheels } from "./vehicleWheels";
 import type { IVehiclePark } from "./IVehiclePark";
 import type { IVehicleWindow } from "./IVehicleWindow";
 import { findVehicleCrossings } from "./findVehicleCrossings";
 import { findVehicleStretchesAbove } from "./findVehicleStretchesAbove";
 import { mergeVehicleWindows } from "./mergeVehicleWindows";
+import { prepareMonotoneInverse } from "./prepareMonotoneInverse";
 import { prepareVehicleParkOffset } from "./prepareVehicleParkOffset";
+import { vehicleRoll } from "./vehicleRoll";
+import { vehicleWheels } from "./vehicleWheels";
 import { wrapVehicleAngle } from "./wrapVehicleAngle";
 
 /*
@@ -172,7 +172,9 @@ export namespace vehicleChain {
         thresholds.length,
         (index: number): number => thresholds[index]!,
       );
-    const edgeSpeeds: number[] = thresholds.length === 0 ? [] : edges.map(speed);
+    const edgeSpeeds: number[] = thresholds.length === 0
+      ? []
+      : edges.map(speed);
     const shifts: number[] = thresholds.flatMap((level: number): number[] =>
       findVehicleCrossings(
         (t: number): number => speed(t) - level,
@@ -260,8 +262,7 @@ export namespace vehicleChain {
         time: crankWhen(180 * k),
       });
     shifts.forEach((time: number, i: number): void => {
-      if (!stopped(time))
-        instants.push({ name: `shift${i + 1}`, time: time });
+      if (!stopped(time)) instants.push({ name: `shift${i + 1}`, time: time });
     });
     for (const window of windows)
       instants.push(

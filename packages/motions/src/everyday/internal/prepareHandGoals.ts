@@ -44,8 +44,7 @@ export function prepareHandGoals(
   ): IAutoMovieMotionHumanPosture => {
     if (requests.length === 0) return posture;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const [k, r] of requests.entries())
-      limbs[arms[k]!] = goals[k]!(r);
+    for (const [k, r] of requests.entries()) limbs[arms[k]!] = goals[k]!(r);
     return { ...posture, limbs };
   };
 }

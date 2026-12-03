@@ -1,11 +1,11 @@
 import {
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
@@ -32,8 +32,8 @@ import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAd
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IHumanLegKey } from "./IHumanLegKey";
 import type { IHumanLegKeys } from "./IHumanLegKeys";
-import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
 import { polynomialThroughReads } from "./polynomialThroughReads";
+import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { settleHumanLegAngle } from "./settleHumanLegAngle";
 

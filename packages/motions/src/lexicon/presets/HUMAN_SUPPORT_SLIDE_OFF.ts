@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
+
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { HumanSupportContacts } from "./HumanSupportContacts";
 import { HumanSupportSlideOffData } from "./HumanSupportSlideOffData";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*
  * The slide-off preset: seated upright on a table's edge with the seat and the

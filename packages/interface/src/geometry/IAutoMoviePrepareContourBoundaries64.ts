@@ -36,7 +36,9 @@ export namespace IAutoMoviePrepareContourBoundaries64 {
    * preserves prior passes. This record owns no native resource and requires no
    * release method.
    */
-  export interface IResult<G extends IAutoMoviePrepareContourBoundaries64Group> {
+  export interface IResult<
+    G extends IAutoMoviePrepareContourBoundaries64Group,
+  > {
     /**
      * Latest lower-and-upper interaction qualification for each visited group.
      * Initially unsupported groups are skipped. A later slit failure may set

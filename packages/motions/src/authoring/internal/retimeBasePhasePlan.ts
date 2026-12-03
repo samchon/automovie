@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
+
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { requireHumanKeyCurve } from "../../compose/prepared/requireHumanKeyCurve";
 import type { IBasePhaseKey } from "./IBasePhaseKey";
@@ -21,11 +22,13 @@ export function retimeBasePhasePlan(
 ): IHumanPlan {
   const clock: AutoMovieEngineMotionKeyCurve.IPrepared = requireHumanKeyCurve(
     AutoMovieEngineMotionKeyCurve.prepare(
-      keys.map(({ time, source }): AutoMovieEngineMotionKeyCurve.IKey => ({
-        type: "pass",
-        time,
-        value: source,
-      })),
+      keys.map(
+        ({ time, source }): AutoMovieEngineMotionKeyCurve.IKey => ({
+          type: "pass",
+          time,
+          value: source,
+        }),
+      ),
     ),
   );
   const opening: IBasePhaseKey = keys[0]!;

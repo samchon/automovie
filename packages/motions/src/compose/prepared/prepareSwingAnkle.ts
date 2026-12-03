@@ -11,6 +11,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import {
   prepareHumanFootLowest,
@@ -45,20 +46,37 @@ export function prepareSwingAnkle(
   return (foot, time, { start, end }): IAutoMovieMotionHumanFoot.IPlacement => {
     if (time <= start || time >= end) return foot;
     const centre: IAutoMovieVector3 = hip(time).position;
-    const ranged: IAutoMovieQuaternion = limit(centre, foot.ankle, foot.rotation);
+    const ranged: IAutoMovieQuaternion = limit(
+      centre,
+      foot.ankle,
+      foot.rotation,
+    );
     if (ranged === foot.rotation) return foot;
     const u: number = (time - start) / (end - start);
     const blend: number = share(Math.min(u, 1 - u) / WALK_REACH_FADE);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(foot.rotation, ranged)(blend);
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(foot.rotation, ranged)(
+      blend,
+    );
     const placed: IAutoMovieMotionHumanFoot.IPlacement = place(foot, rotation);
     const final: IAutoMovieQuaternion = limit(centre, placed.ankle, rotation);
-    return final === rotation ? placed : place(foot, AutoMovieEngineQuaternion.prepareSlerp(rotation, final)(blend));
+    return final === rotation
+      ? placed
+      : place(
+          foot,
+          AutoMovieEngineQuaternion.prepareSlerp(rotation, final)(blend),
+        );
   };
 
   function prepareSolePlacement(): typeof place {
-    const lowest: ReturnType<typeof prepareHumanFootLowest> = prepareHumanFootLowest(body, side);
+    const lowest: ReturnType<typeof prepareHumanFootLowest> = prepareHumanFootLowest(
+      body,
+      side,
+    );
     return (foot, rotation) => {
-      const drop: number = Math.max(0, lowest(foot) - lowest({ ankle: foot.ankle, rotation }));
+      const drop: number = Math.max(
+        0,
+        lowest(foot) - lowest({ ankle: foot.ankle, rotation }),
+      );
       return { ankle: { ...foot.ankle, y: foot.ankle.y + drop }, rotation };
     };
   }
@@ -68,9 +86,13 @@ export function prepareSwingAnkle(
       prepareHumanFootPoint(body, side, "mtp")();
     return (foot, rotation) => ({
       rotation,
-      ankle: AutoMovieEngineVector3.add(foot.ankle, AutoMovieEngineVector3.subtract(
-        point(foot), point({ ankle: foot.ankle, rotation }),
-      )),
+      ankle: AutoMovieEngineVector3.add(
+        foot.ankle,
+        AutoMovieEngineVector3.subtract(
+          point(foot),
+          point({ ankle: foot.ankle, rotation }),
+        ),
+      ),
     });
   }
 }

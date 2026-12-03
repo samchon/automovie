@@ -19,6 +19,10 @@ import type {
 import { AutoMovieHumanBodyAnatomy } from "./AutoMovieHumanBodyAnatomy";
 import { AutoMovieHumanBodyBox } from "./AutoMovieHumanBodyBox";
 import { AutoMovieHumanBodyFrame } from "./AutoMovieHumanBodyFrame";
+import { AutoMovieHumanHeadLane } from "./AutoMovieHumanHeadLane";
+import { AutoMovieHumanHeadNeckScalars } from "./AutoMovieHumanHeadNeckScalars";
+import { AutoMovieHumanHeadPose } from "./AutoMovieHumanHeadPose";
+import { AutoMovieHumanHeadSourceAxis } from "./AutoMovieHumanHeadSourceAxis";
 import { AutoMovieHumanLimbRest } from "./AutoMovieHumanLimbRest";
 import { AutoMovieHumanLimbSources } from "./AutoMovieHumanLimbSources";
 import { AutoMovieHumanNeckBoundary } from "./AutoMovieHumanNeckBoundary";
@@ -26,10 +30,6 @@ import { AutoMovieHumanNeckSource } from "./AutoMovieHumanNeckSource";
 import { AutoMovieHumanShoulderDatum } from "./AutoMovieHumanShoulderDatum";
 import { AutoMovieHumanSkeletonLaw } from "./AutoMovieHumanSkeletonLaw";
 import { AutoMovieHumanTrunkSolver } from "./AutoMovieHumanTrunkSolver";
-import { AutoMovieHumanHeadLane } from "./AutoMovieHumanHeadLane";
-import { AutoMovieHumanHeadNeckScalars } from "./AutoMovieHumanHeadNeckScalars";
-import { AutoMovieHumanHeadPose } from "./AutoMovieHumanHeadPose";
-import { AutoMovieHumanHeadSourceAxis } from "./AutoMovieHumanHeadSourceAxis";
 
 /** Direct common anatomical definitions and explicit original-family requests, before tree assembly or raw geometry. */
 export namespace AutoMovieHumanBodySources {

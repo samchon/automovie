@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ILimbKey } from "./ILimbKey";
 import type { IPostureLimb } from "./IPostureLimb";
 import type { IPostureLimbReader } from "./IPostureLimbReader";
-import type { ILimbKey } from "./ILimbKey";
 import { refuseLeggedPosture } from "./refuseLeggedPosture";
 
 /** Compile joint guides and tip paths once for the analytic limb reader. */
@@ -16,16 +16,24 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
   limb: IPostureLimb<Link>,
 ): IPostureLimbReader<Link> | IAutoMovieMotionLeggedFailure {
   const { keys, links, parent, close, bend } = limb;
-  const position = AutoMovieEngineMotionKeyCurve.prepareVector(keys.map(
-    (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-      time: key.time, type: key.type, value: key.tip.position,
-    }),
-  ));
-  const orientation = AutoMovieEngineMotionKeyCurve.prepareRotation(keys.map(
-    (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-      time: key.time, type: key.type, value: key.tip.rotation,
-    }),
-  ));
+  const position = AutoMovieEngineMotionKeyCurve.prepareVector(
+    keys.map(
+      (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+        time: key.time,
+        type: key.type,
+        value: key.tip.position,
+      }),
+    ),
+  );
+  const orientation = AutoMovieEngineMotionKeyCurve.prepareRotation(
+    keys.map(
+      (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+        time: key.time,
+        type: key.type,
+        value: key.tip.rotation,
+      }),
+    ),
+  );
   if (!position.success || !orientation.success)
     return refuseLeggedPosture(
       "keys", limb.id, "Give finite leg goals over strictly increasing seconds.",
@@ -37,33 +45,45 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
   // the hock and the tibia's lower rim below the ground during the rise.
   let distalAt: ((t: number) => IAutoMovieQuaternion) | undefined;
   if (keys[0]!.distal !== undefined) {
-    const distal = AutoMovieEngineMotionKeyCurve.prepareRotation(keys.map(
-      (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-        time: key.time, type: key.type, value: key.distal!,
-      }),
-    ));
+    const distal = AutoMovieEngineMotionKeyCurve.prepareRotation(
+      keys.map(
+        (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          time: key.time,
+          type: key.type,
+          value: key.distal!,
+        }),
+      ),
+    );
     if (!distal.success)
       return refuseLeggedPosture("keys", limb.id, "Give the hock compatible world attitudes.");
     distalAt = distal.value.at;
   }
   let bendAt: ((t: number) => number) | undefined;
   if (bend !== null) {
-    const weight = AutoMovieEngineMotionKeyCurve.prepare(keys.map(
-      (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IKey => ({
-        time: key.time, type: key.type, value: key.seated ? 1 : 0,
-      }),
-    ));
+    const weight = AutoMovieEngineMotionKeyCurve.prepare(
+      keys.map(
+        (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IKey => ({
+          time: key.time,
+          type: key.type,
+          value: key.seated ? 1 : 0,
+        }),
+      ),
+    );
     if (!weight.success)
       return refuseLeggedPosture("keys", limb.id, "Give ordered seated bend keys.");
     bendAt = weight.value.at;
   }
   const rotations: ((t: number) => IAutoMovieQuaternion)[] = [];
   for (let slot: number = 0; slot < links.length; ++slot) {
-    const guide = AutoMovieEngineMotionKeyCurve.prepareRotation(keys.map(
-      (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-        time: key.time, type: key.type, value: key.rotations[slot]!,
-      }),
-    ));
+    const guide = AutoMovieEngineMotionKeyCurve.prepareRotation(
+      keys.map(
+        (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          time: key.time,
+          type: key.type,
+          value: key.rotations[slot]!,
+        }),
+      ),
+    );
     if (!guide.success)
       return refuseLeggedPosture("keys", limb.id, "Give the limb compatible quaternion keys.");
     rotations.push(guide.value.at);

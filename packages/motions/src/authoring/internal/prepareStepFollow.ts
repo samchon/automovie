@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
+
 import { prepareStepFollowWindow } from "./prepareStepFollowWindow";
 
 /**

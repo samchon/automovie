@@ -1,7 +1,8 @@
 import { AutoMovieTextureCoordinateSource } from "@automovie/interface";
+
+import type { ICheckBindingProps } from "./ICheckBindingProps";
 import type { ITextureUAxis } from "./ITextureUAxis";
 import type { ITextureVAxis } from "./ITextureVAxis";
-import type { ICheckBindingProps } from "./ICheckBindingProps";
 import { SCALE_EPSILON } from "./SCALE_EPSILON";
 
 /*

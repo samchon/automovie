@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -5,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "./HUMAN_TRUNK_POSE_HIP_FLEXION";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The most the pelvis may tilt forward before a planted leg's hip flexion

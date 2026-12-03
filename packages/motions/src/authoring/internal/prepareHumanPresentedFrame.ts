@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTouchEffectorGoal } from "../../compose/internal/prepareHumanTouchEffectorGoal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { humanFrameScope } from "./humanFrameScope";
 

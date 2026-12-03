@@ -5,16 +5,16 @@ import type {
   IAutoMovieHumanLegWalk,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
-import { AutoMovieHumanWalkPart } from "./AutoMovieHumanWalkPart";
 import { AutoMovieHumanLegDistal } from "./AutoMovieHumanLegDistal";
 import { AutoMovieHumanLegProximal } from "./AutoMovieHumanLegProximal";
 import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
+import { AutoMovieHumanWalkPart } from "./AutoMovieHumanWalkPart";
 
 /**
  * One leg as one walk over the femur and the tibia (#3048): straight along each

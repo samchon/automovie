@@ -1,4 +1,3 @@
-import { prepareHumanTrunkRegion } from "./prepareHumanTrunkRegion";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -10,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { isHumanTargetTrunk } from "./isHumanTargetTrunk";
 import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
+import { prepareHumanTrunkRegion } from "./prepareHumanTrunkRegion";
 
 /*
  * A target resolved to a place.
@@ -48,14 +48,14 @@ export function prepareResolveHumanTarget(
     const bone: AutoMovieHumanoidBone = body.surfaces.regions[region].bone;
     if (!isHumanTargetTrunk(bone))
       return (): never => {
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "target",
-          value: region,
-          reason: `The region ${region} rides ${bone}, a limb bone a posture does not place; a self target is a region of the trunk or the head`,
-          fix: "aim at a region of the trunk or the head",
-        });
-      };
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "target",
+        value: region,
+        reason: `The region ${region} rides ${bone}, a limb bone a posture does not place; a self target is a region of the trunk or the head`,
+        fix: "aim at a region of the trunk or the head",
+      });
+    };
     const surface: ReturnType<typeof prepareHumanTrunkRegion> =
       prepareHumanTrunkRegion({ body, region });
     return (

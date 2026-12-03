@@ -3,13 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../internal/nclose";
 
-function close(a: number[], b: number[], eps: number = 1e-6): boolean {
-  return (
-    a.length === b.length &&
-    a.every((v: number, i: number): boolean => nclose(v, b[i]!, eps))
-  );
-}
-
 /**
  * Column-major matrix algebra supplies identity, TRS composition and ordered
  * matrix multiplication.
@@ -90,5 +83,12 @@ export function test_resolve_matrix4(): void {
       AutoMovieEngineMatrix4.multiply(t, scale),
       [3, 0, 0, 0, 0, 3, 0, 0, 0, 0, 3, 0, 5, 0, 0, 1],
     ),
+  );
+}
+
+function close(a: number[], b: number[], eps: number = 1e-6): boolean {
+  return (
+    a.length === b.length &&
+    a.every((v: number, i: number): boolean => nclose(v, b[i]!, eps))
   );
 }

@@ -49,93 +49,93 @@ export function prepareHeelMountedFoot(
     goal: IAutoMovieHumanLimbGoal,
     hip: IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal => {
-  if (
+    if (
     goal.contact === undefined ||
     goal.rotation === undefined ||
     range === null
   )
     return goal;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    goal.point,
-    hip,
-  );
-  const d: number = AutoMovieEngineVector3.length(toward);
-  if (d <= gap || d >= reach) return goal;
-  const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, 1 / d);
-  const aside: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    goal.bend,
-    hip,
-  );
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    aside,
-    AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(aside, u)),
-  );
-  if (AutoMovieEngineVector3.length(across) < 1e-9) return goal;
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(across);
-  const cos: number = (a * a + d * d - b * b) / (2 * a * d);
-  const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    hip,
-    AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(u, a * cos),
-      AutoMovieEngineVector3.scale(
-        v,
-        a * Math.sqrt(Math.max(0, 1 - cos * cos)),
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      goal.point,
+      hip,
+    );
+    const d: number = AutoMovieEngineVector3.length(toward);
+    if (d <= gap || d >= reach) return goal;
+    const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, 1 / d);
+    const aside: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      goal.bend,
+      hip,
+    );
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      aside,
+      AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(aside, u)),
+    );
+    if (AutoMovieEngineVector3.length(across) < 1e-9) return goal;
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(across);
+    const cos: number = (a * a + d * d - b * b) / (2 * a * d);
+    const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      hip,
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(u, a * cos),
+        AutoMovieEngineVector3.scale(
+          v,
+          a * Math.sqrt(Math.max(0, 1 - cos * cos)),
+        ),
       ),
-    ),
-  );
-  const shank: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(knee, goal.point),
-  );
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    goal.rotation,
-    {
-      x: 0,
-      y: 1,
-      z: 0,
-    },
-  );
-  const front: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    goal.rotation,
-    {
-      x: 0,
-      y: 0,
-      z: 1,
-    },
-  );
-  const lean: number =
+    );
+    const shank: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(knee, goal.point),
+    );
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      goal.rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
+    const front: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      goal.rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
+    const lean: number =
     (Math.atan2(
       AutoMovieEngineVector3.dot(shank, front),
       AutoMovieEngineVector3.dot(shank, up),
     ) *
       180) /
     Math.PI;
-  const excess: number = lean - range;
-  if (excess <= 0) return goal;
+    const excess: number = lean - range;
+    if (excess <= 0) return goal;
 
   // Toes down about the ball: the foot's lateral axis, the ball held still.
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    goal.rotation,
-    {
-      x: 1,
-      y: 0,
-      z: 0,
-    },
-  );
-  const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    goal.point,
-    AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
-  );
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(excess),
-    goal.rotation,
-  );
-  return {
-    ...goal,
-    rotation,
-    point: AutoMovieEngineVector3.subtract(
-      ball,
-      AutoMovieEngineQuaternion.rotateVector(rotation, goal.contact),
-    ),
-  };
+    const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      goal.rotation,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
+    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      goal.point,
+      AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
+    );
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(excess),
+      goal.rotation,
+    );
+    return {
+      ...goal,
+      rotation,
+      point: AutoMovieEngineVector3.subtract(
+        ball,
+        AutoMovieEngineQuaternion.rotateVector(rotation, goal.contact),
+      ),
+    };
   };
 }

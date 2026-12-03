@@ -1,7 +1,8 @@
-import {
-  webVttCaptionLanguage
-} from "../../../../../packages/render/src/caption/internal/webVttCaptionLanguage";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  webVttCaptionLanguage,
+} from "../../../../../packages/render/src/caption/internal/webVttCaptionLanguage";
 
 /**
  * `webVttCaptionLanguage` returns a well-formed language tag as authored.

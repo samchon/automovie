@@ -23,7 +23,12 @@ export function stampRasterLabelImplementation(
   at: IAutoMovieRasterPoint = { x: 0, y: 0 },
 ): void {
   const pad: number = scale * 2;
-  const { left, top, width, height } = AutoMovieRenderPicture.labelBox(raster, text, scale, at);
+  const { left, top, width, height } = AutoMovieRenderPicture.labelBox(
+    raster,
+    text,
+    scale,
+    at,
+  );
   fill(raster, left, top, width, height, [16, 16, 16]);
   for (const [n, character] of [...text.toLowerCase()].entries()) {
     const rows: readonly number[] = GLYPHS[character] ?? [0, 0, 0, 0, 0];

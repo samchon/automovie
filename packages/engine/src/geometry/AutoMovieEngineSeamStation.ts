@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftContract } from "./AutoMovieEngineLoftContract";
+import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
 import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource";
 import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
 import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
-import { loftSeamSpline } from "./internal/loftSeamSpline";
-import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
+import { loftSeamSpline } from "./internal/loftSeamSpline";
 
 /**
  * The station rule along a chain and the copy of a shared layer (rule J3).

@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+} from "@automovie/engine";
 import type { IAutoMovieViewPart } from "@automovie/interface";
 
 /** Reads physical conic-wall calipers from actual native sources. */
@@ -28,7 +31,10 @@ export namespace AutoMovieHumanNativeCalipers {
     const prepared = AutoMovieEngineLoftViewSource.create(part);
     if (prepared === null || prepared.source === null)
       throw new Error("native caliper source unavailable: " + part.name);
-    const valuesResult = AutoMovieEngineLoftViewRead.values(prepared.source, station);
+    const valuesResult = AutoMovieEngineLoftViewRead.values(
+      prepared.source,
+      station,
+    );
     if (!valuesResult.success) throw new Error(valuesResult.reason);
     const values = valuesResult.value;
     return {
@@ -38,5 +44,8 @@ export namespace AutoMovieHumanNativeCalipers {
   }
 
   /** The result of `read`. */
-  export interface IReadResult { depth: number; breadth: number }
+  export interface IReadResult {
+    depth: number;
+    breadth: number;
+  }
 }

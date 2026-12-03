@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * A placed shape's bounding sphere and, for a hull, its face planes and the

@@ -210,6 +210,9 @@ export class AutoMovieEnginePhysicsCache {
   public prepareCompletedOwnership(): ReturnType<
     typeof samplePhysicalOwnership.prepareCompletedPhysicalOwnership
   > {
-    return samplePhysicalOwnership.prepareCompletedPhysicalOwnership(this.ownership, this.end);
+    return samplePhysicalOwnership.prepareCompletedPhysicalOwnership(
+      this.ownership,
+      this.end,
+    );
   }
 }

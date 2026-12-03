@@ -22,13 +22,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionCloth } from "../AutoMovieMotionCloth";
+import { type IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
 import { type IClothCapsuleBounds } from "./IClothCapsuleBounds";
 import { hasClothCapsuleClearance } from "./hasClothCapsuleClearance";
 import {
   prepareClothCapsuleAxisClearance,
 } from "./prepareClothCapsuleAxisClearance";
 import { prepareClothCapsuleClearance } from "./prepareClothCapsuleClearance";
-import { type IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
 import { prepareClothCapsuleRotation } from "./prepareClothCapsuleRotation";
 import { validateClothExchangePins } from "./validateClothExchangePins";
 
@@ -123,7 +123,11 @@ export function prepareClothCapsuleExchange<Link extends string>(
       "a positive capsule radius and nonnegative cylinder half-length, both finite metres",
       shape,
     );
-  findings.unitQuaternion("$input.from.rotation", from.rotation, "prop root attitude");
+  findings.unitQuaternion(
+    "$input.from.rotation",
+    from.rotation,
+    "prop root attitude",
+  );
   findings.unitQuaternion(
     "$input.prop.bodies[0].shapes[0].transform.rotation",
     shape.transform.rotation,
@@ -220,12 +224,14 @@ export function prepareClothCapsuleExchange<Link extends string>(
   ): IAutoMovieSoftBodyBoundarySample => ({
     step,
     anchors: pins[step]!,
-    capsules: [{
-      id: shape.id,
-      from: AutoMovieEngineVector3.add(position, attitude.a),
-      to: AutoMovieEngineVector3.add(position, attitude.b),
-      radius,
-    }],
+    capsules: [
+      {
+        id: shape.id,
+        from: AutoMovieEngineVector3.add(position, attitude.a),
+        to: AutoMovieEngineVector3.add(position, attitude.b),
+        radius,
+      },
+    ],
   });
   const begin: ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries> =
     AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(domain, null, [
@@ -235,7 +241,9 @@ export function prepareClothCapsuleExchange<Link extends string>(
   let rootPosition: IAutoMovieVector3 = position;
   let velocity: IAutoMovieVector3 = Object.freeze({ ...props.velocity });
   const first: IAutoMovieSoftBodyBoundarySample = makeBoundary(0, position);
-  const run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(first);
+  const run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(
+    first,
+  );
   const initial: IAutoMovieSoftBodyState = run.read();
   for (let particle: number = 0; particle < domain.mass.length; ++particle) {
     const offset: number = particle * 3;
@@ -323,7 +331,10 @@ export function prepareClothCapsuleExchange<Link extends string>(
       if (attitude.offset !== undefined)
         rootPosition = AutoMovieEngineVector3.add(position, attitude.offset);
     }
-    const boundary: IAutoMovieSoftBodyBoundarySample = makeBoundary(step, rootPosition);
+    const boundary: IAutoMovieSoftBodyBoundarySample = makeBoundary(
+      step,
+      rootPosition,
+    );
     for (const [index, pin] of boundary.anchors.entries())
       checkClearance(
         pin.position,
@@ -336,7 +347,12 @@ export function prepareClothCapsuleExchange<Link extends string>(
       run.advance(boundary, observer);
     } catch (error) {
       if (!(error instanceof Error)) throw error;
-      findings.push("physics", `$input.pins[${step}]`, error.message, times[step]);
+      findings.push(
+        "physics",
+        `$input.pins[${step}]`,
+        error.message,
+        times[step],
+      );
       return { success: false, violations: findings.items };
     }
     if (findings.items.length > 0) return { success: false, violations: findings.items };
@@ -353,7 +369,9 @@ export function prepareClothCapsuleExchange<Link extends string>(
           "physics",
           "$input.playback",
           `strict capsule separation from the cloth and pins between film seconds ${times[step - 1]} and ${times[step]}`,
-          capsuleProjected ? "capsule contact projection" : "separation unproven",
+          capsuleProjected
+            ? "capsule contact projection"
+            : "separation unproven",
         );
         return { success: false, violations: findings.items };
       }

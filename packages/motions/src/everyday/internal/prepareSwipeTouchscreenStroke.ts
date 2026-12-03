@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SwipeTouchscreenStrokeData } from "./SwipeTouchscreenStrokeData";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { swipeTouchscreenStroke } from "./swipeTouchscreenStroke";
 
 /*

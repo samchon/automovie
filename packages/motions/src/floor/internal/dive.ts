@@ -20,9 +20,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { floorEntry } from "../../compose/floor/floorEntry";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { diveAnkleMid } from "./diveAnkleMid";
@@ -31,10 +35,6 @@ import { diveCrouched } from "./diveCrouched";
 import { diveCrouchedOn } from "./diveCrouchedOn";
 import { diveFootRoll } from "./diveFootRoll";
 import { diveLift } from "./diveLift";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { floorEntry } from "../../compose/floor/floorEntry";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * A fall onto the floor on purpose from a stance: a goalkeeper's dive to the
@@ -386,8 +386,7 @@ export namespace dive {
         const clamped: number = Math.min(duration, Math.max(0, t));
         if (clamped < crouch) return crouched(clamped);
         if (clamped === crouch) return takeoff;
-        if (clamped >= landingTime)
-          return { ...landedShape, root: landed };
+        if (clamped >= landingTime) return { ...landedShape, root: landed };
         const u: number = (clamped - crouch) / travel;
         const s: number =
           kind === "dive"

@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -5,10 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * An arm's shoulder joint on a posture, world metres: the trunk's forward

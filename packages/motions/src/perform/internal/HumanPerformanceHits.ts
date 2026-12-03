@@ -6,9 +6,9 @@ import {
 } from "@automovie/engine";
 import {
   IAutoMovieResolvedBones,
-  type AutoMovieMotionHumanChannel,
   type AutoMovieHumanoidBone,
   type AutoMovieHumanoidRegion,
+  type AutoMovieMotionHumanChannel,
   type IAutoMovieHumanoidSurfaces,
   type IAutoMovieInteractionEvent,
   type IAutoMovieMotionHumanBody,
@@ -20,14 +20,14 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBlastImpulse } from "./readHumanBlastImpulse";
-import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
-import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { prepareHumanCollidersNearest } from "../../posture/internal/prepareHumanCollidersNearest";
+import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropFlight } from "./HumanPropFlight";
-import { prepareHumanCollidersNearest } from "../../posture/internal/prepareHumanCollidersNearest";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
+import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
+import { readHumanBlastImpulse } from "./readHumanBlastImpulse";
 
 /*
  * The hit record of a performance: every contact that strikes a person or a

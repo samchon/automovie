@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanVariation, IAutoMovieProficiency } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieProficiency,
+} from "@automovie/interface";
 
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 

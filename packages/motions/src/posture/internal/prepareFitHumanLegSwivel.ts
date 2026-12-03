@@ -62,23 +62,23 @@ export function prepareFitHumanLegSwivel(
     bend: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieMotionHumanLegChain.ISwivel => {
-  const hips: IAutoMoviePose = {
-    skeleton: body.skeleton.id,
-    root: {
-      translation: AutoMovieEngineVector3.subtract(
-        hip,
-        AutoMovieEngineQuaternion.rotateVector(pelvis, restHip),
-      ),
-      rotation: pelvis,
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    joints: [],
-  };
-  const fitted: IAutoMovieSeededChainFit = apply(
-    hips,
-    { point: target, bend, rotation },
-    [],
-  );
-  return read(bones(fitted.pose));
+    const hips: IAutoMoviePose = {
+      skeleton: body.skeleton.id,
+      root: {
+        translation: AutoMovieEngineVector3.subtract(
+          hip,
+          AutoMovieEngineQuaternion.rotateVector(pelvis, restHip),
+        ),
+        rotation: pelvis,
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      joints: [],
+    };
+    const fitted: IAutoMovieSeededChainFit = apply(
+      hips,
+      { point: target, bend, rotation },
+      [],
+    );
+    return read(bones(fitted.pose));
   };
 }

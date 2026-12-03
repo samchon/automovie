@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { prepareReadHumanJacobian } from "./prepareReadHumanJacobian";
 
 /*

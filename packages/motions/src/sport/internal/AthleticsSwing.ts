@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
@@ -47,16 +51,25 @@ export namespace AthleticsSwing {
   ): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
     const control: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.scale(path.over.ankle, 2),
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(path.from.ankle, path.to.ankle), 0.5),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(path.from.ankle, path.to.ankle),
+        0.5,
+      ),
     );
     const { share }: ReturnType<
       typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
     > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     // The foot's turn to the middle, and from it to the last placement.
     const toMiddle: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-      AutoMovieEngineQuaternion.prepareSlerp(path.from.rotation, path.over.rotation);
+      AutoMovieEngineQuaternion.prepareSlerp(
+        path.from.rotation,
+        path.over.rotation,
+      );
     const toLast: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
-      AutoMovieEngineQuaternion.prepareSlerp(path.over.rotation, path.to.rotation);
+      AutoMovieEngineQuaternion.prepareSlerp(
+        path.over.rotation,
+        path.to.rotation,
+      );
     return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
       const s: number = share(Math.min(1, Math.max(0, ratio)));
       const a: number = (1 - s) * (1 - s);

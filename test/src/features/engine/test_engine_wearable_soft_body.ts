@@ -49,11 +49,13 @@ import { wearableSoftBodyTestDomain as domain } from "../internal/wearableSoftBo
  * @evidence contracts/development/common.md#meaningful-documentation Bone- and node-bound anchors, capsules, stiffness and a static twin exercise placement. Malformed bindings, missing frames, budgets and degenerate contacts exercise distinct refusal and finite fallback cases.
  */
 export function test_engine_wearable_soft_body(): void {
-  const simulate = AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
-    domain: domain(),
-    subjectIndex: 0,
-    maxSubjects: 1,
-  });
+  const simulate = AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody(
+    {
+      domain: domain(),
+      subjectIndex: 0,
+      maxSubjects: 1,
+    },
+  );
   const moment = { step: 1, frames: [actorFrame(0, 0), actorFrame(1, 1)] };
   const solved = simulate(moment);
   const again = simulate(moment);

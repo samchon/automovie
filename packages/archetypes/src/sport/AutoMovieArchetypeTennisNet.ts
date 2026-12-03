@@ -1,11 +1,12 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMesh } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
 import { GoalBuild } from "./internal/GoalBuild";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { buildTennisNet } from "./internal/buildTennisNet";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieMesh } from "@automovie/interface";
-import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 
 /** Public operations for Auto Movie Archetype Tennis Net. */
 export namespace AutoMovieArchetypeTennisNet {

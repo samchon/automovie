@@ -11,8 +11,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-type Created = IAutoMovieViewOutline.IResult;
-
 /**
  * Outline creation and `AutoMovieEngineViewOutlineRead.at` admit a
  * floating-point excess within the shared relative construction tolerance,
@@ -135,3 +133,5 @@ export function test_engine_geometry_view_outline_tolerance(): void {
       far.reason.includes("overflows inside the source parameter domain"),
   );
 }
+
+type Created = IAutoMovieViewOutline.IResult;

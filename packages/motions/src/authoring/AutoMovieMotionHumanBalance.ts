@@ -6,34 +6,34 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBalanceWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionInfluence,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_BALANCE_RANGE } from "../compose/internal/HUMAN_BALANCE_RANGE";
-import { prepareHumanBalanceReadingHeading } from "../compose/internal/prepareHumanBalanceReadingHeading";
-import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
-import { prepareHumanBalanceReadingPlacement } from "../compose/internal/prepareHumanBalanceReadingPlacement";
-import { humanBalanceReadingProjected } from "../compose/internal/humanBalanceReadingProjected";
 import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
-import { prepareGroundedBalance } from "../everyday/internal/prepareGroundedBalance";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { humanBalanceReadingProjected } from "../compose/internal/humanBalanceReadingProjected";
+import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
+import { prepareHumanBalanceReadingHeading } from "../compose/internal/prepareHumanBalanceReadingHeading";
+import { prepareHumanBalanceReadingPlacement } from "../compose/internal/prepareHumanBalanceReadingPlacement";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareGroundedBalance } from "../everyday/internal/prepareGroundedBalance";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareMixHumanPosture } from "../posture/internal/prepareMixHumanPosture";
+import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
-import { prepareReadHumanStance } from "./internal/prepareReadHumanStance";
-import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
+import { prepareReadHumanStance } from "./internal/prepareReadHumanStance";
 
 /**
  * The body's balance over its support: the support polygon, the centre of
@@ -366,7 +366,10 @@ export namespace AutoMovieMotionHumanBalance {
             fall: window.ramp.out,
             peak: 1,
           }
-        : instants.phases.influence({ start: instants.start, end: instants.end });
+        : instants.phases.influence({
+            start: instants.start,
+            end: instants.end,
+          });
     const stance: (t: number) => IAutoMovieMotionHumanPosture =
       prepareReadHumanStance(context);
     const admitKept: (t: number) => void = prepareAdmitKept(

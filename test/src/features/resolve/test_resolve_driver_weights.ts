@@ -2,8 +2,8 @@ import { AutoMovieEngineResolve } from "@automovie/engine";
 import {
   IAutoMovieChannel,
   IAutoMovieDrivenDriver,
-  type IAutoMovieDriver,
   IAutoMovieNode,
+  type IAutoMovieDriver,
   type IAutoMovieResolveOutput,
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
@@ -11,44 +11,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../internal/nclose";
 import { throwsError } from "../internal/throwsError";
-
-function node(id: string): IAutoMovieNode {
-  return {
-    id,
-    name: null,
-    parent: null,
-    kind: "mesh",
-    transform: {
-      translation: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    mesh: "m",
-    camera: null,
-    light: null,
-    skin: null,
-  };
-}
-
-function weightsChannel(id: string): IAutoMovieChannel {
-  return {
-    kind: "node",
-    node: id,
-    path: "weights",
-  };
-}
-
-function driven(over: Partial<IAutoMovieDrivenDriver>): IAutoMovieDrivenDriver {
-  return {
-    type: "driven",
-    output: weightsChannel("k"),
-    source: { kind: "pointer", pointer: "/in", valueType: "scalar" },
-    inRange: { from: 0, to: 1 },
-    outRange: { from: 0.6, to: 1 },
-    clamp: false,
-    ...over,
-  };
-}
 
 /**
  * A driven scalar may create or replace singleton node weights, which
@@ -135,4 +97,42 @@ export function test_resolve_driver_weights(): void {
       ["driven driver output", "scalar", "scale", "NaN-poison"],
     ),
   );
+}
+
+function node(id: string): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "mesh",
+    transform: {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    mesh: "m",
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
+
+function weightsChannel(id: string): IAutoMovieChannel {
+  return {
+    kind: "node",
+    node: id,
+    path: "weights",
+  };
+}
+
+function driven(over: Partial<IAutoMovieDrivenDriver>): IAutoMovieDrivenDriver {
+  return {
+    type: "driven",
+    output: weightsChannel("k"),
+    source: { kind: "pointer", pointer: "/in", valueType: "scalar" },
+    inRange: { from: 0, to: 1 },
+    outRange: { from: 0.6, to: 1 },
+    clamp: false,
+    ...over,
+  };
 }

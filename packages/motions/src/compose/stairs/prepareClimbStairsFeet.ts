@@ -3,11 +3,12 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
+
 import {
   prepareMotionIntervalLinear,
 } from "../internal/prepareMotionIntervalLinear";
-import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
 import type { IClimbStairsFeetFoot } from "./IClimbStairsFeetFoot";
+import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
 
 /*
  * Prepare each stair foot's timed swings and select its active interval.

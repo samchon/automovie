@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
+
 import type { IWalkStepFootFlight } from "./IWalkStepFootFlight";
 
 /*

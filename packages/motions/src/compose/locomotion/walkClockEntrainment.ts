@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
-import { walkTempoStrikes } from "./walkTempoStrikes";
-import { walkTempoEntrainment } from "./walkTempoEntrainment";
+
 import { type IWalkTempoClock } from "./IWalkTempoClock";
 import { type IWalkTempoStrike } from "./IWalkTempoStrike";
 import { walkCadenceStrikes } from "./walkCadenceStrikes";
+import { walkTempoEntrainment } from "./walkTempoEntrainment";
+import { walkTempoStrikes } from "./walkTempoStrikes";
 
 /*
  * Read the cue and phase correction for this sequence of heel strikes.

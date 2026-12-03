@@ -33,7 +33,11 @@ export namespace prepareHumanFlightWaterImmersion {
         stop: phases.time(props.stop),
         end: phases.end,
       };
-      return prepareImmersion(release, entry, clock, { lead: "wrist", markers, wristHeight });
+      return prepareImmersion(release, entry, clock, {
+        lead: "wrist",
+        markers,
+        wristHeight,
+      });
     };
   }
 
@@ -44,7 +48,10 @@ export namespace prepareHumanFlightWaterImmersion {
     clock: IImmersionClock,
     profile: Omit<IFootProfile, "lead">,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareImmersion(release, entry, clock, { lead: "foot", ...profile });
+    return prepareImmersion(release, entry, clock, {
+      lead: "foot",
+      ...profile,
+    });
   }
 
   function prepareImmersion(
@@ -56,7 +63,9 @@ export namespace prepareHumanFlightWaterImmersion {
     const { time, hips, hipsAt, velocity }: IImmersionEntry = entry;
     const { above, least, within } = AutoMovieMotionHumanRefusal.Bound;
     within("start", start, release, time, "s", "maximum");
-    const stopLimit: number = profile.lead === "foot" ? Math.min(end, Number.MAX_VALUE) : end;
+    const stopLimit: number = profile.lead === "foot"
+      ? Math.min(end, Number.MAX_VALUE)
+      : end;
     within("stop", stop, time, stopLimit, "s", "minimum");
     // The held marker has the same downward parabola as the hips. With a dry
     // start its height is above the chord to the measured crossing throughout.
@@ -82,10 +91,20 @@ export namespace prepareHumanFlightWaterImmersion {
     const halfRate: number = 0.5 / duration;
     const stopped: IAutoMovieMotionHumanPosture = {
       ...posture,
-      root: AutoMovieEngineVector3.addScaled(posture.root, velocity, duration / 2),
+      root: AutoMovieEngineVector3.addScaled(
+        posture.root,
+        velocity,
+        duration / 2,
+      ),
     };
     if (profile.lead === "foot") {
-      within("stop height", stopped.root.y, -Number.MAX_VALUE, Number.MAX_VALUE, "m");
+      within(
+        "stop height",
+        stopped.root.y,
+        -Number.MAX_VALUE,
+        Number.MAX_VALUE,
+        "m",
+      );
       profile.admitStop(stopped.root, stop);
     }
     return prepareHumanPart({
@@ -160,7 +179,9 @@ export namespace prepareHumanFlightWaterImmersion {
   function fixedShape(key: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture {
     const posture: IAutoMovieMotionHumanPosture = structuredClone(key);
     if (posture.rotation !== undefined) {
-      const placed: ReturnType<typeof turnHumanPosture> = turnHumanPosture(posture);
+      const placed: ReturnType<typeof turnHumanPosture> = turnHumanPosture(
+        posture,
+      );
       Object.assign(posture, humanPostureHeadingAngles(placed.rotation));
       posture.root = placed.position;
       delete posture.rotation;

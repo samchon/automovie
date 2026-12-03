@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -6,9 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * The mid-point of a posture's two ankles, read from its seeded fit

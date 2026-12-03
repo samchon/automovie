@@ -17,11 +17,11 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
 import { ExerciseKey } from "../internal/ExerciseKey";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 
 /*
  * The place the bearing bones keep.
@@ -142,8 +142,8 @@ export function WorkoutPlace(
     return soles
       ? shown().y
       : kind.pin.every((bone: IAutoMovieMotionHumanExerciseKey.Pin): boolean =>
-            bone.endsWith("Hand"),
-          )
+        bone.endsWith("Hand"),
+      )
         ? GymnasticsWheel.laid(body)
         : null;
   }

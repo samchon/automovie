@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
@@ -18,9 +17,10 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
 import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * The palms of a two-handed catch that take a sphere flat on its surface: the

@@ -3,15 +3,15 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
 import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { TestValidator } from "@nestia/e2e";
-
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 
 /**
  * The seed sets both fixed ends and turns RRT's timed state at each free

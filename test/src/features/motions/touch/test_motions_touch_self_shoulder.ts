@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
@@ -12,6 +10,7 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanTouch,
 } from "@automovie/motions";
+import assert from "node:assert/strict";
 
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -72,7 +71,9 @@ export async function test_motions_touch_self_shoulder(): Promise<void> {
     .prepareBones([shoulder.bone, "rightUpperArm"])
     .map(shown);
   const resolve =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(shoulder);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      shoulder,
+    );
   const { point, normal } = resolve(
     bones[AutoMovieEngineBoneIndex[shoulder.bone]]!,
   );

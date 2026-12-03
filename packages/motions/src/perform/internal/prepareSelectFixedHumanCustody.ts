@@ -1,11 +1,12 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+
 import type { IHumanCustody } from "./IHumanCustody";
 import type { ReadHumanCustody as Read } from "./ReadHumanCustody";
-import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
 import { beginHumanCustodySelection as initial } from "./beginHumanCustodySelection";
-import { humanCustodyTakesOpening as takesOpening } from "./humanCustodyTakesOpening";
 import { carrySelectedHumanCustodyGrip as carry } from "./carrySelectedHumanCustodyGrip";
+import { humanCustodyTakesOpening as takesOpening } from "./humanCustodyTakesOpening";
+import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
 
 /**
  * Index the times of a prop's settled grip list for repeated reads.

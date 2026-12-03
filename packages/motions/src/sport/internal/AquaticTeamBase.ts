@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { AquaticPosture } from "./AquaticPosture";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { AquaticPosture } from "./AquaticPosture";
 
 /*
  * An artistic base's support: its palm offered under a flyer's foot, and the

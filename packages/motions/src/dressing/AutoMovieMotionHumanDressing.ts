@@ -153,7 +153,9 @@ export namespace AutoMovieMotionHumanDressing {
   ): IAutoMovieMotionHumanPrepared {
     const { approach, firstStroke, secondStroke, settle, ...zip }: ISeparatingZip =
       context.params;
-    const decisive: string = zip.direction === "close" ? "zipClosed" : "pinRemoved";
+    const decisive: string = zip.direction === "close"
+      ? "zipClosed"
+      : "pinRemoved";
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "approach", length: approach, fixed: true, event: false },

@@ -48,29 +48,45 @@ export function test_engine_physics_physical_shape_surface(): void {
     IAutoMovieVector3,
   ][] = [
     [
-      { id: "sphere", material: "solid", kind: "sphere", radius: 0.1, transform },
+      {
+        id: "sphere",
+        material: "solid",
+        kind: "sphere",
+        radius: 0.1,
+        transform,
+      },
       { x: 0.1, y: 0, z: 0 },
       { x: 1 / 30, y: 1 / 15, z: 1 / 15 },
     ],
-    [{
-      id: "capsule",
-      material: "solid",
-      kind: "capsule",
-      radius: 0.1,
-      halfLength: 0.3,
-      transform,
-    }, { x: 0.1, y: 0, z: 0 }, { x: 1 / 30, y: 11 / 30, z: 1 / 15 }],
-    [{
-      id: "box",
-      material: "solid",
-      kind: "box",
-      halfExtents: { x: 0.2, y: 0.3, z: 0.4 },
-      transform,
-    }, { x: 0.2, y: 0, z: 0 }, { x: 0.2, y: 0.3, z: 0.4 }],
+    [
+      {
+        id: "capsule",
+        material: "solid",
+        kind: "capsule",
+        radius: 0.1,
+        halfLength: 0.3,
+        transform,
+      },
+      { x: 0.1, y: 0, z: 0 },
+      { x: 1 / 30, y: 11 / 30, z: 1 / 15 },
+    ],
+    [
+      {
+        id: "box",
+        material: "solid",
+        kind: "box",
+        halfExtents: { x: 0.2, y: 0.3, z: 0.4 },
+        transform,
+      },
+      { x: 0.2, y: 0, z: 0 },
+      { x: 0.2, y: 0.3, z: 0.4 },
+    ],
   ];
   const tolerance: number = PhysicalTolerance.ROUNDING;
   for (const [shape, straight, diagonal] of cases) {
-    const anchorAt = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape);
+    const anchorAt = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(
+      shape,
+    );
     const nearest = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape);
     for (const [direction, witness] of [
       [{ x: 1, y: 0, z: 0 }, straight],

@@ -1,5 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Read the original three world axes, then apply the same degree atan2/asin
@@ -8,21 +12,30 @@ import type { IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVect
 export function humanPostureHeadingAngles(
   rotation: IAutoMovieQuaternion,
 ): Pick<IAutoMovieMotionHumanPosture, HumanPostureHeadingAnglesResult> {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
-  const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
+  const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
+  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
   const degrees: number = 180 / Math.PI;
   const pitch: number =
     -Math.asin(Math.max(-1, Math.min(1, forward.y))) * degrees;

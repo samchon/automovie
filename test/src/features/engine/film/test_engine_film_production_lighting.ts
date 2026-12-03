@@ -72,7 +72,11 @@ const moon: IAutoMovieLight = {
 };
 
 function lighting(): IAutoMovieProductionLighting {
-  const aboutY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const aboutY = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   return {
     id: "production-light",
     name: null,
@@ -120,10 +124,6 @@ const stagedDaylight: IAutoMovieLight = {
   color: { r: 1, g: 1, b: 1, a: null, hex: null },
   intensity: 0.1,
 };
-
-function lightOf(lights: IAutoMovieLight[], id: string): IAutoMovieLight {
-  return lights.find((light: IAutoMovieLight): boolean => light.id === id)!;
-}
 
 /**
  * Resolves inherited story-clock lights and checks endpoint/midpoint direction
@@ -271,4 +271,8 @@ export function test_engine_film_production_lighting(): void {
     "the merged daylight carries its closing intensity",
     nclose(merged[1]!.intensity, 0.5),
   );
+}
+
+function lightOf(lights: IAutoMovieLight[], id: string): IAutoMovieLight {
+  return lights.find((light: IAutoMovieLight): boolean => light.id === id)!;
 }

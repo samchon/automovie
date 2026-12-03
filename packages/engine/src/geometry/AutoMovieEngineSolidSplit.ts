@@ -91,7 +91,9 @@ export namespace AutoMovieEngineSolidSplit {
     );
     if (normal.x === 0 && normal.y === 0 && normal.z === 0)
       throw new Error("A solid split plane needs a nonzero normal.");
-    const distance: (point: IAutoMovieVector3) => Scalar = prepareDistance(plane);
+    const distance: (point: IAutoMovieVector3) => Scalar = prepareDistance(
+      plane,
+    );
     const indices: readonly number[] = AutoMovieEngineGeometry.triangleIndicesOf(
       mesh,
       "solid split source",
@@ -233,7 +235,10 @@ function prepareDistance(
       Exact.multiply(nz, Exact.from(point.z)),
     );
   }
-  return (point: IAutoMovieVector3): Scalar => Exact.subtract(dot(point), offset);
+  return (point: IAutoMovieVector3): Scalar => Exact.subtract(
+    dot(point),
+    offset,
+  );
 }
 
 /** Share an exact intersection position and preserve each render edge's data. */
@@ -368,10 +373,12 @@ function writeCaps(
         distance: Exact.zero,
       }),
     );
-    const back: IVertex[] = front.map((v: IVertex): IVertex => ({
-      ...v,
-      normal: reverse,
-    }));
+    const back: IVertex[] = front.map(
+      (v: IVertex): IVertex => ({
+        ...v,
+        normal: reverse,
+      }),
+    );
     for (let i: number = 0; i < plan.triangles.length; i += 3) {
       const a: number = plan.triangles[i]!;
       const b: number = plan.triangles[i + 1]!;
@@ -392,8 +399,16 @@ function prepareProjection(
   const z: number = Math.abs(normal.z);
   const axis: keyof IAutoMovieVector3 =
     x >= y && x >= z ? "x" : y >= z ? "y" : "z";
-  const u: keyof IAutoMovieVector3 = axis === "x" ? "y" : axis === "y" ? "z" : "x";
-  const v: keyof IAutoMovieVector3 = axis === "x" ? "z" : axis === "y" ? "x" : "y";
+  const u: keyof IAutoMovieVector3 = axis === "x"
+    ? "y"
+    : axis === "y"
+      ? "z"
+      : "x";
+  const v: keyof IAutoMovieVector3 = axis === "x"
+    ? "z"
+    : axis === "y"
+      ? "x"
+      : "y";
   const sign: number = Math.sign(normal[axis]);
   return (point: IAutoMovieVector3): IAutoMoviePlanarPoint => ({
     x: point[u] - origin[u],

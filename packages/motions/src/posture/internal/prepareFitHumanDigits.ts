@@ -1,4 +1,3 @@
-import { readHumanBone } from "../../body/internal/readHumanBone";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidJointAxes,
@@ -20,12 +19,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareCarryHumanDigitGoal } from "./prepareCarryHumanDigitGoal";
+import { readHumanBone } from "../../body/internal/readHumanBone";
+import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
 import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
+import type { HumanSideLabel } from "./HumanSideLabel";
+import { prepareCarryHumanDigitGoal } from "./prepareCarryHumanDigitGoal";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareSelectHumanDigitGoals } from "./prepareSelectHumanDigitGoals";
-import type { HumanSideLabel } from "./HumanSideLabel";
-import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
 import { readHumanDigitBones } from "./readHumanDigitBones";
 
 /*

@@ -15,7 +15,10 @@ import { TestValidator } from "@nestia/e2e";
 export function test_recovery_internal_mul(): void {
   TestValidator.equals(
     "scaled",
-    [AutoMovieRecoveryGeometry.mul([1, -2, 3], 2), AutoMovieRecoveryGeometry.mul([1, -2, 3], 0)],
+    [
+      AutoMovieRecoveryGeometry.mul([1, -2, 3], 2),
+      AutoMovieRecoveryGeometry.mul([1, -2, 3], 0),
+    ],
     [
       [2, -4, 6],
       [0, -0, 0],

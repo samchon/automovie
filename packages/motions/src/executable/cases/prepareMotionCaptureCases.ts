@@ -49,12 +49,12 @@ export function prepareMotionCaptureCases(
   switch (name) {
     case "gallery":
       return galleryCases().filter(
-      (c: IMotionCaptureCase): boolean => c.name === "gallery",
-    );
+        (c: IMotionCaptureCase): boolean => c.name === "gallery",
+      );
     case "bodies":
       return galleryCases().filter(
-      (c: IMotionCaptureCase): boolean => c.name === "bodies",
-    );
+        (c: IMotionCaptureCase): boolean => c.name === "bodies",
+      );
     case "walk":
       return locomotionCases("walk", only);
     case "run":
@@ -250,10 +250,10 @@ export function prepareMotionCaptureCases(
 
 function* jumpE1Captures(): Iterable<IMotionCaptureCase> {
     // One body at a time, so each body's sheets and verdicts are written as it finishes.
-    for (const who of ["f-small", "m-average", "m-tall"] as const)
+  for (const who of ["f-small", "m-average", "m-tall"] as const)
       yield* jumpCases(who);
-  }
+}
 
 function* jumpE1SweepCaptures(): Iterable<IMotionCaptureCase> {
-    for (const who of MotionBodies.SWEEP) yield* jumpCases(who);
-  }
+  for (const who of MotionBodies.SWEEP) yield* jumpCases(who);
+}

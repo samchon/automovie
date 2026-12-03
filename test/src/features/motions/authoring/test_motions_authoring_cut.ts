@@ -43,12 +43,16 @@ export function test_motions_authoring_cut(): void {
     entry: 0,
     blend: 0.15,
   };
-  TestValidator.equals("a row is the interrupt row without its target", AutoMovieMotionHumanCut.row(walk), {
-    window: { start: 0.6, end: 1 },
-    kind: "inertialize",
-    entry: 0,
-    blend: 0.15,
-  });
+  TestValidator.equals(
+    "a row is the interrupt row without its target",
+    AutoMovieMotionHumanCut.row(walk),
+    {
+      window: { start: 0.6, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: 0.15,
+    },
+  );
 
   const anyRow: IAutoMovieMotionHumanCut.IRow = {
     target: "any",

@@ -3,12 +3,6 @@ import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 export namespace prepareHumanVoiceStrum {
-  interface IVoiceClock {
-    start: number;
-    origin: number;
-    end: number;
-  }
-
   /** A strum envelope on the action clock, indexed by its authorship. */
   export interface IHumanVoiceStrum {
     index: number;
@@ -67,10 +61,19 @@ export namespace prepareHumanVoiceStrum {
     return { crossing: last, envelope };
   }
 
+  interface IVoiceClock {
+    start: number;
+    origin: number;
+    end: number;
+  }
+
   /** Name the exact authored envelope whose action clock cannot be placed. */
   function badStrum(axis: string, value: number | readonly number[], reason: string): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
-      kind: "parameter", axis, value, reason,
+      kind: "parameter",
+      axis,
+      value,
+      reason,
       fix: "place distinct strum boundaries around all its crossings on the passage clock",
     });
   }

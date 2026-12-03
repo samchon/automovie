@@ -186,7 +186,9 @@ export async function test_motions_perform_soft_readers(): Promise<void> {
   );
   const gripped = HumanPerformanceSoft.sustained({
     ...self,
-    props: [{ ...clothState, prop: { ...cloth, soft: { ...domain, anchors: [] } } }],
+    props: [
+      { ...clothState, prop: { ...cloth, soft: { ...domain, anchors: [] } } },
+    ],
   });
   TestValidator.equals(
     "grips bear the cloth over their windows",

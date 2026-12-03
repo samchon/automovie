@@ -8,8 +8,8 @@ import type {
 
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
-import type { prepareChainFit } from "./prepareChainFit";
 import { prepareBoneMap } from "./prepareBoneMap";
+import type { prepareChainFit } from "./prepareChainFit";
 import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
 
 /*

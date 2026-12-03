@@ -37,7 +37,10 @@ export namespace IAutoMovieIndexedSoftCloth {
    * Edge stretch and shear both follow from the three rest lengths of a
    * triangle. A shared edge may also constrain the rest fold angle.
    */
-  export interface ISolver extends Omit<IAutoMovieSoftSolver, "compliance" | "stiffness"> {
+  export interface ISolver extends Omit<
+    IAutoMovieSoftSolver,
+    "compliance" | "stiffness"
+  > {
     /** Edge length compliance in metres per newton. */
     stretchCompliance: number;
 

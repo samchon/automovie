@@ -13,23 +13,6 @@ import { filmEffectIdentity } from "../../internal/filmEffectIdentity";
 import { filmEffectTimeline } from "../../internal/filmEffectTimeline";
 import { filmEffectWorld } from "../../internal/filmEffectWorld";
 
-/** The code a refused materialization carries, or null when it succeeds. */
-function refusal(timeline: IAutoMovieFilmTimeline): string | null {
-  try {
-    AutoMovieEngineEffect.materializeProductionFilmEffects({
-      identity: filmEffectIdentity(timeline),
-      frameRate: 24,
-      world: filmEffectWorld(),
-      effects: timeline.tracks.effects,
-    });
-    return null;
-  } catch (error) {
-    return error instanceof AutoMovieEngineFilmEffectRuntimeError
-      ? error.code
-      : null;
-  }
-}
-
 /**
  * `materializeProductionFilmEffects` compiles the film's effect cues into
  * runtimes on the film clock, in start-frame order.
@@ -97,4 +80,21 @@ export function test_engine_effect_runtime_materialize_production_film_effects()
     refusal(filmEffectTimeline([filmEffectCue({ zone: "nowhere" })])),
     "film-effect-zone-missing",
   );
+}
+
+/** The code a refused materialization carries, or null when it succeeds. */
+function refusal(timeline: IAutoMovieFilmTimeline): string | null {
+  try {
+    AutoMovieEngineEffect.materializeProductionFilmEffects({
+      identity: filmEffectIdentity(timeline),
+      frameRate: 24,
+      world: filmEffectWorld(),
+      effects: timeline.tracks.effects,
+    });
+    return null;
+  } catch (error) {
+    return error instanceof AutoMovieEngineFilmEffectRuntimeError
+      ? error.code
+      : null;
+  }
 }

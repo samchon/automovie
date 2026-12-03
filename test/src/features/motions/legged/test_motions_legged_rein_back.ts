@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionLegged } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -49,14 +50,14 @@ export function test_motions_legged_rein_back(): void {
   const planned:
     | IAutoMovieMotionLegged.ISuccess
     | IAutoMovieMotionLeggedFailure = AutoMovieMotionLegged.plan({
-    table: AutoMovieArchetypeEquineGait.TABLE,
-    body: {
-      withers: AutoMovieArchetypeEquineGait.REFERENCE,
-      hip: 0.85,
-      mass: 400,
-    },
-    trajectory: trajectory.plan,
-  });
+      table: AutoMovieArchetypeEquineGait.TABLE,
+      body: {
+        withers: AutoMovieArchetypeEquineGait.REFERENCE,
+        hip: 0.85,
+        mass: 400,
+      },
+      trajectory: trajectory.plan,
+    });
   if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);
   const plan: IAutoMovieMotionLegged.IPlan = planned.value;
   const backing: IAutoMovieMotionLegged.IStride[] = plan.strides.filter(

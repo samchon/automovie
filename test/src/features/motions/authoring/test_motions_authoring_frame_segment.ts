@@ -19,6 +19,7 @@ import {
   AutoMovieMotionHumanPosture,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
@@ -65,7 +66,9 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
   const context: IAutoMovieMotionHumanActionContext<object> =
     motionActionContext(body, {}, { subject: "a", posture: raised });
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(raised));
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    display(raised),
+  );
   const distance = prepareHumanCollidersDistance(body);
   function distanceOn(bone: IAutoMovieResolvedBone, point: IAutoMovieVector3): number {
     const selected: (IAutoMovieResolvedBone | undefined)[] = [];
@@ -172,9 +175,7 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
   const own: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[terminal.bone]]!;
   const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     own.worldRotation,
-    AutoMovieEngineVector3.normalize(
-      terminal.rest.translation,
-    ),
+    AutoMovieEngineVector3.normalize(terminal.rest.translation),
   );
   const tipDistance: number = distanceOn(own, end.position);
   TestValidator.predicate(
@@ -188,7 +189,10 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
   );
 
   // 4. A partner's segment.
-  const partner: IAutoMovieMotionHumanPosture = stand({ x: 1, y: 0, z: 0.5 }, -90);
+  const partner: IAutoMovieMotionHumanPosture = stand(
+    { x: 1, y: 0, z: 0.5 },
+    -90,
+  );
   const shared: IAutoMovieMotionHumanActionContext<object> =
     motionActionContext(
       body,
@@ -205,7 +209,9 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
         ],
       },
     );
-  const theirs: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(partner));
+  const theirs: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    display(partner),
+  );
   const elbow: IAutoMovieResolvedBone = theirs[AutoMovieEngineBoneIndex.rightLowerArm]!;
   const wrist: IAutoMovieResolvedBone = theirs[AutoMovieEngineBoneIndex.rightHand]!;
   TestValidator.predicate(

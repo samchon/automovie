@@ -15,10 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDownBearing } from "./lieDownBearing";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { lieDownBearing } from "./lieDownBearing";
 
 /*
  * Keep both soles fixed while a standing body lowers before it lies down. Each

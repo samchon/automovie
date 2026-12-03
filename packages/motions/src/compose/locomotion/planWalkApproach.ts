@@ -10,29 +10,28 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanEffort } from "../../everyday/internal/HumanEffort";
+
 import { humanGap } from "../../authoring/internal/humanGap";
 import { prepareHumanStandoff } from "../../authoring/internal/prepareHumanStandoff";
-import { prepareHumanTrunkRegion } from "../internal/prepareHumanTrunkRegion";
+import { HumanEffort } from "../../everyday/internal/HumanEffort";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareApproachAbeam } from "./prepareApproachAbeam";
-import { planWalk } from "./planWalk";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanTrunkRegion } from "../internal/prepareHumanTrunkRegion";
+import { WALK_APPROACH_CLEARANCE } from "./WALK_APPROACH_CLEARANCE";
+import { WALK_APPROACH_HORIZON } from "./WALK_APPROACH_HORIZON";
+import { WALK_APPROACH_LAG } from "./WALK_APPROACH_LAG";
+import { WALK_APPROACH_REST_MOVE } from "./WALK_APPROACH_REST_MOVE";
+import { WALK_APPROACH_REST_STEP } from "./WALK_APPROACH_REST_STEP";
+import { WALK_APPROACH_REST_TURN } from "./WALK_APPROACH_REST_TURN";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
 import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
-import { walkDelayed } from "./walkDelayed";
-import { prepareWalkStation } from "./prepareWalkStation";
+import { planWalk } from "./planWalk";
+import { prepareApproachAbeam } from "./prepareApproachAbeam";
 import { prepareWalkClearBetween } from "./prepareWalkClearBetween";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { WALK_APPROACH_REST_STEP } from "./WALK_APPROACH_REST_STEP";
-import { WALK_APPROACH_HORIZON } from "./WALK_APPROACH_HORIZON";
-import { WALK_APPROACH_REST_MOVE } from "./WALK_APPROACH_REST_MOVE";
-import { WALK_APPROACH_REST_TURN } from "./WALK_APPROACH_REST_TURN";
-import { WALK_APPROACH_CLEARANCE } from "./WALK_APPROACH_CLEARANCE";
-import { WALK_APPROACH_LAG } from "./WALK_APPROACH_LAG";
+import { prepareWalkStation } from "./prepareWalkStation";
 import { walkApproachChest } from "./walkApproachChest";
-
-interface IToStop { at: IAutoMovieVector3; yaw: number }
+import { walkDelayed } from "./walkDelayed";
 
 /*
  * Plan an approach: the stop point from the gap, waypoints round the people
@@ -172,6 +171,11 @@ export function planWalkApproach(
   return wait < 1e-6 ? walked : walkDelayed(walked, wait);
 }
 
+interface IToStop {
+  at: IAutoMovieVector3;
+  yaw: number;
+}
+
 /*
  * The turn from one heading to another, degrees in [-180, 180), so a heading
  * crossing ±180 is not read as a whole turn.
@@ -194,11 +198,7 @@ function to(
   const p: IAutoMovieMotionHumanApproach.IParams = context.params;
   const target: IAutoMovieMotionTarget = p.target;
   const point: IAutoMovieVector3 = aimed.point;
-  const gap: number = humanGap(
-    p.at ?? "personal",
-    body.measure,
-    other,
-  );
+  const gap: number = humanGap(p.at ?? "personal", body.measure, other);
   const feet: IAutoMovieVector3 = {
     x:
       (context.entry.feet.left.ankle.x + context.entry.feet.right.ankle.x) /

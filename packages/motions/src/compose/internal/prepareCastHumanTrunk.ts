@@ -33,11 +33,11 @@ export function prepareCastHumanTrunk(
     const hit:
       | AutoMovieEnginePhysicalShapeRay.IHit<IAutoMovieMotionHumanColliders.IDistance>
       | undefined = AutoMovieEnginePhysicalShapeRay.cast(
-      distance,
-      from,
-      toward,
-      reading.reach,
-    );
+        distance,
+        from,
+        toward,
+        reading.reach,
+      );
     if (hit === undefined)
       throw new Error(
         `No trunk surface lies along the ray from (${from.x.toFixed(3)}, ${from.y.toFixed(3)}, ${from.z.toFixed(3)}) m`,

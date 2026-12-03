@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
@@ -5,9 +9,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanAuditModelFrame } from "./IHumanAuditModelFrame";
 import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 
 /*
  * A body placed as the audit reads it.

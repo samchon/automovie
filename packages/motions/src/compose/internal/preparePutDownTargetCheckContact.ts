@@ -16,9 +16,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
 import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
 import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
-import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
 
 /*
  * The rigid frame a prop is set on: a bone of the performer or another prop's

@@ -1,8 +1,8 @@
 import {
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -31,13 +31,13 @@ import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTr
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { AutoMovieMotionHumanBase } from "../AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
@@ -115,7 +115,9 @@ export function prepareStepDock<Instant extends string>(
       "The facing direction does not cross a clear short gap between the named surfaces",
       "Face the deck across a gap from 0 to 0.13 metres",
     );
-  const inFrom: (position: IAutoMovieVector3) => boolean = prepareContains(from);
+  const inFrom: (position: IAutoMovieVector3) => boolean = prepareContains(
+    from,
+  );
   const inTo: (position: IAutoMovieVector3) => boolean = prepareContains(to);
   const at: IAutoMovieVector3 = preparePoint(to)({
     x: params.landing?.x ?? 0,
@@ -234,15 +236,22 @@ export function prepareStepDock<Instant extends string>(
   const root: IAutoMovieRigidTransform =
     entry.pose.root === null
       ? { position: posture.root, rotation: humanPostureHeading(posture) }
-      : { position: entry.pose.root.translation, rotation: entry.pose.root.rotation };
+      : {
+          position: entry.pose.root.translation,
+          rotation: entry.pose.root.rotation,
+        };
   const rootLocal: IAutoMovieRigidTransform = startLocal(root);
-  const supportSide: AutoMovieHumanSide = params.lead === "left" ? "right" : "left";
+  const supportSide: AutoMovieHumanSide = params.lead === "left"
+    ? "right"
+    : "left";
   const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(entry.feet[supportSide].ankle, mean), 0.6,
+    AutoMovieEngineVector3.subtract(entry.feet[supportSide].ankle, mean),
+    0.6,
   );
   shift.y = 0;
   const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.prepareLerp(leftGoal.ankle, rightGoal.ankle)(0.5), mean,
+    AutoMovieEngineVector3.prepareLerp(leftGoal.ankle, rightGoal.ankle)(0.5),
+    mean,
   );
   const opening: (time: number) => number = phases.ratio(
     "start",
@@ -406,7 +415,9 @@ export function prepareStepDock<Instant extends string>(
         },
       ],
     });
-    const ankle: (time: number) => IAutoMovieVector3 = prepareReadPreparedVector(swing.position);
+    const ankle: (time: number) => IAutoMovieVector3 = prepareReadPreparedVector(
+      swing.position,
+    );
     const part: "leftFoot" | "rightFoot" = `${side}Foot`;
     const toe: readonly [number, number, number] | undefined =
       entry.posture.joints[`${side}Toes`];
@@ -456,7 +467,9 @@ export function prepareStepDock<Instant extends string>(
       ],
       ankle: (time, platform, deck) =>
         time < off
-          ? AutoMovieEngineRigidTransform.preparePoint(platform)(anchored.position)
+          ? AutoMovieEngineRigidTransform.preparePoint(platform)(
+              anchored.position,
+            )
           : AutoMovieEngineRigidTransform.preparePoint(deck)(ankle(time)),
     };
   }

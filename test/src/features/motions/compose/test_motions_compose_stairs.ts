@@ -8,34 +8,34 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
-import { prepareClimbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsPelvis";
-import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
-import {
-  prepareClimbStairsToes,
-} from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsToes";
-import {
-  preparePlaceClimbStairsToes,
-} from "../../../../../packages/motions/src/compose/stairs/preparePlaceClimbStairsToes";
 import type {
   IClimbStairsToesFrame,
 } from "../../../../../packages/motions/src/compose/stairs/IClimbStairsToesFrame";
 import type {
   IClimbStairsToesScope,
 } from "../../../../../packages/motions/src/compose/stairs/IClimbStairsToesScope";
-import { humanFixture } from "../../internal/fixtures/humanFixture";
-import { nclose } from "../../internal/nclose";
-import { vclose } from "../../internal/vclose";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
 import {
   prepareClimbStairsFlightFlight,
 } from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsFlightFlight";
 import {
   prepareClimbStairsFlightSurface,
 } from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsFlightSurface";
+import { prepareClimbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsPelvis";
+import {
+  prepareClimbStairsToes,
+} from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsToes";
+import {
+  preparePlaceClimbStairsToes,
+} from "../../../../../packages/motions/src/compose/stairs/preparePlaceClimbStairsToes";
+import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { humanFixture } from "../../internal/fixtures/humanFixture";
+import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 namespace part_climb_stairs_pelvis {
   /** Rounding of a few minimum-jerk products, metres. */
@@ -67,7 +67,10 @@ namespace part_climb_stairs_pelvis {
     ];
     const root: (seconds: number) => IAutoMovieVector3 = prepareClimbStairsPelvis(
       stance,
-      [{ start: 0.2, end: 1 }, { start: 1.2, end: 2 }],
+      [
+        { start: 0.2, end: 1 },
+        { start: 1.2, end: 2 },
+      ],
       3,
     );
     TestValidator.predicate(
@@ -113,7 +116,10 @@ namespace part_climb_stairs_plants {
       left: [{ print: { level: 0, placement } }],
       right: [
         { print: { level: 0, placement } },
-        { print: { level: 1, placement }, move: { side: "right", level: 1, start: 0.2, end: 1 } },
+        {
+          print: { level: 1, placement },
+          move: { side: "right", level: 1, start: 0.2, end: 1 },
+        },
       ],
     };
     const fixed: IAutoMovieMotionHumanContactWindow[] = climbStairsPlants(
@@ -185,10 +191,7 @@ namespace part_climb_stairs_toes {
     };
     const place = preparePlaceClimbStairsToes(body, "left");
     const raised = place(scheduled, 25);
-    TestValidator.predicate(
-      "no extension",
-      place(scheduled, 0) === scheduled,
-    );
+    TestValidator.predicate("no extension", place(scheduled, 0) === scheduled);
     TestValidator.predicate(
       "about the ball",
       nclose(humanFootHeadingPitch(raised.rotation).pitch, -25, ROUNDING) &&
@@ -204,30 +207,40 @@ namespace part_climb_stairs_toes {
       return { x: 0, y, z: 0 };
     }
     const reads: number[] = [];
-    const rock = (hip: IAutoMovieVector3) => ({ placement: scheduled, flexion: hip.y });
-    const rocker: IClimbStairsToesScope["rockers"]["left"] = { prints: [rock], swinging: () => rock };
-    const toes: ReturnType<typeof prepareClimbStairsToes> = prepareClimbStairsToes({
-      end: 2,
-      prints: {
-        left: [{ print: { level: 0, placement: scheduled } }],
-        right: [{
-          print: { level: 1, placement: scheduled },
-          move: { side: "right", level: 1, start: 0.2, end: 1 },
-        }],
-      },
-      frameAt: (seconds: number): IClimbStairsToesFrame => {
-        reads.push(seconds);
-        return {
-          feet: {
-            left: { placement: scheduled, print: 0 },
-            right: { placement: scheduled, print: 0 },
-          },
-          hips: { left: at(5 * seconds), right: at(10 * seconds) },
-        };
-      },
-      rightLoad: (): number => 0.5,
-      rockers: { left: rocker, right: rocker },
+    const rock = (hip: IAutoMovieVector3) => ({
+      placement: scheduled,
+      flexion: hip.y,
     });
+    const rocker: IClimbStairsToesScope["rockers"]["left"] = {
+      prints: [rock],
+      swinging: () => rock,
+    };
+    const toes: ReturnType<typeof prepareClimbStairsToes> = prepareClimbStairsToes(
+      {
+        end: 2,
+        prints: {
+          left: [{ print: { level: 0, placement: scheduled } }],
+          right: [
+            {
+              print: { level: 1, placement: scheduled },
+              move: { side: "right", level: 1, start: 0.2, end: 1 },
+            },
+          ],
+        },
+        frameAt: (seconds: number): IClimbStairsToesFrame => {
+          reads.push(seconds);
+          return {
+            feet: {
+              left: { placement: scheduled, print: 0 },
+              right: { placement: scheduled, print: 0 },
+            },
+            hips: { left: at(5 * seconds), right: at(10 * seconds) },
+          };
+        },
+        rightLoad: (): number => 0.5,
+        rockers: { left: rocker, right: rocker },
+      },
+    );
     TestValidator.predicate(
       "exact at the knots",
       [0, 0.2, 1, 2].every((t: number): boolean =>

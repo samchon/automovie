@@ -54,7 +54,7 @@ export namespace AutoMovieEngineSchedulePlace {
     ) => IAutoMovieScheduleCut.ICut | undefined =
       AutoMovieEngineScheduleCut.prepareOf(walk, intent);
     return (start: number): number => {
-    const context: IAutoMovieScheduleContext = {
+      const context: IAutoMovieScheduleContext = {
       start,
       entries: walk.entries,
       ...(walk.demand === undefined ? {} : { demand: walk.demand }),
@@ -64,20 +64,20 @@ export namespace AutoMovieEngineSchedulePlace {
         ? {}
         : { demandAnchor: walk.demandAnchor }),
     };
-    const timing: IAutoMovieIntentTiming = walk.laws.timing(intent, context);
-    if (timing.duration < 0)
+      const timing: IAutoMovieIntentTiming = walk.laws.timing(intent, context);
+      if (timing.duration < 0)
       throw new AutoMovieEngineScheduleError(
         `Invalid duration of ${intent.subject}.${intent.capability}`,
         { ...who, code: "timing", value: timing.duration },
       );
     // The contact is one of the timing's events, placed where that event is.
-    const contact: IAutoMovieMotionEvent | undefined =
+      const contact: IAutoMovieMotionEvent | undefined =
       timing.contact === undefined
         ? undefined
         : timing.events?.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === timing.contact,
           );
-    if (timing.contact !== undefined && contact === undefined)
+      if (timing.contact !== undefined && contact === undefined)
       throw new AutoMovieEngineScheduleError(
         `The contact ${timing.contact} of ${intent.subject}.${intent.capability} is none of its events`,
         { ...who, code: "timing", value: timing.contact },
@@ -85,16 +85,16 @@ export namespace AutoMovieEngineSchedulePlace {
     // A cut ends the entry early at a share or a named event; a contact
     // after the cut never happens. Both use action-local seconds, so a cut
     // at the contact's own event keeps it.
-    const cut: IAutoMovieScheduleCut.ICut | undefined = cutOf(
-      timing,
-      start,
-      context,
-    );
-    const length: number =
+      const cut: IAutoMovieScheduleCut.ICut | undefined = cutOf(
+        timing,
+        start,
+        context,
+      );
+      const length: number =
       cut?.time ?? timing.duration;
     // Timing may place dependencies before this draft. Reserve the draft's
     // index before outcome and state, which can place dependencies too.
-    const draft: IAutoMovieScheduleEntry = {
+      const draft: IAutoMovieScheduleEntry = {
       index: reserveIndex(),
       subject: intent.subject,
       intent,
@@ -118,16 +118,16 @@ export namespace AutoMovieEngineSchedulePlace {
             ),
           }),
     };
-    const outcome: string | undefined = walk.laws.outcome?.(draft, context);
-    const state: unknown = walk.laws.state?.(draft, context);
-    walk.entries.push({
-      ...draft,
-      ...(outcome === undefined ? {} : { outcome }),
-      ...(state === undefined ? {} : { state }),
-    });
-    walk.last = draft.index;
-    if (intent.anchor !== undefined) {
-      if (
+      const outcome: string | undefined = walk.laws.outcome?.(draft, context);
+      const state: unknown = walk.laws.state?.(draft, context);
+      walk.entries.push({
+        ...draft,
+        ...(outcome === undefined ? {} : { outcome }),
+        ...(state === undefined ? {} : { state }),
+      });
+      walk.last = draft.index;
+      if (intent.anchor !== undefined) {
+        if (
         AutoMovieEngineScheduleWalk.anchored(walk, intent.anchor) !==
           undefined ||
         AutoMovieEngineScheduleWalk.track(walk, intent.anchor) !== undefined
@@ -142,9 +142,9 @@ export namespace AutoMovieEngineSchedulePlace {
             alternatives: AutoMovieEngineScheduleWalk.placed(walk),
           },
         );
-      walk.anchored.push(draft);
-    }
-    return draft.end;
+        walk.anchored.push(draft);
+      }
+      return draft.end;
     };
   }
 
@@ -178,7 +178,7 @@ export namespace AutoMovieEngineSchedulePlace {
     return (start: number): number => {
     // An index counts the occurrences of an event; with no event it would
     // be read as nothing and the part placed at the anchor's contact.
-    if (node.event === undefined && node.index !== undefined)
+      if (node.event === undefined && node.index !== undefined)
       throw new AutoMovieEngineScheduleError(
         `The part aligned to ${node.anchor} names occurrence ${node.index} of no event; name the event the index counts`,
         {
@@ -191,16 +191,16 @@ export namespace AutoMovieEngineSchedulePlace {
       );
     // An anchor a waiting part of an open group holds is placed first
     // (`IAutoMovieScheduleContext.demandAnchor`), as a law's read of it is.
-    if (
+      if (
       node.event === undefined &&
       AutoMovieEngineScheduleWalk.anchored(walk, node.anchor) === undefined &&
       walk.demandAnchor !== undefined
     )
       walk.demandAnchor(node.anchor);
-    const source: IAutoMovieScheduleWalk.IAnchorReading | undefined =
+      const source: IAutoMovieScheduleWalk.IAnchorReading | undefined =
       AutoMovieEngineScheduleWalk.readAnchor(walk, node.anchor);
-    const events: readonly IAutoMovieScheduleCue[] | undefined = source?.events;
-    const anchor: number | undefined =
+      const events: readonly IAutoMovieScheduleCue[] | undefined = source?.events;
+      const anchor: number | undefined =
       node.event === undefined
         ? source?.time
         : events === undefined
@@ -212,7 +212,7 @@ export namespace AutoMovieEngineSchedulePlace {
               node.index ?? 0,
               first,
             );
-    if (anchor === undefined)
+      if (anchor === undefined)
       throw new AutoMovieEngineScheduleError(
         events === undefined
           ? `Composition anchor ${node.anchor} is not placed earlier`
@@ -237,19 +237,19 @@ export namespace AutoMovieEngineSchedulePlace {
                 .filter((event, at, list): boolean => list.indexOf(event) === at),
             },
       );
-    const target: number = anchor + node.offset;
-    const before: number = walk.entries.length;
-    if (node.align === undefined)
+      const target: number = anchor + node.offset;
+      const before: number = walk.entries.length;
+      if (node.align === undefined)
       return resume(start, before, placePart(target));
 
     // The part's own instant falls on the target: the laws say when it must
     // start for that, since only they know how long it takes to get there.
-    if (first === undefined)
+      if (first === undefined)
       throw new AutoMovieEngineScheduleError(
         `The part aligned to ${node.anchor} by its ${node.align} begins with no intent`,
         { code: "law", of: node.anchor, value: node.align },
       );
-    if (walk.laws.align === undefined)
+      if (walk.laws.align === undefined)
       throw new AutoMovieEngineScheduleError(
         `${first.subject}.${first.capability} aligns its ${node.align}, which these laws cannot resolve`,
         {
@@ -260,23 +260,23 @@ export namespace AutoMovieEngineSchedulePlace {
           value: "align",
         },
       );
-    return resume(
-      start,
-      before,
-      placePart(
-        walk.laws.align(first, node.align, target, {
-          start: target,
-          entries: walk.entries,
-          anchor: {
-            of: node.anchor,
-            offset: node.offset,
-            ...(node.event === undefined ? {} : { event: node.event }),
-            ...(node.index === undefined ? {} : { index: node.index }),
-            instants: events ?? [],
-          },
-        }),
-      ),
-    );
+      return resume(
+        start,
+        before,
+        placePart(
+          walk.laws.align(first, node.align, target, {
+            start: target,
+            entries: walk.entries,
+            anchor: {
+              of: node.anchor,
+              offset: node.offset,
+              ...(node.event === undefined ? {} : { event: node.event }),
+              ...(node.index === undefined ? {} : { index: node.index }),
+              instants: events ?? [],
+            },
+          }),
+        ),
+      );
     };
   }
 
@@ -303,11 +303,11 @@ export namespace AutoMovieEngineSchedulePlace {
     return (start: number, before: number, end: number): number => {
     // A law's demand may place another part's entries among the part's own
     // (`IAutoMovieScheduleContext.demand`), so the part is found by its intent.
-    const placed: IAutoMovieScheduleEntry | undefined = walk.entries.find(
+      const placed: IAutoMovieScheduleEntry | undefined = walk.entries.find(
       (e: IAutoMovieScheduleEntry, i: number): boolean =>
         i >= before && e.intent === first,
     );
-    const cut: boolean =
+      const cut: boolean =
       first !== undefined &&
       placed !== undefined &&
       walk.entries
@@ -319,7 +319,7 @@ export namespace AutoMovieEngineSchedulePlace {
             e.start <= placed.start &&
             placed.start < e.end,
         );
-    return cut ? end : Math.max(start, end);
+      return cut ? end : Math.max(start, end);
     };
   }
 }

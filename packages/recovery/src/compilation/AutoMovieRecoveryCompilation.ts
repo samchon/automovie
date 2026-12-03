@@ -143,7 +143,11 @@ export namespace AutoMovieRecoveryCompilation {
                 row / 16,
               ),
             );
-        construction.push({ id: `meridian.${meridian}`, closed: false, points });
+        construction.push({
+          id: `meridian.${meridian}`,
+          closed: false,
+          points,
+        });
       }
       return {
         operator,

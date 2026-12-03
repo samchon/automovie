@@ -11,13 +11,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimbTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanLimbTrack";
+import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/prepareFitHumanLimb";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/prepareFitHumanLimb";
 
 /**
  * `prepareHumanLimbTrack` fits each key once and holds the hand's goals and
@@ -97,7 +97,8 @@ export async function test_motions_compose_prepared_limb(): Promise<void> {
   );
 
   // 3. The first key's swivel.
-  const direct: IAutoMovieSeededChainFit = prepareFitHumanLimb(body, "leftArm")(pose,
+  const direct: IAutoMovieSeededChainFit = prepareFitHumanLimb(body, "leftArm")(
+    pose,
     goal(0.15, 0.2),
     [],
   );

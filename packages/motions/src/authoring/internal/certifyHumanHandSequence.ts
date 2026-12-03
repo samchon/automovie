@@ -6,9 +6,9 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedJoint,
-  IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
@@ -41,10 +41,13 @@ export function certifyHumanHandSequence(
   tolerance: number,
 ): void {
   const segments: readonly IAutoMovieMotionHumanColliders.ISegment[] = body.colliders.segments;
-  const sides: number[] = segments.map((segment: IAutoMovieMotionHumanColliders.ISegment): number =>
-    digits.findIndex((bones: readonly AutoMovieHumanoidBone[]): boolean =>
-      bones.some((bone: AutoMovieHumanoidBone): boolean => bone === segment.bone),
-    ),
+  const sides: number[] = segments.map(
+    (segment: IAutoMovieMotionHumanColliders.ISegment): number =>
+      digits.findIndex((bones: readonly AutoMovieHumanoidBone[]): boolean =>
+        bones.some(
+          (bone: AutoMovieHumanoidBone): boolean => bone === segment.bone,
+        ),
+      ),
   );
   const held: boolean[] = sides.map((): boolean => false);
   const pairs: IPair[] = [];
@@ -53,9 +56,10 @@ export function certifyHumanHandSequence(
     for (let other: number = part + 1; other < sides.length; other++) {
       if (sides[other] === -1 || sides[other] === digit) continue;
       const distances: Distance[] = segments[part]!.shapes.flatMap(
-        (a: IAutoMoviePhysicalShape): Distance[] => segments[other]!.shapes.map(
-          (b: IAutoMoviePhysicalShape): Distance => AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b),
-        ),
+        (a: IAutoMoviePhysicalShape): Distance[] =>
+          segments[other]!.shapes.map((b: IAutoMoviePhysicalShape): Distance =>
+            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b),
+          ),
       );
       pairs.push({ part, other, distances });
       held[part] = true;
@@ -67,7 +71,9 @@ export function certifyHumanHandSequence(
   const selected: readonly IAutoMovieMotionHumanColliders.ISegment[] = segments.filter(
     (_segment: IAutoMovieMotionHumanColliders.ISegment, index: number): boolean => held[index]!,
   );
-  const place: ReturnType<typeof prepareHumanColliderPlacementPlace> = prepareHumanColliderPlacementPlace(selected);
+  const place: ReturnType<typeof prepareHumanColliderPlacementPlace> = prepareHumanColliderPlacementPlace(
+    selected,
+  );
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, selected.map(
     (segment: IAutoMovieMotionHumanColliders.ISegment): AutoMovieHumanoidBone => segment.bone as AutoMovieHumanoidBone,
   ));
@@ -85,7 +91,9 @@ export function certifyHumanHandSequence(
     },
   };
   const moves: IAutoMovieMotionHumanPrepared = {
-    ...prepareHumanPart({ tracks }), end, interrupts: {},
+    ...prepareHumanPart({ tracks }),
+    end,
+    interrupts: {},
   };
   const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, moves);
@@ -98,7 +106,12 @@ export function certifyHumanHandSequence(
     if (clearance.rooms(pose).some((room: number): boolean => room < 0))
       throw blocked(index, "the placed digit colliders overlap at a key");
   for (let time: number = start; time < end;) {
-    const posture: IAutoMovieMotionHumanPosture = sample(time, [], undefined, entry.posture);
+    const posture: IAutoMovieMotionHumanPosture = sample(
+      time,
+      [],
+      undefined,
+      entry.posture,
+    );
     const rooms: readonly number[] = clearance.rooms(poseOf(posture));
     if (rooms.some((room: number): boolean => room < 0))
       throw blocked(time, "the digit colliders overlap between keys");

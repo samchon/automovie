@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 
 /*
  * Admit skeleton identity, optional root transform, duplicate/undeclared joint
@@ -37,12 +37,23 @@ export namespace validatePose {
     const byBone = new Map<AutoMovieHumanoidBone, Validate | null>();
     for (const bone of skeleton.bones) {
       try {
-        const constraint = AutoMovieEngineKinematics.getConstraint(bone.bone, bone.constraint);
-        byBone.set(bone.bone, constraint === null
-          ? null
-          : AutoMovieEngineKinematics.prepareValidateJointRom(bone.bone, constraint));
+        const constraint = AutoMovieEngineKinematics.getConstraint(
+          bone.bone,
+          bone.constraint,
+        );
+        byBone.set(
+          bone.bone,
+          constraint === null
+            ? null
+            : AutoMovieEngineKinematics.prepareValidateJointRom(
+                bone.bone,
+                constraint,
+              ),
+        );
       } catch (error) {
-        byBone.set(bone.bone, () => { throw error; });
+        byBone.set(bone.bone, () => {
+          throw error;
+        });
       }
     }
     function read<Sink extends IAutoMovieViolationAppendRotationSink>(

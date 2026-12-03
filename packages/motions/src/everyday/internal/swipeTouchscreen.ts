@@ -17,22 +17,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import {
-  prepareHumanHandPlacedTarget,
-} from "../../posture/internal/prepareHumanHandPlacedTarget";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
-import { prepareSwipeTouchscreenStroke } from "./prepareSwipeTouchscreenStroke";
-import { swipeTouchscreenStroke } from "./swipeTouchscreenStroke";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import {
+  prepareHumanHandPlacedTarget,
+} from "../../posture/internal/prepareHumanHandPlacedTarget";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareSwipeTouchscreenStroke } from "./prepareSwipeTouchscreenStroke";
+import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
+import { swipeTouchscreenStroke } from "./swipeTouchscreenStroke";
 
 /*
  * One fingertip reaches a named touchscreen, swipes in its local X direction

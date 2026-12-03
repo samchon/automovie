@@ -66,8 +66,9 @@ export namespace AutoMovieEnginePhysicalRootBounds {
   }
 
   /** One stance limb. */
-  export interface IInputStanceLimb<Key extends string | number = string>
-    extends IInputLimb<Key> {
+  export interface IInputStanceLimb<
+    Key extends string | number = string,
+  > extends IInputLimb<Key> {
     /** Whether it is among the limbs requested to leave. */
     requested: boolean;
   }

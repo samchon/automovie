@@ -3,9 +3,6 @@ import * as THREE from "three";
 
 import { measureCameraNearClip } from "../../../../../packages/render/src/scene/inspection/internal/measureCameraNearClip";
 
-/** Tolerance of the intrusion depth, metres. */
-const DEPTH_TOLERANCE: number = 1e-6;
-
 /**
  * `measureCameraNearClip` measures how far a subject's surface reaches in front
  * of the delivery near plane inside the frame.
@@ -124,6 +121,9 @@ export function test_render_scene_measure_camera_near_clip(): void {
       Math.abs(later.cut.z - 0.45) < DEPTH_TOLERANCE,
   );
 }
+
+/** Tolerance of the intrusion depth, metres. */
+const DEPTH_TOLERANCE: number = 1e-6;
 
 class LaterCornerMesh extends THREE.Mesh {
   private seen: boolean = false;

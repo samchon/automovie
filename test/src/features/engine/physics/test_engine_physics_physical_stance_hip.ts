@@ -17,12 +17,6 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
- * How far the Human's sagittal hip reach may stand from 0.0204 m: that value is
- * stated to the tenth of a millimetre, so half a millimetre bounds it.
- */
-const REACH: number = 5e-4;
-
-/**
  * The hip strategy and the step trigger match their closed forms without a
  * simulated body:
  *
@@ -303,3 +297,9 @@ export function test_engine_physics_physical_stance_hip(): void {
 
   TestValidator.equals("hip strategy", failures, []);
 }
+
+/**
+ * How far the Human's sagittal hip reach may stand from 0.0204 m: that value is
+ * stated to the tenth of a millimetre, so half a millimetre bounds it.
+ */
+const REACH: number = 5e-4;

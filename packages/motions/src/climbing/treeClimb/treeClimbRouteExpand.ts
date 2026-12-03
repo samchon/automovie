@@ -50,8 +50,8 @@ export function treeClimbRouteExpand(
     // The changes of one rank go together: the new holds, then the feet,
     // then the hands, then the holds let go, each group one stance, so a
     // step costs at most four keys whatever the number of limbs it moves.
-    const ranks: number[] = [0, 1, 2, 3].filter(
-      (r: number): boolean => changes.some((l: number): boolean => rank(l) === r),
+    const ranks: number[] = [0, 1, 2, 3].filter((r: number): boolean =>
+      changes.some((l: number): boolean => rank(l) === r),
     );
     for (const [i, r] of ranks.entries()) {
       for (const limb of changes.filter(
@@ -79,4 +79,3 @@ export function treeClimbRouteExpand(
   }
   return out;
 }
-

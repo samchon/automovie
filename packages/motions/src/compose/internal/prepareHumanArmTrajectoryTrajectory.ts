@@ -7,18 +7,19 @@ import type {
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
+
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../posture/internal/HumanArmTrajectoryContactContinuation";
-import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
-import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
 import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
+import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import type { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import type { IHumanArmTrajectoryProps } from "./IHumanArmTrajectoryProps";
+import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
 import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
 
 /*
  * The group's trajectory: its trajectories and whether the model admits them;
@@ -65,7 +66,11 @@ export function prepareHumanArmTrajectoryTrajectory(
       placeArm: HumanArmClearance.preparePosed(arm.side),
     }),
   );
-  const fit: ReturnType<typeof prepareSolver> = prepareSolver(props, members, fits);
+  const fit: ReturnType<typeof prepareSolver> = prepareSolver(
+    props,
+    members,
+    fits,
+  );
 
   // The hold continued frame by frame: its first instant continuing the
   // law's own fit of its goal where the law gives its seed (`hold`), or,
@@ -280,8 +285,7 @@ function prepareSolver(
     // them.
     let pose: IAutoMoviePose = knot.pose;
     if (before !== undefined)
-      for (const arm of arms)
-        pose = arm.placeArm(pose, before[arm.place]!);
+      for (const arm of arms) pose = arm.placeArm(pose, before[arm.place]!);
     let next: IAutoMovieMotionHumanResolveHumanPosture.INear = {};
     for (const arm of order) {
       const last: Near | undefined = arm.left ? near.leftArm : near.rightArm;
@@ -315,9 +319,8 @@ function prepareSolver(
     }
     const placed: IAutoMoviePose = pose;
     return {
-      arms: arms.map(
-        (arm: IFitted): IAutoMovieMotionHumanArmClearance.IArm =>
-          arm.angles(placed),
+      arms: arms.map((arm: IFitted): IAutoMovieMotionHumanArmClearance.IArm =>
+        arm.angles(placed),
       ),
       near: next,
       pose: placed,
@@ -411,8 +414,7 @@ function prepareEntered(
   return (base: IAutoMoviePose): IEntered => {
     let pose: IAutoMoviePose = base;
     if (!reached)
-      for (const { arm, placeArm } of members)
-        pose = placeArm(pose, arm.rest);
+      for (const { arm, placeArm } of members) pose = placeArm(pose, arm.rest);
     let near: IAutoMovieMotionHumanResolveHumanPosture.INear = {};
     for (const { arm, seed: read } of members) {
       const left: boolean = arm.side === "left";

@@ -37,8 +37,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import { prepareContinueHumanFrame } from "./prepareContinueHumanFrame";
-import { prepareReadHumanEntryPosture } from "./prepareReadHumanEntryPosture";
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
+import { prepareReadHumanEntryPosture } from "./prepareReadHumanEntryPosture";
 import { prepareReadHumanSupports } from "./prepareReadHumanSupports";
 
 /*
@@ -85,10 +85,7 @@ export function prepareReadHumanEntry(
     const feet: IAutoMovieResolvedBones = feetOf(pose);
     const bones: readonly IAutoMovieResolvedBones[] = [feet, feet, feet];
     return (t: number): IAutoMovieMotionHumanEntryState => {
-      const state: IAutoMoviePoseState = sampled(
-        (): IAutoMoviePose => pose,
-        t,
-      );
+      const state: IAutoMoviePoseState = sampled((): IAutoMoviePose => pose, t);
       const supports: IAutoMovieMotionHumanEntryState.ISupport[] =
         supportsAt(t);
       return {

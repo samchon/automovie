@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
+import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";
 import { prepareHumanBalanceReadingHeading } from "./prepareHumanBalanceReadingHeading";
 import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
-import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";
 
 /*
  * How far the whole-body centre of mass lies ahead of the middle of the base

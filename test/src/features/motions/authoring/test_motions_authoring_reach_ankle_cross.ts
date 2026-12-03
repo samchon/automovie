@@ -216,7 +216,10 @@ function afterSeating(
   back: "upright" | "slump" = "upright",
 ): IAutoMovieMotionHumanActionContext {
   const entry = motionActionContext(body, {});
-  const seating = AutoMovieMotionHumanBase.prepareSeating(entry, { seat, back });
+  const seating = AutoMovieMotionHumanBase.prepareSeating(entry, {
+    seat,
+    back,
+  });
   const down = AutoMovieMotionHumanPhases.sequence(entry, {
     phases: [{ name: "lower", length: seating.end, fixed: true, event: false }],
   });
@@ -226,14 +229,18 @@ function afterSeating(
     parts: [],
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, seated);
-  return motionActionContext(body, {}, {
-    posture: read(
-      AutoMovieEngineMath.adjacentFloat64(seated.end, false),
-      [],
-      undefined,
-      entry.entry.posture,
-    ),
-    base: seated.ends!,
-    supports: seated.contacts.filter(({ end }): boolean => end === 1),
-  });
+  return motionActionContext(
+    body,
+    {},
+    {
+      posture: read(
+        AutoMovieEngineMath.adjacentFloat64(seated.end, false),
+        [],
+        undefined,
+        entry.entry.posture,
+      ),
+      base: seated.ends!,
+      supports: seated.contacts.filter(({ end }): boolean => end === 1),
+    },
+  );
 }

@@ -49,7 +49,12 @@ export function prepareBaseDip<Instant extends string>(
       reason: "the descent and return each need positive time",
       fix: "order the three instants within the phases",
     });
-  const depth: number = AutoMovieMotionHumanRefusal.Bound.above("depth", props.depth, 0, "m");
+  const depth: number = AutoMovieMotionHumanRefusal.Bound.above(
+    "depth",
+    props.depth,
+    0,
+    "m",
+  );
   const supports: ReturnType<typeof admitBasePhaseSupport> =
     admitBasePhaseSupport(context, phases.end);
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
@@ -67,10 +72,12 @@ export function prepareBaseDip<Instant extends string>(
     { time: deepest, root: lowered },
     { time: end, root: opening },
   ] as const;
-  const poses: readonly IAutoMoviePose[] = keys.map(({ root }): IAutoMoviePose => ({
-    ...entry.pose,
-    root: AutoMovieEngineTransform.of(root, rotation),
-  }));
+  const poses: readonly IAutoMoviePose[] = keys.map(
+    ({ root }): IAutoMoviePose => ({
+      ...entry.pose,
+      root: AutoMovieEngineTransform.of(root, rotation),
+    }),
+  );
   const window = { start, end };
   return prepareHumanPart({
     ...entered,
@@ -78,7 +85,11 @@ export function prepareBaseDip<Instant extends string>(
       ...entered.tracks,
       prepareHumanRootTrack({
         ...window,
-        position: keys.map(({ time, root }) => ({ type: "stop", time, value: root })),
+        position: keys.map(({ time, root }) => ({
+          type: "stop",
+          time,
+          value: root,
+        })),
         rotation: [{ type: "stop", time: start, value: rotation }],
       }),
       leg("left"),
@@ -89,21 +100,31 @@ export function prepareBaseDip<Instant extends string>(
       plant("left"),
       plant("right"),
     ],
-    events: [{ name: "deepest", time: deepest }, { name: "upright", time: end }],
+    events: [
+      { name: "deepest", time: deepest },
+      { name: "upright", time: end },
+    ],
   });
 
   function limit(side: AutoMovieHumanSide): number {
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      hips[side], entry.feet[side].ankle,
+      hips[side],
+      entry.feet[side].ankle,
     );
     const [least] = sitPlace.band(body, side);
     const squared: number = offset.x * offset.x + offset.z * offset.z;
-    return Math.max(0, offset.y - Math.sqrt(Math.max(0, least * least - squared)));
+    return Math.max(
+      0,
+      offset.y - Math.sqrt(Math.max(0, least * least - squared)),
+    );
   }
 
   function leg(side: AutoMovieHumanSide): ReturnType<typeof prepareHumanLimbTrack> {
     const foot = entry.feet[side];
-    const goal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(body, side);
+    const goal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+      body,
+      side,
+    );
     try {
       return prepareHumanLimbTrack({
         ...window,
@@ -111,16 +132,18 @@ export function prepareBaseDip<Instant extends string>(
         limb: `${side}Leg`,
         command: "AutoMovieMotionHumanBase.dip",
         ...(context.work === undefined ? {} : { work: context.work }),
-        keys: keys.map(({ time, root }, index): IHumanLimbKey => ({
-          type: "stop",
-          time,
-          pose: poses[index]!,
-          goal: {
-            ...goal({ root, yaw: entry.posture.yaw }, foot, false),
-            rotation: foot.rotation,
-            reach: "exact",
-          },
-        })),
+        keys: keys.map(
+          ({ time, root }, index): IHumanLimbKey => ({
+            type: "stop",
+            time,
+            pose: poses[index]!,
+            goal: {
+              ...goal({ root, yaw: entry.posture.yaw }, foot, false),
+              rotation: foot.rotation,
+              reach: "exact",
+            },
+          }),
+        ),
       });
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach") throw error;
@@ -130,8 +153,17 @@ export function prepareBaseDip<Instant extends string>(
 
   function plant(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart["contacts"][number] {
     const part = `${side}Foot` as const;
-    const saved = entered.contacts.find((contact): boolean => contact.part === part);
-    return { ...saved, part, kind: "plant", start: 0, end: 1, support: supports[side] };
+    const saved = entered.contacts.find(
+      (contact): boolean => contact.part === part,
+    );
+    return {
+      ...saved,
+      part,
+      kind: "plant",
+      start: 0,
+      end: 1,
+      support: supports[side],
+    };
   }
 
   function depthRefusal(reason: string): AutoMovieMotionHumanRefusal {

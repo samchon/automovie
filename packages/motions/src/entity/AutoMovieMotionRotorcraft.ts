@@ -14,15 +14,18 @@ import type {
 /** Rotorcraft actions with articulated blades. */
 export namespace AutoMovieMotionRotorcraft {
   /** One rotor and the rig link that displays its blades. */
-  export interface IRotor<Link extends string>
+  export interface IRotor<
+    Link extends string,
+  >
     extends AutoMovieEngineMotionRotorcraft.IRotor {
     /** A distinct continuous joint with a +Y spin axis in the body frame. */
     link: Link;
   }
 
   /** A quadrotor course with its blades named in kernel order. */
-  export interface ICourse<Link extends string>
-    extends Omit<AutoMovieEngineMotionRotorcraft.IProps, "rotors"> {
+  export interface ICourse<
+    Link extends string,
+  > extends Omit<AutoMovieEngineMotionRotorcraft.IProps, "rotors"> {
     /** Four matched rotors, each bound to its own continuous rig joint. */
     rotors: readonly IRotor<Link>[];
   }
@@ -61,7 +64,6 @@ export namespace AutoMovieMotionRotorcraft {
     /** The origin of the refusal. */
     type: "rotorBinding";
   }
-
 
   /**
    * Stage a quadrotor hover or one constant-acceleration flight arc.

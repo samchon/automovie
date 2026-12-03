@@ -7,6 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { prepareHumanLegGoalAt } from "./prepareHumanLegGoalAt";
 

@@ -7,13 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanRiseFoot } from "../../compose/internal/prepareHumanRiseFoot";
+import { prepareHumanRiseLift } from "../../compose/internal/prepareHumanRiseLift";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { prepareHumanRiseFoot } from "../../compose/internal/prepareHumanRiseFoot";
-import { prepareHumanRiseLift } from "../../compose/internal/prepareHumanRiseLift";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
 
 /*
  * The body of a kiss at a share of its solved angles: risen on the toes by the

@@ -6,6 +6,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareIsHumanArmAlone } from "../../posture/internal/prepareIsHumanArmAlone";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectReference";
@@ -53,8 +54,5 @@ export function prepareHumanDrinkingArmRead(
     axis?: IAutoMovieVector3,
     select?: HumanDrinkingArmSelectReference,
   ) => IHumanDrinkingArmObservation) =>
-    read(
-      posture,
-      alone(posture.limbs) ? base(posture) : undefined,
-    );
+    read(posture, alone(posture.limbs) ? base(posture) : undefined);
 }

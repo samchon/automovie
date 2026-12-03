@@ -8,9 +8,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -44,7 +44,8 @@ const END: number = 0.175;
 const STEP: number = 0.04;
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const IDENTITY: IAutoMovieRigidTransform = {
-  position: ZERO, rotation: { x: 0, y: 0, z: 0, w: 1 },
+  position: ZERO,
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 const v: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
 
@@ -61,18 +62,34 @@ const v: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
  * @evidence contracts/development/testing.md#independent-expectations Known rectangular walls and sphere bounds determine each settled tip's location without reading the passage's measurements.
  */
 export async function test_motions_authoring_reach_thread_glove_stalls(): Promise<void> {
-  const canonical: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const canonical: IAutoMovieMotionHumanBody = await humanFixtureBody(
+    "m-average",
+  );
   const entry = motionActionContext(canonical, {});
   const hand = canonical.surfaces.sockets.palmLeft.point;
-  const body: IAutoMovieMotionHumanBody = withSmallColliders(canonical, entry.entry.posture, hand);
+  const body: IAutoMovieMotionHumanBody = withSmallColliders(
+    canonical,
+    entry.entry.posture,
+    hand,
+  );
   const shoulder = canonical.poseResolution.resolveMap(entry.entry.pose)[
     AutoMovieEngineBoneIndex.leftUpperArm
   ]!.worldPosition;
-  const centre: IAutoMovieVector3 = { x: shoulder.x + 0.09, y: shoulder.y - 0.30, z: shoulder.z + 0.34 };
+  const centre: IAutoMovieVector3 = {
+    x: shoulder.x + 0.09,
+    y: shoulder.y - 0.30,
+    z: shoulder.z + 0.34,
+  };
   const fabric: IFabric = fixture(centre);
-  const context = motionActionContext(body, {}, {
-    posture: entry.entry.posture, pose: entry.entry.pose, props: [fabric.prop],
-  });
+  const context = motionActionContext(
+    body,
+    {},
+    {
+      posture: entry.entry.posture,
+      pose: entry.entry.pose,
+      props: [fabric.prop],
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "approach", length: 0.70, fixed: true, event: false },
@@ -86,9 +103,16 @@ export async function test_motions_authoring_reach_thread_glove_stalls(): Promis
     particles: (t: number) => readonly number[],
   ): IAutoMovieMotionHumanPreparedPart {
     return AutoMovieMotionHumanReach.thread(context, {
-      phases, times: { opening: "opening", clear: "clear" },
-      limb: "leftArm", garment: fabric.prop.subject, opening: "cuff",
-      material: { ready: "ready", end: phases.end, glove: { particles, stalls } },
+      phases,
+      times: { opening: "opening", clear: "clear" },
+      limb: "leftArm",
+      garment: fabric.prop.subject,
+      opening: "cuff",
+      material: {
+        ready: "ready",
+        end: phases.end,
+        glove: { particles, stalls },
+      },
     });
   }
   const prepared = AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -101,29 +125,60 @@ export async function test_motions_authoring_reach_thread_glove_stalls(): Promis
   for (const time of [phases.time("clear"), phases.end]) {
     const { bones } = display(read(time, [], undefined, entry.entry.posture));
     for (const lane of LANES) {
-      const definition = body.colliders.segments.find(({ bone }): boolean => bone === lane.bone)!;
-      const frame = AutoMovieEngineRigidTransform.bone(bones[AutoMovieEngineBoneIndex[lane.bone]]!);
-      const point = AutoMovieEngineRigidTransform.preparePoint(frame)(definition.offset);
-      assert.ok(Math.abs(point.x - centre.x - lane.x) + BALL < WIDTH, `${lane.digit} crosses a lateral wall`);
-      assert.ok(Math.abs(point.y - centre.y) + BALL < HEIGHT, `${lane.digit} crosses a vertical wall`);
-      assert.ok(point.z - BALL > centre.z + MOUTH, `${lane.digit} did not pass its mouth`);
-      assert.ok(point.z + BALL < centre.z + END, `${lane.digit} reaches its tip wall`);
+      const definition = body.colliders.segments.find(
+        ({ bone }): boolean => bone === lane.bone,
+      )!;
+      const frame = AutoMovieEngineRigidTransform.bone(
+        bones[AutoMovieEngineBoneIndex[lane.bone]]!,
+      );
+      const point = AutoMovieEngineRigidTransform.preparePoint(frame)(
+        definition.offset,
+      );
+      assert.ok(
+        Math.abs(point.x - centre.x - lane.x) + BALL < WIDTH,
+        `${lane.digit} crosses a lateral wall`,
+      );
+      assert.ok(
+        Math.abs(point.y - centre.y) + BALL < HEIGHT,
+        `${lane.digit} crosses a vertical wall`,
+      );
+      assert.ok(
+        point.z - BALL > centre.z + MOUTH,
+        `${lane.digit} did not pass its mouth`,
+      );
+      assert.ok(
+        point.z + BALL < centre.z + END,
+        `${lane.digit} reaches its tip wall`,
+      );
     }
   }
   const refuses = (error: unknown): boolean =>
     error instanceof AutoMovieMotionHumanRefusal && error.kind === "affordance" && error.axis === "opening";
-  assert.throws(() => thread({
-    ...fabric.stalls, index: fabric.stalls.ring, ring: fabric.stalls.index,
-  }, fabric.particles), refuses);
-  assert.throws(() => thread(fabric.stalls, (t): readonly number[] => {
-    const drop: number = Math.max(0, 1 - Math.abs(t - 41 * STEP) / STEP);
-    const positions: number[] = [...fabric.particles(t)];
-    for (const vertex of fabric.middleTip) {
-      const z: number = 3 * vertex + 2;
-      positions[z] = positions[z]! - (END - MOUTH) * drop;
-    }
-    return positions;
-  }), refuses);
+  assert.throws(
+    () =>
+      thread(
+        {
+          ...fabric.stalls,
+          index: fabric.stalls.ring,
+          ring: fabric.stalls.index,
+        },
+        fabric.particles,
+      ),
+    refuses,
+  );
+  assert.throws(
+    () =>
+      thread(fabric.stalls, (t): readonly number[] => {
+        const drop: number = Math.max(0, 1 - Math.abs(t - 41 * STEP) / STEP);
+        const positions: number[] = [...fabric.particles(t)];
+        for (const vertex of fabric.middleTip) {
+          const z: number = 3 * vertex + 2;
+          positions[z] = positions[z]! - (END - MOUTH) * drop;
+        }
+        return positions;
+      }),
+    refuses,
+  );
 }
 
 /** Small, separated spheres make the independent rectangular oracle exact. */
@@ -139,22 +194,35 @@ function withSmallColliders(
       joints.leftThumbMetacarpal = [-25, 0, 0];
       joints.leftThumbProximal = [0, 0, 0];
     } else {
-      const digit = bone.slice(4, -"Distal".length) as "Index" | "Middle" | "Ring" | "Little";
+      const digit = bone.slice(
+        4,
+        -"Distal".length,
+      ) as "Index" | "Middle" | "Ring" | "Little";
       joints[`left${digit}Proximal`] = [0, 0, 0];
       joints[`left${digit}Intermediate`] = [0, 0, 0];
     }
   }
-  const { bones: map } = motionActionContext.prepareDisplay(body)({ ...posture, joints });
-  const wrist = AutoMovieEngineRigidTransform.bone(map[AutoMovieEngineBoneIndex.leftHand]!);
+  const { bones: map } = motionActionContext.prepareDisplay(body)({
+    ...posture,
+    joints,
+  });
+  const wrist = AutoMovieEngineRigidTransform.bone(
+    map[AutoMovieEngineBoneIndex.leftHand]!,
+  );
   const point = AutoMovieEngineRigidTransform.preparePoint(wrist);
   const segments: IAutoMovieMotionHumanColliders.ISegment[] = [
     sphere("leftHand", palm, 0.012),
     sphere("leftLowerArm", ZERO, 0.012),
   ];
   for (const { bone, x } of LANES) {
-    const frame = AutoMovieEngineRigidTransform.bone(map[AutoMovieEngineBoneIndex[bone]]!);
+    const frame = AutoMovieEngineRigidTransform.bone(
+      map[AutoMovieEngineBoneIndex[bone]]!,
+    );
     const world = point(v.add(palm, { x: 0.095, y: 0, z: -x }));
-    const local = AutoMovieEngineRigidTransform.prepareRelative(frame)({ ...IDENTITY, position: world });
+    const local = AutoMovieEngineRigidTransform.prepareRelative(frame)({
+      ...IDENTITY,
+      position: world,
+    });
     segments.push(sphere(bone, local.position, BALL));
   }
   return {
@@ -176,14 +244,28 @@ function sphere(
   radius: number,
 ): IAutoMovieMotionHumanColliders.ISegment {
   return {
-    bone, offset, rotation: IDENTITY.rotation,
-    shapes: [{ kind: "sphere", id: bone, material: "skin", transform: IDENTITY, radius }],
+    bone,
+    offset,
+    rotation: IDENTITY.rotation,
+    shapes: [
+      {
+        kind: "sphere",
+        id: bone,
+        material: "skin",
+        transform: IDENTITY,
+        radius,
+      },
+    ],
   };
 }
 
 /** Build a chamber with oriented rectangular pocket seams on its front face. */
 function fixture(centre: IAutoMovieVector3): IFabric {
-  const x: number[] = [-0.12, ...LANES.flatMap((lane): number[] => [lane.x - WIDTH, lane.x + WIDTH]), 0.12];
+  const x: number[] = [
+    -0.12,
+    ...LANES.flatMap((lane): number[] => [lane.x - WIDTH, lane.x + WIDTH]),
+    0.12,
+  ];
   const y: readonly number[] = [-0.09, -HEIGHT, HEIGHT, 0.09];
   const points: IAutoMovieVector3[] = [];
   const indices: number[] = [];
@@ -201,26 +283,43 @@ function fixture(centre: IAutoMovieVector3): IFabric {
   for (let i: number = right; i > 0; --i) edge.push([i, top]);
   for (let i: number = top; i > 0; --i) edge.push([0, i]);
   const cuff: number[] = edge.map(([i, j]): number => point(i, j, 0));
-  const front: number[][] = y.map((_, j): number[] => x.map((_, i): number => point(i, j, MOUTH)));
+  const front: number[][] = y.map((_, j): number[] =>
+    x.map((_, i): number => point(i, j, MOUTH)),
+  );
   const outline: number[] = edge.map(([i, j]): number => front[j]![i]!);
   for (let i: number = 0; i < cuff.length; ++i) {
     const next: number = (i + 1) % cuff.length;
     face(cuff[i]!, cuff[next]!, outline[next]!, outline[i]!);
   }
-  const stalls: Record<Digit, readonly number[]> = { thumb: [], index: [], middle: [], ring: [], little: [] };
+  const stalls: Record<Digit, readonly number[]> = {
+    thumb: [],
+    index: [],
+    middle: [],
+    ring: [],
+    little: [],
+  };
   let middleTip: readonly number[] = [];
   for (let j: number = 0; j < top; ++j)
     for (let i: number = 0; i < right; ++i) {
-      const ring: number[] = [front[j]![i]!, front[j]![i + 1]!, front[j + 1]![i + 1]!, front[j + 1]![i]!];
-      const lane: ILane | undefined = j === 1 && i % 2 === 1 ? LANES[(i - 1) / 2] : undefined;
+      const ring: number[] = [
+        front[j]![i]!,
+        front[j]![i + 1]!,
+        front[j + 1]![i + 1]!,
+        front[j + 1]![i]!,
+      ];
+      const lane: ILane | undefined = j === 1 && i % 2 === 1
+        ? LANES[(i - 1) / 2]
+        : undefined;
       if (lane === undefined) {
         face(ring[0]!, ring[1]!, ring[2]!, ring[3]!);
         continue;
       }
       stalls[lane.digit] = ring;
       const tip: number[] = [
-        point(i, j, END), point(i + 1, j, END),
-        point(i + 1, j + 1, END), point(i, j + 1, END),
+        point(i, j, END),
+        point(i + 1, j, END),
+        point(i + 1, j + 1, END),
+        point(i, j + 1, END),
       ];
       if (lane.digit === "middle") middleTip = tip;
       for (let at: number = 0; at < 4; ++at) {
@@ -232,19 +331,47 @@ function fixture(centre: IAutoMovieVector3): IFabric {
   const rest: number[] = points.flatMap(({ x, y, z }): number[] => [x, y, z]);
   const marker: number = cuff[0]!;
   return {
-    stalls, middleTip, particles: (): readonly number[] => rest,
+    stalls,
+    middleTip,
+    particles: (): readonly number[] => rest,
     prop: {
-      subject: "glove", frame: IDENTITY, points: {},
+      subject: "glove",
+      frame: IDENTITY,
+      points: {},
       soft: {
-        type: "indexed-cloth", version: 1, id: "five-stalls", units: "meter",
-        rest, mass: points.map((): number => 0.004), indices, rims: { cuff: marker },
-        anchors: [{
-          id: "holder", particle: marker, position: null,
-          binding: { kind: "actor-bone", actor: "holder", bone: "rightHand", offset: ZERO },
-        }], states: [], colliders: [], wind: null, selfCollision: false,
+        type: "indexed-cloth",
+        version: 1,
+        id: "five-stalls",
+        units: "meter",
+        rest,
+        mass: points.map((): number => 0.004),
+        indices,
+        rims: { cuff: marker },
+        anchors: [
+          {
+            id: "holder",
+            particle: marker,
+            position: null,
+            binding: {
+              kind: "actor-bone",
+              actor: "holder",
+              bone: "rightHand",
+              offset: ZERO,
+            },
+          },
+        ],
+        states: [],
+        colliders: [],
+        wind: null,
+        selfCollision: false,
         solver: {
-          fixedStepDuration: STEP, gravity: ZERO, drag: 0.06, iterations: 4,
-          stretchCompliance: 0.004, referenceSpeed: 0.025, maxSteps: 64,
+          fixedStepDuration: STEP,
+          gravity: ZERO,
+          drag: 0.06,
+          iterations: 4,
+          stretchCompliance: 0.004,
+          referenceSpeed: 0.025,
+          maxSteps: 64,
         },
       },
     },

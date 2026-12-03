@@ -14,28 +14,40 @@ export namespace IAutoMoviePlanPhysicalBalanceTargets {
    * passed off as the actual stance frame.
    */
   export interface IInput {
-    /** Actual provider and bounded balance IK policy. */ profile: IAutoMoviePhysicalProfile;
-    /** Owned endpoint chains, independent of species. */ pattern: IAutoMovieFootfallPattern;
-    /** Coherent motor intent before balance fitting. */ targets: Readonly<
+    /** Actual provider and bounded balance IK policy. */
+    profile: IAutoMoviePhysicalProfile;
+    /** Owned endpoint chains, independent of species. */
+    pattern: IAutoMovieFootfallPattern;
+    /** Coherent motor intent before balance fitting. */
+    targets: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;
-    /** Actual simultaneous root pose. */ root: IInputRoot;
+    /** Actual simultaneous root pose. */
+    root: IInputRoot;
     /**
      * Previous correction carried through current authored coordinates;
      * original goals and root intent remain authoritative.
-     */ seed?: Readonly<Record<string, IAutoMovieRigidTransform>>;
+     */
+    seed?: Readonly<Record<string, IAutoMovieRigidTransform>>;
     /**
      * Independent authored/recovery root intent used only to derive its
      * lowering request.
-     */ intent?: IAutoMovieRigidTransform;
-    /** Recovery and planted world endpoint goals. */ goals: Readonly<
+     */
+    intent?: IAutoMovieRigidTransform;
+    /** Recovery and planted world endpoint goals. */
+    goals: Readonly<
       Record<string, IAutoMovieVector3>
     >;
-    /** Actual stance owners; swinging/reserved endpoints are omitted. */ planted: readonly string[];
-    /** World floor height. */ floor: number;
-    /** Root-position intent budget, metres. */ maximumRootDrop: number;
-    /** Existing balance update budget. */ iterations: number;
-    /** Existing endpoint/floor tolerance, metres. */ tolerance: number;
+    /** Actual stance owners; swinging/reserved endpoints are omitted. */
+    planted: readonly string[];
+    /** World floor height. */
+    floor: number;
+    /** Root-position intent budget, metres. */
+    maximumRootDrop: number;
+    /** Existing balance update budget. */
+    iterations: number;
+    /** Existing endpoint/floor tolerance, metres. */
+    tolerance: number;
   }
 
   /** The root object of {@link IInput}. */

@@ -96,7 +96,9 @@ export namespace AutoMovieHumanSkeleton {
         bone: joint.bone,
         parent: joint.parent,
         position: AutoMovieHumanSkeletonMath.times(joint.position, scale),
-        tip: joint.tip === null ? null : AutoMovieHumanSkeletonMath.times(joint.tip, scale),
+        tip: joint.tip === null
+          ? null
+          : AutoMovieHumanSkeletonMath.times(joint.tip, scale),
         radius: joint.radius * scale,
       }),
     );

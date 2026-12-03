@@ -7,9 +7,6 @@ import { HumanPopulationEnds } from "../../../../../packages/motions/src/executa
 import { HumanPopulationSurvey } from "../../../../../packages/motions/src/executable/population/HumanPopulationSurvey";
 import { nclose } from "../../internal/nclose";
 
-/** How near a closed form comes, mm, kg or a share: rounding only. */
-const EXACT: number = 1e-6;
-
 /**
  * Exercise the stock capture population from its survey model through the Human
  * input fields. Condition female mass on stature, read the declared and
@@ -94,3 +91,6 @@ export function test_motions_executable_human_population(): void {
       ),
   );
 }
+
+/** How near a closed form comes, mm, kg or a share: rounding only. */
+const EXACT: number = 1e-6;

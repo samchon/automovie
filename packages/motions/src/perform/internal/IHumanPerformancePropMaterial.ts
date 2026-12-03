@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import type { IHumanPerformancePropSnapshot } from "./IHumanPerformancePropSnapshot";
 
 export interface IHumanPerformancePropMaterial {

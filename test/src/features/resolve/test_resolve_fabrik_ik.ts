@@ -9,44 +9,6 @@ import { namedFacts } from "../internal/namedFacts";
 import { nclose } from "../internal/nclose";
 import { vclose } from "../internal/vclose";
 
-function W(p: IAutoMovieVector3): number[] {
-  return AutoMovieEngineMatrix4.compose(
-    p,
-    { x: 0, y: 0, z: 0, w: 1 },
-    { x: 1, y: 1, z: 1 },
-  );
-}
-
-function fabrik(over: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
-  return {
-    type: "ik",
-    chain: ["r", "m", "t"],
-    goal: "g",
-    pole: null,
-    solver: "fabrik",
-    iterations: 50,
-    influence: 1,
-    ...over,
-  };
-}
-
-function bentWorld(goal: IAutoMovieVector3): Map<string, number[]> {
-  return new Map([
-    ["r", W({ x: 0, y: 0, z: 0 })],
-    ["m", W({ x: 1, y: 0, z: 0 })],
-    ["t", W({ x: 1, y: 1, z: 0 })],
-    ["g", W(goal)],
-  ]);
-}
-
-function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
-  return AutoMovieEngineMatrix4.position(world.get(id)!);
-}
-
-function dist(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-}
-
 /**
  * FABRIK uses backward/forward position passes within a fixed iteration budget,
  * preserving segment lengths at full influence and fully extending toward
@@ -219,4 +181,42 @@ export function test_resolve_fabrik_ik(): void {
       1e-9,
     ),
   );
+}
+
+function W(p: IAutoMovieVector3): number[] {
+  return AutoMovieEngineMatrix4.compose(
+    p,
+    { x: 0, y: 0, z: 0, w: 1 },
+    { x: 1, y: 1, z: 1 },
+  );
+}
+
+function fabrik(over: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
+  return {
+    type: "ik",
+    chain: ["r", "m", "t"],
+    goal: "g",
+    pole: null,
+    solver: "fabrik",
+    iterations: 50,
+    influence: 1,
+    ...over,
+  };
+}
+
+function bentWorld(goal: IAutoMovieVector3): Map<string, number[]> {
+  return new Map([
+    ["r", W({ x: 0, y: 0, z: 0 })],
+    ["m", W({ x: 1, y: 0, z: 0 })],
+    ["t", W({ x: 1, y: 1, z: 0 })],
+    ["g", W(goal)],
+  ]);
+}
+
+function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(world.get(id)!);
+}
+
+function dist(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }

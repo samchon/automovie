@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHipJoints } from "./prepareHipJoints";
 import { humanPostureHeading } from "./humanPostureHeading";
+import { prepareHipJoints } from "./prepareHipJoints";
 
 /*
  * A posture with its root lowered by the greatest drop its world-anchored

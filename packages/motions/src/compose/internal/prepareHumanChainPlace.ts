@@ -16,12 +16,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import type { IHumanChainPrepared } from "./IHumanChainPrepared";
 import type { IHumanChainPlaced } from "./IHumanChainPlaced";
+import type { IHumanChainPrepared } from "./IHumanChainPrepared";
 import { prepareHumanChainAxesOf } from "./prepareHumanChainAxesOf";
 
 /*

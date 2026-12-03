@@ -63,24 +63,30 @@ export function test_engine_geometry_mesh_boundary_cycles(): void {
   const flipped: number[] = [...panel.indices!];
   [flipped[0], flipped[1]] = [flipped[1]!, flipped[0]!];
   const reversed: IAutoMovieMeshPiece[] =
-    AutoMovieEngineGeometry.measureMeshPieces({ ...panel, indices: flipped }, true);
+    AutoMovieEngineGeometry.measureMeshPieces(
+      { ...panel, indices: flipped },
+      true,
+    );
   assert.equal(reversed[0]!.boundaryLoops, 1);
   assert.equal(reversed[0]!.consistentlyWound, false);
   assert.equal(reversed[0]!.boundaryCycles, null);
 
   const firstTriangle: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
   const vertexIds: number[] = [0, 1, 2, 3, 4, 5];
-  const separate: IAutoMovieMeshPiece[] = AutoMovieEngineGeometry.measureMeshPieces({
-    positions: [...firstTriangle, ...firstTriangle],
-    indices: vertexIds,
-    normals: null,
-    uvs: null,
-    skin: null,
-    physicalVertices: {
-      sources: vertexIds.map((id: number) => ({ domain: "fabric", id })),
-      vertices: vertexIds,
+  const separate: IAutoMovieMeshPiece[] = AutoMovieEngineGeometry.measureMeshPieces(
+    {
+      positions: [...firstTriangle, ...firstTriangle],
+      indices: vertexIds,
+      normals: null,
+      uvs: null,
+      skin: null,
+      physicalVertices: {
+        sources: vertexIds.map((id: number) => ({ domain: "fabric", id })),
+        vertices: vertexIds,
+      },
     },
-  }, true);
+    true,
+  );
   assert.deepEqual(
     separate.map((piece: IAutoMovieMeshPiece) => piece.boundaryCycles),
     [[[0, 1, 2]], [[3, 4, 5]]],

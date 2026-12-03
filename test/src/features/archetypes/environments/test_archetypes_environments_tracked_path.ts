@@ -1,9 +1,9 @@
-import {
-  AutoMovieArchetypeEnvironmentRide
-} from "../../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentRide";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  AutoMovieArchetypeEnvironmentRide,
+} from "../../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentRide";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 

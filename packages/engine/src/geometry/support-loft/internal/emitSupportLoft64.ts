@@ -201,7 +201,10 @@ export function emitSupportLoft64(
               : row === interval.segments
                 ? after
                 : before + ((after - before) * row) / interval.segments;
-          const dy: number = AutoMovieEngineBernsteinAlgebra64.scalar(derivative, phase);
+          const dy: number = AutoMovieEngineBernsteinAlgebra64.scalar(
+            derivative,
+            phase,
+          );
           const length: number = Math.hypot(normal[0], dy, normal[1]);
           if (length <= 0) throw new Error("zero-support-normal");
           for (const vertex of [

@@ -2,33 +2,30 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootLowest";
+import { prepareReadHumanFoot } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanFoot";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { prepareReadHumanFoot } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanFoot";
-import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootLowest";
 
 /** The sampling step, seconds. */
 const STEP: number = 1 / 60;
-
-/** How far a sole may sit off the floor and still bear, metres. */
-const FLOOR: number = 0.002;
 
 /**
  * A travel of short steps (`AutoMovieMotionHumanBase.travel`) keeps its
@@ -94,6 +91,9 @@ export async function test_motions_authoring_step_short(): Promise<void> {
   }
 }
 
+/** How far a sole may sit off the floor and still bear, metres. */
+const FLOOR: number = 0.002;
+
 /** What one walk's samples measured. */
 interface IWalk {
   /** The root's greatest fall below its first height, metres. */
@@ -140,16 +140,30 @@ function walk(body: IAutoMovieMotionHumanBody, distance: number): IWalk {
       },
     ],
   });
-  const base = AutoMovieMotionHumanBase.travel(
-    context,
-    { ...route, phases, start: "walk", end: "end" },
-  );
-  const plan = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const base = AutoMovieMotionHumanBase.travel(context, {
+    ...route,
+    phases,
+    start: "walk",
+    end: "end",
+  });
+  const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [],
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-  const sample = (time: number) => read(time, [], undefined, context.entry.posture);
+  const sample = (time: number) => read(
+    time,
+    [],
+    undefined,
+    context.entry.posture,
+  );
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const readFoot = prepareReadHumanFoot(body);
-  const flat = { left: prepareHumanFootLowest(body, "left"), right: prepareHumanFootLowest(body, "right") };
+  const flat = {
+    left: prepareHumanFootLowest(body, "left"),
+    right: prepareHumanFootLowest(body, "right"),
+  };
   const first: number = sample(0).root.y;
   const out: IWalk = {
     dip: 0,

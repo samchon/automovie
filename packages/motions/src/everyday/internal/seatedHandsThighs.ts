@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
@@ -23,11 +22,12 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { prepareHandReach } from "./prepareHandReach";
+import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { prepareThighSkin } from "./prepareThighSkin";
-import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
  * Seated palms on the thighs (`seatedHands`): each palm's goal laid on its own
@@ -233,10 +233,7 @@ export namespace seatedHandsThighs {
         ),
       );
       return AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(
-          palm(bones).point,
-          region,
-        ),
+        AutoMovieEngineVector3.subtract(palm(bones).point, region),
         toward,
       );
     };

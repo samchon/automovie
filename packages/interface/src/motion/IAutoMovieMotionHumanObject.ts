@@ -1,6 +1,6 @@
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieAffordanceKind } from "../model/AutoMovieAffordanceKind";
 import type { IAutoMovieAffordance } from "../model/IAutoMovieAffordance";
 import type { IAutoMovieBody } from "../model/IAutoMovieBody";
@@ -8,9 +8,9 @@ import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSoftCollider } from "../soft/IAutoMovieSoftCollider";
 import type { IAutoMovieSoftSolver } from "../soft/IAutoMovieSoftSolver";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanObjectLegacyPlacement } from "./IAutoMovieMotionHumanObjectLegacyPlacement";
 import type { IAutoMovieMotionHumanObjectPlacementSelection } from "./IAutoMovieMotionHumanObjectPlacementSelection";
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 
 /**
@@ -137,14 +137,6 @@ export namespace IAutoMovieMotionHumanObject {
     | IAutoMovieMotionHumanObjectPlacementSelection
     | IAutoMovieMotionHumanObjectLegacyPlacement;
 
-  interface IPlacementOptions {
-    /**
-     * Whether the object is immovable; omitted leaves the normal movable
-     * placement behavior.
-     */
-    fixed?: boolean;
-  }
-
   /** A placement given as a rigid transform, without the floor fields. */
   export interface IRigidPlacementFields
     extends IAutoMovieRigidTransform, IPlacementOptions {
@@ -230,5 +222,13 @@ export namespace IAutoMovieMotionHumanObject {
 
     /** The second, since the action's start. */
     time: number;
+  }
+
+  interface IPlacementOptions {
+    /**
+     * Whether the object is immovable; omitted leaves the normal movable
+     * placement behavior.
+     */
+    fixed?: boolean;
   }
 }

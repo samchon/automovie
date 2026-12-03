@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLegPhrase,
@@ -6,11 +9,12 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { placeHumanLeg } from "./placeHumanLeg";
-import { prepareMotionClockThrough } from "./prepareMotionClockThrough";
 import { humanLegPhraseBearing } from "./humanLegPhraseBearing";
+import { placeHumanLeg } from "./placeHumanLeg";
 import { prepareHumanLegPhraseBetween } from "./prepareHumanLegPhraseBetween";
+import { prepareMotionClockThrough } from "./prepareMotionClockThrough";
 
 /*
  * A swing: the foot is drawn to a chamber by `ready`, extends from

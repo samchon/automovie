@@ -6,13 +6,14 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
+import type { IWalkPoleFramePlant } from "../../compose/locomotion/IWalkPoleFramePlant";
+import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFramePlant";
+import { walkPoleFramePower } from "../../compose/locomotion/walkPoleFramePower";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poleVaultLean } from "./poleVaultLean";
 import { poleVaultSwing } from "./poleVaultSwing";
 import { poleVaultTakeoffAngle } from "./poleVaultTakeoffAngle";
-import { walkPoleFramePower } from "../../compose/locomotion/walkPoleFramePower";
-import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFramePlant";
-import type { IWalkPoleFramePlant } from "../../compose/locomotion/IWalkPoleFramePlant";
 
 /*
  * The farthest from the planted end the top hand can grip the pole and still

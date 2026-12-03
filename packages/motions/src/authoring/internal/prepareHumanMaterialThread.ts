@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
@@ -146,7 +146,10 @@ export function prepareHumanMaterialThread<Instant extends string>(
   }
   const orient = HumanHand.prepareRotation(side);
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle(pass.normal);
-  const fingers: IAutoMovieVector3 = AutoMovieEngineVector3.scale(pass.normal, -1);
+  const fingers: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    pass.normal,
+    -1,
+  );
   const rotations: IAutoMovieQuaternion[] = [
     0, 45, -45, 90, -90, 135, -135, 180,
   ].map((angle: number): IAutoMovieQuaternion =>
@@ -164,12 +167,29 @@ export function prepareHumanMaterialThread<Instant extends string>(
   const home: IAutoMovieRigidTransform = wardrobeHands.prepareGrip(body, side)(
     entry.posture,
   );
-  const approach = wardrobeHands.preparePath(home, { position: targets[0]!, rotation });
+  const approach = wardrobeHands.preparePath(home, {
+    position: targets[0]!,
+    rotation,
+  });
   const path = (t: number): IAutoMovieRigidTransform =>
     t < ready ? approach(t / ready) : { position: position(t), rotation };
-  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, end, []);
-  const place = wardrobeHands.prepareArm(body, base.posture, side, path, end, times);
-  const posture = (t: number): IAutoMovieMotionHumanPosture => place(base.posture(t), t);
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+    context,
+    end,
+    [],
+  );
+  const place = wardrobeHands.prepareArm(
+    body,
+    base.posture,
+    side,
+    path,
+    end,
+    times,
+  );
+  const posture = (t: number): IAutoMovieMotionHumanPosture => place(
+    base.posture(t),
+    t,
+  );
   const verify = wardrobeHands.prepareVerify(context, side, site);
   for (const [index, time] of times.entries())
     verify(posture(time), { position: targets[index]!, rotation });
@@ -183,7 +203,9 @@ export function prepareHumanMaterialThread<Instant extends string>(
       posture,
       hands: [side],
       preparePosture: (channels) =>
-        channels === undefined || channels.includes(limb) ? posture : base.posture,
+        channels === undefined || channels.includes(limb)
+          ? posture
+          : base.posture,
       events: [
         { name: "opening", time: opening },
         { name: "clear", time: clear },
@@ -221,7 +243,11 @@ function prepareRimPassage(
   const placed: IAutoMovieMotionHumanReach.IThreadOpening =
     measureHumanThreadOpening(crossing);
   const { normal } = placed;
-  const edge: IAutoMovieVector3 = transverse(crossing[1]!, crossing[0]!, normal);
+  const edge: IAutoMovieVector3 = transverse(
+    crossing[1]!,
+    crossing[0]!,
+    normal,
+  );
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const centres: IAutoMovieVector3[] = [];
   let prior: IRimKey | undefined;
@@ -299,8 +325,15 @@ function transverse(
   centre: IAutoMovieVector3,
   normal: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, centre);
-  return AutoMovieEngineVector3.addScaled(delta, normal, -AutoMovieEngineVector3.dot(delta, normal));
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    point,
+    centre,
+  );
+  return AutoMovieEngineVector3.addScaled(
+    delta,
+    normal,
+    -AutoMovieEngineVector3.dot(delta, normal),
+  );
 }
 
 /** The pass and part boundaries in action seconds. */

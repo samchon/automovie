@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftViewSource, AutoMovieEngineViewAxis } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftViewSource,
+  AutoMovieEngineViewAxis,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanArmWalk,
   IAutoMovieHumanHandParent,

@@ -10,6 +10,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import {
   AutoMovieMotionHumanRefusal,

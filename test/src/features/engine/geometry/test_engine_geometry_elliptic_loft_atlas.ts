@@ -4,10 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
 
-type Input = Parameters<
-  typeof AutoMovieEngineGeometry.createEllipticLoftAtlas
->[0];
-
 /**
  * `createEllipticLoftAtlas` turns cubic ellipse profiles into an open bicubic
  * atlas whose patches share their boundary controls, outward facing.
@@ -171,3 +167,7 @@ export function test_engine_geometry_elliptic_loft_atlas(): void {
     false,
   );
 }
+
+type Input = Parameters<
+  typeof AutoMovieEngineGeometry.createEllipticLoftAtlas
+>[0];

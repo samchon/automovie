@@ -1,6 +1,14 @@
-import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSegment, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanFrame } from "./IHumanFrame";
+import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 
 /*

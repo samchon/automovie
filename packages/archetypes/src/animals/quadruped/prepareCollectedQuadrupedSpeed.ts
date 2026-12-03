@@ -19,7 +19,9 @@ export function prepareCollectedQuadrupedSpeed(
     AutoMovieArchetypeQuadrupedGait.range(species, gait, withers);
   const from: ICollectedQuadrupedSpeedFrom =
     AutoMovieArchetypeQuadrupedGait.range(species, parent, withers);
-  return (speed) => speed > own.maximum && speed <= from.maximum ? own.maximum : speed;
+  return (speed) => speed > own.maximum && speed <= from.maximum
+    ? own.maximum
+    : speed;
 }
 
 interface ICollectedQuadrupedSpeedOwn {

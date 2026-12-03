@@ -16,38 +16,6 @@ import {
   softPanel,
 } from "../internal/softFixtures";
 
-/** A curtain small enough to hang well inside the room's convex cell. */
-function panel(
-  overrides: Partial<IAutoMovieSoftBodyDomain> = {},
-): IAutoMovieSoftBodyDomain {
-  return softPanel({
-    columns: 3,
-    rows: 3,
-    overrides: {
-      anchors: [{ id: "hook", particle: 0, position: null }],
-      states: [
-        {
-          id: "open",
-          anchors: [{ anchor: "hook", position: { x: 0.5, y: 0, z: 0 } }],
-        },
-      ],
-      ...overrides,
-    },
-  });
-}
-
-function check(props: {
-  furnishings?: IAutoMovieSoftFurnishing[];
-  domains?: IAutoMovieSoftBodyDomain[];
-  semantic?: boolean;
-}): IAutoMovieValidation {
-  return AutoMovieEngineSoftFurnishing.validateSoftFurnishings({
-    environment: roomEnvironment({ semantic: props.semantic }),
-    furnishings: props.furnishings ?? [softFurnishing()],
-    domains: props.domains ?? [panel()],
-  });
-}
-
 /**
  * The binding between a building and a soft-body domain resolves, and what the
  * lowering could not compute is reported as a capability status rather than
@@ -363,4 +331,36 @@ export function test_soft_furnishing_binding(): void {
   );
 
   assertSoftFurnishingOwnershipAndLowering(panel);
+}
+
+/** A curtain small enough to hang well inside the room's convex cell. */
+function panel(
+  overrides: Partial<IAutoMovieSoftBodyDomain> = {},
+): IAutoMovieSoftBodyDomain {
+  return softPanel({
+    columns: 3,
+    rows: 3,
+    overrides: {
+      anchors: [{ id: "hook", particle: 0, position: null }],
+      states: [
+        {
+          id: "open",
+          anchors: [{ anchor: "hook", position: { x: 0.5, y: 0, z: 0 } }],
+        },
+      ],
+      ...overrides,
+    },
+  });
+}
+
+function check(props: {
+  furnishings?: IAutoMovieSoftFurnishing[];
+  domains?: IAutoMovieSoftBodyDomain[];
+  semantic?: boolean;
+}): IAutoMovieValidation {
+  return AutoMovieEngineSoftFurnishing.validateSoftFurnishings({
+    environment: roomEnvironment({ semantic: props.semantic }),
+    furnishings: props.furnishings ?? [softFurnishing()],
+    domains: props.domains ?? [panel()],
+  });
 }

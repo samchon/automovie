@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineRandom } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRandom,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFormation,
@@ -6,10 +9,11 @@ import type {
   IAutoMovieRandom,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanFormation } from "../../ensemble/internal/HumanFormation";
 import type { IWalkStationWalkStationPointDress } from "./IWalkStationWalkStationPointDress";
-import { walkStationRests } from "./walkStationRests";
 import { WALK_STATION_DRESS_FREQUENCY } from "./WALK_STATION_DRESS_FREQUENCY";
+import { walkStationRests } from "./walkStationRests";
 
 /*
  * The point a walk's station keeps at a film second: its slot, moved by the

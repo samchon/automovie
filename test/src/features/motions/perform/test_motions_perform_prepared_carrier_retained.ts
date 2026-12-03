@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -30,6 +28,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+import assert from "node:assert/strict";
 
 import { drivenCarrierFixture } from "../../internal/fixtures/drivenCarrierFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -188,8 +187,13 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
         },
       }),
   );
-  const propAt: (t: number) => IAutoMovieRigidTransform = held.prop(prop.subject);
-  const handleAt: (t: number) => IAutoMovieRigidTransform = held.site(prop.subject, "right");
+  const propAt: (t: number) => IAutoMovieRigidTransform = held.prop(
+    prop.subject,
+  );
+  const handleAt: (t: number) => IAutoMovieRigidTransform = held.site(
+    prop.subject,
+    "right",
+  );
   const bones: (t: number) => IAutoMovieResolvedBones = held.bones("actor");
   function wrist(t: number): IAutoMovieRigidTransform {
     const hand = bones(t)[AutoMovieEngineBoneIndex.rightHand]!;
@@ -232,7 +236,10 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
     const palm: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
       wrist(t),
     )(contact);
-    const gap: number = AutoMovieEngineVector3.distance(palm, handleAt(t).position);
+    const gap: number = AutoMovieEngineVector3.distance(
+      palm,
+      handleAt(t).position,
+    );
     TestValidator.predicate(
       `the hand stays on the material handle at ${t} s (gap ${gap} m, limit ${AutoMovieEngineFilmTolerance.SITE} m)`,
       gap <= AutoMovieEngineFilmTolerance.SITE,
@@ -371,7 +378,11 @@ export async function test_motions_perform_prepared_carrier_retained(): Promise<
   }
   const countedAt: (t: number) => IAutoMovieRigidTransform =
     counted.prop(prop.subject);
-  expectFrame("the drive owns the stop frame", countedAt(driveEnd), driveTarget);
+  expectFrame(
+    "the drive owns the stop frame",
+    countedAt(driveEnd),
+    driveTarget,
+  );
   for (const t of [0.875, 0.625, 0.875]) {
     const before: number = reads.length;
     const placed: IAutoMovieRigidTransform = countedAt(t);

@@ -1,5 +1,8 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /* The displacement comes before the grip's stored offset. */
 export function displaceHumanHold(
@@ -8,7 +11,11 @@ export function displaceHumanHold(
   t: number,
   hand?: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  const moved: IAutoMovieRigidTransform | undefined = grip.inHand?.(t, hand, grip.hand);
+  const moved: IAutoMovieRigidTransform | undefined = grip.inHand?.(
+    t,
+    hand,
+    grip.hand,
+  );
   return moved === undefined
     ? kept
     : AutoMovieEngineRigidTransform.prepareCompose(moved)(kept);

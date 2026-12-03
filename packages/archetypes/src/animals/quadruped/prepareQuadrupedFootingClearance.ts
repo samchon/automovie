@@ -62,7 +62,9 @@ export function prepareQuadrupedFootingClearance(
       };
     },
   );
-  const floors: readonly QuadrupedRestFloor.PartFloor[] = QuadrupedRestFloor.preparePose(source);
+  const floors: readonly QuadrupedRestFloor.PartFloor[] = QuadrupedRestFloor.preparePose(
+    source,
+  );
   return (model: Model, placement: IAutoMovieTransform): number => {
     let lift: number = 0;
     for (const [index, part] of model.parts.entries()) {
@@ -82,7 +84,10 @@ export function prepareQuadrupedFootingClearance(
       for (const { x, z, frame, vertical } of planes) {
         if (minX! >= x[1] || -maxX! <= x[0] || minZ! >= z[1] || -maxZ! <= z[0])
           continue;
-        const separation: number = floor(part, AutoMovieArchetypeFrame.compose(frame, world));
+        const separation: number = floor(
+          part,
+          AutoMovieArchetypeFrame.compose(frame, world),
+        );
         if (separation < 0) lift = Math.max(lift, -separation / vertical);
       }
     }

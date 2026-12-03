@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanBrace } from "./IAutoMovieMotionHumanBrace";
 import type { IAutoMovieMotionHumanCrossAnkleOverKnee } from "./IAutoMovieMotionHumanCrossAnkleOverKnee";
 import type { IAutoMovieMotionHumanCrouch } from "./IAutoMovieMotionHumanCrouch";
-import type { IAutoMovieMotionHumanKneel } from "./IAutoMovieMotionHumanKneel";
-import type { IAutoMovieMotionHumanShiftStandingWeight } from "./IAutoMovieMotionHumanShiftStandingWeight";
-import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanFlinch } from "./IAutoMovieMotionHumanFlinch";
+import type { IAutoMovieMotionHumanKneel } from "./IAutoMovieMotionHumanKneel";
+import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
+import type { IAutoMovieMotionHumanShiftStandingWeight } from "./IAutoMovieMotionHumanShiftStandingWeight";
 import type { IAutoMovieMotionHumanStagger } from "./IAutoMovieMotionHumanStagger";
 
 /**

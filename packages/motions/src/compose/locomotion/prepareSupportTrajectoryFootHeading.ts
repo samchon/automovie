@@ -1,12 +1,13 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The heading a posture turns a foot to, degrees: its posed foot's.

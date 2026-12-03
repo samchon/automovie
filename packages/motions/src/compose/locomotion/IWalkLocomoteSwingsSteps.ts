@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanWalkSteps } from "@automovie/interface";
+
 import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
 
 /*

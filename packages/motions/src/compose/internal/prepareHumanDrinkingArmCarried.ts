@@ -1,10 +1,14 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
 
 /*

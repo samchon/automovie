@@ -7,8 +7,8 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 import { AutoMovieEngineFlame } from "../../film/AutoMovieEngineFlame";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 
 /*
  * Check a shot's flame cues, appending findings under `$input.flames`.

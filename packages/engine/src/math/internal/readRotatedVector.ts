@@ -2,6 +2,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
 
 /*
@@ -30,7 +31,10 @@ export function readRotatedVector<Result, Context>(
   const finiteY: boolean = Math.abs(y) < Infinity;
   const finiteZ: boolean = Math.abs(z) < Infinity;
   if (!(finiteX && finiteY && finiteZ)) {
-    const recovered: IAutoMovieVector3 | null = readRotatedVector.recoverRotation(q, v);
+    const recovered: IAutoMovieVector3 | null = readRotatedVector.recoverRotation(
+      q,
+      v,
+    );
     if (recovered !== null)
       return read(
         finiteX ? x : recovered.x,

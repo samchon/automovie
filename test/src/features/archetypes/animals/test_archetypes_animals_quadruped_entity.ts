@@ -1,8 +1,8 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeDog,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeQuadrupedEntity,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
@@ -188,14 +188,16 @@ export function test_archetypes_animals_quadruped_entity(): void {
       .map((part: IAutoMovieModelPart): string => part.id)
       .sort(AutoMovieEngineText.compareCodeUnits),
   );
-  const drawn: IAutoMovieModel = AutoMovieEngineEntity.prepareDraw(horse, prepared)({
-    root: {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
+  const drawn: IAutoMovieModel = AutoMovieEngineEntity.prepareDraw(horse, prepared)(
+    {
+      root: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      links: {},
+      travels: {},
     },
-    links: {},
-    travels: {},
-  });
+  );
   TestValidator.predicate(
     "drawn at rest, every part stays where the model has it",
     drawn.parts.every((part: IAutoMovieModelPart, k: number): boolean => {

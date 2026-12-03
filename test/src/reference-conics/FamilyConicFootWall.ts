@@ -15,10 +15,10 @@ import type {
   IAutoMovieLoftChain,
   AutoMovieVector3Tuple as P3,
 } from "@automovie/interface";
-import { f1 } from "../../../packages/motions/src/executable/population/human-parameters/internal/f1";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 
+import { f1 } from "../../../packages/motions/src/executable/population/human-parameters/internal/f1";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes } from "./render/NodeCanvasTypes";

@@ -192,7 +192,9 @@ function act(
         ? "left"
         : "right";
   const named: AutoMovieHumanSide | undefined = p.hand ?? heldSide;
-  const probeTarget: IAutoMovieMotionFrameTarget = prepareTarget(named ?? "right");
+  const probeTarget: IAutoMovieMotionFrameTarget = prepareTarget(
+    named ?? "right",
+  );
   const used: IAutoMovieMotionHumanTouchEffector.IEffector =
     touch.EFFECTORS[p.effector ?? "palm"];
   const partner =
@@ -270,14 +272,22 @@ function act(
     );
 
   const second: AutoMovieHumanSide = first === "right" ? "left" : "right";
-  const clearance: number = AutoMovieMotionHumanFrame.distance(context, "hand", p.clear ?? 0);
+  const clearance: number = AutoMovieMotionHumanFrame.distance(
+    context,
+    "hand",
+    p.clear ?? 0,
+  );
   const goalOf = (
     side: AutoMovieHumanSide,
     on: IAutoMovieMotionFrameTarget,
   ): IAutoMovieMotionHumanEffectorGoal => {
     const effector: IAutoMovieMotionHumanEffector =
       p.prop !== undefined && side === first
-        ? { type: "held", prop: p.prop, ...(p.point === undefined ? {} : { site: p.point }) }
+        ? {
+            type: "held",
+            prop: p.prop,
+            ...(p.point === undefined ? {} : { site: p.point }),
+          }
         : { type: "hand", side, surface: used.surface };
     const goal: IAutoMovieMotionHumanEffectorGoal = {
       effector,
@@ -300,7 +310,10 @@ function act(
   const otherGoal: IAutoMovieMotionHumanEffectorGoal | undefined =
     p.other === undefined
       ? undefined
-      : goalOf(second, AutoMovieMotionHumanFrame.relativePoint(context, p.other));
+      : goalOf(
+          second,
+          AutoMovieMotionHumanFrame.relativePoint(context, p.other),
+        );
   const siteOf = (
     goal: IAutoMovieMotionHumanEffectorGoal,
   ): IAutoMovieMotionFrameTarget =>
@@ -318,7 +331,11 @@ function act(
     if (form.still) return null;
     const { offset: _offset, ...base } = goal;
     const at: IAutoMovieMotionFrameTarget = siteOf(goal);
-    const travel: number = AutoMovieMotionHumanFrame.distance(context, "hand", form.travel);
+    const travel: number = AutoMovieMotionHumanFrame.distance(
+      context,
+      "hand",
+      form.travel,
+    );
     const position: IAutoMovieVector3 = {
       x: p.tangent === "across" ? travel : 0,
       y: lift,
@@ -337,7 +354,9 @@ function act(
       },
     };
   };
-  const stroke: IAutoMovieMotionHumanRepeat.IStroke | null = strokeOf(firstGoal);
+  const stroke: IAutoMovieMotionHumanRepeat.IStroke | null = strokeOf(
+    firstGoal,
+  );
 
   // The approach and the return over the first hand's travel.
   const travel: number =
@@ -359,7 +378,11 @@ function act(
   const phases: IAutoMovieMotionHumanPhases<TouchInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "approach", length: { type: "transport", reach: travel }, event: false },
+        {
+          name: "approach",
+          length: { type: "transport", reach: travel },
+          event: false,
+        },
         { name: "strokeStart", length: strokes, fixed: true },
         { name: "strokeEnd", length: hold, still: true },
         { name: "relax", length: { type: "transport", reach: travel } },
@@ -389,7 +412,9 @@ function act(
   ): IAutoMovieMotionHumanReach.IArm<TouchInstant> => {
     const own: IAutoMovieMotionHumanRepeat.IStroke | null =
       side === first ? stroke : strokeOf(goal);
-    const site: IAutoMovieMotionTarget | undefined = side === first ? p.target : p.other;
+    const site: IAutoMovieMotionTarget | undefined = side === first
+      ? p.target
+      : p.other;
     const folded: boolean =
       goal.effector.type === "hand" && p.effector === "fingertips" && still &&
       (site?.kind === "self" || (site?.kind === "person" && site.subject === context.subject)) &&
@@ -529,7 +554,11 @@ function gripped(
   const phases: IAutoMovieMotionHumanPhases<GripInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "reach", length: { type: "transport", reach: travel }, event: false },
+        {
+          name: "reach",
+          length: { type: "transport", reach: travel },
+          event: false,
+        },
         { name: "strokeStart", length: hold, still: true },
         { name: "relax", length: { type: "transport", reach: travel } },
       ],
@@ -567,12 +596,20 @@ function prepareSitedFrame(
       (placement.up ?? 0) === 0 &&
       (placement.out ?? 0) === 0)
   ) {
-    const frame: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.relativePoint(context, target);
+    const frame: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.relativePoint(
+      context,
+      target,
+    );
     return () => frame;
   }
   if (placement.type === "along") {
     const prop: IAutoMovieMotionTargetProp = touchSite.propTarget(target);
-    const distance: number = AutoMovieMotionHumanFrame.affordanceDistance(context, prop.subject, prop.point, placement.along);
+    const distance: number = AutoMovieMotionHumanFrame.affordanceDistance(
+      context,
+      prop.subject,
+      prop.point,
+      placement.along,
+    );
     const placed: IAutoMovieMotionFrameTarget = {
       type: "offset",
       of: AutoMovieMotionHumanFrame.relativePoint(context, target),

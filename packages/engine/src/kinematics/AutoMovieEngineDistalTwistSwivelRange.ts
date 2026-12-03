@@ -188,8 +188,12 @@ export namespace AutoMovieEngineDistalTwistSwivelRange {
         };
       }
       function carriedAt(swivel: number): IAutoMovieVector3 {
-        const cos: number = Math.cos(swivel * AutoMovieEngineQuaternion.DEG2RAD);
-        const sin: number = Math.sin(swivel * AutoMovieEngineQuaternion.DEG2RAD);
+        const cos: number = Math.cos(
+          swivel * AutoMovieEngineQuaternion.DEG2RAD,
+        );
+        const sin: number = Math.sin(
+          swivel * AutoMovieEngineQuaternion.DEG2RAD,
+        );
         return {
           x: onX.a + onX.b * cos + onX.c * sin,
           y: onY.a + onY.b * cos + onY.c * sin,
@@ -199,8 +203,9 @@ export namespace AutoMovieEngineDistalTwistSwivelRange {
 
       // The twist asked reaches an end r0 where (T(u, r0) normal) . x(s) = 0,
       // and stops existing where |u . x(s)| passes the cone's half width.
-      const breaks: number[] = ends.flatMap((end: IAutoMovieVector3): number[] =>
-        AutoMovieEngineSwivelArcs.roots(along(end)),
+      const breaks: number[] = ends.flatMap(
+        (end: IAutoMovieVector3): number[] =>
+          AutoMovieEngineSwivelArcs.roots(along(end)),
       );
       const onAxis: IAutoMovieSwivelArcs.ISinusoid = along(u);
       for (const height of levels)

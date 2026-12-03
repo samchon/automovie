@@ -13,9 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "../../posture/internal/HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "../../posture/internal/HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 
 export namespace floorArmRoom {
   /*
@@ -340,42 +340,6 @@ export namespace floorArmRoom {
   };
 
   /*
-   * Both arms' angles.
-   */
-  interface IArms {
-    left: IAutoMovieMotionHumanArmClearance.IArm;
-    right: IAutoMovieMotionHumanArmClearance.IArm;
-  }
-
-  /*
-   * Arm rooms by side, degrees.
-   */
-  interface Rooms {
-    left: number;
-    right: number;
-  }
-
-  /*
-   * A joint's three clinical angles, degrees.
-   */
-  type JointAngles = readonly [number, number, number];
-
-  /*
-   * A profile joint's furthest carried collider.
-   */
-  interface IJointReach {
-    /*
-     * The child bone's declared profile identity.
-     */
-    bone: string;
-
-    /*
-     * The maximum carried distance from the joint, metres.
-     */
-    reach: number;
-  }
-
-  /*
    * Prepare the clearance of one floor law's key-to-key blends.
    *
    * Each blend's two keys and evenly spaced blends between them are read here,
@@ -451,5 +415,41 @@ export namespace floorArmRoom {
     to: IAutoMovieMotionHumanPosture,
   ) => number {
     return prepareSamples(reaches(body));
+  }
+
+  /*
+   * Both arms' angles.
+   */
+  interface IArms {
+    left: IAutoMovieMotionHumanArmClearance.IArm;
+    right: IAutoMovieMotionHumanArmClearance.IArm;
+  }
+
+  /*
+   * Arm rooms by side, degrees.
+   */
+  interface Rooms {
+    left: number;
+    right: number;
+  }
+
+  /*
+   * A joint's three clinical angles, degrees.
+   */
+  type JointAngles = readonly [number, number, number];
+
+  /*
+   * A profile joint's furthest carried collider.
+   */
+  interface IJointReach {
+    /*
+     * The child bone's declared profile identity.
+     */
+    bone: string;
+
+    /*
+     * The maximum carried distance from the joint, metres.
+     */
+    reach: number;
   }
 }

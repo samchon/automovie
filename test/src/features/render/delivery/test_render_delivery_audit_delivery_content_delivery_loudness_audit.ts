@@ -2,12 +2,6 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import { AutoMovieRenderDelivery } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
-/** The audit's input. */
-type Audit = IAutoMovieDeliveryContentAudit.IProps;
-
-/** One finding of the audit. */
-type Finding = IAutoMovieDeliveryContentAudit.IFinding;
-
 /**
  * The delivery audit checks the decoded audio's measured loudness and true peak
  * against the commissioned targets.
@@ -163,3 +157,9 @@ export function test_render_delivery_audit_delivery_content_delivery_loudness_au
     })(),
   );
 }
+
+/** The audit's input. */
+type Audit = IAutoMovieDeliveryContentAudit.IProps;
+
+/** One finding of the audit. */
+type Finding = IAutoMovieDeliveryContentAudit.IFinding;

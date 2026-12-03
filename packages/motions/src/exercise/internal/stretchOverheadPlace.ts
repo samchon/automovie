@@ -26,8 +26,8 @@ export function stretchOverheadPlace(
   const carry:
     | ReturnType<typeof prepareHumanPlacedCarryFrom>
     | undefined = prepared
-    ? prepareHumanPlacedCarryFrom(body, entry)
-    : undefined;
+      ? prepareHumanPlacedCarryFrom(body, entry)
+      : undefined;
   const carried:
     | ReturnType<typeof prepareHumanPlacedCarried>
     | undefined = prepared ? undefined : prepareHumanPlacedCarried(body, entry);
@@ -56,14 +56,14 @@ export function stretchOverheadPlace(
     const across: IAutoMovieVector3 = acrossFrom(point);
     if (carry === undefined)
       return (posture, _t) => {
-        function ride(x: IAutoMovieVector3): IAutoMovieVector3 {
-          return carried!(posture, x);
-        }
-        return {
-          point: ride(point),
-          facing: AutoMovieEngineVector3.subtract(ride(across), ride(point)),
-        };
+      function ride(x: IAutoMovieVector3): IAutoMovieVector3 {
+        return carried!(posture, x);
+      }
+      return {
+        point: ride(point),
+        facing: AutoMovieEngineVector3.subtract(ride(across), ride(point)),
       };
+    };
     return (posture, _t) => {
       const ride: ReturnType<typeof carry> = carry(posture);
       const placed: IAutoMovieVector3 = ride(point);

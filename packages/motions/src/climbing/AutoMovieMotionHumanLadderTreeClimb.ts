@@ -112,7 +112,10 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
   }
 
   /** A climb from ground to a tree branch or from the branch back to ground. */
-  export interface ITreeClimb extends Omit<IAutoMovieMotionHumanBaseClimbBranches, "type"> {
+  export interface ITreeClimb extends Omit<
+    IAutoMovieMotionHumanBaseClimbBranches,
+    "type"
+  > {
     /** Authored seconds, at least the duration returned by `Base.measureClimb`. */
     seconds: number;
   }
@@ -138,7 +141,11 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
     context: IAutoMovieMotionHumanActionContext<ILadderAccess>,
   ): IAutoMovieMotionHumanPrepared {
     const { ladder, rungs, landing, seconds }: ILadderAccess = context.params;
-    return climbCourse(context, { type: "ladder", ladder, rungs, landing }, seconds);
+    return climbCourse(
+      context,
+      { type: "ladder", ladder, rungs, landing },
+      seconds,
+    );
   }
 
   /**

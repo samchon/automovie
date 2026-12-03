@@ -23,7 +23,7 @@ export namespace QuadrupedRestFloor {
     part: IAutoMovieModelPart,
     transform: IAutoMovieTransform | null,
   ) => number;
-  
+
   /** Prepare indexed floor readers. Only a declared span changes its geometry. */
   export function preparePose(
     source: Pick<AutoMovieArchetype, "parts" | "convexCells" | "spans">,
@@ -45,7 +45,7 @@ export namespace QuadrupedRestFloor {
       ): number => lowest(transform);
     });
   }
-  
+
   /*
    * Prepare the exact lowest world Y of one rigid solid used by a rest cycle.
    * Parameter part: The part, whose geometry and identity are fixed.

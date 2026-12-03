@@ -18,8 +18,8 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanBearing,
-  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
@@ -141,11 +141,13 @@ export namespace AutoMovieMotionHumanTasks {
       decisive: "stroke",
       family: "paintStroke",
       interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{
-          target: "paintStroke",
-          window: { start: 1, end: 1 },
-          keep: ["grip"],
-        }],
+        rows: [
+          {
+            target: "paintStroke",
+            window: { start: 1, end: 1 },
+            keep: ["grip"],
+          },
+        ],
       }),
     });
   }
@@ -195,7 +197,12 @@ export namespace AutoMovieMotionHumanTasks {
           frame: bed,
           effector: { type: "held", prop: hoe, site: blade },
           path: { type: "polyline", points: [raised, bite, pullEnd, lifted] },
-          ratios: [0, ratio(phases.time("bite")), ratio(phases.time("pullEnd")), 1],
+          ratios: [
+            0,
+            ratio(phases.time("bite")),
+            ratio(phases.time("pullEnd")),
+            1,
+          ],
         }),
       ],
       decisive: "bite",
@@ -321,7 +328,13 @@ export namespace AutoMovieMotionHumanTasks {
       decisive: "carried",
       family: "carryWorkLoad",
       interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "any", window: { start: 1, end: 1 }, keep: ["stanceFoot", "grip"] }],
+        rows: [
+          {
+            target: "any",
+            window: { start: 1, end: 1 },
+            keep: ["stanceFoot", "grip"],
+          },
+        ],
       }),
     });
   }
@@ -367,18 +380,20 @@ export namespace AutoMovieMotionHumanTasks {
           side,
           recourse: [],
           back: "end",
-          stages: [{
-            type: "goal",
-            start: "contact",
-            end: "withdraw",
-            touch: true,
-            goal: {
-              effector: { type: "hand", side, surface: "palm" },
-              target,
-              align: "contact",
-              track: "frozen",
+          stages: [
+            {
+              type: "goal",
+              start: "contact",
+              end: "withdraw",
+              touch: true,
+              goal: {
+                effector: { type: "hand", side, surface: "palm" },
+                target,
+                align: "contact",
+                track: "frozen",
+              },
             },
-          }],
+          ],
         }),
       ],
       decisive: "contact",
@@ -428,7 +443,13 @@ export namespace AutoMovieMotionHumanTasks {
       decisive: "wrapped",
       family: "wrapBandage",
       interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "wrapBandage", window: { start: 1, end: 1 }, keep: ["grip"] }],
+        rows: [
+          {
+            target: "wrapBandage",
+            window: { start: 1, end: 1 },
+            keep: ["grip"],
+          },
+        ],
       }),
     });
   }
@@ -607,35 +628,39 @@ export namespace AutoMovieMotionHumanTasks {
             phases,
             side: "left",
             recourse: [],
-            stages: [{
-              type: "goal",
-              start: "handsPlaced",
-              end: "end",
-              touch: true,
-              goal: {
-                effector: { type: "hand", side: "left", surface: "palm" },
-                target: leftPalm,
-                align: "contact",
-                track: "frozen",
+            stages: [
+              {
+                type: "goal",
+                start: "handsPlaced",
+                end: "end",
+                touch: true,
+                goal: {
+                  effector: { type: "hand", side: "left", surface: "palm" },
+                  target: leftPalm,
+                  align: "contact",
+                  track: "frozen",
+                },
               },
-            }],
+            ],
           },
           right: {
             phases,
             side: "right",
             recourse: [],
-            stages: [{
-              type: "goal",
-              start: "handsPlaced",
-              end: "end",
-              touch: true,
-              goal: {
-                effector: { type: "hand", side: "right", surface: "palm" },
-                target: rightPalm,
-                align: "contact",
-                track: "frozen",
+            stages: [
+              {
+                type: "goal",
+                start: "handsPlaced",
+                end: "end",
+                touch: true,
+                goal: {
+                  effector: { type: "hand", side: "right", surface: "palm" },
+                  target: rightPalm,
+                  align: "contact",
+                  track: "frozen",
+                },
               },
-            }],
+            ],
           },
         }),
       ],

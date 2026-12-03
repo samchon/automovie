@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * Running to a floor point, at a jog, a run or a sprint: the walk's footprint

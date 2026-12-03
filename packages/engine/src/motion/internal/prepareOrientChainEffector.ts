@@ -15,16 +15,16 @@ import type {
 
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
-import { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionChainTwist } from "../AutoMovieEngineMotionChainTwist";
-import { prepareBoneMap } from "./prepareBoneMap";
-import { resolveChainEffectorBaseRotation } from "./resolveChainEffectorBaseRotation";
-import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
+import { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
+import { prepareBoneMap } from "./prepareBoneMap";
+import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
+import { resolveChainEffectorBaseRotation } from "./resolveChainEffectorBaseRotation";
 
 /*
  * A reader that turns a fitted effector toward a requested model-frame rotation
@@ -230,10 +230,12 @@ function preparePlaced(
     pose: IAutoMoviePose,
     lower: IAutoMovieChainBone,
     end: IAutoMovieChainBone,
-  ) => IAutoMovieQuaternion = resolveChainEffectorBaseRotation.prepareResolveChainEffectorBaseRotation({
-    ...props,
-    jointAxes: axes,
-  });
+  ) => IAutoMovieQuaternion = resolveChainEffectorBaseRotation.prepareResolveChainEffectorBaseRotation(
+    {
+      ...props,
+      jointAxes: axes,
+    },
+  );
   return (pose: IAutoMoviePose): IPlaced => {
     const resolved: IAutoMovieResolvedBones = resolve(pose);
     const lower: IAutoMovieChainBone = resolved[lowerIndex]!;

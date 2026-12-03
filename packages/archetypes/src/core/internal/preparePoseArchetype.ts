@@ -22,10 +22,13 @@ export function preparePoseArchetype<Id extends string>(
   (travels: ReadonlyMap<string, number>): IPosed<Id>;
   project: AutoMovieArchetypeArticulation.IPreparedPose["project"];
 } {
-  const articulate = AutoMovieArchetypeArticulation.preparePose(props.archetype, {
-    parts: props.parts,
-    affordances: props.affordances,
-  });
+  const articulate = AutoMovieArchetypeArticulation.preparePose(
+    props.archetype,
+    {
+      parts: props.parts,
+      affordances: props.affordances,
+    },
+  );
   const poseSpans = AutoMovieArchetypeSpan.preparePose(
     props.archetype,
     props.spans,

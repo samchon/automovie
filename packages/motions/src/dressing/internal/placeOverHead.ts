@@ -25,13 +25,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
 import { HumanWornItem } from "./HumanWornItem";
@@ -41,11 +46,6 @@ import { placeOverHeadLean } from "./placeOverHeadLean";
 import { placeOverHeadPartner } from "./placeOverHeadPartner";
 import { placeOverHeadPath } from "./placeOverHeadPath";
 import { placeOverHeadStance } from "./placeOverHeadStance";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 
 /*
  * Set a neck loop over a partner's head. The loop's path is

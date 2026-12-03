@@ -20,6 +20,7 @@ import type {
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
@@ -32,7 +33,6 @@ import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPoseReach } from "./HumanWeaponPoseReach";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * A presentation's stance and pose with the weapon as a setup holds it.

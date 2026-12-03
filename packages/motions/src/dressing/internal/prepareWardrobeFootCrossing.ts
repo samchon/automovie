@@ -6,8 +6,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
@@ -33,8 +33,8 @@ export function prepareWardrobeFootCrossing(
   const oppositeShoulder = preparePickUpPostureShoulder(context, other);
   const trunk: readonly AutoMovieHumanoidBone[] = ["hips", "spine", "chest"];
   const obstacles: readonly AutoMovieHumanoidBone[] = [thigh, shank, ...trunk];
-  const segments = body.colliders.segments.filter(
-    ({ bone }) => obstacles.some((part) => part === bone),
+  const segments = body.colliders.segments.filter(({ bone }) =>
+    obstacles.some((part) => part === bone),
   );
   const place = prepareHumanColliderPlacementPlace(segments, ({ shapes }) =>
     shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),

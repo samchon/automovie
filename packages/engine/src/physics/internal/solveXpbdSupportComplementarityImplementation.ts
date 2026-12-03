@@ -1,6 +1,6 @@
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 export function solveXpbdSupportComplementarityImplementation(
   input: AutoMovieEngineXpbdSupportRows.IComplementarityInput,

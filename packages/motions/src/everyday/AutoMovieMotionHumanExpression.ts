@@ -460,7 +460,11 @@ const PAIN: Readonly<Record<AutoMovieMotionHumanExpression.PainSite, IPain>> = {
   },
   neck: {
     regions: { left: "neckLeft", right: "neckRight" },
-    angles: { neck: [4, 0, 0], leftShoulder: [0, 4, 0], rightShoulder: [0, 4, 0] },
+    angles: {
+      neck: [4, 0, 0],
+      leftShoulder: [0, 4, 0],
+      rightShoulder: [0, 4, 0],
+    },
   },
 };
 
@@ -468,7 +472,11 @@ const RECOVERY_CUTS: IAutoMovieMotionHumanPreparedCuts =
   AutoMovieMotionHumanCut.table({
     rows: [
       { target: "stand", window: { start: "recover", end: 1 }, blend: "smooth" },
-      { target: "gesture", window: { start: "recover", end: 1 }, blend: "smooth" },
+      {
+        target: "gesture",
+        window: { start: "recover", end: 1 },
+        blend: "smooth",
+      },
     ],
   });
 
@@ -476,6 +484,10 @@ const RELEASE_CUTS: IAutoMovieMotionHumanPreparedCuts =
   AutoMovieMotionHumanCut.table({
     rows: [
       { target: "stand", window: { start: "release", end: 1 }, blend: "smooth" },
-      { target: "gesture", window: { start: "release", end: 1 }, blend: "smooth" },
+      {
+        target: "gesture",
+        window: { start: "release", end: 1 },
+        blend: "smooth",
+      },
     ],
   });

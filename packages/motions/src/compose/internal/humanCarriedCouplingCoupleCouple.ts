@@ -5,9 +5,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  AutoMovieHumanSide,
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
@@ -22,26 +22,26 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanTargetFeasible } from "./humanTargetFeasible";
-import { prepareReadHumanCarriedCouplingFit } from "./prepareReadHumanCarriedCouplingFit";
+import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCoupleKeyed";
+import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";
+import type { IHumanCarriedCouplingCoupleSecond } from "./IHumanCarriedCouplingCoupleSecond";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
-import { prepareHumanCarriedCouplingLoadBearable } from "./prepareHumanCarriedCouplingLoadBearable";
+import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
+import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
 import { humanCarriedCouplingLoadShares } from "./humanCarriedCouplingLoadShares";
+import { humanTargetFeasible } from "./humanTargetFeasible";
+import { prepareHumanCarriedCouplingLoadBearable } from "./prepareHumanCarriedCouplingLoadBearable";
 import { prepareHumanCarriedCouplingPoseAnchor } from "./prepareHumanCarriedCouplingPoseAnchor";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCouplingPoseRegion";
 import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCouplingPoseStood";
 import { prepareHumanCarriedCouplingSeatReach } from "./prepareHumanCarriedCouplingSeatReach";
 import { prepareHumanCarriedCouplingSeatStand } from "./prepareHumanCarriedCouplingSeatStand";
-import { prepareReadHumanCarriedCouplingSeat } from "./prepareReadHumanCarriedCouplingSeat";
-import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
-import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
 import { prepareHumanCarriedGripGapsGap } from "./prepareHumanCarriedGripGapsGap";
 import { prepareHumanCarriedNeckClear } from "./prepareHumanCarriedNeckClear";
 import { prepareHumanCarriedPitch } from "./prepareHumanCarriedPitch";
-import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";
-import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCoupleKeyed";
-import type { IHumanCarriedCouplingCoupleSecond } from "./IHumanCarriedCouplingCoupleSecond";
+import { prepareReadHumanCarriedCouplingFit } from "./prepareReadHumanCarriedCouplingFit";
+import { prepareReadHumanCarriedCouplingSeat } from "./prepareReadHumanCarriedCouplingSeat";
 
 /*
  * The coupling of a borne body between its bearers, refused when a bearer
@@ -112,15 +112,15 @@ export function humanCarriedCouplingCoupleCouple(
   const fitted:
     | ReturnType<typeof prepareReadHumanCarriedCouplingFit>
     | undefined = seated
-    ? undefined
-    : prepareReadHumanCarriedCouplingFit(
-        bearer,
-        borne,
-        row,
-        keyed.grips[0]!,
-        second === undefined,
-        planted,
-      );
+      ? undefined
+      : prepareReadHumanCarriedCouplingFit(
+          bearer,
+          borne,
+          row,
+          keyed.grips[0]!,
+          second === undefined,
+          planted,
+        );
   // The grips are the carry's candidates in its order, each tested for
   // feasibility by the bearer's fit, and the first feasible one is held
   // (`humanTargetFeasible`, Miller and Allen 2004).

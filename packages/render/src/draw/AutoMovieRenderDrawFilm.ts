@@ -212,7 +212,12 @@ export class AutoMovieRenderDrawFilm<
   ): (seconds: number) => Promise<void> {
     const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
     return async (at: number): Promise<void> => {
-      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(props.name, props.scene, layer, at);
+      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+        props.name,
+        props.scene,
+        layer,
+        at,
+      );
       props.scene.beforeDraw?.(props.renderer, at);
     };
   }

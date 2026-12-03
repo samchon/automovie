@@ -34,18 +34,31 @@ export async function ropeFixture() {
   const line: IAutoMovieVector3 = { x: 0, y: 1.7, z: 0.28 };
   const rope: IAutoMovieMotionHumanProp = {
     subject: "rope",
-    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
     points: {},
     fixed: true,
-    affordances: [testAffordance(
-      "line", "bar", line,
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-      { length: 3.4 },
-    )],
+    affordances: [
+      testAffordance(
+        "line",
+        "bar",
+        line,
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+        { length: 3.4 },
+      ),
+    ],
   };
-  const at: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { props: [rope], offset: 2 });
+  const at: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { props: [rope], offset: 2 },
+  );
   const route: IAutoMovieMotionHumanBaseClimbRope = {
-    type: "rope", line: { type: "site", entity: "rope", site: "line" }, rise: 0.16,
+    type: "rope",
+    line: { type: "site", entity: "rope", site: "line" },
+    rise: 0.16,
   };
   const display = motionActionContext.prepareDisplay(body);
   const grips = {
@@ -53,14 +66,32 @@ export async function ropeFixture() {
     right: AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" }),
   };
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
-  return { body, rope, line, at, route, tolerance, placed, continued, check, locked, grip };
+  return {
+    body,
+    rope,
+    line,
+    at,
+    route,
+    tolerance,
+    placed,
+    continued,
+    check,
+    locked,
+    grip,
+  };
 
   function continued(motion: ReturnType<typeof placed>): IAutoMovieMotionHumanActionContext {
-    return motionActionContext(body, {}, {
-      props: [rope], offset: at.offset + motion.end,
-      base: { kind: "hanging" }, posture: motion.read(motion.end),
-      supports: motion.contacts.filter(({ end }) => end === 1),
-    });
+    return motionActionContext(
+      body,
+      {},
+      {
+        props: [rope],
+        offset: at.offset + motion.end,
+        base: { kind: "hanging" },
+        posture: motion.read(motion.end),
+        supports: motion.contacts.filter(({ end }) => end === 1),
+      },
+    );
   }
 
   function placed(
@@ -72,17 +103,35 @@ export async function ropeFixture() {
       phases: [{ name: "course", length: 7, fixed: true, event: false }],
     });
     const part = AutoMovieMotionHumanBase.climb(context, {
-      route: climb, phases, start: "start", end: "end", ...(hands === undefined ? {} : { hands }),
+      route: climb,
+      phases,
+      start: "start",
+      end: "end",
+      ...(hands === undefined ? {} : { hands }),
     });
     assert.equal(part.ends?.kind, "hanging");
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base: part, parts: [] });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: part,
+      parts: [],
+    });
     const posture = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    const read = (t: number) => posture(t, [], undefined, context.entry.posture);
+    const read = (t: number) => posture(
+      t,
+      [],
+      undefined,
+      context.entry.posture,
+    );
     return {
-      end: phases.end, contacts: part.contacts, events: part.events, read,
+      end: phases.end,
+      contacts: part.contacts,
+      events: part.events,
+      read,
       bones: (t: number): IAutoMovieResolvedBones => display(read(t)).bones,
       active: (limb: IAutoMovieMotionHumanPreparedContact["part"], t: number): boolean =>
-        part.contacts.some(({ part: name, start, end }) => name === limb && start * phases.end < t && t < end * phases.end),
+        part.contacts.some(
+          ({ part: name, start, end }) => name === limb && start * phases.end < t && t < end * phases.end,
+        ),
     };
   }
 
@@ -93,7 +142,9 @@ export async function ropeFixture() {
     const tail: IAutoMovieResolvedBones = motion.bones(motion.end);
     const left: IAutoMovieVector3 = tail[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
     const right: IAutoMovieVector3 = tail[AutoMovieEngineBoneIndex.rightToes]!.worldPosition;
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left, right)(0.5);
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left, right)(
+      0.5,
+    );
     assert.ok(Math.hypot(middle.x - line.x, middle.z - line.z) <= tolerance);
     for (const side of hands) {
       const hand = `${side}Hand` as const;
@@ -113,9 +164,12 @@ export async function ropeFixture() {
           // along it to the next grip.
           const leaving: number = (2 * previous.end + window.start) / 3 * motion.end;
           const cleared: IAutoMovieVector3 = grip(side, motion.bones(leaving));
-          assert.ok(Math.hypot(cleared.x - line.x, cleared.z - line.z) > tolerance);
+          assert.ok(
+            Math.hypot(cleared.x - line.x, cleared.z - line.z) > tolerance,
+          );
           movements.push({
-            hand, time: (previous.end + window.start) / 2 * motion.end,
+            hand,
+            time: (previous.end + window.start) / 2 * motion.end,
             quarter: (window.start - previous.end) / 4 * motion.end,
           });
         }
@@ -124,8 +178,12 @@ export async function ropeFixture() {
       last.push(grip(side, tail).y);
     }
     if (hands.length === 1) assert.ok(!motion.contacts.some(({ part }) => part === "leftHand"));
-    assert.ok(nclose(Math.min(...last) - Math.min(...first), rise, 2 * tolerance));
-    assert.ok(nclose(Math.max(...last) - Math.max(...first), rise, 2 * tolerance));
+    assert.ok(
+      nclose(Math.min(...last) - Math.min(...first), rise, 2 * tolerance),
+    );
+    assert.ok(
+      nclose(Math.max(...last) - Math.max(...first), rise, 2 * tolerance),
+    );
     return movements;
   }
 
@@ -139,7 +197,9 @@ export async function ropeFixture() {
     for (const side of ["left", "right"] as const) {
       const toe: number = AutoMovieEngineBoneIndex[`${side}Toes`];
       assert.ok(motion.active(`${side}Foot`, time));
-      assert.ok(vclose(early[toe]!.worldPosition, late[toe]!.worldPosition, tolerance));
+      assert.ok(
+        vclose(early[toe]!.worldPosition, late[toe]!.worldPosition, tolerance),
+      );
     }
   }
 }

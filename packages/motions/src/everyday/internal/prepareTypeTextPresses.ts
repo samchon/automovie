@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 
 /*
  * Prepare each typing hand's ordered key presses, whose reader evaluates the

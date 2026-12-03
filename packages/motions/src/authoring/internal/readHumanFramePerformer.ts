@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPerformerReader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformerReader,
+} from "@automovie/interface";
 
 /*
  * The context's reader of a performer, or none when the subject is not one: a

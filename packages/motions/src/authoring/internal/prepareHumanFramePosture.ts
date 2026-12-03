@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
 import type { HumanFrameBefore } from "./HumanFrameBefore";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import { prepareReadHumanCarrier } from "./prepareReadHumanCarrier";

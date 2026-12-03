@@ -14,55 +14,6 @@ import {
 } from "../internal/predicates";
 
 /**
- * Construct the original offset pool from borrowed bed/depth/solid fields,
- * allocating a dry-obstacle mask only when omitted; the owning entry derives
- * expected mesh data from this authored grid.
- */
-function pool(props: {
-  columns: number;
-  rows: number;
-  bed: number[];
-  depth: number[];
-  solid?: boolean[];
-}): IAutoMovieFluidDomain {
-  return fluidDomain({
-    id: "reflecting-pool",
-    grid: {
-      columns: props.columns,
-      rows: props.rows,
-      cellX: 0.5,
-      cellZ: 0.5,
-      origin: { x: 2, y: 1, z: -3 },
-    },
-    solver: {
-      fixedStepDuration: 0.015625,
-      gravity: 8,
-      drag: 0,
-      dryDepth: 0,
-      referenceDepth: 1,
-      maxSteps: 5_000,
-    },
-    bed: props.bed,
-    depth: props.depth,
-    solid:
-      props.solid ?? new Array<boolean>(props.columns * props.rows).fill(false),
-  });
-}
-
-/**
- * Read one component of a dense output attribute; the owning test supplies the
- * independently expected stride and component offset.
- */
-function at(
-  values: number[],
-  index: number,
-  stride: number,
-  offset: number,
-): number {
-  return values[index * stride + offset];
-}
-
-/**
  * Derive CPU surface records from authored grid, bed and solid cells together
  * with solved depth and face velocities. Check heights, bounds, normals,
  * wet/dry triangulation and cell-centred flow against those inputs.
@@ -363,4 +314,53 @@ export function test_fluid_surface_geometry(): void {
       ownPreparedState: true,
     },
   );
+}
+
+/**
+ * Construct the original offset pool from borrowed bed/depth/solid fields,
+ * allocating a dry-obstacle mask only when omitted; the owning entry derives
+ * expected mesh data from this authored grid.
+ */
+function pool(props: {
+  columns: number;
+  rows: number;
+  bed: number[];
+  depth: number[];
+  solid?: boolean[];
+}): IAutoMovieFluidDomain {
+  return fluidDomain({
+    id: "reflecting-pool",
+    grid: {
+      columns: props.columns,
+      rows: props.rows,
+      cellX: 0.5,
+      cellZ: 0.5,
+      origin: { x: 2, y: 1, z: -3 },
+    },
+    solver: {
+      fixedStepDuration: 0.015625,
+      gravity: 8,
+      drag: 0,
+      dryDepth: 0,
+      referenceDepth: 1,
+      maxSteps: 5_000,
+    },
+    bed: props.bed,
+    depth: props.depth,
+    solid:
+      props.solid ?? new Array<boolean>(props.columns * props.rows).fill(false),
+  });
+}
+
+/**
+ * Read one component of a dense output attribute; the owning test supplies the
+ * independently expected stride and component offset.
+ */
+function at(
+  values: number[],
+  index: number,
+  stride: number,
+  offset: number,
+): number {
+  return values[index * stride + offset];
 }

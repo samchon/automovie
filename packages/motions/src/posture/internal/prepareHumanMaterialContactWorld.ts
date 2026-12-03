@@ -1,6 +1,13 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 
 /*
  * Place a local point on a displayed face.

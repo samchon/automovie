@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
-import { prepareMotionTrajectoryInterval } from "./prepareMotionTrajectoryInterval";
 import { MotionTrajectoryPolynomial } from "./MotionTrajectoryPolynomial";
 import { MotionTrajectoryQuaternion } from "./MotionTrajectoryQuaternion";
+import { prepareMotionTrajectoryInterval } from "./prepareMotionTrajectoryInterval";
 
 /** Prepare playback from retained numeric integration data. */
 export namespace MotionTrajectoryRead {
@@ -140,7 +140,10 @@ export namespace MotionTrajectoryRead {
     steps: readonly IDenseStep[],
     final: IAutoMovieIntegrateMotionTrajectory.IState,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-    const times: number[] = [...steps.map((s: IDenseStep): number => s.time), end];
+    const times: number[] = [
+      ...steps.map((s: IDenseStep): number => s.time),
+      end,
+    ];
     const locate: (t: number) => prepareMotionTrajectoryInterval.IMotionTrajectoryIntervalResult | undefined =
       prepareMotionTrajectoryInterval(start, end, steps);
     const quaternion: ReturnType<typeof MotionTrajectoryQuaternion.prepareDense> =
@@ -148,15 +151,14 @@ export namespace MotionTrajectoryRead {
     const readers: readonly IDenseReader[] = steps.map(
       (s: IDenseStep): IDenseReader => ({
         x: s.x,
-        increments: s.terms.map(
-          (term: number[]): ((u: number) => number) =>
-            MotionTrajectoryPolynomial.prepareValue(
-              term[0]!,
-              term[1]!,
-              term[2]!,
-              term[3]!,
-              term[4],
-            ),
+        increments: s.terms.map((term: number[]): ((u: number) => number) =>
+          MotionTrajectoryPolynomial.prepareValue(
+            term[0]!,
+            term[1]!,
+            term[2]!,
+            term[3]!,
+            term[4],
+          ),
         ),
       }),
     );

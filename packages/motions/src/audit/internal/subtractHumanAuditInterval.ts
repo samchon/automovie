@@ -45,4 +45,3 @@ export namespace subtractHumanAuditInterval {
     end: number;
   }
 }
-

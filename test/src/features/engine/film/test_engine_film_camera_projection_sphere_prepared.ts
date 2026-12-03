@@ -2,8 +2,8 @@ import { AutoMovieEngineProjection } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { throwsError } from "../../internal/predicates";
 import { perspectiveSphereLens } from "../../internal/perspectiveSphereLens";
+import { throwsError } from "../../internal/predicates";
 
 /**
  * Reuse the fixed camera and crop across conservative sphere tests.

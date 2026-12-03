@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IWalkFootEnd } from "./IWalkFootEnd";
 
 /*
@@ -77,4 +81,7 @@ export interface IWalkFootSwing {
   impact?: boolean;
 }
 
-interface ISwingRates { pitch: number; toes: number }
+interface ISwingRates {
+  pitch: number;
+  toes: number;
+}

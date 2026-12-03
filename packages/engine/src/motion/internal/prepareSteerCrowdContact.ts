@@ -1,19 +1,5 @@
 import type { IAutoMovieSteerCrowd } from "@automovie/interface";
 
-/** Acceleration from an overlap and the velocity relative to the other body. */
-type SteerCrowdContactAcceleration = (
-  depth: number,
-  nx: number,
-  nz: number,
-  ux: number,
-  uz: number,
-) => ISteerCrowdContactAcceleration;
-
-interface ISteerCrowdContactAcceleration {
-  x: number;
-  z: number;
-}
-
 /**
  * Prepare mass-normalized compression and sliding response for planar discs.
  *
@@ -55,4 +41,18 @@ export namespace prepareSteerCrowdContact {
     speed: number;
     acceleration?: SteerCrowdContactAcceleration;
   }
+}
+
+/** Acceleration from an overlap and the velocity relative to the other body. */
+type SteerCrowdContactAcceleration = (
+  depth: number,
+  nx: number,
+  nz: number,
+  ux: number,
+  uz: number,
+) => ISteerCrowdContactAcceleration;
+
+interface ISteerCrowdContactAcceleration {
+  x: number;
+  z: number;
 }

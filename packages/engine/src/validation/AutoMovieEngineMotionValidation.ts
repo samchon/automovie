@@ -1,40 +1,41 @@
 import {
   IAutoMovieClip,
-  type IAutoMovieClipChannelGate,
-  type IAutoMovieClipShapeFault,
-  type IAutoMovieClipTrackShapeFaults,
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledFormationHero,
-  type IAutoMovieConstraintViolation,
-  type IAutoMovieContinuityTolerances,
   IAutoMovieDiagnostic,
   IAutoMovieFormationSlotMotion,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
-  type IAutoMovieShotContract,
   IAutoMovieShotParticipant,
   IAutoMovieSkeleton,
+  IAutoMovieValidation,
+  type IAutoMovieClipChannelGate,
+  type IAutoMovieClipShapeFault,
+  type IAutoMovieClipTrackShapeFaults,
+  type IAutoMovieConstraintViolation,
+  type IAutoMovieContinuityTolerances,
+  type IAutoMovieShotContract,
   type IAutoMovieTrack,
   type IAutoMovieValidateContinuity,
   type IAutoMovieValidateFormationSlotMotions,
   type IAutoMovieValidateMotion,
-  IAutoMovieValidation,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { pushViolation } from "./internal/pushViolation";
+
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { engineDiagnostic } from "./internal/engineDiagnostic";
-import { readContinuityTolerances } from "./internal/readContinuityTolerances";
-import { compareContinuityBoundary } from "./internal/compareContinuityBoundary";
-import { validateExpression } from "./internal/validateExpression";
-import { validatePose } from "./internal/validatePose";
-import { channelValueWidth } from "./internal/channelValueWidth";
+import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { FORMATION_SLOT_EXCEPTION_LIMIT } from "./internal/FORMATION_SLOT_EXCEPTION_LIMIT";
+import { channelValueWidth } from "./internal/channelValueWidth";
 import { checkAngularSpeed } from "./internal/checkAngularSpeed";
+import { compareContinuityBoundary } from "./internal/compareContinuityBoundary";
+import { engineDiagnostic } from "./internal/engineDiagnostic";
+import { pushViolation } from "./internal/pushViolation";
+import { readContinuityTolerances } from "./internal/readContinuityTolerances";
+import { validateExpression } from "./internal/validateExpression";
 import { validateHonorableChannel } from "./internal/validateHonorableChannel";
 import { validateKeyframeBezier } from "./internal/validateKeyframeBezier";
-import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { validatePose } from "./internal/validatePose";
 
 /** Validate motions, clips, continuity and formation slot motions. */
 export namespace AutoMovieEngineMotionValidation {

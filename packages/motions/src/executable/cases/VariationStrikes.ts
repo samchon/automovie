@@ -17,7 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { humanVariationStrike } from "../../compose/internal/humanVariationStrike";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 import { STRIKING_DISCIPLINE } from "../../striking/internal/STRIKING_DISCIPLINE";
@@ -27,9 +30,6 @@ import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { VariationSeries } from "./VariationSeries";
 import { strikingScenarios } from "./strikingScenarios";
-import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
-import { humanVariationStrike } from "../../compose/internal/humanVariationStrike";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * The strike verdicts of the variation capture: the points a straight punch
@@ -96,9 +96,8 @@ export namespace VariationStrikes {
       });
     }
     function offsets(run: IStruck[]): IAutoMovieVector3[] {
-      return run.map(
-        (s: IStruck): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.subtract(s.point, s.centre),
+      return run.map((s: IStruck): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.subtract(s.point, s.centre),
       );
     }
     const wide: number = VariationSeries.dispersion(offsets(novice));
@@ -252,9 +251,10 @@ function strikes(
   const distances: readonly AutoMovieEnginePhysics.ISegmentDistance[] =
     placed.flatMap(
       ({ pose, shapes }): AutoMovieEnginePhysics.ISegmentDistance[] =>
-        shapes.map(
-          (shape): AutoMovieEnginePhysics.ISegmentDistance =>
-            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
+        shapes.map((shape): AutoMovieEnginePhysics.ISegmentDistance =>
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+            pose,
+          ),
         ),
     );
   const centre: IAutoMovieVector3 = StrikingBody.prepareRegion(

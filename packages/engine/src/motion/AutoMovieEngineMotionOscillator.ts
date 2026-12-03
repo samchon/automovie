@@ -21,7 +21,11 @@ export namespace AutoMovieEngineMotionOscillator {
   ): (t: number) => IAutoMovieMotionOscillator.IState {
     const w: number = omega(props);
     const { state, damping } = props;
-    return dampedOscillator.prepareDampedOscillator(w, damping)(state, ZERO, ZERO);
+    return dampedOscillator.prepareDampedOscillator(w, damping)(
+      state,
+      ZERO,
+      ZERO,
+    );
   }
 
   /**
@@ -51,7 +55,9 @@ export namespace AutoMovieEngineMotionOscillator {
     const w: number = omega(props);
     const scale: number = Math.max(first.mass, second.mass);
     const firstWeight: number = first.mass === scale ? 1 : first.mass / scale;
-    const secondWeight: number = second.mass === scale ? 1 : second.mass / scale;
+    const secondWeight: number = second.mass === scale
+      ? 1
+      : second.mass / scale;
     const totalWeight: number = firstWeight + secondWeight;
     const firstShare: number = firstWeight / totalWeight;
     const secondShare: number = secondWeight / totalWeight;
@@ -93,11 +99,19 @@ export namespace AutoMovieEngineMotionOscillator {
         );
         return {
           first: {
-            value: AutoMovieEngineVector3.addScaled(position, offset, -secondShare),
+            value: AutoMovieEngineVector3.addScaled(
+              position,
+              offset,
+              -secondShare,
+            ),
             rate: AutoMovieEngineVector3.addScaled(velocity, rate, -secondShare),
           },
           second: {
-            value: AutoMovieEngineVector3.addScaled(position, offset, firstShare),
+            value: AutoMovieEngineVector3.addScaled(
+              position,
+              offset,
+              firstShare,
+            ),
             rate: AutoMovieEngineVector3.addScaled(velocity, rate, firstShare),
           },
         };
@@ -173,7 +187,10 @@ export namespace AutoMovieEngineMotionOscillator {
     const read: ReturnType<typeof prepareAdvance> = prepareAdvance({
       frequency,
       damping: 1,
-      state: { value: { x: -settledDepth, y: 0, z: 0 }, rate: { x: speed, y: 0, z: 0 } },
+      state: {
+        value: { x: -settledDepth, y: 0, z: 0 },
+        rate: { x: speed, y: 0, z: 0 },
+      },
     });
     return {
       success: true,

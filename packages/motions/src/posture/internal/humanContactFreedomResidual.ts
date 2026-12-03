@@ -1,5 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionContactFreedom, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanContactFreedomAcross } from "./humanContactFreedomAcross";
 import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
 
@@ -20,7 +24,9 @@ export function humanContactFreedomResidual(
       return undefined;
     case "sphere":
       // A palm free round a ball turns every way within its band.
-      return freedom.round === undefined ? humanContactFreedomAcross(freedom.normal) : [];
+      return freedom.round === undefined
+        ? humanContactFreedomAcross(freedom.normal)
+        : [];
     case "slab":
       return humanContactFreedomAcross(freedom.normal);
     case "cylinder":

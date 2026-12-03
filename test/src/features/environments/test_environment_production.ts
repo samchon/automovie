@@ -19,6 +19,7 @@ import type {
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 import { nclose, vclose } from "../internal/predicates";
 import { bankedParkRide } from "./bankedParkRide";
 import { bridgeCampus } from "./bridgeCampus";
@@ -27,7 +28,6 @@ import { environmentLiftSchedule } from "./environmentLiftSchedule";
 import { hillsideStop } from "./hillsideStop";
 import { pondTrail } from "./pondTrail";
 import { railShuttle } from "./railShuttle";
-import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 
 /**
  * A reusable environment reaches an active production shot.
@@ -82,8 +82,8 @@ export function test_environment_production(): void {
   const visitor:
     | (typeof compiled.shot.continuity.closing.actors)[number]
     | undefined = compiled.shot.continuity.closing.actors.find(
-    (actor) => actor.node === "visitor",
-  );
+      (actor) => actor.node === "visitor",
+    );
   TestValidator.predicate(
     "the visitor crosses into the hall",
     visitor !== undefined &&
@@ -164,11 +164,10 @@ export function test_environment_production(): void {
   const firstDistance: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(wrists[0]!, handle),
   );
-  const drift: number[] = wrists.map(
-    (wrist: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(wrist, wrists[0]!),
-      ),
+  const drift: number[] = wrists.map((wrist: IAutoMovieVector3): number =>
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(wrist, wrists[0]!),
+    ),
   );
   const driftReadings: string = drift
     .map(

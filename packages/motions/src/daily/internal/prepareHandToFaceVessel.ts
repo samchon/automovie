@@ -9,12 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanDrinkingPool } from "../../compose/internal/prepareHumanDrinkingPool";
-import { prepareHumanTouchDrinkDrinking } from "../../compose/internal/prepareHumanTouchDrinkDrinking";
-import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "../../compose/internal/HUMAN_TOUCH_UPRIGHT_SPAN";
 import { HUMAN_TOUCH_UPRIGHT_STEP } from "../../compose/internal/HUMAN_TOUCH_UPRIGHT_STEP";
 import type { IHumanDrinkingPool } from "../../compose/internal/IHumanDrinkingPool";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { prepareHumanDrinkingPool } from "../../compose/internal/prepareHumanDrinkingPool";
+import { prepareHumanTouchDrinkDrinking } from "../../compose/internal/prepareHumanTouchDrinkDrinking";
 import type { handToFaceVessel } from "./handToFaceVessel";
 
 /*

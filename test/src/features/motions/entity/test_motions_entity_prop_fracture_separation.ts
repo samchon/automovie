@@ -16,13 +16,6 @@ type IStageBlock = PropFractureFixture.IStageBlock;
 type Link = PropFractureFixture.Link;
 const { bounds, stageBlock }: typeof PropFractureFixture = PropFractureFixture;
 
-interface ISeparationSample {
-  time: number;
-  origins: readonly (readonly [number, number])[];
-  y: number;
-  vy: number;
-}
-
 /**
  * Read independent horizontal shard paths from the exact fracture cue.
  *
@@ -91,10 +84,42 @@ export function test_motions_entity_prop_fracture_separation(): void {
     );
   }
   const samples: readonly ISeparationSample[] = [
-    { time: 8, origins: [[5.5625, -4.1875], [5.375, -3.9375]], y: floor, vy: 0 },
-    { time: 4.50, origins: [[5.53125, -4.09375], [5.4375, -3.96875]], y: 2 - 9.80665 / 32, vy: -9.80665 / 4 },
-    { time: 4.25, origins: [[5.5, -4], [5.5, -4]], y: 2, vy: 0 },
-    { time: end, origins: [[5.5625, -4.1875], [5.375, -3.9375]], y: floor, vy: -9.80665 / 2 },
+    {
+      time: 8,
+      origins: [
+        [5.5625, -4.1875],
+        [5.375, -3.9375],
+      ],
+      y: floor,
+      vy: 0,
+    },
+    {
+      time: 4.50,
+      origins: [
+        [5.53125, -4.09375],
+        [5.4375, -3.96875],
+      ],
+      y: 2 - 9.80665 / 32,
+      vy: -9.80665 / 4,
+    },
+    {
+      time: 4.25,
+      origins: [
+        [5.5, -4],
+        [5.5, -4],
+      ],
+      y: 2,
+      vy: 0,
+    },
+    {
+      time: end,
+      origins: [
+        [5.5625, -4.1875],
+        [5.375, -3.9375],
+      ],
+      y: floor,
+      vy: -9.80665 / 2,
+    },
   ];
   for (const { time, origins, y, vy } of samples) {
     const pieces: readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null =
@@ -143,7 +168,11 @@ export function test_motions_entity_prop_fracture_separation(): void {
   );
   for (const [label, override, time] of [
     ["the floor is reached before the end", { end: 4.76 }, end],
-    ["the second rotated piece starts through the floor", { source: tiltedSplit.value, floor: 2.05 }, 4.25],
+    [
+      "the second rotated piece starts through the floor",
+      { source: tiltedSplit.value, floor: 2.05 },
+      4.25,
+    ],
   ] as const) {
     const result: ReturnType<typeof AutoMovieMotionProp.fractureSeparate> =
       AutoMovieMotionProp.fractureSeparate({ ...separation, ...override });
@@ -153,4 +182,11 @@ export function test_motions_entity_prop_fracture_separation(): void {
         nclose(result.value, time, 1e-9),
     );
   }
+}
+
+interface ISeparationSample {
+  time: number;
+  origins: readonly (readonly [number, number])[];
+  y: number;
+  vy: number;
 }

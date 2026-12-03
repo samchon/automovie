@@ -82,7 +82,10 @@ export function test_engine_motion_sail_balance(): void {
       deeper.value.trim === plane.value.trim &&
       deeper.value.wetted === plane.value.wetted,
   );
-  const invalidDraft = AutoMovieEngineMotionSail.plane({ ...planing, draft: NaN });
+  const invalidDraft = AutoMovieEngineMotionSail.plane({
+    ...planing,
+    draft: NaN,
+  });
   TestValidator.predicate(
     "a non-finite static draft is refused",
     !invalidDraft.success && invalidDraft.axis === "draft",

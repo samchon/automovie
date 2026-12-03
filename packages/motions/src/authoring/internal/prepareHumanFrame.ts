@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+} from "@automovie/interface";
+
 import type { HumanFrameDelay } from "./HumanFrameDelay";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IHumanFrameReader } from "./IHumanFrameReader";

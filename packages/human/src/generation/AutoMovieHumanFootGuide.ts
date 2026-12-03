@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineSeamStation,
   AutoMovieEngineEnvelope,
+  AutoMovieEngineSeamStation,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,

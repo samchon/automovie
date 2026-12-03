@@ -1,6 +1,7 @@
-import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import type { IHumanMaterialContactArrivalResult } from "./IHumanMaterialContactArrivalResult";
 import { AutoMovieEngineMath } from "@automovie/engine";
+import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+
+import type { IHumanMaterialContactArrivalResult } from "./IHumanMaterialContactArrivalResult";
 
 /*
  * Find a finite face's first downward crossing in a prepared flight. Brackets

@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 
 /*
@@ -82,4 +82,3 @@ export function prepareHumanArmSurfaceLift(
     return { metres: -high, normal };
   };
 }
-

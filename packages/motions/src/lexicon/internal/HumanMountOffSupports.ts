@@ -25,8 +25,8 @@ import type {
 } from "@automovie/interface";
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 
 /*
@@ -262,8 +262,7 @@ export namespace HumanMountOffSupports {
       end,
       velocity,
       spin: rate(delta(near), delta(far)),
-      at: (t: number): IAutoMovieRigidTransform =>
-        t >= release ? end : at(t),
+      at: (t: number): IAutoMovieRigidTransform => t >= release ? end : at(t),
     };
   }
 

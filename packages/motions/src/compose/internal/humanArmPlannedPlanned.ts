@@ -8,34 +8,34 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { placeHumanArmFamily } from "./placeHumanArmFamily";
-import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmTrajectoryTrajectory } from "./prepareHumanArmTrajectoryTrajectory";
-import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
-import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
-import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
-import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
-import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
-import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
-import { humanArmPlannedChoicePreferred } from "./humanArmPlannedChoicePreferred";
-import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
-import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
+import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
 import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
+import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../posture/internal/prepareHumanArmTrajectoryContext";
-import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
-import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HUMAN_ARM_PLANNED_LEAST } from "./HUMAN_ARM_PLANNED_LEAST";
+import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
+import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
+import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
+import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
+import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
+import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
+import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
+import { humanArmPlannedChoicePreferred } from "./humanArmPlannedChoicePreferred";
+import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
+import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
+import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
+import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
+import { placeHumanArmFamily } from "./placeHumanArmFamily";
+import { prepareHumanArmTrajectoryTrajectory } from "./prepareHumanArmTrajectoryTrajectory";
 
 /*
  * Arms solved as one trajectory problem over their span
@@ -132,18 +132,21 @@ export function humanArmPlannedPlanned(
     const reads: IHumanArmPlannedReads =
       choice === undefined
         ? written
-        : motionHumanArmPlannedReads({
-            body,
-            span,
-            arms: members.map((member, a) => ({
-              ...member,
-              ...(choices[a] === undefined ? {} : { choice: choices[a] }),
-            })),
-            before,
-            projection,
-            choice: { families, values: choice },
-            known: written.read,
-          }, prepared);
+        : motionHumanArmPlannedReads(
+            {
+              body,
+              span,
+              arms: members.map((member, a) => ({
+                ...member,
+                ...(choices[a] === undefined ? {} : { choice: choices[a] }),
+              })),
+              before,
+              projection,
+              choice: { families, values: choice },
+              known: written.read,
+            },
+            prepared,
+          );
     return {
       choices,
       reads,

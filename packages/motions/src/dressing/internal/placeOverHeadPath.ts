@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
+import { StrikingBody } from "../../striking/internal/StrikingBody";
 
 /*
  * The path of a neck loop set over a partner's head, as frames of the loop,
@@ -189,7 +189,8 @@ export namespace placeOverHeadPath {
     const travel: number = AutoMovieEngineVector3.distance(from.position, to.position) +
       sweep.radius(ZERO) * AutoMovieEngineQuaternion.angle(from.rotation, to.rotation);
     return clearsSweep(
-      (u: number): number => sweep.gap({ position: position(u), rotation: rotation(u) }),
+      (u: number): number =>
+        sweep.gap({ position: position(u), rotation: rotation(u) }),
       travel,
       minimum,
     );
@@ -403,7 +404,11 @@ export namespace placeOverHeadPath {
       apex: apex.frame,
       path,
       stops(start, handGap, admit): IStops {
-        const { keys, lengths, released }: ICourse = choose(start, handGap, admit);
+        const { keys, lengths, released }: ICourse = choose(
+          start,
+          handGap,
+          admit,
+        );
         return {
           frames: keys.map(({ frame }: IKey): IAutoMovieRigidTransform => frame),
           lengths,
@@ -419,7 +424,10 @@ export namespace placeOverHeadPath {
         .map((key: IKey, i: number) => prepareBetween(key, keys[i + 1]!));
       const eased: (u: number) => number =
         AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
-      const total: number = lengths.reduce((a: number, b: number): number => a + b, 0);
+      const total: number = lengths.reduce(
+        (a: number, b: number): number => a + b,
+        0,
+      );
       return {
         apex: keys[1]!.frame,
         worn: keys.at(-1)!.frame,
@@ -627,7 +635,10 @@ export namespace placeOverHeadPath {
     const from: IAutoMovieVector3 = pivotOf(a.frame);
     const to: IAutoMovieVector3 = pivotOf(b.frame);
     const turn: (u: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareSlerp(a.frame.rotation, b.frame.rotation);
+      AutoMovieEngineQuaternion.prepareSlerp(
+        a.frame.rotation,
+        b.frame.rotation,
+      );
     const slide: (u: number) => IAutoMovieVector3 =
       AutoMovieEngineVector3.prepareLerp(from, to);
     return (u: number): IAutoMovieRigidTransform => aligned(turn(u), slide(u));

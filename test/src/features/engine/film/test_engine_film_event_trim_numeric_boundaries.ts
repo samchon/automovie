@@ -66,7 +66,9 @@ export function test_engine_film_event_trim_numeric_boundaries(): void {
     pacing: "Retain the handoff.",
     continuity: "Cut between setup and release.",
   };
-  const decimal: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(plan, [shot]);
+  const decimal: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(plan, [
+    shot,
+  ]);
   if (!decimal.success) throw new Error("the decimal span must be admitted");
   expectEvent("rounded numeric end", decimal, shot, 0.05);
 

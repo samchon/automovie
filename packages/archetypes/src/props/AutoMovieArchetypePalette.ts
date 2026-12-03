@@ -1,9 +1,10 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { PaletteRecipe } from "./internal/PaletteRecipe";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { PaletteRecipe } from "./internal/PaletteRecipe";
 
 /** Public operations for Auto Movie Archetype Palette. */
 export namespace AutoMovieArchetypePalette {

@@ -218,63 +218,6 @@ export namespace AutoMovieHumanNail {
   const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
 
   /**
-   * The vector a 3 by 3 matrix takes to a given one, by determinants; `null`
-   * where the matrix has none.
-   */
-  function solved(
-    matrix: readonly number[][],
-    vector: readonly number[],
-  ): number[] | null {
-    function det(m: readonly number[][]): number {
-      return (
-        m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) -
-        m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) +
-        m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!)
-      );
-    }
-    const whole: number = det(matrix);
-    if (whole === 0 || Math.abs(whole) === Infinity) return null;
-    return [0, 1, 2].map(
-      (k: number): number =>
-        det(
-          matrix.map((row: number[], a: number): number[] =>
-            row.map((x: number, b: number): number =>
-              b === k ? vector[a]! : x,
-            ),
-          ),
-        ) / whole,
-    );
-  }
-
-  /**
-   * The middle weight of the conic from a level crown to an upright side
-   * extreme that turns on `radius` at the crown, where a conic of weight `w`
-   * and depth `drop` turns on `2 w^2 side^2 / drop`, and has fallen `sagitta`
-   * at the edge. By bisection between the section model's bounds of a shoulder
-   * `w / (1 + w)`, 0.03 and 0.85; where no weight between them passes through
-   * the edge, the ellipse's.
-   */
-  function weight(
-    side: number,
-    radius: number,
-    edge: number,
-    sagitta: number,
-  ): number {
-    function miss(w: number): number {
-      return sink(side, (2 * w * w * side * side) / radius, w, edge) - sagitta;
-    }
-    let [a, b]: [number, number] = [0.03 / 0.97, 0.85 / 0.15];
-    if (miss(a) * miss(b) > 0) return Math.SQRT1_2;
-    const rising: boolean = miss(b) > 0;
-    for (let i: number = 0; i < 48; ++i) {
-      const w: number = (a + b) / 2;
-      if (miss(w) > 0 === rising) b = w;
-      else a = w;
-    }
-    return (a + b) / 2;
-  }
-
-  /**
    * How far the conic from a level crown to an upright side extreme has fallen
    * a distance from the median line. The conic is the rational quadratic on the
    * crown `(0, 0)`, the corner `(side, 0)` and the side extreme `(side, drop)`
@@ -307,146 +250,6 @@ export namespace AutoMovieHumanNail {
   export function step(t: number): number {
     const x: number = Math.max(0, Math.min(1, t));
     return x * x * x * (10 + x * (-15 + 6 * x));
-  }
-
-  /**
-   * A skin read in a frame: `[along the distal axis, dorsal height, lateral]`
-   * from the frame's origin.
-   */
-  interface IReader {
-    /** The frame's lateral direction, `distal x dorsal`. */
-    lateral: AutoMovieVector3Tuple;
-
-    /** The chart point's frame coordinates. */
-    at: (station: number, phase: number) => AutoMovieVector3Tuple;
-
-    /**
-     * The station whose point at a phase stands a distance along the distal
-     * axis.
-     */
-    station: (x: number, phase: number) => number;
-
-    /** Read only the ring, for the frame solve that rotates each section itself. */
-    ring: (x: number) => AutoMovieVector3Tuple[];
-
-    /** Prepare a cross-section at a fixed distance along the nail frame. */
-    cut: (x: number) => ICut;
-  }
-
-  interface ICut {
-    /** The `RING` equally spaced phase samples starting at phase zero. */
-    ring: AutoMovieVector3Tuple[];
-
-    /** The cross-section's smallest and largest lateral coordinates. */
-    extent: [number, number];
-
-    /** Find the dorsal point at a lateral offset in the prepared cross-section. */
-    find: (z: number) => { station: number; phase: number; height: number };
-  }
-
-  /** Read a skin in a frame. */
-  function reader(
-    skin: IAutoMovieHumanNail.ISkin,
-    frame: IAutoMovieHumanNail.IFrame,
-  ): IReader {
-    const lateral: AutoMovieVector3Tuple = cross(frame.distal, frame.dorsal);
-    function at(station: number, phase: number): AutoMovieVector3Tuple {
-      const d: AutoMovieVector3Tuple = sub(
-        skin.point(station, phase),
-        frame.origin,
-      );
-      return [dot(d, frame.distal), dot(d, frame.dorsal), dot(d, lateral)];
-    }
-    // The distance along grows with the station on the distal segment, so a bisection finds the station. Twenty-four halvings take a
-    // distal segment of 30 mm under 2e-6 mm, the chord error of the net a digit's skin is read on (`AutoMovieHumanF1Nails`).
-    function station(x: number, phase: number): number {
-      let [low, high]: [number, number] = [skin.first, skin.tip];
-      for (let i: number = 0; i < 24; ++i) {
-        const middle: number = (low + high) / 2;
-        if (at(middle, phase)[0] < x) low = middle;
-        else high = middle;
-      }
-      return (low + high) / 2;
-    }
-    function lateralAt(x: number, phase: number): AutoMovieVector3Tuple {
-      return at(station(x, phase), phase);
-    }
-
-    // The dorsal phase: where the skin crosses the median plane on the dorsal side, found once on a scan and refined by bisection.
-    function crossing(x: number, z: number, from: number, to: number): number {
-      let [a, b]: [number, number] = [from, to];
-      const sign: number = Math.sign(lateralAt(x, a)[2] - z);
-      for (let i: number = 0; i < 48; ++i) {
-        const middle: number = (a + b) / 2;
-        if (Math.sign(lateralAt(x, middle)[2] - z) === sign) a = middle;
-        else b = middle;
-      }
-      return (a + b) / 2;
-    }
-    function find(
-      x: number,
-      around: AutoMovieVector3Tuple[],
-      z: number,
-    ): { station: number; phase: number; height: number } {
-      let best: { phase: number; height: number } | null = null;
-      for (let k: number = 0; k < RING; ++k) {
-        const [a, b]: [number, number] = [
-          (2 * Math.PI * k) / RING,
-          (2 * Math.PI * (k + 1)) / RING,
-        ];
-        const [p, q]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [
-          around[k]!,
-          around[(k + 1) % RING]!,
-        ];
-        if (p[2] - z === 0 || (p[2] - z) * (q[2] - z) < 0) {
-          const phase: number = crossing(x, z, a, b);
-          const height: number = lateralAt(x, phase)[1];
-          if (best === null || height > best.height) best = { phase, height };
-        }
-      }
-      if (best === null)
-        throw new Error(
-          "nail: the skin has no dorsal point " +
-            x.toFixed(2) +
-            " mm along and " +
-            z.toFixed(2) +
-            " mm aside; it spans " +
-            Math.min(
-              ...around.map((p: AutoMovieVector3Tuple): number => p[2]),
-            ).toFixed(2) +
-            " to " +
-            Math.max(
-              ...around.map((p: AutoMovieVector3Tuple): number => p[2]),
-            ).toFixed(2) +
-            " mm there",
-        );
-      return {
-        station: station(x, best.phase),
-        phase: best.phase,
-        height: best.height,
-      };
-    }
-    function ring(x: number): AutoMovieVector3Tuple[] {
-      return Array.from(
-        { length: RING },
-        (_: unknown, k: number): AutoMovieVector3Tuple =>
-          lateralAt(x, (2 * Math.PI * k) / RING),
-      );
-    }
-    function cut(x: number): ICut {
-      const samples: AutoMovieVector3Tuple[] = ring(x);
-      let [least, greatest]: [number, number] = [Infinity, -Infinity];
-      for (const p of samples) {
-        least = Math.min(least, p[2]);
-        greatest = Math.max(greatest, p[2]);
-      }
-      return {
-        ring: samples,
-        extent: [least, greatest],
-        find: (z: number) => find(x, samples, z),
-      };
-    }
-    return { lateral, at, station, ring, cut };
   }
 
   /**
@@ -1484,5 +1287,202 @@ export namespace AutoMovieHumanNail {
         levelling,
       },
     };
+  }
+
+  /**
+   * The vector a 3 by 3 matrix takes to a given one, by determinants; `null`
+   * where the matrix has none.
+   */
+  function solved(
+    matrix: readonly number[][],
+    vector: readonly number[],
+  ): number[] | null {
+    function det(m: readonly number[][]): number {
+      return (
+        m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) -
+        m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) +
+        m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!)
+      );
+    }
+    const whole: number = det(matrix);
+    if (whole === 0 || Math.abs(whole) === Infinity) return null;
+    return [0, 1, 2].map(
+      (k: number): number =>
+        det(
+          matrix.map((row: number[], a: number): number[] =>
+            row.map((x: number, b: number): number =>
+              b === k ? vector[a]! : x,
+            ),
+          ),
+        ) / whole,
+    );
+  }
+
+  /**
+   * The middle weight of the conic from a level crown to an upright side
+   * extreme that turns on `radius` at the crown, where a conic of weight `w`
+   * and depth `drop` turns on `2 w^2 side^2 / drop`, and has fallen `sagitta`
+   * at the edge. By bisection between the section model's bounds of a shoulder
+   * `w / (1 + w)`, 0.03 and 0.85; where no weight between them passes through
+   * the edge, the ellipse's.
+   */
+  function weight(
+    side: number,
+    radius: number,
+    edge: number,
+    sagitta: number,
+  ): number {
+    function miss(w: number): number {
+      return sink(side, (2 * w * w * side * side) / radius, w, edge) - sagitta;
+    }
+    let [a, b]: [number, number] = [0.03 / 0.97, 0.85 / 0.15];
+    if (miss(a) * miss(b) > 0) return Math.SQRT1_2;
+    const rising: boolean = miss(b) > 0;
+    for (let i: number = 0; i < 48; ++i) {
+      const w: number = (a + b) / 2;
+      if (miss(w) > 0 === rising) b = w;
+      else a = w;
+    }
+    return (a + b) / 2;
+  }
+
+  /**
+   * A skin read in a frame: `[along the distal axis, dorsal height, lateral]`
+   * from the frame's origin.
+   */
+  interface IReader {
+    /** The frame's lateral direction, `distal x dorsal`. */
+    lateral: AutoMovieVector3Tuple;
+
+    /** The chart point's frame coordinates. */
+    at: (station: number, phase: number) => AutoMovieVector3Tuple;
+
+    /**
+     * The station whose point at a phase stands a distance along the distal
+     * axis.
+     */
+    station: (x: number, phase: number) => number;
+
+    /** Read only the ring, for the frame solve that rotates each section itself. */
+    ring: (x: number) => AutoMovieVector3Tuple[];
+
+    /** Prepare a cross-section at a fixed distance along the nail frame. */
+    cut: (x: number) => ICut;
+  }
+
+  interface ICut {
+    /** The `RING` equally spaced phase samples starting at phase zero. */
+    ring: AutoMovieVector3Tuple[];
+
+    /** The cross-section's smallest and largest lateral coordinates. */
+    extent: [number, number];
+
+    /** Find the dorsal point at a lateral offset in the prepared cross-section. */
+    find: (z: number) => { station: number; phase: number; height: number };
+  }
+
+  /** Read a skin in a frame. */
+  function reader(
+    skin: IAutoMovieHumanNail.ISkin,
+    frame: IAutoMovieHumanNail.IFrame,
+  ): IReader {
+    const lateral: AutoMovieVector3Tuple = cross(frame.distal, frame.dorsal);
+    function at(station: number, phase: number): AutoMovieVector3Tuple {
+      const d: AutoMovieVector3Tuple = sub(
+        skin.point(station, phase),
+        frame.origin,
+      );
+      return [dot(d, frame.distal), dot(d, frame.dorsal), dot(d, lateral)];
+    }
+    // The distance along grows with the station on the distal segment, so a bisection finds the station. Twenty-four halvings take a
+    // distal segment of 30 mm under 2e-6 mm, the chord error of the net a digit's skin is read on (`AutoMovieHumanF1Nails`).
+    function station(x: number, phase: number): number {
+      let [low, high]: [number, number] = [skin.first, skin.tip];
+      for (let i: number = 0; i < 24; ++i) {
+        const middle: number = (low + high) / 2;
+        if (at(middle, phase)[0] < x) low = middle;
+        else high = middle;
+      }
+      return (low + high) / 2;
+    }
+    function lateralAt(x: number, phase: number): AutoMovieVector3Tuple {
+      return at(station(x, phase), phase);
+    }
+
+    // The dorsal phase: where the skin crosses the median plane on the dorsal side, found once on a scan and refined by bisection.
+    function crossing(x: number, z: number, from: number, to: number): number {
+      let [a, b]: [number, number] = [from, to];
+      const sign: number = Math.sign(lateralAt(x, a)[2] - z);
+      for (let i: number = 0; i < 48; ++i) {
+        const middle: number = (a + b) / 2;
+        if (Math.sign(lateralAt(x, middle)[2] - z) === sign) a = middle;
+        else b = middle;
+      }
+      return (a + b) / 2;
+    }
+    function find(
+      x: number,
+      around: AutoMovieVector3Tuple[],
+      z: number,
+    ): { station: number; phase: number; height: number } {
+      let best: { phase: number; height: number } | null = null;
+      for (let k: number = 0; k < RING; ++k) {
+        const [a, b]: [number, number] = [
+          (2 * Math.PI * k) / RING,
+          (2 * Math.PI * (k + 1)) / RING,
+        ];
+        const [p, q]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [
+          around[k]!,
+          around[(k + 1) % RING]!,
+        ];
+        if (p[2] - z === 0 || (p[2] - z) * (q[2] - z) < 0) {
+          const phase: number = crossing(x, z, a, b);
+          const height: number = lateralAt(x, phase)[1];
+          if (best === null || height > best.height) best = { phase, height };
+        }
+      }
+      if (best === null)
+        throw new Error(
+          "nail: the skin has no dorsal point " +
+            x.toFixed(2) +
+            " mm along and " +
+            z.toFixed(2) +
+            " mm aside; it spans " +
+            Math.min(
+              ...around.map((p: AutoMovieVector3Tuple): number => p[2]),
+            ).toFixed(2) +
+            " to " +
+            Math.max(
+              ...around.map((p: AutoMovieVector3Tuple): number => p[2]),
+            ).toFixed(2) +
+            " mm there",
+        );
+      return {
+        station: station(x, best.phase),
+        phase: best.phase,
+        height: best.height,
+      };
+    }
+    function ring(x: number): AutoMovieVector3Tuple[] {
+      return Array.from(
+        { length: RING },
+        (_: unknown, k: number): AutoMovieVector3Tuple =>
+          lateralAt(x, (2 * Math.PI * k) / RING),
+      );
+    }
+    function cut(x: number): ICut {
+      const samples: AutoMovieVector3Tuple[] = ring(x);
+      let [least, greatest]: [number, number] = [Infinity, -Infinity];
+      for (const p of samples) {
+        least = Math.min(least, p[2]);
+        greatest = Math.max(greatest, p[2]);
+      }
+      return {
+        ring: samples,
+        extent: [least, greatest],
+        find: (z: number) => find(x, samples, z),
+      };
+    }
+    return { lateral, at, station, ring, cut };
   }
 }

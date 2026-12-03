@@ -8,14 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../AutoMovieMotionHumanObject";
-import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPropFlight } from "./HumanPropFlight";
-
 import type { IHumanHoldSeat } from "./IHumanHoldSeat";
-import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
-import { findHumanProp } from "./findHumanProp";
 import { displaceHumanHold } from "./displaceHumanHold";
+import { findHumanProp } from "./findHumanProp";
+import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
+import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
 
 /*
  * The offset a span keeps its prop at from its carrier.
@@ -80,7 +79,10 @@ export function solveHumanHoldSeat(
       }
     }
   if (earlier !== undefined) {
-    const seat: IAutoMovieRigidTransform = solveHumanHoldSeat({ ...input, grip: earlier });
+    const seat: IAutoMovieRigidTransform = solveHumanHoldSeat({
+      ...input,
+      grip: earlier,
+    });
     return earlier.inHand === undefined
       ? seat
       : displaceHumanHold(earlier, seat, w.start, earlier.hand?.(w.start));
@@ -90,7 +92,9 @@ export function solveHumanHoldSeat(
   // The ordinary prop reader switches owners at the endpoint and would read
   // the prior release while the incoming grip is still being seated.
   const expected: IAutoMovieMotionPropLaunch | undefined =
-    input.flightEndpoint === undefined ? (w.caught?.launch ?? w.rebound) : undefined;
+    input.flightEndpoint === undefined
+      ? (w.caught?.launch ?? w.rebound)
+      : undefined;
   const prepared: readonly IAutoMovieMotionHumanPropFlight.IFlight[] | undefined =
     expected === undefined ? undefined : prop?.flying;
   const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =

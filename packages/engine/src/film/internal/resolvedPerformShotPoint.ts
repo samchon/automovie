@@ -2,8 +2,9 @@ import {
   IAutoMovieActionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
+
 import type { AutoMovieEngineFilmTypes } from "../AutoMovieEngineFilmTypes";
+import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
 
 /** Resolve an already-gated target at the shot's opening. */
 export function resolvedPerformShotPoint(

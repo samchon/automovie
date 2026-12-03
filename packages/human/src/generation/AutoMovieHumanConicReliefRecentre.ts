@@ -1,5 +1,8 @@
 import { AutoMovieEngineLoftRelief } from "@automovie/engine";
-import type { IAutoMovieLoftRelief, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  IAutoMovieLoftRelief,
+  IAutoMovieViewAxis,
+} from "@automovie/interface";
 
 /**
  * A family's relief nets re-expressed in the chart of a family re-centred on another origin line (`AutoMovieHumanConicRecentre`): the
@@ -154,12 +157,17 @@ export namespace AutoMovieHumanConicReliefRecentre {
       turned = (phases[0] + phases[1]) / 2 - stored;
     }
     const [c, s]: [number, number] = [Math.cos(turned), Math.sin(turned)];
-    const [a, b]: [readonly number[], readonly number[] | undefined] = [net.axis, net.turn];
+    const [a, b]: [readonly number[], readonly number[] | undefined] = [
+      net.axis,
+      net.turn,
+    ];
     return {
       name: net.name,
       stations: { start: net.stations.start, end: net.stations.end },
       phases: { start: phases[0], end: phases[1] },
-      axis: b === undefined || turned === 0 ? [net.axis[0], net.axis[1], net.axis[2]] : mix([c * a[0]!, c * a[1]!, c * a[2]!], s, b),
+      axis: b === undefined || turned === 0
+        ? [net.axis[0], net.axis[1], net.axis[2]]
+        : mix([c * a[0]!, c * a[1]!, c * a[2]!], s, b),
       ...(b === undefined ? {} : { turn: turned === 0 ? ([b[0]!, b[1]!, b[2]!] as V3) : mix([c * b[0]!, c * b[1]!, c * b[2]!], -s, a) }),
       rows: net.rows,
       columns: net.columns,
@@ -286,7 +294,11 @@ export namespace AutoMovieHumanConicReliefRecentre {
     return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
   }
   function cross(a: readonly number[], b: readonly number[]): V3 {
-    return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+    return [
+      a[1]! * b[2]! - a[2]! * b[1]!,
+      a[2]! * b[0]! - a[0]! * b[2]!,
+      a[0]! * b[1]! - a[1]! * b[0]!,
+    ];
   }
   function mix(a: readonly number[], k: number, b: readonly number[]): V3 {
     return [a[0]! + k * b[0]!, a[1]! + k * b[1]!, a[2]! + k * b[2]!];
@@ -307,9 +319,17 @@ export namespace AutoMovieHumanConicReliefRecentre {
   function composed(skin: ISkin, nets: readonly IAutoMovieLoftRelief[], count: number, station: number, phase: number): V3 {
     const p: V3 = skin.point(station, phase);
     for (let k: number = 0; k < count; ++k) {
-      const h: number = AutoMovieEngineLoftRelief.height(nets[k]!, station, phase)[0];
+      const h: number = AutoMovieEngineLoftRelief.height(
+        nets[k]!,
+        station,
+        phase,
+      )[0];
       if (h === 0) continue;
-      const e: readonly number[] = AutoMovieEngineLoftRelief.along(nets[k]!, station, phase);
+      const e: readonly number[] = AutoMovieEngineLoftRelief.along(
+        nets[k]!,
+        station,
+        phase,
+      );
       for (let c: number = 0; c < 3; ++c) p[c]! += h * e[c]!;
     }
     return p;
@@ -363,7 +383,15 @@ export namespace AutoMovieHumanConicReliefRecentre {
   function weights(x: number, count: number): [number, number[]] {
     const i: number = Math.min(count - 4, Math.max(0, Math.floor(x)));
     const f: number = x - i;
-    return [i, [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f ** 2 + 4) / 6, (-3 * f ** 3 + 3 * f ** 2 + 3 * f + 1) / 6, f ** 3 / 6]];
+    return [
+      i,
+      [
+        (1 - f) ** 3 / 6,
+        (3 * f ** 3 - 6 * f ** 2 + 4) / 6,
+        (-3 * f ** 3 + 3 * f ** 2 + 3 * f + 1) / 6,
+        f ** 3 / 6,
+      ],
+    ];
   }
 
   /*
@@ -382,18 +410,26 @@ export namespace AutoMovieHumanConicReliefRecentre {
       }
       return row;
     });
-    const normal: number[][] = Array.from({ length: free }, (): number[] => new Array<number>(free).fill(0));
+    const normal: number[][] = Array.from({ length: free }, (): number[] =>
+      new Array<number>(free).fill(0),
+    );
     for (const row of matrix) for (let i: number = 0; i < free; ++i) if (row[i] !== 0) for (let j: number = 0; j < free; ++j) normal[i]![j]! += row[i]! * row[j]!;
     let trace: number = 0;
     for (let i: number = 0; i < free; ++i) trace += normal[i]![i]!;
     const fair: number = FAIR * Math.max(trace / free, 1e-12);
     // The zero rings stand beside the free controls, so the second difference runs over them too: controls -1 and `free` are zero.
     for (let i: number = -1; i <= free; ++i) {
-      const stencil: [number, number][] = [[i - 1, 1], [i, -2], [i + 1, 1]];
+      const stencil: [number, number][] = [
+        [i - 1, 1],
+        [i, -2],
+        [i + 1, 1],
+      ];
       for (const [p, wp] of stencil) for (const [q, wq] of stencil) if (p >= 0 && p < free && q >= 0 && q < free) normal[p]![q]! += fair * wp * wq;
     }
     // Cholesky, `normal = L L^T`.
-    const lower: number[][] = Array.from({ length: free }, (): number[] => new Array<number>(free).fill(0));
+    const lower: number[][] = Array.from({ length: free }, (): number[] =>
+      new Array<number>(free).fill(0),
+    );
     for (let i: number = 0; i < free; ++i)
       for (let j: number = 0; j <= i; ++j) {
         let sum: number = normal[i]![j]!;
@@ -426,7 +462,10 @@ export namespace AutoMovieHumanConicReliefRecentre {
    */
   function rows(props: IProps, net: IAutoMovieLoftRelief): IRowsResult {
     const count: number = (props.samples ?? 4) * (net.rows - 3);
-    const [from, to]: [number, number] = [Math.max(props.stored.stations[0], props.made.stations[0]), Math.min(props.stored.stations[1], props.made.stations[1])];
+    const [from, to]: [number, number] = [
+      Math.max(props.stored.stations[0], props.made.stations[0]),
+      Math.min(props.stored.stations[1], props.made.stations[1]),
+    ];
     const [stations, parameters]: [number[], number[]] = [[], []];
     for (let i: number = 0; i < count; ++i) {
       const share: number = (i + 0.5) / count;
@@ -449,7 +488,10 @@ export namespace AutoMovieHumanConicReliefRecentre {
     const p2: V3 = cross(e, p1);
     const [from, to]: [number, number] = props.stored.stations;
     function offset(s: number, t: number): [number, number, V3] {
-      const d: V3 = sub(composed(props.stored, props.reliefs, index + 1, s, t), q);
+      const d: V3 = sub(
+        composed(props.stored, props.reliefs, index + 1, s, t),
+        q,
+      );
       return [dot(d, p1), dot(d, p2), d];
     }
     let [s, t]: [number, number] = [station, phase];
@@ -457,10 +499,24 @@ export namespace AutoMovieHumanConicReliefRecentre {
       if (s <= from || s >= to) return null;
       const [f1, f2, d]: [number, number, V3] = offset(s, t);
       if (Math.hypot(f1, f2) < 1e-9) return dot(d, e);
-      const [hs, ht]: [number, number] = [Math.min(1e-3, (s - from) / 2, (to - s) / 2), 1e-6];
-      const [a, b, c, g]: [number, number, V3][] = [offset(s + hs, t), offset(s - hs, t), offset(s, t + ht), offset(s, t - ht)];
-      const [j11, j21]: [number, number] = [(a![0] - b![0]) / (2 * hs), (a![1] - b![1]) / (2 * hs)];
-      const [j12, j22]: [number, number] = [(c![0] - g![0]) / (2 * ht), (c![1] - g![1]) / (2 * ht)];
+      const [hs, ht]: [number, number] = [
+        Math.min(1e-3, (s - from) / 2, (to - s) / 2),
+        1e-6,
+      ];
+      const [a, b, c, g]: [number, number, V3][] = [
+        offset(s + hs, t),
+        offset(s - hs, t),
+        offset(s, t + ht),
+        offset(s, t - ht),
+      ];
+      const [j11, j21]: [number, number] = [
+        (a![0] - b![0]) / (2 * hs),
+        (a![1] - b![1]) / (2 * hs),
+      ];
+      const [j12, j22]: [number, number] = [
+        (c![0] - g![0]) / (2 * ht),
+        (c![1] - g![1]) / (2 * ht),
+      ];
       const det: number = j11 * j22 - j12 * j21;
       if (Math.abs(det) === Infinity || det === 0) return null;
       s -= Math.max(-5, Math.min(5, (f1 * j22 - f2 * j12) / det));
@@ -469,9 +525,20 @@ export namespace AutoMovieHumanConicReliefRecentre {
     return null;
   }
 
-  interface IConvertSampled { stations: number[]; parameters: number[]; skipped: number }
+  interface IConvertSampled {
+    stations: number[];
+    parameters: number[];
+    skipped: number;
+  }
 
-  interface IDesignResult { matrix: number[][]; solve: (b: number[]) => number[] }
+  interface IDesignResult {
+    matrix: number[][];
+    solve: (b: number[]) => number[];
+  }
 
-  interface IRowsResult { stations: number[]; parameters: number[]; skipped: number }
+  interface IRowsResult {
+    stations: number[];
+    parameters: number[];
+    skipped: number;
+  }
 }

@@ -113,7 +113,10 @@ function film(
   force: IAutoMovieMotionHumanForceSustainedInput,
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanSustainedForce | null {
-  const start: number = Math.max(segment.entryTime, segment.offset + force.start);
+  const start: number = Math.max(
+    segment.entryTime,
+    segment.offset + force.start,
+  );
   const end: number = Math.min(segment.end, segment.offset + force.end);
   if (end < start) return null;
   const prepared: IAutoMovieMotionHumanForce = HumanForce.prepare(force);

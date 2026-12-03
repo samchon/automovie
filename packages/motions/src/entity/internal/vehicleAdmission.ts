@@ -299,8 +299,7 @@ function ideal(vehicle: IAutoMovieVehicleTwoWheel): number {
 function prepareField(
   trajectory: IAutoMovieMotionTrajectory.IPlan,
 ): (distance: number) => string {
-  if (trajectory.profile === null)
-    return (): string => "trajectory.samples";
+  if (trajectory.profile === null) return (): string => "trajectory.samples";
   const spansBy: (distance: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       trajectory.legSpans.length,

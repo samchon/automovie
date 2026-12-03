@@ -491,6 +491,14 @@ export namespace AutoMovieMotionHumanHousehold {
 }
 
 /** A completed chore can lead into another act with the entry supports and any grip. */
-const END_CUT: IAutoMovieMotionHumanPreparedCuts = AutoMovieMotionHumanCut.table({
-  rows: [{ target: "any", window: { start: 1, end: 1 }, keep: ["stanceFoot", "grip"] }],
-});
+const END_CUT: IAutoMovieMotionHumanPreparedCuts = AutoMovieMotionHumanCut.table(
+  {
+    rows: [
+      {
+        target: "any",
+        window: { start: 1, end: 1 },
+        keep: ["stanceFoot", "grip"],
+      },
+    ],
+  },
+);

@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
-import { HandToFaceSheetData } from "./HandToFaceSheetData";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { HandToFaceSheetData } from "./HandToFaceSheetData";
 
 /*
  * The bones a sheet's place reads on a posture, and the point between the eyes.

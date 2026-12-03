@@ -19,15 +19,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
 import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
-import { HumanSurfaceGlide } from "./HumanSurfaceGlide";
-import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
+import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { HumanSurfaceGlide } from "./HumanSurfaceGlide";
+import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
 
 /*
  * One ice glide with fitted runner edges, an optional step, or a low curling
@@ -61,7 +61,12 @@ export namespace HumanIceGlide {
     if (edge !== undefined)
       AutoMovieMotionHumanRefusal.Bound.within("edge.degrees", edge.degrees, -90, 90, "deg");
     if (step === undefined) return;
-    AutoMovieMotionHumanRefusal.Bound.least("step.window.start", step.window.start, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least(
+      "step.window.start",
+      step.window.start,
+      0,
+      "s",
+    );
     AutoMovieMotionHumanRefusal.Bound.within(
       "step.window.end",
       step.window.end,
@@ -71,8 +76,20 @@ export namespace HumanIceGlide {
       "minimum",
     );
     const span: number = measure.thigh + measure.shank;
-    AutoMovieMotionHumanRefusal.Bound.within("step.offset.x", step.offset.x, -span, span, "m");
-    AutoMovieMotionHumanRefusal.Bound.within("step.offset.z", step.offset.z, -span, span, "m");
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "step.offset.x",
+      step.offset.x,
+      -span,
+      span,
+      "m",
+    );
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "step.offset.z",
+      step.offset.z,
+      -span,
+      span,
+      "m",
+    );
     AutoMovieMotionHumanRefusal.Bound.within(
       "step.clearance",
       step.clearance,
@@ -252,8 +269,22 @@ export namespace HumanIceGlide {
     const base: IAutoMovieMotionHumanActionPlan =
       HumanSurfaceGlide.plan(context);
     const leg: number = body.measure.thigh + body.measure.shank;
-    AutoMovieMotionHumanRefusal.Bound.within("drop", params.drop, 0, leg, "m", "minimum");
-    AutoMovieMotionHumanRefusal.Bound.within("trail", params.trail, 0, leg, "m", "minimum");
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "drop",
+      params.drop,
+      0,
+      leg,
+      "m",
+      "minimum",
+    );
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "trail",
+      params.trail,
+      0,
+      leg,
+      "m",
+      "minimum",
+    );
     // The toes extend by the heel's rise to stay on the ice, so the rise is
     // bounded by the toes' own extension.
     AutoMovieMotionHumanRefusal.Bound.within(

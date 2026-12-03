@@ -10,9 +10,10 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
+
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 
 /*
  * What an arm primitive is given: a hand surface's target, the origin the hand

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
+
 import { findHumanPerson } from "./findHumanPerson";
 
 /*

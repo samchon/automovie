@@ -33,7 +33,9 @@ export function prepareHumanHandAlignment(
     normal: { ...rest.normal },
     forward: { ...rest.forward },
   };
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(basis(fixed));
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    basis(fixed),
+  );
   return (
     world: Pick<
       IAutoMovieMotionHumanHand.IFrame,

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Makes every foot goal of a stepping gait reachable on the actual pelvis, the

@@ -55,7 +55,11 @@ export function prepareHumanCustodyRebound(
     // released without spin), so it keeps `1 / (1 + k)` of its horizontal
     // speed when gripped and loses the impulse when it slides; the push is
     // the speed that still covers the gap by `T`.
-    const gap: IAutoMovieVector3 = { x: hand.x - point.x, y: 0, z: hand.z - point.z };
+    const gap: IAutoMovieVector3 = {
+      x: hand.x - point.x,
+      y: 0,
+      z: hand.z - point.z,
+    };
     const length: number = Math.hypot(gap.x, gap.z);
     let speed: number = length / T;
     if (ball !== undefined && ball.friction > 0 && length > 0) {

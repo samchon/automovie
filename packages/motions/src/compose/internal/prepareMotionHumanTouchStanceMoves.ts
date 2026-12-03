@@ -1,4 +1,3 @@
-import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
@@ -16,14 +15,15 @@ import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULD
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import {
-  prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "./prepareLiveHumanLegGoal";
+import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
+import type { IHumanTouchStanceMovesScope } from "./IHumanTouchStanceMovesScope";
+import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
 import { prepareHumanRangeDegrees } from "./prepareHumanRangeDegrees";
 import { prepareHumanRiseFoot } from "./prepareHumanRiseFoot";
 import { prepareHumanRiseLift } from "./prepareHumanRiseLift";
-import type { IHumanTouchStanceMovesScope } from "./IHumanTouchStanceMovesScope";
-import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "./prepareLiveHumanLegGoal";
 
 /*
  * The posture moves of a touch stance
@@ -139,9 +139,7 @@ export function prepareMotionHumanTouchStanceMoves(
     HUMAN_BONES_SHOULDERS,
   );
   function shoulders(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    const bones: IAutoMovieResolvedBones = shoulderBones(
-      resolve(posture).pose,
-    );
+    const bones: IAutoMovieResolvedBones = shoulderBones(resolve(posture).pose);
     return AutoMovieEngineVector3.prepareLerp(
       bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
       bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,

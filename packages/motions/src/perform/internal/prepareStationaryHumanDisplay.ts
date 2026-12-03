@@ -1,7 +1,13 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
 import type { ReadStationaryHumanDisplay as ReadDisplay } from "./ReadStationaryHumanDisplay";
+import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
 
 /*
  * Certify a closed film window of settled authored display and bind its bone

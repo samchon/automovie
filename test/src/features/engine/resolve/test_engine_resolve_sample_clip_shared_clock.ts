@@ -8,20 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-function track(
-  node: string,
-  times: number[],
-  x: number[],
-  interpolation: IAutoMovieTrack["interpolation"],
-): IAutoMovieTrack {
-  return {
-    channel: { kind: "node", node, path: "translation" },
-    times,
-    values: x.flatMap((value: number): number[] => [value, 0, 0]),
-    interpolation,
-  };
-}
-
 /**
  * Sample adjacent equal and distinct key clocks from prepared clips.
  *
@@ -117,4 +103,18 @@ export function test_engine_resolve_sample_clip_shared_clock(): void {
       opening[1]?.value[0] === 0 &&
       opening[2] === undefined,
   );
+}
+
+function track(
+  node: string,
+  times: number[],
+  x: number[],
+  interpolation: IAutoMovieTrack["interpolation"],
+): IAutoMovieTrack {
+  return {
+    channel: { kind: "node", node, path: "translation" },
+    times,
+    values: x.flatMap((value: number): number[] => [value, 0, 0]),
+    interpolation,
+  };
 }

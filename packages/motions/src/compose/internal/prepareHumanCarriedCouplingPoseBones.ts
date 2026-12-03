@@ -5,9 +5,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 
 /*
  * The borne body of a coupled carry placed on its bearer: the carry's key

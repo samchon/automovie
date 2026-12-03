@@ -17,9 +17,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHumanFrame";
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HumanHand } from "./HumanHand";
@@ -27,30 +27,6 @@ import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
 import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
 import { preparePoseBones } from "./preparePoseBones";
-
-interface ITraceArmRead {
-  bones: IAutoMovieResolvedBones;
-  point: IAutoMovieVector3;
-  wrist: IAutoMovieRigidTransform;
-}
-
-interface ITraceElbowAt {
-  bend: (wrist: IAutoMovieRigidTransform) => IAutoMovieVector3;
-  fit: (
-    pose: IAutoMoviePose,
-    wrist: IAutoMovieRigidTransform,
-    branch: number | undefined,
-    lay: (seed: IAutoMovieSwivelSeed) => IAutoMovieMotionHumanPosture,
-  ) => ITraceArmTrial;
-  read: (laid: IAutoMovieMotionHumanPosture) => ITraceArmRead;
-  problem: (laid: IAutoMovieMotionHumanPosture, shown: ITraceArmRead) => string | undefined;
-}
-
-interface ITraceArmTrial {
-  seed: IAutoMovieSwivelSeed;
-  laid: IAutoMovieMotionHumanPosture;
-  shown: ITraceArmRead;
-}
 
 /**
  * Bind an explicit elbow rule to the wrist and hand surface Trace displays.
@@ -184,6 +160,30 @@ export function prepareHumanHandTraceElbow(
   };
 }
 
+interface ITraceArmRead {
+  bones: IAutoMovieResolvedBones;
+  point: IAutoMovieVector3;
+  wrist: IAutoMovieRigidTransform;
+}
+
+interface ITraceElbowAt {
+  bend: (wrist: IAutoMovieRigidTransform) => IAutoMovieVector3;
+  fit: (
+    pose: IAutoMoviePose,
+    wrist: IAutoMovieRigidTransform,
+    branch: number | undefined,
+    lay: (seed: IAutoMovieSwivelSeed) => IAutoMovieMotionHumanPosture,
+  ) => ITraceArmTrial;
+  read: (laid: IAutoMovieMotionHumanPosture) => ITraceArmRead;
+  problem: (laid: IAutoMovieMotionHumanPosture, shown: ITraceArmRead) => string | undefined;
+}
+
+interface ITraceArmTrial {
+  seed: IAutoMovieSwivelSeed;
+  laid: IAutoMovieMotionHumanPosture;
+  shown: ITraceArmRead;
+}
+
 /**
  * Distance on the displayed elbow circle to the directed pole plane.
  *
@@ -197,7 +197,10 @@ function poleGap(
   elbow: IAutoMovieVector3,
   pole: IAutoMovieVector3,
 ): number {
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wrist, shoulder);
+  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    wrist,
+    shoulder,
+  );
   if (AutoMovieEngineVector3.length(line) <= Number.EPSILON) return Infinity;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
   const fromElbow: IAutoMovieVector3 = radial(elbow);
@@ -211,7 +214,10 @@ function poleGap(
   );
 
   function radial(point: IAutoMovieVector3): IAutoMovieVector3 {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, shoulder);
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      shoulder,
+    );
     return AutoMovieEngineVector3.addScaled(
       offset,
       axis,

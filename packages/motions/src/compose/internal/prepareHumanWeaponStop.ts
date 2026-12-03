@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionWeaponContact,
 } from "@automovie/interface";
 
-import { humanWeaponFirst } from "./humanWeaponFirst";
 import type { IHumanWeaponRide } from "./IHumanWeaponRide";
 import type { IHumanWeaponStop } from "./IHumanWeaponStop";
+import { humanWeaponFirst } from "./humanWeaponFirst";
 
 /*
  * A strike's committed stop and the stopped limb's ride on the body it met

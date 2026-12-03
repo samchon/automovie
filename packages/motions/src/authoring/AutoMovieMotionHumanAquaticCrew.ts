@@ -160,7 +160,9 @@ export namespace AutoMovieMotionHumanAquaticCrew {
 
     const bow: StationRead = prepareStation(bowId, bind, waterline);
     const aft: StationRead = prepareStation(strokeId, bind, waterline);
-    const articulation: IAutoMovieArticulatedRigReader.IDemand = rig.demand(links);
+    const articulation: IAutoMovieArticulatedRigReader.IDemand = rig.demand(
+      links,
+    );
     const pose: IAutoMovieMotionEntityPlan<Link>["pose"] = hull.pose;
     const entered: IAutoMovieMotionPose<Link> = pose(catchAt);
     const travel: readonly Link[] = Object.keys(entered.travels) as Link[];

@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   IAutoMovieBone,
   IAutoMovieJointConstraint,
@@ -38,7 +41,11 @@ export function test_engine_kinematics_pose_joint_codec(): void {
       (x: number, i: number): boolean => Math.abs(back[i]! - x) <= 1e-9,
     ),
   );
-  TestValidator.equals("ball", plain.ball(AutoMovieEngineBoneIndex.leftLowerLeg), true);
+  TestValidator.equals(
+    "ball",
+    plain.ball(AutoMovieEngineBoneIndex.leftLowerLeg),
+    true,
+  );
 
   // 2.
   function box(twist: number): IAutoMovieJointConstraint {
@@ -72,7 +79,10 @@ export function test_engine_kinematics_pose_joint_codec(): void {
   const codec = AutoMovieEngineKinematics.preparePoseJointCodec(rig);
   TestValidator.equals(
     "free and fixed",
-    [codec.ball(AutoMovieEngineBoneIndex.hips), codec.ball(AutoMovieEngineBoneIndex.spine)],
+    [
+      codec.ball(AutoMovieEngineBoneIndex.hips),
+      codec.ball(AutoMovieEngineBoneIndex.spine),
+    ],
     [true, false],
   );
 
@@ -88,7 +98,13 @@ export function test_engine_kinematics_pose_joint_codec(): void {
   });
   TestValidator.equals(
     "index",
-    [indexed[AutoMovieEngineBoneIndex.hips], indexed[AutoMovieEngineBoneIndex.spine]],
-    [[7, 8, 9], [0, 5, 0]],
+    [
+      indexed[AutoMovieEngineBoneIndex.hips],
+      indexed[AutoMovieEngineBoneIndex.spine],
+    ],
+    [
+      [7, 8, 9],
+      [0, 5, 0],
+    ],
   );
 }

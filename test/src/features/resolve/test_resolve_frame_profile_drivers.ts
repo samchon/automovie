@@ -4,8 +4,8 @@ import {
   IAutoMovieNode,
   IAutoMovieProfile,
   IAutoMovieProfileBinding,
-  type IAutoMovieResolveOutput,
   IAutoMovieTransform,
+  type IAutoMovieResolveOutput,
   type IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -95,11 +95,6 @@ const AIM_BINDING: IAutoMovieProfileBinding = {
   profile: "gaze-profile",
   boneMap: { eye: "eye", near: "posX" },
 };
-
-/** X-basis column of a column-major world matrix. */
-function basisX(m: number[]): [number, number, number] {
-  return [m[0]!, m[1]!, m[2]!];
-}
 
 /**
  * Bound profile drivers reach prefixed node channels, and directly supplied
@@ -233,4 +228,9 @@ export function test_resolve_frame_profile_drivers(): void {
     ]),
     { ncloseProfileOnlyX0: true, ncloseProfileOnlyX2: true },
   );
+}
+
+/** X-basis column of a column-major world matrix. */
+function basisX(m: number[]): [number, number, number] {
+  return [m[0]!, m[1]!, m[2]!];
 }

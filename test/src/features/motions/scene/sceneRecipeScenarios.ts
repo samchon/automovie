@@ -462,7 +462,9 @@ async function test_motions_scene_recipe_dog_partner(): Promise<void> {
     });
   }
   const take: AutoMovieMotionHumanPerformance = stage(true);
-  const actions: readonly IAutoMovieMotionHumanSegment[] = take.segments(subject);
+  const actions: readonly IAutoMovieMotionHumanSegment[] = take.segments(
+    subject,
+  );
   TestValidator.equals(
     "the approach-only outcome has one action",
     actions.map(({ name }) => name),
@@ -495,9 +497,11 @@ function checkResponse(
 ): void {
   const actions: readonly IAutoMovieMotionHumanSegment[] =
     take.segments("listener");
-  TestValidator.equals("the response uses only its authored acts", actions.map(
-    ({ name }) => name,
-  ), [...names]);
+  TestValidator.equals(
+    "the response uses only its authored acts",
+    actions.map(({ name }) => name),
+    [...names],
+  );
   const answer: IAutoMovieMotionHumanSegment = actions[0]!;
   const readStart = { of: "answer", event: "start" };
   TestValidator.predicate(

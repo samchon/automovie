@@ -1,7 +1,8 @@
-import {
-  admitQuadrupedPhase
-} from "../../../../../packages/archetypes/src/animals/quadruped/admitQuadrupedPhase";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  admitQuadrupedPhase,
+} from "../../../../../packages/archetypes/src/animals/quadruped/admitQuadrupedPhase";
 
 /**
  * One cell advances the gait clock by seconds over stride period.

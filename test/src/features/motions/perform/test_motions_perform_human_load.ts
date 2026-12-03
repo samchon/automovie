@@ -124,6 +124,10 @@ export function test_motions_perform_human_load(): void {
   ];
   TestValidator.predicate(
     "the sum",
-    vclose(HumanLoad.prepareSustained(forces, "a")(1), { x: 1, y: 1, z: 0 }, 1e-12),
+    vclose(
+      HumanLoad.prepareSustained(forces, "a")(1),
+      { x: 1, y: 1, z: 0 },
+      1e-12,
+    ),
   );
 }

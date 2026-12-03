@@ -12,15 +12,16 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
+
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
+import { findHumanProp } from "./findHumanProp";
 import { humanTetherCatenary } from "./humanTetherCatenary";
 import { humanTetherReach } from "./humanTetherReach";
-import { findHumanProp } from "./findHumanProp";
+import { prepareBeginHumanTether as prepareBegin } from "./prepareBeginHumanTether";
+import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 import { readDeclaredHumanTetherProp as declared } from "./readDeclaredHumanTetherProp";
 import { refuseHumanTether as refuse } from "./refuseHumanTether";
 import { requireHumanTetherProp as prop } from "./requireHumanTetherProp";
-import { prepareBeginHumanTether as prepareBegin } from "./prepareBeginHumanTether";
 
 /*
  * The lines between props (`IAutoMovieMotionHumanTether`): where a line lies at
@@ -285,7 +286,9 @@ function prepareLine(
     findHumanProp(self, owner.subject)!;
   const { length }: IAutoMovieMotionHumanTether = tether;
   const paid: ((t: number) => number) | undefined =
-    length.kind === "free" ? undefined : preparePaid(self, length, tied, driver);
+    length.kind === "free"
+      ? undefined
+      : preparePaid(self, length, tied, driver);
   return {
     frame: (t, own, path): IAutoMovieRigidTransform =>
       source.display!.frame(t, own, path),
@@ -362,9 +365,7 @@ function preparePaid(
     HumanPerformanceObject.prepareState(self, owner);
   const begin: () => number = prepareBegin(self, owner, point);
   return (t: number): number =>
-    (tied?.start ?? begin()) > t
-      ? 0
-      : (state(t)[point] ?? 0);
+    (tied?.start ?? begin()) > t ? 0 : (state(t)[point] ?? 0);
 }
 
 /*

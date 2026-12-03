@@ -28,9 +28,6 @@ import { MOTION_HUMAN_PEOPLE } from "../internal/people/MOTION_HUMAN_PEOPLE";
 import { qclose } from "../internal/qclose";
 import { vclose } from "../internal/vclose";
 
-const SECOND_ERROR = 1e-9;
-const POSITION_ERROR = 1e-6;
-
 /**
  * The opt-in carton exchange keeps both performers grounded and exposes a
  * witness only when the receiver lifts the carton.
@@ -55,19 +52,30 @@ export function test_template_playable_passage(): void {
     id: "prop-exchange-body",
     mass: person.mass,
   });
-  const body = AutoMovieMotionHumanBody.create(canonical.skeleton, canonical.profile, canonical.anthropometry);
-  const carton = AutoMovieMotionHumanObject.prop("carton", AutoMovieArchetypeBox.create({
-    width: 0.43,
-    height: 0.33,
-    depth: 0.36,
-    sideHandles: true,
-  }), { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 });
+  const body = AutoMovieMotionHumanBody.create(
+    canonical.skeleton,
+    canonical.profile,
+    canonical.anthropometry,
+  );
+  const carton = AutoMovieMotionHumanObject.prop(
+    "carton",
+    AutoMovieArchetypeBox.create({
+      width: 0.43,
+      height: 0.33,
+      depth: 0.36,
+      sideHandles: true,
+    }),
+    { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
+  );
   const input = { body, carton };
   const bounded = prepareExchange({ ...input, widen: false });
   const wide = prepareExchange(input);
   const observed = transferWitness(bounded);
   const widened = transferWitness(wide);
-  assert.deepEqual(wide.performers.map(({ subject }) => subject), ["giver", "receiver"]);
+  assert.deepEqual(
+    wide.performers.map(({ subject }) => subject),
+    ["giver", "receiver"],
+  );
   for (const time of ["placed", "released", "closed", "lifted", "join"] as const)
     assert.ok(nclose(observed[time], widened[time], SECOND_ERROR), time);
   const lead = wide.segments("giver").find(({ id }) => id === "lead-in")!;
@@ -114,40 +122,82 @@ export function test_template_playable_passage(): void {
   const wideFrame = wide.prop("carton")(result.entryTime);
   assert.ok(vclose(wideFrame.position, boundedFrame.position, POSITION_ERROR));
   assert.ok(qclose(wideFrame.rotation, boundedFrame.rotation, POSITION_ERROR));
-  const holds = wide.play("carton").events.filter((event) => event.kind === "hold");
-  assert.deepEqual(holds.map(({ subject, hands }) => [subject, hands]), [
-    ["giver", ["left"]],
-    ["receiver", ["left"]],
-  ]);
+  const holds = wide.play("carton").events.filter(
+    (event) => event.kind === "hold",
+  );
+  assert.deepEqual(
+    holds.map(({ subject, hands }) => [subject, hands]),
+    [
+      ["giver", ["left"]],
+      ["receiver", ["left"]],
+    ],
+  );
   const [giverHold, receiverHold] = holds;
   assert.ok(giverHold!.start <= lead.entryTime);
   assert.ok(nclose(giverHold!.end, observed.placed, SECOND_ERROR));
   assert.ok(nclose(receiverHold!.start, observed.closed, SECOND_ERROR));
   assert.ok(receiverHold!.end >= result.end);
-  assert.ok(vclose(bounded.prop("carton")((observed.released + observed.closed) / 2).position, counterMark, 0.01));
+  assert.ok(
+    vclose(
+      bounded.prop("carton")((observed.released + observed.closed) / 2).position,
+      counterMark,
+      0.01,
+    ),
+  );
   assert.ok(nclose(observed.liftMetres, 0.1, 0.01));
 
-  const film = exchangeFilm(() => wide, async () => {
-    throw new Error("The unit uses only film and capture plan data.");
-  });
-  assert.ok(Object.hasOwn(AutoMovieRenderFilm.subjects({ [subject]: film })(undefined), subject));
+  const film = exchangeFilm(
+    () => wide,
+    async () => {
+      throw new Error("The unit uses only film and capture plan data.");
+    },
+  );
+  assert.ok(
+    Object.hasOwn(
+      AutoMovieRenderFilm.subjects({ [subject]: film })(undefined),
+      subject,
+    ),
+  );
   const lastFrame = Math.ceil(observed.join * fps);
   const plan = AutoMovieRenderCapture.plan({
-    request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams({
-      subject, from: "0", to: ((lastFrame + 1) / fps).toString(), rate: fps.toString(),
-    })),
-    subject: { name: subject, durationSeconds: film.durationSeconds, fps: film.fps, width: 1280, height: 720, views: [], drawables: [], marks: [] },
+    request: AutoMovieRenderCapture.parsePlanRequest(
+      new URLSearchParams({
+        subject,
+        from: "0",
+        to: ((lastFrame + 1) / fps).toString(),
+        rate: fps.toString(),
+      }),
+    ),
+    subject: {
+      name: subject,
+      durationSeconds: film.durationSeconds,
+      fps: film.fps,
+      width: 1280,
+      height: 720,
+      views: [],
+      drawables: [],
+      marks: [],
+    },
     cuts: [],
   });
   assert.equal(plan.subject.name, subject);
-  assert.deepEqual(plan.times.map(({ frame }) => frame), Array.from({ length: lastFrame + 1 }, (_, index) => index));
+  assert.deepEqual(
+    plan.times.map(({ frame }) => frame),
+    Array.from({ length: lastFrame + 1 }, (_, index) => index),
+  );
   assert.ok(plan.cells.every(({ view }) => view === "film"));
 
   for (const passage of ["withdraw", "receiver-unavailable"] as const) {
-    const target = exchangeChecks(() => prepareExchange({ ...input, passage }), []);
+    const target = exchangeChecks(
+      () => prepareExchange({ ...input, passage }),
+      [],
+    );
     const check = target.checks.find(({ id }) => id === "receiver-lift");
     assert.ok(check?.kind === "measure");
-    assert.throws(() => check.measure("."), /Missing ordinary-prop-exchange witness/u);
+    assert.throws(
+      () => check.measure("."),
+      /Missing ordinary-prop-exchange witness/u,
+    );
   }
   assert.throws(() => prepareIndependentSetup(body), (error: unknown) =>
     error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === "hold",
@@ -156,10 +206,19 @@ export function test_template_playable_passage(): void {
   const [measure, review] = target.checks;
   assert.ok(measure?.kind === "measure" && review?.kind === "review");
   assert.ok(nclose(measure.measure(".") as number, 0.1, 0.01));
-  assert.equal(measure.source, "src/composition/films/ordinary-prop-exchange-case.ts");
+  assert.equal(
+    measure.source,
+    "src/composition/films/ordinary-prop-exchange-case.ts",
+  );
   assert.deepEqual(measure.inputs, ["pnpm-lock.yaml"]);
-  assert.deepEqual(target.required, { passage: [measure.id], delivery: [measure.id, review.id] });
+  assert.deepEqual(target.required, {
+    passage: [measure.id],
+    delivery: [measure.id, review.id],
+  });
   assert.equal(review.subject, subject);
   assert.equal(review.viewed, "playback");
   assert.deepEqual(review.frames, { fromFrame: 0, endFrame: 240 });
 }
+const SECOND_ERROR = 1e-9;
+
+const POSITION_ERROR = 1e-6;

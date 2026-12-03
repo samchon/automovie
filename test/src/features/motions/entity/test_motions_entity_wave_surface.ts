@@ -99,7 +99,10 @@ export function test_motions_entity_wave_surface(): void {
     [2, replay],
   ] as const) {
     const direct: IAutoMovieFluidSurface =
-      AutoMovieEngineFluid.fluidSurfaceGeometry({ domain, state: states[step]! });
+      AutoMovieEngineFluid.fluidSurfaceGeometry({
+        domain,
+        state: states[step]!,
+      });
     TestValidator.predicate(
       `the placed mesh has the direct Engine attributes for step ${step}`,
       sample.domain === direct.domain &&
@@ -141,7 +144,10 @@ export function test_motions_entity_wave_surface(): void {
     "$input.states[0].velocityZ",
   );
   rejects(
-    { ...props, domain: { ...domain, solver: { ...domain.solver, maxSteps: 1 } } },
+    {
+      ...props,
+      domain: { ...domain, solver: { ...domain.solver, maxSteps: 1 } },
+    },
     "$input.states",
   );
 

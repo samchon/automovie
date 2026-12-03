@@ -6,7 +6,38 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, AutoMovieMotionHumanChannelClaim, IAutoMovieBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionFrameSample, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanLimits, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionHumanPreparedInput, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieMotionHumanSegment, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieSeededChainFit, IAutoMovieSwivelNear, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  AutoMovieMotionHumanChannelClaim,
+  IAutoMovieBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanLimits,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import {
   prepareExternalHumanFrame,
 } from "../../authoring/internal/prepareExternalHumanFrame";
@@ -24,23 +55,23 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
-import { prepareBearingFootPlants } from "./prepareBearingFootPlants";
-import { prepareBearPreparedToes } from "./prepareBearPreparedToes";
+import { humanCarriedGoal } from "./humanCarriedGoal";
 import { humanMotionDrives } from "./humanMotionDrives";
-import { preparePlantPreparedPosture } from "./preparePlantPreparedPosture";
+import { prepareBearPreparedToes } from "./prepareBearPreparedToes";
+import { prepareBearingFootPlants } from "./prepareBearingFootPlants";
 import { prepareHumanCarry } from "./prepareHumanCarry";
 import { prepareHumanLaunchBeneath } from "./prepareHumanLaunchBeneath";
+import { preparePlantPreparedPosture } from "./preparePlantPreparedPosture";
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 import { readsOwnFrame } from "./readsOwnFrame";
-import { humanCarriedGoal } from "./humanCarriedGoal";
 
 /*
  * A placed action as its film span shows it. Its own tracks and the person's
@@ -371,8 +402,7 @@ function prepareDisplay(
       entering,
       near === undefined ? segment.anchors?.(t) : undefined,
     );
-    if (none(built.contacts))
-      return { ...built, carried, contact: undefined };
+    if (none(built.contacts)) return { ...built, carried, contact: undefined };
     const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = refit(
       posed(built.posture),
       built.contacts,
@@ -1635,8 +1665,10 @@ interface ILimited {
 /*
  * The display from an action second on.
  */
-interface IPiece
-  extends Pick<IAutoMovieMotionHumanComposed, "read" | "leaf" | "own"> {
+interface IPiece extends Pick<
+  IAutoMovieMotionHumanComposed,
+  "read" | "leaf" | "own"
+> {
   /* The action second. */
   time: number;
 }

@@ -12,9 +12,9 @@ import type {
 
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
 import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 
 /*
  * Address a ball below the standing hand's reach: hinge the trunk forward at

@@ -73,15 +73,19 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
     subject: "board",
     point: "deck",
   };
-  const context = motionActionContext(body, {}, {
-    at: frame.position,
-    offset,
-    props: [board],
-    supports: [
-      { part: "leftFoot", kind: "plant", support },
-      { part: "rightFoot", kind: "plant", support },
-    ],
-  });
+  const context = motionActionContext(
+    body,
+    {},
+    {
+      at: frame.position,
+      offset,
+      props: [board],
+      supports: [
+        { part: "leftFoot", kind: "plant", support },
+        { part: "rightFoot", kind: "plant", support },
+      ],
+    },
+  );
   const preflight = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "push", length: release, fixed: true, event: false },
@@ -89,28 +93,51 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
     ],
   });
   const root: IAutoMovieVector3 = context.entry.posture.root;
-  const releaseRoot: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(root, velocity, release);
-  const launch: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.root(context, {
-    phases: preflight,
-    frame: "world",
-    keys: [
-      { time: "start", root: { position: root, rotation: frame.rotation }, velocity },
-      { time: "air", root: { position: releaseRoot, rotation: frame.rotation }, velocity },
-    ],
-  });
-  const beneath: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [launch]);
+  const releaseRoot: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    root,
+    velocity,
+    release,
+  );
+  const launch: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.root(
+    context,
+    {
+      phases: preflight,
+      frame: "world",
+      keys: [
+        {
+          time: "start",
+          root: { position: root, rotation: frame.rotation },
+          velocity,
+        },
+        {
+          time: "air",
+          root: { position: releaseRoot, rotation: frame.rotation },
+          velocity,
+        },
+      ],
+    },
+  );
+  const beneath: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+    context,
+    [launch],
+  );
   const shape: IAutoMovieMotionHumanPosture = {
     ...context.entry.posture,
     joints: { leftUpperLeg: [30, 0, 0], leftLowerLeg: [75, 0, 0] },
     limbs: {},
   };
   const props: IAutoMovieMotionHumanFlight.IFeetFirstWaterEntry = {
-    support, release, gravity, shape,
+    support,
+    release,
+    gravity,
+    shape,
     water: { height: surface, x: [-2, 4], z: [-2, 4] },
   };
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const hipIndex: number = AutoMovieEngineBoneIndex.hips;
-  const placedShape: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(shape));
+  const placedShape: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    display(shape),
+  );
   const shapeMarkers: IAutoMovieVector3[] = markers(placedShape);
   const lowest: number = Math.min(...shapeMarkers.map((marker) => marker.y));
   const highest: number = Math.max(...shapeMarkers.map((marker) => marker.y));
@@ -121,11 +148,17 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
   );
   const drop: number = releaseHips.y + lowest - placedShape[hipIndex]!.worldPosition.y - surface;
   const duration: number = (velocity.y + Math.sqrt(velocity.y ** 2 + 2 * gravity * drop)) / gravity;
-  const entryVelocity: IAutoMovieVector3 = { ...velocity, y: velocity.y - gravity * duration };
+  const entryVelocity: IAutoMovieVector3 = {
+    ...velocity,
+    y: velocity.y - gravity * duration,
+  };
   const braking: number = (2 * (highest - lowest + 0.25)) / -entryVelocity.y;
   const tolerance: number = 0.00001;
   reads.length = 0;
-  const prepared = AutoMovieMotionHumanFlight.prepareFeetFirstWaterEntry(beneath, props);
+  const prepared = AutoMovieMotionHumanFlight.prepareFeetFirstWaterEntry(
+    beneath,
+    props,
+  );
   const { entry } = prepared;
   const line: number = release + duration / 2;
   const key: number = release + (line - release) / 2;
@@ -144,12 +177,20 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
     ],
   });
   const part: IAutoMovieMotionHumanPreparedPart = prepared.prepareImmersion({
-    phases, start: "lined", stop: "stopped",
+    phases,
+    start: "lined",
+    stop: "stopped",
     keys: [{ time: "shapeKey", posture: shape }],
   });
-  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: launch, parts: [part], decisive: "waterEntry",
-  });
+  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+    context,
+    {
+      phases,
+      base: launch,
+      parts: [part],
+      decisive: "waterEntry",
+    },
+  );
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const atHit: IAutoMovieResolvedBones = bonesAt(entry.time);
   const hipAtHit: IAutoMovieVector3 = atHit[hipIndex]!.worldPosition;
@@ -168,7 +209,10 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
   const lined: number = phases.time("lined");
   const beforeLine: IAutoMovieResolvedBones = bonesAt(lined - dt);
   const atLine: IAutoMovieResolvedBones = bonesAt(lined);
-  const lineVelocity: IAutoMovieVector3 = { ...velocity, y: velocity.y - gravity * (lined - release) };
+  const lineVelocity: IAutoMovieVector3 = {
+    ...velocity,
+    y: velocity.y - gravity * (lined - release),
+  };
   const linedMarkers: IAutoMovieVector3[] = markers(atLine);
   const beforeHit: IAutoMovieResolvedBones = bonesAt(entry.time - dt);
   const afterHit: IAutoMovieResolvedBones = bonesAt(entry.time + dt);
@@ -191,7 +235,9 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
   const held: IAutoMovieResolvedBones = bonesAt(stop + 0.1);
   const stoppedMarkers: IAutoMovieVector3[] = markers(stopped);
   const heldMarkers: IAutoMovieVector3[] = markers(held);
-  const mid: IAutoMovieVector3 = bonesAt(entry.time + braking / 2)[hipIndex]!.worldPosition;
+  const mid: IAutoMovieVector3 = bonesAt(
+    entry.time + braking / 2,
+  )[hipIndex]!.worldPosition;
   TestValidator.predicate("braking stops and holds all fourteen markers within the patch", (
     vclose(mid, AutoMovieEngineVector3.addScaled(hipAtHit, entryVelocity, (3 * braking) / 8), tolerance) &&
     vclose(stopped[hipIndex]!.worldPosition, AutoMovieEngineVector3.addScaled(hipAtHit, entryVelocity, braking / 2), tolerance) &&
@@ -201,7 +247,9 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
       marker.z >= -2 && marker.z <= 4 && vclose(marker, heldMarkers[i]!, tolerance),
     )
   ));
-  const entryEvents = motion.events.filter((event) => event.name === "waterEntry");
+  const entryEvents = motion.events.filter(
+    (event) => event.name === "waterEntry",
+  );
   TestValidator.predicate("the composed part publishes the measured crossing and the named stop", (
     entryEvents.length === 1 && entryEvents[0]!.time === entry.time &&
     motion.events.some((event) => event.name === "lineup" && event.time === lined) &&
@@ -212,16 +260,32 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
     )
   ));
   const tooLate = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    prepared.prepareImmersion({ phases, start: "late", stop: "stopped" }));
+    prepared.prepareImmersion({ phases, start: "late", stop: "stopped" }),
+  );
   const tooShallow = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    prepared.prepareImmersion({ phases, start: "lined", stop: "shallow" }));
-  TestValidator.equals("dry and wet admissions do not read the launch support again", reads, [offset]);
-  const maxEntryX: number = Math.max(...markers(atHit).map((marker) => marker.x));
-  const narrow = AutoMovieMotionHumanFlight.prepareFeetFirstWaterEntry(beneath, {
-    ...props, water: { ...props.water, x: [-2, maxEntryX + entryVelocity.x * braking / 4] },
-  });
+    prepared.prepareImmersion({ phases, start: "lined", stop: "shallow" }),
+  );
+  TestValidator.equals(
+    "dry and wet admissions do not read the launch support again",
+    reads,
+    [offset],
+  );
+  const maxEntryX: number = Math.max(
+    ...markers(atHit).map((marker) => marker.x),
+  );
+  const narrow = AutoMovieMotionHumanFlight.prepareFeetFirstWaterEntry(
+    beneath,
+    {
+      ...props,
+      water: {
+        ...props.water,
+        x: [-2, maxEntryX + entryVelocity.x * braking / 4],
+      },
+    },
+  );
   const offPatch = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    narrow.prepareImmersion({ phases, start: "lined", stop: "stopped" }));
+    narrow.prepareImmersion({ phases, start: "lined", stop: "stopped" }),
+  );
   const tilted = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanFlight.prepareFeetFirstWaterEntry(beneath, {
       ...props,
@@ -229,10 +293,16 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
         kind: "ground",
         frame: {
           position: frame.position,
-          rotation: AutoMovieEngineQuaternion.prepareFromEuler()({ order: "XYZ", x: 15, y: 0, z: 0 }),
+          rotation: AutoMovieEngineQuaternion.prepareFromEuler()({
+            order: "XYZ",
+            x: 15,
+            y: 0,
+            z: 0,
+          }),
         },
       },
-    }));
+    }),
+  );
   TestValidator.equals(
     "infeasible line-up, stop depth, patch and support give typed refusals",
     [tooLate?.axis, tooShallow?.axis, offPatch?.axis, tilted?.axis],
@@ -240,7 +310,9 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
   );
 
   function bonesAt(t: number): IAutoMovieResolvedBones {
-    return body.poseResolution.resolveMap(display(read(t, [], undefined, context.entry.posture)));
+    return body.poseResolution.resolveMap(
+      display(read(t, [], undefined, context.entry.posture)),
+    );
   }
 
   function flightHips(t: number): IAutoMovieVector3 {
@@ -263,15 +335,35 @@ export async function test_motions_authoring_flight_feet_first_immersion(): Prom
     const site = body.surfaces.sockets[name];
     const bone = bones[AutoMovieEngineBoneIndex[site.bone]]!;
     return AutoMovieEngineVector3.add(
-      bone.worldPosition, AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, site.point),
+      bone.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, site.point),
     );
   }
 
   function rate(from: IAutoMovieVector3, to: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(to, from), 1 / dt);
+    return AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(to, from),
+      1 / dt,
+    );
   }
 }
 
-const FEET = ["heelLeft", "soleLeft", "ballLeft", "toeLeft", "heelRight", "soleRight", "ballRight", "toeRight"] as const;
+const FEET = [
+  "heelLeft",
+  "soleLeft",
+  "ballLeft",
+  "toeLeft",
+  "heelRight",
+  "soleRight",
+  "ballRight",
+  "toeRight",
+] as const;
 
-const BONES = ["hips", "head", "leftHand", "rightHand", "leftFoot", "rightFoot"] as const;
+const BONES = [
+  "hips",
+  "head",
+  "leftHand",
+  "rightHand",
+  "leftFoot",
+  "rightFoot",
+] as const;

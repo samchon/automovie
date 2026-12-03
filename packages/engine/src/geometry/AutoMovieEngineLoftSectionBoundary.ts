@@ -190,10 +190,12 @@ export namespace AutoMovieEngineLoftSectionBoundary {
     }
     return {
       extents: [0, 3, 2, 1].map(
-        (q: number): IAutoMovieViewSectionField.IStationJet => change(inputs.extents[q]!),
+        (q: number): IAutoMovieViewSectionField.IStationJet =>
+          change(inputs.extents[q]!),
       ),
       shoulders: [3, 2, 1, 0].map(
-        (q: number): IAutoMovieViewSectionField.IStationJet => change(inputs.shoulders[q]!),
+        (q: number): IAutoMovieViewSectionField.IStationJet =>
+          change(inputs.shoulders[q]!),
       ),
     };
   }
@@ -318,8 +320,16 @@ function copy(
   inputs: IAutoMovieLoftViewRead.IJets,
 ): IAutoMovieLoftViewRead.IJets {
   return {
-    extents: inputs.extents.map((jet: IAutoMovieViewSectionField.IStationJet): IAutoMovieViewSectionField.IStationJet => [...jet]),
-    shoulders: inputs.shoulders.map((jet: IAutoMovieViewSectionField.IStationJet): IAutoMovieViewSectionField.IStationJet => [...jet]),
+    extents: inputs.extents.map(
+      (jet: IAutoMovieViewSectionField.IStationJet): IAutoMovieViewSectionField.IStationJet => [
+        ...jet,
+      ],
+    ),
+    shoulders: inputs.shoulders.map(
+      (jet: IAutoMovieViewSectionField.IStationJet): IAutoMovieViewSectionField.IStationJet => [
+        ...jet,
+      ],
+    ),
   };
 }
 
@@ -345,9 +355,15 @@ function transform(
     },
   );
   return {
-    value: jets.map((jet: IAutoMovieViewSectionField.IStationJet): number => jet[0]),
-    slope: jets.map((jet: IAutoMovieViewSectionField.IStationJet): number => jet[1]),
-    curvature: jets.map((jet: IAutoMovieViewSectionField.IStationJet): number => jet[2]),
+    value: jets.map(
+      (jet: IAutoMovieViewSectionField.IStationJet): number => jet[0],
+    ),
+    slope: jets.map(
+      (jet: IAutoMovieViewSectionField.IStationJet): number => jet[1],
+    ),
+    curvature: jets.map(
+      (jet: IAutoMovieViewSectionField.IStationJet): number => jet[2],
+    ),
   };
 }
 

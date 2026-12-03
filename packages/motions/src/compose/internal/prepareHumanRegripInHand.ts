@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -12,10 +15,10 @@ import type {
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanRegripInHand } from "./IHumanRegripInHand";
+import { humanRegripRolled } from "./humanRegripRolled";
+import { humanRegripShifted } from "./humanRegripShifted";
 import { humanRegripStill } from "./humanRegripStill";
 import { prepareHumanRegripShape } from "./prepareHumanRegripShape";
-import { humanRegripShifted } from "./humanRegripShifted";
-import { humanRegripRolled } from "./humanRegripRolled";
 
 /*
  * A shift's or a roll's in-hand displacement at a progress: the rigid

@@ -13,17 +13,18 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { floorArmRoom } from "./floorArmRoom";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
+import { floorArmRoom } from "./floorArmRoom";
 
 export namespace floorEntry {
   /*
@@ -88,32 +89,6 @@ export namespace floorEntry {
         fix,
       });
     };
-  }
-
-  /*
-   * Whether a floor law is entered standing, refusing a base it has no way down
-   * from.
-   * Parameter context: The action's context.
-   * Parameter action: The law's name, for the refusal.
-   * Returns: `true` standing, `false` kneeling or crouched.
-   * `base` on `base` for any other base, naming it and
-   * the accepted ones.
-   */
-  function isStanding(
-    context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
-    action: string,
-  ): boolean {
-    const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
-    if (kind === "standing") return true;
-    if (kind === "kneeling" || kind === "crouched") return false;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "base",
-      value: kind,
-      feasible: { kind: "alternatives", values: [...BASES] },
-      reason: `${action} gets down onto the floor from standing, kneeling or crouched, and the body is ${kind} where it starts`,
-      fix: "end the act before it on the feet or on the hands and knees; getting up from lying, sitting or hanging is not in the vocabulary yet",
-    });
   }
 
   /*
@@ -300,6 +275,32 @@ export namespace floorEntry {
         ? posture
         : { ...posture, root: { ...posture.root, y: posture.root.y + rise } };
     };
+  }
+
+  /*
+   * Whether a floor law is entered standing, refusing a base it has no way down
+   * from.
+   * Parameter context: The action's context.
+   * Parameter action: The law's name, for the refusal.
+   * Returns: `true` standing, `false` kneeling or crouched.
+   * `base` on `base` for any other base, naming it and
+   * the accepted ones.
+   */
+  function isStanding(
+    context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
+    action: string,
+  ): boolean {
+    const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
+    if (kind === "standing") return true;
+    if (kind === "kneeling" || kind === "crouched") return false;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: "base",
+      value: kind,
+      feasible: { kind: "alternatives", values: [...BASES] },
+      reason: `${action} gets down onto the floor from standing, kneeling or crouched, and the body is ${kind} where it starts`,
+      fix: "end the act before it on the feet or on the hands and knees; getting up from lying, sitting or hanging is not in the vocabulary yet",
+    });
   }
 
   /*

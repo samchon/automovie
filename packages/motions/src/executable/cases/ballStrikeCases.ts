@@ -10,12 +10,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 // This case waits for its action's prepared entry.
 const TEMPLATE:

@@ -13,51 +13,6 @@ import { encodeTestPng } from "../../internal/encodeTestPng";
 import { createModel } from "../../internal/fixtures";
 import { hasViolation, namedFacts } from "../../internal/predicates";
 
-const GRID: string = "grid";
-
-function image(patch?: Partial<IAutoMovieImage>): IAutoMovieImage {
-  return {
-    id: GRID,
-    mimeType: "image/png",
-    data: encodeTestPng({
-      width: 2,
-      height: 1,
-      colourType: 6,
-      samples: [255, 0, 0, 255, 0, 0, 255, 128],
-    }),
-    ...patch,
-  };
-}
-
-function carrying(
-  images: IAutoMovieImage[] | undefined,
-  material?: Partial<IAutoMovieMaterial>,
-): IAutoMovieModel {
-  const model: IAutoMovieModel = createModel();
-  return {
-    ...model,
-    ...(images === undefined ? {} : { images }),
-    materials: [
-      { ...model.materials[0]!, baseColorTexture: GRID, ...material },
-    ],
-  };
-}
-
-function refusedAt(images: IAutoMovieImage[], path: string): boolean {
-  return (
-    hasViolation(
-      AutoMovieEngineModelValidation.validateModel({ model: carrying(images) }),
-      "type",
-      path,
-    ) ||
-    hasViolation(
-      AutoMovieEngineModelValidation.validateModel({ model: carrying(images) }),
-      "range",
-      path,
-    )
-  );
-}
-
 /**
  * Model admission of carried images and their place in the texture closure: the
  * PNG header subset the viewer decodes is required, and a binding that names a
@@ -167,7 +122,9 @@ export function test_engine_validation_model_images(): void {
     });
   }
   function admitted(images: IAutoMovieImage[]): boolean {
-    return AutoMovieEngineModelValidation.validateModel({ model: carrying(images) })
+    return AutoMovieEngineModelValidation.validateModel({
+      model: carrying(images),
+    })
       .success;
   }
   TestValidator.equals(
@@ -249,5 +206,50 @@ export function test_engine_validation_model_images(): void {
       atEdge: true,
       colourTypes: true,
     },
+  );
+}
+
+const GRID: string = "grid";
+
+function image(patch?: Partial<IAutoMovieImage>): IAutoMovieImage {
+  return {
+    id: GRID,
+    mimeType: "image/png",
+    data: encodeTestPng({
+      width: 2,
+      height: 1,
+      colourType: 6,
+      samples: [255, 0, 0, 255, 0, 0, 255, 128],
+    }),
+    ...patch,
+  };
+}
+
+function carrying(
+  images: IAutoMovieImage[] | undefined,
+  material?: Partial<IAutoMovieMaterial>,
+): IAutoMovieModel {
+  const model: IAutoMovieModel = createModel();
+  return {
+    ...model,
+    ...(images === undefined ? {} : { images }),
+    materials: [
+      { ...model.materials[0]!, baseColorTexture: GRID, ...material },
+    ],
+  };
+}
+
+function refusedAt(images: IAutoMovieImage[], path: string): boolean {
+  return (
+    hasViolation(
+      AutoMovieEngineModelValidation.validateModel({ model: carrying(images) }),
+      "type",
+      path,
+    ) ||
+    hasViolation(
+      AutoMovieEngineModelValidation.validateModel({ model: carrying(images) }),
+      "range",
+      path,
+    )
   );
 }

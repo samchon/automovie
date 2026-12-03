@@ -23,8 +23,8 @@ import { segmentBoxBound } from "../physics/internal/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
-import { prepareCurlColliderGap } from "./internal/prepareCurlColliderGap";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
+import { prepareCurlColliderGap } from "./internal/prepareCurlColliderGap";
 
 /** Contact-driven chain closure and two-bone articulation. */
 export namespace AutoMovieEngineKinematicsChains {

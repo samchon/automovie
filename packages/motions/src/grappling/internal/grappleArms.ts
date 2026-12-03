@@ -16,23 +16,23 @@ import type {
   IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBones,
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanHandForm } from "../../compose/internal/humanHandForm";
+import { motionClock } from "../../compose/internal/motionClock";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { humanHandForm } from "../../compose/internal/humanHandForm";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPerception } from "../../law/internal/HumanPerception";
 import {
   prepareHumanHandMovingTarget,
 } from "../../posture/internal/prepareHumanHandMovingTarget";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { motionClock } from "../../compose/internal/motionClock";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { touchHold } from "../../touch/internal/touchHold";
 import { clinch } from "./clinch";

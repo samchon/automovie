@@ -5,21 +5,21 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieVector3,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
-import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
-import { jumpPush } from "./jumpPush";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
+import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
+import { jumpPush } from "./jumpPush";
 
 export namespace jumpPushRocker {
   /*
@@ -80,7 +80,11 @@ export namespace jumpPushRocker {
       lowered > 0 ? prepareHumanFootOffset(body, takeoff, "heel")() : undefined;
     const ballContact: IAutoMovieVector3 = prepareHumanFootOffset(body, takeoff, "mtp")();
     const heelRise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number =
-      prepareWalkLegHeelRise(body, takeoff)(ball, supportHeading, WALK_LEG_ROCKER);
+      prepareWalkLegHeelRise(body, takeoff)(
+        ball,
+        supportHeading,
+        WALK_LEG_ROCKER,
+      );
     // The flat foot's heel then rises by the rule a walking stance rises by:
     // asked from flat to its take-off pitch, and no later than the ankle's
     // dorsal limit asks. A foot the walk held by that rule is met by it.

@@ -7,12 +7,13 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
-import type { IHumanFitExteriorClearance } from "./IHumanFitExteriorClearance";
+
 import type { HumanFitExteriorReader } from "./HumanFitExteriorReader";
+import type { IHumanFitExteriorClearance } from "./IHumanFitExteriorClearance";
+import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
 
 /*
  * Bind the scene geometry once and query candidate pairs at each pose.

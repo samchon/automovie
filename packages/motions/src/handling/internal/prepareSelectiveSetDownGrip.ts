@@ -31,25 +31,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSolveHumanPinch } from "../../posture/internal/prepareSolveHumanPinch";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
-import { HUMAN_DIGIT_COUPLING } from "../../posture/internal/HUMAN_DIGIT_COUPLING";
-import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
+import type { IHumanGripPressed } from "../../compose/internal/IHumanGripPressed";
 import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
-import type { IHumanGripPressed } from "../../compose/internal/IHumanGripPressed";
-import { HumanPrehension } from "./HumanPrehension";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { searchHumanArmPlannedAxis } from "../../compose/internal/searchHumanArmPlannedAxis";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_DIGIT_COUPLING } from "../../posture/internal/HUMAN_DIGIT_COUPLING";
+import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareSolveHumanPinch } from "../../posture/internal/prepareSolveHumanPinch";
+import { HumanPrehension } from "./HumanPrehension";
 
 /*
  * One hand's two-item grip on the neutral wrist: an opposed thumb and index
@@ -351,11 +351,11 @@ export function prepareSelectiveSetDownGrip(
   ): prepareSelectiveSetDownGrip.IGrip | undefined {
     // Prefer the centre line, then move across the palm up to the box's
       // width. A candidate must still touch the palm and the ring pad.
-      let candidate: prepareSelectiveSetDownGrip.IGrip | undefined;
-      for (const share of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) {
-        candidate = storedAt(depth, share * retained.halfExtents.y);
-        if (candidate !== undefined) break;
-      }
+    let candidate: prepareSelectiveSetDownGrip.IGrip | undefined;
+    for (const share of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) {
+      candidate = storedAt(depth, share * retained.halfExtents.y);
+      if (candidate !== undefined) break;
+    }
     return candidate;
   }
   const depth: IAutoMovieHumanLimbGoalAxisRange = {

@@ -8,9 +8,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/** The lateral segment count round primitives are tessellated at. */
-const SEGMENTS: number = 16;
-
 /**
  * `tessellate` gives every solid primitive a closed, outward-wound surface
  * whose volume is its lattice's closed form.
@@ -222,3 +219,6 @@ export function test_engine_geometry_tessellate_closure(): void {
     close(volume(AutoMovieEngineGeometry.tessellate(plane)), 0, 1e-12),
   );
 }
+
+/** The lateral segment count round primitives are tessellated at. */
+const SEGMENTS: number = 16;

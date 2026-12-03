@@ -9,9 +9,6 @@ import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 
-/** A millimetre, the tolerance of #3368 for a placed contact. */
-const MM: number = 1e-3;
-
 /**
  * A pool cue is the makers' 58 in, half butt and half shaft, its butt one of
  * Viking's, its tip one of McDermott's shaft diameters and its mass at the
@@ -112,3 +109,6 @@ export function test_archetype_cue(): void {
   }
   TestValidator.equals("a pool cue is the makers' cue", findings, []);
 }
+
+/** A millimetre, the tolerance of #3368 for a placed contact. */
+const MM: number = 1e-3;

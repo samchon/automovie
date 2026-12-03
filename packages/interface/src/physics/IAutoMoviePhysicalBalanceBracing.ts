@@ -11,12 +11,18 @@ export namespace IAutoMoviePhysicalBalanceBracing {
    * COM-height recovery limit. The provider owns that limit and its meaning.
    */
   export interface IInput {
-    /** Actual balance prediction and contact hull. */ assessment: IAutoMoviePhysicalBalance.IResult;
-    /** Actual world COM, metres. */ center: IAutoMovieVector3;
-    /** World floor height, metres. */ floor: number;
-    /** Positive COM height below which standing recovery is withdrawn. */ minimumCenterHeight: number;
-    /** Maximum horizontal root-target adjustment, metres. */ maximumRootShift: number;
-    /** Sustained loss/landing failure has exhausted the recovery time budget. */ exhausted: boolean;
+    /** Actual balance prediction and contact hull. */
+    assessment: IAutoMoviePhysicalBalance.IResult;
+    /** Actual world COM, metres. */
+    center: IAutoMovieVector3;
+    /** World floor height, metres. */
+    floor: number;
+    /** Positive COM height below which standing recovery is withdrawn. */
+    minimumCenterHeight: number;
+    /** Maximum horizontal root-target adjustment, metres. */
+    maximumRootShift: number;
+    /** Sustained loss/landing failure has exhausted the recovery time budget. */
+    exhausted: boolean;
   }
 
   /**

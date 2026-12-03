@@ -18,7 +18,10 @@ export function prepareHumanWeaponPresentPlacedElbows(
     body,
     [
       { side, direction: { x: side === "left" ? 1 : -1, y: -0.5, z: 0 } },
-      { side: other, direction: { x: other === "left" ? 1 : -1, y: -0.5, z: 0 } },
+      {
+        side: other,
+        direction: { x: other === "left" ? 1 : -1, y: -0.5, z: 0 },
+      },
     ],
     "grip",
   );

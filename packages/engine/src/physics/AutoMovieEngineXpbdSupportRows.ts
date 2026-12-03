@@ -5,19 +5,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import {
   readXpbdArticulationSupportRows,
 } from "./internal/readXpbdArticulationSupportRows";
-import { solveXpbdSupportLevels } from "./internal/solveXpbdSupportLevels";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { solveXpbdArticulationResponse } from "./internal/solveXpbdArticulationResponse";
-
-
 import { solveXpbdSupportCascadeImplementation } from "./internal/solveXpbdSupportCascadeImplementation";
 import { solveXpbdSupportComplementarityImplementation } from "./internal/solveXpbdSupportComplementarityImplementation";
+import { solveXpbdSupportLevels } from "./internal/solveXpbdSupportLevels";
 
 /**
  * The support rows of one articulation: which contacts take part, the rows each
@@ -418,10 +416,6 @@ export namespace AutoMovieEngineXpbdSupportRows {
     };
   }
 
-  function compareWarmPlace(a: WarmPlace, b: WarmPlace): number {
-    return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3];
-  }
-
   /**
    * The rows whose holds are independent. A row reads its body's velocity
    * change through its own unit impulse, `(r x d, d)`, so the rows of one patch
@@ -448,15 +442,22 @@ export namespace AutoMovieEngineXpbdSupportRows {
       const basis: number[][] = [];
       for (const r of [...patch.normals, ...patch.tangents]) {
         const row: AutoMovieEngineXpbdSupportRows.IRow = set.rows[r]!;
-        const functional: number[] = AutoMovieEngineXpbdSupportRows.impulse(row);
+        const functional: number[] = AutoMovieEngineXpbdSupportRows.impulse(
+          row,
+        );
         let rest: number[] = functional;
         for (const unit of basis) {
-          const share: number = AutoMovieEngineXpbdSupportRows.product(rest, unit);
+          const share: number = AutoMovieEngineXpbdSupportRows.product(
+            rest,
+            unit,
+          );
           rest = rest.map(
             (value: number, m: number): number => value - share * unit[m]!,
           );
         }
-        const left: number = Math.sqrt(AutoMovieEngineXpbdSupportRows.product(rest, rest));
+        const left: number = Math.sqrt(
+          AutoMovieEngineXpbdSupportRows.product(rest, rest),
+        );
         if (
           left >
           solveXpbdSupportLevels.REGULARIZATION * Math.sqrt(AutoMovieEngineXpbdSupportRows.product(functional, functional))
@@ -529,5 +530,9 @@ export namespace AutoMovieEngineXpbdSupportRows {
     input: IComplementarityInput,
   ): number[] | null {
     return solveXpbdSupportComplementarityImplementation(input);
+  }
+
+  function compareWarmPlace(a: WarmPlace, b: WarmPlace): number {
+    return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3];
   }
 }

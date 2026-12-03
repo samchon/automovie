@@ -36,10 +36,15 @@ export namespace prepareHumanFlightSwing {
     start: number,
   ): IHumanSwingFlight {
     const { body }: IAutoMovieMotionHumanActionContext = context;
-    const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(start);
+    const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+      start,
+    );
     const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
       prepareAssembleHumanPosture(body);
-    const readHips: ReturnType<typeof preparePoseBones> = preparePoseBones(body, ["hips"]);
+    const readHips: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      ["hips"],
+    );
     const hips: IAutoMovieVector3 = hipsOf(entry);
     const anchor: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
       context, { target: props.anchor },
@@ -66,8 +71,13 @@ export namespace prepareHumanFlightSwing {
       direction,
       hips,
     );
-    const yaw: number = AutoMovieEngineMath.degrees(Math.atan2(direction.x, direction.z));
-    const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(landing.position, yaw);
+    const yaw: number = AutoMovieEngineMath.degrees(
+      Math.atan2(direction.x, direction.z),
+    );
+    const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
+      landing.position,
+      yaw,
+    );
     const standingHips: IAutoMovieVector3 = hipsOf(standing);
     const stood: number = standingHips.y;
     const g: number = AutoMovieEngineGravity.STANDARD;

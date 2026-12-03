@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,

@@ -83,11 +83,6 @@ const SHOWN: number = AutoMovieEngineFramingHeightFraction.wide;
 /** The vertical fit alone: the whole solve before a subject could be wide. */
 const VERTICAL: number = (HEIGHT * SHOWN) / 2;
 
-/** The horizontal fit for a mass `radius * 2` across, on a frame `aspect` wide. */
-function horizontal(radius: number, aspect: number = 1): number {
-  return (radius * 2 * SHOWN) / 2 / aspect;
-}
-
 /**
  * A camera can frame a crowd: the framing distance is solved from the subject's
  * real extent, not from one figure's height.
@@ -197,4 +192,9 @@ export function test_engine_film_camera_group_extent_framing(): void {
       noRasterIsSquare: true,
     },
   );
+}
+
+/** The horizontal fit for a mass `radius * 2` across, on a frame `aspect` wide. */
+function horizontal(radius: number, aspect: number = 1): number {
+  return (radius * 2 * SHOWN) / 2 / aspect;
 }

@@ -23,12 +23,11 @@ export function scaleRecoveryLoftIntervals(
     },
   );
   const anchor: number = intervals[0]!.lowerY;
-  return intervals.map(
-    ({ lowerY, upperY }): IAutoMoviePhysicalYInterval =>
-      checkedInterval(
-        anchor + (lowerY - anchor) * scale,
-        anchor + (upperY - anchor) * scale,
-      ),
+  return intervals.map(({ lowerY, upperY }): IAutoMoviePhysicalYInterval =>
+    checkedInterval(
+      anchor + (lowerY - anchor) * scale,
+      anchor + (upperY - anchor) * scale,
+    ),
   );
 }
 

@@ -53,7 +53,12 @@ export namespace AutoMovieMotionHumanAerial {
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
           { name: "freeFall", length: measure.open, fixed: true, event: false },
-          { name: "deploy", length: canopy.inflation, fixed: true, event: false },
+          {
+            name: "deploy",
+            length: canopy.inflation,
+            fixed: true,
+            event: false,
+          },
           {
             name: "full",
             length: inflatedDuration,

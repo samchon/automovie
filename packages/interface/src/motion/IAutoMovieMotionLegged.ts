@@ -1,12 +1,12 @@
-import type { IAutoMovieMotionLeggedPosed } from "./IAutoMovieMotionLeggedPosed";
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieGaitTable } from "./IAutoMovieGaitTable";
-import type { IAutoMovieMotionLeggedFailure } from "./IAutoMovieMotionLeggedFailure";
-import type { IAutoMovieMotionLeggedMoved } from "./IAutoMovieMotionLeggedMoved";
-import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
+import type { IAutoMovieMotionLeggedFailure } from "./IAutoMovieMotionLeggedFailure";
+import type { IAutoMovieMotionLeggedMoved } from "./IAutoMovieMotionLeggedMoved";
+import type { IAutoMovieMotionLeggedPosed } from "./IAutoMovieMotionLeggedPosed";
+import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
 
 /**
  * Data contracts of a legged entity's footfall plan: which gait and lead each

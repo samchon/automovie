@@ -40,8 +40,8 @@ export function prepareReadPhysicalHullFacesPoint(
   // The solid is admitted where it is read.
   if (hull.faces.length === 0)
     return () => {
-      throw new Error("A hull must span a volume");
-    };
+    throw new Error("A hull must span a volume");
+  };
   return prepareNearest(hull, hull.flat ?? physicalHullFlat(hull), details);
 }
 

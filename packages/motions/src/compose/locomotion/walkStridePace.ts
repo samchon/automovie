@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanWalkPace,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { WalkPace } from "./WalkPace";
+
 import type { IWalkStrideFlight } from "./IWalkStrideFlight";
+import { WalkPace } from "./WalkPace";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 
 /*

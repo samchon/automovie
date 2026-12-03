@@ -64,23 +64,31 @@ export function test_render_scene_build_instanced_formation_hero_frustum(): void
     camera.lookAt(0, 0, 0);
     runtime.update(camera, 720, 0);
     TestValidator.equals("both heroes fit the uncropped frame", visible(), [
-      true, true, 2,
+      true,
+      true,
+      2,
     ]);
     camera.setViewOffset(720, 720, 360, 0, 360, 720);
     runtime.update(camera, 720, 1);
     TestValidator.equals("right half excludes the left hero", visible(), [
-      false, true, 1,
+      false,
+      true,
+      1,
     ]);
     camera.lookAt(0, 0, 20);
     runtime.update(camera, 720, 2);
     TestValidator.equals("camera turning away hides both heroes", visible(), [
-      false, false, 0,
+      false,
+      false,
+      0,
     ]);
     camera.clearViewOffset();
     camera.lookAt(0, 0, 0);
     runtime.update(camera, 720, 0);
     TestValidator.equals("reverse seek uses the restored camera", visible(), [
-      true, true, 2,
+      true,
+      true,
+      2,
     ]);
   } finally {
     runtime.dispose();

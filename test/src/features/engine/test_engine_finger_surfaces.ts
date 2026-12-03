@@ -32,40 +32,6 @@ const DIGITS: readonly { name: string; bone: string; before: string }[] = [
   { name: "little", bone: "Little", before: "Intermediate" },
 ];
 
-/** A region's world frame under a hand shape. */
-function placed(
-  body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
-  region: AutoMovieHumanoidRegion,
-): { point: IAutoMovieVector3; normal: IAutoMovieVector3 } {
-  const frame: IAutoMovieHumanoidSurfaces.IFrame =
-    body.surfaces.regions[region];
-  const bone: IAutoMovieResolvedBone =
-    body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex[frame.bone]]!;
-  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-    frame,
-  )(bone);
-}
-
-/** A pose holding one hand shape. */
-function shaped(
-  body: IAutoMovieMotionHumanBody,
-  form: IAutoMovieMotionHumanHand.Shape,
-): IAutoMoviePose {
-  return {
-    skeleton: body.skeleton.id,
-    root: null,
-    joints: Object.entries(motionHandShape(body, "right", form)).map(
-      ([bone, a]): IAutoMovieJointPose => ({
-        bone: bone as AutoMovieHumanoidBone,
-        flexion: a![0],
-        abduction: a![1],
-        twist: a![2],
-      }),
-    ),
-  };
-}
-
 /**
  * The tip and the pad of every digit are surfaces of the body (#3443).
  *
@@ -230,4 +196,38 @@ export function test_engine_finger_surfaces(): void {
       }
   }
   TestValidator.equals("every digit's tip and pad", complaints, []);
+}
+
+/** A region's world frame under a hand shape. */
+function placed(
+  body: IAutoMovieMotionHumanBody,
+  pose: IAutoMoviePose,
+  region: AutoMovieHumanoidRegion,
+): { point: IAutoMovieVector3; normal: IAutoMovieVector3 } {
+  const frame: IAutoMovieHumanoidSurfaces.IFrame =
+    body.surfaces.regions[region];
+  const bone: IAutoMovieResolvedBone =
+    body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex[frame.bone]]!;
+  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    frame,
+  )(bone);
+}
+
+/** A pose holding one hand shape. */
+function shaped(
+  body: IAutoMovieMotionHumanBody,
+  form: IAutoMovieMotionHumanHand.Shape,
+): IAutoMoviePose {
+  return {
+    skeleton: body.skeleton.id,
+    root: null,
+    joints: Object.entries(motionHandShape(body, "right", form)).map(
+      ([bone, a]): IAutoMovieJointPose => ({
+        bone: bone as AutoMovieHumanoidBone,
+        flexion: a![0],
+        abduction: a![1],
+        twist: a![2],
+      }),
+    ),
+  };
 }

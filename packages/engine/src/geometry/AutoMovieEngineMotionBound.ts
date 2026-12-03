@@ -171,7 +171,9 @@ export namespace AutoMovieEngineMotionBound {
   ): number | undefined {
     if (root < 0 || root === Infinity || rates.length !== levers.length)
       return undefined;
-    let speed: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(root);
+    let speed: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(
+      root,
+    );
     for (const [i, rate] of rates.entries()) {
       const lever: number = levers[i]!;
       if (rate < 0 || lever < 0 || rate === Infinity || lever === Infinity)
@@ -242,10 +244,8 @@ export namespace AutoMovieEngineMotionBound {
         fix: "Supply two sphere or capsule colliders.",
       };
     }
-    if (a.kind !== "sphere" && a.kind !== "capsule")
-      return refuse("a.kind", 0);
-    if (b.kind !== "sphere" && b.kind !== "capsule")
-      return refuse("b.kind", 1);
+    if (a.kind !== "sphere" && a.kind !== "capsule") return refuse("a.kind", 0);
+    if (b.kind !== "sphere" && b.kind !== "capsule") return refuse("b.kind", 1);
     return prepareRoundImpact(a, b);
   }
 }

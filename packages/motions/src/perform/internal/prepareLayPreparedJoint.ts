@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+} from "@automovie/interface";
+
 import { prepareWritePreparedJoint } from "./prepareWritePreparedJoint";
 
 /*
@@ -14,7 +19,9 @@ export function prepareLayPreparedJoint(
   const write: ReturnType<typeof prepareWritePreparedJoint> =
     prepareWritePreparedJoint(body, track);
   return (t, posture): IAutoMovieMotionHumanPosture => {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
     write(t, joints);
     return { ...posture, joints };
   };

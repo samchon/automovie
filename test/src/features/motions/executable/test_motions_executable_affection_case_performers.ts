@@ -1,7 +1,8 @@
-import {
-  affectionCasePerformers
-} from "../../../../../packages/motions/src/executable/cases/internal/affectionCasePerformers";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  affectionCasePerformers,
+} from "../../../../../packages/motions/src/executable/cases/internal/affectionCasePerformers";
 
 /**
  * `affectionCasePerformers` stands `a` at the origin heading +Z and `b` the gap

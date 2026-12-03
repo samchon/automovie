@@ -1,21 +1,21 @@
-import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
-import { parametrizeHumanKnots } from "./parametrizeHumanKnots";
-import { prepareReadHumanKnotTimingPosition } from "./prepareReadHumanKnotTimingPosition";
-import { prepareReadHumanKnotTimingState } from "./prepareReadHumanKnotTimingState";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanKnot } from "./IHumanKnot";
 import type { IHumanKnotPiece } from "./IHumanKnotPiece";
-import { splitHumanKnots } from "./splitHumanKnots";
-import type { IPrepareHumanKnotTrajectoryTiming } from "./IPrepareHumanKnotTrajectoryTiming";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
+import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
+import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
+import type { IPrepareHumanKnotTrajectoryTiming } from "./IPrepareHumanKnotTrajectoryTiming";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
+import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
+import { parametrizeHumanKnots } from "./parametrizeHumanKnots";
 import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
 import { prepareHumanQuinticSegmentState } from "./prepareHumanQuinticSegmentState";
-import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
+import { prepareReadHumanKnotTimingPosition } from "./prepareReadHumanKnotTimingPosition";
+import { prepareReadHumanKnotTimingState } from "./prepareReadHumanKnotTimingState";
+import { splitHumanKnots } from "./splitHumanKnots";
 
 /*
  * Prepare a movement curve through knots and return its pure reader.

@@ -54,7 +54,9 @@ export function prepareTrunkHeadClearance(
   const authored = prepareAuthoredHumanTrunkPose(context.body);
   const pointOn: ReturnType<
     typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(region);
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    region,
+  );
   const readPartner: ITrunkHeadClearance["read"] =
     partner.prepareBones(["head"]);
   const surfaced: ReturnType<typeof humanFrameScope.prepareSurfaced> =

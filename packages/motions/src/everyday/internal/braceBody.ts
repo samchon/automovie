@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import type { prepareGroundedBalance } from "./prepareGroundedBalance";
 
 /*
  * What a brace's body posture reads and what it is.

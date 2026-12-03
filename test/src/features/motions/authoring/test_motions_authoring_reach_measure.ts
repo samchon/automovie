@@ -189,7 +189,10 @@ export async function test_motions_authoring_reach_measure(): Promise<void> {
       props: [
         {
           subject: "glove",
-          frame: { position: wrist.worldPosition, rotation: wrist.worldRotation },
+          frame: {
+            position: wrist.worldPosition,
+            rotation: wrist.worldRotation,
+          },
           points: {},
           worn: {
             subject: "a",

@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
@@ -26,13 +27,13 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../../posture/internal/prepareResolveHumanPosture";
-import { standQuietKey } from "../locomotion/standQuietKey";
-import { floorEntry } from "./floorEntry";
-import { getUpPoses } from "./getUpPoses";
 import { planSupport } from "../locomotion/planSupport";
-import { lieDownPoses } from "./lieDownPoses";
+import { standQuietKey } from "../locomotion/standQuietKey";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
+import { floorEntry } from "./floorEntry";
+import { getUpPoses } from "./getUpPoses";
+import { lieDownPoses } from "./lieDownPoses";
 import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
 
 /*

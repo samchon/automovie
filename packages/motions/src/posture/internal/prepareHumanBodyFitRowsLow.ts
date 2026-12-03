@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
-import { prepareHumanJacobianVelocityY } from "./prepareHumanJacobianVelocityY";
+
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { prepareHumanBodyFitRowsScaled } from "./prepareHumanBodyFitRowsScaled";
+import { prepareHumanJacobianVelocityY } from "./prepareHumanJacobianVelocityY";
 
 /*
  * A support candidate's height's slope: its point's, riding its collider's
@@ -23,10 +24,8 @@ export function prepareHumanBodyFitRowsLow(
   ): number[] => {
     const owner: (typeof at.owners)[number] = at.owners[at.of[c]!]!;
     const spot: (typeof at.spots)[number] = at.spots[c]!;
-    return scaled(
-      motions,
-      (m: IAutoMovieMotionHumanJacobian.IMotion): number =>
-        prepareHumanJacobianVelocityY(m.moves, owner)(m, spot),
+    return scaled(motions, (m: IAutoMovieMotionHumanJacobian.IMotion): number =>
+      prepareHumanJacobianVelocityY(m.moves, owner)(m, spot),
     );
   };
 }

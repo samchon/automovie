@@ -8,6 +8,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
 
 /*
@@ -29,13 +30,19 @@ export function prepareClimbStairsRailLine(
   );
   const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     model.position,
-    AutoMovieEngineQuaternion.rotateVector(model.rotation, bar.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      model.rotation,
+      bar.frame.translation,
+    ),
   );
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    turn,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   const level: number = along.x * along.x + along.z * along.z;
   if (level < CLIMB_STAIRS_RAIL_LINE_LEVEL) return null;
   const end: number = Math.max(0, bar.length / 2 - (bar.aperture ?? 0) / 2);

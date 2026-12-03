@@ -10,6 +10,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClimbStairs,
   IAutoMovieMotionHumanEvaluation,
@@ -17,26 +18,25 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanArmAngles,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { prepareHumanArmTargetFromWrist } from "../internal/prepareHumanArmTargetFromWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
-import { prepareClimbStairsRailLine } from "./prepareClimbStairsRailLine";
-import { type IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
-import type { HumanArmJointTrajectoryReader } from "../internal/HumanArmJointTrajectoryReader";
-import type { IHumanArmJointTrajectoryCarrier } from "../internal/IHumanArmJointTrajectoryCarrier";
-import type { IHumanArmJointTrajectoryInput } from "../internal/IHumanArmJointTrajectoryInput";
-import { prepareHumanArmJointTrajectoryCarrier } from "../internal/prepareHumanArmJointTrajectoryCarrier";
 import {
   prepareHumanHandTargetFrame,
 } from "../../posture/internal/prepareHumanHandTargetFrame";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import type { HumanArmJointTrajectoryReader } from "../internal/HumanArmJointTrajectoryReader";
+import type { IHumanArmJointTrajectoryCarrier } from "../internal/IHumanArmJointTrajectoryCarrier";
+import type { IHumanArmJointTrajectoryInput } from "../internal/IHumanArmJointTrajectoryInput";
+import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmJointTrajectoryCarrier } from "../internal/prepareHumanArmJointTrajectoryCarrier";
+import { prepareHumanArmTargetFromWrist } from "../internal/prepareHumanArmTargetFromWrist";
+import { type IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
+import { prepareClimbStairsRailLine } from "./prepareClimbStairsRailLine";
 
 /*
  * Carry a stance hand along a fixed rail on the stair's existing clock. The
@@ -209,7 +209,11 @@ export function prepareClimbStairsRail(
       projection?: IAutoMovieMotionHumanPosture.Projection,
       evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture => {
-      const bodyPose: IAutoMovieMotionHumanPosture = posture(t, projection, evaluation);
+      const bodyPose: IAutoMovieMotionHumanPosture = posture(
+        t,
+        projection,
+        evaluation,
+      );
       if (!carries(t)) return bodyPose;
       const input: IHumanArmJointTrajectoryInput = gripped(t, bodyPose);
       return read(t, input.posture, input.weight);

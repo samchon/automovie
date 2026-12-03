@@ -15,11 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { prepareGymnasticsFrame } from "../internal/prepareGymnasticsFrame";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Fit the pole end to the floor with the vault's original wrist-height secant

@@ -81,7 +81,10 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
   function radius(t: number): number {
     return 1 + 0.2 * Math.sin(2 * t);
   }
-  const place: ReturnType<typeof airbornePlaced> = airbornePlaced(["hips", "head"]);
+  const place: ReturnType<typeof airbornePlaced> = airbornePlaced([
+    "hips",
+    "head",
+  ]);
   let reads: number = 0;
   const seen: number[] = [];
   function shape(
@@ -93,7 +96,13 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
     const rotation: IAutoMovieQuaternion = rotateX(
       ((0.25 * t + 0.1 * t * t) * 180) / Math.PI,
     );
-    return place([{ x: -reach, y: 0, z: 0 }, { x: reach, y: 0, z: 0 }], rotation);
+    return place(
+      [
+        { x: -reach, y: 0, z: 0 },
+        { x: reach, y: 0, z: 0 },
+      ],
+      rotation,
+    );
   }
 
   // 1. Build at construction, one read a knot.
@@ -235,13 +244,22 @@ function tabulatedGrid(): void {
       }),
     ),
   };
-  const place: ReturnType<typeof airbornePlaced> = airbornePlaced(["hips", "head"]);
+  const place: ReturnType<typeof airbornePlaced> = airbornePlaced([
+    "hips",
+    "head",
+  ]);
   const pose: IPose = (
     radius: number,
     radians: number,
   ): IAutoMovieResolvedBones => {
     const rotation: IAutoMovieQuaternion = rotateX((radians * 180) / Math.PI);
-    return place([{ x: -radius, y: 0, z: 0 }, { x: radius, y: 0, z: 0 }], rotation);
+    return place(
+      [
+        { x: -radius, y: 0, z: 0 },
+        { x: radius, y: 0, z: 0 },
+      ],
+      rotation,
+    );
   };
   const midpoint: IAutoMovieIntegrateAirborneRotation.IInstant =
     AutoMovieEngineMotionAirborneRotation.prepareTabulated(
@@ -272,7 +290,9 @@ function tabulatedGrid(): void {
     step: 0.25,
     turn: 0.15,
   };
-  AutoMovieEngineMotionAirborneRotation.prepareTabulated(model, rotating, grid)(0.5);
+  AutoMovieEngineMotionAirborneRotation.prepareTabulated(model, rotating, grid)(
+    0.5,
+  );
   seen.sort((a: number, b: number): number => a - b);
   TestValidator.predicate(
     "adjacent sampled turns",

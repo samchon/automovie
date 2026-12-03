@@ -18,25 +18,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { BEND_LOWER_ANKLE } from "../../compose/internal/BEND_LOWER_ANKLE";
 import { BEND_LOWER_HEEL } from "../../compose/internal/BEND_LOWER_HEEL";
 import { BEND_LOWER_KNEE } from "../../compose/internal/BEND_LOWER_KNEE";
-import { braceOnThigh } from "./braceOnThigh";
-import { prepareSeatedPairDepth } from "./prepareSeatedPairDepth";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
+import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { braceOnThigh } from "./braceOnThigh";
+import { prepareSeatedPairDepth } from "./prepareSeatedPairDepth";
 
 /*
  * Recover a supported, unilateral squat when the nominal sagittal trajectory folds

@@ -72,12 +72,18 @@ export namespace AutoMovieHumanNeutralHip {
     // The bind's own abduction in the frontal plane bounds the scan.
     const limit: number = (Math.atan2(s * bind[2], -bind[1]) * 180) / Math.PI;
     for (let degrees: number = 0; degrees < limit; degrees += STEP) {
-      const turn: AutoMovieQuaternionTuple = AutoMovieHumanNeutralTurn.arc(bind, target(degrees));
+      const turn: AutoMovieQuaternionTuple = AutoMovieHumanNeutralTurn.arc(
+        bind,
+        target(degrees),
+      );
       const clear: boolean = points.every(
         (p: AutoMovieVector3Tuple): boolean => {
           const q: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.add(
             hip,
-            AutoMovieHumanSkeletonMath.rotate(turn, AutoMovieHumanSkeletonMath.sub(p, hip)),
+            AutoMovieHumanSkeletonMath.rotate(
+              turn,
+              AutoMovieHumanSkeletonMath.sub(p, hip),
+            ),
           );
           return s * q[2] >= Math.min(0, s * p[2]);
         },

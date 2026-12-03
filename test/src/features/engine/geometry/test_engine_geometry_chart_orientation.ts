@@ -1,8 +1,6 @@
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-type Point = [number, number];
-
 /**
  * `orientSolidChart(a, b, c)` returns the exact sign of det(b - a, c - a) of
  * the represented binary64 inputs, so an exact contact is told from a nearby
@@ -76,3 +74,5 @@ export function test_engine_geometry_chart_orientation(): void {
   sign("counted", own, [N, N - 1], [N - 1, N - 2], -1);
   TestValidator.equals("coordinate reads", reads, [1, 1]);
 }
+
+type Point = [number, number];

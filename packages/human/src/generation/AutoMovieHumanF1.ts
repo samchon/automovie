@@ -30,7 +30,6 @@ import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
 import { AutoMovieHumanF1Nails } from "./AutoMovieHumanF1Nails";
-import { AutoMovieHumanTipDome } from "./AutoMovieHumanTipDome";
 import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1NeutralShoulder } from "./AutoMovieHumanF1NeutralShoulder";
@@ -42,10 +41,11 @@ import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths
 import { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
 import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1Auricle } from "./f1/AutoMovieHumanF1Auricle";
+import { AutoMovieHumanTipDome } from "./AutoMovieHumanTipDome";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
-import { AutoMovieHumanF1ArmRoot } from "./f1/AutoMovieHumanF1ArmRoot";
 import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
+import { AutoMovieHumanF1ArmRoot } from "./f1/AutoMovieHumanF1ArmRoot";
+import { AutoMovieHumanF1Auricle } from "./f1/AutoMovieHumanF1Auricle";
 import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
 import { AutoMovieHumanF1DigitRoots } from "./f1/AutoMovieHumanF1DigitRoots";
 import { AutoMovieHumanF1EyeConstruction } from "./f1/AutoMovieHumanF1EyeConstruction";
@@ -276,16 +276,56 @@ export namespace AutoMovieHumanF1 {
    * (`AutoMovieHumanF1DigitRoots`). A toe's end is a round dome (`rounded`).
    */
   export const DIGITS: readonly IAutoMovieHumanF1.IDigit[] = [
-    { family: rooted(domed(AutoMovieHumanF1FingerMiddle, FINGER_DOME)), limb: "arm", knuckle: true },
-    { family: rooted(domed(AutoMovieHumanF1FingerRing, FINGER_DOME)), limb: "arm", knuckle: true },
-    { family: rooted(domed(AutoMovieHumanF1FingerIndex, FINGER_DOME)), limb: "arm", knuckle: true },
-    { family: rooted(domed(AutoMovieHumanF1FingerPinky, FINGER_DOME)), limb: "arm", knuckle: true },
-    { family: rooted(domed(AutoMovieHumanF1FingerThumb, THUMB_DOME)), limb: "arm", knuckle: false },
-    { family: rooted(rounded(AutoMovieHumanF1ToeBig)), limb: "leg", knuckle: true },
-    { family: rooted(rounded(AutoMovieHumanF1ToeIndex)), limb: "leg", knuckle: true },
-    { family: rooted(rounded(AutoMovieHumanF1ToeMiddle)), limb: "leg", knuckle: true },
-    { family: rooted(rounded(AutoMovieHumanF1ToeRing)), limb: "leg", knuckle: true },
-    { family: rooted(rounded(AutoMovieHumanF1ToeLittle)), limb: "leg", knuckle: true },
+    {
+      family: rooted(domed(AutoMovieHumanF1FingerMiddle, FINGER_DOME)),
+      limb: "arm",
+      knuckle: true,
+    },
+    {
+      family: rooted(domed(AutoMovieHumanF1FingerRing, FINGER_DOME)),
+      limb: "arm",
+      knuckle: true,
+    },
+    {
+      family: rooted(domed(AutoMovieHumanF1FingerIndex, FINGER_DOME)),
+      limb: "arm",
+      knuckle: true,
+    },
+    {
+      family: rooted(domed(AutoMovieHumanF1FingerPinky, FINGER_DOME)),
+      limb: "arm",
+      knuckle: true,
+    },
+    {
+      family: rooted(domed(AutoMovieHumanF1FingerThumb, THUMB_DOME)),
+      limb: "arm",
+      knuckle: false,
+    },
+    {
+      family: rooted(rounded(AutoMovieHumanF1ToeBig)),
+      limb: "leg",
+      knuckle: true,
+    },
+    {
+      family: rooted(rounded(AutoMovieHumanF1ToeIndex)),
+      limb: "leg",
+      knuckle: true,
+    },
+    {
+      family: rooted(rounded(AutoMovieHumanF1ToeMiddle)),
+      limb: "leg",
+      knuckle: true,
+    },
+    {
+      family: rooted(rounded(AutoMovieHumanF1ToeRing)),
+      limb: "leg",
+      knuckle: true,
+    },
+    {
+      family: rooted(rounded(AutoMovieHumanF1ToeLittle)),
+      limb: "leg",
+      knuckle: true,
+    },
   ];
 
   /**
@@ -400,7 +440,11 @@ export namespace AutoMovieHumanF1 {
       LAYER_MM,
     );
     const shoulder: AutoMovieMatrix3Tuple =
-      AutoMovieHumanF1NeutralShoulder.rotation(built, AutoMovieHumanSegmentFrame.IDENTITY, LAYER_MM);
+      AutoMovieHumanF1NeutralShoulder.rotation(
+        built,
+        AutoMovieHumanSegmentFrame.IDENTITY,
+        LAYER_MM,
+      );
     return (name: string): AutoMovieMatrix3Tuple => {
       if (name === "thumb.metacarpal") return thumb;
       if (name === "humerus") return shoulder;
@@ -414,6 +458,105 @@ export namespace AutoMovieHumanF1 {
         return AutoMovieHumanSegmentFrame.IDENTITY;
       throw new Error("f1 neutral: " + name + " is not a bound joint");
     };
+  }
+
+  /**
+   * Assemble the supplied body support field through its one source chain. The
+   * only accepted body field is explicit hipJointCentreBreadth; no missing
+   * clinical observation is filled from the accepted synthetic F1 calibration.
+   * The supplied breadth sets only the stored femur's pelvis-local half-span;
+   * AP/height, all reference rotations and other offsets stay independent.
+   * Descendants follow that chain without a separate external ankle stance.
+   * Central frames/datums and pose retain the fixed bilateral z=0 premise.
+   *
+   * @evidence contracts/development/implementation.md#principled-implementation The support owner consumes the existing body field and changes its declared femur half-span, then the same assemble path places every family, datum and rail once from that complete chain.
+   * @evidence contracts/development/implementation.md#clear-and-simple-structure A narrow body-field entry delegates to the reusable support law and existing assembly; constructionFrom consumes the returned assembly without source replacement.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No unobserved clinical input is filled from F1's rig support calibration, no public body fields are silently consumed as a full identity, and no trunk/limb skin, margin, net or distal stance is compensated.
+   * @evidence contracts/development/common.md#meaningful-documentation States the supplied-only field, synthetic F1 qualification, independent preserved inputs, descendant movement and fixed-frame premise.
+   * @evidence contracts/development/implementation.md#efficient-algorithms One support-chain pass precedes the existing once-per-family assembly; unchanged F1 half-span reuses the stored chain and reference frames.
+   * @evidence contracts/development/implementation.md#reuse-equivalent-work The entire returned assembly shares the same resolved chain, station maps and datum frames, including every root and descendant.
+   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The assembly borrows its source records and one bounded chain/frame result for reader lifetime; no global cache or background work is created.
+   */
+  export function assembleBody(
+    inputs: Required<
+      Pick<IAutoMovieHumanBodyIdentity, "hipJointCentreBreadth">
+    >,
+  ): IAutoMovieHumanF1.IAssembly {
+    const original: IAutoMovieHumanF1.IAssembly = assemble();
+    const originals: ReadonlyMap<string, IAutoMovieViewPart> =
+      constructionFrom(original).sources;
+    const prepared = AutoMovieHumanF1NativeLaw.prepare(original, originals);
+    return nativeFrom(
+      {
+        ...prepared.fields,
+        hipJointCentreBreadth: inputs.hipJointCentreBreadth,
+      },
+      prepared,
+    );
+  }
+
+  /**
+   * Resolve independent directional tissue fields and the supplied support
+   * through the real native figure path. Fixed accepted lengths/rotations and
+   * qualified material proxies retain their stated scope; this is not a
+   * complete clinical identity inverse.
+   *
+   * @evidence contracts/development/implementation.md#principled-implementation The existing support law and frame composer resolve the skeleton, while NativeLaw generates every source/control/root from those fields and one original-control bank before construction consumes it.
+   * @evidence contracts/development/implementation.md#clear-and-simple-structure A distinct supplied-field entry returns the same IAssembly consumed by constructionFrom; no ignored pose or late source replacement is accepted.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No missing observation or regression covariate is filled. The original bank is generated from authored F1 source controls, not a person's mesh or reference file.
+   * @evidence contracts/development/common.md#meaningful-documentation Names input qualifications, independent tissue/support and the fixed-length provisional scope.
+   * @evidence contracts/development/implementation.md#efficient-algorithms One baseline source-bank generation precedes field calibration; every native field invocation uses the same builder and reuses that bank.
+   * @evidence contracts/development/implementation.md#reuse-equivalent-work The original calibration/control bank is shared by every affected family, reflected source and connection in this invocation.
+   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned assembly owns its bounded source readers and borrows the original immutable controls for reader lifetime; no global source cache or process is introduced.
+   */
+  export function assembleNative(
+    fields: IAutoMovieHumanF1NativeLaw.IFields,
+  ): IAutoMovieHumanF1.IAssembly {
+    const original: IAutoMovieHumanF1.IAssembly = assemble();
+    return nativeFrom(
+      fields,
+      AutoMovieHumanF1NativeLaw.prepare(
+        original,
+        constructionFrom(original).sources,
+      ),
+    );
+  }
+
+  /**
+   * A person's complete native assembly from one prepared original bank: the
+   * one owner that turns fields into a skeleton and then into sources. Every
+   * native entry and every round tool goes through it, so no caller composes a
+   * chain of its own and silently drops a field the owner reads (a tool that
+   * placed only the hip support built every length case as f1).
+   *
+   * @evidence contracts/development/implementation.md#principled-implementation Skeleton first: segment lengths move the joint centres, the hip support sets the femur's half-span on that chain, every stored datum is read at the person, and the prepared native law generates the sources on those frames.
+   * @evidence contracts/development/implementation.md#clear-and-simple-structure One chain composition, one frame resolution and one application of the prepared law.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No field is defaulted from f1: the fields are complete by type, and a trunk length or a breast projection the law cannot generate is refused by the builder.
+   * @evidence contracts/development/implementation.md#efficient-algorithms One pass over the chain and one placement per family before the builder's own work.
+   * @evidence contracts/development/implementation.md#reuse-equivalent-work The caller's prepared bank and calibration serve every person; f1's own lengths return the stored chain and its reference frames.
+   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned assembly borrows the prepared bank for its readers' lifetime; nothing global is retained.
+   * @evidence contracts/development/common.md#meaningful-documentation States the order of skeleton, datums and sources, and why callers must not compose their own chain.
+   */
+  export function nativeFrom(
+    fields: IAutoMovieHumanF1NativeLaw.IFields,
+    prepared: IAutoMovieHumanF1NativeLaw.IPrepared,
+  ): IAutoMovieHumanF1.IAssembly {
+    // The skeleton first: each segment length moves the joint centre at its far end (`AutoMovieHumanF1SegmentLengths.chain`), then the
+    // hip support sets the femur's half-span on that chain. f1's own lengths return the stored chain itself.
+    const chain: readonly IAutoMovieHumanSegmentJoint[] =
+      AutoMovieHumanHipSupportPlacement.place(
+        fields,
+        AutoMovieHumanF1SegmentLengths.chain(fields.lengths),
+        "femur",
+      );
+
+    // Every stored datum at the person: spread with its hand or foot, scaled with its digit's last bone, moved with its anchoring joint.
+    return prepared.apply(
+      fields,
+      resolve(undefined, chain, false, (name: string): AutoMovieVector3Tuple =>
+        AutoMovieHumanF1Centres.local(name, fields.lengths, chain),
+      ),
+    );
   }
 
   /**
@@ -537,109 +680,6 @@ export namespace AutoMovieHumanF1 {
       });
     }
     return assembled;
-  }
-
-  /**
-   * Assemble the supplied body support field through its one source chain. The
-   * only accepted body field is explicit hipJointCentreBreadth; no missing
-   * clinical observation is filled from the accepted synthetic F1 calibration.
-   * The supplied breadth sets only the stored femur's pelvis-local half-span;
-   * AP/height, all reference rotations and other offsets stay independent.
-   * Descendants follow that chain without a separate external ankle stance.
-   * Central frames/datums and pose retain the fixed bilateral z=0 premise.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The support owner consumes the existing body field and changes its declared femur half-span, then the same assemble path places every family, datum and rail once from that complete chain.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure A narrow body-field entry delegates to the reusable support law and existing assembly; constructionFrom consumes the returned assembly without source replacement.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No unobserved clinical input is filled from F1's rig support calibration, no public body fields are silently consumed as a full identity, and no trunk/limb skin, margin, net or distal stance is compensated.
-   * @evidence contracts/development/common.md#meaningful-documentation States the supplied-only field, synthetic F1 qualification, independent preserved inputs, descendant movement and fixed-frame premise.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One support-chain pass precedes the existing once-per-family assembly; unchanged F1 half-span reuses the stored chain and reference frames.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The entire returned assembly shares the same resolved chain, station maps and datum frames, including every root and descendant.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The assembly borrows its source records and one bounded chain/frame result for reader lifetime; no global cache or background work is created.
-   */
-  export function assembleBody(
-    inputs: Required<
-      Pick<IAutoMovieHumanBodyIdentity, "hipJointCentreBreadth">
-    >,
-  ): IAutoMovieHumanF1.IAssembly {
-    const original: IAutoMovieHumanF1.IAssembly = assemble();
-    const originals: ReadonlyMap<string, IAutoMovieViewPart> =
-      constructionFrom(original).sources;
-    const prepared = AutoMovieHumanF1NativeLaw.prepare(original, originals);
-    return nativeFrom(
-      {
-        ...prepared.fields,
-        hipJointCentreBreadth: inputs.hipJointCentreBreadth,
-      },
-      prepared,
-    );
-  }
-
-  /**
-   * Resolve independent directional tissue fields and the supplied support
-   * through the real native figure path. Fixed accepted lengths/rotations and
-   * qualified material proxies retain their stated scope; this is not a
-   * complete clinical identity inverse.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The existing support law and frame composer resolve the skeleton, while NativeLaw generates every source/control/root from those fields and one original-control bank before construction consumes it.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure A distinct supplied-field entry returns the same IAssembly consumed by constructionFrom; no ignored pose or late source replacement is accepted.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No missing observation or regression covariate is filled. The original bank is generated from authored F1 source controls, not a person's mesh or reference file.
-   * @evidence contracts/development/common.md#meaningful-documentation Names input qualifications, independent tissue/support and the fixed-length provisional scope.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One baseline source-bank generation precedes field calibration; every native field invocation uses the same builder and reuses that bank.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The original calibration/control bank is shared by every affected family, reflected source and connection in this invocation.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned assembly owns its bounded source readers and borrows the original immutable controls for reader lifetime; no global source cache or process is introduced.
-   */
-  export function assembleNative(
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
-  ): IAutoMovieHumanF1.IAssembly {
-    const original: IAutoMovieHumanF1.IAssembly = assemble();
-    return nativeFrom(
-      fields,
-      AutoMovieHumanF1NativeLaw.prepare(
-        original,
-        constructionFrom(original).sources,
-      ),
-    );
-  }
-
-  /**
-   * A person's complete native assembly from one prepared original bank: the
-   * one owner that turns fields into a skeleton and then into sources. Every
-   * native entry and every round tool goes through it, so no caller composes a
-   * chain of its own and silently drops a field the owner reads (a tool that
-   * placed only the hip support built every length case as f1).
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Skeleton first: segment lengths move the joint centres, the hip support sets the femur's half-span on that chain, every stored datum is read at the person, and the prepared native law generates the sources on those frames.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One chain composition, one frame resolution and one application of the prepared law.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No field is defaulted from f1: the fields are complete by type, and a trunk length or a breast projection the law cannot generate is refused by the builder.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One pass over the chain and one placement per family before the builder's own work.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The caller's prepared bank and calibration serve every person; f1's own lengths return the stored chain and its reference frames.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned assembly borrows the prepared bank for its readers' lifetime; nothing global is retained.
-   * @evidence contracts/development/common.md#meaningful-documentation States the order of skeleton, datums and sources, and why callers must not compose their own chain.
-   */
-  export function nativeFrom(
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
-    prepared: IAutoMovieHumanF1NativeLaw.IPrepared,
-  ): IAutoMovieHumanF1.IAssembly {
-    // The skeleton first: each segment length moves the joint centre at its far end (`AutoMovieHumanF1SegmentLengths.chain`), then the
-    // hip support sets the femur's half-span on that chain. f1's own lengths return the stored chain itself.
-    const chain: readonly IAutoMovieHumanSegmentJoint[] =
-      AutoMovieHumanHipSupportPlacement.place(
-        fields,
-        AutoMovieHumanF1SegmentLengths.chain(fields.lengths),
-        "femur",
-      );
-
-    // Every stored datum at the person: spread with its hand or foot, scaled with its digit's last bone, moved with its anchoring joint.
-    return prepared.apply(
-      fields,
-      resolve(
-        undefined,
-        chain,
-        false,
-        (name: string): AutoMovieVector3Tuple =>
-          AutoMovieHumanF1Centres.local(name, fields.lengths, chain),
-      ),
-    );
   }
   /**
    * The crotch's seam: the curve both legs' bands start from, under the
@@ -1616,8 +1656,8 @@ export namespace AutoMovieHumanF1 {
       for (let q: number = 0; q < 4; ++q) {
         // The first two extremes are maxima of their coordinate, `u` then `v`; the last two are minima of them.
         function field(extreme: number): number {
-          return pairs[extreme]! + (q % 2);
-        }
+        return pairs[extreme]! + (q % 2);
+      }
         const sign: number = q < 2 ? 1 : -1;
         const own: number = family.values[field(q)]![k]!;
         const lead: number = Math.min(
@@ -2467,11 +2507,10 @@ export namespace AutoMovieHumanF1 {
           : [];
       }
       const rings: number[][][] = stations.map(ring);
-      const cut: number[] = stations.flatMap(
-        (s: number, i: number): number[] =>
-          i === 0
-            ? [s]
-            : [...between(stations[i - 1]!, rings[i - 1]!, s, rings[i]!), s],
+      const cut: number[] = stations.flatMap((s: number, i: number): number[] =>
+        i === 0
+          ? [s]
+          : [...between(stations[i - 1]!, rings[i - 1]!, s, rings[i]!), s],
       );
 
       // Over a crease's window, where the skin turns along the station faster than `FOLD.turn` between an interval's halves.

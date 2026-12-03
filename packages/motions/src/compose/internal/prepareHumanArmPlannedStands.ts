@@ -9,21 +9,6 @@ import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { humanArmPlannedPlanned } from "./humanArmPlannedPlanned";
 
 /*
- * One instant of a hold to check: the arms holding there and the second.
- */
-interface IHumanArmPlannedStill {
-  /*
-   * The arms, each with its goal on its hold at the second.
-   */
-  carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[];
-
-  /*
-   * The instant's time, seconds, the plan's own.
-   */
-  time: number;
-}
-
-/*
  * Whether the arms can hold at one instant: the trajectory's own still problem
  * there (`HumanArmSeed.held`), on the bases, sites and starts the trajectory
  * would read at that instant (`planned` with `still`), so what a law admits
@@ -68,6 +53,21 @@ export function prepareHumanArmPlannedStands(
       throw error;
     }
   };
+}
+
+/*
+ * One instant of a hold to check: the arms holding there and the second.
+ */
+interface IHumanArmPlannedStill {
+  /*
+   * The arms, each with its goal on its hold at the second.
+   */
+  carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[];
+
+  /*
+   * The instant's time, seconds, the plan's own.
+   */
+  time: number;
 }
 
 /*

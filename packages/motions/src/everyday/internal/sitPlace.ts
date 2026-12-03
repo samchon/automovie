@@ -10,10 +10,10 @@ import type {
 
 import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { seated } from "./seated";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { seated } from "./seated";
 
 /*
  * Where and how a sit sits: the backs it settles into, the feet the seated legs
@@ -96,47 +96,43 @@ export namespace sitPlace {
       feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
       pitch: number,
     ): void => {
-    const root: IAutoMovieVector3 = rootOf(goal, {
-      yaw: seat.yaw,
-      pitch,
-      roll: 0,
-    });
+      const root: IAutoMovieVector3 = rootOf(goal, {
+        yaw: seat.yaw,
+        pitch,
+        roll: 0,
+      });
 
-    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
-      root,
-      humanPostureHeading({ yaw: seat.yaw, pitch, roll: 0 }),
-    );
-    for (const {
+      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
+        root,
+        humanPostureHeading({ yaw: seat.yaw, pitch, roll: 0 }),
+      );
+      for (const {
       side,
       band: [shortest, longest],
     } of legs) {
-      const hip: IAutoMovieVector3 = hips[side];
-      const d: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(feet[side], hip),
-      );
-      if (d > longest || d < shortest) {
-        const dy: number = hip.y - feet[side].y;
-        const near: number = Math.sqrt(
-          Math.max(0, shortest * shortest - dy * dy),
+        const hip: IAutoMovieVector3 = hips[side];
+        const d: number = AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(feet[side], hip),
         );
-        const far: number = Math.sqrt(Math.max(0, longest * longest - dy * dy));
-        const edge: number = Math.hypot(hip.x - seat.at.x, hip.z - seat.at.z);
-        throw new AutoMovieMotionHumanRefusal({
+        if (d > longest || d < shortest) {
+          const dy: number = hip.y - feet[side].y;
+          const near: number = Math.sqrt(
+            Math.max(0, shortest * shortest - dy * dy),
+          );
+          const far: number = Math.sqrt(
+            Math.max(0, longest * longest - dy * dy),
+          );
+          const edge: number = Math.hypot(hip.x - seat.at.x, hip.z - seat.at.z);
+          throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "seat",
           value: d,
           reason: `The ${side} ankle is ${d.toFixed(3)} m from its seated hip; stand with the ankles ${Math.max(0, near - edge).toFixed(3)} to ${(far - edge).toFixed(3)} m ahead of the seat's front edge`,
           fix: `stand with the ankles ${Math.max(0, near - edge).toFixed(3)} to ${(far - edge).toFixed(3)} m ahead of the seat's front edge`,
         });
+        }
       }
-    }
     };
-  }
-
-  /** One leg and the distances at which it places its ankle. */
-  interface IReachLeg {
-    side: AutoMovieHumanSide;
-    band: readonly [number, number];
   }
 
   /*
@@ -154,6 +150,12 @@ export namespace sitPlace {
   /** The `body` argument of `band`. */
   export interface IBandBody {
     measure: Pick<IAutoMovieBodyMeasure, "thigh" | "shank">;
+  }
+
+  /** One leg and the distances at which it places its ankle. */
+  interface IReachLeg {
+    side: AutoMovieHumanSide;
+    band: readonly [number, number];
   }
 }
 

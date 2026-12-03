@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import type { IWalkLegLegs } from "./IWalkLegLegs";
 import { prepareWalkLegBehind } from "./prepareWalkLegBehind";

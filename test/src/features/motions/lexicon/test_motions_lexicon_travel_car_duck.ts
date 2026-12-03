@@ -19,24 +19,10 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
 import { HumanTravelCar } from "../../../../../packages/motions/src/lexicon/internal/HumanTravelCar";
-
-/** Prepare the car-entry plan for playback on the plan's own clock. */
-function getIn(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCar.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const plan: IAutoMovieMotionHumanActionPlan = HumanTravelCar.getIn.plan(context);
-  return {
-    ...prepareHumanPlan(planHumanAction(plan, context)),
-    end: plan.end,
-    interrupts: {},
-    yields: HumanTravelCar.getIn.yields ?? [],
-    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
-  };
-}
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
  * A car entry ducks within the trunk's and neck's range, and the reaching hand
@@ -116,7 +102,9 @@ export async function test_motions_lexicon_travel_car_duck(): Promise<void> {
 
   const performance: AutoMovieMotionHumanPerformance = enter(1.12);
   const key: number = performance.time({ of: "in", event: "leadIn" });
-  const bonesAt = performance.preparePerformer("drv").prepareBones(["rightHand"]);
+  const bonesAt = performance.preparePerformer("drv").prepareBones([
+    "rightHand",
+  ]);
   // The inner hand, away from the driver's door, reaches for the wheel.
   function hand(seconds: number): IAutoMovieVector3 {
     return bonesAt(seconds)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
@@ -139,4 +127,20 @@ export async function test_motions_lexicon_travel_car_duck(): Promise<void> {
     "the reaching hand leaves the bowed trunk without a jump",
     fastest < 2,
   );
+}
+
+/** Prepare the car-entry plan for playback on the plan's own clock. */
+function getIn(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCar.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const plan: IAutoMovieMotionHumanActionPlan = HumanTravelCar.getIn.plan(
+    context,
+  );
+  return {
+    ...prepareHumanPlan(planHumanAction(plan, context)),
+    end: plan.end,
+    interrupts: {},
+    yields: HumanTravelCar.getIn.yields ?? [],
+    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+  };
 }

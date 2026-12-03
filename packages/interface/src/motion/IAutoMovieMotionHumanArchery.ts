@@ -1,8 +1,8 @@
-import type { IAutoMovieMotionHumanPickUp } from "./IAutoMovieMotionHumanPickUp";
 import type { IAutoMovieMotionHumanLexiconArcheryParams } from "./IAutoMovieMotionHumanLexiconArcheryParams";
-import type { IAutoMovieMotionHumanWeaponPresent } from "./IAutoMovieMotionHumanWeaponPresent";
+import type { IAutoMovieMotionHumanPickUp } from "./IAutoMovieMotionHumanPickUp";
 import type { IAutoMovieMotionHumanRelease } from "./IAutoMovieMotionHumanRelease";
 import type { IAutoMovieMotionHumanThrowObjectParams } from "./IAutoMovieMotionHumanThrowObjectParams";
+import type { IAutoMovieMotionHumanWeaponPresent } from "./IAutoMovieMotionHumanWeaponPresent";
 
 /**
  * Authoring inputs and preset types for archery operations. The loose and

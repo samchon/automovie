@@ -49,7 +49,9 @@ export async function test_motions_authoring_walk_arm_swing_clearance(): Promise
   const walk = motionActionContext(body, { to: { x: 0, y: 0, z: 1.5 } });
   function prepareWalk(value: number): IAutoMovieMotionHumanPrepared {
     const override = AutoMovieMotionHumanDefaults.override(walk, {
-      overrides: [{ key: "clearance.armSwing", value, citation: "walk fixture" }],
+      overrides: [
+        { key: "clearance.armSwing", value, citation: "walk fixture" },
+      ],
     });
     return AutoMovieMotionHumanGait.walk({
       ...AutoMovieMotionHumanAuthoring.over(walk, [override]),

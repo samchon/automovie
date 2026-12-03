@@ -28,24 +28,48 @@ import { GripGeometryFixture } from "./internal/GripGeometryFixture";
 export async function test_motions_authoring_grip_on_body_contact(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const entry = motionActionContext(body, {}).entry.posture;
-  const context = motionActionContext(body, {}, {
-    posture: { ...entry, joints: { ...entry.joints, leftLowerArm: [90, 0, 0] } },
-  });
+  const context = motionActionContext(
+    body,
+    {},
+    {
+      posture: {
+        ...entry,
+        joints: { ...entry.joints, leftLowerArm: [90, 0, 0] },
+      },
+    },
+  );
   const phases = GripGeometryFixture.phasesOf(context);
   const target = { type: "site", site: "forearmLeft" } as const;
-  const options = { phases, target, side: "right", time: "contact", release: "release" } as const;
-  const show = GripGeometryFixture.displayed(context, AutoMovieMotionHumanGrip.on(context, options));
+  const options = {
+    phases,
+    target,
+    side: "right",
+    time: "contact",
+    release: "release",
+  } as const;
+  const show = GripGeometryFixture.displayed(
+    context,
+    AutoMovieMotionHumanGrip.on(context, options),
+  );
   const landmark = body.surfaces.regions.forearmLeft;
   const palm = body.surfaces.sockets.palmRight;
-  for (const t of [phases.time("contact"), (phases.time("contact") + phases.time("release")) / 2]) {
+  for (const t of [
+    phases.time("contact"),
+    (phases.time("contact") + phases.time("release")) / 2,
+  ]) {
     const bones = show(t);
     const wrist = bones[AutoMovieEngineBoneIndex.rightHand]!;
     const forearm = bones[AutoMovieEngineBoneIndex[landmark.bone]]!;
     const palmPoint = AutoMovieEngineVector3.add(
-      wrist.worldPosition, AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, palm.point),
+      wrist.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, palm.point),
     );
     const contact = AutoMovieEngineVector3.add(
-      forearm.worldPosition, AutoMovieEngineQuaternion.rotateVector(forearm.worldRotation, landmark.point),
+      forearm.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(
+        forearm.worldRotation,
+        landmark.point,
+      ),
     );
     TestValidator.predicate(
       "the palm seats on the other arm's displayed material",
@@ -55,9 +79,17 @@ export async function test_motions_authoring_grip_on_body_contact(): Promise<voi
   const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanGrip.on(context, { ...options, along: "nearest" }),
   );
-  TestValidator.equals("body contact has no bar length", refused?.axis, "along");
+  TestValidator.equals(
+    "body contact has no bar length",
+    refused?.axis,
+    "along",
+  );
   const own = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanGrip.on(context, { ...options, side: "left" }),
   );
-  TestValidator.equals("the reaching arm cannot follow its own forearm", own?.axis, "target");
+  TestValidator.equals(
+    "the reaching arm cannot follow its own forearm",
+    own?.axis,
+    "target",
+  );
 }

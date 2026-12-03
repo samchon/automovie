@@ -495,7 +495,11 @@ export function test_engine_physics_physical_recovery_support(): void {
     });
     if (!(Math.abs(angles[1]! - expectedKnee) <= 1))
       failures.push(`frame ${frame}: knee at ${angles[1]} against ${expectedKnee}`);
-    near(`frame ${frame}: authored toe pitch`, relativeAngle(seed, toes), toePitch);
+    near(
+      `frame ${frame}: authored toe pitch`,
+      relativeAngle(seed, toes),
+      toePitch,
+    );
     // In the Y-Z-X chart, the local X axis exposes ankle yaw without
     // reading the same Euler angle chart used by the fit.
     const held: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -506,7 +510,11 @@ export function test_engine_physics_physical_recovery_support(): void {
       held,
       { x: 1, y: 0, z: 0 },
     );
-    near(`frame ${frame}: locked ankle yaw`, Math.atan2(-ankleX.z, ankleX.x), 0);
+    near(
+      `frame ${frame}: locked ankle yaw`,
+      Math.atan2(-ankleX.z, ankleX.x),
+      0,
+    );
     const wanted: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(seed.shin!.rotation),
       plannedFoot,

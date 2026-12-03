@@ -53,9 +53,8 @@ export function prepareHumanBeneath(
   return (t: number): IAutoMovieMotionHumanPosture =>
     read(
       t,
-      frames.map(
-        (frame: IBeneathInput): IAutoMovieMotionFrameSample =>
-          frame.sample(t - frame.delay),
+      frames.map((frame: IBeneathInput): IAutoMovieMotionFrameSample =>
+        frame.sample(t - frame.delay),
       ),
       undefined,
       under,

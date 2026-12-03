@@ -29,10 +29,6 @@ import type {
 import type { IHumanTracePathTimed } from "../compose/internal/IHumanTracePathTimed";
 import type { IHumanTraceSize } from "../compose/internal/IHumanTraceSize";
 import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
-import { prepareHumanTraceContacts } from "../compose/internal/prepareHumanTraceContacts";
-import {
-  prepareHumanTraceDefaulted,
-} from "../compose/internal/prepareHumanTraceDefaulted";
 import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
 import { humanTraceLimits } from "../compose/internal/humanTraceLimits";
 import { humanTracePathLayout } from "../compose/internal/humanTracePathLayout";
@@ -40,6 +36,10 @@ import { humanTracePathLength } from "../compose/internal/humanTracePathLength";
 import { humanTracePathTime } from "../compose/internal/humanTracePathTime";
 import { humanTracePlace } from "../compose/internal/humanTracePlace";
 import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
+import { prepareHumanTraceContacts } from "../compose/internal/prepareHumanTraceContacts";
+import {
+  prepareHumanTraceDefaulted,
+} from "../compose/internal/prepareHumanTraceDefaulted";
 import { prepareHumanTraceTimed } from "../compose/internal/prepareHumanTraceTimed";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -140,7 +140,10 @@ export namespace AutoMovieMotionHumanTrace {
     const travel: readonly [number, number] | undefined =
       props.travel === undefined
         ? undefined
-        : [props.phases.time(props.travel[0]), props.phases.time(props.travel[1])];
+        : [
+            props.phases.time(props.travel[0]),
+            props.phases.time(props.travel[1]),
+          ];
     return prepareHumanTraceSwipe(context, {
       screen: props.screen,
       side: props.side,
@@ -348,7 +351,9 @@ export namespace AutoMovieMotionHumanTrace {
       prepareHumanBeneath(context);
     const postures: Map<number, IAutoMovieMotionHumanPosture> = new Map();
     function beneath(time: number): IAutoMovieMotionHumanPosture {
-      const known: IAutoMovieMotionHumanPosture | undefined = postures.get(time);
+      const known: IAutoMovieMotionHumanPosture | undefined = postures.get(
+        time,
+      );
       if (known !== undefined) return known;
       const posture: IAutoMovieMotionHumanPosture = readBeneath(time);
       postures.set(time, posture);
@@ -574,9 +579,7 @@ function holdAt(
   count: number,
 ): IHeld {
   const left: boolean = side === "left";
-  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
-    pose,
-  );
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(pose);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.rotation,
   );
@@ -637,4 +640,3 @@ function holdAt(
     offset,
   };
 }
-

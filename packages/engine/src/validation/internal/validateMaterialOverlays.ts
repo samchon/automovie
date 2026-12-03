@@ -2,6 +2,7 @@ import {
   IAutoMovieMaterialOverlay,
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
+
 import { MAXIMUM_OVERLAYS } from "./MAXIMUM_OVERLAYS";
 
 /**

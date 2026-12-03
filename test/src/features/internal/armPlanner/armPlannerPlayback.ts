@@ -7,16 +7,16 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
+import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/posture/internal/prepareClampHumanArmJoint";
 import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareEncodeHumanArm";
-import type { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 
 /** Report distal range violations and discontinuous joints in played motion. */

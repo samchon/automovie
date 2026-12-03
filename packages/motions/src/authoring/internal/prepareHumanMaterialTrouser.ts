@@ -25,9 +25,9 @@ import type {
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPerformanceSoftRims } from "../../perform/internal/prepareHumanPerformanceSoftRims";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
-import { prepareHumanPerformanceSoftRims } from "../../perform/internal/prepareHumanPerformanceSoftRims";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
 
@@ -67,9 +67,9 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     refuse("affordance", "opening", props.opening, "bind the named waistband particle to the holding hand");
 
   const side: AutoMovieHumanSide = props.limb === "leftLeg" ? "left" : "right";
-  const legBones: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>([
-    `${side}UpperLeg`, `${side}LowerLeg`, `${side}Foot`, `${side}Toes`,
-  ]);
+  const legBones: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
+    [`${side}UpperLeg`, `${side}LowerLeg`, `${side}Foot`, `${side}Toes`],
+  );
   if (domain.anchors.some(({ binding }): boolean => binding?.kind === "actor-bone" &&
     binding.actor === context.subject && legBones.has(binding.bone)) ||
     domain.colliders.some((collider): boolean => collider.kind === "body-capsule" &&
@@ -77,60 +77,110 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
       (legBones.has(collider.capsule.from) || legBones.has(collider.capsule.to))))
     refuse("affordance", "opening", props.opening, "solve the trouser opening independently of the threading leg");
 
-  const rims: ReadonlyMap<string, readonly number[]> = prepareHumanPerformanceSoftRims(domain)!;
+  const rims: ReadonlyMap<string, readonly number[]> = prepareHumanPerformanceSoftRims(
+    domain,
+  )!;
   const waistIndices: readonly number[] = rims.get(props.opening)!;
   const cuffIndices: readonly number[] = rims.get(trouser.cuff)!;
   if (cuffIndices.includes(waistMarker))
     refuse("affordance", "opening", trouser.cuff, "the cuff must be a different material boundary from the waistband");
   const waistAtOpening: readonly number[] = trouser.particles(offset + opening);
-  const cuffAtCrossing: readonly number[] = trouser.particles(offset + crossing);
-  const waist = measureHumanThreadOpening(waistIndices.map((index) => vertex(waistAtOpening, index)));
-  const cuffRim: readonly IAutoMovieVector3[] = cuffIndices.map((index) => vertex(cuffAtCrossing, index));
+  const cuffAtCrossing: readonly number[] = trouser.particles(
+    offset + crossing,
+  );
+  const waist = measureHumanThreadOpening(
+    waistIndices.map((index) => vertex(waistAtOpening, index)),
+  );
+  const cuffRim: readonly IAutoMovieVector3[] = cuffIndices.map((index) =>
+    vertex(cuffAtCrossing, index),
+  );
   const cuff = measureHumanThreadOpening(cuffRim);
   const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
-  const forwardFromWaist: IAutoMovieVector3 = vector.subtract(cuff.centre, waist.centre);
+  const forwardFromWaist: IAutoMovieVector3 = vector.subtract(
+    cuff.centre,
+    waist.centre,
+  );
   const axis: IAutoMovieVector3 =
-    vector.dot(cuff.normal, forwardFromWaist) >= 0 ? cuff.normal : vector.scale(cuff.normal, -1);
+    vector.dot(cuff.normal, forwardFromWaist) >= 0
+      ? cuff.normal
+      : vector.scale(cuff.normal, -1);
   const alignment: number = vector.dot(axis, waist.normal);
-  const separation: number = vector.dot(vector.subtract(waist.centre, cuff.centre), waist.normal);
+  const separation: number = vector.dot(
+    vector.subtract(waist.centre, cuff.centre),
+    waist.normal,
+  );
   const inlet: number = separation / alignment;
   if (vector.dot(cuff.normal, waist.normal) >= 0 || inlet >= 0)
     refuse("affordance", "opening", props.opening, "the waist must face outward before the selected cuff");
 
   const { ankle, rotation } = entry.feet[side];
   const toes: number | undefined = entry.posture.joints[`${side}Toes`]?.[0];
-  const toe: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "toe")(toes);
+  const toe: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "toe")(
+    toes,
+  );
   const heel: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "heel")();
   const localForward: IAutoMovieVector3 = vector.subtract(toe, heel);
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, localForward);
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    localForward,
+  );
   if (vector.dot(axis, forward) <= 0)
     refuse("affordance", "opening", trouser.cuff, "stage the cuff ahead of the seated foot");
   const localCentre: IAutoMovieVector3 = vector.mean([toe, heel]);
-  const offsetFromAnkle: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, localCentre);
+  const offsetFromAnkle: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    localCentre,
+  );
   const depth: number = body.measure.footLength / 2 + AutoMovieEngineFilmTolerance.SITE;
   const through = (distance: number): IAutoMovieVector3 =>
-    vector.subtract(vector.addScaled(cuff.centre, axis, distance), offsetFromAnkle);
+    vector.subtract(
+      vector.addScaled(cuff.centre, axis, distance),
+      offsetFromAnkle,
+    );
   const aligned: IAutoMovieVector3 = through(inlet - depth);
   const back: number = vector.dot(vector.subtract(aligned, ankle), axis);
   // A foot starting below the cloth first backs away from the waistband.
   // It then lifts on the entry side instead of cutting diagonally through it.
   const retreat: number | undefined = back < 0 ? ready / 2 : undefined;
-  const project = prepareProjection(cuff.centre, axis, vector.subtract(cuffRim[1]!, cuffRim[0]!));
-  const sampleTimes: number[] = [0, ready, opening, crossing, clear, end, ...(retreat === undefined ? [] : [retreat])];
+  const project = prepareProjection(
+    cuff.centre,
+    axis,
+    vector.subtract(cuffRim[1]!, cuffRim[0]!),
+  );
+  const sampleTimes: number[] = [
+    0,
+    ready,
+    opening,
+    crossing,
+    clear,
+    end,
+    ...(retreat === undefined ? [] : [retreat]),
+  ];
   const step: number = domain.solver.fixedStepDuration;
   for (let index: number = Math.floor(offset / step) + 1; index * step < offset + end; ++index) {
     const time: number = index * step - offset;
     if (time > 0 && time < end) sampleTimes.push(time);
   }
-  const samples: number[] = [...new Set(sampleTimes)].sort((a: number, b: number): number => a - b);
-  const clothKeys: Map<number, readonly number[]> = new Map(samples.map((time): readonly [number, readonly number[]] => [
-    time,
-    time === opening ? waistAtOpening
-      : time === crossing ? cuffAtCrossing : trouser.particles(offset + time),
-  ]));
+  const samples: number[] = [...new Set(sampleTimes)].sort(
+    (a: number, b: number): number => a - b,
+  );
+  const clothKeys: Map<number, readonly number[]> = new Map(
+    samples.map((time): readonly [number, readonly number[]] => [
+      time,
+      time === opening
+        ? waistAtOpening
+        : time === crossing
+          ? cuffAtCrossing
+          : trouser.particles(offset + time),
+    ]),
+  );
   const tube: ITrouserTube = prepareTube(
-    domain.indices, waistIndices, cuffIndices, project,
-    offset, clothKeys,
+    domain.indices,
+    waistIndices,
+    cuffIndices,
+    project,
+    offset,
+    clothKeys,
   );
 
   const bend: IAutoMovieVector3 =
@@ -138,13 +188,23 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   const keys: [number, IAutoMovieVector3][] = [[0, ankle]];
   if (retreat !== undefined)
     keys.push([retreat, vector.addScaled(ankle, axis, back)]);
-  keys.push([ready, aligned], [opening, through(inlet)], [crossing, through(0)], [clear, through(depth)]);
+  keys.push(
+    [ready, aligned],
+    [opening, through(inlet)],
+    [crossing, through(0)],
+    [clear, through(depth)],
+  );
   const track = prepareHumanLimbTrack({
-    body, limb: props.limb, start: 0, end,
+    body,
+    limb: props.limb,
+    start: 0,
+    end,
     command: "AutoMovieMotionHumanReach.thread",
     ...(context.work === undefined ? {} : { work: context.work }),
     keys: keys.map(([time, point], i) => ({
-      type: i === 0 || time === retreat || i === keys.length - 1 ? "stop" : "pass",
+      type: i === 0 || time === retreat || i === keys.length - 1
+        ? "stop"
+        : "pass",
       time,
       pose: entry.pose,
       goal: { point, rotation, bend, contact: localCentre, reach: "exact" },
@@ -203,19 +263,31 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   if (probes.length === 0)
     refuse("affordance", "limb", props.limb, "the threading leg needs physical shapes for its clearance");
   const checks: number[] = samples.flatMap((time, index) =>
-    index === 0 ? [time] : [(samples[index - 1]! + time) / 2, time]);
+    index === 0 ? [time] : [(samples[index - 1]! + time) / 2, time],
+  );
   const keyPoints: ReadonlyMap<number, IAutoMovieVector3> = new Map(keys);
   const footMisses: { time: number; distance: number; heading: number }[] = [];
   const blocked: IWallMiss[] = [];
   for (const time of checks) {
     const posture: IAutoMovieMotionHumanPosture = lay(time, [], entry.posture);
-    const faceAt: FaceAt = prepareFaceRead(tube.triangles, () => clothKeys.get(time) ?? trouser.particles(offset + time));
+    const faceAt: FaceAt = prepareFaceRead(
+      tube.triangles,
+      () => clothKeys.get(time) ?? trouser.particles(offset + time),
+    );
     const point: IAutoMovieVector3 | undefined = keyPoints.get(time);
     if (point !== undefined) {
       const foot: IAutoMovieRigidTransform = placeFoot(posture);
-      const observed: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(foot)(localCentre);
-      const distance: number = vector.distance(observed, vector.add(point, offsetFromAnkle));
-      const heading: number = vector.dot(axis, AutoMovieEngineQuaternion.rotateVector(foot.rotation, localForward));
+      const observed: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(foot)(
+        localCentre,
+      );
+      const distance: number = vector.distance(
+        observed,
+        vector.add(point, offsetFromAnkle),
+      );
+      const heading: number = vector.dot(
+        axis,
+        AutoMovieEngineQuaternion.rotateVector(foot.rotation, localForward),
+      );
       if (distance > AutoMovieEngineFilmTolerance.SITE || heading <= 0)
         footMisses.push({ time, distance, heading });
     }
@@ -225,18 +297,30 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
         blocked.push({ time: offset + time, bone: probe.bone, shape: probe.id, ...contact });
     }
   }
-  const wallMisses = { first: blocked[0], last: blocked.at(-1), count: blocked.length };
+  const wallMisses = {
+    first: blocked[0],
+    last: blocked.at(-1),
+    count: blocked.length,
+  };
   if (footMisses.length !== 0)
     refuse("reach", "times", { footMisses, wallMisses }, "the displayed foot cannot cross the trouser openings toe first");
   if (blocked.length !== 0) {
     const first = blocked[0]!;
     const last = blocked.at(-1)!;
-    refuse("affordance", "opening", wallMisses,
-      `the displayed leg intersects the cloth at ${blocked.length} checks: ${first.bone}/${first.shape} at face ${first.face}, ${first.gap.toFixed(4)} m at ${first.time.toFixed(3)} s; last ${last.bone}/${last.shape} at face ${last.face}, ${last.gap.toFixed(4)} m at ${last.time.toFixed(3)} s`);
+    refuse(
+      "affordance",
+      "opening",
+      wallMisses,
+      `the displayed leg intersects the cloth at ${blocked.length} checks: ${first.bone}/${first.shape} at face ${first.face}, ${first.gap.toFixed(4)} m at ${first.time.toFixed(3)} s; last ${last.bone}/${last.shape} at face ${last.face}, ${last.gap.toFixed(4)} m at ${last.time.toFixed(3)} s`,
+    );
   }
   return prepareHumanPart({
     tracks: [track],
-    events: [{ name: "opening", time: opening }, { name: "cuff", time: crossing }, { name: "clear", time: clear }],
+    events: [
+      { name: "opening", time: opening },
+      { name: "cuff", time: crossing },
+      { name: "clear", time: clear },
+    ],
   });
 }
 
@@ -255,7 +339,8 @@ function prepareTube(
   let min: number = Infinity;
   let max: number = -Infinity;
   const triangles: number[][] = Array.from(
-    { length: indices.length / 3 }, (_, i): number[] => indices.slice(i * 3, i * 3 + 3),
+    { length: indices.length / 3 },
+    (_, i): number[] => indices.slice(i * 3, i * 3 + 3),
   );
   const walls: IAutoMoviePropBox[] = triangles.map(emptyBox);
   let prior: { vertices: readonly IAutoMovieVector3[]; margin: number } | undefined;
@@ -297,8 +382,16 @@ function prepareTube(
     refuse("affordance", "opening", radius, "the cloth walls leave no clear straight trouser passage");
   const margin: number = AutoMovieEngineFilmTolerance.REFINEMENT;
   for (const wall of walls) {
-    addToBox(wall, { x: wall.min.x - margin, y: wall.min.y - margin, z: wall.min.z - margin });
-    addToBox(wall, { x: wall.max.x + margin, y: wall.max.y + margin, z: wall.max.z + margin });
+    addToBox(wall, {
+      x: wall.min.x - margin,
+      y: wall.min.y - margin,
+      z: wall.min.z - margin,
+    });
+    addToBox(wall, {
+      x: wall.max.x + margin,
+      y: wall.max.y + margin,
+      z: wall.max.z + margin,
+    });
   }
   return { min, max, radius, walls, triangles };
 }
@@ -319,20 +412,34 @@ function prepareFaceRead(
     const cached: IObservedFace | undefined = faces[index];
     if (cached !== undefined) return cached;
     positions ??= read();
-    const points: IAutoMovieVector3[] = indices[index]!.map((i) => vertex(positions!, i));
+    const points: IAutoMovieVector3[] = indices[index]!.map((i) =>
+      vertex(positions!, i),
+    );
     const [a, b, c] = points;
-    const normal: IAutoMovieVector3 = vector.cross(vector.subtract(b!, a!), vector.subtract(c!, a!));
+    const normal: IAutoMovieVector3 = vector.cross(
+      vector.subtract(b!, a!),
+      vector.subtract(c!, a!),
+    );
     if (vector.length(normal) === 0) return (faces[index] = { points });
-    const depth: IAutoMovieVector3 = vector.scale(vector.normalize(normal), AutoMovieEngineFilmTolerance.REFINEMENT / 2);
+    const depth: IAutoMovieVector3 = vector.scale(
+      vector.normalize(normal),
+      AutoMovieEngineFilmTolerance.REFINEMENT / 2,
+    );
     const centre: IAutoMovieVector3 = vector.mean(points);
     const geometry: ShapeContact = AutoMovieEnginePhysics.prepareShapeContact({
-      id: `cloth-face-${index}`, material: "cloth", kind: "hull", transform: IDENTITY,
+      id: `cloth-face-${index}`,
+      material: "cloth",
+      kind: "hull",
+      transform: IDENTITY,
       points: points.flatMap((point) => {
         const local: IAutoMovieVector3 = vector.subtract(point, centre);
         return [vector.add(local, depth), vector.subtract(local, depth)];
       }),
     });
-    const pose: IAutoMovieRigidTransform = { position: centre, rotation: IDENTITY.rotation };
+    const pose: IAutoMovieRigidTransform = {
+      position: centre,
+      rotation: IDENTITY.rotation,
+    };
     return (faces[index] = { geometry, pose, bounds: geometry.bounds(pose) });
   };
 }
@@ -356,17 +463,27 @@ function addToBox(box: IAutoMoviePropBox, point: IAutoMovieVector3): void {
 /** Read one world-space physical particle from the packed cloth sample. */
 function vertex(points: readonly number[], index: number): IAutoMovieVector3 {
   const position: number = index * 3;
-  return { x: points[position]!, y: points[position + 1]!, z: points[position + 2]! };
+  return {
+    x: points[position]!,
+    y: points[position + 1]!,
+    z: points[position + 2]!,
+  };
 }
 
 /** Read the cloth corridor's radial and axial coordinates. */
 function prepareProjection(origin: IAutoMovieVector3, axis: IAutoMovieVector3, edge: IAutoMovieVector3): Projection {
   const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
-  const x: IAutoMovieVector3 = vector.normalize(vector.addScaled(edge, axis, -vector.dot(edge, axis)));
+  const x: IAutoMovieVector3 = vector.normalize(
+    vector.addScaled(edge, axis, -vector.dot(edge, axis)),
+  );
   const y: IAutoMovieVector3 = vector.cross(axis, x);
   return (point: IAutoMovieVector3): IAutoMovieVector3 => {
     const relative: IAutoMovieVector3 = vector.subtract(point, origin);
-    return { x: vector.dot(relative, x), y: vector.dot(relative, y), z: vector.dot(relative, axis) };
+    return {
+      x: vector.dot(relative, x),
+      y: vector.dot(relative, y),
+      z: vector.dot(relative, axis),
+    };
   };
 }
 
@@ -399,7 +516,10 @@ function refuse(
   reason: string,
 ): never {
   throw new AutoMovieMotionHumanRefusal({
-    kind, axis, value, reason,
+    kind,
+    axis,
+    value,
+    reason,
     fix: "stage a reachable seated foot and hold a clear waistband and cuff in sequence",
   });
 }
@@ -445,5 +565,6 @@ interface ITrouserTube {
 }
 
 const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
 };

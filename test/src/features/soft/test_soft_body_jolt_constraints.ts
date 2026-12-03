@@ -365,11 +365,13 @@ function backStopKeepsClothOutOfBody(): void {
       AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain }).success,
     );
     let deepest: number = -Infinity;
-    const simulate = AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
-      domain,
-      subjectIndex: 0,
-      maxSubjects: 1,
-    });
+    const simulate = AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody(
+      {
+        domain,
+        subjectIndex: 0,
+        maxSubjects: 1,
+      },
+    );
     for (let step: number = 1; step <= steps; ++step) {
       const positions: number[] = simulate({
         step,
@@ -471,12 +473,14 @@ function foldedSkinUsesIncidentUnitNormals(): void {
       },
       skin: {
         actor: "actor",
-        particles: particles.map((particle): IAutoMovieSoftSkin.IParticle => ({
-          particle,
-          weights: [{ bone: "chest", weight: 1 }],
-          maxDistance: 1,
-          backStop: { distance: 0, radius },
-        })),
+        particles: particles.map(
+          (particle): IAutoMovieSoftSkin.IParticle => ({
+            particle,
+            weights: [{ bone: "chest", weight: 1 }],
+            maxDistance: 1,
+            backStop: { distance: 0, radius },
+          }),
+        ),
       },
     };
     return AutoMovieEngineSoftBody.prepareSimulateSoftBodyWithBoundaries(domain)(

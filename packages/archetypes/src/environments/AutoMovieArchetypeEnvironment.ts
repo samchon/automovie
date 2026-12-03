@@ -937,8 +937,7 @@ function terrainBase(
   return {
     rule,
     pitch: Infinity,
-    sample: ({ x, z }: ITerrainBaseSamplePropsShape): number =>
-      height(x, z),
+    sample: ({ x, z }: ITerrainBaseSamplePropsShape): number => height(x, z),
   };
 }
 

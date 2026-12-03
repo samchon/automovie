@@ -266,7 +266,10 @@ export namespace AutoMovieEngineConstructionSplitBand {
         value: {
           point: made.value.point,
           first: AutoMovieEngineSolidVector.scale(made.value.first, lambda),
-          second: AutoMovieEngineSolidVector.scale(made.value.second, lambda * lambda),
+          second: AutoMovieEngineSolidVector.scale(
+            made.value.second,
+            lambda * lambda,
+          ),
         },
       };
     }
@@ -319,7 +322,10 @@ export namespace AutoMovieEngineConstructionSplitBand {
           ? (-input.host.into * AutoMovieEngineSolidVector.dot(jet.u, jet.v)) / AutoMovieEngineSolidVector.dot(jet.v, jet.v)
           : 0;
       const hostSpeed: number = AutoMovieEngineSolidVector.norm(
-        AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(jet.u, input.host.into), AutoMovieEngineSolidVector.scale(jet.v, across)),
+        AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(jet.u, input.host.into),
+          AutoMovieEngineSolidVector.scale(jet.v, across),
+        ),
       );
       if (hostSpeed <= 0)
         return {
@@ -345,8 +351,12 @@ export namespace AutoMovieEngineConstructionSplitBand {
       const w: number = turn(d);
       const lateral: AutoMovieVector3Tuple | null = ruling[seamIndex] ?? null;
       if (w === 0 || lateral === null) return { success: true, value: own };
-      const ahead: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(own.first);
-      const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(jet.u, jet.v));
+      const ahead: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        own.first,
+      );
+      const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.cross(jet.u, jet.v),
+      );
       if (ahead === null || normal === null)
         return {
           success: false,
@@ -354,8 +364,17 @@ export namespace AutoMovieEngineConstructionSplitBand {
         };
       const side: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
         AutoMovieEngineSolidVector.sub(
-          AutoMovieEngineSolidVector.sub(lateral, AutoMovieEngineSolidVector.scale(normal, AutoMovieEngineSolidVector.dot(lateral, normal))),
-          AutoMovieEngineSolidVector.scale(ahead, AutoMovieEngineSolidVector.dot(lateral, ahead)),
+          AutoMovieEngineSolidVector.sub(
+            lateral,
+            AutoMovieEngineSolidVector.scale(
+              normal,
+              AutoMovieEngineSolidVector.dot(lateral, normal),
+            ),
+          ),
+          AutoMovieEngineSolidVector.scale(
+            ahead,
+            AutoMovieEngineSolidVector.dot(lateral, ahead),
+          ),
         ),
       );
       if (side === null)
@@ -369,7 +388,10 @@ export namespace AutoMovieEngineConstructionSplitBand {
         value: {
           point: own.point,
           first: AutoMovieEngineSolidVector.scale(
-            AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(ahead, Math.cos(angle)), AutoMovieEngineSolidVector.scale(side, Math.sin(angle))),
+            AutoMovieEngineSolidVector.add(
+              AutoMovieEngineSolidVector.scale(ahead, Math.cos(angle)),
+              AutoMovieEngineSolidVector.scale(side, Math.sin(angle)),
+            ),
             L,
           ),
           second: AutoMovieEngineSolidVector.scale(own.second, 1 - w),
@@ -378,7 +400,10 @@ export namespace AutoMovieEngineConstructionSplitBand {
     }
     const first: IAutoMovieSolidSurface.IJet = jets[0]!;
     const outward: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(first.u, first.v), input.host.surface.orientation),
+      AutoMovieEngineSolidVector.scale(
+        AutoMovieEngineSolidVector.cross(first.u, first.v),
+        input.host.surface.orientation,
+      ),
     );
     if (outward === null)
       return {
@@ -440,7 +465,11 @@ export namespace AutoMovieEngineConstructionSplitBand {
   ): IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip> {
     const n: number = loop.length;
     const correspondenceResult: ReturnType<typeof AutoMovieEngineConstructionPortCurve.correspondence> =
-      AutoMovieEngineConstructionPortCurve.correspondence(child, loop, correspondence);
+      AutoMovieEngineConstructionPortCurve.correspondence(
+        child,
+        loop,
+        correspondence,
+      );
     if (!correspondenceResult.success) {
       if (trace !== undefined)
         AutoMovieEngineConstructionSplitBandTrace.emit(trace, {
@@ -459,7 +488,10 @@ export namespace AutoMovieEngineConstructionSplitBand {
         station,
         childPhases[k]!,
       );
-      const chord: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(far.p, loop[k]!);
+      const chord: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+        far.p,
+        loop[k]!,
+      );
       const L: number = AutoMovieEngineSolidVector.norm(chord);
       const childSpeed: number = AutoMovieEngineSolidVector.norm(far.u);
       if (L <= 0 || childSpeed <= 0) {
@@ -826,8 +858,12 @@ export namespace AutoMovieEngineConstructionSplitBand {
       b: AutoMovieVector3Tuple,
       c: AutoMovieVector3Tuple,
     ): number {
-      const u: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(b, a));
-      const v: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(c, b));
+      const u: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.sub(b, a),
+      );
+      const v: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.sub(c, b),
+      );
       return u === null || v === null
         ? 0
         : (Math.acos(Math.max(-1, Math.min(1, AutoMovieEngineSolidVector.dot(u, v)))) * 180) / Math.PI;
@@ -898,23 +934,42 @@ export namespace AutoMovieEngineConstructionSplitBand {
     // facing out along the end normal). A ruling along the end normal would
     // send both bands off the chord in the same direction: two sheets
     // tangent back to back, a tent along the seam.
-    const along: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.sub(start, finish));
+    const along: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.sub(start, finish),
+    );
     const toward: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
       ring[Math.floor(m / 2)]!.p,
-      AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.add(start, finish), 0.5),
+      AutoMovieEngineSolidVector.scale(
+        AutoMovieEngineSolidVector.add(start, finish),
+        0.5,
+      ),
     );
     // A curved seam's ruling: the seam plane's normal toward this band's arc.
     const lateral: AutoMovieVector3Tuple | null =
       seam !== undefined
         ? AutoMovieEngineSolidVector.dot(seam.curve.normal, toward) === 0
           ? null
-          : AutoMovieEngineSolidVector.scale(seam.curve.normal, Math.sign(AutoMovieEngineSolidVector.dot(seam.curve.normal, toward)))
+          : AutoMovieEngineSolidVector.scale(
+              seam.curve.normal,
+              Math.sign(
+                AutoMovieEngineSolidVector.dot(seam.curve.normal, toward),
+              ),
+            )
         : along === null
           ? null
           : AutoMovieEngineSolidVector.unit(
               AutoMovieEngineSolidVector.sub(
-                AutoMovieEngineSolidVector.sub(toward, AutoMovieEngineSolidVector.scale(along, AutoMovieEngineSolidVector.dot(toward, along))),
-                AutoMovieEngineSolidVector.scale(input.normal, AutoMovieEngineSolidVector.dot(toward, input.normal)),
+                AutoMovieEngineSolidVector.sub(
+                  toward,
+                  AutoMovieEngineSolidVector.scale(
+                    along,
+                    AutoMovieEngineSolidVector.dot(toward, along),
+                  ),
+                ),
+                AutoMovieEngineSolidVector.scale(
+                  input.normal,
+                  AutoMovieEngineSolidVector.dot(toward, input.normal),
+                ),
               ),
             );
     if (lateral === null)
@@ -969,7 +1024,10 @@ export namespace AutoMovieEngineConstructionSplitBand {
           value: {
             point: loop[k]!,
             first: AutoMovieEngineSolidVector.scale(
-              AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(ruling, Math.cos(angle)), AutoMovieEngineSolidVector.scale(away, Math.sin(angle))),
+              AutoMovieEngineSolidVector.add(
+                AutoMovieEngineSolidVector.scale(ruling, Math.cos(angle)),
+                AutoMovieEngineSolidVector.scale(away, Math.sin(angle)),
+              ),
               L,
             ),
             second: [0, 0, 0],
@@ -996,7 +1054,9 @@ export namespace AutoMovieEngineConstructionSplitBand {
       // host's tangent plane (the ruling's part square to the host normal and
       // to the ribbon). Read the second derivative in that turned direction
       // on the same host surface.
-      const ahead: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(own.first);
+      const ahead: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        own.first,
+      );
       const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
         AutoMovieEngineSolidVector.cross(ring[k]!.u, ring[k]!.v),
       );
@@ -1007,8 +1067,17 @@ export namespace AutoMovieEngineConstructionSplitBand {
         };
       const side: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
         AutoMovieEngineSolidVector.sub(
-          AutoMovieEngineSolidVector.sub(ruling, AutoMovieEngineSolidVector.scale(normal, AutoMovieEngineSolidVector.dot(ruling, normal))),
-          AutoMovieEngineSolidVector.scale(ahead, AutoMovieEngineSolidVector.dot(ruling, ahead)),
+          AutoMovieEngineSolidVector.sub(
+            ruling,
+            AutoMovieEngineSolidVector.scale(
+              normal,
+              AutoMovieEngineSolidVector.dot(ruling, normal),
+            ),
+          ),
+          AutoMovieEngineSolidVector.scale(
+            ahead,
+            AutoMovieEngineSolidVector.dot(ruling, ahead),
+          ),
         ),
       );
       if (side === null)
@@ -1041,7 +1110,10 @@ export namespace AutoMovieEngineConstructionSplitBand {
     }
     // The outward side: the host's outward normal at column 0.
     const outward: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(ring[0]!.u, ring[0]!.v), input.host.surface.orientation),
+      AutoMovieEngineSolidVector.scale(
+        AutoMovieEngineSolidVector.cross(ring[0]!.u, ring[0]!.v),
+        input.host.surface.orientation,
+      ),
     );
     if (outward === null)
       return {
@@ -1239,20 +1311,53 @@ export namespace AutoMovieEngineConstructionSplitBand {
     const a: AutoMovieVector3Tuple = column.start.point;
     const b: AutoMovieVector3Tuple = column.end.point;
     const chord: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(b, a);
-    const a1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(column.start.first, f);
-    const a2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(column.start.second, f * f);
-    const b1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(column.end.first, f);
-    const b2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(column.end.second, f * f);
+    const a1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      column.start.first,
+      f,
+    );
+    const a2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      column.start.second,
+      f * f,
+    );
+    const b1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      column.end.first,
+      f,
+    );
+    const b2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      column.end.second,
+      f * f,
+    );
     const controls: AutoMovieVector3Tuple[] = [
       a,
-      AutoMovieEngineSolidVector.add(a, AutoMovieEngineSolidVector.scale(a1, 1 / 5)),
-      AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.add(a, AutoMovieEngineSolidVector.scale(a1, 2 / 5)), AutoMovieEngineSolidVector.scale(a2, 1 / 20)),
-      AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.add(b, AutoMovieEngineSolidVector.scale(b1, -2 / 5)), AutoMovieEngineSolidVector.scale(b2, 1 / 20)),
-      AutoMovieEngineSolidVector.add(b, AutoMovieEngineSolidVector.scale(b1, -1 / 5)),
+      AutoMovieEngineSolidVector.add(
+        a,
+        AutoMovieEngineSolidVector.scale(a1, 1 / 5),
+      ),
+      AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.add(
+          a,
+          AutoMovieEngineSolidVector.scale(a1, 2 / 5),
+        ),
+        AutoMovieEngineSolidVector.scale(a2, 1 / 20),
+      ),
+      AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.add(
+          b,
+          AutoMovieEngineSolidVector.scale(b1, -2 / 5),
+        ),
+        AutoMovieEngineSolidVector.scale(b2, 1 / 20),
+      ),
+      AutoMovieEngineSolidVector.add(
+        b,
+        AutoMovieEngineSolidVector.scale(b1, -1 / 5),
+      ),
       b,
     ];
     const along: number[] = controls.map((p: AutoMovieVector3Tuple): number =>
-      AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, a), chord),
+      AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(p, a),
+        chord,
+      ),
     );
     return along.every(
       (x: number, i: number): boolean => i === 0 || x >= along[i - 1]!,
@@ -1341,9 +1446,13 @@ export namespace AutoMovieEngineConstructionSplitBand {
     let hadPredicate: boolean = false;
     for (let pass: number = 0; pass < 64; ++pass) {
       const observedOwn: IAutoMovieConstructionSplitBandTrace.ITarget[] =
-        trace === undefined ? [] : AutoMovieEngineConstructionSplitBandTrace.targets(own, backward);
+        trace === undefined
+          ? []
+          : AutoMovieEngineConstructionSplitBandTrace.targets(own, backward);
       const observedGoal: IAutoMovieConstructionSplitBandTrace.ITarget[] =
-        trace === undefined ? [] : AutoMovieEngineConstructionSplitBandTrace.targets(goal, backward);
+        trace === undefined
+          ? []
+          : AutoMovieEngineConstructionSplitBandTrace.targets(goal, backward);
       const adjustments: IAutoMovieConstructionSplitBandTrace.IAdjustment[] =
         [];
       const envelope: number[] = columns.map(
@@ -1536,4 +1645,3 @@ export namespace AutoMovieEngineConstructionSplitBand {
     ][];
   }
 }
-

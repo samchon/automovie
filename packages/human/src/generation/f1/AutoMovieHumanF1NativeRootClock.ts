@@ -1,4 +1,7 @@
-import { AutoMovieEngineSplineCurve, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineSplineCurve,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -61,8 +64,7 @@ export namespace AutoMovieHumanF1NativeRootClock {
     what: string,
   ): IGraph {
     const n: number = values.length;
-    if (n < 4)
-      throw new Error(what + " needs complete controls");
+    if (n < 4) throw new Error(what + " needs complete controls");
     for (let k: number = 1; k <= n; k++)
       if (
         sense *
@@ -216,8 +218,16 @@ export namespace AutoMovieHumanF1NativeRootClock {
       values.map((point: V): [number, number] => [point[2], 0]),
     );
     return (c: number): V => {
-      const p: ReturnType<typeof AutoMovieEngineSplineCurve.jet> = AutoMovieEngineSplineCurve.jet(xy, values.length, c);
-      return [p[0], p[1], AutoMovieEngineSplineCurve.jet(zz, values.length, c)[0]];
+      const p: ReturnType<typeof AutoMovieEngineSplineCurve.jet> = AutoMovieEngineSplineCurve.jet(
+        xy,
+        values.length,
+        c,
+      );
+      return [
+        p[0],
+        p[1],
+        AutoMovieEngineSplineCurve.jet(zz, values.length, c)[0],
+      ];
     };
   }
 
@@ -235,8 +245,16 @@ export namespace AutoMovieHumanF1NativeRootClock {
       values.map((point: V): [number, number] => [point[2], 0]),
     );
     return (c: number): { p: V; first: V; second: V } => {
-      const a: ReturnType<typeof AutoMovieEngineSplineCurve.jet> = AutoMovieEngineSplineCurve.jet(xy, values.length, c),
-        b: ReturnType<typeof AutoMovieEngineSplineCurve.jet> = AutoMovieEngineSplineCurve.jet(zz, values.length, c);
+      const a: ReturnType<typeof AutoMovieEngineSplineCurve.jet> = AutoMovieEngineSplineCurve.jet(
+        xy,
+        values.length,
+        c,
+      ),
+        b: ReturnType<typeof AutoMovieEngineSplineCurve.jet> = AutoMovieEngineSplineCurve.jet(
+          zz,
+          values.length,
+          c,
+        );
       return {
         p: [a[0], a[1], b[0]],
         first: [a[2], a[3], b[2]],
@@ -246,7 +264,11 @@ export namespace AutoMovieHumanF1NativeRootClock {
   }
 
   /** The result of the result of `vectorJet`. */
-  export interface IVectorJetResult { p: V; first: V; second: V }
+  export interface IVectorJetResult {
+    p: V;
+    first: V;
+    second: V;
+  }
 
   const turn: number = 2 * Math.PI;
 }

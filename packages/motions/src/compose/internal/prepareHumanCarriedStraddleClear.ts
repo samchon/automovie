@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -6,13 +5,14 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieVector3,
   IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
-import { HUMAN_CARRIED_STRADDLE_KNEES } from "./HUMAN_CARRIED_STRADDLE_KNEES";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import { HUMAN_CARRIED_STRADDLE_KNEES } from "./HUMAN_CARRIED_STRADDLE_KNEES";
+import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 
 /*
  * The exact collision check for the straddling key pose.

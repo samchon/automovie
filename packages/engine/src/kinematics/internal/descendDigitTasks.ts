@@ -1,4 +1,5 @@
 import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /*

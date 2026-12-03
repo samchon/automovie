@@ -2,9 +2,10 @@ import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
   IAutoMoviePose,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*

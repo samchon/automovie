@@ -1,4 +1,6 @@
 import {
+  IAutoMovieMesh,
+  IAutoMovieRenderModelCost,
   type AutoMovieRenderMetric,
   type IAutoMovieAffordance,
   type IAutoMovieCompiledInstancePrototype,
@@ -10,13 +12,11 @@ import {
   type IAutoMovieMeasureRenderInventory,
   type IAutoMovieMeasureRenderPopulation,
   type IAutoMovieMeasureRenderSimulation,
-  IAutoMovieMesh,
   type IAutoMovieModel,
   type IAutoMoviePlantingBudget,
   type IAutoMovieRealizeGeometry,
   type IAutoMovieRenderAnalysisGap,
   type IAutoMovieRenderInventory,
-  IAutoMovieRenderModelCost,
   type IAutoMovieRenderOwnerCost,
   type IAutoMovieRenderPrototypeCost,
   type IAutoMovieRenderSubject,
@@ -34,25 +34,25 @@ import {
   type IAutoMovieTessellation,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineRenderMeasureTypes } from "./AutoMovieEngineRenderMeasureTypes";
-import { AutoMovieEnginePositionBytes } from "./AutoMovieEnginePositionBytes";
-import { AutoMovieEngineNormalBytes } from "./AutoMovieEngineNormalBytes";
-import { AutoMovieEngineUvBytes } from "./AutoMovieEngineUvBytes";
-import { AutoMovieEngineSkinBytes } from "./AutoMovieEngineSkinBytes";
-import { AutoMovieEngineIndexBytes } from "./AutoMovieEngineIndexBytes";
-import { AutoMovieEngineRenderTarget } from "./AutoMovieEngineRenderTarget";
-import { AutoMovieEngineRenderSemanticMask } from "./AutoMovieEngineRenderSemanticMask";
-import { AutoMovieEngineRenderMaterial } from "./AutoMovieEngineRenderMaterial";
-import { measureRenderTextures } from "./internal/measureRenderTextures";
-import { measureRenderGeometryBytes } from "./internal/measureRenderGeometryBytes";
-import { measureRenderPasses } from "./internal/measureRenderPasses";
 import { AutoMovieEngineFluid } from "../fluid/AutoMovieEngineFluid";
-import { AutoMovieEngineFlowBytes } from "./AutoMovieEngineFlowBytes";
-import { AutoMovieEngineRenderTexture } from "./AutoMovieEngineRenderTexture";
-import { measureFilmResponseTargets } from "./internal/measureFilmResponseTargets";
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEnginePlanting } from "../soft/AutoMovieEnginePlanting";
 import { AutoMovieEngineSoftBody } from "../soft/AutoMovieEngineSoftBody";
-import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEngineFlowBytes } from "./AutoMovieEngineFlowBytes";
+import { AutoMovieEngineIndexBytes } from "./AutoMovieEngineIndexBytes";
+import { AutoMovieEngineNormalBytes } from "./AutoMovieEngineNormalBytes";
+import { AutoMovieEnginePositionBytes } from "./AutoMovieEnginePositionBytes";
+import { AutoMovieEngineRenderMaterial } from "./AutoMovieEngineRenderMaterial";
+import type { AutoMovieEngineRenderMeasureTypes } from "./AutoMovieEngineRenderMeasureTypes";
+import { AutoMovieEngineRenderSemanticMask } from "./AutoMovieEngineRenderSemanticMask";
+import { AutoMovieEngineRenderTarget } from "./AutoMovieEngineRenderTarget";
+import { AutoMovieEngineRenderTexture } from "./AutoMovieEngineRenderTexture";
+import { AutoMovieEngineSkinBytes } from "./AutoMovieEngineSkinBytes";
+import { AutoMovieEngineUvBytes } from "./AutoMovieEngineUvBytes";
+import { measureFilmResponseTargets } from "./internal/measureFilmResponseTargets";
+import { measureRenderGeometryBytes } from "./internal/measureRenderGeometryBytes";
+import { measureRenderPasses } from "./internal/measureRenderPasses";
+import { measureRenderTextures } from "./internal/measureRenderTextures";
 
 /** Public operations for Auto Movie Engine Render Measure. */
 export namespace AutoMovieEngineRenderMeasure {
@@ -192,10 +192,9 @@ export namespace AutoMovieEngineRenderMeasure {
     const nodeIndex: Map<string, IAutoMovieSemanticMaskEntry> =
       AutoMovieEngineRenderSemanticMask.autoMovieSemanticMaskNodeIndex(mask);
     const byId: Map<string, IAutoMovieModel> = new Map(
-      subject.models.map((model: IAutoMovieModel): [string, IAutoMovieModel] => [
-        model.id,
-        model,
-      ]),
+      subject.models.map(
+        (model: IAutoMovieModel): [string, IAutoMovieModel] => [model.id, model],
+      ),
     );
     function model(id: string, cited: string): IAutoMovieModel {
       const found: IAutoMovieModel | undefined = byId.get(id);
@@ -570,7 +569,9 @@ export namespace AutoMovieEngineRenderMeasure {
       let groundVertices: number = 0;
       let groundDraws: number = 0;
       for (const surface of space.surfaces) {
-        const mesh: IAutoMovieTessellation | null = AutoMovieEngineGeometry.tessellateSurface(surface);
+        const mesh: IAutoMovieTessellation | null = AutoMovieEngineGeometry.tessellateSurface(
+          surface,
+        );
         if (mesh === null) continue;
         ++groundDraws;
         groundTriangles += mesh.indices.length / 3;
@@ -826,7 +827,9 @@ export namespace AutoMovieEngineRenderMeasure {
       // geometry changes. A lattice one particle wide holds no quad, so it is a
       // cord, it draws nothing, and the viewer hides it rather than submitting a
       // degenerate mesh.
-      const cost: IAutoMovieSoftBodyBudget = AutoMovieEngineSoftBody.softBodyBudget(panel.domain);
+      const cost: IAutoMovieSoftBodyBudget = AutoMovieEngineSoftBody.softBodyBudget(
+        panel.domain,
+      );
       const panelVertices: number = cost.particles;
       const panelTriangles: number = cost.triangles;
       const panelDraws: 1 | 0 = panelTriangles === 0 ? 0 : 1;
@@ -855,10 +858,12 @@ export namespace AutoMovieEngineRenderMeasure {
     for (const planting of subject.plantings ?? []) {
       const owner: string = `planting:${planting.cluster.id}`;
       const source: string = `plantings["${planting.cluster.id}"]`;
-      const budget: IAutoMoviePlantingBudget = AutoMovieEnginePlanting.plantingBudget({
-        domain: planting.domain,
-        cluster: planting.cluster,
-      });
+      const budget: IAutoMoviePlantingBudget = AutoMovieEnginePlanting.plantingBudget(
+        {
+          domain: planting.domain,
+          cluster: planting.cluster,
+        },
+      );
       // Two instanced batches, never two draws per member: that is the whole
       // reason a bed of forty ferns is affordable. A batch with no instance is
       // never built, or is hidden, so it submits nothing and binds nothing.
@@ -1054,10 +1059,9 @@ export namespace AutoMovieEngineRenderMeasure {
       ),
     );
     const models: Map<string, IAutoMovieModel> = new Map(
-      subject.models.map((model: IAutoMovieModel): [string, IAutoMovieModel] => [
-        model.id,
-        model,
-      ]),
+      subject.models.map(
+        (model: IAutoMovieModel): [string, IAutoMovieModel] => [model.id, model],
+      ),
     );
     const tracks: AutoMovieEngineRenderMeasureTypes.IFeedTrack[] = [];
     for (const track of subject.surfaceGraphics ?? []) {
@@ -1101,7 +1105,11 @@ export namespace AutoMovieEngineRenderMeasure {
       let bytes: number = 0;
       let targets: number = 0;
       for (const layer of feeds.flat()) {
-        const width: number = AutoMovieEngineRenderTexture.autoMovieSurfaceFeedWidth(layer, faceWidth, faceDepth);
+        const width: number = AutoMovieEngineRenderTexture.autoMovieSurfaceFeedWidth(
+          layer,
+          faceWidth,
+          faceDepth,
+        );
         bytes += width * layer.pixels * FEED_BYTES_PER_PIXEL;
         targets += 1;
         if (subject.film === undefined) continue;

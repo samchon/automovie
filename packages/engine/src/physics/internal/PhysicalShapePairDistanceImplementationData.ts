@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
 import { physicalHullEdges } from "./physicalHullEdges";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 export namespace PhysicalShapePairDistanceImplementationData {
   /* Corner bits select the positive X, Y and Z half-extents. */
@@ -76,7 +76,9 @@ export namespace PhysicalShapePairDistanceImplementationData {
       };
     }
     if (shape.kind === "hull") {
-      const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysics.physicalShapeHull(shape);
+      const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysics.physicalShapeHull(
+        shape,
+      );
       return { segments: hull.edges ?? physicalHullEdges(hull), radius: 0 };
     }
     shape satisfies never;

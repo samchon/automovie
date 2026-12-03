@@ -95,7 +95,10 @@ function checkThresholdPlateau(): void {
 /** Observe a force pulse at the midpoint of a full or partial held step. */
 function checkMidpointPulse(): void {
   const h: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-  for (const [from, width] of [[0, h], [h, h / 4]] as const) {
+  for (const [from, width] of [
+    [0, h],
+    [h, h / 4],
+  ] as const) {
     const on: number = from + width / 4;
     const off: number = from + (3 * width) / 4;
     const end: number = from + width;
@@ -128,7 +131,10 @@ function checkRestart(): void {
       return t < 0.5 || (t >= 2 && t < 2.5) ? 7 : 0;
     },
   });
-  for (const [stop, held, distance] of [[0.875, 1, 0.65625], [2.875, 4, 1.3125]] as const) {
+  for (const [stop, held, distance] of [
+    [0.875, 1, 0.65625],
+    [2.875, 4, 1.3125],
+  ] as const) {
     const knot: number = path.times.find((t: number): boolean =>
       nclose(t, stop, 1e-12),
     )!;

@@ -1,5 +1,5 @@
 import { TestValidator } from "@nestia/e2e";
-import { type AutoMovieCliCaptureHost, AutoMovieCliPage } from "automovie";
+import { AutoMovieCliPage, type AutoMovieCliCaptureHost } from "automovie";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";

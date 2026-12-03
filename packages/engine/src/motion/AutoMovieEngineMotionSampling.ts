@@ -1,23 +1,24 @@
 import {
   AutoMovieArkitChannel,
-  type AutoMovieEasing,
   AutoMovieExpressionPreset,
   AutoMovieHumanoidBone,
-  type AutoMovieMotionLoop,
-  type AutoMovieMotionSampleSide,
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
-  type IAutoMovieInertializeOffset,
   IAutoMovieJointPose,
   IAutoMovieKeyframe,
-  type IAutoMovieMinimumJerk,
   IAutoMovieMotion,
+  IAutoMoviePose,
+  IAutoMovieTransform,
+  type AutoMovieEasing,
+  type AutoMovieMotionLoop,
+  type AutoMovieMotionSampleSide,
+  type IAutoMovieInertializeOffset,
+  type IAutoMovieMinimumJerk,
   type IAutoMovieMotionFrameSample,
   type IAutoMovieMotionInterval,
   type IAutoMovieMotionPreparationSuccess,
   type IAutoMovieMotionSample,
   type IAutoMovieMotionTimePlacement,
-  IAutoMoviePose,
   type IAutoMoviePoseJointCodec,
   type IAutoMoviePoseLayer,
   type IAutoMoviePoseRig,
@@ -25,13 +26,12 @@ import {
   type IAutoMovieQuaternion,
   type IAutoMovieRandom,
   type IAutoMovieRigidTransform,
-  IAutoMovieTransform,
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "../kinematics/AutoMovieEngineBoneNames";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -40,8 +40,8 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { readRotationVectorExponential } from "../math/internal/readRotationVectorExponential";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareCarriedClockShare } from "./internal/prepareCarriedClockShare";
 import { SeededSmoothNoiseInternal } from "./internal/SeededSmoothNoiseInternal";
+import { prepareCarriedClockShare } from "./internal/prepareCarriedClockShare";
 
 /** Public operations for Auto Movie Engine Motion Sampling. */
 export namespace AutoMovieEngineMotionSampling {
@@ -337,9 +337,7 @@ export namespace AutoMovieEngineMotionSampling {
       const instant: IAutoMoviePose =
         continued === undefined ? pose : continued(t);
       const a: IAutoMoviePose = read(t + sign * step);
-      const b: IAutoMoviePose = read(
-        both ? t - step : t + 2 * sign * step,
-      );
+      const b: IAutoMoviePose = read(both ? t - step : t + 2 * sign * step);
       const posedA: IPosed = posed(a);
       const posedB: IPosed = posed(b);
       const posedInstant: IPosed = posed(instant);
@@ -528,7 +526,10 @@ export namespace AutoMovieEngineMotionSampling {
       motion,
       (_key, index) => angles[index]!.endpoint,
       (_lo, _hi, index) => {
-        const angle = prepareLerpAxis(angles[index]!.interior, angles[index + 1]!.interior);
+        const angle = prepareLerpAxis(
+          angles[index]!.interior,
+          angles[index + 1]!.interior,
+        );
         return (u): number => angle(u) ?? 0;
       },
     );

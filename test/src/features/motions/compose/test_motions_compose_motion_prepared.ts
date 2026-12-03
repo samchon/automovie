@@ -4,12 +4,6 @@ import type { IMotionPreparedValue } from "../../../../../packages/motions/src/c
 import { motionPrepared } from "../../../../../packages/motions/src/compose/internal/motionPrepared";
 import { throwsError } from "../../internal/throwsError";
 
-/** A built value: the count of builds when it was made. */
-interface IBuilt {
-  /** The build's ordinal. */
-  ordinal: number;
-}
-
 /**
  * A plan reads fresh input until preparation succeeds, then shares the
  * committed value until clearance or another preparation.
@@ -82,4 +76,10 @@ export function test_motions_compose_motion_prepared(): void {
     "successful retry commits the current input",
     first.input === 1 && second.input === 2 && replacement.read() === second,
   );
+}
+
+/** A built value: the count of builds when it was made. */
+interface IBuilt {
+  /** The build's ordinal. */
+  ordinal: number;
 }

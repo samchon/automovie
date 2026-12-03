@@ -1,9 +1,10 @@
 import {
+  IAutoMovieVector3,
   type IAutoMoviePlacedContact,
   type IAutoMoviePlacedContactGripProps,
   type IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";

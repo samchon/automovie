@@ -3,15 +3,15 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
-import type { SupportContactForm } from "./SupportContactForm";
 import type { ISupportPlanKey } from "./ISupportPlanKey";
 import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { SupportContactForm } from "./SupportContactForm";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
 /*
  * The sole socket each floor foot holds through its window: its ball, the point
@@ -49,9 +49,7 @@ export function prepareSupportHeldSocket(
           form(contact)(key.place(contact)).bearing !== undefined,
       );
       if (feet.length === 0) continue;
-      const bones: IAutoMovieResolvedBones = bonesOf(
-        resolve(key.posture).pose,
-      );
+      const bones: IAutoMovieResolvedBones = bonesOf(resolve(key.posture).pose);
       for (const contact of feet) {
         const [heel, ball] = (
           contact.part === "leftFoot" ? left : right

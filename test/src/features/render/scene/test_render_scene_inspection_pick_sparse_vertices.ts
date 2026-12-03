@@ -85,7 +85,10 @@ export function test_render_scene_inspection_pick_sparse_vertices(): void {
         hit.opaque,
       ],
     ),
-    [["glass", false], ["wall", true]],
+    [
+      ["glass", false],
+      ["wall", true],
+    ],
   );
   InspectionScene.close(
     "picked depths",
@@ -128,7 +131,10 @@ export function test_render_scene_inspection_pick_sparse_vertices(): void {
     [2, 1],
   );
   TestValidator.equals("opaque audit poses only the wall", mesh.reads, [
-    wallStart, wallStart + 1, wallStart + 2, wallStart + 3,
+    wallStart,
+    wallStart + 1,
+    wallStart + 2,
+    wallStart + 3,
   ]);
 }
 

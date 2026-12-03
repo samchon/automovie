@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Where a joint of the trunk stands on a posture, world metres.

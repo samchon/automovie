@@ -15,12 +15,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AthleticsRunUp } from "./AthleticsRunUp";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { planJump } from "../../compose/airborne/planJump";
-import { JUMP_PHYSICAL } from "../../compose/airborne/JUMP_PHYSICAL";
+
 import { JUMP_INTERRUPTS } from "../../compose/airborne/JUMP_INTERRUPTS";
+import { JUMP_PHYSICAL } from "../../compose/airborne/JUMP_PHYSICAL";
+import { planJump } from "../../compose/airborne/planJump";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { AthleticsRunUp } from "./AthleticsRunUp";
 
 /*
  * A long jump out of a run: the run is cut at the take-off foot's footfall on

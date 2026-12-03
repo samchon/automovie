@@ -38,8 +38,18 @@ export function test_motions_compose_prepared_curve(): void {
   TestValidator.equals("stops degree", stops.degree, 5);
   TestValidator.equals("stops width", stops.width, 1);
   close("stops", stops.coefficients, [
-    0, 0, 0, 10, -15, 6,
-    1, 0, 0, -10 / 8, 15 / 16, -6 / 32,
+    0,
+    0,
+    0,
+    10,
+    -15,
+    6,
+    1,
+    0,
+    0,
+    -10 / 8,
+    15 / 16,
+    -6 / 32,
   ]);
 
   // 2. A velocity key between stops.
@@ -67,7 +77,12 @@ export function test_motions_compose_prepared_curve(): void {
     "vector",
     vector.coefficients,
     [1, 2, 3].flatMap((d: number): number[] => [
-      0, 0, 0, (10 * d) / 8, (-15 * d) / 16, (6 * d) / 32,
+      0,
+      0,
+      0,
+      (10 * d) / 8,
+      (-15 * d) / 16,
+      (6 * d) / 32,
     ]),
   );
 
@@ -80,16 +95,33 @@ export function test_motions_compose_prepared_curve(): void {
       {
         type: "stop",
         time: 1,
-        value: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+        value: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+          90,
+        ),
       },
     ],
   });
   TestValidator.equals("rotation width", rotation.width, 4);
   close("rotation origin", rotation.origins ?? [], [0, 0, 0, 1]);
   close("rotation", rotation.coefficients, [
-    0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0,
-    0, 0, 0, 10 * turn, -15 * turn, 6 * turn,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    10 * turn,
+    -15 * turn,
+    6 * turn,
   ]);
 
   // 5. One key.

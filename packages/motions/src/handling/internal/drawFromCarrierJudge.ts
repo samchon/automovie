@@ -47,7 +47,9 @@ export function drawFromCarrierJudge(
   const duration: number = transport.duration;
   const drawing: number = AutoMovieEngineBoneIndex[bone];
   const pulling: number | undefined =
-    pulled === null ? undefined : AutoMovieEngineBoneIndex[`${pulled.side}Hand`];
+    pulled === null
+      ? undefined
+      : AutoMovieEngineBoneIndex[`${pulled.side}Hand`];
   const readHands: ReturnType<typeof preparePoseBones> = preparePoseBones(
     context.body,
     pulled === null ? [bone] : [bone, `${pulled.side}Hand`],

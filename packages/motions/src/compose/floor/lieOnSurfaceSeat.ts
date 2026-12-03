@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
+
 import { lieDownPoses } from "./lieDownPoses";
 
 export namespace lieOnSurfaceSeat {

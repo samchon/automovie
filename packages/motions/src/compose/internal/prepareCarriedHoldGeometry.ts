@@ -19,10 +19,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
-import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
+import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 
 /*
  * Where each hand of a bearer holds, in that bearer's anchor frame: the borne

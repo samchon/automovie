@@ -40,16 +40,16 @@ export function prepareMotionMeetingPlace(
   const local: IAutoMovieVector3 | undefined = meeting.contacts[contact];
   if (local === undefined)
     return (): never => {
-      const names: string[] = Object.keys(meeting.contacts);
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "contact",
-        value: contact,
-        feasible: { kind: "alternatives", values: names },
-        reason: `the ${meeting.kind} has no contact "${contact}"; its contacts are ${names.join(", ")}`,
-        fix: "name one of the meeting's contacts",
-      });
-    };
+    const names: string[] = Object.keys(meeting.contacts);
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "contact",
+      value: contact,
+      feasible: { kind: "alternatives", values: names },
+      reason: `the ${meeting.kind} has no contact "${contact}"; its contacts are ${names.join(", ")}`,
+      fix: "name one of the meeting's contacts",
+    });
+  };
   const { solid }: IAutoMovieMotionMeeting = meeting;
   const point: IAutoMovieVector3 = prepareHumanFramePoint(meeting.frame)(local);
   const surface: IAutoMovieVector3 | undefined = meeting.normals?.[contact];

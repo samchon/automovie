@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrawl,
 } from "@automovie/interface";
+
 import type { crawlTrajectory } from "./crawlTrajectory";
 
 /*
@@ -39,11 +40,7 @@ export function crawlContacts(
   for (const [part, limb, side] of bearing) {
     for (let k: number = 0; k <= limb.length; k++) {
       const start: number =
-        k === 0
-          ? part.endsWith("Foot")
-            ? 0
-            : handsDown
-          : limb[k - 1]!.end;
+        k === 0 ? (part.endsWith("Foot") ? 0 : handsDown) : limb[k - 1]!.end;
       const end: number = limb[k]?.start ?? duration;
       contacts.push({
         part,

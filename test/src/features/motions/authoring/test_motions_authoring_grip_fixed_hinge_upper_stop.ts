@@ -31,13 +31,23 @@ import { GripGeometryFixture } from "./internal/GripGeometryFixture";
 export async function test_motions_authoring_grip_fixed_hinge_upper_stop(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const entered = motionActionContext(body, {});
-  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(entered.entry.pose)[
+  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
+    entered.entry.pose,
+  )[
     AutoMovieEngineBoneIndex.rightUpperArm
   ]!.worldPosition;
   const base: number = 0.03;
   const limit: number = 0.30;
-  const prop: IAutoMovieMotionHumanProp = GripDriveFixture.cupboard(shoulder.x, true, limit);
-  const context: IAutoMovieMotionHumanActionContext = GripDriveFixture.withReader(entered, prop, (): number => base);
+  const prop: IAutoMovieMotionHumanProp = GripDriveFixture.cupboard(
+    shoulder.x,
+    true,
+    limit,
+  );
+  const context: IAutoMovieMotionHumanActionContext = GripDriveFixture.withReader(
+    entered,
+    prop,
+    (): number => base,
+  );
   const phases = GripGeometryFixture.phasesOf(context);
   const profile: IAutoMovieMotionProfileMinimumJerk = {
     type: "minimum-jerk",
@@ -46,16 +56,19 @@ export async function test_motions_authoring_grip_fixed_hinge_upper_stop(): Prom
     start: phases.time("contact"),
     end: phases.time("release"),
   };
-  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.drive(context, {
-    phases,
-    target: { type: "site", entity: prop.subject, site: "handle" },
-    effector: { type: "hand", side: "right", surface: "grip" },
-    mechanism: { type: "swing", angle: 1 },
-    time: "contact",
-    holdEnd: "release",
-    end: "end",
-    profile,
-  });
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.drive(
+    context,
+    {
+      phases,
+      target: { type: "site", entity: prop.subject, site: "handle" },
+      effector: { type: "hand", side: "right", surface: "grip" },
+      mechanism: { type: "swing", angle: 1 },
+      time: "contact",
+      holdEnd: "release",
+      end: "end",
+      profile,
+    },
+  );
   const travel = prepareReadPreparedScalar(part.drives[0]!.travel);
   assert(nclose(travel(profile.end), limit, 0));
   assert(nclose(travel(phases.end), limit, 0));

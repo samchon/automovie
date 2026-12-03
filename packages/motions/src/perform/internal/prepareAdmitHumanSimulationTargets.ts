@@ -78,10 +78,7 @@ export function prepareAdmitHumanSimulationTargets(
           above.rotation,
           joint.parentFrame.rotation,
         ),
-        AutoMovieEngineQuaternion.multiply(
-          project(relative),
-          anchor,
-        ),
+        AutoMovieEngineQuaternion.multiply(project(relative), anchor),
       );
       frames[child] = {
         position: AutoMovieEngineVector3.subtract(

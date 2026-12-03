@@ -1,4 +1,5 @@
 import { IAutoMovieCamera, IAutoMovieShot } from "@automovie/interface";
+
 import type { IPerformer } from "./IPerformer";
 
 export interface ICameraNotesProps {

@@ -1,16 +1,16 @@
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type {
   IAutoMovieMotionHumanFootPivotOffset,
 } from "./IAutoMovieMotionHumanFootPivotOffset";
 import type {
   IAutoMovieMotionHumanFootPivotSocket,
 } from "./IAutoMovieMotionHumanFootPivotSocket";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * A foot on the floor as a rigid rocker: where its ankle and its sole points are
@@ -65,7 +65,9 @@ export namespace IAutoMovieMotionHumanFoot {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IPlant<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IPlant<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The foot. */
@@ -88,7 +90,9 @@ export namespace IAutoMovieMotionHumanFoot {
   }
 
   /** Preserve an existing floor plant from the action's start until release. */
-  export interface IKeep<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IKeep<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The action's phases, including its `start` instant. */
     phases: IAutoMovieMotionHumanPhases<Instant | "start">;
     /** The foot whose displayed ankle and rotation stay fixed in world space. */
@@ -103,7 +107,9 @@ export namespace IAutoMovieMotionHumanFoot {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IRock<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IRock<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The foot. */
@@ -134,7 +140,9 @@ export namespace IAutoMovieMotionHumanFoot {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IPivot<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IPivot<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The foot. */

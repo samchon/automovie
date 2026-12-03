@@ -3,10 +3,10 @@ import type { IAutoMovieConstructionView } from "../construction/IAutoMovieConst
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
 import type { IAutoMovieViewLoft } from "../construction/IAutoMovieViewLoft";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
-import type { IAutoMovieHumanHeadLayout } from "./IAutoMovieHumanHeadLayout";
 import type { IAutoMovieHumanHeadCanonical } from "./IAutoMovieHumanHeadCanonical";
 import type { IAutoMovieHumanHeadDome } from "./IAutoMovieHumanHeadDome";
 import type { IAutoMovieHumanHeadFeatures } from "./IAutoMovieHumanHeadFeatures";
+import type { IAutoMovieHumanHeadLayout } from "./IAutoMovieHumanHeadLayout";
 import type { IAutoMovieHumanHeadNeckCurves } from "./IAutoMovieHumanHeadNeckCurves";
 import type { IAutoMovieHumanHeadNeckLayout } from "./IAutoMovieHumanHeadNeckLayout";
 

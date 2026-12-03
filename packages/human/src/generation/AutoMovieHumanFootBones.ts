@@ -6,11 +6,11 @@ import type {
   IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootColumn } from "./AutoMovieHumanFootColumn";
 import { AutoMovieHumanFootFrame } from "./AutoMovieHumanFootFrame";
 import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootHeads } from "./AutoMovieHumanFootHeads";
+import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootToeJoints } from "./AutoMovieHumanFootToeJoints";
 import { AutoMovieHumanFootToeLines } from "./AutoMovieHumanFootToeLines";
 

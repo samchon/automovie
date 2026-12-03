@@ -7,16 +7,14 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -27,6 +25,8 @@ import {
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanWeapon,
 } from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -210,8 +210,13 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
   );
   const left = bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
   const right = bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
-  const hips = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(left, right), 0.5);
-  const hinge = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(left, right));
+  const hips = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.add(left, right),
+    0.5,
+  );
+  const hinge = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(left, right),
+  );
   const headTarget = AutoMovieEngineVector3.add(
     hips,
     AutoMovieEngineQuaternion.rotateVector(
@@ -223,7 +228,10 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
     { type: "land" },
     {
       effector: { type: "head" },
-      target: { type: "world", transform: { ...target.transform, position: headTarget } },
+      target: {
+        type: "world",
+        transform: { ...target.transform, position: headTarget },
+      },
     },
   );
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -233,7 +241,10 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
   ]!;
   const placedForehead = AutoMovieEngineVector3.add(
     placedHead.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(placedHead.worldRotation, region.point),
+    AutoMovieEngineQuaternion.rotateVector(
+      placedHead.worldRotation,
+      region.point,
+    ),
   );
   TestValidator.predicate(
     "a head strike leans the trunk onto its target and names its contact",
@@ -273,7 +284,12 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
       }),
     );
     return (t: number) =>
-      read(t, frames.map((sample) => sample(t)), undefined, context.entry.posture);
+      read(
+        t,
+        frames.map((sample) => sample(t)),
+        undefined,
+        context.entry.posture,
+      );
   }
   const pose = AutoMovieMotionHumanPosture.prepareDisplay(body)(
     reader(elbow)(phases.time("impact")),
@@ -294,7 +310,10 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
 
   // 4. Refusals.
   const cases: readonly [string, () => unknown][] = [
-    ["start", () => strike({ type: "land" }, { start: "impact", time: "delivery" })],
+    [
+      "start",
+      () => strike({ type: "land" }, { start: "impact", time: "delivery" }),
+    ],
     [
       "effector",
       () =>
@@ -305,11 +324,11 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
       () =>
         strike({ type: "stop" }, { effector: { type: "held", prop: "stick" } }),
     ],
-    ["through", () => strike({ type: "land" }, { through: { x: 0, y: 1, z: 0 } })],
     [
-      "outcome",
-      () => strike({ type: "stop" }, { effector: { type: "head" } }),
+      "through",
+      () => strike({ type: "land" }, { through: { x: 0, y: 1, z: 0 } }),
     ],
+    ["outcome", () => strike({ type: "stop" }, { effector: { type: "head" } })],
     ["outcome.share", () => strike({ type: "feint", share: 1 })],
     ["outcome.clearance", () => strike({ type: "miss", clearance: 0 })],
     ["impact", () => strike({ type: "land" }, { impact: 1.5 })],

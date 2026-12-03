@@ -11,8 +11,8 @@ import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
-import { prepareHumanLimbBeneath } from "./prepareHumanLimbBeneath";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanLimbBeneath } from "./prepareHumanLimbBeneath";
 
 /*
  * The posture beneath with the feet it stands on as planted leg goals, for a

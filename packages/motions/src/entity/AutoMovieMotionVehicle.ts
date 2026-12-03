@@ -1,9 +1,9 @@
 import {
-  type AutoMovieEngineGroundImprint,
   AutoMovieEngineMotionFrame,
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEngineGroundImprint,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
@@ -60,8 +60,9 @@ import { vehicleWheels } from "./internal/vehicleWheels";
  */
 export namespace AutoMovieMotionVehicle {
   /** A car and the path interval on which it slides. */
-  export interface ISlide<Link extends string>
-    extends Omit<IAutoMovieMotionVehicleDrive.IProps<Link>, "vehicle" | "slips"> {
+  export interface ISlide<
+    Link extends string,
+  > extends Omit<IAutoMovieMotionVehicleDrive.IProps<Link>, "vehicle" | "slips"> {
     /** The steered car and its wheel links. */
     vehicle: IAutoMovieVehicleAckermann<Link>;
     /** The entry and exit stations, chassis angle, ramps and tyre data. */
@@ -69,7 +70,9 @@ export namespace AutoMovieMotionVehicle {
   }
 
   /** A straight skid with the chassis aligned to the course. */
-  export interface ISkid<Link extends string> extends Omit<ISlide<Link>, "slide"> {
+  export interface ISkid<
+    Link extends string,
+  > extends Omit<ISlide<Link>, "slide"> {
     /** The rear axle locks between these stations. */
     slide: Omit<ISlide<Link>["slide"], "angle">;
   }
@@ -234,8 +237,9 @@ export namespace AutoMovieMotionVehicle {
    * @evidence contracts/development/design.md#principled-representation The drive fixes the entity pose and film window. The matching sheet names the wheels and their rolling radii.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the existing vehicle plan and Engine imprint ground and material contracts.
    */
-  export interface IImprint<Link extends string>
-    extends Pick<AutoMovieEngineGroundImprint.IProps, "ground" | "material"> {
+  export interface IImprint<
+    Link extends string,
+  > extends Pick<AutoMovieEngineGroundImprint.IProps, "ground" | "material"> {
     /** The successful plan from `drive`. */
     plan: IAutoMovieMotionEntityPlan<Link>;
 

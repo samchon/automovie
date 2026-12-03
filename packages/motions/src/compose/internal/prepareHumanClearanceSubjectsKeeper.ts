@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
+import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import { prepareHumanClearanceSubjectsLay } from "./prepareHumanClearanceSubjectsLay";
 
 /*

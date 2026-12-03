@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
 import type { HumanAuditFloor } from "../../../../../packages/motions/src/audit/internal/HumanAuditFloor";
-import { TestValidator } from "@nestia/e2e";
 
 /**
  * `AutoMovieMotionHumanAuditMotion.feet` reads the floor under one foot of a

@@ -589,10 +589,12 @@ export namespace AutoMovieEngineShot {
     if (target.kind !== "group") return null;
     const nodes: readonly string[] = target.nodes;
     const units: readonly string[] = target.formations ?? [];
-    return resolvedPerformShotPoint.readPerformShotCentroid(nodes.length + units.length, (index) =>
-      index < nodes.length
-        ? pointOf(nodes[index]!)
-        : formations?.get(units[index - nodes.length]!),
+    return resolvedPerformShotPoint.readPerformShotCentroid(
+      nodes.length + units.length,
+      (index) =>
+        index < nodes.length
+          ? pointOf(nodes[index]!)
+          : formations?.get(units[index - nodes.length]!),
     );
   }
 }

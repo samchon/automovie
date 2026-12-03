@@ -127,7 +127,10 @@ function shellGeometry(
   separateSeam: boolean = false,
 ): THREE.BufferGeometry {
   const positions: number[] = [];
-  for (const [size, reverse] of [[4, false], [2, reverseInner]] as const) {
+  for (const [size, reverse] of [
+    [4, false],
+    [2, reverseInner],
+  ] as const) {
     const box: THREE.BoxGeometry = new THREE.BoxGeometry(size, size, size);
     const vertices = box.getAttribute("position");
     const index = box.getIndex()!;

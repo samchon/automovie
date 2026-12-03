@@ -10,9 +10,6 @@ import { TestValidator } from "@nestia/e2e";
 import { prepareReadPropGrip } from "../../../../../packages/motions/src/carrier/internal/prepareReadPropGrip";
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of one quarter turn, unit vector components. */
-const ROUNDING: number = 1e-12;
-
 /**
  * Check how a named prop point supplies the displayed hand grip.
  *
@@ -29,7 +26,9 @@ const ROUNDING: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations Halving the declared aperture and composing the two given quarter turns supply the expected radius and axis.
  */
 export function test_motions_carrier_read_prop_grip(): void {
-  const quarter = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const quarter = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    90,
+  );
   const asked: { target: IAutoMovieMotionTarget; seconds: number }[] = [];
   const context: prepareReadPropGrip.IContext = {
     prop: (): prepareReadPropGrip.IReader => ({
@@ -99,3 +98,6 @@ export function test_motions_carrier_read_prop_grip(): void {
   }
   TestValidator.equals("an undeclared point", axis, "bar");
 }
+
+/** Rounding of one quarter turn, unit vector components. */
+const ROUNDING: number = 1e-12;

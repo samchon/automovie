@@ -16,14 +16,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
+import { prepareHumanWeaponGirth } from "../../compose/internal/prepareHumanWeaponGirth";
+import { prepareHumanWeaponPosed } from "../../compose/internal/prepareHumanWeaponPosed";
 import { HumanObstacle } from "../../perform/internal/HumanObstacle";
+import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanWeaponPosed } from "../../compose/internal/prepareHumanWeaponPosed";
-import { prepareHumanWeaponGirth } from "../../compose/internal/prepareHumanWeaponGirth";
-import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
-import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 
 /*
  * The room a striker has to close on another person: how far its body may
@@ -256,8 +256,7 @@ export namespace StrikingRoom {
     target: IAutoMovieMotionTarget,
     line: IAutoMovieVector3,
   ): (bones: IAutoMovieResolvedBones, launch: number) => number {
-    if (target.kind !== "person")
-      return (): number => Infinity;
+    if (target.kind !== "person") return (): number => Infinity;
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );
@@ -355,7 +354,9 @@ export namespace StrikingRoom {
     ];
     const guardAt = other.prepareBones(GUARD);
     return (feint: IFeint): number => {
-      const theirs: IAutoMovieResolvedBones = guardAt(feint.launch - StrikingTarget.LOOK);
+      const theirs: IAutoMovieResolvedBones = guardAt(
+        feint.launch - StrikingTarget.LOOK,
+      );
       const guard: number = Math.max(
         0,
         ...guards.map((bone: number): number =>

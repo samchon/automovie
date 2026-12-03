@@ -25,32 +25,32 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBendSearchStrainOf } from "../compose/internal/prepareHumanBendSearchStrainOf";
-import { humanBendSearchStrained } from "../compose/internal/humanBendSearchStrained";
-import { prepareSearchHumanBendSearch } from "../compose/internal/prepareSearchHumanBendSearch";
+import type { IHumanBendChain } from "../compose/internal/IHumanBendChain";
 import type { IHumanBendSearchCandidate } from "../compose/internal/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../compose/internal/IHumanBendSearchScore";
+import { humanBendSearchStrained } from "../compose/internal/humanBendSearchStrained";
 import { prepareHumanBendChain } from "../compose/internal/prepareHumanBendChain";
-import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
+import { prepareHumanBendSearchStrainOf } from "../compose/internal/prepareHumanBendSearchStrainOf";
 import { prepareHumanBendSide } from "../compose/internal/prepareHumanBendSide";
 import { prepareHumanBendSweep } from "../compose/internal/prepareHumanBendSweep";
-import { prepareStandPosture } from "../compose/locomotion/prepareStandPosture";
+import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
 import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
+import { prepareSearchHumanBendSearch } from "../compose/internal/prepareSearchHumanBendSearch";
+import { STAND_ELBOW } from "../compose/locomotion/STAND_ELBOW";
+import { prepareStandPosture } from "../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import {
   prepareAlignHumanHandSurface,
 } from "../posture/internal/prepareAlignHumanHandSurface";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { prepareHumanColliderPlacement } from "../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanFramePoint } from "../posture/internal/prepareHumanFramePoint";
 import {
   preparePlaceHumanHandSurface,
 } from "../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
-import type { IHumanBendChain } from "../compose/internal/IHumanBendChain";
-import { prepareHumanColliderPlacement } from "../posture/internal/prepareHumanColliderPlacement";
-import { prepareHumanFramePoint } from "../posture/internal/prepareHumanFramePoint";
-import { STAND_ELBOW } from "../compose/locomotion/STAND_ELBOW";
 
 /**
  * Bend hints: the world point an elbow or a knee bends toward, from a named
@@ -87,11 +87,16 @@ export namespace AutoMovieMotionHumanBend {
     arms: readonly IPlacedElbow[],
     surface: IAutoMovieMotionHumanHand.Surface,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-    const elbowOn = prepareElbowCircle(body.measure.upperArm, body.measure.forearm);
+    const elbowOn = prepareElbowCircle(
+      body.measure.upperArm,
+      body.measure.forearm,
+    );
     const resolveTrunk = prepareResolveHumanTrunk(body);
     const reaches = arms.map(({ side, direction }: IPlacedElbow) => ({
       limb: side === "left" ? "leftArm" as const : "rightArm" as const,
-      shoulder: side === "left" ? AutoMovieEngineBoneIndex.leftUpperArm : AutoMovieEngineBoneIndex.rightUpperArm,
+      shoulder: side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm,
       place: HumanHand.preparePlace(body, side, surface, "relaxed"),
       direction,
     }));
@@ -103,11 +108,18 @@ export namespace AutoMovieMotionHumanBend {
         const goal: IAutoMovieHumanLimbGoal | undefined = limbs[reach.limb];
         if (goal === undefined || goal.rotation === undefined) continue;
         const shoulder: IAutoMovieVector3 = trunk[reach.shoulder]!.worldPosition;
-        const wrist: IAutoMovieVector3 = reach.place(goal.point, goal.rotation).point;
+        const wrist: IAutoMovieVector3 = reach.place(
+          goal.point,
+          goal.rotation,
+        ).point;
         const outward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineQuaternion.rotateVector(chest, reach.direction),
         );
-        const elbow: IAutoMovieVector3 | undefined = elbowOn(shoulder, wrist, outward);
+        const elbow: IAutoMovieVector3 | undefined = elbowOn(
+          shoulder,
+          wrist,
+          outward,
+        );
         if (elbow !== undefined)
           limbs[reach.limb] = { ...goal, bend: elbow, elbow: "placed" };
       }
@@ -119,37 +131,6 @@ export namespace AutoMovieMotionHumanBend {
   export interface IPlacedElbow {
     side: AutoMovieHumanSide;
     direction: IAutoMovieVector3;
-  }
-
-  /* The nearest point on a two-bone elbow circle toward a given direction. */
-  function prepareElbowCircle(
-    upper: number,
-    fore: number,
-  ): (
-    shoulder: IAutoMovieVector3,
-    wrist: IAutoMovieVector3,
-    toward: IAutoMovieVector3,
-  ) => IAutoMovieVector3 | undefined {
-    const reach: number = upper + fore;
-    const slack: number = Math.abs(upper - fore);
-    const upperSquare: number = upper * upper;
-    const foreSquare: number = fore * fore;
-    return (shoulder, wrist, toward): IAutoMovieVector3 | undefined => {
-      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wrist, shoulder);
-      const d: number = AutoMovieEngineVector3.length(span);
-      if (d <= 1e-9 || d >= reach || d <= slack) return undefined;
-      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(span, 1 / d);
-      const along: number = (d * d + upperSquare - foreSquare) / (2 * d);
-      const radius: number = Math.sqrt(Math.max(0, upperSquare - along * along));
-      const square: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(toward,
-        AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(toward, axis)),
-      );
-      if (AutoMovieEngineVector3.length(square) <= 1e-9) return undefined;
-      return AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(shoulder, AutoMovieEngineVector3.scale(axis, along)),
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(square), radius),
-      );
-    };
   }
 
   /**
@@ -282,7 +263,10 @@ export namespace AutoMovieMotionHumanBend {
     function stacked(forward: number): IPlacedArms {
       const most: number = AHEAD * right.upper;
       function at(extra: number): IPlacedArms {
-        return placed({ left: forward, right: Math.min(most, forward + extra) });
+        return placed({
+          left: forward,
+          right: Math.min(most, forward + extra),
+        });
       }
       return at(
         halve(0, Math.max(0, most - forward), (extra: number): boolean => {
@@ -337,6 +321,52 @@ export namespace AutoMovieMotionHumanBend {
         palm: on(folded.places.right.point, folded.places.right.frame),
         elbow: on(folded.elbows.right, IDENTITY),
       },
+    };
+  }
+
+  /* The nearest point on a two-bone elbow circle toward a given direction. */
+  function prepareElbowCircle(
+    upper: number,
+    fore: number,
+  ): (
+    shoulder: IAutoMovieVector3,
+    wrist: IAutoMovieVector3,
+    toward: IAutoMovieVector3,
+  ) => IAutoMovieVector3 | undefined {
+    const reach: number = upper + fore;
+    const slack: number = Math.abs(upper - fore);
+    const upperSquare: number = upper * upper;
+    const foreSquare: number = fore * fore;
+    return (shoulder, wrist, toward): IAutoMovieVector3 | undefined => {
+      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        wrist,
+        shoulder,
+      );
+      const d: number = AutoMovieEngineVector3.length(span);
+      if (d <= 1e-9 || d >= reach || d <= slack) return undefined;
+      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(span, 1 / d);
+      const along: number = (d * d + upperSquare - foreSquare) / (2 * d);
+      const radius: number = Math.sqrt(
+        Math.max(0, upperSquare - along * along),
+      );
+      const square: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        toward,
+        AutoMovieEngineVector3.scale(
+          axis,
+          AutoMovieEngineVector3.dot(toward, axis),
+        ),
+      );
+      if (AutoMovieEngineVector3.length(square) <= 1e-9) return undefined;
+      return AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          shoulder,
+          AutoMovieEngineVector3.scale(axis, along),
+        ),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(square),
+          radius,
+        ),
+      );
     };
   }
 
@@ -404,9 +434,7 @@ export namespace AutoMovieMotionHumanBend {
     out: number = 0,
   ): (posture: ICarried) => IAutoMovieVector3 {
     const shares: IAutoMovieMotionHumanBend.IShares =
-      typeof preset === "string"
-        ? ARM[preset]
-        : preset;
+      typeof preset === "string" ? ARM[preset] : preset;
     const shoulder: IAutoMovieVector3 =
       body.rest[
         side === "left"
@@ -523,7 +551,9 @@ export namespace AutoMovieMotionHumanBend {
   export function prepareSolve(
     props: IFixed,
   ): (moment: IMoment) => IAutoMovieVector3 {
-    const solve: ReturnType<typeof prepareStrainBend> = prepareStrainBend(props);
+    const solve: ReturnType<typeof prepareStrainBend> = prepareStrainBend(
+      props,
+    );
     return (moment: IMoment): IAutoMovieVector3 => solve(moment, false)(moment);
   }
 
@@ -572,7 +602,9 @@ export namespace AutoMovieMotionHumanBend {
         rotation,
       }),
     );
-    const prepare: ReturnType<typeof prepareStrainBend> = prepareStrainBend(props);
+    const prepare: ReturnType<typeof prepareStrainBend> = prepareStrainBend(
+      props,
+    );
     const hints: Map<number, IAutoMovieVector3> = new Map();
     for (let first: number = 0; first < moments.length;) {
       const placed: IMoment = moments[first]!;
@@ -583,7 +615,10 @@ export namespace AutoMovieMotionHumanBend {
         moments[end]!.trunk === placed.trunk
       )
         ++end;
-      const solve: ReturnType<typeof prepare> = prepare(placed, end - first > 1);
+      const solve: ReturnType<typeof prepare> = prepare(
+        placed,
+        end - first > 1,
+      );
       for (let i: number = first; i < end; ++i)
         hints.set(times[i]!, solve(moments[i]!));
       first = end;
@@ -611,7 +646,9 @@ export namespace AutoMovieMotionHumanBend {
   export function prepareSolveAt(
     props: IFixed,
   ): (placed: IPlaced) => (goal: IGoal) => IAutoMovieVector3 {
-    const solve: ReturnType<typeof prepareStrainBend> = prepareStrainBend(props);
+    const solve: ReturnType<typeof prepareStrainBend> = prepareStrainBend(
+      props,
+    );
     return (placed: IPlaced) => solve(placed, true);
   }
 
@@ -1086,10 +1123,7 @@ function preparePlace(
     );
     const front: IAutoMovieVector3 = square(FORWARD, axis);
     const fingers: IAutoMovieVector3 = square(other.outward, front);
-    const along: number = Math.max(
-      0,
-      Math.min(length, ALONG * length + shift),
-    );
+    const along: number = Math.max(0, Math.min(length, ALONG * length + shift));
     return {
       point: AutoMovieEngineVector3.addScaled(
         AutoMovieEngineVector3.addScaled(shoulder, axis, along),

@@ -22,15 +22,22 @@ export function sceneResponseLook(
     context,
     context.params,
   );
-  const { phases, timing }: AutoMovieMotionHumanLook.IOriented = AutoMovieMotionHumanLook.orienting(context, {
-    target,
-    cue: "signal",
-    recruit: "head",
-    hold: LOOK_HOLD,
-  });
+  const { phases, timing }: AutoMovieMotionHumanLook.IOriented = AutoMovieMotionHumanLook.orienting(
+    context,
+    {
+      target,
+      cue: "signal",
+      recruit: "head",
+      hold: LOOK_HOLD,
+    },
+  );
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases, standing: true, heldHands: "custody" }),
+    base: AutoMovieMotionHumanBase.entered(context, {
+      phases,
+      standing: true,
+      heldHands: "custody",
+    }),
     parts: [
       AutoMovieMotionHumanLook.at(context, {
         phases,

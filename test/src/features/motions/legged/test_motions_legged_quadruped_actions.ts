@@ -222,7 +222,10 @@ export function test_motions_legged_quadruped_actions(): void {
     ...window,
     rate: 0,
   };
-  const zeroRate = AutoMovieMotionQuadruped.shake({ ...context, window: still });
+  const zeroRate = AutoMovieMotionQuadruped.shake({
+    ...context,
+    window: still,
+  });
   TestValidator.predicate(
     "a shake requires a positive rate",
     !zeroRate.success && zeroRate.axis === "shakes[0]" && zeroRate.value === still,
@@ -300,10 +303,11 @@ function expectPlan(
 ): IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> {
   if (!result.success) throw new Error(`${result.axis} ${result.reason}`);
   const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.value;
-  TestValidator.equals(`${first.name} to ${last.name} instants`, plan.instants, [
-    first,
-    last,
-  ]);
+  TestValidator.equals(
+    `${first.name} to ${last.name} instants`,
+    plan.instants,
+    [first, last],
+  );
   TestValidator.equals(
     `${first.name} to ${last.name} bounds`,
     [plan.start, plan.end],

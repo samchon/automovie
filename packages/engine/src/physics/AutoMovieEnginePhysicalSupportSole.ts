@@ -1,5 +1,3 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
-import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalRecoveryState,
@@ -9,6 +7,8 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import {
   AutoMovieEnginePhysicalPlanarPolygon,
 } from "./AutoMovieEnginePhysicalPlanarPolygon";
@@ -63,19 +63,19 @@ export namespace AutoMovieEnginePhysicalSupportSole {
       state: Readonly<IAutoMoviePhysicalRecoveryState>,
       at?: IAutoMovieVector3,
     ): AutoMovieEnginePhysicalPlanarPolygon.IFrame => {
-    const rotation: IAutoMovieQuaternion =
+      const rotation: IAutoMovieQuaternion =
       state.seating?.[bone]?.anchor?.rotation ??
       sense.segments[index]!.rotation();
-    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
-        rotation,
-        AutoMovieEngineQuaternion.inverse(sense.targets[bone]!.rotation),
-      ),
-      { x: 0, y: 0, z: 1 },
-    );
-    const length: number = Math.hypot(turned.x, turned.z);
-    const origin: IAutoMovieVector3 = at ?? sense.actual(limb);
-    return {
+      const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(
+          rotation,
+          AutoMovieEngineQuaternion.inverse(sense.targets[bone]!.rotation),
+        ),
+        { x: 0, y: 0, z: 1 },
+      );
+      const length: number = Math.hypot(turned.x, turned.z);
+      const origin: IAutoMovieVector3 = at ?? sense.actual(limb);
+      return {
       origin: { x: origin.x, z: origin.z },
       forward:
         length > 0
@@ -164,26 +164,28 @@ export namespace AutoMovieEnginePhysicalSupportSole {
     return (
       sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
     ): "left" | "right" => {
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
-        sense.root.body.rotation(),
-        AutoMovieEngineQuaternion.inverse(sense.targets[sense.root.segment.bone]!.rotation),
-      ),
-      { x: 0, y: 0, z: 1 },
-    );
-    const at: IAutoMovieVector3 = sense.actual(limb);
+      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(
+          sense.root.body.rotation(),
+          AutoMovieEngineQuaternion.inverse(
+            sense.targets[sense.root.segment.bone]!.rotation,
+          ),
+        ),
+        { x: 0, y: 0, z: 1 },
+      );
+      const at: IAutoMovieVector3 = sense.actual(limb);
 
-    const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      others.reduce(
-        (sum: IAutoMovieVector3, index: number): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(sum, sense.actual(index)),
-        { x: 0, y: 0, z: 0 },
-      ),
-      share,
-    );
-    return (at.x - mean.x) * forward.z - (at.z - mean.z) * forward.x >= 0
-      ? "left"
-      : "right";
+      const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        others.reduce(
+          (sum: IAutoMovieVector3, index: number): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.add(sum, sense.actual(index)),
+          { x: 0, y: 0, z: 0 },
+        ),
+        share,
+      );
+      return (at.x - mean.x) * forward.z - (at.z - mean.z) * forward.x >= 0
+        ? "left"
+        : "right";
     };
   }
 }

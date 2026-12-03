@@ -43,17 +43,26 @@ export function test_perform_resolve_target(): void {
   );
   assertPoint(
     "literal coordinates resolve",
-    AutoMovieEngineShot.resolveTargetPoint({ kind: "point", point: { x: 5, y: 1, z: 5 } }, nodes),
+    AutoMovieEngineShot.resolveTargetPoint(
+      { kind: "point", point: { x: 5, y: 1, z: 5 } },
+      nodes,
+    ),
     { x: 5, y: 1, z: 5 },
   );
   assertPoint(
     "a singleton keeps its member's position",
-    AutoMovieEngineShot.resolveTargetPoint({ kind: "group", nodes: ["a"] }, nodes),
+    AutoMovieEngineShot.resolveTargetPoint(
+      { kind: "group", nodes: ["a"] },
+      nodes,
+    ),
     { x: 1, y: 0, z: 0 },
   );
   assertPoint(
     "a complete group takes its centroid",
-    AutoMovieEngineShot.resolveTargetPoint({ kind: "group", nodes: ["a", "b"] }, nodes),
+    AutoMovieEngineShot.resolveTargetPoint(
+      { kind: "group", nodes: ["a", "b"] },
+      nodes,
+    ),
     { x: 2, y: 0, z: 0 },
   );
   for (const members of [[], ["z"], ["a", "z"], ["z", "a"]])
@@ -106,22 +115,34 @@ export function test_perform_resolve_target(): void {
   ]);
   assertPoint(
     "finite centroids do not overflow a raw sum",
-    AutoMovieEngineShot.resolveTargetPoint({ kind: "group", nodes: ["a", "b"] }, large),
+    AutoMovieEngineShot.resolveTargetPoint(
+      { kind: "group", nodes: ["a", "b"] },
+      large,
+    ),
     { x: 1e308, y: 0, z: 0 },
   );
   TestValidator.equals(
     "direction needs facing context",
-    AutoMovieEngineShot.resolveTargetPoint({ kind: "direction", headingDeg: 90 }, nodes),
+    AutoMovieEngineShot.resolveTargetPoint(
+      { kind: "direction", headingDeg: 90 },
+      nodes,
+    ),
     null,
   );
   TestValidator.equals(
     "offscreen needs camera context",
-    AutoMovieEngineShot.resolveTargetPoint({ kind: "offscreen", edge: "left" }, nodes),
+    AutoMovieEngineShot.resolveTargetPoint(
+      { kind: "offscreen", edge: "left" },
+      nodes,
+    ),
     null,
   );
   TestValidator.equals(
     "bone needs live rig context",
-    AutoMovieEngineShot.resolveTargetPoint({ kind: "bone", node: "a", bone: "leftHand" }, nodes),
+    AutoMovieEngineShot.resolveTargetPoint(
+      { kind: "bone", node: "a", bone: "leftHand" },
+      nodes,
+    ),
     null,
   );
 }

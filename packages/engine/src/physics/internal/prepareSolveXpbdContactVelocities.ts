@@ -52,8 +52,14 @@ export function prepareSolveXpbdContactVelocities(
             contact.localB,
         ),
       );
-      const centreA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, localA);
-      const centreB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, localB);
+      const centreA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+        first,
+        localA,
+      );
+      const centreB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+        second,
+        localB,
+      );
       const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         first.velocityAtPoint(AutoMovieEngineVector3.add(first.center, centreA)),
         second.velocityAtPoint(
@@ -150,7 +156,9 @@ export function prepareSolveXpbdContactVelocities(
             : 0;
         const after: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           first.velocityAtPoint(AutoMovieEngineVector3.add(first.center, armA)),
-          second.velocityAtPoint(AutoMovieEngineVector3.add(second.center, armB)),
+          second.velocityAtPoint(
+            AutoMovieEngineVector3.add(second.center, armB),
+          ),
         );
         const away: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           contact.normal,

@@ -3,14 +3,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { prepareHumanHandFingers } from "../../../../../packages/motions/src/compose/internal/prepareHumanHandFingers";
-import { humanHandForm } from "../../../../../packages/motions/src/compose/internal/humanHandForm";
-import { humanHandShape } from "../../../../../packages/motions/src/compose/internal/humanHandShape";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
+import { humanHandForm } from "../../../../../packages/motions/src/compose/internal/humanHandForm";
+import { humanHandShape } from "../../../../../packages/motions/src/compose/internal/humanHandShape";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { prepareHumanHandFingers } from "../../../../../packages/motions/src/compose/internal/prepareHumanHandFingers";
 import { HumanHandShape } from "../../../../../packages/motions/src/posture/internal/HumanHandShape";
+import { nclose } from "../../internal/nclose";
 
 /** A posture holding the left index's base at 30 degrees, nothing else. */
 const HELD: IAutoMovieMotionHumanPosture = {

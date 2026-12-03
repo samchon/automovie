@@ -1,6 +1,6 @@
-import { leggedArticulation } from "./leggedArticulation";
 import type { ILimbKey } from "./ILimbKey";
 import type { PostureBend } from "./PostureBend";
+import { leggedArticulation } from "./leggedArticulation";
 
 export interface IPostureLimb<Link extends string> {
   id: string;

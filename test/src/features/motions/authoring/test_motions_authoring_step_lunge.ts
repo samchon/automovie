@@ -40,7 +40,11 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_step_lunge(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { yaw: 90 });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { yaw: 90 },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "wait", length: 0.25, fixed: true, event: false },
@@ -50,19 +54,42 @@ export async function test_motions_authoring_step_lunge(): Promise<void> {
     ],
   });
   const travel: number = 0.25;
-  const props = { phases, side: "left", travel, start: "leave", time: "land" } as const;
-  const returning: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: AutoMovieMotionHumanStep.lunge(context, { ...props, back: "back" }), parts: [],
-  });
-  const staying: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: AutoMovieMotionHumanStep.lunge(context, props), parts: [],
-  });
-  const display = AutoMovieMotionHumanPosture.prepareDisplay(body, context.entry.pose);
+  const props = {
+    phases,
+    side: "left",
+    travel,
+    start: "leave",
+    time: "land",
+  } as const;
+  const returning: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+    context,
+    {
+      phases,
+      base: AutoMovieMotionHumanStep.lunge(context, { ...props, back: "back" }),
+      parts: [],
+    },
+  );
+  const staying: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+    context,
+    {
+      phases,
+      base: AutoMovieMotionHumanStep.lunge(context, props),
+      parts: [],
+    },
+  );
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(
+    body,
+    context.entry.pose,
+  );
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, returning);
   const stay = AutoMovieMotionHumanEvaluator.prepareRead(body, staying);
   const bones = body.poseResolution.prepareBones([
-    "leftUpperLeg", "leftLowerLeg", "leftFoot",
-    "rightUpperLeg", "rightLowerLeg", "rightFoot",
+    "leftUpperLeg",
+    "leftLowerLeg",
+    "leftFoot",
+    "rightUpperLeg",
+    "rightLowerLeg",
+    "rightFoot",
   ]);
   const at = (t: number): IAutoMovieResolvedBones =>
     bones.map(display(read(t, [], undefined, context.entry.posture)));
@@ -74,11 +101,15 @@ export async function test_motions_authoring_step_lunge(): Promise<void> {
   const wanted: IAutoMovieVector3 = { ...left, x: left.x + travel };
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
   const hold: IAutoMovieResolvedBones = at(0.9);
-  TestValidator.equals("the two swing boundaries and recovered second are exact", returning.events, [
-    { name: "leave", time: 0.25 },
-    { name: "land", time: 0.75 },
-    { name: "back", time: 1.5 },
-  ]);
+  TestValidator.equals(
+    "the two swing boundaries and recovered second are exact",
+    returning.events,
+    [
+      { name: "leave", time: 0.25 },
+      { name: "land", time: 0.75 },
+      { name: "back", time: 1.5 },
+    ],
+  );
   TestValidator.predicate(
     "the leading ankle lands the requested metres along world +X and holds",
     vclose(at(0.75)[leftIndex]!.worldPosition, wanted, tolerance) &&
@@ -98,21 +129,48 @@ export async function test_motions_authoring_step_lunge(): Promise<void> {
 
   const distance = AutoMovieEngineVector3.distance;
   for (const [upper, knee, foot, target] of [
-    [AutoMovieEngineBoneIndex.leftUpperLeg, AutoMovieEngineBoneIndex.leftLowerLeg, leftIndex, wanted],
-    [AutoMovieEngineBoneIndex.rightUpperLeg, AutoMovieEngineBoneIndex.rightLowerLeg, rightIndex, right],
+    [
+      AutoMovieEngineBoneIndex.leftUpperLeg,
+      AutoMovieEngineBoneIndex.leftLowerLeg,
+      leftIndex,
+      wanted,
+    ],
+    [
+      AutoMovieEngineBoneIndex.rightUpperLeg,
+      AutoMovieEngineBoneIndex.rightLowerLeg,
+      rightIndex,
+      right,
+    ],
   ] as const) {
     const reach: number = distance(entry[upper]!.worldPosition, entry[knee]!.worldPosition) +
       distance(entry[knee]!.worldPosition, entry[foot]!.worldPosition);
-    TestValidator.predicate("the hip can reach its commanded plant",
-      distance(hold[upper]!.worldPosition, target) <= reach + tolerance);
+    TestValidator.predicate(
+      "the hip can reach its commanded plant",
+      distance(hold[upper]!.worldPosition, target) <= reach + tolerance,
+    );
   }
   const pelvis = read(0.75, [], undefined, context.entry.posture).root;
-  TestValidator.predicate("the pelvis carries 55% of the foot's displacement",
-    nclose(pelvis.x - context.entry.posture.root.x, 0.55 * travel, tolerance));
+  TestValidator.predicate(
+    "the pelvis carries 55% of the foot's displacement",
+    nclose(pelvis.x - context.entry.posture.root.x, 0.55 * travel, tolerance),
+  );
   const instant = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanStep.lunge(context, { ...props, time: "leave" }));
-  TestValidator.equals("an empty swing refuses", [instant?.kind, instant?.axis], ["parameter", "time"]);
+    AutoMovieMotionHumanStep.lunge(context, { ...props, time: "leave" }),
+  );
+  TestValidator.equals(
+    "an empty swing refuses",
+    [instant?.kind, instant?.axis],
+    ["parameter", "time"],
+  );
   const beyond = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanStep.lunge(context, { ...props, travel: 3 * body.measure.stature }));
-  TestValidator.equals("an unreachable footprint refuses", [beyond?.kind, beyond?.axis], ["reach", "travel"]);
+    AutoMovieMotionHumanStep.lunge(context, {
+      ...props,
+      travel: 3 * body.measure.stature,
+    }),
+  );
+  TestValidator.equals(
+    "an unreachable footprint refuses",
+    [beyond?.kind, beyond?.axis],
+    ["reach", "travel"],
+  );
 }

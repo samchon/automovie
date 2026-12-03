@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanTouchForm } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanTouchForm,
+} from "@automovie/interface";
 
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 

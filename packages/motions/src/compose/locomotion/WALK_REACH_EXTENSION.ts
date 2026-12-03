@@ -1,5 +1,6 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
+
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 
 /*

@@ -95,7 +95,9 @@ export function extremalTransferProfiles(joint: Profile.ITransferJoint): buildTr
     }
 
     // ACC1_VEL
-    const t_acc0: number = Math.sqrt(a0_a0 / (2 * jMax_jMax) + (vMax - v0) / jMax);
+    const t_acc0: number = Math.sqrt(
+      a0_a0 / (2 * jMax_jMax) + (vMax - v0) / jMax,
+    );
 
     times[0] = t_acc0 - a0 / jMax;
     times[1] = 0;
@@ -110,7 +112,9 @@ export function extremalTransferProfiles(joint: Profile.ITransferJoint): buildTr
     }
 
     // ACC0_VEL
-    const t_acc1: number = Math.sqrt(af_af / (2 * jMax_jMax) + (vMax - vf) / jMax);
+    const t_acc1: number = Math.sqrt(
+      af_af / (2 * jMax_jMax) + (vMax - vf) / jMax,
+    );
 
     times[0] = (-a0 + aMax) / jMax;
     times[1] = (a0_a0 / 2 - aMax * aMax - jMax * (v0 - vMax)) / (aMax * jMax);
@@ -245,9 +249,24 @@ export function extremalTransferProfiles(joint: Profile.ITransferJoint): buildTr
     polynom_acc1[2] = 2 * (a0 - aMin) * h2_acc1 / (jMax_jMax * jMax);
     polynom_acc1[3] = h0_acc1 / (jMax_jMax * jMax_jMax);
 
-    const roots_none: number[] = motionProfileTransferRoots.quartic(polynom_none[0], polynom_none[1], polynom_none[2], polynom_none[3]);
-    const roots_acc0: number[] = motionProfileTransferRoots.quartic(polynom_acc0[0], polynom_acc0[1], polynom_acc0[2], polynom_acc0[3]);
-    const roots_acc1: number[] = motionProfileTransferRoots.quartic(polynom_acc1[0], polynom_acc1[1], polynom_acc1[2], polynom_acc1[3]);
+    const roots_none: number[] = motionProfileTransferRoots.quartic(
+      polynom_none[0],
+      polynom_none[1],
+      polynom_none[2],
+      polynom_none[3],
+    );
+    const roots_acc0: number[] = motionProfileTransferRoots.quartic(
+      polynom_acc0[0],
+      polynom_acc0[1],
+      polynom_acc0[2],
+      polynom_acc0[3],
+    );
+    const roots_acc1: number[] = motionProfileTransferRoots.quartic(
+      polynom_acc1[0],
+      polynom_acc1[1],
+      polynom_acc1[2],
+      polynom_acc1[3],
+    );
 
     for (let t of roots_none) {
       if (t < t_min_none || t > t_max_none) {
@@ -550,8 +569,20 @@ export function extremalTransferProfiles(joint: Profile.ITransferJoint): buildTr
       }
     }
   }
-  const up = [joint.rate, -joint.rate, joint.acceleration, -joint.acceleration, joint.jerk] as const;
-  const down = [-joint.rate, joint.rate, -joint.acceleration, joint.acceleration, -joint.jerk] as const;
+  const up = [
+    joint.rate,
+    -joint.rate,
+    joint.acceleration,
+    -joint.acceleration,
+    joint.jerk,
+  ] as const;
+  const down = [
+    -joint.rate,
+    joint.rate,
+    -joint.acceleration,
+    joint.acceleration,
+    -joint.jerk,
+  ] as const;
   if (Math.abs(vf) < Number.EPSILON && Math.abs(af) < Number.EPSILON) {
     const directions = pd >= 0 ? [up, down] : [down, up];
     for (const limits of directions) {
@@ -573,7 +604,10 @@ export function extremalTransferProfiles(joint: Profile.ITransferJoint): buildTr
 
   if (profiles.length === 0) {
     for (const tryProfile of [
-      unconstrainedDegeneracy, initialLimitDegeneracy, cruiseDegeneracy, finalLimitWithCruise,
+      unconstrainedDegeneracy,
+      initialLimitDegeneracy,
+      cruiseDegeneracy,
+      finalLimitWithCruise,
     ]) {
       tryProfile(...up);
       if (profiles.length) break;

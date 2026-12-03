@@ -46,12 +46,10 @@ export async function test_cli_test_run(): Promise<void> {
   );
 
   // 3. Nothing to run.
-  await TestValidator.error(
-    "no test function",
-    (): Promise<number> => AutoMovieCliTest.run(root, ["--include=empty"]),
+  await TestValidator.error("no test function", (): Promise<number> =>
+    AutoMovieCliTest.run(root, ["--include=empty"]),
   );
-  await TestValidator.error(
-    "unmatched selection",
-    (): Promise<number> => AutoMovieCliTest.run(root, ["--include=missing"]),
+  await TestValidator.error("unmatched selection", (): Promise<number> =>
+    AutoMovieCliTest.run(root, ["--include=missing"]),
   );
 }

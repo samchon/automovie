@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -11,10 +14,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGraspTarget";
+import type { IHumanGripOnHeld } from "../../../../../packages/motions/src/compose/internal/IHumanGripOnHeld";
 import { humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/humanContactFreedom";
 import { prepareHumanGripOnAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanGripOnAt";
-import type { IHumanGripOnHeld } from "../../../../../packages/motions/src/compose/internal/IHumanGripOnHeld";
-import { HumanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGraspTarget";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { nclose } from "../../internal/nclose";

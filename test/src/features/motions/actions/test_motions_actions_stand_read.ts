@@ -75,7 +75,11 @@ export async function test_motions_actions_stand_read(): Promise<void> {
       vclose(plan.posture(1).root, final, 1e-9),
   );
 
-  const bind = prepareStand({ ...context, params: { sway: 0.01 }, random: observe });
+  const bind = prepareStand({
+    ...context,
+    params: { sway: 0.01 },
+    random: observe,
+  });
   const short = bind(0.8).preparePosture!(["root"]);
   const long = bind(1.2).preparePosture!(["root"]);
   const first = short(0.3).root;

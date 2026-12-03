@@ -1,26 +1,26 @@
 import {
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
-  AutoMovieMotionHumanChannel,
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
   IAutoMovieJointPose,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBrace,
-  IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanCrabWalk,
+  IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanKneel,
+  IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
@@ -38,89 +38,90 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
+import { HUMAN_CRAB_WALK_SHAPES } from "../compose/floor/HUMAN_CRAB_WALK_SHAPES";
+import { HUMAN_CRAB_WALK_SKIN } from "../compose/floor/HUMAN_CRAB_WALK_SKIN";
+import { HUMAN_ROLL_CROUCH } from "../compose/floor/HUMAN_ROLL_CROUCH";
+import { HUMAN_ROLL_SAMPLES } from "../compose/floor/HUMAN_ROLL_SAMPLES";
+import { HUMAN_ROLL_TUCK } from "../compose/floor/HUMAN_ROLL_TUCK";
+import { HUMAN_ROLL_TURN } from "../compose/floor/HUMAN_ROLL_TURN";
+import { crabWalkClock } from "../compose/floor/crabWalkClock";
+import { crawlInchworm } from "../compose/floor/crawlInchworm";
 import { kneel as kneeling } from "../compose/floor/kneel";
 import { motionHumanCrawl } from "../compose/floor/motionHumanCrawl";
-import { crawlInchworm } from "../compose/floor/crawlInchworm";
 import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
-import { requireFloorRiseEntry } from "../compose/floor/requireFloorRiseEntry";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
+import { planHumanCrabWalk } from "../compose/floor/planHumanCrabWalk";
+import { planHumanRoll } from "../compose/floor/planHumanRoll";
 import { prepareBaseLogRoll } from "../compose/floor/prepareBaseLogRoll";
+import { requireFloorRiseEntry } from "../compose/floor/requireFloorRiseEntry";
+import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import { motionManner } from "../compose/internal/motionManner";
 import { planHumanHang } from "../compose/internal/planHumanHang";
 import { planHumanRide } from "../compose/internal/planHumanRide";
-import { motionManner } from "../compose/internal/motionManner";
-import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { HumanSeating } from "../compose/locomotion/HumanSeating";
 import { planHumanTravel } from "../compose/locomotion/planHumanTravel";
+import { planSupport } from "../compose/locomotion/planSupport";
+import { prepareHumanFootwork } from "../compose/locomotion/prepareHumanFootwork";
+import { prepareHumanKeyedSupport } from "../compose/locomotion/prepareHumanKeyedSupport";
 import { preparePlanHumanRoute } from "../compose/locomotion/preparePlanHumanRoute";
+import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
+import { standEntry as readStandEntry } from "../compose/locomotion/standEntry";
+import { supportBalance } from "../compose/locomotion/supportBalance";
 import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
+import { carryHumanRootEntryVelocity } from "../compose/prepared/carryHumanRootEntryVelocity";
 import { findHumanContactLimb } from "../compose/prepared/findHumanContactLimb";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
-import { carryHumanRootEntryVelocity } from "../compose/prepared/carryHumanRootEntryVelocity";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "../compose/swim/SURFACE_SWIM_CYCLE_CYCLE";
 import { prepareSurfaceStroke } from "../compose/swim/prepareSurfaceStroke";
 import { prepareBrace } from "../everyday/internal/prepareBrace";
-import { HumanPhysics } from "../law/internal/HumanPhysics";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "../compose/swim/SURFACE_SWIM_CYCLE_CYCLE";
+import { rise } from "../everyday/internal/rise";
+import { riseSeatOff } from "../everyday/internal/riseSeatOff";
+import { seated } from "../everyday/internal/seated";
+import { seatedTrajectory } from "../everyday/internal/seatedTrajectory";
+import { shift } from "../everyday/internal/shift";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanPhysics } from "../law/internal/HumanPhysics";
 import { preparePaceHumanMotion } from "../perform/internal/preparePaceHumanMotion";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { planSwimSurfacePaddle } from "../sport/internal/planSwimSurfacePaddle";
 import { SwimStroke } from "../sport/internal/SwimStroke";
-import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { planSwimSurfacePaddle } from "../sport/internal/planSwimSurfacePaddle";
 import { AutoMovieMotionHumanEntry } from "./AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { prepareBaseAstrideRide } from "./internal/prepareBaseAstrideRide";
-import { prepareBaseBracePalms } from "./internal/prepareBaseBracePalms";
-import { prepareBaseKneelDown } from "./internal/prepareBaseKneelDown";
+import { admitSeatTransitionTimes } from "./internal/admitSeatTransitionTimes";
+import { admitStationarySeat } from "./internal/admitStationarySeat";
 import { measureBaseClimb } from "./internal/measureBaseClimb";
+import { measureBaseHangingSwing } from "./internal/measureBaseHangingSwing";
+import { prepareBaseAstrideRide } from "./internal/prepareBaseAstrideRide";
+import { prepareBaseBodySlide } from "./internal/prepareBaseBodySlide";
+import { prepareBaseBracePalms } from "./internal/prepareBaseBracePalms";
 import { prepareBaseClimb } from "./internal/prepareBaseClimb";
-import { prepareBaseRopeTranslation } from "./internal/prepareBaseRopeTranslation";
-import { prepareBaseRopeTraverse } from "./internal/prepareBaseRopeTraverse";
+import { prepareBaseCrawlDescent } from "./internal/prepareBaseCrawlDescent";
 import { prepareBaseDip } from "./internal/prepareBaseDip";
+import { prepareBaseFreeCoast } from "./internal/prepareBaseFreeCoast";
 import { prepareBaseGlide } from "./internal/prepareBaseGlide";
+import { prepareBaseHangingSwing } from "./internal/prepareBaseHangingSwing";
+import { prepareBaseKneelDown } from "./internal/prepareBaseKneelDown";
+import { prepareBaseLap } from "./internal/prepareBaseLap";
 import { prepareBaseLower } from "./internal/prepareBaseLower";
 import { prepareBaseNestle } from "./internal/prepareBaseNestle";
 import { prepareBasePump } from "./internal/prepareBasePump";
+import { prepareBaseRopeTranslation } from "./internal/prepareBaseRopeTranslation";
+import { prepareBaseRopeTraverse } from "./internal/prepareBaseRopeTraverse";
 import { prepareBaseSeatRide } from "./internal/prepareBaseSeatRide";
-import { prepareHumanBaseFly } from "./internal/prepareHumanBaseFly";
-import { prepareExternalHumanFrame } from "./internal/prepareExternalHumanFrame";
-import { planHumanRoll } from "../compose/floor/planHumanRoll";
-import { HUMAN_ROLL_TUCK } from "../compose/floor/HUMAN_ROLL_TUCK";
-import { HUMAN_ROLL_CROUCH } from "../compose/floor/HUMAN_ROLL_CROUCH";
-import { HUMAN_ROLL_TURN } from "../compose/floor/HUMAN_ROLL_TURN";
-import { HUMAN_ROLL_SAMPLES } from "../compose/floor/HUMAN_ROLL_SAMPLES";
-import { crabWalkClock } from "../compose/floor/crabWalkClock";
-import { planHumanCrabWalk } from "../compose/floor/planHumanCrabWalk";
-import { HUMAN_CRAB_WALK_SKIN } from "../compose/floor/HUMAN_CRAB_WALK_SKIN";
-import { HUMAN_CRAB_WALK_SHAPES } from "../compose/floor/HUMAN_CRAB_WALK_SHAPES";
-import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
-import { prepareHumanFootwork } from "../compose/locomotion/prepareHumanFootwork";
-import { prepareHumanKeyedSupport } from "../compose/locomotion/prepareHumanKeyedSupport";
-import { standEntry as readStandEntry } from "../compose/locomotion/standEntry";
-import { planSupport } from "../compose/locomotion/planSupport";
-import { supportBalance } from "../compose/locomotion/supportBalance";
-import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
-import { rise } from "../everyday/internal/rise";
-import { riseSeatOff } from "../everyday/internal/riseSeatOff";
-import { seatedTrajectory } from "../everyday/internal/seatedTrajectory";
-import { prepareBaseBodySlide } from "./internal/prepareBaseBodySlide";
-import { prepareBaseCrawlDescent } from "./internal/prepareBaseCrawlDescent";
-import { prepareBaseFreeCoast } from "./internal/prepareBaseFreeCoast";
-import { measureBaseHangingSwing } from "./internal/measureBaseHangingSwing";
-import { prepareBaseHangingSwing } from "./internal/prepareBaseHangingSwing";
-import { prepareBaseLap } from "./internal/prepareBaseLap";
 import { prepareBaseSwimPath } from "./internal/prepareBaseSwimPath";
 import { prepareBaseTumble } from "./internal/prepareBaseTumble";
-import { seated } from "../everyday/internal/seated";
-import { shift } from "../everyday/internal/shift";
-import { admitSeatTransitionTimes } from "./internal/admitSeatTransitionTimes";
-import { admitStationarySeat } from "./internal/admitStationarySeat";
+import { prepareExternalHumanFrame } from "./internal/prepareExternalHumanFrame";
+import { prepareHumanBaseFly } from "./internal/prepareHumanBaseFly";
 import { prepareSeatTransitionPart } from "./internal/prepareSeatTransitionPart";
 
 /**
@@ -326,12 +327,16 @@ export namespace AutoMovieMotionHumanBase {
       const contact: IAutoMovieMotionHumanEntryState.ISupport | null =
         AutoMovieMotionHumanEntry.support(context, part);
       const support: IAutoMovieMotionHumanEntryState.ISupport["support"] | undefined =
-        contact?.kind === (part === "seat" ? "seat" : "plant") ? contact.support : undefined;
+        contact?.kind === (part === "seat" ? "seat" : "plant")
+          ? contact.support
+          : undefined;
       if (support?.kind === "ground") continue;
       if (support?.kind === "prop") {
         let fixed: boolean | undefined = stationary.get(support.subject);
         if (fixed === undefined) {
-          const reader: IAutoMovieMotionHumanPropReader = context.prop(support.subject);
+          const reader: IAutoMovieMotionHumanPropReader = context.prop(
+            support.subject,
+          );
           fixed = reader.restsThrough?.(end) ?? false;
           stationary.set(support.subject, fixed);
         }
@@ -345,71 +350,6 @@ export namespace AutoMovieMotionHumanBase {
         fix: props.fix,
       });
     }
-  }
-
-  /** Hold the displayed entry's joints, optionally carried by a material frame. */
-  function prepareEnteredPose(
-    context: IAutoMovieMotionHumanActionContext,
-    end: number,
-    carried?: prepareBaseAstrideRide.ICarriedEntry,
-  ): IAutoMovieMotionHumanPreparedPart {
-    const pose: IAutoMoviePose = context.entry.pose;
-    // A displayed pose with no root stands at the entry posture's root and
-    // heading, the frame the evaluator places a posture in.
-    const world: IAutoMovieRigidTransform =
-      pose.root === null
-        ? {
-            position: context.entry.posture.root,
-            rotation: humanPostureHeading(context.entry.posture),
-          }
-        : { position: pose.root.translation, rotation: pose.root.rotation };
-    const root: IAutoMovieRigidTransform =
-      carried === undefined
-        ? world
-        : AutoMovieEngineRigidTransform.prepareRelative(carried.opening)(world);
-    return prepareHumanPart({
-      tracks: [
-        prepareHumanRootTrack({
-          start: 0,
-          end,
-          ...(carried === undefined ? {} : { input: carried.input.name }),
-          position: [{ type: "stop", time: 0, value: root.position }],
-          rotation: [{ type: "stop", time: 0, value: root.rotation }],
-        }),
-        ...pose.joints.map(
-          (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint => ({
-            ...prepareHumanJointTrack({
-              start: 0,
-              end,
-              bone: joint.bone,
-              angles: [
-                {
-                  type: "stop",
-                  time: 0,
-                  value: {
-                    x: joint.flexion ?? 0,
-                    y: joint.abduction ?? 0,
-                    z: joint.twist ?? 0,
-                  },
-                },
-              ],
-              blend: "replace",
-            }),
-            entered: true,
-          }),
-        ),
-      ],
-      ...(carried === undefined ? {} : { inputs: [carried.input] }),
-      contacts: carried?.contacts ?? context.entry.supports.map(
-        (
-          support: IAutoMovieMotionHumanEntryState.ISupport,
-        ): IAutoMovieMotionHumanPreparedContact => ({
-          ...support,
-          start: 0,
-          end: 1,
-        }),
-      ),
-    });
   }
 
   /**
@@ -638,7 +578,9 @@ export namespace AutoMovieMotionHumanBase {
             HumanSupportFrame.floor(body, entry)) /
           seated.popliteal(body)
         : 1;
-    const duration: number = seatedTrajectory.descent(Math.min(ratio, seated.RATIO[1]));
+    const duration: number = seatedTrajectory.descent(
+      Math.min(ratio, seated.RATIO[1]),
+    );
     return {
       rise: duration * motionManner(context, props.manner).tempo,
       seatOff: riseSeatOff(1),
@@ -703,7 +645,9 @@ export namespace AutoMovieMotionHumanBase {
     const motion: IHumanPlan = planHumanAction(plan, occurrence);
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(occurrence, {
-        phases: [{ name: "kneel", length: motion.end, fixed: true, event: false }],
+        phases: [
+          { name: "kneel", length: motion.end, fixed: true, event: false },
+        ],
       });
     return {
       phases: { ...phases, events: () => [] },
@@ -821,7 +765,14 @@ export namespace AutoMovieMotionHumanBase {
     const palms: ReturnType<typeof prepareBaseBracePalms> | undefined =
       props.palms === undefined
         ? undefined
-        : prepareBaseBracePalms(context, props.phases, props.time, props.palms, set, window);
+        : prepareBaseBracePalms(
+            context,
+            props.phases,
+            props.time,
+            props.palms,
+            set,
+            window,
+          );
     const stance: IHumanPlan = prepareBrace(context, {
       end: props.phases.end,
       set,
@@ -1974,13 +1925,19 @@ export namespace AutoMovieMotionHumanBase {
       });
     return {
       phases,
-      base: prepareHumanPlan(planHumanCrabWalk(context, {
-        ...props,
-        phases,
-        start: "start",
-        settled: "settled",
-        arrived: "arrived",
-      }, route)),
+      base: prepareHumanPlan(
+        planHumanCrabWalk(
+          context,
+          {
+            ...props,
+            phases,
+            start: "start",
+            settled: "settled",
+            arrived: "arrived",
+          },
+          route,
+        ),
+      ),
     };
   }
 
@@ -2471,7 +2428,9 @@ export namespace AutoMovieMotionHumanBase {
     let cycles: number;
     let motion: IHumanPlan;
     if (props.path === undefined) {
-      const admitted: ReturnType<typeof admitSurfaceSwim> = admitSurfaceSwim(props);
+      const admitted: ReturnType<typeof admitSurfaceSwim> = admitSurfaceSwim(
+        props,
+      );
       cycles = admitted.cycles;
       motion = prepareSurfaceStroke(
         { ...context, params: { kind, water: admitted.water } },
@@ -2578,6 +2537,71 @@ export namespace AutoMovieMotionHumanBase {
       const { kind, axis, value, feasible, reason, fix } = error;
       return { success: false, kind, axis, value, feasible, reason, fix };
     }
+  }
+
+  /** Hold the displayed entry's joints, optionally carried by a material frame. */
+  function prepareEnteredPose(
+    context: IAutoMovieMotionHumanActionContext,
+    end: number,
+    carried?: prepareBaseAstrideRide.ICarriedEntry,
+  ): IAutoMovieMotionHumanPreparedPart {
+    const pose: IAutoMoviePose = context.entry.pose;
+    // A displayed pose with no root stands at the entry posture's root and
+    // heading, the frame the evaluator places a posture in.
+    const world: IAutoMovieRigidTransform =
+      pose.root === null
+        ? {
+            position: context.entry.posture.root,
+            rotation: humanPostureHeading(context.entry.posture),
+          }
+        : { position: pose.root.translation, rotation: pose.root.rotation };
+    const root: IAutoMovieRigidTransform =
+      carried === undefined
+        ? world
+        : AutoMovieEngineRigidTransform.prepareRelative(carried.opening)(world);
+    return prepareHumanPart({
+      tracks: [
+        prepareHumanRootTrack({
+          start: 0,
+          end,
+          ...(carried === undefined ? {} : { input: carried.input.name }),
+          position: [{ type: "stop", time: 0, value: root.position }],
+          rotation: [{ type: "stop", time: 0, value: root.rotation }],
+        }),
+        ...pose.joints.map(
+          (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint => ({
+            ...prepareHumanJointTrack({
+              start: 0,
+              end,
+              bone: joint.bone,
+              angles: [
+                {
+                  type: "stop",
+                  time: 0,
+                  value: {
+                    x: joint.flexion ?? 0,
+                    y: joint.abduction ?? 0,
+                    z: joint.twist ?? 0,
+                  },
+                },
+              ],
+              blend: "replace",
+            }),
+            entered: true,
+          }),
+        ),
+      ],
+      ...(carried === undefined ? {} : { inputs: [carried.input] }),
+      contacts: carried?.contacts ?? context.entry.supports.map(
+        (
+          support: IAutoMovieMotionHumanEntryState.ISupport,
+        ): IAutoMovieMotionHumanPreparedContact => ({
+          ...support,
+          start: 0,
+          end: 1,
+        }),
+      ),
+    });
   }
 }
 

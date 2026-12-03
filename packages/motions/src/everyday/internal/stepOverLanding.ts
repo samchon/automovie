@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { crossingSurface } from "../../terrain/internal/crossingSurface";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { crossingSurface } from "../../terrain/internal/crossingSurface";
 
 /*
  * Where a step over's feet land: on the floor the step leaves at the stride's

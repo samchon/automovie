@@ -69,19 +69,27 @@ export async function test_motions_sport_butterfly_template_plan(): Promise<void
     let waterReads: number = 0;
     const plan: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanSwimming.butterfly(
-        motionActionContext(body, {
-          cycles: params.cycles,
-          get water(): number {
-            waterReads++;
-            return params.water;
+        motionActionContext(
+          body,
+          {
+            cycles: params.cycles,
+            get water(): number {
+              waterReads++;
+              return params.water;
+            },
           },
-        }, { ...options, seed }),
+          { ...options, seed },
+        ),
       );
-    TestValidator.equals("all cue names", plan.events.map(({ name }) => name), [
-      ...beats.map(([name]) => `${name}1`),
-      ...beats.map(([name]) => `${name}2`),
-      "relax",
-    ]);
+    TestValidator.equals(
+      "all cue names",
+      plan.events.map(({ name }) => name),
+      [
+        ...beats.map(([name]) => `${name}1`),
+        ...beats.map(([name]) => `${name}2`),
+        "relax",
+      ],
+    );
     for (const cycle of [0, 1])
       for (const [name, share] of beats)
         TestValidator.predicate(
@@ -92,7 +100,10 @@ export async function test_motions_sport_butterfly_template_plan(): Promise<void
             1e-9,
           ),
         );
-    TestValidator.predicate("relax ends the bout", nclose(plan.end, 2 * period, 1e-9));
+    TestValidator.predicate(
+      "relax ends the bout",
+      nclose(plan.end, 2 * period, 1e-9),
+    );
     TestValidator.predicate(
       "relax event is at the end",
       nclose(plan.events.at(-1)!.time, 2 * period, 1e-9),
@@ -124,12 +135,19 @@ export async function test_motions_sport_butterfly_template_plan(): Promise<void
       "the repeated phase keeps its in-place root",
       vclose(bent.root, replayed.root),
     );
-    TestValidator.equals("sampling does not reread the water plane", waterReads, 1);
+    TestValidator.equals(
+      "sampling does not reread the water plane",
+      waterReads,
+      1,
+    );
   }
   const one: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanSwimming.butterfly(
     motionActionContext(body, { ...params, cycles: 1 }, options),
   );
-  TestValidator.predicate("one cycle is admitted", nclose(one.end, period, 1e-9));
+  TestValidator.predicate(
+    "one cycle is admitted",
+    nclose(one.end, period, 1e-9),
+  );
   for (const [cycles, overrides, kind, axis] of [
     [1, { base: { kind: "standing" } }, "base", "base"],
     [1, { holds: { left: "prop" } }, "affordance", "leftHand"],
@@ -139,10 +157,19 @@ export async function test_motions_sport_butterfly_template_plan(): Promise<void
   ] as const) {
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanSwimming.butterfly(
-        motionActionContext(body, { ...params, cycles }, { ...options, ...overrides }),
-      ),
+      () =>
+        AutoMovieMotionHumanSwimming.butterfly(
+          motionActionContext(
+            body,
+            { ...params, cycles },
+            { ...options, ...overrides },
+          ),
+        ),
     );
-    TestValidator.equals(`refuses ${axis}`, [refusal?.kind, refusal?.axis], [kind, axis]);
+    TestValidator.equals(
+      `refuses ${axis}`,
+      [refusal?.kind, refusal?.axis],
+      [kind, axis],
+    );
   }
 }

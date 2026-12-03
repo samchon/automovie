@@ -20,12 +20,12 @@ import type { IAutoMovieEngineMotionWristChord } from "./IAutoMovieEngineMotionW
 import type { IJointProjectionClamp } from "./internal/IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./internal/IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "./internal/IJointProjectionScorer";
-import { prepareClampKeepsJointReading } from "./internal/prepareClampKeepsJointReading";
-import { preparePairJointProjection } from "./internal/preparePairJointProjection";
 import { prepareCardinalWristChord } from "./internal/prepareCardinalWristChord";
+import { prepareClampKeepsJointReading } from "./internal/prepareClampKeepsJointReading";
 import { prepareJointProjectionClamp } from "./internal/prepareJointProjectionClamp";
 import { prepareJointProjectionScores } from "./internal/prepareJointProjectionScores";
 import { prepareJointRotationCoefficientDots } from "./internal/prepareJointRotationCoefficientDots";
+import { preparePairJointProjection } from "./internal/preparePairJointProjection";
 import { prepareSolveJointByCoordinateSweep } from "./internal/prepareSolveJointByCoordinateSweep";
 
 /** Same-query access to the selected joint's already completed composition. */

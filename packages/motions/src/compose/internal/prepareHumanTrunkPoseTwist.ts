@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
+import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkPoseDistribute } from "./prepareHumanTrunkPoseDistribute";
 import { prepareHumanTrunkPoseRoom } from "./prepareHumanTrunkPoseRoom";
 

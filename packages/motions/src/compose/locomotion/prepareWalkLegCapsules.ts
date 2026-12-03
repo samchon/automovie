@@ -10,16 +10,17 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
-import type { IWalkLegCapsulesSegment } from "./IWalkLegCapsulesSegment";
 import type { IWalkLegCapsulesCapsule } from "./IWalkLegCapsulesCapsule";
 import type { IWalkLegCapsulesPair } from "./IWalkLegCapsulesPair";
-import { WALK_LEG_CAPSULES_SEED } from "./WALK_LEG_CAPSULES_SEED";
-import { WALK_LEG_CAPSULES_POWER_STEPS } from "./WALK_LEG_CAPSULES_POWER_STEPS";
-import { WALK_LEG_CAPSULES_DEGENERATE } from "./WALK_LEG_CAPSULES_DEGENERATE";
+import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
 import type { IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
+import type { IWalkLegCapsulesSegment } from "./IWalkLegCapsulesSegment";
+import { WALK_LEG_CAPSULES_DEGENERATE } from "./WALK_LEG_CAPSULES_DEGENERATE";
+import { WALK_LEG_CAPSULES_POWER_STEPS } from "./WALK_LEG_CAPSULES_POWER_STEPS";
+import { WALK_LEG_CAPSULES_SEED } from "./WALK_LEG_CAPSULES_SEED";
 
 /*
  * A leg's bones in thigh, shank, foot, toes order, a thigh's or a shank's with
@@ -168,67 +169,67 @@ function capsuleOf(
   { index, child }: IBones,
   i: number,
 ): IWalkLegCapsulesCapsule {
-      const joint: IAutoMovieVector3 = body.rest[index]!;
-      const pose: IAutoMovieRigidTransform = m.rest[i]!.pose;
-      const points: IAutoMovieVector3[] = m.parts[i]!.probes.map(
-        (probe: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.add(
-              pose.position,
-              AutoMovieEngineQuaternion.rotateVector(pose.rotation, probe),
-            ),
-            joint,
-          ),
-      );
-      let origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      let axis: IAutoMovieVector3;
-      if (child !== undefined)
+  const joint: IAutoMovieVector3 = body.rest[index]!;
+  const pose: IAutoMovieRigidTransform = m.rest[i]!.pose;
+  const points: IAutoMovieVector3[] = m.parts[i]!.probes.map(
+    (probe: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.add(
+          pose.position,
+          AutoMovieEngineQuaternion.rotateVector(pose.rotation, probe),
+        ),
+        joint,
+      ),
+  );
+  let origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  let axis: IAutoMovieVector3;
+  if (child !== undefined)
         axis = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(body.rest[child]!, joint),
         );
-      else {
-        for (const p of points)
+  else {
+    for (const p of points)
           origin = AutoMovieEngineVector3.add(
             origin,
             AutoMovieEngineVector3.scale(p, 1 / points.length),
           );
 
         // The principal direction by power iteration on the scatter.
-        const centred: IAutoMovieVector3[] = points.map(
-          (p: IAutoMovieVector3): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.subtract(p, origin),
-        );
-        function scatter(v: IAutoMovieVector3): IAutoMovieVector3 {
-          let x: number = 0;
-          let y: number = 0;
-          let z: number = 0;
-          for (const d of centred) {
-            const weight: number = AutoMovieEngineVector3.dot(d, v);
-            x += d.x * weight;
-            y += d.y * weight;
-            z += d.z * weight;
-          }
-          return { x, y, z };
-        }
-        axis = WALK_LEG_CAPSULES_SEED;
-        for (let k: number = 0; k < WALK_LEG_CAPSULES_POWER_STEPS; k++) {
-          const next: IAutoMovieVector3 = scatter(axis);
-          if (
+    const centred: IAutoMovieVector3[] = points.map(
+      (p: IAutoMovieVector3): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.subtract(p, origin),
+    );
+    function scatter(v: IAutoMovieVector3): IAutoMovieVector3 {
+      let x: number = 0;
+      let y: number = 0;
+      let z: number = 0;
+      for (const d of centred) {
+        const weight: number = AutoMovieEngineVector3.dot(d, v);
+        x += d.x * weight;
+        y += d.y * weight;
+        z += d.z * weight;
+      }
+      return { x, y, z };
+    }
+    axis = WALK_LEG_CAPSULES_SEED;
+    for (let k: number = 0; k < WALK_LEG_CAPSULES_POWER_STEPS; k++) {
+      const next: IAutoMovieVector3 = scatter(axis);
+      if (
             AutoMovieEngineVector3.length(next) < WALK_LEG_CAPSULES_DEGENERATE
           )
             break;
-          axis = AutoMovieEngineVector3.normalize(next);
-        }
-      }
-      let lo: number = Infinity;
-      let hi: number = -Infinity;
-      let radius: number = 0;
-      for (const p of points) {
-        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, origin);
-        const s: number = AutoMovieEngineVector3.dot(d, axis);
-        lo = Math.min(lo, s);
-        hi = Math.max(hi, s);
-        radius = Math.max(
+      axis = AutoMovieEngineVector3.normalize(next);
+    }
+  }
+  let lo: number = Infinity;
+  let hi: number = -Infinity;
+  let radius: number = 0;
+  for (const p of points) {
+    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, origin);
+    const s: number = AutoMovieEngineVector3.dot(d, axis);
+    lo = Math.min(lo, s);
+    hi = Math.max(hi, s);
+    radius = Math.max(
           radius,
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
@@ -237,21 +238,21 @@ function capsuleOf(
             ),
           ),
         );
-      }
-      return {
-        line: child !== undefined,
-        lo,
-        hi,
-        from: AutoMovieEngineVector3.add(
-          origin,
-          AutoMovieEngineVector3.scale(axis, lo),
-        ),
-        to: AutoMovieEngineVector3.add(
-          origin,
-          AutoMovieEngineVector3.scale(axis, hi),
-        ),
-        radius,
-      };
+  }
+  return {
+    line: child !== undefined,
+    lo,
+    hi,
+    from: AutoMovieEngineVector3.add(
+      origin,
+      AutoMovieEngineVector3.scale(axis, lo),
+    ),
+    to: AutoMovieEngineVector3.add(
+      origin,
+      AutoMovieEngineVector3.scale(axis, hi),
+    ),
+    radius,
+  };
 }
 
 /*

@@ -6,22 +6,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 
 export namespace prepareHumanHandVoiceTiming {
-  interface IKeyTiming {
-    attack: number;
-    released: number;
-  }
-
-  interface IFretTiming {
-    stop: number;
-    sound?: number;
-    site?: string;
-  }
-
-  type Note = IAutoMovieMotionHumanHand.IVoiceNote & {
-    keyTiming?: IKeyTiming;
-    fretTiming?: IFretTiming;
-  };
-
   /** A note's mechanical occupancy and audible event in passage seconds. */
   export interface IHumanVoiceTiming {
     at: number;
@@ -85,14 +69,20 @@ export namespace prepareHumanHandVoiceTiming {
     strum: boolean,
     nextBeat: number,
   ): Stroke[] {
-    const authored: Stroke | undefined = chord.find((item: Stroke): boolean => item.sound !== undefined);
+    const authored: Stroke | undefined = chord.find(
+      (item: Stroke): boolean => item.sound !== undefined,
+    );
     if (authored === undefined) return chord;
-    const missing: Stroke | undefined = chord.find((item: Stroke): boolean => item.sound === undefined);
+    const missing: Stroke | undefined = chord.find(
+      (item: Stroke): boolean => item.sound === undefined,
+    );
     if (strum && missing !== undefined)
       throw badTiming(`notes[${missing.index}].fretTiming`, [authored.sound!],
         "a strum with authored crossings needs a crossing time for every string");
     if (strum && chord.length > 1) {
-      const direction: number = Math.sign(chord.at(-1)!.sound! - chord[0]!.sound!);
+      const direction: number = Math.sign(
+        chord.at(-1)!.sound! - chord[0]!.sound!,
+      );
       for (let i: number = 1; i < chord.length; ++i) {
         const previous: number = chord[i - 1]!.sound!;
         const crossing: Stroke = chord[i]!;
@@ -132,10 +122,30 @@ export namespace prepareHumanHandVoiceTiming {
     ];
     return {
       keys,
-      depth: prepareReadPreparedScalar(prepareHumanCurve({ type: "scalar", keys })),
-      gap: prepareReadPreparedScalar(prepareHumanCurve({ type: "scalar", keys: gap })),
+      depth: prepareReadPreparedScalar(
+        prepareHumanCurve({ type: "scalar", keys }),
+      ),
+      gap: prepareReadPreparedScalar(
+        prepareHumanCurve({ type: "scalar", keys: gap }),
+      ),
     };
   }
+
+  interface IKeyTiming {
+    attack: number;
+    released: number;
+  }
+
+  interface IFretTiming {
+    stop: number;
+    sound?: number;
+    site?: string;
+  }
+
+  type Note = IAutoMovieMotionHumanHand.IVoiceNote & {
+    keyTiming?: IKeyTiming;
+    fretTiming?: IFretTiming;
+  };
 
   /** The depressed share and separate clearance between the fingertip and the moving key. */
   interface IAuthoredKeyStroke {
@@ -153,7 +163,10 @@ export namespace prepareHumanHandVoiceTiming {
   /** Diagnose a note's unusable authored contact times. */
   function badTiming(axis: string, value: number[], reason: string): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
-      kind: "parameter", axis, value, reason,
+      kind: "parameter",
+      axis,
+      value,
+      reason,
       fix: "give ordered times in passage seconds and match the timing to the instrument",
     });
   }

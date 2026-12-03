@@ -6,8 +6,8 @@ import type {
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSound } from "../AutoMovieEngineSound";
 import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
+import { AutoMovieEngineSound } from "../AutoMovieEngineSound";
 
 /*
  * Analyze the exact limited stereo master and measure mixed peaks near expected
@@ -42,7 +42,9 @@ export function analyzeProductionSound(
   }
   let measured: typeof measuredMaster = measuredMaster;
   if (measured === undefined) {
-    const meter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(2);
+    const meter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(
+      2,
+    );
     meter.push(pcm);
     measured = meter.measure();
   }

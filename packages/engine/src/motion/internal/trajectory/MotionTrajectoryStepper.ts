@@ -7,10 +7,10 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
-import { prepareMotionTrajectoryDense } from "./prepareMotionTrajectoryDense";
 import { MotionTrajectoryPartition } from "./MotionTrajectoryPartition";
 import { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
+import { prepareMotionTrajectoryDense } from "./prepareMotionTrajectoryDense";
 
 /*
  * The adaptive Dormand-Prince 5(4) builder of integrateMotionTrajectory. Shared

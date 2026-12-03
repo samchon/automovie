@@ -15,8 +15,8 @@ import type {
 
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import type { IHumanChangeKey } from "../prepared/IHumanChangeKey";
 import { prepareHumanLegChange } from "../prepared/prepareHumanLegChange";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
@@ -40,7 +40,9 @@ export function prepareHumanReachLegShift(
     );
   const beneath: ReturnType<typeof prepareHumanBeneath> =
     prepareHumanBeneath(context);
-  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(context.body);
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(
+    context.body,
+  );
   const { thigh, shank }: typeof context.body.measure = context.body.measure;
   const reach: number = thigh + shank;
   const fittedReach: number = reach - AutoMovieEngineFilmTolerance.REFINEMENT;
@@ -54,7 +56,9 @@ export function prepareHumanReachLegShift(
   let shifted: boolean = false;
   for (const time of times) {
     const base: IAutoMovieMotionHumanPosture = beneath(
-      time === actionEnd ? AutoMovieEngineMath.adjacentFloat64(time, false) : time,
+      time === actionEnd
+        ? AutoMovieEngineMath.adjacentFloat64(time, false)
+        : time,
     );
     let root: IAutoMovieVector3 = base.root;
     if (time !== trajectory.start && time !== trajectory.end) {
@@ -99,7 +103,12 @@ export function prepareHumanReachLegShift(
         shifted = true;
       }
     }
-    changes.push({ type: "stop", time, beneath: base, changed: { ...base, root } });
+    changes.push({
+      type: "stop",
+      time,
+      beneath: base,
+      changed: { ...base, root },
+    });
   }
   if (!shifted || plant === undefined) return undefined;
   const stand: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
@@ -116,7 +125,9 @@ export function prepareHumanReachLegShift(
   ];
   return prepareHumanPart({
     tracks,
-    contacts: [{ ...plant, start: trajectory.start / actionEnd, end: end / actionEnd }],
+    contacts: [
+      { ...plant, start: trajectory.start / actionEnd, end: end / actionEnd },
+    ],
   });
 }
 

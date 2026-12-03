@@ -31,28 +31,6 @@ const WILD: readonly [number, number, number] = [170, 120, 170];
 /** Clinical angles inside every one of them: a small flexion alone. */
 const MILD: readonly [number, number, number] = [10, 0, 0];
 
-/** A pose of the bones at the same clinical angles. */
-function pose(
-  body: IAutoMovieMotionHumanBody,
-  angles: readonly [number, number, number],
-): IAutoMoviePose {
-  return {
-    skeleton: body.skeleton.id,
-    root: null,
-    joints: BONES.map((bone: AutoMovieHumanoidBone): IAutoMovieJointPose => ({
-      bone,
-      flexion: angles[0],
-      abduction: angles[1],
-      twist: angles[2],
-    })),
-  };
-}
-
-/** A joint's clinical angles, a missing one read as NaN so it never matches. */
-function angles(joint: IAutoMovieJointPose): [number, number, number] {
-  return [joint.flexion ?? NaN, joint.abduction ?? NaN, joint.twist ?? NaN];
-}
-
 /**
  * The body's range of motion: `prepareHumanJointRom` reads how far a joint's
  * clinical angles lie outside its range, degrees, zero inside; the body's ROM
@@ -126,4 +104,28 @@ export async function test_motions_posture_joint_rom(): Promise<void> {
     "a pose in range is left as it is",
     same(project(mild), mild),
   );
+}
+
+/** A pose of the bones at the same clinical angles. */
+function pose(
+  body: IAutoMovieMotionHumanBody,
+  angles: readonly [number, number, number],
+): IAutoMoviePose {
+  return {
+    skeleton: body.skeleton.id,
+    root: null,
+    joints: BONES.map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => ({
+        bone,
+        flexion: angles[0],
+        abduction: angles[1],
+        twist: angles[2],
+      }),
+    ),
+  };
+}
+
+/** A joint's clinical angles, a missing one read as NaN so it never matches. */
+function angles(joint: IAutoMovieJointPose): [number, number, number] {
+  return [joint.flexion ?? NaN, joint.abduction ?? NaN, joint.twist ?? NaN];
 }

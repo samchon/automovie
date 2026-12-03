@@ -37,27 +37,27 @@ import type {
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
-import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
-import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
-import { heldSupportGrip } from "./heldSupportGrip";
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
+import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { heldSupportGrip } from "./heldSupportGrip";
 
 /*
  * Plan the support grip while the primary arm holds a tool at its use.
@@ -221,11 +221,7 @@ export function planHumanHeldSupport(
     const around: ReturnType<typeof prepareHumanGraspReachAround> =
       prepareHumanGraspReachAround(grip);
     for (const turn of turns) {
-      const target: IAutoMovieMotionHumanHand.IWrist = goal(
-        around,
-        turn,
-        tilt,
-      );
+      const target: IAutoMovieMotionHumanHand.IWrist = goal(around, turn, tilt);
       const arm: IAutoMovieHumanLimbGoal = {
         ...target,
         bend,

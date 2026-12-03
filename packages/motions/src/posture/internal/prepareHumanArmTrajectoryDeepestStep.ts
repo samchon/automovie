@@ -11,11 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
+import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
 
 /*
  * A part's deepest probe past its allowance over one frame step, as a sweep
@@ -54,8 +54,12 @@ export function prepareHumanArmTrajectoryDeepestStep(
       ? preparePlanes(s, s.shape.hull)
       : undefined;
   return (g0: number, g1: number, carry0: Carry, carry1: Carry): IStep => {
-    const point0: Point = HumanArmTrajectoryHalfStep.preparePoint(c.frames[a]![g0]!);
-    const point1: Point = HumanArmTrajectoryHalfStep.preparePoint(c.frames[a]![g1]!);
+    const point0: Point = HumanArmTrajectoryHalfStep.preparePoint(
+      c.frames[a]![g0]!,
+    );
+    const point1: Point = HumanArmTrajectoryHalfStep.preparePoint(
+      c.frames[a]![g1]!,
+    );
     return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       link: IHumanArmTrajectoryLinksLink,

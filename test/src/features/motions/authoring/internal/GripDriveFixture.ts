@@ -22,7 +22,10 @@ export namespace GripDriveFixture {
   /** A stock rail whose bar rides a limited hinge. */
   export function hingedRail(x: number): IAutoMovieMotionHumanProp {
     const rail: IAutoMovieMotionHumanProp = GripGeometryFixture.stockRail();
-    const bar: IAutoMovieAffordance = { ...rail.affordances![0]!, rides: "hinge" };
+    const bar: IAutoMovieAffordance = {
+      ...rail.affordances![0]!,
+      rides: "hinge",
+    };
     const pivot: IAutoMovieVector3 = {
       ...bar.frame.translation,
       x: bar.frame.translation.x + 0.12,
@@ -38,7 +41,11 @@ export namespace GripDriveFixture {
         rotation: AutoMovieEngineQuaternion.identity(),
       },
     };
-    const rotate = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const rotate = AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0,
+      y: 1,
+      z: 0,
+    });
     return {
       ...rail,
       fixed: true,
@@ -85,18 +92,35 @@ export namespace GripDriveFixture {
   /** A single hinged pull, using the rail fixture's known grip geometry. */
   export function cupboard(x: number, fixed: boolean, limit: number = 20): IAutoMovieMotionHumanProp {
     const rail: IAutoMovieMotionHumanProp = GripGeometryFixture.stockRail();
-    const bar: IAutoMovieAffordance = rail.affordances!.find(({ id }) => id === "bar")!;
-    const handle: IAutoMovieAffordance = { ...bar, id: "handle", kind: "handle", rides: "hinge" };
-    const pivot: IAutoMovieVector3 = { ...handle.frame.translation, x: handle.frame.translation.x + 0.25 };
+    const bar: IAutoMovieAffordance = rail.affordances!.find(
+      ({ id }) => id === "bar",
+    )!;
+    const handle: IAutoMovieAffordance = {
+      ...bar,
+      id: "handle",
+      kind: "handle",
+      rides: "hinge",
+    };
+    const pivot: IAutoMovieVector3 = {
+      ...handle.frame.translation,
+      x: handle.frame.translation.x + 0.25,
+    };
     const hinge: IAutoMovieAffordance = {
       id: "hinge",
       kind: "hinge",
       extent: null,
       travel: limit,
-      frame: { ...handle.frame, translation: pivot, rotation: AutoMovieEngineQuaternion.identity() },
+      frame: {
+        ...handle.frame,
+        translation: pivot,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
     };
     const shapes: readonly IAutoMoviePhysicalShape[] = rail.shapes!;
-    const admit = AutoMovieEngineAffordanceArticulation.prepareInput([hinge, handle], "hinge");
+    const admit = AutoMovieEngineAffordanceArticulation.prepareInput(
+      [hinge, handle],
+      "hinge",
+    );
     return {
       subject: "cupboard",
       fixed,
@@ -106,16 +130,42 @@ export namespace GripDriveFixture {
       shapes,
       articulate: (state): IAutoMovieMotionHumanProp.IPosed => {
         const angle: number = state.hinge ?? 0;
-        assert.ok(admit(angle).success, `hinge travel ${angle} degrees is outside its range`);
-        const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(angle);
+        assert.ok(
+          admit(angle).success,
+          `hinge travel ${angle} degrees is outside its range`,
+        );
+        const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+          angle,
+        );
         const place = AutoMovieEngineRigidTransform.prepareCompose({
-          position: AutoMovieEngineVector3.subtract(pivot, AutoMovieEngineQuaternion.rotateVector(rotation, pivot)),
+          position: AutoMovieEngineVector3.subtract(
+            pivot,
+            AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+          ),
           rotation,
         });
-        const site: IAutoMovieRigidTransform = place({ position: handle.frame.translation, rotation: handle.frame.rotation });
+        const site: IAutoMovieRigidTransform = place({
+          position: handle.frame.translation,
+          rotation: handle.frame.rotation,
+        });
         return {
-          affordances: [hinge, { ...handle, frame: { ...handle.frame, translation: site.position, rotation: site.rotation } }],
-          shapes: shapes.map((shape): IAutoMoviePhysicalShape => ({ ...shape, transform: place(shape.transform) })),
+          affordances: [
+            hinge,
+            {
+              ...handle,
+              frame: {
+                ...handle.frame,
+                translation: site.position,
+                rotation: site.rotation,
+              },
+            },
+          ],
+          shapes: shapes.map(
+            (shape): IAutoMoviePhysicalShape => ({
+              ...shape,
+              transform: place(shape.transform),
+            }),
+          ),
         };
       },
     };
@@ -131,12 +181,21 @@ export namespace GripDriveFixture {
     const reader: IAutoMovieMotionHumanPropReader = {
       prop,
       frame: (): IAutoMovieRigidTransform => prop.frame,
-      state: (t: number): Readonly<Record<string, number>> => ({ hinge: travel(t) }),
+      state: (t: number): Readonly<Record<string, number>> => ({
+        hinge: travel(t),
+      }),
       prepareSite: (id: string) => (t: number): IAutoMovieRigidTransform => {
         const site: IAutoMovieAffordance = prop.articulate!({ hinge: travel(t) }).affordances.find((a) => a.id === id)!;
-        return place({ position: site.frame.translation, rotation: site.frame.rotation });
+        return place({
+          position: site.frame.translation,
+          rotation: site.frame.rotation,
+        });
       },
     };
-    return { ...context, prop: (id: string): IAutoMovieMotionHumanPropReader => id === prop.subject ? reader : context.prop(id) };
+    return {
+      ...context,
+      prop: (id: string): IAutoMovieMotionHumanPropReader =>
+        id === prop.subject ? reader : context.prop(id),
+    };
   }
 }

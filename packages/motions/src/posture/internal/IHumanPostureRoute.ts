@@ -3,8 +3,8 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import type { HumanLimbPair } from "./HumanLimbPair";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
+import type { HumanLimbPair } from "./HumanLimbPair";
 
 /*
  * How a posture fit solves its limbs.

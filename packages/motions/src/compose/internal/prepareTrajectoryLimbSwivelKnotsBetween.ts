@@ -5,10 +5,10 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
-import type { ITrajectoryLimbSwivelKnotsRate } from "./ITrajectoryLimbSwivelKnotsRate";
-import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import { prepareHumanMinimumJerkSplineQuintic } from "../../posture/internal/prepareHumanMinimumJerkSplineQuintic";
+import type { ITrajectoryLimbSwivelKnotsRate } from "./ITrajectoryLimbSwivelKnotsRate";
+import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
+import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 
 /*
  * The seeds a second between two knots takes: each limb both knots fit on one

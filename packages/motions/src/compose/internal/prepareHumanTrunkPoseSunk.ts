@@ -92,7 +92,10 @@ export function prepareHumanTrunkPoseSunk(
       ...tipped,
       root: AutoMovieEngineVector3.subtract(
         goal,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tipped), hips),
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(tipped),
+          hips,
+        ),
       ),
     };
   };

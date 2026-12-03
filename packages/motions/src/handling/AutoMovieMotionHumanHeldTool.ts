@@ -82,14 +82,24 @@ export namespace AutoMovieMotionHumanHeldTool {
         phases: [
           {
             name: "approach",
-            length: AutoMovieMotionHumanRefusal.Bound.above("approach", approach, 0, "s"),
+            length: AutoMovieMotionHumanRefusal.Bound.above(
+              "approach",
+              approach,
+              0,
+              "s",
+            ),
             fixed: true,
             event: false,
           },
           ...stroke,
           {
             name: "strokeEnd",
-            length: AutoMovieMotionHumanRefusal.Bound.above("lift", lift, 0, "s"),
+            length: AutoMovieMotionHumanRefusal.Bound.above(
+              "lift",
+              lift,
+              0,
+              "s",
+            ),
             fixed: true,
           },
         ],

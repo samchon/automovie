@@ -40,7 +40,9 @@ export function prepareStepSlip<Instant extends string>(
   const duration: number = props.phases.end;
   const sliding: boolean = props.entry === "sliding";
   const friction: number = AutoMovieMotionHumanRefusal.Bound.least(
-    "friction", props.friction, 0,
+    "friction",
+    props.friction,
+    0,
   );
   if (!(duration > 0 && Number.isFinite(duration)))
     throw clockRefusal("the slip needs a positive finite action window", duration);
@@ -63,11 +65,16 @@ export function prepareStepSlip<Instant extends string>(
   const plane: IAutoMovieRigidTransform = sliding
     ? continuedPlane(entry, props.plane, duration)
     : props.plane;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(plane.rotation, UP);
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    plane.rotation,
+    UP,
+  );
   if (!(normal.y > 0)) throw planeRefusal("the plane must face upwards", normal.y);
   const height = (x: number, z: number): number => plane.position.y -
     ((x - plane.position.x) * normal.x + (z - plane.position.z) * normal.z) / normal.y;
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(entry.pose);
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    entry.pose,
+  );
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
   for (const side of sides) {
     const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
@@ -78,7 +85,10 @@ export function prepareStepSlip<Instant extends string>(
       throw entryRefusal(`the displayed ${side} sole must share the body's translation on the plane`);
     if (!sliding && (!foot.planted || AutoMovieEngineVector3.length(foot.velocity) > drift))
       throw entryRefusal(`the displayed ${side} foot must be planted at rest`);
-    const soleNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(foot.rotation, UP);
+    const soleNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      foot.rotation,
+      UP,
+    );
     if (AutoMovieEngineVector3.dot(soleNormal, normal) < MINIMUM_NORMAL_COSINE)
       throw entryRefusal(`the displayed ${side} sole must already face the plane`);
     for (const socket of HUMAN_FOOT_SOCKETS) {
@@ -97,7 +107,8 @@ export function prepareStepSlip<Instant extends string>(
       heading: humanFootHeading(entry.feet.left.rotation),
       sole: HUMAN_FOOT_SOCKETS.map((socket): IAutoMovieVector3 =>
         AutoMovieEngineQuaternion.rotateVector(
-          inverse, AutoMovieEngineVector3.subtract(solePoint("left", socket), centre),
+          inverse,
+          AutoMovieEngineVector3.subtract(solePoint("left", socket), centre),
         ),
       ),
       ground: { height, normal: (): IAutoMovieVector3 => normal },
@@ -115,7 +126,11 @@ export function prepareStepSlip<Instant extends string>(
     });
   const root: IAutoMovieVector3 = entry.pose.root?.translation ?? entry.posture.root;
   const { position, turn }: ISlideTranslation = prepareTranslation(
-    fit.value, duration, friction, root, sliding ? entry.velocity.linear : undefined,
+    fit.value,
+    duration,
+    friction,
+    root,
+    sliding ? entry.velocity.linear : undefined,
   );
   const support: { kind: "ground"; frame: IAutoMovieRigidTransform } = {
     kind: "ground",
@@ -184,11 +199,18 @@ function continuedPlane(
     throw entryRefusal("a sliding entry needs both soles bearing on a fixed inclined plane");
 
   const plane: IAutoMovieRigidTransform = left.support.frame;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(plane.rotation, UP);
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    plane.rotation,
+    UP,
+  );
   for (const frame of [right.support.frame, requested]) {
-    const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP);
+    const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      UP,
+    );
     const separation: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(frame.position, plane.position), normal,
+      AutoMovieEngineVector3.subtract(frame.position, plane.position),
+      normal,
     );
     if (AutoMovieEngineVector3.dot(direction, normal) < Math.cos(REFINEMENT_RADIANS) ||
       Math.abs(separation) > AutoMovieEngineFilmTolerance.REFINEMENT)
@@ -208,11 +230,18 @@ function prepareTranslation(
   if (entered === undefined) {
     const slide: ReturnType<typeof AutoMovieEngineMotionFoothold.prepareSlide> =
       AutoMovieEngineMotionFoothold.prepareSlide({
-        foothold, duration, friction, velocity: ZERO,
+        foothold,
+        duration,
+        friction,
+        velocity: ZERO,
       });
     if (!slide.success) throw planeRefusal(slide.fix, slide.value);
-    return prepareParabolas(root, duration, ZERO,
-      AutoMovieEngineVector3.subtract(slide.value(duration), foothold.position));
+    return prepareParabolas(
+      root,
+      duration,
+      ZERO,
+      AutoMovieEngineVector3.subtract(slide.value(duration), foothold.position),
+    );
   }
 
   const { normal } = foothold;
@@ -223,12 +252,20 @@ function prepareTranslation(
     y: tangent.y,
     z: normal.z / sine * normal.y,
   };
-  const across: IAutoMovieVector3 = { x: normal.z / sine, y: 0, z: -normal.x / sine };
+  const across: IAutoMovieVector3 = {
+    x: normal.z / sine,
+    y: 0,
+    z: -normal.x / sine,
+  };
   const gradeRate: number = AutoMovieEngineVector3.dot(entered, downhill);
-  const alongGrade: IAutoMovieVector3 = AutoMovieEngineVector3.scale(downhill, gradeRate);
+  const alongGrade: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    downhill,
+    gradeRate,
+  );
   const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT;
   const acrossRate: number = AutoMovieEngineVector3.distance(entered, alongGrade) * duration <= refinement
-    ? 0 : AutoMovieEngineVector3.dot(entered, across);
+    ? 0
+    : AutoMovieEngineVector3.dot(entered, across);
   const normalDrift: number = Math.abs(AutoMovieEngineVector3.dot(entered, normal)) * duration;
   if (normalDrift > refinement)
     throw velocityRefusal(entered, `the entry's normal velocity would leave the plane by ${normalDrift.toFixed(3)} m`);
@@ -236,7 +273,11 @@ function prepareTranslation(
     throw velocityRefusal(entered, "the displayed entry needs a resolvable tangential speed");
 
   function world(x: number, z: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(AutoMovieEngineVector3.scale(downhill, z), across, x);
+    return AutoMovieEngineVector3.addScaled(
+      AutoMovieEngineVector3.scale(downhill, z),
+      across,
+      x,
+    );
   }
 
   // Use a slope frame so a negligible transverse component takes the Engine's
@@ -250,7 +291,11 @@ function prepareTranslation(
         friction,
         resistance: 0,
       },
-      velocity: { x: acrossRate, y: tangent.y * gradeRate, z: tangent.z * gradeRate },
+      velocity: {
+        x: acrossRate,
+        y: tangent.y * gradeRate,
+        z: tangent.z * gradeRate,
+      },
       start: 0,
       end: duration,
     });
@@ -261,11 +306,18 @@ function prepareTranslation(
   if (plan.interval !== undefined)
     return { position: prepareTransverseCurve(plan.interval, root, duration, entered, tangent, world) };
   const delta: IAutoMovieVector3 = displacement(duration);
-  return prepareParabolas(root, duration, world(acrossRate, gradeRate), delta,
-    plan.turn === undefined ? undefined : {
-      time: plan.turn,
-      delta: plan.turn === duration ? delta : displacement(plan.turn),
-    });
+  return prepareParabolas(
+    root,
+    duration,
+    world(acrossRate, gradeRate),
+    delta,
+    plan.turn === undefined
+      ? undefined
+      : {
+          time: plan.turn,
+          delta: plan.turn === duration ? delta : displacement(plan.turn),
+        },
+  );
 
   function displacement(time: number): IAutoMovieVector3 {
     const point: IAutoMovieVector3 = plan.at(time).transform.position;
@@ -307,7 +359,10 @@ function prepareParabolas(
   ): void {
     // For constant acceleration, travel/span is the opening rate plus half
     // the acceleration times the span. The held Engine exit supplies travel.
-    const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(travel, 1 / span);
+    const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      travel,
+      1 / span,
+    );
     for (const axis of ["x", "y", "z"] as const)
       coefficients.push(origin[axis], rate[axis], (mean[axis] - rate[axis]) / span, 0);
   }
@@ -334,14 +389,17 @@ function prepareTransverseCurve(
     const initial: IAutoMovieVector3 = coordinates(first, 0);
     const final: IAutoMovieVector3 = coordinates(last, 0);
     const secant: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(to, from), 1 / h,
+      AutoMovieEngineVector3.subtract(to, from),
+      1 / h,
     );
 
     // The displayed position drops only the native cubic's normal component.
     // Its four Bernstein controls bound the resulting position change.
     const positionError: number = Math.max(
-      Math.abs(from.y), Math.abs(from.y + h * initial.y / 3),
-      Math.abs(to.y - h * final.y / 3), Math.abs(to.y),
+      Math.abs(from.y),
+      Math.abs(from.y + h * initial.y / 3),
+      Math.abs(to.y - h * final.y / 3),
+      Math.abs(to.y),
     );
     // The derivative of the position is quadratic. Elevate it to degree
     // three and subtract it from the independently interpolated velocity's
@@ -361,7 +419,10 @@ function prepareTransverseCurve(
       throw velocityRefusal(entered,
         `the transverse interval exceeds the film's refinement (${positionError.toExponential(2)} m position error, ${rateError.toExponential(2)} m/s rate error)`);
 
-    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(root, world(from.x, from.z));
+    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      root,
+      world(from.x, from.z),
+    );
     const speed: IAutoMovieVector3 = world(initial.x, initial.z);
     const exit: IAutoMovieVector3 = world(final.x, final.z);
     const mean: IAutoMovieVector3 = world(secant.x, secant.z);
@@ -386,7 +447,11 @@ function prepareTransverseCurve(
   function coordinates(values: readonly number[], offset: number): IAutoMovieVector3 {
     const y: number = values[offset + 1]!;
     const z: number = values[offset + 2]!;
-    return { x: values[offset]!, y: tangent.z * y - tangent.y * z, z: tangent.y * y + tangent.z * z };
+    return {
+      x: values[offset]!,
+      y: tangent.z * y - tangent.y * z,
+      z: tangent.y * y + tangent.z * z,
+    };
   }
 }
 
@@ -404,33 +469,47 @@ interface ISlideTurn {
 
 function entryRefusal(reason: string): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind: "base", axis: "slip", value: null, reason,
+    kind: "base",
+    axis: "slip",
+    value: null,
+    reason,
     fix: "stage both soles at rest, or continue a shared tangential slide on the same plane",
   });
 }
 
 function velocityRefusal(value: IAutoMovieVector3, reason: string): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind: "base", axis: "velocity", value, reason,
+    kind: "base",
+    axis: "velocity",
+    value,
+    reason,
     fix: "give both soles the body's tangential velocity on the same plane within the film's refinement",
   });
 }
 
 function planeRefusal(reason: string, value: unknown): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind: "affordance", axis: "ground", value, reason,
+    kind: "affordance",
+    axis: "ground",
+    value,
+    reason,
     fix: "give a single upward plane supporting both soles",
   });
 }
 
 function clockRefusal(reason: string, value: number): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind: "parameter", axis: "end", value, reason,
+    kind: "parameter",
+    axis: "end",
+    value,
+    reason,
     fix: "give the slip a finite action clock and place a continuation directly after its predecessor",
   });
 }
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const MINIMUM_NORMAL_COSINE: number = Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180);
+const MINIMUM_NORMAL_COSINE: number = Math.cos(
+  AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180,
+);
 const REFINEMENT_RADIANS: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180;

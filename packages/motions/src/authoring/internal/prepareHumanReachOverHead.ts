@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -41,27 +42,36 @@ export function prepareHumanReachOverHead<Instant extends string>(
       { name: "lift", length: lifted, fixed: true, event: false },
       { name: "lifted", length: placed - lifted, fixed: true, event: false },
       { name: "placed", length: release - placed, fixed: true, event: false },
-      { name: "release", length: props.phases.end - release, fixed: true, event: false },
-    ],
-  });
-  const bearing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(context, {
-    phases,
-    prop: props.prop,
-    frame: { type: "world", transform: IDENTITY },
-    holders: [
-      { side: route.side, site: route.hold.id, end: "release" },
       {
-        side: route.other, site: route.brace.id,
-        ...(route.bothHeld ? {} : { start: "lifted" }),
-        end: "release",
+        name: "release",
+        length: props.phases.end - release,
+        fixed: true,
+        event: false,
       },
     ],
-    path: [
-      { time: "start", pose: route.entry },
-      { time: "lifted", pose: route.lifted },
-      { time: "placed", pose: route.placed },
-    ],
   });
+  const bearing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(
+    context,
+    {
+      phases,
+      prop: props.prop,
+      frame: { type: "world", transform: IDENTITY },
+      holders: [
+        { side: route.side, site: route.hold.id, end: "release" },
+        {
+          side: route.other,
+          site: route.brace.id,
+          ...(route.bothHeld ? {} : { start: "lifted" }),
+          end: "release",
+        },
+      ],
+      path: [
+        { time: "start", pose: route.entry },
+        { time: "lifted", pose: route.lifted },
+        { time: "placed", pose: route.placed },
+      ],
+    },
+  );
   return joinHumanParts([
     ...(route.bothHeld ? [] : [prepareHumanOverHeadBrace(context, route.other, route.lifted, lifted, bearing)]),
     bearing,
@@ -71,10 +81,14 @@ export function prepareHumanReachOverHead<Instant extends string>(
         { name: "placed", time: placed },
         { name: "release", time: release },
       ],
-      wears: [{
-        prop: props.prop, bone: "head", start: release / props.phases.end,
-        ...(props.partner === undefined ? {} : { wearer: props.partner }),
-      }],
+      wears: [
+        {
+          prop: props.prop,
+          bone: "head",
+          start: release / props.phases.end,
+          ...(props.partner === undefined ? {} : { wearer: props.partner }),
+        },
+      ],
     }),
   ]);
 }
@@ -86,19 +100,23 @@ function removeHelmet<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const route: ReturnType<typeof prepareHumanReachHelmetCapture> =
     prepareHumanReachHelmetCapture(context, props);
-  const bearing: IAutoMovieMotionHumanPreparedPart = prepareCustodyShare(context, {
-    phases: props.phases,
-    prop: props.prop,
-    frame: { type: "world", transform: IDENTITY },
-    holders: [
-      { side: "left", site: route.brace.id, start: props.times.placed },
-      { side: "right", site: route.hold.id, start: props.times.placed },
-    ],
-    path: [
-      { time: props.times.placed, pose: route.seated },
-      { time: props.times.lifted, pose: route.raised },
-    ],
-  }, route);
+  const bearing: IAutoMovieMotionHumanPreparedPart = prepareCustodyShare(
+    context,
+    {
+      phases: props.phases,
+      prop: props.prop,
+      frame: { type: "world", transform: IDENTITY },
+      holders: [
+        { side: "left", site: route.brace.id, start: props.times.placed },
+        { side: "right", site: route.hold.id, start: props.times.placed },
+      ],
+      path: [
+        { time: props.times.placed, pose: route.seated },
+        { time: props.times.lifted, pose: route.raised },
+      ],
+    },
+    route,
+  );
   return {
     ...bearing,
     events: [

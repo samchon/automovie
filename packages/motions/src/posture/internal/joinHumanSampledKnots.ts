@@ -1,8 +1,8 @@
-import type { IPrepareHumanSampledTrajectoryKnot } from "./IPrepareHumanSampledTrajectoryKnot";
 import { HUMAN_SAMPLED_GAP } from "./HUMAN_SAMPLED_GAP";
-import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IHumanKnot } from "./IHumanKnot";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
+import type { IPrepareHumanSampledTrajectoryKnot } from "./IPrepareHumanSampledTrajectoryKnot";
+import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 
 /*
  * The trajectory through values already solved at their own seconds, each a
@@ -31,7 +31,9 @@ export function joinHumanSampledKnots(
     ),
     {
       kind: "fixed",
-      times: kept.map((knot: IPrepareHumanSampledTrajectoryKnot): number => knot.time),
+      times: kept.map(
+        (knot: IPrepareHumanSampledTrajectoryKnot): number => knot.time,
+      ),
     },
   );
   return (t: number): number[] => trajectory.position(t);

@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -64,14 +67,9 @@ export async function test_motions_compose_arm_chain_knots(): Promise<void> {
   const plain: ReturnType<typeof prepareHumanArmChainContinued> =
     prepareHumanArmChainContinued(body, 0.2, posture, ["right"]);
   const knotted: ReturnType<typeof prepareHumanArmChainContinued> =
-    prepareHumanArmChainContinued(
-      body,
-      0.2,
-      posture,
-      ["right"],
-      undefined,
-      [bottom],
-    );
+    prepareHumanArmChainContinued(body, 0.2, posture, ["right"], undefined, [
+      bottom,
+    ]);
   function miss(
     trajectory: ReturnType<typeof prepareHumanArmChainContinued>,
     t: number,

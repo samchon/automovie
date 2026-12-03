@@ -9,11 +9,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import { staggerNearest } from "./staggerNearest";
 import type { staggerRecover } from "./staggerRecover";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * Prepare to close and settle a caught order.

@@ -1,4 +1,8 @@
-import { AutoMovieEngineBuiltEnvironment, AutoMovieEngineBuiltEnvironmentWorkflow, AutoMovieEngineArchitecture } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineBuiltEnvironment,
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltConnector,
   IAutoMovieBuiltEnvironment,
@@ -175,7 +179,10 @@ export function test_architecture_built_environment(): void {
   TestValidator.predicate(
     "logical support spaces merge without restating surfaces",
     sameProductData(
-      AutoMovieEngineBuiltEnvironmentWorkflow.mergeAutoMovieSpaces("tower-stage", contribution.spaces ?? []),
+      AutoMovieEngineBuiltEnvironmentWorkflow.mergeAutoMovieSpaces(
+        "tower-stage",
+        contribution.spaces ?? [],
+      ),
       {
         id: "tower-stage",
         surfaces: source.surfaces.map(
@@ -221,9 +228,18 @@ export function test_architecture_built_environment(): void {
   TestValidator.equals(
     "boundaries and directional connectors answer adjacency",
     {
-      ground: AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(source, "ground"),
-      roof: AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(source, "roof"),
-      upper: AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(source, "upper"),
+      ground: AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(
+        source,
+        "ground",
+      ),
+      roof: AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(
+        source,
+        "roof",
+      ),
+      upper: AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(
+        source,
+        "upper",
+      ),
     },
     {
       ground: ["upper", "roof"],
@@ -352,8 +368,14 @@ export function test_architecture_built_environment(): void {
   TestValidator.equals(
     "support and walkability are answered separately by stable surface id",
     {
-      whole: AutoMovieEngineBuiltEnvironment.environmentSpaceSurfaces(source, "whole"),
-      roof: AutoMovieEngineBuiltEnvironment.environmentSpaceSurfaces(source, "roof"),
+      whole: AutoMovieEngineBuiltEnvironment.environmentSpaceSurfaces(
+        source,
+        "whole",
+      ),
+      roof: AutoMovieEngineBuiltEnvironment.environmentSpaceSurfaces(
+        source,
+        "roof",
+      ),
     },
     {
       whole: [
@@ -386,44 +408,71 @@ export function test_architecture_built_environment(): void {
   TestValidator.equals(
     "each logical space names the building unit that owns it",
     {
-      room: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(twoUnits, "ground"),
-      root: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(twoUnits, "whole"),
-      annex: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(twoUnits, "annex-space"),
+      room: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        twoUnits,
+        "ground",
+      ),
+      root: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        twoUnits,
+        "whole",
+      ),
+      annex: AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        twoUnits,
+        "annex-space",
+      ),
     },
     { room: "tower-a", root: "tower-a", annex: "annex" },
   );
   TestValidator.predicate(
     "unknown containment space throws",
     throwsError((): boolean =>
-      AutoMovieEngineBuiltEnvironment.environmentContainsPoint(source, "missing", { x: 0, y: 0, z: 0 }),
+      AutoMovieEngineBuiltEnvironment.environmentContainsPoint(
+        source,
+        "missing",
+        { x: 0, y: 0, z: 0 },
+      ),
     ),
   );
   TestValidator.predicate(
     "unknown adjacency space throws",
     throwsError((): string[] =>
-      AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(source, "missing"),
+      AutoMovieEngineBuiltEnvironment.environmentAdjacentSpaces(
+        source,
+        "missing",
+      ),
     ),
   );
   TestValidator.predicate(
     "unknown connector space throws",
     throwsError((): IAutoMovieBuiltConnector[] =>
-      AutoMovieEngineBuiltEnvironment.environmentSpaceConnectors(source, "missing"),
+      AutoMovieEngineBuiltEnvironment.environmentSpaceConnectors(
+        source,
+        "missing",
+      ),
     ),
   );
   TestValidator.predicate(
     "unknown surface space throws",
     throwsError((): { space: string; surface: string; walkable: boolean }[] =>
-      AutoMovieEngineBuiltEnvironment.environmentSpaceSurfaces(source, "missing"),
+      AutoMovieEngineBuiltEnvironment.environmentSpaceSurfaces(
+        source,
+        "missing",
+      ),
     ),
   );
   TestValidator.predicate(
     "unknown staged-node space throws",
-    throwsError((): string[] => AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(source, "missing")),
+    throwsError((): string[] =>
+      AutoMovieEngineBuiltEnvironment.environmentSpaceNodes(source, "missing"),
+    ),
   );
   TestValidator.predicate(
     "unknown owner space throws",
     throwsError((): string =>
-      AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(source, "missing"),
+      AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        source,
+        "missing",
+      ),
     ),
   );
   TestValidator.predicate(
@@ -436,7 +485,10 @@ export function test_architecture_built_environment(): void {
         parent: null,
         cells: [],
       });
-      AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(orphan, "detached");
+      AutoMovieEngineBuiltEnvironment.environmentBuildingOfSpace(
+        orphan,
+        "detached",
+      );
     }),
   );
 

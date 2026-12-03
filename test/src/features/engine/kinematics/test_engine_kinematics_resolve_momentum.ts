@@ -39,19 +39,6 @@ const MODEL: IAutoMovieResolveCenterOfMass.IModel = {
   ),
 };
 
-/** The rings, both turned about X by 0.25 rad per second of `t`. */
-function prepareRings(): (t: number) => IAutoMovieResolvedBones {
-  const place: ReturnType<typeof airbornePlaced> = airbornePlaced(["hips", "head"]);
-  const positions: readonly IAutoMovieVector3[] = [
-    { x: -1, y: 0, z: 0 },
-    { x: 1, y: 0, z: 0 },
-  ];
-  const turn: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-  return (t: number): IAutoMovieResolvedBones =>
-    place(positions, turn((0.25 * t * 180) / Math.PI));
-}
-
 /**
  * `AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum` reduces posed parts to a
  * centre of mass, an inertia tensor and, between two poses, a linear and
@@ -97,7 +84,9 @@ export function test_engine_kinematics_resolve_momentum(): void {
       ) <= ROUNDING,
   );
   const tensor: number[][] =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(MODEL)(bones(0.5));
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(MODEL)(
+      bones(0.5),
+    );
   TestValidator.predicate(
     "the composite tensor",
     tensor.every((row: number[], i: number): boolean =>
@@ -116,6 +105,22 @@ export function test_engine_kinematics_resolve_momentum(): void {
   );
 }
 
+/** The rings, both turned about X by 0.25 rad per second of `t`. */
+function prepareRings(): (t: number) => IAutoMovieResolvedBones {
+  const place: ReturnType<typeof airbornePlaced> = airbornePlaced([
+    "hips",
+    "head",
+  ]);
+  const positions: readonly IAutoMovieVector3[] = [
+    { x: -1, y: 0, z: 0 },
+    { x: 1, y: 0, z: 0 },
+  ];
+  const turn: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  return (t: number): IAutoMovieResolvedBones =>
+    place(positions, turn((0.25 * t * 180) / Math.PI));
+}
+
 /** Scenario 4: the momentum read from the posed bones is the flight's. */
 function readBack(): boolean {
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -125,7 +130,11 @@ function readBack(): boolean {
     AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum(AIRBORNE_CORE);
   function shape(t: number): IAutoMovieResolvedBones {
     const oscillation: number = 0.3 * Math.sin(2 * Math.PI * t);
-    return place([origin, { x: 0, y: 0.6, z: oscillation }, { x: 0, y: -0.6, z: -oscillation }]);
+    return place([
+      origin,
+      { x: 0, y: 0.6, z: oscillation },
+      { x: 0, y: -0.6, z: -oscillation },
+    ]);
   }
   const momentum: { x: number; y: number; z: number } = { x: 35, y: 6, z: -4 };
   const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
@@ -147,8 +156,14 @@ function readBack(): boolean {
           ? undefined
           : {
               ...resolved,
-              worldPosition: AutoMovieEngineQuaternion.rotateVector(q, resolved.worldPosition),
-              worldRotation: AutoMovieEngineQuaternion.multiply(q, resolved.worldRotation),
+              worldPosition: AutoMovieEngineQuaternion.rotateVector(
+                q,
+                resolved.worldPosition,
+              ),
+              worldRotation: AutoMovieEngineQuaternion.multiply(
+                q,
+                resolved.worldRotation,
+              ),
             },
     );
   }

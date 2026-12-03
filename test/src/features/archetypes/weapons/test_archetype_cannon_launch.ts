@@ -1,10 +1,10 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeBuilder,
   AutoMovieArchetypeCannon,
   AutoMovieArchetypeDrawSession,
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeRefusal,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
@@ -15,9 +15,6 @@ const IN: number = 0.0254;
 
 /** A foot, metres. */
 const FT: number = 12 * IN;
-
-/** Standard gravity, metres per second squared. */
-const G: number = 9.80665;
 
 /**
  * A shot leaves the field gun's muzzle along its bore at its read muzzle
@@ -218,3 +215,6 @@ export function test_archetype_cannon_launch(): void {
     return false;
   }
 }
+
+/** Standard gravity, metres per second squared. */
+const G: number = 9.80665;

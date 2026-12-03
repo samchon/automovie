@@ -3,6 +3,7 @@ import {
   IAutoMovieVector3,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
 import { AutoMovieEngineProductionValidation } from "../AutoMovieEngineProductionValidation";
 import { MIN_RAMP_AXIS } from "./MIN_RAMP_AXIS";
 
@@ -40,7 +41,11 @@ export function validateSurfaceGround(
         "a surface states its ground once: carry either a height rule or the anchor/rampTo pair, not both",
         surface.height,
       );
-    AutoMovieEngineProductionValidation.validateSurfaceHeightRule(surface.height, `${path}.height`, collector);
+    AutoMovieEngineProductionValidation.validateSurfaceHeightRule(
+      surface.height,
+      `${path}.height`,
+      collector,
+    );
     return;
   }
   if (surface.anchor === undefined) {

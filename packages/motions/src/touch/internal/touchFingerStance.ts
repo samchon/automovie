@@ -56,10 +56,12 @@ export function touchFingerStance<T>(
       if (reachFailure(error)) throw original;
       throw error;
     }
-    const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface(distal)({
-      normal: palm,
-      forward: fingers,
-    });
+    const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface(distal)(
+      {
+        normal: palm,
+        forward: fingers,
+      },
+    );
     const angle: number =
       (2 * Math.acos(Math.min(1, Math.abs(rotation.w))) * 180) / Math.PI;
     function direction(

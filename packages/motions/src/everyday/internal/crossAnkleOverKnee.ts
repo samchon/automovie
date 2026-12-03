@@ -14,9 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { crossAnkleEntry } from "../../compose/internal/crossAnkleEntry";
 import { fitSeatedAnkleCross } from "../../compose/internal/fitSeatedAnkleCross";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { CrossAnkleOverKneeData } from "./CrossAnkleOverKneeData";
 
 /*

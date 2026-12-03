@@ -1,11 +1,11 @@
 import {
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -25,8 +25,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
@@ -36,31 +36,31 @@ import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHe
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+import type { IHumanLegKey } from "../prepared/IHumanLegKey";
+import { orderHumanTracks } from "../prepared/orderHumanTracks";
 import { polynomialThroughReads } from "../prepared/polynomialThroughReads";
 import { prepareHumanCurve } from "../prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
-import type { IHumanLegKey } from "../prepared/IHumanLegKey";
 import { prepareHumanLegTrack } from "../prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
-import { orderHumanTracks } from "../prepared/orderHumanTracks";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
+import { type IHumanWalkBearing } from "./IHumanWalkBearing";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
+import { type IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
+import type { IHumanWalkStep } from "./IHumanWalkStep";
+import { type IWalkReachGround } from "./IWalkReachGround";
+import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
+import { WALK_NATIVE_SWING_LIFT } from "./WALK_NATIVE_SWING_LIFT";
+import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
+import { WALK_REACH_SHORT_KNEE } from "./WALK_REACH_SHORT_KNEE";
+import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { prepareHumanWalkFootTracks } from "./prepareHumanWalkFootTracks";
 import { prepareKeyHumanWalkFoot } from "./prepareKeyHumanWalkFoot";
-import { WALK_NATIVE_SWING_LIFT } from "./WALK_NATIVE_SWING_LIFT";
-import { type IHumanWalkBearing } from "./IHumanWalkBearing";
-import { type IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
-import type { IHumanWalkStep } from "./IHumanWalkStep";
-import { walkCarriage } from "./walkCarriage";
-import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
 import { prepareWalkReachSwingSaturate } from "./prepareWalkReachSwingSaturate";
-import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
-import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
+import { walkCarriage } from "./walkCarriage";
 import { walkReachTurn } from "./walkReachTurn";
-import { type IWalkReachGround } from "./IWalkReachGround";
-import { WALK_REACH_SHORT_KNEE } from "./WALK_REACH_SHORT_KNEE";
 import { walkRootDistalShare } from "./walkRootDistalShare";
 
 /**
@@ -480,7 +480,9 @@ function root(
     right,
     plan.ground !== undefined,
   );
-  const origin: IAutoMovieVector3 = plan.ground === undefined ? entered : { ...entered, y: plan.ground.entry };
+  const origin: IAutoMovieVector3 = plan.ground === undefined
+    ? entered
+    : { ...entered, y: plan.ground.entry };
   const sway: number = SWAY * context.body.measure.hipHeight;
   const places: IRootKey[] = plan.steps.flatMap(
     (
@@ -872,7 +874,9 @@ function plants(
       part,
       kind: "plant",
       socket: phase.socket,
-      start: phase.start === 0 ? 0 : Math.min(1, (start + phase.start) / duration),
+      start: phase.start === 0
+        ? 0
+        : Math.min(1, (start + phase.start) / duration),
       end: Math.min(1, (start + phase.end) / duration),
       support: opening ? support : { kind: "ground" },
     });

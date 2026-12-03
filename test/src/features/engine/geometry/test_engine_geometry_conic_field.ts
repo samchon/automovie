@@ -19,10 +19,6 @@ import { TestValidator } from "@nestia/e2e";
 import { ConstructionConicFieldBoundary } from "../../internal/construction/ConstructionConicFieldBoundary";
 import { ConstructionConicFieldOracle } from "../../internal/construction/ConstructionConicFieldOracle";
 
-type Scalar = IAutoMovieViewSectionField.IStationJet;
-type Prepared = IAutoMovieViewSectionField.IPrepared;
-type Radial = readonly [number, number, number, number, number, number];
-
 /**
  * `AutoMovieEngineViewSectionField.prepare` and `read` carry a station's scalar
  * 2-jets (value, first and second derivative along the station) into the radial
@@ -351,3 +347,7 @@ export function test_engine_geometry_conic_field(): void {
     );
   TestValidator.equals("field findings", failures, []);
 }
+type Scalar = IAutoMovieViewSectionField.IStationJet;
+type Prepared = IAutoMovieViewSectionField.IPrepared;
+
+type Radial = readonly [number, number, number, number, number, number];

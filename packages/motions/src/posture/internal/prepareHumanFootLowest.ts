@@ -1,4 +1,10 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFootSole } from "./prepareHumanFootSole";
 
 /*
@@ -16,7 +22,5 @@ export function prepareHumanFootLowest(
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
   const sole = prepareHumanFootSole(body, side);
   return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-    Math.min(
-      ...sole(foot).map((point: IAutoMovieVector3): number => point.y),
-    );
+    Math.min(...sole(foot).map((point: IAutoMovieVector3): number => point.y));
 }

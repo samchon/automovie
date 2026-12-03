@@ -11,6 +11,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import {

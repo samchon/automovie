@@ -11,4 +11,6 @@ import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHe
  * union fails compilation there instead of being refused here.
  */
 export const AutoMovieEngineCameraFramings: readonly IAutoMovieCameraAction["framing"][] =
-  Object.keys(AutoMovieEngineFramingHeightFraction) as IAutoMovieCameraAction["framing"][];
+  Object.keys(
+    AutoMovieEngineFramingHeightFraction,
+  ) as IAutoMovieCameraAction["framing"][];

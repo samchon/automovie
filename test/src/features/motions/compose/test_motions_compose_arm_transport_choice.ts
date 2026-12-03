@@ -1,6 +1,5 @@
-import assert from "node:assert/strict";
-
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import assert from "node:assert/strict";
 
 import { prepareHumanArmTransportChoice } from "../../../../../packages/motions/src/compose/internal/prepareHumanArmTransportChoice";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
@@ -47,30 +46,42 @@ export function test_motions_compose_arm_transport_choice(): void {
   });
   assert.equal(alternative.wrist, 7);
   assert.deepEqual(trace, [
-    "bind 0", "0.0 trial",
-    "bind 1", "1.0 trial", "1.1 trial", "1.2 trial",
+    "bind 0",
+    "0.0 trial",
+    "bind 1",
+    "1.0 trial",
+    "1.1 trial",
+    "1.2 trial",
   ]);
 
   trace.length = 0;
   const fallback: ISpan = prepare(rejectCandidates);
   assert.equal(fallback.wrist, preferred.wrist);
   assert.deepEqual(trace, [
-    "bind 0", "0.0 trial", "0.1 trial",
-    "bind 1", "1.0 trial",
-    "0.1 final", "0.2 final",
+    "bind 0",
+    "0.0 trial",
+    "0.1 trial",
+    "bind 1",
+    "1.0 trial",
+    "0.1 final",
+    "0.2 final",
   ]);
 
   trace.length = 0;
   assert.throws(
-    () => prepare((turn, span, trial) => {
-      rejectCandidates(turn, span, trial);
-      if (!trial) throw solve;
-    }),
+    () =>
+      prepare((turn, span, trial) => {
+        rejectCandidates(turn, span, trial);
+        if (!trial) throw solve;
+      }),
     (error: unknown): boolean => error === solve,
   );
   assert.deepEqual(trace, [
-    "bind 0", "0.0 trial", "0.1 trial",
-    "bind 1", "1.0 trial",
+    "bind 0",
+    "0.0 trial",
+    "0.1 trial",
+    "bind 1",
+    "1.0 trial",
     "0.1 final",
   ]);
 
@@ -83,20 +94,36 @@ export function test_motions_compose_arm_transport_choice(): void {
   const changedLanding = prepareIndependent(2);
   assert.deepEqual(changedLanding, { choice: "001", wrist: 16 });
   assert.deepEqual(trace, [
-    "bind 000", "000.0 solve", "000.1 solve", "000.2 solve",
-    "bind 100", "100.0 solve",
-    "bind 010", "010.0 replay", "010.1 solve",
-    "bind 001", "001.0 replay", "001.1 replay", "001.2 solve",
+    "bind 000",
+    "000.0 solve",
+    "000.1 solve",
+    "000.2 solve",
+    "bind 100",
+    "100.0 solve",
+    "bind 010",
+    "010.0 replay",
+    "010.1 solve",
+    "bind 001",
+    "001.0 replay",
+    "001.1 replay",
+    "001.2 solve",
   ]);
 
   trace.length = 0;
   const resumed = prepareIndependent(1);
   assert.deepEqual(resumed, { choice: "000", wrist: 6 });
   assert.deepEqual(trace, [
-    "bind 000", "000.0 solve", "000.1 solve",
-    "bind 100", "100.0 solve",
-    "bind 010", "010.0 replay", "010.1 solve",
-    "bind 001", "000.1 final", "000.2 final",
+    "bind 000",
+    "000.0 solve",
+    "000.1 solve",
+    "bind 100",
+    "100.0 solve",
+    "bind 010",
+    "010.0 replay",
+    "010.1 solve",
+    "bind 001",
+    "000.1 final",
+    "000.2 final",
   ]);
 
   function rejectCandidates(turn: number, span: number, trial: boolean): void {

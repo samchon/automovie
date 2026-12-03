@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,8 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 
 /*

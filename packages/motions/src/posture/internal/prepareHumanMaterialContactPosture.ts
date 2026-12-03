@@ -8,8 +8,8 @@ import type {
 
 import type { IHumanMaterialContactSite } from "./IHumanMaterialContactSite";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*

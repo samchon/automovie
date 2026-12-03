@@ -1,12 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { nclose } from "../../internal/nclose";
+
 import {
   prepareWalkLegCapsulesApart,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLegCapsulesApart";
-
-/** Rounding of a segment-to-segment distance, metres. */
-const ROUNDING: number = 1e-12;
+import { nclose } from "../../internal/nclose";
 
 /**
  * `walkLegCapsules.prepareApart` reads the least distance between a capsule's
@@ -56,3 +54,6 @@ export function test_motions_actions_walk_leg_capsules_prepare_apart(): void {
     nclose(apart(p(0, 0.4, 0), p(0, 0.4, 0)), 0.4, ROUNDING),
   );
 }
+
+/** Rounding of a segment-to-segment distance, metres. */
+const ROUNDING: number = 1e-12;

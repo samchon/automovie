@@ -14,43 +14,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalModelFixtures } from "../../internal/PhysicalModelFixtures";
 
-/** How far a support endpoint may miss its goal, metres: the solve's tolerance. */
-const ENDPOINT: number = 0.005;
-
-/** How far a joint's two anchors may part, metres: rounding. */
-const ANCHOR: number = 1e-10;
-
-/** The planner's lowest root drop, metres. */
-const MAXIMUM_DROP: number = 0.15;
-
-/** Each segment at its neutral pose. */
-function neutral(profile: IProfile): Record<string, IAutoMovieRigidTransform> {
-  const out: Record<string, IAutoMovieRigidTransform> = {};
-  for (const segment of profile.segments) out[segment.bone] = segment.neutral;
-  return out;
-}
-
-/** The profile the planner reads. */
-type IProfile = IAutoMoviePhysicalProfile;
-
-/** Whether every joint's parent and child anchors coincide. */
-function articulated(
-  profile: IProfile,
-  targets: Record<string, IAutoMovieRigidTransform>,
-): boolean {
-  return profile.joints.every(
-    (joint: IProfile["joints"][number]): boolean =>
-      AutoMovieEngineVector3.distance(
-        AutoMovieEnginePhysics.preparePhysicalSupportPoint(
-          joint.parentFrame.position,
-        )(targets[joint.parent]!),
-        AutoMovieEnginePhysics.preparePhysicalSupportPoint(
-          joint.childFrame.position,
-        )(targets[joint.child]!),
-      ) <= ANCHOR,
-  );
-}
-
 /**
  * `planPhysicalSupportTargets` reaches each support's distal point to its goal
  * over its own chain, lowering the root only by what a straight leg still
@@ -204,4 +167,41 @@ export function test_engine_physics_plan_physical_support_targets(): void {
       articulated(quadrupod, planned.targets);
   }
   TestValidator.predicate("the quadrupod's reach", reached);
+}
+
+/** How far a support endpoint may miss its goal, metres: the solve's tolerance. */
+const ENDPOINT: number = 0.005;
+
+/** How far a joint's two anchors may part, metres: rounding. */
+const ANCHOR: number = 1e-10;
+
+/** The planner's lowest root drop, metres. */
+const MAXIMUM_DROP: number = 0.15;
+
+/** Each segment at its neutral pose. */
+function neutral(profile: IProfile): Record<string, IAutoMovieRigidTransform> {
+  const out: Record<string, IAutoMovieRigidTransform> = {};
+  for (const segment of profile.segments) out[segment.bone] = segment.neutral;
+  return out;
+}
+
+/** The profile the planner reads. */
+type IProfile = IAutoMoviePhysicalProfile;
+
+/** Whether every joint's parent and child anchors coincide. */
+function articulated(
+  profile: IProfile,
+  targets: Record<string, IAutoMovieRigidTransform>,
+): boolean {
+  return profile.joints.every(
+    (joint: IProfile["joints"][number]): boolean =>
+      AutoMovieEngineVector3.distance(
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          joint.parentFrame.position,
+        )(targets[joint.parent]!),
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          joint.childFrame.position,
+        )(targets[joint.child]!),
+      ) <= ANCHOR,
+  );
 }

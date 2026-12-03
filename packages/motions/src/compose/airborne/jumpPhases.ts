@@ -17,41 +17,42 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type {
+  HumanArmSwingAngles,
+} from "../../posture/internal/HumanArmSwingAngles";
+import {
+  prepareHumanSampledTrajectory,
+} from "../../posture/internal/prepareHumanSampledTrajectory";
+import {
+  prepareLowerHumanPosture,
+} from "../../posture/internal/prepareLowerHumanPosture";
 import {
   HUMAN_ARM_TRAJECTORY_STEP,
 } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionManner } from "../internal/motionManner";
 import {
-  prepareHumanSampledTrajectory,
-} from "../../posture/internal/prepareHumanSampledTrajectory";
-import { prepareFitJumpAbsorption } from "./prepareFitJumpAbsorption";
+  prepareRangeSteppingFootPitch,
+} from "../locomotion/prepareRangeSteppingFootPitch";
 import { type IFitJumpAbsorptionPath } from "./IFitJumpAbsorptionPath";
+import type { IJumpAirborneShape } from "./IJumpAirborneShape";
+import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
+import type { IJumpFlightFlight } from "./IJumpFlightFlight";
+import {
+  type IPrepareJumpPostureConstruction,
+} from "./IPrepareJumpPostureConstruction";
+import { jumpJoints } from "./jumpJoints";
+import type { jumpLanding } from "./jumpLanding";
+import { jumpPath } from "./jumpPath";
+import { jumpPush } from "./jumpPush";
+import { prepareFitJumpAbsorption } from "./prepareFitJumpAbsorption";
 import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
 import {
   prepareJumpGroundPostureTrajectory,
 } from "./prepareJumpGroundPostureTrajectory";
-import { jumpPush } from "./jumpPush";
+import { prepareJumpPosture } from "./prepareJumpPosture";
 import { prepareJumpPushPosture } from "./prepareJumpPushPosture";
 import { prepareJumpTouchdownRotation } from "./prepareJumpTouchdownRotation";
-import { prepareJumpPosture } from "./prepareJumpPosture";
-import {
-  type IPrepareJumpPostureConstruction,
-} from "./IPrepareJumpPostureConstruction";
-import { jumpPath } from "./jumpPath";
-import { jumpJoints } from "./jumpJoints";
-import {
-  prepareRangeSteppingFootPitch,
-} from "../locomotion/prepareRangeSteppingFootPitch";
-import {
-  prepareLowerHumanPosture,
-} from "../../posture/internal/prepareLowerHumanPosture";
-import type { IJumpAirborneShape } from "./IJumpAirborneShape";
-import type { jumpLanding } from "./jumpLanding";
-import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
-import type { IJumpFlightFlight } from "./IJumpFlightFlight";
-import type {
-  HumanArmSwingAngles,
-} from "../../posture/internal/HumanArmSwingAngles";
 
 /*
  * A jump's timed phases and its plan (`jump.plan`): the push, the flight, the

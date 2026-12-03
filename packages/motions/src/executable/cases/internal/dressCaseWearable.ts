@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanDress,

@@ -1,6 +1,6 @@
 import {
-  type AutoMovieEngineXpbdBody,
   AutoMovieEngineXpbdWorld,
+  type AutoMovieEngineXpbdBody,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,

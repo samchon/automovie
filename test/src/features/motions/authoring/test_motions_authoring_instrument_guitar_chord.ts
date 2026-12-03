@@ -6,7 +6,10 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanHand, AutoMovieMotionHumanHandFrame } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanHandFrame,
+} from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -34,8 +37,12 @@ export async function test_motions_authoring_instrument_guitar_chord(): Promise<
   // The passage starts at 0.5 s. The fret stops are held from 0.625 through 1.25 s.
   const hold: readonly [number, number] = [0.625, 1.25];
   const crossings: readonly number[] = [0.875, 0.9375, 1, 1.0625];
-  const times: readonly number[] = [hold[1], ...crossings, hold[0],
-    ...Array.from({ length: 38 }, (_, index: number): number => (38 + index) / 60), hold[0],
+  const times: readonly number[] = [
+    hold[1],
+    ...crossings,
+    hold[0],
+    ...Array.from({ length: 38 }, (_, index: number): number => (38 + index) / 60),
+    hold[0],
   ];
   for (const stopping of ["left", "right"] as const) {
     const sounding = stopping === "left" ? "right" : "left";
@@ -44,7 +51,9 @@ export async function test_motions_authoring_instrument_guitar_chord(): Promise<
     // index-to-middle width. The board remains in front of the sounding hand.
     const fret: number = 12;
     const fixture = instrumentGuitarVoiceFixture(body, stopping, {
-      fret, yaw: -90, point: { x: 0, y: 1.12, z: 0.52 },
+      fret,
+      yaw: -90,
+      point: { x: 0, y: 1.12, z: 0.52 },
       joints: {
         [`${stopping}IndexProximal`]: [35, 0, 0],
         [`${stopping}IndexIntermediate`]: [30, 0, 0],
@@ -54,55 +63,114 @@ export async function test_motions_authoring_instrument_guitar_chord(): Promise<
         [`${stopping}MiddleDistal`]: [20, 0, 0],
       },
     });
-    const gap: (pose: IAutoMoviePose) => number = prepareGuitarChordGap(body, stopping);
-    assert(gap(fixture.context.entry.pose) > 0, `${stopping} entry digits are separate`);
+    const gap: (pose: IAutoMoviePose) => number = prepareGuitarChordGap(
+      body,
+      stopping,
+    );
+    assert(
+      gap(fixture.context.entry.pose) > 0,
+      `${stopping} entry digits are separate`,
+    );
     const sites = stopping === "left"
       ? ["string5", "string4", "string3", "string2"] as const
       : ["string2", "string3", "string4", "string5"] as const;
-    const timing = sites.map((site, index: number) => ({ stop: 0.125, sound: 0.375 + index / 16, site }));
+    const timing = sites.map((site, index: number) => ({
+      stop: 0.125,
+      sound: 0.375 + index / 16,
+      site,
+    }));
     const common = { time: 0.25, duration: 0.5 };
     const notes = [
       { ...common, pitch: 45 + fret, digit: "indexTip", fretTiming: timing[0]! },
       { ...common, pitch: 50, fretTiming: timing[1]! },
       { ...common, pitch: 55, fretTiming: timing[2]! },
-      { ...common, pitch: 59 + fret, digit: "middleTip", fretTiming: timing[3]! },
+      {
+        ...common,
+        pitch: 59 + fret,
+        digit: "middleTip",
+        fretTiming: timing[3]!,
+      },
     ] as const satisfies readonly IAutoMovieMotionHumanHand.IVoiceNote[];
     const request = {
-      phases: fixture.phases, start: "start", time: "play", end: "return",
-      instrument: fixture.instrument, notes,
+      phases: fixture.phases,
+      start: "start",
+      time: "play",
+      end: "return",
+      instrument: fixture.instrument,
+      notes,
     } as const;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(fixture.context, request);
+    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.voice(
+      fixture.context,
+      request,
+    );
     const display = fixture.display(part);
     const preparationWork: number = fixture.work.length;
-    assert(preparationWork > 0, "record the command's preparation before displaying the chord");
-    const index = AutoMovieMotionHumanHandFrame.prepareOfPose(body, stopping, "indexTip");
-    const middle = AutoMovieMotionHumanHandFrame.prepareOfPose(body, stopping, "middleTip");
-    const strum = AutoMovieMotionHumanHandFrame.prepareOfPose(body, sounding, "indexTip");
+    assert(
+      preparationWork > 0,
+      "record the command's preparation before displaying the chord",
+    );
+    const index = AutoMovieMotionHumanHandFrame.prepareOfPose(
+      body,
+      stopping,
+      "indexTip",
+    );
+    const middle = AutoMovieMotionHumanHandFrame.prepareOfPose(
+      body,
+      stopping,
+      "middleTip",
+    );
+    const strum = AutoMovieMotionHumanHandFrame.prepareOfPose(
+      body,
+      sounding,
+      "indexTip",
+    );
     const firstStop: IAutoMovieVector3 = fixture.stop(sites[0], fret);
     const lastStop: IAutoMovieVector3 = fixture.stop(sites[3], fret);
     for (const time of times) {
       const pose: IAutoMoviePose = display(time);
-      assert(vclose(index(pose).point, firstStop, AutoMovieEngineFilmTolerance.RIGID), `${stopping} index at ${time}`);
-      assert(vclose(middle(pose).point, lastStop, AutoMovieEngineFilmTolerance.RIGID), `${stopping} middle at ${time}`);
-      assert(gap(pose) >= -1e-6, `${stopping} phalanx capsules overlap at ${time}`);
+      assert(
+        vclose(index(pose).point, firstStop, AutoMovieEngineFilmTolerance.RIGID),
+        `${stopping} index at ${time}`,
+      );
+      assert(
+        vclose(middle(pose).point, lastStop, AutoMovieEngineFilmTolerance.RIGID),
+        `${stopping} middle at ${time}`,
+      );
+      assert(
+        gap(pose) >= -1e-6,
+        `${stopping} phalanx capsules overlap at ${time}`,
+      );
     }
     for (let frame: number = 0; frame / 60 < hold[0]; ++frame) {
       const time: number = frame / 60;
-      assert(gap(display(time)) >= -1e-6, `${stopping} phalanx capsules overlap at ${time}`);
+      assert(
+        gap(display(time)) >= -1e-6,
+        `${stopping} phalanx capsules overlap at ${time}`,
+      );
     }
     for (const [index, time] of crossings.entries())
       assert(vclose(strum(display(time)).point, fixture.sound(sites[index]!), AutoMovieEngineFilmTolerance.RIGID),
         `${sounding} sounding contact at ${time}`,
       );
-    assert.deepEqual(part.events.filter(({ name }) => name.startsWith("note")), crossings.map(
-      (time: number, index: number) => ({ name: `note${index + 1}`, time }),
-    ));
-    assert.equal(fixture.work.length, preparationWork, "shuffled and repeated display does no fitting or searching");
+    assert.deepEqual(
+      part.events.filter(({ name }) => name.startsWith("note")),
+      crossings.map((time: number, index: number) => ({
+        name: `note${index + 1}`,
+        time,
+      })),
+    );
+    assert.equal(
+      fixture.work.length,
+      preparationWork,
+      "shuffled and repeated display does no fitting or searching",
+    );
 
     const collision = AutoMovieMotionHumanHand.measureVoice(fixture.context, {
-      ...request, notes: [...notes.slice(0, 3), { ...notes[3], digit: "indexTip" }],
+      ...request,
+      notes: [...notes.slice(0, 3), { ...notes[3], digit: "indexTip" }],
     });
-    assert(!collision.success && collision.kind === "reach" && collision.axis === "notes[3]",
+    assert(
+      !collision.success && collision.kind === "reach" && collision.axis === "notes[3]",
       "a simultaneous guitar chord cannot reuse the index finger",
     );
   }

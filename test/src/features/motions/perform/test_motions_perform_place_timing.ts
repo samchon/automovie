@@ -26,13 +26,6 @@ const PLAN: Pick<
   ],
 };
 
-/** A cue track's names and seconds. */
-function listed(cues: readonly IAutoMovieScheduleCue[]): string {
-  return cues
-    .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.time}`)
-    .join(" ");
-}
-
 /**
  * The schedule's readings of a placed action and a layer:
  * `prepareHumanPlacedTiming` gives the part of a plan left after the second it
@@ -92,4 +85,11 @@ export function test_motions_perform_place_timing(): void {
       "onset@1 full@1.2 offset@2.8 end@3",
     ],
   );
+}
+
+/** A cue track's names and seconds. */
+function listed(cues: readonly IAutoMovieScheduleCue[]): string {
+  return cues
+    .map((cue: IAutoMovieScheduleCue): string => `${cue.name}@${cue.time}`)
+    .join(" ");
 }

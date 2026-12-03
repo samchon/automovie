@@ -126,7 +126,11 @@ function act(
   const phases: IAutoMovieMotionHumanPhases<KissInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "approach", length: { type: "transport", reach: travel }, event: false },
+        {
+          name: "approach",
+          length: { type: "transport", reach: travel },
+          event: false,
+        },
         { name: "contact", length: hold, still: true },
         { name: "part", length: { type: "transport", reach: travel } },
       ],

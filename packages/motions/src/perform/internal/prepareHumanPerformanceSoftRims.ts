@@ -26,10 +26,12 @@ export function prepareHumanPerformanceSoftRims(
       uvs: null,
       skin: null,
       physicalVertices: {
-        sources: vertices.map((id): IAutoMovieMeshPhysicalSource => ({
-          domain: domain.id,
-          id,
-        })),
+        sources: vertices.map(
+          (id): IAutoMovieMeshPhysicalSource => ({
+            domain: domain.id,
+            id,
+          }),
+        ),
         vertices,
       },
     },

@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -9,13 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
-import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 import { AutoMovieHumanDigitStations } from "./AutoMovieHumanDigitStations";
 import { AutoMovieHumanHandSide } from "./AutoMovieHumanHandSide";
-import {
-  AutoMovieEngineVector3,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 /**
  * A digit's chain: its sections square to its line and their frames carried
  * along it from the root, from the tip up.

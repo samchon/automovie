@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
@@ -35,34 +34,34 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanRiseLegs } from "../../compose/internal/prepareHumanRiseLegs";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { EmbraceFromBehindData } from "./EmbraceFromBehindData";
 import { embraceFromBehindSolve } from "./embraceFromBehindSolve";
 import { embraceTrunkClear } from "./embraceTrunkClear";
 import { prepareKissBody } from "./prepareKissBody";
+import { prepareTouchPartnerRest } from "./prepareTouchPartnerRest";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
-import { prepareTouchPartnerRest } from "./prepareTouchPartnerRest";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import {
-  prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
-import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
-import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 
 /*
  * Embrace a partner from behind. The stance and the head are one problem,
@@ -163,7 +162,9 @@ function planEmbraceFromBehind(
   }
   // The chin rests on the top of the shoulder, the shoulder's region:
   // rested halfway to the neck's side, the head lay in the partner's neck.
-  const rest: IAutoMovieVector3 = StrikingBody.prepareRegion(partner.body, shoulder)(bones).point;
+  const rest: IAutoMovieVector3 = StrikingBody.prepareRegion(partner.body, shoulder)(
+    bones,
+  ).point;
   // The shoulder the head rests on: the colliders of the region's bone.
   const topDistance = readColliders(
     listResolvedBones([bones[AutoMovieEngineBoneIndex[carrying]]!]),
@@ -306,7 +307,9 @@ function planEmbraceFromBehind(
     });
   }
 
-  const chin: IAutoMovieVector3 = prepareHumanTrunkRegion({ body, region: "chin" })(entry).point;
+  const chin: IAutoMovieVector3 = prepareHumanTrunkRegion({ body, region: "chin" })(
+    entry,
+  ).point;
   const approach: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(chin, rest),
   );
@@ -354,7 +357,9 @@ function planEmbraceFromBehind(
     advance: solved.advance,
     shift: solved.shift,
   };
-  const pose: IAutoMovieResolvedBones = preparePoseBones(body, ["leftHand", "rightHand"])(context.entry.pose);
+  const pose: IAutoMovieResolvedBones = preparePoseBones(body, ["leftHand", "rightHand"])(
+    context.entry.pose,
+  );
   const lean = prepareKissBody(body, stance, false);
   const frame: IAutoMovieMotionHumanFrame = {
     origin: entry.root,
@@ -433,7 +438,11 @@ function planEmbraceFromBehind(
   );
   function prepareEncircled(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
     return (t, projection, evaluation) => {
-      const shown: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+      const shown: IAutoMovieMotionHumanPosture = read(
+        t,
+        projection,
+        evaluation,
+      );
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
         ...shown.limbs,
       };

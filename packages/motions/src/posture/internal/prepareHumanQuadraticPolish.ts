@@ -1,11 +1,11 @@
 import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
-import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";
-import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
-import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
 import { prepareHumanQuadraticConstraintProductRow } from "./prepareHumanQuadraticConstraintProductRow";
 import { prepareHumanQuadraticCurvature } from "./prepareHumanQuadraticCurvature";
-import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
+import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";
+import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
+import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
 
 /*
  * The solution polished on its active set (section 4): the rows held on a bound

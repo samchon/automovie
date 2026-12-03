@@ -8,23 +8,24 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareJumpAirborneTurning } from "./prepareJumpAirborneTurning";
-import {
-  type IJumpAirborneTurningReaders,
-} from "./IJumpAirborneTurningReaders";
-import {
-  type IJumpAirborneTurningTurning,
-} from "./IJumpAirborneTurningTurning";
-import { prepareJumpFlight } from "./prepareJumpFlight";
-import { type IPrepareJumpFlightReader } from "./IPrepareJumpFlightReader";
-import type { IJumpAirborneShape } from "./IJumpAirborneShape";
+
 import type {
   IHumanPosturePreparationPlaced,
 } from "../../posture/internal/IHumanPosturePreparationPlaced";
 import {
   humanPosturePreparationArticulated,
 } from "../../posture/internal/humanPosturePreparationArticulated";
+import type { IJumpAirborneShape } from "./IJumpAirborneShape";
+import {
+  type IJumpAirborneTurningReaders,
+} from "./IJumpAirborneTurningReaders";
+import {
+  type IJumpAirborneTurningTurning,
+} from "./IJumpAirborneTurningTurning";
+import { type IPrepareJumpFlightReader } from "./IPrepareJumpFlightReader";
 import type { IPrepareJumpPostureConstruction } from "./IPrepareJumpPostureConstruction";
+import { prepareJumpAirborneTurning } from "./prepareJumpAirborneTurning";
+import { prepareJumpFlight } from "./prepareJumpFlight";
 
 /*
  * Construct the actual jump phase dispatcher and its free-flight reader. The

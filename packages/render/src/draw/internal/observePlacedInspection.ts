@@ -6,8 +6,6 @@ import type { IReuseDrawInspection } from "./IReuseDrawInspection";
 import { stockDrawInspectors } from "./stockDrawInspectors";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
 
-type InspectionKey = IReuseDrawInspection.IPacket["key"];
-
 /** Read and validate the settled inspection, optionally reusing a stock draw. */
 export function observePlacedInspection(
   subject: IAutoMovieRenderDrawScene,
@@ -85,6 +83,8 @@ export function observePlacedInspection(
     reuse.remember({ key, diagnostics: structuredClone(diagnostics) });
   return diagnostics;
 }
+
+type InspectionKey = IReuseDrawInspection.IPacket["key"];
 
 /** Read the delivery state before the observer can make temporary placements. */
 function inspectionKey(

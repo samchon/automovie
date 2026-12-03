@@ -6,15 +6,15 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
-import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
-import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
+import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
+import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
+import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 
 /*
  * The pair readers of an arms' trajectory context
@@ -91,7 +91,6 @@ export function HumanArmTrajectoryAllowances(
     bone: string,
   ): boolean =>
     sites[a]![k] !== undefined && rests[a]!(segmentIndex(own), bone);
-
 
   // A declared rest is a resting contact: no deeper than where the
   // segments meet (the audit's reference depth of the pair), and drawn to
@@ -548,7 +547,11 @@ function sameInsideLayout(
 /*
  * The arm's three segments, in the order the tables index them.
  */
-const SEGMENTS: readonly HumanArmTrajectoryModel.Segment[] = ["upperArm", "lowerArm", "hand"];
+const SEGMENTS: readonly HumanArmTrajectoryModel.Segment[] = [
+  "upperArm",
+  "lowerArm",
+  "hand",
+];
 
 /*
  * A segment's index in `SEGMENTS`.

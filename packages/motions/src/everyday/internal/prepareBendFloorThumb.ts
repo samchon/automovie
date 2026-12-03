@@ -18,16 +18,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-
-/*
- * A shape's span along an axis, from its parent pose.
- */
-type ISpan = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * The twist a flat hand's thumb metacarpal turns by so the thumb clears the
@@ -72,9 +67,8 @@ export function prepareBendFloorThumb(
       (segment: IAutoMovieMotionHumanColliders.ISegment): ISpan[] =>
         segment.bone === hand
           ? []
-          : segment.shapes.map(
-              (shape: IAutoMoviePhysicalShape): ISpan =>
-                AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+          : segment.shapes.map((shape: IAutoMoviePhysicalShape): ISpan =>
+              AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
             ),
     );
   const solve: ReturnType<typeof prepareResolveHumanPosture> =
@@ -118,3 +112,8 @@ export function prepareBendFloorThumb(
           );
   };
 }
+
+/*
+ * A shape's span along an axis, from its parent pose.
+ */
+type ISpan = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;

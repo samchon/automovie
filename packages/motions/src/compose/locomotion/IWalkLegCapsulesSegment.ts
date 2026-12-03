@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import type { IWalkLegCapsulesCapsule } from "./IWalkLegCapsulesCapsule";
 

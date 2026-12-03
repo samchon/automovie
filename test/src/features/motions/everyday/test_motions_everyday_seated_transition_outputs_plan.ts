@@ -1,5 +1,8 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanRefusal,
@@ -36,12 +39,21 @@ export async function test_motions_everyday_seated_transition_outputs_plan(): Pr
       depth: 0.45,
     },
   });
-  const sit: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanSeatedTransitions.sit(entry);
+  const sit: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanSeatedTransitions.sit(
+    entry,
+  );
   assert.ok(sit.ends?.kind === "seated");
   const posture = AutoMovieMotionHumanEvaluator.prepareRead(body, sit)(
-    sit.end - 1e-6, [], undefined, entry.entry.posture,
+    sit.end - 1e-6,
+    [],
+    undefined,
+    entry.entry.posture,
   );
-  const seated = { posture, base: sit.ends, supports: sit.contacts.filter(({ end }) => end === 1) };
+  const seated = {
+    posture,
+    base: sit.ends,
+    supports: sit.contacts.filter(({ end }) => end === 1),
+  };
 
   const rise: AutoMovieMotionHumanSeatedTransitions.IRise = {
     seatOff: 0.9,
@@ -54,8 +66,14 @@ export async function test_motions_everyday_seated_transition_outputs_plan(): Pr
   assert.equal(raised.ends?.kind, "standing");
   assert.equal(raised.decisive, "standing");
   assert.equal(raised.end, rise.seconds);
-  assert.equal(raised.events.find(({ name }) => name === "seatOff")?.time, rise.seatOff);
-  assert.equal(raised.events.find(({ name }) => name === "standing")?.time, rise.standing);
+  assert.equal(
+    raised.events.find(({ name }) => name === "seatOff")?.time,
+    rise.seatOff,
+  );
+  assert.equal(
+    raised.events.find(({ name }) => name === "standing")?.time,
+    rise.standing,
+  );
   const released = raised.contacts.find(({ kind }) => kind === "seat");
   assert.ok(released && nclose(released.end * raised.end, rise.seatOff));
   assert.equal(raised.interrupts.stand?.[0]?.window.start, "standing");
@@ -72,8 +90,14 @@ export async function test_motions_everyday_seated_transition_outputs_plan(): Pr
   assert.equal(shifted.ends, shiftContext.entry.base);
   assert.equal(shifted.decisive, "seatContact");
   assert.equal(shifted.end, shift.seconds);
-  assert.equal(shifted.events.find(({ name }) => name === "seatOff")?.time, shift.seatOff);
-  assert.equal(shifted.events.find(({ name }) => name === "seatContact")?.time, shift.seatContact);
+  assert.equal(
+    shifted.events.find(({ name }) => name === "seatOff")?.time,
+    shift.seatOff,
+  );
+  assert.equal(
+    shifted.events.find(({ name }) => name === "seatContact")?.time,
+    shift.seatContact,
+  );
   const supported = shifted.contacts.find(({ kind }) => kind === "seat");
   assert.ok(supported?.start === 0 && supported.end === 1);
   assert.equal(shifted.interrupts.rise?.[0]?.window.start, "seatContact");
@@ -86,14 +110,21 @@ export async function test_motions_everyday_seated_transition_outputs_plan(): Pr
   const crossSeat = AutoMovieMotionHumanSeatedTransitions.sit(crossSit);
   assert.ok(crossSeat.ends?.kind === "seated");
   const crossPosture = AutoMovieMotionHumanEvaluator.prepareRead(fixture.body, crossSeat)(
-    crossSeat.end - 1e-6, [], undefined, crossSit.entry.posture,
+    crossSeat.end - 1e-6,
+    [],
+    undefined,
+    crossSit.entry.posture,
   );
-  const cross = motionActionContext(fixture.body, { hold: 0.5 }, {
-    base: crossSeat.ends,
-    posture: crossPosture,
-    supports: crossSeat.contacts.filter(({ end }) => end === 1),
-    tempo: 1.25,
-  });
+  const cross = motionActionContext(
+    fixture.body,
+    { hold: 0.5 },
+    {
+      base: crossSeat.ends,
+      posture: crossPosture,
+      supports: crossSeat.contacts.filter(({ end }) => end === 1),
+      tempo: 1.25,
+    },
+  );
   const crossed: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee(cross);
   const contact: number = 0.85 * 1.25;
@@ -101,14 +132,19 @@ export async function test_motions_everyday_seated_transition_outputs_plan(): Pr
   assert.ok(nclose(crossed.end, release + contact));
   assert.equal(crossed.ends, cross.entry.base);
   assert.equal(crossed.decisive, "ankleContact");
-  assert.deepEqual(crossed.events.map(({ name }) => name), [
-    "ankleContact", "ankleRelease", "footDown",
-  ]);
+  assert.deepEqual(
+    crossed.events.map(({ name }) => name),
+    ["ankleContact", "ankleRelease", "footDown"],
+  );
   assert.ok(nclose(crossed.events[0]!.time, contact));
   assert.ok(nclose(crossed.events[1]!.time, release));
   assert.ok(nclose(crossed.events[2]!.time, crossed.end));
-  const bearing = crossed.contacts.find(({ kind, part }) => kind === "bear" && part === "rightFoot");
-  assert.ok(bearing?.support.kind === "person" && bearing.support.bone === "leftUpperLeg");
+  const bearing = crossed.contacts.find(
+    ({ kind, part }) => kind === "bear" && part === "rightFoot",
+  );
+  assert.ok(
+    bearing?.support.kind === "person" && bearing.support.bone === "leftUpperLeg",
+  );
   assert.ok(nclose(bearing.start * crossed.end, contact));
   assert.ok(nclose(bearing.end * crossed.end, release));
   for (const part of ["seat", "leftFoot"] as const) {
@@ -146,10 +182,15 @@ export async function test_motions_everyday_seated_transition_outputs_plan(): Pr
   assert.equal(bounced.ends, heel.entry.base);
   assert.equal(bounced.decisive, "heelDown");
   assert.ok(nclose(bounced.end, 0.6));
-  assert.deepEqual(bounced.events.map(({ name }) => name), ["heelPeak", "heelDown"]);
+  assert.deepEqual(
+    bounced.events.map(({ name }) => name),
+    ["heelPeak", "heelDown"],
+  );
   assert.ok(nclose(bounced.events[0]!.time, 0.1));
   assert.ok(nclose(bounced.events[1]!.time, 0.6));
-  const ball = bounced.contacts.find(({ part, socket }) => part === "leftFoot" && socket === "ball");
+  const ball = bounced.contacts.find(
+    ({ part, socket }) => part === "leftFoot" && socket === "ball",
+  );
   assert.ok(ball?.start === 0 && ball.end === 1);
   for (const part of ["seat", "rightFoot"] as const) {
     const kept = bounced.contacts.find((window) => window.part === part);

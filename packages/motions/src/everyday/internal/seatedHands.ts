@@ -17,12 +17,12 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareWrittenHumanSeeds } from "../../posture/internal/prepareWrittenHumanSeeds";
 import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
 import { seatedHandsThighs } from "./seatedHandsThighs";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Seated hand placements on the thighs and armrests. A placement invocation
@@ -168,14 +168,8 @@ export namespace seatedHands {
         posture.limbs.leftArm === undefined &&
         posture.limbs.rightArm === undefined
       ) {
-        const bones: IAutoMovieResolvedBones = (ratio < 1 ? wet : dry)(
-          posture,
-        );
-        return goals(
-          toward(posture, ratio, bones, kept),
-          ratio,
-          bones,
-        );
+        const bones: IAutoMovieResolvedBones = (ratio < 1 ? wet : dry)(posture);
+        return goals(toward(posture, ratio, bones, kept), ratio, bones);
       }
       const placed: IAutoMovieMotionHumanPosture = toward(
         posture,

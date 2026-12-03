@@ -36,42 +36,42 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../body/internal/readHumanBone";
-import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { requireHumanKeyCurve } from "../compose/prepared/requireHumanKeyCurve";
-import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
-import { prepareHumanGoalTracks } from "../compose/prepared/prepareHumanGoalTracks";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
-import { turnHumanPosture } from "../posture/internal/turnHumanPosture";
-import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
-import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../posture/internal/HumanHand";
-import { prepareCarryHumanPosture } from "../posture/internal/prepareCarryHumanPosture";
-import { prepareHipJoints } from "../posture/internal/prepareHipJoints";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { prepareLowerHumanPosture } from "../posture/internal/prepareLowerHumanPosture";
-import { prepareHumanFloorRest } from "../posture/internal/prepareHumanFloorRest";
-import { prepareHumanSampledTrajectory } from "../posture/internal/prepareHumanSampledTrajectory";
-import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
-import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
-import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
-import { prepareHumanFloorRestHeight } from "../posture/internal/prepareHumanFloorRestHeight";
-import type { IPrepareHumanFloorRestRest } from "../posture/internal/IPrepareHumanFloorRestRest";
-import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
-import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import { getUpPoses } from "../compose/floor/getUpPoses";
 import { lieDownPoses } from "../compose/floor/lieDownPoses";
+import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
+import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
+import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { prepareHumanGoalTracks } from "../compose/prepared/prepareHumanGoalTracks";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { requireHumanKeyCurve } from "../compose/prepared/requireHumanKeyCurve";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
+import { HumanHand } from "../posture/internal/HumanHand";
+import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import type { IPrepareHumanFloorRestRest } from "../posture/internal/IPrepareHumanFloorRestRest";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
+import { prepareCarryHumanPosture } from "../posture/internal/prepareCarryHumanPosture";
+import { prepareHipJoints } from "../posture/internal/prepareHipJoints";
 import { prepareHumanBodyFitFit } from "../posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanFloorRest } from "../posture/internal/prepareHumanFloorRest";
+import { prepareHumanFloorRestHeight } from "../posture/internal/prepareHumanFloorRestHeight";
+import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
+import { prepareHumanSampledTrajectory } from "../posture/internal/prepareHumanSampledTrajectory";
+import { prepareLowerHumanPosture } from "../posture/internal/prepareLowerHumanPosture";
+import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
+import { turnHumanPosture } from "../posture/internal/turnHumanPosture";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "./AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { prepareHumanExerciseKeys } from "./internal/prepareHumanExerciseKeys";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareHumanPoseSupportCurve } from "./internal/prepareHumanPoseSupportCurve";
 
 /**
@@ -691,13 +691,16 @@ export namespace AutoMovieMotionHumanPose {
     const carry: IAutoMovieMotionHumanPreparedPart | undefined =
       load === undefined
         ? undefined
-        : AutoMovieMotionHumanCustody.carry<Instant | "start" | "end">(context, {
-            phases,
-            prop: load.prop,
-            sides: [load.hand ?? "right"],
-            start: "start",
-            end: "end",
-          });
+        : AutoMovieMotionHumanCustody.carry<Instant | "start" | "end">(
+            context,
+            {
+              phases,
+              prop: load.prop,
+              sides: [load.hand ?? "right"],
+              start: "start",
+              end: "end",
+            },
+          );
     // Source: AutoMovie f49a2d2e0, exercise/workout/WorkoutLoad.ts (one hand).
     const fingers: IAutoMovieMotionHumanPosture["joints"] | undefined =
       carry?.holds[0]?.fingers;
@@ -950,7 +953,10 @@ export namespace AutoMovieMotionHumanPose {
       (key: IAutoMovieMotionHumanPose.IRootKey<Instant>): IAutoMovieRigidTransform => ({
         position: AutoMovieEngineVector3.add(
           base.position,
-          AutoMovieEngineQuaternion.rotateVector(base.rotation, key.root.position),
+          AutoMovieEngineQuaternion.rotateVector(
+            base.rotation,
+            key.root.position,
+          ),
         ),
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(base.rotation, key.root.rotation),
@@ -1093,7 +1099,9 @@ export namespace AutoMovieMotionHumanPose {
         fitTarget(context, hold, props.hands),
     );
     const seed: IAutoMovieMotionHumanPosture = props.seed ?? context.entry.posture;
-    const resolved: IAutoMoviePose = prepareResolveHumanPosture(body)(seed).pose;
+    const resolved: IAutoMoviePose = prepareResolveHumanPosture(body)(
+      seed,
+    ).pose;
     const fitting: ReturnType<typeof prepareHumanBodyFitFit> =
       prepareHumanBodyFitFit({ body });
     const angles: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -1191,11 +1199,15 @@ export namespace AutoMovieMotionHumanPose {
       quantities: readonly IAutoMovieMotionHumanVariation.IQuantified[],
     ): [number[], number | undefined] {
       return [
-        quantities.slice(0, count).map((q: IAutoMovieMotionHumanVariation.IQuantified): number => q.value),
+        quantities.slice(0, count).map(
+          (q: IAutoMovieMotionHumanVariation.IQuantified): number => q.value,
+        ),
         props.centre === undefined ? undefined : quantities[count]!.value,
       ];
     }
-    const base: IAutoMovieMotionHumanBodyFitTypes.IResult = solve(...values(steady));
+    const base: IAutoMovieMotionHumanBodyFitTypes.IResult = solve(
+      ...values(steady),
+    );
     if (!base.feasible) refuse(props, base);
     const same: boolean = drawn.every(
       (q: IAutoMovieMotionHumanVariation.IQuantified, i: number): boolean =>
@@ -1205,7 +1217,9 @@ export namespace AutoMovieMotionHumanPose {
       ? undefined
       : solve(...values(drawn));
     const chosen: [IAutoMovieMotionHumanBodyFitTypes.IResult, IAutoMovieMotionHumanVariation.IQuantified[]] =
-      varied !== undefined && varied.feasible ? [varied, drawn] : [base, steady];
+      varied !== undefined && varied.feasible
+        ? [varied, drawn]
+        : [base, steady];
     return {
       posture: { ...chosen[0].posture, limbs: {} },
       uses: chosen[1].map(

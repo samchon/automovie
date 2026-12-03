@@ -145,7 +145,12 @@ function prepareShift(
     context.body, side, "grip",
   )().point;
   const settled: IAutoMovieRigidTransform = humanRegripShifted(
-    context, side, prop, IDENTITY, id, socket,
+    context,
+    side,
+    prop,
+    IDENTITY,
+    id,
+    socket,
   );
   const inverse: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.inverse(initial);

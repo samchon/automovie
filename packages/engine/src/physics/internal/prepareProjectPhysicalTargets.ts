@@ -42,7 +42,9 @@ export function prepareProjectPhysicalTargets(
         placed.push(joint.child);
         order.push({
           joint,
-          project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
+          project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(
+            joint,
+          ),
           inverse: AutoMovieEngineQuaternion.inverse(joint.childFrame.rotation),
         });
       } else waiting.push(joint);
@@ -52,7 +54,9 @@ export function prepareProjectPhysicalTargets(
   return (
     authored: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): IAutoMovieProjectPhysicalTargets.IResult => {
-    const targets: Record<string, IAutoMovieRigidTransform> = Object.create(null);
+    const targets: Record<string, IAutoMovieRigidTransform> = Object.create(
+      null,
+    );
     for (const bone of roots) targets[bone] = structuredClone(authored[bone]!);
     let skipped: boolean = unreachable;
     let maximumTranslation: number = 0;

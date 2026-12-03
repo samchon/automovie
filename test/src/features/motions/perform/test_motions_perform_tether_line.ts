@@ -6,11 +6,6 @@ import { humanTetherReach } from "../../../../../packages/motions/src/perform/in
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** A point. */
-function P(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
-}
-
 /**
  * A line between props: `humanTetherCatenary` hangs a slack line as its
  * catenary and `humanTetherReach` pulls a far end in to the line's length.
@@ -71,4 +66,9 @@ export function test_motions_perform_tether_line(): void {
       1e-12,
     ) && vclose(humanTetherReach(P(0, 0, 0), P(0, 5, 0), 2), P(0, 5, 0), 0),
   );
+}
+
+/** A point. */
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
 }

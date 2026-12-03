@@ -24,7 +24,12 @@ export function inspectRefrigerator<
   chain: Chain,
   scene: IAutoMovieMotionHumanDining.IInspectRefrigerator,
 ): Chain {
-  const swing: number = AutoMovieMotionHumanRefusal.Bound.above("swing", scene.swing, 0, "deg");
+  const swing: number = AutoMovieMotionHumanRefusal.Bound.above(
+    "swing",
+    scene.swing,
+    0,
+    "deg",
+  );
   return chain
     .play({
       name: "operate",

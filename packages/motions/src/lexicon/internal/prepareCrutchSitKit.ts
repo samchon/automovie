@@ -21,8 +21,8 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { crutchSitPath } from "./crutchSitPath";
 import type { crutchSitKit } from "./crutchSitKit";
+import { crutchSitPath } from "./crutchSitPath";
 
 /*
  * Read the kit.

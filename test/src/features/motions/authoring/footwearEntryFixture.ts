@@ -62,12 +62,16 @@ export function footwearEntryFixture(body: IAutoMovieMotionHumanBody): {
     body,
     posture,
   );
-  const entry = motionActionContext(body, {}, {
-    posture: held,
-    base: sit.ends,
-    props: [shoe],
-    holds: { left: shoe.subject },
-    supports: sit.contacts.filter(({ end }) => end === 1),
-  });
+  const entry = motionActionContext(
+    body,
+    {},
+    {
+      posture: held,
+      base: sit.ends,
+      props: [shoe],
+      holds: { left: shoe.subject },
+      supports: sit.contacts.filter(({ end }) => end === 1),
+    },
+  );
   return { entry, shoe, held };
 }

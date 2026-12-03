@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
-import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
 
 /*
  * Correct over the specified bearing soles, or in the sagittal plane over both
@@ -33,8 +33,7 @@ export function prepareGroundedBalance(
     const weight: number = weightAt(t);
     if (weight === 0 || window === null) return posture;
     const sides: readonly AutoMovieHumanSide[] | undefined = bearing?.(t);
-    if (trunk !== undefined)
-      return trunk(posture, weight, projection, sides);
+    if (trunk !== undefined) return trunk(posture, weight, projection, sides);
 
     const support: IAutoMovieMotionHumanBalance.ISupport =
       prepareHumanBalanceSupport(body, sides)(posture);
@@ -65,10 +64,7 @@ export function prepareGroundedBalance(
 
     // Intersect the sagittal line of travel with the hull of the bearing soles.
     const direction: IAutoMovieVector3 = humanFrameForward(posture.yaw);
-    const shift: HumanPhysics.SupportOffset = supportOffset(
-      support,
-      direction,
-    );
+    const shift: HumanPhysics.SupportOffset = supportOffset(support, direction);
     return shift === null || shift === 0
       ? posture
       : {

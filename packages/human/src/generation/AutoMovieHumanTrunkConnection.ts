@@ -210,9 +210,8 @@ export namespace AutoMovieHumanTrunkConnection {
       if (!evaluated.success) throw new Error(evaluated.reason);
       const common: IAutoMovieViewPart.IOutline = original.fullness.shoulder;
       const shoulders: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> =
-        [0, 1, 2, 3].map(
-          (q: number): IAutoMovieViewPart.IOutline =>
-            replace(common, {}, at, inputs.shoulders[q]!),
+        [0, 1, 2, 3].map((q: number): IAutoMovieViewPart.IOutline =>
+          replace(common, {}, at, inputs.shoulders[q]!),
         ) as IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>;
       const part: IAutoMovieViewPart = {
         ...original,
@@ -273,10 +272,7 @@ function replace(
   target: Scalar,
 ): IAutoMovieViewPart.IOutline {
   const preparedResult: IAutoMovieViewOutline.IResult =
-    AutoMovieEngineViewOutline.create(
-      outline,
-      ends,
-    );
+    AutoMovieEngineViewOutline.create(outline, ends);
   if (!preparedResult.success) throw new Error(preparedResult.detail);
   const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
   if (
@@ -296,7 +292,10 @@ function replace(
     throw new Error("Connection needs a regular source-coordinate transfer");
   const knots: IAutoMovieViewPart.IKnot[] = prepared.knots.map(
     (knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-      const oldResult = AutoMovieEngineViewOutlineRead.at(prepared, knot.station);
+      const oldResult = AutoMovieEngineViewOutlineRead.at(
+        prepared,
+        knot.station,
+      );
       if (!oldResult.success) throw new Error(oldResult.reason);
       const old = oldResult.value;
       const own: boolean = knot.station === at;

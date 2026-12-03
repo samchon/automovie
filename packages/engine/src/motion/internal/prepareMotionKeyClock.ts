@@ -45,7 +45,9 @@ export function prepareMotionKeyClock(
       };
   }
   const end: number = times.length - 1;
-  const exact: F.IMotionKeyFraction[] = used && end > 0 ? times.map(F.from) : [];
+  const exact: F.IMotionKeyFraction[] = used && end > 0
+    ? times.map(F.from)
+    : [];
   const spans: F.IMotionKeyFraction[] = exact
     .slice(1)
     .map(

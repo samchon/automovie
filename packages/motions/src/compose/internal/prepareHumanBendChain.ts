@@ -1,12 +1,12 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineVector3,
   AutoMovieEngineMotionPlanting,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,

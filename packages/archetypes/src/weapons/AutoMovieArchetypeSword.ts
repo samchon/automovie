@@ -1,12 +1,13 @@
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { SWORD_BANDS } from "./constants/SWORD_BANDS";
 import { SwordRecipe } from "./internal/SwordRecipe";
 import { createSwordShapes } from "./internal/createSwordShapes";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Public operations for Auto Movie Archetype Sword. */
 export namespace AutoMovieArchetypeSword {

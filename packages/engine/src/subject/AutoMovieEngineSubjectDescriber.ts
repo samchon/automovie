@@ -5,19 +5,20 @@ import {
   IAutoMovieCompiledInstanceSet,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  type IAutoMovieModelPartPoints,
   IAutoMovieSubjectArtifact,
   IAutoMovieSubjectBox,
   IAutoMovieSubjectDescription,
   IAutoMovieVector3,
+  type IAutoMovieModelPartPoints,
 } from "@automovie/interface";
+
+import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
-import { subjectMaterials } from "./internal/subjectMaterials";
-import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";
-import { AutoMovieEngineSubjects } from "./AutoMovieEngineSubjects";
 import { AutoMovieEnginePopulationRuntime } from "../populationRuntime/AutoMovieEnginePopulationRuntime";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
-import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineSubjects } from "./AutoMovieEngineSubjects";
+import { subjectMaterials } from "./internal/subjectMaterials";
+import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";
 
 /**
  * Describes the subjects of one compiled shot artifact, sharing every index and
@@ -131,7 +132,10 @@ export class AutoMovieEngineSubjectDescriber {
           this.memberOffset,
         );
     for (const set of sets) {
-      const slot: number | null = AutoMovieEnginePopulationRuntime.autoMovieInstanceAddressSlot(set, subjectId);
+      const slot: number | null = AutoMovieEnginePopulationRuntime.autoMovieInstanceAddressSlot(
+        set,
+        subjectId,
+      );
       if (slot !== null)
         return AutoMovieEngineSubjects.describeInstance(
           set,
@@ -227,7 +231,9 @@ export class AutoMovieEngineSubjectDescriber {
       model: model.id,
       bounds: {
         declared: null,
-        content: AutoMovieEngineBuiltEnvironment.pointBounds(this.geometryOf(model).all),
+        content: AutoMovieEngineBuiltEnvironment.pointBounds(
+          this.geometryOf(model).all,
+        ),
         coordinateSpace: "model",
       },
       materials: subjectMaterials(model),
@@ -323,13 +329,21 @@ export class AutoMovieEngineSubjectDescriber {
     model: IAutoMovieModel,
     part: IAutoMovieModelPart,
   ): IAutoMovieSubjectDescription {
-    const address: string = AutoMovieEngineSubjects.address("element-part", node.id, part.id);
+    const address: string = AutoMovieEngineSubjects.address(
+      "element-part",
+      node.id,
+      part.id,
+    );
     return this.record({
       id: address,
       kind: "part",
       semanticKind: part.geometry.type,
       name: part.name,
-      prototype: AutoMovieEngineSubjects.address("prototype-part", model.id, part.id),
+      prototype: AutoMovieEngineSubjects.address(
+        "prototype-part",
+        model.id,
+        part.id,
+      ),
       placement: address,
       owner: AutoMovieEngineSubjects.address("element", node.id),
       model: model.id,

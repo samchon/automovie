@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionContactFreedom } from "@automovie/interface";
+
 import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
 

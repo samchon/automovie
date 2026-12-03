@@ -12,9 +12,9 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { lieDownRoutes } from "./internal/lieDownRoutes";
@@ -149,7 +149,10 @@ export namespace AutoMovieMotionHumanFloor {
   export function inchworm(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
   ): IAutoMovieMotionHumanPrepared {
-    return crawl({ ...context, params: { ...context.params, kind: "inchworm" } });
+    return crawl({
+      ...context,
+      params: { ...context.params, kind: "inchworm" },
+    });
   }
 
   /**
@@ -186,7 +189,9 @@ export namespace AutoMovieMotionHumanFloor {
     );
     const low: boolean = context.entry.base.kind !== "standing";
     const route: readonly (readonly [IAutoMovieMotionHumanBase.FloorPosture, string])[] =
-      lieDownRoutes[position].filter(([posture]) => !(low && posture === "kneel"));
+      lieDownRoutes[position].filter(
+        ([posture]) => !(low && posture === "kneel"),
+      );
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
         ...(context.params.manner === undefined
@@ -264,7 +269,10 @@ export namespace AutoMovieMotionHumanFloor {
   export function sitOnFloor(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
   ): IAutoMovieMotionHumanPrepared {
-    return lieStill({ ...context, params: { ...context.params, kind: "sitLong" } });
+    return lieStill({
+      ...context,
+      params: { ...context.params, kind: "sitLong" },
+    });
   }
 
   /**
@@ -278,7 +286,10 @@ export namespace AutoMovieMotionHumanFloor {
   export function sitCrossLegged(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
   ): IAutoMovieMotionHumanPrepared {
-    return lieStill({ ...context, params: { ...context.params, kind: "sitCrossed" } });
+    return lieStill({
+      ...context,
+      params: { ...context.params, kind: "sitCrossed" },
+    });
   }
 
   /**
@@ -292,7 +303,10 @@ export namespace AutoMovieMotionHumanFloor {
   export function sitSideways(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
   ): IAutoMovieMotionHumanPrepared {
-    return lieStill({ ...context, params: { ...context.params, kind: "sitSide" } });
+    return lieStill({
+      ...context,
+      params: { ...context.params, kind: "sitSide" },
+    });
   }
 
   /**
@@ -373,7 +387,11 @@ export namespace AutoMovieMotionHumanFloor {
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       interrupts: {
         any: [
-          { window: { start: "standing", end: 1 }, kind: "inertialize", entry: 0 },
+          {
+            window: { start: "standing", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+          },
         ],
       },
       phases,
@@ -417,7 +435,10 @@ export namespace AutoMovieMotionHumanFloor {
       novice: AutoMovieMotionHumanBase.ROLL.CROUCH,
       elite: AutoMovieMotionHumanBase.ROLL.CROUCH,
       unit: "s",
-      source: { type: "provisional", missing: "crouch and rise timing in floor rolls" },
+      source: {
+        type: "provisional",
+        missing: "crouch and rise timing in floor rolls",
+      },
       axis: "timing",
       scatter: [0.12, 0.05],
     };
@@ -441,10 +462,19 @@ export namespace AutoMovieMotionHumanFloor {
       "start" | "tucked" | "over" | "rolled" | "risen" | "end"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "crouching", length: { type: "range", range: crouch }, event: false, fixed: true },
+        {
+          name: "crouching",
+          length: { type: "range", range: crouch },
+          event: false,
+          fixed: true,
+        },
         { name: "tucked", length: { type: "range", range: turn }, fixed: true },
         { name: "over", length: { type: "range", range: turn }, fixed: true },
-        { name: "rolled", length: { type: "range", range: crouch }, fixed: true },
+        {
+          name: "rolled",
+          length: { type: "range", range: crouch },
+          fixed: true,
+        },
         { name: "risen", length: 0 },
       ],
     });
@@ -509,7 +539,10 @@ export namespace AutoMovieMotionHumanFloor {
           novice: AutoMovieMotionHumanBase.CRAB.CYCLE,
           elite: AutoMovieMotionHumanBase.CRAB.CYCLE,
           unit: "s",
-          source: { type: "provisional", missing: "stride periods during chest-up crawling" },
+          source: {
+            type: "provisional",
+            missing: "stride periods during chest-up crawling",
+          },
           axis: "timing",
           scatter: [0.12, 0.05],
         },
@@ -555,7 +588,12 @@ export namespace AutoMovieMotionHumanFloor {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieOnSurface>,
   ): IAutoMovieMotionHumanPrepared {
     const p: IAutoMovieMotionHumanLieOnSurface = context.params;
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 0, 0, "s");
+    const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+      "hold",
+      p.hold ?? 0,
+      0,
+      "s",
+    );
     const from: "lowering" | "sitUp" = p.rise === true ? "sitUp" : "lowering";
     const end: "lateral" | "supine" | "seated" =
       p.rise === true ? "seated" : (p.position ?? "supine");
@@ -589,7 +627,13 @@ export namespace AutoMovieMotionHumanFloor {
     );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       interrupts: {
-        any: [{ window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 }],
+        any: [
+          {
+            window: { start: "settled", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+          },
+        ],
       },
       phases,
       base: AutoMovieMotionHumanBase.lieOn(context, {

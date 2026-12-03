@@ -1,9 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationSource";
-import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
-import { prepareHumanPostureRawTranslated } from "./prepareHumanPostureRawTranslated";
 import { prepareHumanPosturePreparationPlacedAt } from "./prepareHumanPosturePreparationPlacedAt";
+import { prepareHumanPostureRawTranslated } from "./prepareHumanPostureRawTranslated";
 
 /*
  * Construct the same rigid shape, declining a source that is not placeable or

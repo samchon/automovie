@@ -16,16 +16,13 @@ import type {
 
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import {
   type IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-
-
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { preparePhysicalContactRelease } from "./internal/preparePhysicalContactRelease";
-
 
 /**
  * Bounded implicit PD in a joint frame. Tan, Liu & Turk (2011), stable PD,
@@ -55,41 +52,41 @@ export namespace AutoMovieEnginePhysicalTracking {
       inertia: IAutoMovieVector3,
       strength: number,
     ): IAutoMoviePhysicalTracking.IResult => {
-    if (dt <= 0 || strength < 0 || strength > 1)
+      if (dt <= 0 || strength < 0 || strength > 1)
       throw new Error("Invalid physical tracking timestep or strength");
-    const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      target,
-      AutoMovieEngineQuaternion.inverse(current),
-    );
-    const sign: number = delta.w < 0 ? -1 : 1;
-    const norm: number = Math.hypot(delta.x, delta.y, delta.z);
-    const scale: number =
+      const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        target,
+        AutoMovieEngineQuaternion.inverse(current),
+      );
+      const sign: number = delta.w < 0 ? -1 : 1;
+      const norm: number = Math.hypot(delta.x, delta.y, delta.z);
+      const scale: number =
       norm < 1e-12
         ? 2 * sign
         : (2 * Math.atan2(norm, Math.abs(delta.w)) * sign) / norm;
-    const error: IAutoMovieVector3 = {
-      x: delta.x * scale,
-      y: delta.y * scale,
-      z: delta.z * scale,
-    };
-    const result: IAutoMoviePhysicalTracking.IResult = {
-      torque: { x: 0, y: 0, z: 0 },
-      error,
-      saturated: [],
-    };
-    for (const axis of axes) {
-      const k: number = axis.stiffness * strength;
-      const d: number = axis.damping * strength;
-      const effective: number = inertia[axis.axis];
-      if (effective <= 0) throw new Error("Invalid effective angular inertia");
-      const raw: number =
+      const error: IAutoMovieVector3 = {
+        x: delta.x * scale,
+        y: delta.y * scale,
+        z: delta.z * scale,
+      };
+      const result: IAutoMoviePhysicalTracking.IResult = {
+        torque: { x: 0, y: 0, z: 0 },
+        error,
+        saturated: [],
+      };
+      for (const axis of axes) {
+        const k: number = axis.stiffness * strength;
+        const d: number = axis.damping * strength;
+        const effective: number = inertia[axis.axis];
+        if (effective <= 0) throw new Error("Invalid effective angular inertia");
+        const raw: number =
         (k * error[axis.axis] - (d + k * dt) * velocity[axis.axis]) /
         (1 + (d * dt + k * dt * dt) / effective);
-      const limit: number = axis.maximumTorque * strength;
-      if (Math.abs(raw) > limit) result.saturated.push(axis.axis);
-      result.torque[axis.axis] = Math.max(-limit, Math.min(limit, raw));
-    }
-    return result;
+        const limit: number = axis.maximumTorque * strength;
+        if (Math.abs(raw) > limit) result.saturated.push(axis.axis);
+        result.torque[axis.axis] = Math.max(-limit, Math.min(limit, raw));
+      }
+      return result;
     };
   }
   /**
@@ -120,17 +117,17 @@ export namespace AutoMovieEnginePhysicalTracking {
      * acceleration. The tracking facade and root external forcing share this one
      * owner, so neither imports the other.
      */
-    const value: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.scale(error, stiffness),
-        AutoMovieEngineVector3.scale(velocity, damping + stiffness * dt),
-      ),
-      1 / (1 + (damping * dt + stiffness * dt * dt) / mass),
-    );
-    const length: number = AutoMovieEngineVector3.length(value);
-    return length > maximumForce
-      ? AutoMovieEngineVector3.scale(value, maximumForce / length)
-      : value;
+      const value: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.scale(error, stiffness),
+          AutoMovieEngineVector3.scale(velocity, damping + stiffness * dt),
+        ),
+        1 / (1 + (damping * dt + stiffness * dt * dt) / mass),
+      );
+      const length: number = AutoMovieEngineVector3.length(value);
+      return length > maximumForce
+        ? AutoMovieEngineVector3.scale(value, maximumForce / length)
+        : value;
     };
   }
 
@@ -151,16 +148,23 @@ export namespace AutoMovieEnginePhysicalTracking {
       id: body.id,
       joints: body.profile.joints.map((joint) => ({
         id: joint.id,
-        relative: AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(joint),
+        relative: AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(
+          joint,
+        ),
       })),
       targets: body.targets.map((target, index) => {
         const next = body.targets[index + 1];
         return body.profile.segments.map(({ bone }) => {
           const pose = target.segments[bone]!;
-          const key = AutoMovieEngineQuaternion.prepareSlerp(pose.rotation, pose.rotation)(0);
+          const key = AutoMovieEngineQuaternion.prepareSlerp(pose.rotation, pose.rotation)(
+            0,
+          );
           const between = next === undefined
             ? undefined
-            : AutoMovieEngineQuaternion.prepareSlerp(pose.rotation, next.segments[bone]!.rotation);
+            : AutoMovieEngineQuaternion.prepareSlerp(
+                pose.rotation,
+                next.segments[bone]!.rotation,
+              );
           return { bone, position: pose.position, key, between };
         });
       }),
@@ -176,47 +180,47 @@ export namespace AutoMovieEnginePhysicalTracking {
      * step's pre-solve demand forecasts, never a claim to a native motor impulse
      * that the pinned SDK does not expose.
      */
-    const frame: IAutoMoviePhysicalFrame = cache.at(t);
-    const sample: number = t * rate;
-    const before: number = Math.floor(sample);
-    const after: number = Math.ceil(sample);
-    const u: number = sample - before;
-    const forecast = forecasts(before / rate);
-    const result: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
-    for (const [bodyPlace, body] of bodies.entries()) {
-      const goals: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
-        body.targets[before]!.map(
-          (segment): [string, IAutoMovieRigidTransform] => [
-            segment.bone,
-            {
-              position: segment.position,
-              rotation: before === after ? segment.key : segment.between!(u),
-            },
-          ],
-        ),
-      );
-      for (const [jointPlace, joint] of body.joints.entries()) {
-        const delta: IAutoMovieRigidTransform["rotation"] =
+      const frame: IAutoMoviePhysicalFrame = cache.at(t);
+      const sample: number = t * rate;
+      const before: number = Math.floor(sample);
+      const after: number = Math.ceil(sample);
+      const u: number = sample - before;
+      const forecast = forecasts(before / rate);
+      const result: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
+      for (const [bodyPlace, body] of bodies.entries()) {
+        const goals: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+          body.targets[before]!.map(
+            (segment): [string, IAutoMovieRigidTransform] => [
+              segment.bone,
+              {
+                position: segment.position,
+                rotation: before === after ? segment.key : segment.between!(u),
+              },
+            ],
+          ),
+        );
+        for (const [jointPlace, joint] of body.joints.entries()) {
+          const delta: IAutoMovieRigidTransform["rotation"] =
           AutoMovieEngineQuaternion.multiply(
             joint.relative(goals),
             AutoMovieEngineQuaternion.inverse(
               joint.relative(frame.bodies[body.id]!),
             ),
           );
-        const error: number =
+          const error: number =
           2 *
           Math.atan2(Math.hypot(delta.x, delta.y, delta.z), Math.abs(delta.w));
-        const saturated = forecast?.[bodyPlace]?.[jointPlace] ?? [];
-        result.push({
-          time: t,
-          body: body.id,
-          joint: joint.id,
-          error,
-          saturated: [...saturated],
-        });
+          const saturated = forecast?.[bodyPlace]?.[jointPlace] ?? [];
+          result.push({
+            time: t,
+            body: body.id,
+            joint: joint.id,
+            error,
+            saturated: [...saturated],
+          });
+        }
       }
-    }
-    return result;
+      return result;
     };
   }
 
@@ -290,7 +294,9 @@ export namespace AutoMovieEnginePhysicalTracking {
                 );
           }));
       return {
-        target: released ? preparePhysicalContactRelease.physicalReleasedTarget(target) : target,
+        target: released
+          ? preparePhysicalContactRelease.physicalReleasedTarget(target)
+          : target,
         released,
       };
     };
@@ -338,15 +344,15 @@ export namespace AutoMovieEnginePhysicalTracking {
       }).motors,
     );
     return (): void => {
-    for (const rigid of segments) {
-      rigid.resetForces();
-      rigid.resetTorques();
-    }
-    if (bound.released[at] === true) return;
-    for (const [index, motors] of release.entries())
+      for (const rigid of segments) {
+        rigid.resetForces();
+        rigid.resetTorques();
+      }
+      if (bound.released[at] === true) return;
+      for (const [index, motors] of release.entries())
       for (const [axis, motor] of motors.entries())
         joints[index]!.motors[axis] = motor;
-    bound.released[at] = true;
+      bound.released[at] = true;
     };
   }
 

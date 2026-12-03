@@ -1,15 +1,19 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
-import { WALK_FOOT_STIFF_PUSH } from "./WALK_FOOT_STIFF_PUSH";
+
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import type { IWalkStepFootStep } from "./IWalkStepFootStep";
 import type { IWalkStepFootReach } from "./IWalkStepFootReach";
+import type { IWalkStepFootStep } from "./IWalkStepFootStep";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { WALK_FOOT_STIFF_PUSH } from "./WALK_FOOT_STIFF_PUSH";
+import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { WALK_STEP_FOOT_TURNED_SHARE } from "./WALK_STEP_FOOT_TURNED_SHARE";
 
 /*

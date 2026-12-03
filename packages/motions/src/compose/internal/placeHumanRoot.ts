@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanRoot } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanRoot,
+} from "@automovie/interface";
+
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

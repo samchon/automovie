@@ -1,5 +1,11 @@
 import { AutoMovieEngineMotionKeyCurve as Curve } from "@automovie/engine";
 
+/** Authored keys for a human track before its display curve is encoded. */
+export type IHumanKeyTrack =
+  | IScalarKeyTrack
+  | IVectorKeyTrack
+  | IRotationKeyTrack;
+
 interface IScalarKeyTrack {
   readonly type: "scalar";
   readonly keys: readonly Curve.IKey[];
@@ -15,9 +21,3 @@ interface IRotationKeyTrack {
   readonly type: "rotation";
   readonly keys: readonly Curve.IRotationKey[];
 }
-
-/** Authored keys for a human track before its display curve is encoded. */
-export type IHumanKeyTrack =
-  | IScalarKeyTrack
-  | IVectorKeyTrack
-  | IRotationKeyTrack;

@@ -41,7 +41,9 @@ export function test_engine_space_ground_imprint_wheel_track(): void {
   const { at, prints, sunk }: AutoMovieEngineGroundImprint.IPrepared = prepared.value;
   TestValidator.equals(
     "section onset clocks",
-    prints.map((print: AutoMovieEngineGroundImprint.IPrint): number => print.time),
+    prints.map(
+      (print: AutoMovieEngineGroundImprint.IPrint): number => print.time,
+    ),
     [0.5, 1],
   );
   TestValidator.predicate("only the first section has pressed at 0.75 s", () =>

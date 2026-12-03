@@ -1,8 +1,9 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { TabletopStack } from "./internal/TabletopStack";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { TabletopStack } from "./internal/TabletopStack";
 
 /** Public operations for Auto Movie Archetype Banknote. */
 export namespace AutoMovieArchetypeBanknote {

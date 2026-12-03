@@ -1,10 +1,11 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
 import { FieldGoalRecipe } from "./internal/FieldGoalRecipe";
 import { GoalBuild } from "./internal/GoalBuild";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 
 /** Public operations for Auto Movie Archetype Field Goal. */
 export namespace AutoMovieArchetypeFieldGoal {

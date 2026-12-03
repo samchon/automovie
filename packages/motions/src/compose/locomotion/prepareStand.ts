@@ -10,17 +10,18 @@ import type {
   IAutoMovieRandom,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
+import { STAND_NO_SWAY as NO_SWAY } from "./STAND_NO_SWAY";
+import { STAND_SIDES as SIDES } from "./STAND_SIDES";
+import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
 import { preparePoseStand } from "./preparePoseStand";
+import { prepareStandCarry } from "./prepareStandCarry";
+import { prepareStandClock } from "./prepareStandClock";
 import { prepareSwayStand } from "./prepareSwayStand";
 import { settleStand } from "./settleStand";
-import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
-import { prepareStandClock } from "./prepareStandClock";
-import { STAND_SIDES as SIDES } from "./STAND_SIDES";
-import { prepareStandCarry } from "./prepareStandCarry";
-import { STAND_NO_SWAY as NO_SWAY } from "./STAND_NO_SWAY";
 
 /*
  * Prepare the standing posture read by whole-action posture composers.
@@ -82,7 +83,9 @@ function prepareStandReading(
     stand,
   );
   const prepareDisplacement: ReturnType<typeof prepareStandDisplacement> | undefined =
-    stand.sway === 0 ? undefined : prepareStandDisplacement(context, stand, side);
+    stand.sway === 0
+      ? undefined
+      : prepareStandDisplacement(context, stand, side);
   const clear: ReturnType<typeof prepareHumanArmSwing> = prepareHumanArmSwing(
     context.body,
     SIDES,
@@ -129,12 +132,23 @@ function prepareStandDisplacement(
 ): (duration: number) => (t: number) => IAutoMovieVector3 {
   const across: IAutoMovieRandom = context.random("swayX");
   const along: IAutoMovieRandom = context.random("swayZ");
-  const displace: ReturnType<typeof prepareSwayStand> = prepareSwayStand(stand, side);
+  const displace: ReturnType<typeof prepareSwayStand> = prepareSwayStand(
+    stand,
+    side,
+  );
   return (duration: number) => {
     const x: (ratio: number) => number =
-      AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(across, duration, STAND_SWAY_FREQUENCY);
+      AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+        across,
+        duration,
+        STAND_SWAY_FREQUENCY,
+      );
     const z: (ratio: number) => number =
-      AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(along, duration, STAND_SWAY_FREQUENCY);
+      AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+        along,
+        duration,
+        STAND_SWAY_FREQUENCY,
+      );
     return (t: number): IAutoMovieVector3 => {
       const ratio: number = t / duration;
       return displace(x(ratio), z(ratio));

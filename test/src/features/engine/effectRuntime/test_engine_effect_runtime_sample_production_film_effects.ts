@@ -14,26 +14,6 @@ import { filmEffectIdentity } from "../../internal/filmEffectIdentity";
 import { filmEffectTimeline } from "../../internal/filmEffectTimeline";
 import { materializedFilmEffects } from "../../internal/materializedFilmEffects";
 
-/** The code a refused sampling carries, or null when it succeeds. */
-function refusal(
-  identity: IAutoMovieFilmEffectCurrentIdentity,
-  effects: IAutoMovieCompiledFilmEffect[],
-  timelineFrame: number,
-): string | null {
-  try {
-    AutoMovieEngineEffect.sampleProductionFilmEffects({
-      identity,
-      effects,
-      timelineFrame,
-    });
-    return null;
-  } catch (error) {
-    return error instanceof AutoMovieEngineFilmEffectRuntimeError
-      ? error.code
-      : null;
-  }
-}
-
 /**
  * `sampleProductionFilmEffects` samples each current runtime at a timeline
  * frame, returning a copy of the runtime beside its sample.
@@ -92,4 +72,24 @@ export function test_engine_effect_runtime_sample_production_film_effects(): voi
     ),
     "film-effect-runtime-stale",
   );
+}
+
+/** The code a refused sampling carries, or null when it succeeds. */
+function refusal(
+  identity: IAutoMovieFilmEffectCurrentIdentity,
+  effects: IAutoMovieCompiledFilmEffect[],
+  timelineFrame: number,
+): string | null {
+  try {
+    AutoMovieEngineEffect.sampleProductionFilmEffects({
+      identity,
+      effects,
+      timelineFrame,
+    });
+    return null;
+  } catch (error) {
+    return error instanceof AutoMovieEngineFilmEffectRuntimeError
+      ? error.code
+      : null;
+  }
 }

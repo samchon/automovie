@@ -1,5 +1,10 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanSegment, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
+
 import { hasDirectHumanDisplay as hasDirectDisplay } from "./hasDirectHumanDisplay";
 import { prepareHumanBearingTranslation } from "./prepareHumanBearingTranslation";
 

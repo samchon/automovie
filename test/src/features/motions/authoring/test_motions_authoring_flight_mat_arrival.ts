@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
@@ -39,13 +42,31 @@ export async function test_motions_authoring_flight_mat_arrival(): Promise<void>
     subject: "mat",
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
     points: {},
-    affordances: [{
-      id: "top", kind: "surface", width: 2.2, depth: 2.2, extent: null,
-      frame: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } },
-    }],
+    affordances: [
+      {
+        id: "top",
+        kind: "surface",
+        width: 2.2,
+        depth: 2.2,
+        extent: null,
+        frame: {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: identity,
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      },
+    ],
   };
-  const outside: IAutoMovieMotionHumanProp = { ...mat, subject: "miss", frame: { ...mat.frame, position: { x: 8, y: 0, z: 0 } } };
-  const context = motionActionContext(body, {}, { at: { x: 0, y: 0.38, z: 0 }, props: [mat, outside] });
+  const outside: IAutoMovieMotionHumanProp = {
+    ...mat,
+    subject: "miss",
+    frame: { ...mat.frame, position: { x: 8, y: 0, z: 0 } },
+  };
+  const context = motionActionContext(
+    body,
+    {},
+    { at: { x: 0, y: 0.38, z: 0 }, props: [mat, outside] },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "fall", length: 0.8, fixed: true, event: false },
@@ -54,17 +75,45 @@ export async function test_motions_authoring_flight_mat_arrival(): Promise<void>
   });
   const origin: IAutoMovieVector3 = context.entry.posture.root;
   const velocity: IAutoMovieVector3 = { x: 0, y: -0.8, z: 0 };
-  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const fall = AutoMovieMotionHumanPose.root(context, {
-    phases, frame: "world", keys: [
-      { time: "start", root: { position: origin, rotation: identity }, velocity },
-      { time: "bearing", root: { position: { ...origin, y: origin.y + velocity.y * 0.8 }, rotation: pitch(22) }, velocity },
+    phases,
+    frame: "world",
+    keys: [
+      {
+        time: "start",
+        root: { position: origin, rotation: identity },
+        velocity,
+      },
+      {
+        time: "bearing",
+        root: {
+          position: { ...origin, y: origin.y + velocity.y * 0.8 },
+          rotation: pitch(22),
+        },
+        velocity,
+      },
     ],
   });
   const under = AutoMovieMotionHumanAuthoring.over(context, [fall]);
-  const props = { phases, mat: { type: "site", entity: "mat", site: "top" }, start: "start", through: "bearing", end: "end", land: "feet", frequency: 2.5, travel: 0.2 } as const;
+  const props = {
+    phases,
+    mat: { type: "site", entity: "mat", site: "top" },
+    start: "start",
+    through: "bearing",
+    end: "end",
+    land: "feet",
+    frequency: 2.5,
+    travel: 0.2,
+  } as const;
   const landing = AutoMovieMotionHumanFlight.landOnMat(under, props);
-  const time: number = landing.events.find((event): boolean => event.name === "touchdown")!.time;
+  const time: number = landing.events.find(
+    (event): boolean => event.name === "touchdown",
+  )!.time;
   const contact = landing.contacts[0]!;
   const material = contact.material!;
   TestValidator.predicate("the finite foot witness is attached at first bearing", (
@@ -72,12 +121,41 @@ export async function test_motions_authoring_flight_mat_arrival(): Promise<void>
     Math.abs(material.point.x) < 1.1 && Math.abs(material.point.z) < 1.1 &&
     nclose(contact.start * phases.end, time, 1e-10)
   ));
-  const onlyAir = AutoMovieMotionHumanEvaluator.prepareRead(body, AutoMovieMotionHumanAuthoring.prepare(context, { phases, base: fall, parts: [] }));
-  const supported = AutoMovieMotionHumanEvaluator.prepareRead(body, AutoMovieMotionHumanAuthoring.prepare(context, { phases, base: fall, parts: [landing] }));
-  const shown = (t: number): IAutoMovieMotionHumanPosture => supported(t, [], undefined, context.entry.posture);
+  const onlyAir = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: fall,
+      parts: [],
+    }),
+  );
+  const supported = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: fall,
+      parts: [landing],
+    }),
+  );
+  const shown = (t: number): IAutoMovieMotionHumanPosture => supported(
+    t,
+    [],
+    undefined,
+    context.entry.posture,
+  );
   const h: number = 0.0003;
-  const before: IAutoMovieMotionHumanPosture = onlyAir(time - h, [], undefined, context.entry.posture);
-  const after: IAutoMovieMotionHumanPosture = onlyAir(time + h, [], undefined, context.entry.posture);
+  const before: IAutoMovieMotionHumanPosture = onlyAir(
+    time - h,
+    [],
+    undefined,
+    context.entry.posture,
+  );
+  const after: IAutoMovieMotionHumanPosture = onlyAir(
+    time + h,
+    [],
+    undefined,
+    context.entry.posture,
+  );
   const omega: number = ((after.pitch - before.pitch) * Math.PI) / (360 * h);
   const normalSpeed: number = -velocity.y + omega * (material.point.z - origin.z);
   const elapsed: number = 0.1;
@@ -90,6 +168,8 @@ export async function test_motions_authoring_flight_mat_arrival(): Promise<void>
     Math.abs(normalSpeed + velocity.y) > 0.01 && nclose(propRate, normalSpeed, 0.003) &&
     nclose(shown(time).root.y - shown(time + elapsed).root.y, expected, 0.0001)
   ));
-  TestValidator.predicate("the same fall misses a laterally displaced finite face",
-    captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanFlight.landOnMat(under, { ...props, mat: { ...props.mat, entity: "miss" } })) !== undefined);
+  TestValidator.predicate(
+    "the same fall misses a laterally displaced finite face",
+    captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanFlight.landOnMat(under, { ...props, mat: { ...props.mat, entity: "miss" } })) !== undefined,
+  );
 }

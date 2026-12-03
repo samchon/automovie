@@ -20,16 +20,16 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { collectHumanGrips } from "./collectHumanGrips";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
+import type { HumanPropLaunchRead } from "./HumanPropLaunchRead";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 import { HumanPropSweep } from "./HumanPropSweep";
-import { prepareLaunchPropProjectile } from "./prepareLaunchPropProjectile";
-import { placeHumanRebound } from "./placeHumanRebound";
-import { findHumanProp } from "./findHumanProp";
 import type { IHumanPropFlightOwnership } from "./IHumanPropFlightOwnership";
-import type { HumanPropLaunchRead } from "./HumanPropLaunchRead";
+import { collectHumanGrips } from "./collectHumanGrips";
+import { findHumanProp } from "./findHumanProp";
+import { placeHumanRebound } from "./placeHumanRebound";
+import { prepareLaunchPropProjectile } from "./prepareLaunchPropProjectile";
 import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
 
 /*
@@ -92,9 +92,7 @@ export namespace HumanPropFlight {
       through: number = Infinity,
       reserved: readonly HumanPropCatchHands.IApproach[] = [],
     ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] =>
-      reserved.length === 0
-        ? state.flights(through)
-        : swept(through, reserved);
+      reserved.length === 0 ? state.flights(through) : swept(through, reserved);
   }
 
   /*
@@ -182,7 +180,11 @@ export namespace HumanPropFlight {
     )
       return undefined;
     const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
-    const { launches }: ILaunches = collectLaunches(self, prop.subject, Infinity);
+    const { launches }: ILaunches = collectLaunches(
+      self,
+      prop.subject,
+      Infinity,
+    );
     const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
       state.grips ?? collectHumanGrips(self, prop.subject, prop);
     const handover: Handover = prepareHandover(grips);
@@ -538,7 +540,9 @@ export namespace HumanPropFlight {
       position: held ? shown.position : launch.point,
       rotation: launch.rotation ?? (held ? shown.rotation : prop.frame.rotation),
     };
-    const drag: IAutoMovieProjectile.IDrag | undefined = HumanPropOutcome.drag(prop);
+    const drag: IAutoMovieProjectile.IDrag | undefined = HumanPropOutcome.drag(
+      prop,
+    );
     // If a cut removed the return, keep the original flight. The receiving
     // grip, when placed, supplies the same clock even to a bounded read.
     const velocity: IAutoMovieVector3 | undefined =

@@ -14,8 +14,8 @@ import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanClearance } from "./IHumanClearance";
 import type { IHumanLimbCertificate } from "./IHumanLimbCertificate";
 import { joinHumanParts } from "./joinHumanParts";
-import { prepareMeasureHumanClearance } from "./prepareMeasureHumanClearance";
 import { prepareHumanPart } from "./prepareHumanPart";
+import { prepareMeasureHumanClearance } from "./prepareMeasureHumanClearance";
 import { prepareUnresolvedHumanSpanTravel } from "./prepareUnresolvedHumanSpanTravel";
 
 /*
@@ -68,7 +68,9 @@ export function prepareCertifyHumanLimb(
       let t: number = start;
       while (t < end) {
         const posture: IAutoMovieMotionHumanPosture = read(t);
-        const rooms: readonly number[] = clearance.rooms(assemble(posture).pose);
+        const rooms: readonly number[] = clearance.rooms(
+          assemble(posture).pose,
+        );
         let next: number = end;
         while (unresolved({ posture, start: t, end: next }, rooms) !== null) {
           next = t + (next - t) / 2;

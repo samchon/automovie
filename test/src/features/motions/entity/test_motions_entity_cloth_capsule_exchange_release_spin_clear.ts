@@ -42,10 +42,12 @@ export function test_motions_entity_cloth_capsule_exchange_release_spin_clear():
     pins: base.pins.slice(0, 3),
     prop: {
       ...base.prop,
-      bodies: [{
-        ...body,
-        body: { ...body.body, centerOfMass: { x: 1 / 8, y: 0, z: 1 / 8 } },
-      }],
+      bodies: [
+        {
+          ...body,
+          body: { ...body.body, centerOfMass: { x: 1 / 8, y: 0, z: 1 / 8 } },
+        },
+      ],
     },
     from: {
       position: { x: -9 / 4, y: 0, z: 0 },
@@ -72,7 +74,10 @@ export function test_motions_entity_cloth_capsule_exchange_release_spin_clear():
 
   for (const t of [start, start + 1 / 8, start - 1]) {
     const root: IAutoMovieRigidTransform = plan.prop.pose(t).root;
-    const [a, b]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(plan, t);
+    const [a, b]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(
+      plan,
+      t,
+    );
     TestValidator.predicate(
       "the release root, poles and free particle hold until the first key",
       vclose(root.position, props.from.position, tolerance) &&
@@ -85,7 +90,10 @@ export function test_motions_entity_cloth_capsule_exchange_release_spin_clear():
   }
   for (const t of [first, last - 1e-9]) {
     const root: IAutoMovieRigidTransform = plan.prop.pose(t).root;
-    const [a, b]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(plan, t);
+    const [a, b]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(
+      plan,
+      t,
+    );
     TestValidator.predicate(
       "a quarter turn about the world axis holds around the translated center",
       vclose(root.position, { x: -31 / 16, y: 0, z: 1 / 8 }, tolerance) &&
@@ -98,7 +106,11 @@ export function test_motions_entity_cloth_capsule_exchange_release_spin_clear():
 
   const longStep: IAutoMovieIndexedSoftCloth = {
     ...props.domain,
-    solver: { ...props.domain.solver, fixedStepDuration: 2, referenceSpeed: 1 / 4 },
+    solver: {
+      ...props.domain.solver,
+      fixedStepDuration: 2,
+      referenceSpeed: 1 / 4,
+    },
   };
   refuses(
     {

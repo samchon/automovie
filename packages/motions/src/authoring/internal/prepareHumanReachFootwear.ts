@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+} from "@automovie/interface";
+
 import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 import { wardrobeFoot } from "../../dressing/internal/wardrobeFoot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

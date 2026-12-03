@@ -1,5 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieMotionHumanRun } from "@automovie/interface";
+
 import type { IRunBody } from "./IRunBody";
 import { runGait } from "./runGait";
 

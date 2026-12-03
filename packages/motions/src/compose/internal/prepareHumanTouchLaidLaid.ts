@@ -1,4 +1,3 @@
-import { prepareHumanTouchArmReference } from "./prepareHumanTouchArmReference";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanTouchArmReference } from "./prepareHumanTouchArmReference";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 
 /*

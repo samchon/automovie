@@ -15,10 +15,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { blendGazeJoint } from "./blendGazeJoint";
-import { prepareHumanGazeBones } from "./prepareHumanGazeBones";
+
 import { HUMAN_GAZE_SHARES } from "./HUMAN_GAZE_SHARES";
 import type { IHumanGazeShares } from "./IHumanGazeShares";
+import { blendGazeJoint } from "./blendGazeJoint";
+import { prepareHumanGazeBones } from "./prepareHumanGazeBones";
 import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
 import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";
 

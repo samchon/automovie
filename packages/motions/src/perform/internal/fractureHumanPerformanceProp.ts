@@ -35,9 +35,5 @@ export function fractureHumanPerformanceProp<
     );
   return hit === undefined
     ? null
-    : prepareHumanPropFracture(
-        request,
-        hit,
-        performance.prop(subject),
-      );
+    : prepareHumanPropFracture(request, hit, performance.prop(subject));
 }

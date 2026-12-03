@@ -7,13 +7,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { crawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
-import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 
 /*
  * The inchworm's posture at a placement of its hands and feet, by its
@@ -141,15 +142,15 @@ export namespace crawlInchwormPose {
       }
       function palm(side: AutoMovieHumanSide): IAutoMovieVector3 {
         return floor.point({
-            x: chain.palms[side],
-            y: 0,
-            z: wrists[side] - chain.wrists[side].z,
+          x: chain.palms[side],
+          y: 0,
+          z: wrists[side] - chain.wrists[side].z,
         });
       }
-      const placed: IAutoMovieMotionHumanPosture = laid(
-        posture,
-        { left: palm("left"), right: palm("right") },
-      );
+      const placed: IAutoMovieMotionHumanPosture = laid(posture, {
+        left: palm("left"),
+        right: palm("right"),
+      });
       const joints: IAutoMovieMotionHumanLieDown.IPose["joints"] = {};
       for (const j of resolve(placed).pose.joints)
         joints[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];

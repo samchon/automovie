@@ -1,6 +1,15 @@
-import { AutoMovieArchetypeAssembly, AutoMovieArchetypeFrame, AutoMovieArchetypeBar, AutoMovieArchetypeSeat, AutoMovieArchetypeWall } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeAssembly,
+  AutoMovieArchetypeBar,
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeSeat,
+  AutoMovieArchetypeWall,
+} from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 const headingRotation: (degrees: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

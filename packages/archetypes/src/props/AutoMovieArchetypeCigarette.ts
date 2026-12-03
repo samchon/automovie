@@ -1,7 +1,8 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { SmokingPropDraw } from "./internal/SmokingPropDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { SmokingPropDraw } from "./internal/SmokingPropDraw";
 
 /** Public operations for Auto Movie Archetype Cigarette. */
 export namespace AutoMovieArchetypeCigarette {

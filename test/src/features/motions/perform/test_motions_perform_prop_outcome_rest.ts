@@ -4,13 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { HumanPropOutcome } from "../../../../../packages/motions/src/perform/internal/HumanPropOutcome";
 
-/**
- * How far a resting point may stand from its closed form, metres: a speed's
- * square root and a quotient of centimetre values, far above their rounding.
- */
-const REST: number = 1e-12;
+import { HumanPropOutcome } from "../../../../../packages/motions/src/perform/internal/HumanPropOutcome";
 
 /**
  * `HumanPropOutcome.drag` reads the quadratic drag a prop's body declares with
@@ -114,6 +109,12 @@ export function test_motions_perform_prop_outcome_rest(): void {
         contact,
   );
 }
+
+/**
+ * How far a resting point may stand from its closed form, metres: a speed's
+ * square root and a quotient of centimetre values, far above their rounding.
+ */
+const REST: number = 1e-12;
 
 /** Whether two points agree within the rest bound. */
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {

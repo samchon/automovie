@@ -67,54 +67,89 @@ export async function test_motions_authoring_base_kneel_rise(): Promise<void> {
   const bones = body.poseResolution.prepareBones(landmarks);
   const stance: IAutoMovieResolvedBones = bones.map(standing.entry.pose);
   const { from: _previous, ...staged } = dwelled.entry;
-  const noPredecessor: IAutoMovieMotionHumanActionContext = { ...dwelled, entry: staged };
+  const noPredecessor: IAutoMovieMotionHumanActionContext = {
+    ...dwelled,
+    entry: staged,
+  };
   checkRise(dwelled, ascent.motion);
   checkRise(kneeling, rise(kneeling));
   checkRise(noPredecessor, rise(noPredecessor));
 
   const props = riseProps(dwelled);
   const wrongBase = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanBase.kneelDown(standing, props));
+    AutoMovieMotionHumanBase.kneelDown(standing, props),
+  );
   assert.equal(wrongBase?.kind, "base");
   assert.equal(wrongBase?.axis, "base");
   const root = dwelled.entry.pose.root;
   assert.ok(root);
   for (const prepare of [
-    () => AutoMovieMotionHumanBase.kneelDown(kneeling, { ...props, lead: "right" }),
-    () => AutoMovieMotionHumanBase.kneelDown(dwelled, { ...props, lead: "right" }),
-    () => AutoMovieMotionHumanBase.kneelDown({
-      ...dwelled,
-      entry: { ...dwelled.entry, supports: dwelled.entry.supports.filter(({ kind }) => kind === "plant") },
-    }, props),
-    () => AutoMovieMotionHumanBase.kneelDown({
-      ...dwelled,
-      entry: {
-        ...dwelled.entry,
-        velocity: { ...dwelled.entry.velocity, linear: { x: 1, y: 0, z: 0 } },
-      },
-    }, props),
-    () => AutoMovieMotionHumanBase.kneelDown({
-      ...dwelled,
-      entry: {
-        ...dwelled.entry,
-        pose: {
-          ...dwelled.entry.pose,
-          root: {
-            ...root,
-            translation: { ...root.translation, x: root.translation.x + 0.02 },
+    () =>
+      AutoMovieMotionHumanBase.kneelDown(kneeling, { ...props, lead: "right" }),
+    () =>
+      AutoMovieMotionHumanBase.kneelDown(dwelled, { ...props, lead: "right" }),
+    () =>
+      AutoMovieMotionHumanBase.kneelDown(
+        {
+          ...dwelled,
+          entry: {
+            ...dwelled.entry,
+            supports: dwelled.entry.supports.filter(
+              ({ kind }) => kind === "plant",
+            ),
           },
         },
-      },
-    }, props),
-    () => AutoMovieMotionHumanBase.kneelDown({
-      ...kneeling,
-      carrier: {
-        name: "moving-deck",
-        support: { kind: "prop", subject: "deck" },
-        posture: () => kneeling.entry.posture,
-        frame: () => { throw new Error("refuse before reading the carrier"); },
-      },
-    }, props),
+        props,
+      ),
+    () =>
+      AutoMovieMotionHumanBase.kneelDown(
+        {
+          ...dwelled,
+          entry: {
+            ...dwelled.entry,
+            velocity: {
+              ...dwelled.entry.velocity,
+              linear: { x: 1, y: 0, z: 0 },
+            },
+          },
+        },
+        props,
+      ),
+    () =>
+      AutoMovieMotionHumanBase.kneelDown(
+        {
+          ...dwelled,
+          entry: {
+            ...dwelled.entry,
+            pose: {
+              ...dwelled.entry.pose,
+              root: {
+                ...root,
+                translation: {
+                  ...root.translation,
+                  x: root.translation.x + 0.02,
+                },
+              },
+            },
+          },
+        },
+        props,
+      ),
+    () =>
+      AutoMovieMotionHumanBase.kneelDown(
+        {
+          ...kneeling,
+          carrier: {
+            name: "moving-deck",
+            support: { kind: "prop", subject: "deck" },
+            posture: () => kneeling.entry.posture,
+            frame: () => {
+              throw new Error("refuse before reading the carrier");
+            },
+          },
+        },
+        props,
+      ),
   ]) {
     const refusal = captureRefusal(AutoMovieMotionHumanRefusal, prepare);
     assert.equal(refusal?.kind, "affordance");
@@ -126,10 +161,18 @@ export async function test_motions_authoring_base_kneel_rise(): Promise<void> {
     motion: IAutoMovieMotionHumanPrepared,
   ): void {
     assert.equal(motion.ends?.kind, "standing");
-    assert.equal(motion.events.find(({ name }) => name === "kneeOff")?.time, 0.5);
-    assert.equal(motion.events.find(({ name }) => name === "settled")?.time, 2.25);
+    assert.equal(
+      motion.events.find(({ name }) => name === "kneeOff")?.time,
+      0.5,
+    );
+    assert.equal(
+      motion.events.find(({ name }) => name === "settled")?.time,
+      2.25,
+    );
     const bearing: IAutoMovieMotionHumanPreparedContact | undefined =
-      motion.contacts.find(({ part, kind }) => part === "leftLowerLeg" && kind === "bear");
+      motion.contacts.find(
+        ({ part, kind }) => part === "leftLowerLeg" && kind === "bear",
+      );
     assert.ok(bearing?.material);
     assert.equal(bearing.start, 0);
     assert.ok(nclose(bearing.end * motion.end, 0.5));
@@ -168,7 +211,10 @@ function descend(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionH
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.kneelDown(context, {
-      phases, times: { contact: "landed", settled: "landed" }, knees: "one", lead: "left",
+      phases,
+      times: { contact: "landed", settled: "landed" },
+      knees: "one",
+      lead: "left",
     }),
     parts: [],
   });
@@ -179,14 +225,18 @@ function dwell(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHum
     phases: [{ name: "dwell", length: 0.75, fixed: true, event: false }],
   });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: AutoMovieMotionHumanBase.kneel(context, { phases }), parts: [],
+    phases,
+    base: AutoMovieMotionHumanBase.kneel(context, { phases }),
+    parts: [],
   });
 }
 
 function rise(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
   const props = riseProps(context);
   return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: props.phases, base: AutoMovieMotionHumanBase.kneelDown(context, props), parts: [],
+    phases: props.phases,
+    base: AutoMovieMotionHumanBase.kneelDown(context, props),
+    parts: [],
   });
 }
 

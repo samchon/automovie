@@ -1,9 +1,10 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import type { Object3D } from "three";
-import type { IAutoMovieRenderSelectPlacedChecksSupport } from "./IAutoMovieRenderSelectPlacedChecksSupport";
-import type { IAutoMovieRenderSelectPlacedChecksGrip } from "./IAutoMovieRenderSelectPlacedChecksGrip";
-import type { IAutoMovieRenderSelectPlacedChecksCustody } from "./IAutoMovieRenderSelectPlacedChecksCustody";
+
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "./IAutoMovieRenderSelectPlacedChecksContinuity";
+import type { IAutoMovieRenderSelectPlacedChecksCustody } from "./IAutoMovieRenderSelectPlacedChecksCustody";
+import type { IAutoMovieRenderSelectPlacedChecksGrip } from "./IAutoMovieRenderSelectPlacedChecksGrip";
+import type { IAutoMovieRenderSelectPlacedChecksSupport } from "./IAutoMovieRenderSelectPlacedChecksSupport";
 
 /** The sample and the production's declarations. */
 export interface IAutoMovieRenderSelectPlacedChecksProps {

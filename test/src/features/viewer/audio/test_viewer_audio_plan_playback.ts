@@ -60,14 +60,12 @@ export function test_viewer_audio_plan_playback(): void {
       },
     ],
   );
-  TestValidator.error(
-    "an unknown asset",
-    (): AutoMovieViewerAudio.IStart[] =>
-      AutoMovieViewerAudio.planPlayback({
-        cues: [{ asset: "x", seconds: 0, gain: 1 }],
-        seconds: 0,
-        rate: 1,
-        lengths: {},
-      }),
+  TestValidator.error("an unknown asset", (): AutoMovieViewerAudio.IStart[] =>
+    AutoMovieViewerAudio.planPlayback({
+      cues: [{ asset: "x", seconds: 0, gain: 1 }],
+      seconds: 0,
+      rate: 1,
+      lengths: {},
+    }),
   );
 }

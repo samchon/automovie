@@ -1,17 +1,17 @@
-import type { IAutoMovieMotionHumanCrouch } from "./IAutoMovieMotionHumanCrouch";
-import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanClinch } from "./IAutoMovieMotionHumanClinch";
-import type { IAutoMovieMotionHumanDisarm } from "./IAutoMovieMotionHumanDisarm";
-import type { IAutoMovieMotionHumanHostageHold } from "./IAutoMovieMotionHumanHostageHold";
-import type { IAutoMovieMotionHumanLungeGrab } from "./IAutoMovieMotionHumanLungeGrab";
-import type { IAutoMovieMotionHumanGrapple } from "./IAutoMovieMotionHumanGrapple";
-import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
-import type { IAutoMovieMotionHumanGive } from "./IAutoMovieMotionHumanGive";
-import type { IAutoMovieMotionHumanStagger } from "./IAutoMovieMotionHumanStagger";
 import type { IAutoMovieMotionHumanCloseStrike } from "./IAutoMovieMotionHumanCloseStrike";
+import type { IAutoMovieMotionHumanCrouch } from "./IAutoMovieMotionHumanCrouch";
+import type { IAutoMovieMotionHumanDisarm } from "./IAutoMovieMotionHumanDisarm";
+import type { IAutoMovieMotionHumanGive } from "./IAutoMovieMotionHumanGive";
+import type { IAutoMovieMotionHumanGrapple } from "./IAutoMovieMotionHumanGrapple";
+import type { IAutoMovieMotionHumanHostageHold } from "./IAutoMovieMotionHumanHostageHold";
+import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
+import type { IAutoMovieMotionHumanLungeGrab } from "./IAutoMovieMotionHumanLungeGrab";
 import type { IAutoMovieMotionHumanPunch } from "./IAutoMovieMotionHumanPunch";
-import type { IAutoMovieMotionHumanStep } from "./IAutoMovieMotionHumanStep";
 import type { IAutoMovieMotionHumanStageProp } from "./IAutoMovieMotionHumanStageProp";
+import type { IAutoMovieMotionHumanStagger } from "./IAutoMovieMotionHumanStagger";
+import type { IAutoMovieMotionHumanStep } from "./IAutoMovieMotionHumanStep";
+import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
 
 /**
  * Open parameters of the stageFight lexicon family, keyed by each runtime

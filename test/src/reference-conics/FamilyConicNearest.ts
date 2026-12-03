@@ -22,10 +22,6 @@ export namespace FamilyConicNearest {
     cells: Map<string, number[]>;
   }
 
-  function key(i: number, j: number, k: number): string {
-    return i + "," + j + "," + k;
-  }
-
   /**
    * The reference triangles, filed by every cell their box touches.
    *
@@ -59,7 +55,9 @@ export namespace FamilyConicNearest {
    * @param p The point, mm.
    */
   export function distance(grid: IGrid, p: V3): number | null {
-    const home: number[] = p.map((x: number): number => Math.floor(x / CELL_MM));
+    const home: number[] = p.map((x: number): number =>
+      Math.floor(x / CELL_MM),
+    );
     let best: number = Infinity;
     let signed: number | null = null;
     const seen: Set<number> = new Set();
@@ -73,7 +71,11 @@ export namespace FamilyConicNearest {
               seen.add(index);
               const [a, b, c]: [V3, V3, V3] = grid.triangles[index]!;
               const q: V3 = closest(p, a, b, c);
-              const d: number = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+              const d: number = Math.hypot(
+                p[0] - q[0],
+                p[1] - q[1],
+                p[2] - q[2],
+              );
               if (d < best) {
                 best = d;
                 const n: V3 = cross(sub(b, a), sub(c, a));
@@ -96,7 +98,11 @@ export namespace FamilyConicNearest {
 
   /** The cross product `a x b`. */
   export function cross(a: V3, b: V3): V3 {
-    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
   }
 
   /** The point of triangle `abc` nearest `p`, by the regions of its corners, edges and face (Ericson, Real-Time Collision Detection, 5.1.5). */
@@ -128,11 +134,23 @@ export namespace FamilyConicNearest {
     const va: number = d3 * d6 - d5 * d4;
     if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
       const w: number = (d4 - d3) / (d4 - d3 + (d5 - d6));
-      return [b[0] + w * (c[0] - b[0]), b[1] + w * (c[1] - b[1]), b[2] + w * (c[2] - b[2])];
+      return [
+        b[0] + w * (c[0] - b[0]),
+        b[1] + w * (c[1] - b[1]),
+        b[2] + w * (c[2] - b[2]),
+      ];
     }
     const denominator: number = 1 / (va + vb + vc);
     const v: number = vb * denominator;
     const w: number = vc * denominator;
-    return [a[0] + ab[0] * v + ac[0] * w, a[1] + ab[1] * v + ac[1] * w, a[2] + ab[2] * v + ac[2] * w];
+    return [
+      a[0] + ab[0] * v + ac[0] * w,
+      a[1] + ab[1] * v + ac[1] * w,
+      a[2] + ab[2] * v + ac[2] * w,
+    ];
+  }
+
+  function key(i: number, j: number, k: number): string {
+    return i + "," + j + "," + k;
   }
 }

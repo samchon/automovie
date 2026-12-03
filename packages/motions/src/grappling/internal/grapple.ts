@@ -11,15 +11,16 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanGrapple,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionClock } from "../../compose/internal/motionClock";
+import { planSupport } from "../../compose/locomotion/planSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { grappleArms } from "./grappleArms";
 import { grappleFront } from "./grappleFront";
 import { grappleMatRoll } from "./grappleMatRoll";
 import { grappleStances } from "./grappleStances";
 import { grappleSumo } from "./grappleSumo";
-import { planSupport } from "../../compose/locomotion/planSupport";
 
 /*
  * One role of a scripted judo, wrestling or mat grappling scene. The actors
@@ -166,8 +167,8 @@ export namespace grapple {
       kind: ending.contacts.some((contact): boolean => contact.part === "back")
         ? "lying"
         : ending.contacts.some((contact): boolean =>
-              contact.part.endsWith("Knee"),
-            )
+          contact.part.endsWith("Knee"),
+        )
           ? "kneeling"
           : "standing",
     };

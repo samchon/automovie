@@ -218,11 +218,11 @@ export namespace AutoMovieHumanNativeSourceLaw {
       part: IAutoMovieViewPart.ISplit,
     ): IAutoMovieViewPart.ISplit {
       return ({
-      u: coordinate(part.u, a),
-      v: coordinate(part.v, b),
-      angle: angle(part.angle),
-      shoulder: part.shoulder,
-    });
+        u: coordinate(part.u, a),
+        v: coordinate(part.v, b),
+        angle: angle(part.angle),
+        shoulder: part.shoulder,
+      });
     }
     return {
       ...original,
@@ -300,7 +300,9 @@ function varying(
 
   // A radial outline closes at the part's poles, and the engine reads it in the pole's root or angle parameter; the scaled knots are
   // read and written in that same parameter. Angles and shoulders are not radial and stay open.
-  const radial: IAutoMovieViewOutline.IEnds = AutoMovieHumanNativeSourceAuthority.ends(original);
+  const radial: IAutoMovieViewOutline.IEnds = AutoMovieHumanNativeSourceAuthority.ends(
+    original,
+  );
 
   // Without a centre the coordinate is c·f about the path point. With one it is e + c·(f - e), e the centre's coordinate along the
   // same chart direction with its jet in the same parameter (AutoMovieHumanNativeScaleCentre.apply).
@@ -380,10 +382,7 @@ function varying(
         "a requested scalar range has no proven bound under a station-varying native scale",
       );
     const preparedResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(
-        source,
-        ends,
-      );
+      AutoMovieEngineViewOutline.create(source, ends);
     if (!preparedResult.success) throw new Error(preparedResult.detail);
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
@@ -507,7 +506,10 @@ function varying(
   };
 }
 
-interface IVaryingJet { first: number; second: number }
+interface IVaryingJet {
+  first: number;
+  second: number;
+}
 
 /*
  * Where a knot stands, before the scaled law reads its value there.

@@ -19,8 +19,9 @@ import type {
   IAutoMovieRestFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanPostureHeading } from "./humanPostureHeading";
+
 import { HUMAN_JACOBIAN_ZERO } from "./HUMAN_JACOBIAN_ZERO";
+import { humanPostureHeading } from "./humanPostureHeading";
 
 /*
  * Read variable motions and the exact joints clamped while forming them. The
@@ -129,7 +130,11 @@ export function prepareReadHumanJacobian(
     prepareJointReader(joint, clamp!),
   );
   const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   return {
     moves: reads.map(([moves]) => moves),
     read: (

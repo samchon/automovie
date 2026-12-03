@@ -12,15 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
 import { prepareHumanTouchEffectorPad } from "../../compose/internal/prepareHumanTouchEffectorPad";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { gestureSignal } from "./gestureSignal";
 import type { gestureStroke } from "./gestureStroke";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The hand goals of a gesture that need the posed trunk: pointing along the

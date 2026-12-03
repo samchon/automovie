@@ -146,13 +146,24 @@ export namespace AutoMovieMotionHumanVehicleCabin {
     const operatingHand: AutoMovieHumanSide =
       primaryHand === "left" ? "right" : "left";
     AutoMovieMotionHumanEntry.base(context, ["seated"]);
-    AutoMovieMotionHumanEntry.free(context, { side: primaryHand, axis: "primaryHand" });
-    AutoMovieMotionHumanEntry.free(context, { side: operatingHand, axis: "lever" });
+    AutoMovieMotionHumanEntry.free(context, {
+      side: primaryHand,
+      axis: "primaryHand",
+    });
+    AutoMovieMotionHumanEntry.free(context, {
+      side: operatingHand,
+      axis: "lever",
+    });
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         {
           name: "approach",
-          length: AutoMovieMotionHumanRefusal.Bound.above("approach", approach, 0, "s"),
+          length: AutoMovieMotionHumanRefusal.Bound.above(
+            "approach",
+            approach,
+            0,
+            "s",
+          ),
           fixed: true,
         },
         {
@@ -162,18 +173,32 @@ export namespace AutoMovieMotionHumanVehicleCabin {
         },
         {
           name: cues.stroke,
-          length: AutoMovieMotionHumanRefusal.Bound.above("stroke", stroke, 0, "s"),
+          length: AutoMovieMotionHumanRefusal.Bound.above(
+            "stroke",
+            stroke,
+            0,
+            "s",
+          ),
           fixed: true,
         },
         {
           name: "recover",
-          length: AutoMovieMotionHumanRefusal.Bound.above("recover", recover, 0, "s"),
+          length: AutoMovieMotionHumanRefusal.Bound.above(
+            "recover",
+            recover,
+            0,
+            "s",
+          ),
           fixed: true,
         },
       ],
     });
     const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.ride(context, { ...seat, phases, posture: "seat" });
+      AutoMovieMotionHumanBase.ride(context, {
+        ...seat,
+        phases,
+        posture: "seat",
+      });
     const riding: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(context, [base]);
     return AutoMovieMotionHumanAuthoring.prepare(context, {

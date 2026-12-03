@@ -7,6 +7,7 @@ import type {
   IAutoMovieSurfaceGraphicLayerText,
 } from "@automovie/interface";
 import * as THREE from "three";
+
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";

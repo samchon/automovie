@@ -24,10 +24,10 @@ import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFram
 import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanCustodyDemands,
 } from "../compose/internal/prepareHumanCustodyDemands";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { admitPutDown } from "./internal/admitPutDown";
 
 const CARRIER_PICKUP_CUTS: IAutoMovieMotionHumanPreparedCuts =
@@ -444,7 +444,10 @@ export namespace AutoMovieMotionHumanHandling {
   }
 
   /** An open-string passage on a staged harp. */
-  export interface IHarp extends Omit<IAutoMovieMotionHumanPlay, "instrument" | "pedal"> {
+  export interface IHarp extends Omit<
+    IAutoMovieMotionHumanPlay,
+    "instrument" | "pedal"
+  > {
     /** Independently supported harp with `string<MIDI number>` sites. */
     prop: string;
   }

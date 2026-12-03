@@ -4,24 +4,25 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type {
+  IHumanFootHeadingPitch,
+} from "../../posture/internal/IHumanFootHeadingPitch";
+import {
+  humanFootHeadingPitch,
+} from "../../posture/internal/humanFootHeadingPitch";
 import {
   prepareHumanFootPivot,
 } from "../../posture/internal/prepareHumanFootPivot";
 import {
   prepareHumanFootPoint,
 } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
 import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
-import {
-  humanFootHeadingPitch,
-} from "../../posture/internal/humanFootHeadingPitch";
-import type {
-  IHumanFootHeadingPitch,
-} from "../../posture/internal/IHumanFootHeadingPitch";
+import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
 import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
 import type { IClimbStairsRockerFoot } from "./IClimbStairsRockerFoot";
-import type { ReadClimbStairsRocker } from "./ReadClimbStairsRocker";
 import type { IClimbStairsRockerRocked } from "./IClimbStairsRockerRocked";
+import type { ReadClimbStairsRocker } from "./ReadClimbStairsRocker";
 
 /*
  * Bind rigid stair rocker geometry to each material footprint.

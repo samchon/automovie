@@ -1,13 +1,8 @@
 import type { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodyResolvedAnchor } from "@automovie/interface";
-
-/** Fixed inputs used to place and check the pin samples. */
-interface IPinSchedule {
-  readonly pins: readonly (readonly IAutoMovieSoftBodyResolvedAnchor[])[];
-  readonly start: number;
-  readonly dt: number;
-  readonly domain: IAutoMovieIndexedSoftCloth;
-}
+import type {
+  IAutoMovieIndexedSoftCloth,
+  IAutoMovieSoftBodyResolvedAnchor,
+} from "@automovie/interface";
 
 /** Place pin samples on distinct film keys and check the fixed pin set. */
 export function validateClothExchangePins(
@@ -16,10 +11,17 @@ export function validateClothExchangePins(
 ): number[] {
   const times: number[] = [];
   if (pins.length < 2 || pins.length > domain.solver.maxSteps + 1) {
-    findings.push("range", "$input.pins", `between 2 and ${domain.solver.maxSteps + 1} fixed-step samples`, pins.length);
+    findings.push(
+      "range",
+      "$input.pins",
+      `between 2 and ${domain.solver.maxSteps + 1} fixed-step samples`,
+      pins.length,
+    );
     return times;
   }
-  const first: ReadonlySet<number> = new Set(pins[0]!.map(({ particle }): number => particle));
+  const first: ReadonlySet<number> = new Set(
+    pins[0]!.map(({ particle }): number => particle),
+  );
   if (first.size === 0 || first.size >= domain.mass.length)
     findings.push("range", "$input.pins[0]", "at least one held and one free cloth particle", first.size);
   for (const [step, sample] of pins.entries()) {
@@ -38,4 +40,12 @@ export function validateClothExchangePins(
     }
   }
   return times;
+}
+
+/** Fixed inputs used to place and check the pin samples. */
+interface IPinSchedule {
+  readonly pins: readonly (readonly IAutoMovieSoftBodyResolvedAnchor[])[];
+  readonly start: number;
+  readonly dt: number;
+  readonly domain: IAutoMovieIndexedSoftCloth;
 }

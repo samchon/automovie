@@ -7,15 +7,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { BEND_LOWER_STOOP_BACK } from "../../compose/internal/BEND_LOWER_STOOP_BACK";
+import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
+import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
+import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
-import { BEND_LOWER_STOOP_BACK } from "../../compose/internal/BEND_LOWER_STOOP_BACK";
-import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
-import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
-import { prepareBendLowerPitch } from "./prepareBendLowerPitch";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import type { bendLowerSolve } from "./bendLowerSolve";
+import { prepareBendLowerPitch } from "./prepareBendLowerPitch";
 
 /*
  * Find the least inclination whose moving shoulder reaches the wrist. A

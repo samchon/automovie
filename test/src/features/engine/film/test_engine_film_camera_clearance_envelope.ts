@@ -25,7 +25,11 @@ export function test_engine_film_camera_clearance_envelope(): void {
     body: { center: { x: 0, y: 1, z: 0 }, radius: 0.5 },
     parentRig: { center: { x: 0, y: 0, z: 1 }, radius: 0.25 },
   };
-  AutoMovieEngineStaging.validateCameraClearanceEnvelope(authored, "$input.clearance", out);
+  AutoMovieEngineStaging.validateCameraClearanceEnvelope(
+    authored,
+    "$input.clearance",
+    out,
+  );
   const lowered: IAutoMovieCameraClearanceEnvelope =
     AutoMovieEngineStaging.lowerCameraClearanceEnvelope(authored);
   authored.body.center.y = 7;

@@ -51,28 +51,49 @@ async function checkFingerspelling(): Promise<void> {
     side: "left",
     approach: 0.25,
     letters: [
-      { duration: 0.125, digits: [{ type: "pose", digit: "middle", flexion: [4, 2, 1] }] },
-      { duration: 0.25, digits: [{ type: "pose", digit: "middle", flexion: [8, 4, 2] }] },
+      {
+        duration: 0.125,
+        digits: [{ type: "pose", digit: "middle", flexion: [4, 2, 1] }],
+      },
+      {
+        duration: 0.25,
+        digits: [{ type: "pose", digit: "middle", flexion: [8, 4, 2] }],
+      },
     ],
     recover: 0.375,
   };
   const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IFingerspell> =
     motionActionContext(body, params, { posture: REST });
-  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpressive.fingerspell(context);
+  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpressive.fingerspell(
+    context,
+  );
   checkSchedule(plan, 1, "letter.2", "spellingEnded", [
-    ["letter.1", 0.25], ["letter.2", 0.375], ["spellingEnded", 0.625],
+    ["letter.1", 0.25],
+    ["letter.2", 0.375],
+    ["spellingEnded", 0.625],
   ]);
 
   const replay: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpressive.fingerspell(
     motionActionContext(body, params, { posture: REST, seed: "different" }),
   );
   checkSchedule(replay, 1, "letter.2", "spellingEnded", [
-    ["letter.1", 0.25], ["letter.2", 0.375], ["spellingEnded", 0.625],
+    ["letter.1", 0.25],
+    ["letter.2", 0.375],
+    ["spellingEnded", 0.625],
   ]);
   for (const prepared of [plan, replay]) {
-    const read: ReturnType<typeof preparePosture> = preparePosture(body, prepared, REST);
+    const read: ReturnType<typeof preparePosture> = preparePosture(
+      body,
+      prepared,
+      REST,
+    );
     for (const [time, flexion] of [
-      [0.5, 8], [0.25, 4], [1, 0], [0.375, 8], [0, 0], [0.5, 8],
+      [0.5, 8],
+      [0.25, 4],
+      [1, 0],
+      [0.375, 8],
+      [0, 0],
+      [0.5, 8],
     ] as const) {
       const pose: IAutoMovieMotionHumanPosture = read(time);
       TestValidator.predicate(`only the signing hand takes its authored pose at ${time} s`,
@@ -85,12 +106,18 @@ async function checkFingerspelling(): Promise<void> {
   checkRefusal("coincident letter keys", "parameter", "keys[1].time", () =>
     AutoMovieMotionHumanExpressive.fingerspell({
       ...context,
-      params: { ...params, letters: [{ ...params.letters[0], duration: 0 }, params.letters[1]!] },
+      params: {
+        ...params,
+        letters: [{ ...params.letters[0], duration: 0 }, params.letters[1]!],
+      },
     }),
   );
   checkRefusal("occupied signing hand", "affordance", "side", () =>
     AutoMovieMotionHumanExpressive.fingerspell(
-      motionActionContext(body, params, { posture: REST, holds: { left: "prop" } }),
+      motionActionContext(body, params, {
+        posture: REST,
+        holds: { left: "prop" },
+      }),
     ),
   );
 }
@@ -106,18 +133,28 @@ async function checkFingerspelling(): Promise<void> {
  */
 async function checkWallMime(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const shoulder: IAutoMovieVector3 = body.poseResolution
     .prepareBones(["rightUpperArm"])
     .map(entry.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-  const point: IAutoMovieVector3 = { x: shoulder.x, y: shoulder.y - 0.25, z: shoulder.z + 0.45 };
+  const point: IAutoMovieVector3 = {
+    x: shoulder.x,
+    y: shoulder.y - 0.25,
+    z: shoulder.z + 0.45,
+  };
   const params: AutoMovieMotionHumanExpressive.IMimeWall = {
     side: "right",
     wall: {
       type: "world",
       transform: {
         position: point,
-        rotation: AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: -1 }),
+        rotation: AutoMovieEngineMath.rotationBetween(
+          { x: 0, y: 1, z: 0 },
+          { x: 0, y: 0, z: -1 },
+        ),
       },
     },
     approach: 0.75,
@@ -126,14 +163,27 @@ async function checkWallMime(): Promise<void> {
   };
   const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IMimeWall> =
     { ...entry, params };
-  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpressive.mimeWall(context);
-  checkSchedule(plan, 2, "wallTouched", "wallReleased", [["wallTouched", 0.75], ["wallReleased", 1.25]]);
-  TestValidator.equals("only the planted feet have material contact",
+  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpressive.mimeWall(
+    context,
+  );
+  checkSchedule(plan, 2, "wallTouched", "wallReleased", [
+    ["wallTouched", 0.75],
+    ["wallReleased", 1.25],
+  ]);
+  TestValidator.equals(
+    "only the planted feet have material contact",
     plan.contacts.map(({ part, kind, support }) => [part, kind, support.kind]),
-    [["leftFoot", "plant", "ground"], ["rightFoot", "plant", "ground"]],
+    [
+      ["leftFoot", "plant", "ground"],
+      ["rightFoot", "plant", "ground"],
+    ],
   );
 
-  const read: ReturnType<typeof preparePosture> = preparePosture(body, plan, entry.entry.posture);
+  const read: ReturnType<typeof preparePosture> = preparePosture(
+    body,
+    plan,
+    entry.entry.posture,
+  );
   const shown: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body, entry.entry.pose);
   const palm: ReturnType<typeof AutoMovieMotionHumanHandFrame.prepareOfPose> =
@@ -141,22 +191,32 @@ async function checkWallMime(): Promise<void> {
   const bound: number = AutoMovieEngineFilmTolerance.SITE;
   for (const time of [1.125, 0.75, 1.25, 1.125]) {
     const placed: IAutoMovieMotionHumanHand.IFrame = palm(shown(read(time)));
-    TestValidator.predicate(`palm stays within the 5 mm film bound at ${time} s`,
+    TestValidator.predicate(
+      `palm stays within the 5 mm film bound at ${time} s`,
       AutoMovieEngineVector3.distance(placed.point, point) <= bound,
     );
   }
-  TestValidator.predicate("the palm leaves the wall by the end",
+  TestValidator.predicate(
+    "the palm leaves the wall by the end",
     AutoMovieEngineVector3.distance(palm(shown(read(2))).point, point) > bound,
   );
 
-  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanExpressive.mimeWall({
-      ...context,
-      params: {
-        ...params,
-        wall: { ...params.wall, transform: { ...params.wall.transform, position: { ...point, z: point.z + 2 } } },
-      },
-    }),
+  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () =>
+      AutoMovieMotionHumanExpressive.mimeWall({
+        ...context,
+        params: {
+          ...params,
+          wall: {
+            ...params.wall,
+            transform: {
+              ...params.wall.transform,
+              position: { ...point, z: point.z + 2 },
+            },
+          },
+        },
+      }),
   );
   TestValidator.equals("the unreachable wall refuses", refused?.kind, "reach");
 }
@@ -178,7 +238,10 @@ async function checkCoinReveal(): Promise<void> {
   };
   const coin: IAutoMovieMotionHumanProp = {
     subject: "coin",
-    frame: { position: REST.root, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: {
+      position: REST.root,
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
     points: {},
   };
   const params: AutoMovieMotionHumanExpressive.ICoinVanishReveal = {
@@ -190,11 +253,22 @@ async function checkCoinReveal(): Promise<void> {
     recover: 0.25,
   };
   const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.ICoinVanishReveal> =
-    motionActionContext(body, params, { posture, props: [coin], holds: { left: coin.subject } });
-  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpressive.coinVanishReveal(context);
-  checkSchedule(plan, 1, "emptyHandShown", "displayEnded", [["emptyHandShown", 0.25], ["displayEnded", 0.75]]);
-  TestValidator.equals("the coin remains held by the left hand",
-    plan.holds.map(({ prop, side }) => [prop, side]), [["coin", "left"]],
+    motionActionContext(body, params, {
+      posture,
+      props: [coin],
+      holds: { left: coin.subject },
+    });
+  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpressive.coinVanishReveal(
+    context,
+  );
+  checkSchedule(plan, 1, "emptyHandShown", "displayEnded", [
+    ["emptyHandShown", 0.25],
+    ["displayEnded", 0.75],
+  ]);
+  TestValidator.equals(
+    "the coin remains held by the left hand",
+    plan.holds.map(({ prop, side }) => [prop, side]),
+    [["coin", "left"]],
   );
   TestValidator.predicate("the hold starts at entry and publishes no release",
     nclose(plan.holds[0]!.start, 0, TIME_EPS) &&
@@ -206,9 +280,18 @@ async function checkCoinReveal(): Promise<void> {
     nclose(grip.start, 0, TIME_EPS) && nclose(grip.end, 1, TIME_EPS),
   );
 
-  const read: ReturnType<typeof preparePosture> = preparePosture(body, plan, posture);
+  const read: ReturnType<typeof preparePosture> = preparePosture(
+    body,
+    plan,
+    posture,
+  );
   for (const [time, flexion] of [
-    [0.5, 0], [0, 8], [0.25, 0], [1, 8], [0.75, 0], [0.5, 0],
+    [0.5, 0],
+    [0, 8],
+    [0.25, 0],
+    [1, 8],
+    [0.75, 0],
+    [0.5, 0],
   ] as const) {
     const pose: IAutoMovieMotionHumanPosture = read(time);
     TestValidator.predicate(`the reveal and retained grip at ${time} s`,
@@ -218,10 +301,15 @@ async function checkCoinReveal(): Promise<void> {
   }
 
   checkRefusal("missing palmed coin", "affordance", "coin", () =>
-    AutoMovieMotionHumanExpressive.coinVanishReveal(motionActionContext(body, params, { posture, props: [coin] })),
+    AutoMovieMotionHumanExpressive.coinVanishReveal(
+      motionActionContext(body, params, { posture, props: [coin] }),
+    ),
   );
   checkRefusal("occupied displaying hand", "affordance", "side", () =>
-    AutoMovieMotionHumanExpressive.coinVanishReveal({ ...context, params: { ...params, side: "left" } }),
+    AutoMovieMotionHumanExpressive.coinVanishReveal({
+      ...context,
+      params: { ...params, side: "left" },
+    }),
   );
 }
 
@@ -233,7 +321,12 @@ function preparePosture(
 ): (time: number) => IAutoMovieMotionHumanPosture {
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-  return (time: number): IAutoMovieMotionHumanPosture => read(time, [], undefined, entry);
+  return (time: number): IAutoMovieMotionHumanPosture => read(
+    time,
+    [],
+    undefined,
+    entry,
+  );
 }
 
 /** Require the authored cues in order and cuts after the last held beat. */
@@ -244,14 +337,22 @@ function checkSchedule(
   cut: string,
   expected: readonly (readonly [string, number])[],
 ): void {
-  TestValidator.predicate("plan length in seconds", nclose(plan.end, end, TIME_EPS));
+  TestValidator.predicate(
+    "plan length in seconds",
+    nclose(plan.end, end, TIME_EPS),
+  );
   TestValidator.equals("decisive cue", plan.decisive, decisive);
-  TestValidator.equals("cue order", plan.events.map(({ name }) => name), expected.map(([name]) => name));
+  TestValidator.equals(
+    "cue order",
+    plan.events.map(({ name }) => name),
+    expected.map(([name]) => name),
+  );
   for (const [i, [name, time]] of expected.entries())
     TestValidator.predicate(`${name} occurs at ${time} s`, nclose(plan.events[i]!.time, time, TIME_EPS));
   for (const action of ["stand", "walk"] as const) {
     const row = plan.interrupts[action]?.[0];
-    TestValidator.predicate(`cut to ${action} opens on ${cut} and uses the entry pose`,
+    TestValidator.predicate(
+      `cut to ${action} opens on ${cut} and uses the entry pose`,
       row?.window.start === cut && row.window.end === 1 && row.entry === 0 && row.kind === "inertialize",
     );
   }
@@ -264,12 +365,20 @@ function checkRefusal(
   axis: string,
   plan: () => IAutoMovieMotionHumanPrepared,
 ): void {
-  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, plan);
+  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    plan,
+  );
   TestValidator.equals(label, [refused?.kind, refused?.axis], [kind, axis]);
 }
 
 const REST: IAutoMovieMotionHumanPosture = {
-  root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, joints: {}, limbs: {},
+  root: { x: 0, y: 0, z: 0 },
+  yaw: 0,
+  pitch: 0,
+  roll: 0,
+  joints: {},
+  limbs: {},
 };
 const TIME_EPS: number = 1e-12;
 const ANGLE_EPS: number = 1e-7;

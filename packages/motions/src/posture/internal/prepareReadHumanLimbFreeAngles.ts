@@ -44,7 +44,9 @@ export function prepareReadHumanLimbFreeAngles(
   ): AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null => {
     const { request } = read(pose, goal);
     return AutoMovieEngineMotionKinematics.prepareHingedChainAt(request).free(
-      request, swivel, branch,
+      request,
+      swivel,
+      branch,
     );
   };
 }

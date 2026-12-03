@@ -11,10 +11,10 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
@@ -54,10 +54,24 @@ export function prepareHumanFootPedal<Instant extends string>(
   const toes: number = context.entry.pose.joints.find((joint) => joint.bone === `${side}Toes`)?.flexion ?? 0;
   const transfer: ReturnType<typeof prepareHumanFootPedalTransfer> | undefined = staging === undefined
     ? undefined
-    : prepareHumanFootPedalTransfer(context, side, pivot, staging,
-        { position: resting.point, rotation: resting.rotation }, plate.halfDepth, toes);
-  const rocker: IRocker = prepareRocker(context, side, pivot, plate, resting,
-    transfer?.rest ?? context.entry.feet[side], toes);
+    : prepareHumanFootPedalTransfer(
+        context,
+        side,
+        pivot,
+        staging,
+        { position: resting.point, rotation: resting.rotation },
+        plate.halfDepth,
+        toes,
+      );
+  const rocker: IRocker = prepareRocker(
+    context,
+    side,
+    pivot,
+    plate,
+    resting,
+    transfer?.rest ?? context.entry.feet[side],
+    toes,
+  );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const times: ITimeTravel[] = [];
@@ -82,7 +96,11 @@ export function prepareHumanFootPedal<Instant extends string>(
     stop(press.release, motion);
     for (let j: number = stations.length - 1; j >= 0; --j) {
       const { ratio, travel }: ITravelStation = stations[j]!;
-      times.push({ type: "pass", time: press.end - (press.end - press.release) * ratio, value: travel });
+      times.push({
+        type: "pass",
+        time: press.end - (press.end - press.release) * ratio,
+        value: travel,
+      });
     }
     stop(press.end, 0);
   }
@@ -94,14 +112,24 @@ export function prepareHumanFootPedal<Instant extends string>(
   if (staging !== undefined && transfer !== undefined) {
     keys.unshift(
       { type: "stop", time: staging.start, placement: transfer.entry },
-      { type: "pass", time: midpoint(staging.start, timing.contactStart), placement: transfer.apex },
+      {
+        type: "pass",
+        time: midpoint(staging.start, timing.contactStart),
+        placement: transfer.apex,
+      },
     );
     keys.push(
-      { type: "pass", time: midpoint(timing.contactEnd, staging.end), placement: transfer.apex },
+      {
+        type: "pass",
+        time: midpoint(timing.contactEnd, staging.end),
+        placement: transfer.apex,
+      },
       { type: "stop", time: staging.end, placement: transfer.entry },
     );
   }
-  const duplicate: number = keys.findIndex(({ time }, index): boolean => index > 0 && time <= keys[index - 1]!.time);
+  const duplicate: number = keys.findIndex(
+    ({ time }, index): boolean => index > 0 && time <= keys[index - 1]!.time,
+  );
   if (duplicate !== -1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter", axis: "presses", value: keys[duplicate]!.time,
@@ -120,8 +148,7 @@ export function prepareHumanFootPedal<Instant extends string>(
   const travelAt: (t: number) => number = prepareReadPreparedScalar(travel);
   // Check the displayed rocker after the evaluator clamps its joints.
   // Check between neighboring keys as well as at the keys.
-  for (const { time, value } of times)
-    admit(time, position(value).plate);
+  for (const { time, value } of times) admit(time, position(value).plate);
   for (let i: number = 1; i < times.length; ++i) {
     const from: ITimeTravel = times[i - 1]!;
     const to: ITimeTravel = times[i]!;
@@ -129,11 +156,16 @@ export function prepareHumanFootPedal<Instant extends string>(
     const middle: number = midpoint(from.time, to.time);
     admit(middle, plate.at(travelAt(middle)));
   }
-  const contacts: IAutoMovieMotionHumanPreparedContact[] = [{
-    part: `${side}Foot`, kind: "bear", socket: "ball",
-    support: { kind: "prop", subject: plate.prop, point: plate.site },
-    start: timing.contactStart / end, end: timing.contactEnd / end,
-  }];
+  const contacts: IAutoMovieMotionHumanPreparedContact[] = [
+    {
+      part: `${side}Foot`,
+      kind: "bear",
+      socket: "ball",
+      support: { kind: "prop", subject: plate.prop, point: plate.site },
+      start: timing.contactStart / end,
+      end: timing.contactEnd / end,
+    },
+  ];
   if (staging !== undefined && transfer !== undefined) {
     if (pivot === "heel") contacts.push({
       part: `${side}Foot`, kind: "pivot", socket: "heel", support: transfer.support,
@@ -141,7 +173,10 @@ export function prepareHumanFootPedal<Instant extends string>(
     });
     if (staging.start === 0) contacts.push({ ...transfer.plant, start: 0, end: 0 });
     if (staging.end === end) contacts.push({ ...transfer.plant, start: 1, end: 1 });
-    for (const [start, finish] of [[staging.start, timing.contactStart], [timing.contactEnd, staging.end]] as const) {
+    for (const [start, finish] of [
+      [staging.start, timing.contactStart],
+      [timing.contactEnd, staging.end],
+    ] as const) {
       const middle: number = midpoint(start, finish);
       transfer.admit(foot(lay(middle, [], neutral)), transfer.apex);
       transfer.admit(foot(lay(midpoint(start, middle), [], neutral)));
@@ -176,10 +211,9 @@ export function prepareHumanFootPedal<Instant extends string>(
     const peak: IPlacement = position(motion);
     // A circular chord's sagitta is r * (1 - cos(angle / 2)).
     // The maximum slope of the minimum-jerk share is 15/8.
-    const segments: number = motion === 0 ? 1 : Math.max(
-      4,
-      Math.ceil((15 / 8) * Math.abs(peak.pitch) / rocker.step),
-    );
+    const segments: number = motion === 0
+      ? 1
+      : Math.max(4, Math.ceil((15 / 8) * Math.abs(peak.pitch) / rocker.step));
     const stations: ITravelStation[] = [];
     for (let i: number = 1; i < segments; ++i) {
       const ratio: number = i / segments;
@@ -209,12 +243,14 @@ function preparePedalLeg(
     preparePoseBones(body, [bendBone])(entry.pose)[
       AutoMovieEngineBoneIndex[bendBone]
     ]!.worldPosition;
-  const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey({
-    body,
-    limb,
-    command: "AutoMovieMotionHumanFoot.pedal",
-    ...(context.work === undefined ? {} : { work: context.work }),
-  });
+  const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey(
+    {
+      body,
+      limb,
+      command: "AutoMovieMotionHumanFoot.pedal",
+      ...(context.work === undefined ? {} : { work: context.work }),
+    },
+  );
   const seeds: Map<IAutoMovieMotionHumanFoot.IPlacement, ReturnType<typeof fit>> = new Map();
   const keys: IFittedKey[] = times.map(({ type, time, placement }, index): IFittedKey => {
     const { ankle, rotation } = placement;
@@ -242,21 +278,41 @@ function preparePedalLeg(
     end: times.at(-1)!.time,
     position: prepareHumanCurve({
       type: "vector",
-      keys: keys.map(({ type, time, ankle }: IFittedKey) => ({ type, time, value: ankle })),
+      keys: keys.map(({ type, time, ankle }: IFittedKey) => ({
+        type,
+        time,
+        value: ankle,
+      })),
     }),
     rotation: prepareHumanCurve({
       type: "rotation",
-      keys: keys.map(({ type, time, rotation }: IFittedKey) => ({ type, time, value: rotation })),
+      keys: keys.map(({ type, time, rotation }: IFittedKey) => ({
+        type,
+        time,
+        value: rotation,
+      })),
     }),
-    swivel: radiansHumanCurve(prepareHumanCurve({
-      type: "scalar",
-      angle: true,
-      keys: keys.map(({ type, time, swivel }: IFittedKey) => ({ type, time, value: swivel })),
-    })),
-    twist: radiansHumanCurve(prepareHumanCurve({
-      type: "scalar",
-      keys: keys.map(({ type, time, twist }: IFittedKey) => ({ type, time, value: twist })),
-    })),
+    swivel: radiansHumanCurve(
+      prepareHumanCurve({
+        type: "scalar",
+        angle: true,
+        keys: keys.map(({ type, time, swivel }: IFittedKey) => ({
+          type,
+          time,
+          value: swivel,
+        })),
+      }),
+    ),
+    twist: radiansHumanCurve(
+      prepareHumanCurve({
+        type: "scalar",
+        keys: keys.map(({ type, time, twist }: IFittedKey) => ({
+          type,
+          time,
+          value: twist,
+        })),
+      }),
+    ),
   };
 }
 
@@ -273,7 +329,9 @@ function preparePlate(
   const { prop } = source;
   const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
   const site: string = target.site;
-  const slot: number = affordances.findIndex((a: IAutoMovieAffordance): boolean => a.id === site);
+  const slot: number = affordances.findIndex(
+    (a: IAutoMovieAffordance): boolean => a.id === site,
+  );
   const plate: IAutoMovieAffordance | undefined = affordances[slot];
   const joint: IAutoMovieAffordance | undefined = affordances.find(
     (a: IAutoMovieAffordance): boolean => a.id === articulation,
@@ -301,7 +359,9 @@ function preparePlate(
   const articulate: IAutoMovieMotionHumanProp["articulate"] = prop.articulate;
   if (project === undefined && articulate === undefined)
     throw plateRefusal("articulation", articulation, "provide the prop's articulation reader");
-  const place = AutoMovieEngineRigidTransform.prepareCompose(source.frame(context.offset));
+  const place = AutoMovieEngineRigidTransform.prepareCompose(
+    source.frame(context.offset),
+  );
 
   function at(travel: number): IPlateFrame {
     const state: Readonly<Record<string, number>> = { [articulation]: travel };
@@ -316,11 +376,22 @@ function preparePlate(
     return {
       point: frame.position,
       rotation: frame.rotation,
-      normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }),
+      normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
       local: AutoMovieEngineRigidTransform.prepareLocalPoint(frame),
     };
   }
-  return { prop: subject, site, travel: joint.travel, halfWidth: plate.width / 2, halfDepth: plate.depth / 2, at };
+  return {
+    prop: subject,
+    site,
+    travel: joint.travel,
+    halfWidth: plate.width / 2,
+    halfDepth: plate.depth / 2,
+    at,
+  };
 }
 
 /**
@@ -342,23 +413,40 @@ function prepareRocker(
   const heel: IAutoMovieVector3 = anchor === "heel"
     ? prepareHumanFootOffset(body, side, "heel")(flexion)
     : { x: 0, y: 0, z: 0 };
-  const ball: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")(flexion);
+  const ball: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")(
+    flexion,
+  );
   function turn(vector: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(foot.rotation, vector);
   }
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(foot.ankle, turn(heel));
+  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    foot.ankle,
+    turn(heel),
+  );
   const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ball, heel);
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(pivot, turn({ x: 1, y: 0, z: 0 }), span.x);
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    pivot,
+    turn({ x: 1, y: 0, z: 0 }),
+    span.x,
+  );
   const cosine: IAutoMovieVector3 = turn({ x: 0, y: span.y, z: span.z });
   const sine: IAutoMovieVector3 = turn({ x: 0, y: -span.z, z: span.y });
   const slope: number = AutoMovieEngineVector3.dot(resting.normal, sine);
   if (slope === 0)
     throw pedalReach(plate.site, "the entry ball's rocker arc is tangent to the plate");
-  const radius: number = Math.max(Math.hypot(heel.y, heel.z), Math.hypot(span.y, span.z));
+  const radius: number = Math.max(
+    Math.hypot(heel.y, heel.z),
+    Math.hypot(span.y, span.z),
+  );
   const step: number =
     4 * Math.asin(Math.sqrt(Math.min(1, AutoMovieEngineFilmTolerance.REFINEMENT / (2 * radius))));
   admit(foot.ankle, foot.rotation, resting);
-  const rest: IPlacement = { ankle: foot.ankle, rotation: foot.rotation, pitch: 0, plate: resting };
+  const rest: IPlacement = {
+    ankle: foot.ankle,
+    rotation: foot.rotation,
+    pitch: 0,
+    plate: resting,
+  };
 
   function at(frame: IPlateFrame): IPlacement {
     const up: IAutoMovieVector3 = frame.normal;
@@ -392,11 +480,13 @@ function prepareRocker(
     frame: IPlateFrame,
   ): void {
     const struck: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      ankle, AutoMovieEngineQuaternion.rotateVector(rotation, ball),
+      ankle,
+      AutoMovieEngineQuaternion.rotateVector(rotation, ball),
     );
     const face: IAutoMovieVector3 = frame.local(struck);
     const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      ankle, AutoMovieEngineQuaternion.rotateVector(rotation, heel),
+      ankle,
+      AutoMovieEngineQuaternion.rotateVector(rotation, heel),
     );
     if (
       Math.abs(face.x) > plate.halfWidth || Math.abs(face.z) > plate.halfDepth ||

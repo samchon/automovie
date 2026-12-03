@@ -13,15 +13,15 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
+import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
-import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivelsSwivels";
 
 /*

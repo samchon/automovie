@@ -14,11 +14,11 @@ import type { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovie
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
-import { prepareFitHingedChainBend } from "./prepareFitHingedChainBend";
-import type { prepareChainFit } from "./prepareChainFit";
-import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
 import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
+import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
+import type { prepareChainFit } from "./prepareChainFit";
+import { prepareFitHingedChainBend } from "./prepareFitHingedChainBend";
+import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
 
 /*
  * A reader of the bend-plane fit of `fitSeededChainToTarget`, before its effector is
@@ -90,7 +90,9 @@ export function prepareFitChainBend(
   );
   const hingedFit: (
     props: IAutoMovieFitChainToTargetProps,
-  ) => prepareFitHingedChainBend.IFitHingedChainBendResult | null = prepareFitHingedChainBend(workspace);
+  ) => prepareFitHingedChainBend.IFitHingedChainBendResult | null = prepareFitHingedChainBend(
+    workspace,
+  );
   const hintNormal: (
     target: IAutoMovieVector3,
   ) => IAutoMovieVector3 | undefined =
@@ -162,7 +164,9 @@ export function prepareFitChainBend(
     // A hinged chain takes the swivel candidate whenever it reaches, so the
     // choice never alternates between two methods from frame to frame; the
     // hint plane and the sweep remain for a chain the swivel cannot solve.
-    const hinged: prepareFitHingedChainBend.IFitHingedChainBendResult | null = hingedFit(props);
+    const hinged: prepareFitHingedChainBend.IFitHingedChainBendResult | null = hingedFit(
+      props,
+    );
     if (hinged !== null) {
       if (hinged.fitted !== null) return hinged.fitted;
       best = betterPlant(best, rank(hinged.candidate));

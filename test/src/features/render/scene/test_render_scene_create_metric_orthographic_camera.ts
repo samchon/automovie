@@ -79,8 +79,8 @@ export function test_render_scene_create_metric_orthographic_camera(): void {
           ),
       );
       const a: THREE.Vector3 = new THREE.Vector3(ndc.x, ndc.y, -0.7).unproject(
-          camera,
-        ),
+        camera,
+      ),
         b: THREE.Vector3 = new THREE.Vector3(ndc.x, ndc.y, 0.6).unproject(
           camera,
         );

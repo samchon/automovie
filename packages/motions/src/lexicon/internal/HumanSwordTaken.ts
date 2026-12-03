@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { HumanSword } from "./HumanSword";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 
 /*
  * A taken blade: the attacker's blade, stopped by a parry that takes it

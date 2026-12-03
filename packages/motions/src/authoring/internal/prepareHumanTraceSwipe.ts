@@ -37,18 +37,18 @@ import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJoint
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import {
   prepareWritePreparedJoint,
 } from "../../perform/internal/prepareWritePreparedJoint";
-import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import {
-  prepareHumanHandAlignment,
-} from "../../posture/internal/prepareHumanHandAlignment";
-import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
 import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { AutoMovieMotionHumanTrace } from "../AutoMovieMotionHumanTrace";
@@ -141,12 +141,13 @@ export function prepareHumanTraceSwipe(
     inverse,
     surface.normal,
   );
-  const { arm, fingers } = prepareSwipeTracks(
-    context,
-    props,
-    screen,
-    { pad, digits, offset, normal, readPad },
-  );
+  const { arm, fingers } = prepareSwipeTracks(context, props, screen, {
+    pad,
+    digits,
+    offset,
+    normal,
+    readPad,
+  });
   return prepareHumanPart({
     tracks: [arm, ...fingers],
     contacts: [
@@ -180,11 +181,15 @@ function prepareSwipeTracks(
   const limb: AutoMovieHumanLimb = `${side}Arm`;
   const forearm: AutoMovieHumanoidBone = `${side}LowerArm`;
   const elbow: number = AutoMovieEngineBoneIndex[forearm];
-  const readElbow: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
-    forearm,
-  ]);
+  const readElbow: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    [forearm],
+  );
   const beneath: ReturnType<typeof prepareHumanBeneath> =
-    prepareHumanBeneath(context, props.travel === undefined ? undefined : props.duration);
+    prepareHumanBeneath(
+      context,
+      props.travel === undefined ? undefined : props.duration,
+    );
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
   const flat: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -212,7 +217,9 @@ function prepareSwipeTracks(
       ? assemble(reads[0]!.posture).pose
       : entry.pose;
   const settledElbow: IAutoMovieVector3 | undefined =
-    settled === undefined ? undefined : readElbow(settled)[elbow]!.worldPosition;
+    settled === undefined
+      ? undefined
+      : readElbow(settled)[elbow]!.worldPosition;
   const endpoints: readonly ISwipeKey[] = reads.slice(0, 2).map(
     (read: ISwipeRead): ISwipeKey => {
       const pose: IAutoMoviePose = settled ?? assemble(read.posture).pose;
@@ -278,7 +285,9 @@ function prepareSwipeTracks(
     },
   );
   const writeFingers: readonly ReturnType<typeof prepareWritePreparedJoint>[] =
-    approach === undefined ? [] : fingers.map((track) => prepareWritePreparedJoint(body, track));
+    approach === undefined
+      ? []
+      : fingers.map((track) => prepareWritePreparedJoint(body, track));
   let freePostures: Map<number, IAutoMovieMotionHumanPosture> | undefined;
   const preferred: IAutoMovieQuaternion = prepareHumanHandAlignment({
     normal,
@@ -446,7 +455,9 @@ function prepareSwipeTracks(
       const u: number = i / steps;
       const time: number =
         i === steps ? finish : begin + (finish - begin) * u;
-      let posture: IAutoMovieMotionHumanPosture | undefined = postures?.get(time);
+      let posture: IAutoMovieMotionHumanPosture | undefined = postures?.get(
+        time,
+      );
       if (posture === undefined) {
         posture = beneath(time);
         postures?.set(time, posture);
@@ -499,10 +510,16 @@ function prepareScreen(
   props: ISwipe,
 ): IScreen {
   const from: number = AutoMovieMotionHumanRefusal.Bound.within(
-    "from", props.from, -0.5, 0.5,
+    "from",
+    props.from,
+    -0.5,
+    0.5,
   );
   const to: number = AutoMovieMotionHumanRefusal.Bound.within(
-    "to", props.to, -0.5, 0.5,
+    "to",
+    props.to,
+    -0.5,
+    0.5,
   );
   const { entity, site }: ISwipe["screen"] = props.screen;
   const read: IAutoMovieMotionHumanPropReader = context.prop(entity);
@@ -550,10 +567,14 @@ function prepareScreen(
     last: at({ x: last, y: 0, z: 0 }),
     distance,
     inward: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0, y: -1, z: 0,
+      x: 0,
+      y: -1,
+      z: 0,
     }),
     forward: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0, y: 0, z: 1,
+      x: 0,
+      y: 0,
+      z: 1,
     }),
   };
 }

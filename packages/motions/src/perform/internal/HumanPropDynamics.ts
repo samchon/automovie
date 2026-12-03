@@ -307,8 +307,7 @@ export namespace HumanPropDynamics {
             });
             second = stop;
             x0 = [distance, 0];
-            if (second === end)
-              pieces.push({ end, path: rest });
+            if (second === end) pieces.push({ end, path: rest });
             continue;
           }
           second = launch.end;
@@ -560,9 +559,7 @@ export namespace HumanPropDynamics {
       knots: times.length,
       times,
       at: (t: number): IAutoMovieIntegrateMotionTrajectory.IState =>
-        (pieces.find((p: IPiece): boolean => t < p.end)?.path ?? last).at(
-          t,
-        ),
+        (pieces.find((p: IPiece): boolean => t < p.end)?.path ?? last).at(t),
     };
   }
 }

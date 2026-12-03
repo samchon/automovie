@@ -81,12 +81,14 @@ export namespace AutoMovieRecoveryOpenContinuation {
     ) => IAutoMovieMeshPlaneContour[] = prepareCutExact(mesh, heights);
     const open: (
       input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
-    ) => IAutoMovieRecoveryOpenSlabGraph.IResult = AutoMovieRecoveryOpenSlabGraph.prepare({
-      vertices,
-      triangles: mesh.triangles,
-      canon,
-      heights,
-    });
+    ) => IAutoMovieRecoveryOpenSlabGraph.IResult = AutoMovieRecoveryOpenSlabGraph.prepare(
+      {
+        vertices,
+        triangles: mesh.triangles,
+        canon,
+        heights,
+      },
+    );
     const edgeFaces: Map<string, Set<number>> = new Map(),
       vertexFaces: Map<number, Set<number>> = new Map();
     function edgeKey(a: number, b: number): string {
@@ -217,8 +219,8 @@ export namespace AutoMovieRecoveryOpenContinuation {
             b: Readonly<AutoMovieVector3Tuple> = vertices[triangle[1]]!,
             c: Readonly<AutoMovieVector3Tuple> = vertices[triangle[2]]!;
           const u: number[] = b.map(
-              (x: number, j: number): number => x - a[j]!,
-            ),
+            (x: number, j: number): number => x - a[j]!,
+          ),
             v: number[] = c.map((x: number, j: number): number => x - a[j]!);
           const n: number[] = [
             u[1]! * v[2]! - u[2]! * v[1]!,

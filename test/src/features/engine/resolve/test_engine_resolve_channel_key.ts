@@ -17,7 +17,11 @@ import { TestValidator } from "@nestia/e2e";
 export function test_engine_resolve_channel_key(): void {
   TestValidator.equals(
     "a node channel",
-    AutoMovieEngineResolve.channelKey({ kind: "node", node: "arm", path: "rotation" }),
+    AutoMovieEngineResolve.channelKey({
+      kind: "node",
+      node: "arm",
+      path: "rotation",
+    }),
     "node:arm:rotation",
   );
   TestValidator.equals(

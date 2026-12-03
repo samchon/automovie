@@ -2,10 +2,11 @@ import {
   IAutoMovieCompiledEffect,
   IAutoMovieCompiledShotSource,
   IAutoMovieDiagnostic,
-  type IAutoMovieShotContract,
   IAutoMovieShotEffectCue,
   IAutoMovieShotEventContract,
+  type IAutoMovieShotContract,
 } from "@automovie/interface";
+
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { engineDiagnostic } from "./engineDiagnostic";
 

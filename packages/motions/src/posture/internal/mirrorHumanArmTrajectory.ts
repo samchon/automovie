@@ -1,9 +1,9 @@
 import type { IAutoMovieHumanEffectorPointLimit } from "@automovie/interface";
 
-import type { IHumanArmBase } from "./IHumanArmBase";
 import { HumanArmMirror } from "./HumanArmMirror";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { IHumanArmBase } from "./IHumanArmBase";
 import { prepareHumanContactFreedomMirrored } from "./prepareHumanContactFreedomMirrored";
 
 /*

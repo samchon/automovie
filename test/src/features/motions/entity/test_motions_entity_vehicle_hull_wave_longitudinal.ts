@@ -1,12 +1,14 @@
-import assert from "node:assert/strict";
-
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionVehicle, AutoMovieMotionWave } from "@automovie/motions";
+import {
+  AutoMovieMotionVehicle,
+  AutoMovieMotionWave,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+import assert from "node:assert/strict";
 
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";

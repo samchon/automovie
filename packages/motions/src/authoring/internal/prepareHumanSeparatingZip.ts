@@ -48,7 +48,11 @@ export function prepareHumanSeparatingZip<Instant extends string>(
   const subject: string | undefined = pull.pull[0].entity;
   if (subject === undefined || [...pin.pull, ...pull.pull].some(({ entity }) => entity !== subject))
     refuse("pull", subject, "the pin and pull must belong to one fixture", "name the same fixed prop on all four faces");
-  const reader: IAutoMovieMotionHumanPropReader = prepareHumanFastenGeometry.fixedFastenProp(context, subject, "pull");
+  const reader: IAutoMovieMotionHumanPropReader = prepareHumanFastenGeometry.fixedFastenProp(
+    context,
+    subject,
+    "pull",
+  );
   const insert: IZipSlider = slider(reader, pin.articulation);
   const draw: IZipSlider = slider(reader, pull.articulation);
   if (insert.site.id === draw.site.id)
@@ -77,12 +81,30 @@ export function prepareHumanSeparatingZip<Instant extends string>(
   const pinHand: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const ends: readonly [IZipWork<Instant>, IZipWork<Instant>] = closing
     ? [
-        { fastener: pin, hand: pinHand, time: first, stop: transfer, travel: insert.travel },
-        { fastener: pull, hand: side, time: transfer, stop: finish, travel: draw.travel },
+        {
+          fastener: pin,
+          hand: pinHand,
+          time: first,
+          stop: transfer,
+          travel: insert.travel,
+        },
+        {
+          fastener: pull,
+          hand: side,
+          time: transfer,
+          stop: finish,
+          travel: draw.travel,
+        },
       ]
     : [
         { fastener: pull, hand: side, time: first, stop: transfer, travel: 0 },
-        { fastener: pin, hand: pinHand, time: transfer, stop: finish, travel: 0 },
+        {
+          fastener: pin,
+          hand: pinHand,
+          time: transfer,
+          stop: finish,
+          travel: 0,
+        },
       ];
   return joinHumanParts([
     ...ends.map(({ fastener, hand, time, stop, travel }): IAutoMovieMotionHumanPreparedPart => ({
@@ -122,7 +144,11 @@ interface IZipWork<Instant extends string> {
 }
 
 function slider(reader: IAutoMovieMotionHumanPropReader, id: string): IZipSlider {
-  const site: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, id, "fastener.articulation");
+  const site: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(
+    reader,
+    id,
+    "fastener.articulation",
+  );
   if (
     site.kind !== "slider" ||
     site.travel === undefined ||
@@ -137,7 +163,11 @@ function slider(reader: IAutoMovieMotionHumanPropReader, id: string): IZipSlider
   return {
     site,
     travel: site.travel,
-    axis: AutoMovieEngineQuaternion.rotateVector(site.frame.rotation, { x: 1, y: 0, z: 0 }),
+    axis: AutoMovieEngineQuaternion.rotateVector(site.frame.rotation, {
+      x: 1,
+      y: 0,
+      z: 0,
+    }),
   };
 }
 
@@ -154,9 +184,21 @@ function admitGuide<Instant extends string>(
   insert: IZipSlider,
   draw: IZipSlider,
 ): void {
-  const mouth: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, props.mouth, "mouth");
-  const seat: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, props.seat, "seat");
-  const dock: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, props.dock, "dock");
+  const mouth: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(
+    reader,
+    props.mouth,
+    "mouth",
+  );
+  const seat: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(
+    reader,
+    props.seat,
+    "seat",
+  );
+  const dock: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(
+    reader,
+    props.dock,
+    "dock",
+  );
   if (
     mouth.kind !== "circular-aperture" ||
     mouth.radius === undefined ||
@@ -168,15 +210,22 @@ function admitGuide<Instant extends string>(
     seat.follows !== undefined
   )
     refuse("mouth", props.mouth, "the retainer needs a stationary circular entrance and a stationary socket at its bottom", "name the fixed retainer guide and seat");
-  const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse({
-    position: mouth.frame.translation,
-    rotation: mouth.frame.rotation,
-  });
+  const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+    {
+      position: mouth.frame.translation,
+      rotation: mouth.frame.rotation,
+    },
+  );
   const relative: (point: IAutoMovieVector3) => IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.preparePoint(frame);
   const bottom: IAutoMovieVector3 = relative(seat.frame.translation);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(mouth.frame.rotation, { x: 0, y: 1, z: 0 });
-  const alignment: number = Math.cos((AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180);
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    mouth.frame.rotation,
+    { x: 0, y: 1, z: 0 },
+  );
+  const alignment: number = Math.cos(
+    (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+  );
   if (
     dock.kind !== "socket" ||
     dock.rides !== draw.site.id ||
@@ -193,7 +242,9 @@ function admitGuide<Instant extends string>(
     refuse("seat", props.seat, "the pin must travel inward toward a seat below the mouth", "align the pin slider with the fixed guide and its bottom");
   const shapes: readonly IAutoMoviePhysicalShape[] =
     reader.prop.shapes?.filter(({ id }) => insert.site.parts!.includes(id)) ?? [];
-  const shape: IAutoMoviePhysicalShape | undefined = shapes.length === 1 ? shapes[0] : undefined;
+  const shape: IAutoMoviePhysicalShape | undefined = shapes.length === 1
+    ? shapes[0]
+    : undefined;
   if (shape?.kind !== "box")
     refuse("pin", insert.site.id, "the guide needs one rigid box collider on the pin", "bind the pin collider to its slider");
   const bound: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =

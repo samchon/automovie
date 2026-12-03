@@ -4,24 +4,28 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersLowest";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersLowest";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * The pose owner's lying attitude, its rest on a support and its pivot.
@@ -64,7 +68,9 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
   );
   function reader(part: IAutoMovieMotionHumanPreparedPart) {
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: preparedMotion.part(), parts: [part],
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time: number) => read(time, [], undefined, entry);
@@ -89,7 +95,9 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
 
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const lowest = prepareHumanCollidersLowest(body);
-  const bones = (posture: IAutoMovieMotionHumanPosture) => body.poseResolution.resolveMap(display(posture));
+  const bones = (posture: IAutoMovieMotionHumanPosture) => body.poseResolution.resolveMap(
+    display(posture),
+  );
   // The keys' root heights differ and are not the rest; the support decides.
   const lying = (y: number): IAutoMovieMotionHumanPosture => ({
     ...entry,
@@ -116,9 +124,7 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
       nclose(write(middle).roll, side.roll, 1e-9),
   );
   for (const seconds of [end, start, middle]) {
-    const shown: IAutoMovieResolvedBones = bones(
-      write(seconds),
-    );
+    const shown: IAutoMovieResolvedBones = bones(write(seconds));
     TestValidator.predicate(
       `the support rests the lowest collider on the floor at ${seconds} s`,
       nclose(lowest(shown), 0, 1e-9),
@@ -189,7 +195,9 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
   let holds: boolean = true;
   let bounded: boolean = true;
   for (let i: number = 0; i <= 16; ++i) {
-    const between: number = i === 16 ? end * (1 - Number.EPSILON) : contact + ((end - contact) * i) / 16;
+    const between: number = i === 16
+      ? end * (1 - Number.EPSILON)
+      : contact + ((end - contact) * i) / 16;
     holds &&= nclose(spine(between), 40, 1e-9);
     const rising: number = start + ((contact - start) * i) / 16;
     bounded &&= spine(rising) <= 40 + 1e-9 && spine(rising) >= -1e-9;

@@ -6,16 +6,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
-import { walkFootStanceSpan } from "./walkFootStanceSpan";
-import { WALK_FOOT_STANCE_PUSH_SHARE } from "./WALK_FOOT_STANCE_PUSH_SHARE";
 import { WALK_FOOT_STANCE_HEEL_SHARE } from "./WALK_FOOT_STANCE_HEEL_SHARE";
-import { WALK_FOOT_STANCE_STRIKE } from "./WALK_FOOT_STANCE_STRIKE";
-import { WALK_FOOT_STANCE_RISE } from "./WALK_FOOT_STANCE_RISE";
 import { WALK_FOOT_STANCE_LEAVE } from "./WALK_FOOT_STANCE_LEAVE";
+import { WALK_FOOT_STANCE_PUSH_SHARE } from "./WALK_FOOT_STANCE_PUSH_SHARE";
+import { WALK_FOOT_STANCE_RISE } from "./WALK_FOOT_STANCE_RISE";
+import { WALK_FOOT_STANCE_STRIKE } from "./WALK_FOOT_STANCE_STRIKE";
+import { walkFootStanceSpan } from "./walkFootStanceSpan";
 
 /*
  * Prepare a foot in stance on a footprint: heel rocker after its strike, flat,
@@ -93,46 +94,46 @@ export function prepareWalkFootStance(
     backward = false,
     landing = typical,
   ) => {
-  const struck: boolean = strike > -Infinity;
-  const leaves: boolean = toeOff < Infinity;
-  const length: number = walkFootStanceSpan(
-    strike,
-    toeOff,
-    typical,
-    raised,
-    landing,
-  );
-  const settle: number = WALK_FOOT_STANCE_PUSH_SHARE * length;
+    const struck: boolean = strike > -Infinity;
+    const leaves: boolean = toeOff < Infinity;
+    const length: number = walkFootStanceSpan(
+      strike,
+      toeOff,
+      typical,
+      raised,
+      landing,
+    );
+    const settle: number = WALK_FOOT_STANCE_PUSH_SHARE * length;
 
   // An opening stance stands from the take's start, its second 0, where the
   // foot is the entry's: no rocker of it begins before then, so a first
   // toe-off sooner than its share of the typical stance rolls the foot over
   // what is left of it.
-  const begun: number = struck ? strike : 0;
-  const rise: number = leaves
-    ? Math.max(begun, toeOff - WALK_FOOT_STANCE_PUSH_SHARE * length)
-    : Infinity;
-  const settled: number = strike + settle;
-  const heelSpan: number = WALK_FOOT_STANCE_HEEL_SHARE * length;
-  const heelEnd: number = strike + heelSpan;
-  const heelStart: number = Math.max(begun, toeOff - heelSpan);
-  const pushSpan: number = toeOff - rise;
-  const level: IAutoMovieQuaternion = HumanFootRotation(heading, 0);
-  const aboutHeel: ReturnType<typeof heelPivot> = heelPivot(
-    heelPoint(flat),
-    heading,
-  );
-  const aboutMtp: ReturnType<typeof mtpPivot> = mtpPivot(
-    mtpPoint(flat),
-    heading,
-  );
-  function flatFoot(): IAutoMovieMotionHumanWalkFoot.IFoot {
-    return {
-      placement: { ankle: flat.ankle, rotation: { ...level } },
-      toes: 0,
-    };
-  }
-  if (backward && raised <= 0)
+    const begun: number = struck ? strike : 0;
+    const rise: number = leaves
+      ? Math.max(begun, toeOff - WALK_FOOT_STANCE_PUSH_SHARE * length)
+      : Infinity;
+    const settled: number = strike + settle;
+    const heelSpan: number = WALK_FOOT_STANCE_HEEL_SHARE * length;
+    const heelEnd: number = strike + heelSpan;
+    const heelStart: number = Math.max(begun, toeOff - heelSpan);
+    const pushSpan: number = toeOff - rise;
+    const level: IAutoMovieQuaternion = HumanFootRotation(heading, 0);
+    const aboutHeel: ReturnType<typeof heelPivot> = heelPivot(
+      heelPoint(flat),
+      heading,
+    );
+    const aboutMtp: ReturnType<typeof mtpPivot> = mtpPivot(
+      mtpPoint(flat),
+      heading,
+    );
+    function flatFoot(): IAutoMovieMotionHumanWalkFoot.IFoot {
+      return {
+        placement: { ankle: flat.ankle, rotation: { ...level } },
+        toes: 0,
+      };
+    }
+    if (backward && raised <= 0)
     return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
       // The forward rockers in reverse: down from the ball after the strike,
       // up about the heel before the toe-off.
@@ -153,7 +154,7 @@ export function prepareWalkFootStance(
   // coming to stand, whose extrapolated centre of mass must lie inside the
   // feet's whole base as the foot takes the weight (Hof, Gazendam and Sinke
   // 2005), and a heel still raised would leave that base to the forefoot.
-  if (raised > 0 && !(struck && !leaves))
+    if (raised > 0 && !(struck && !leaves))
     return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
       // On the ball throughout: the heel's height, eased up from a flat start.
       const held: number =
@@ -170,20 +171,20 @@ export function prepareWalkFootStance(
           : -held;
       return { placement: aboutMtp(degrees), toes: -degrees };
     };
-  return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
-    if (struck && t < heelEnd) {
-      const degrees: number =
+    return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
+      if (struck && t < heelEnd) {
+        const degrees: number =
         WALK_FOOT_STANCE_STRIKE * (1 - share((t - strike) / heelSpan));
-      return { placement: aboutHeel(degrees), toes: 0 };
-    }
-    if (leaves && t >= rise) {
-      const u: number = (t - rise) / pushSpan;
-      const degrees: number =
+        return { placement: aboutHeel(degrees), toes: 0 };
+      }
+      if (leaves && t >= rise) {
+        const u: number = (t - rise) / pushSpan;
+        const degrees: number =
         push * (share(u) - WALK_FOOT_STANCE_LEAVE * leaving(1 - u));
-      return { placement: aboutMtp(degrees), toes: -degrees };
-    }
-    return flatFoot();
-  };
+        return { placement: aboutMtp(degrees), toes: -degrees };
+      }
+      return flatFoot();
+    };
   };
 }
 

@@ -18,8 +18,8 @@ import type {
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -844,11 +844,74 @@ export namespace PhysicalDisturbance {
     return failures;
   }
 
+  /**
+   * The capture point's distance past the support at each landed swing phase,
+   * metres: at the frame of the phase's last landing.
+   */
+  export function landedExcesses(
+    subject: ISubject,
+    cache: ICache,
+    id: string,
+  ): number[] {
+    const frames = cache.frames;
+    return phases(cache.recovery[id]?.steps ?? []).flatMap(
+      (phase): number[] => {
+        const times: number[] = phase.flatMap((step): number[] =>
+          step.resolved?.status === "landed" ? [step.resolved.time] : [],
+        );
+        if (times.length === 0) return [];
+        const index: number = frames.findIndex(
+          (frame): boolean => frame.time >= Math.max(...times) - 1e-9,
+        );
+        return index > 0 ? [captureAt(subject, cache, id, index).beyond] : [];
+      },
+    );
+  }
+
+  /**
+   * Whether a body keeps diverging from step to step: the capture point past
+   * the support at each landing further than at the one before, as the capture
+   * point beyond the any-step bound does (Koolen et al., Eq. 25); fewer than
+   * two landings leave the verdict to capture alone.
+   */
+  export function diverging(excesses: readonly number[]): boolean {
+    return excesses.every(
+      (excess: number, i: number): boolean =>
+        i === 0 || excess > excesses[i - 1]!,
+    );
+  }
+
+  /** The mass centre of a set of segment frames, world metres. */
+  export function centerOf(
+    profile: IAutoMoviePhysicalProfile,
+    poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
+  ): IAutoMovieVector3 {
+    return profile.segments.reduce(
+      (
+        sum: IAutoMovieVector3,
+        segment: IAutoMoviePhysicalSegment,
+      ): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(
+          sum,
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.add(
+              poses[segment.bone]!.position,
+              AutoMovieEngineQuaternion.rotateVector(
+                poses[segment.bone]!.rotation,
+                segment.centerOfMass,
+              ),
+            ),
+            segment.mass / profile.mass,
+          ),
+        ),
+      { x: 0, y: 0, z: 0 },
+    );
+  }
+
   /** The body's support limbs. */
   function limbsOf(subject: ISubject) {
     return subject.policy.pattern.limbs;
   }
-
   /** The bones the body's supports touch the floor with. */
   function supportsOf(subject: ISubject): Set<string> {
     return new Set(
@@ -895,8 +958,11 @@ export namespace PhysicalDisturbance {
       return { bone, spread, planted: spread(subject.targets[bone]!) };
     });
     return (poses) =>
-      Math.max(...feet.map(({ bone, spread, planted }) => spread(poses[bone]!) - planted));
+      Math.max(
+        ...feet.map(({ bone, spread, planted }) => spread(poses[bone]!) - planted),
+      );
   }
+
   /**
    * A support bone's bearing face in its own frame: its shapes' vertices, a
    * hull's points or a box's corners, within the foot-lift bound of the lowest
@@ -1026,75 +1092,11 @@ export namespace PhysicalDisturbance {
     };
   }
 
-  /**
-   * The capture point's distance past the support at each landed swing phase,
-   * metres: at the frame of the phase's last landing.
-   */
-  export function landedExcesses(
-    subject: ISubject,
-    cache: ICache,
-    id: string,
-  ): number[] {
-    const frames = cache.frames;
-    return phases(cache.recovery[id]?.steps ?? []).flatMap(
-      (phase): number[] => {
-        const times: number[] = phase.flatMap((step): number[] =>
-          step.resolved?.status === "landed" ? [step.resolved.time] : [],
-        );
-        if (times.length === 0) return [];
-        const index: number = frames.findIndex(
-          (frame): boolean => frame.time >= Math.max(...times) - 1e-9,
-        );
-        return index > 0 ? [captureAt(subject, cache, id, index).beyond] : [];
-      },
-    );
-  }
-
-  /**
-   * Whether a body keeps diverging from step to step: the capture point past
-   * the support at each landing further than at the one before, as the capture
-   * point beyond the any-step bound does (Koolen et al., Eq. 25); fewer than
-   * two landings leave the verdict to capture alone.
-   */
-  export function diverging(excesses: readonly number[]): boolean {
-    return excesses.every(
-      (excess: number, i: number): boolean =>
-        i === 0 || excess > excesses[i - 1]!,
-    );
-  }
-
   /** The profile's root segment: the one no joint moves. */
   function rootOf(profile: IAutoMoviePhysicalProfile): string {
     return profile.segments.find(
       (segment: IAutoMoviePhysicalSegment): boolean =>
         !profile.joints.some((joint): boolean => joint.child === segment.bone),
     )!.bone;
-  }
-
-  /** The mass centre of a set of segment frames, world metres. */
-  export function centerOf(
-    profile: IAutoMoviePhysicalProfile,
-    poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  ): IAutoMovieVector3 {
-    return profile.segments.reduce(
-      (
-        sum: IAutoMovieVector3,
-        segment: IAutoMoviePhysicalSegment,
-      ): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
-          sum,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(
-              poses[segment.bone]!.position,
-              AutoMovieEngineQuaternion.rotateVector(
-                poses[segment.bone]!.rotation,
-                segment.centerOfMass,
-              ),
-            ),
-            segment.mass / profile.mass,
-          ),
-        ),
-      { x: 0, y: 0, z: 0 },
-    );
   }
 }

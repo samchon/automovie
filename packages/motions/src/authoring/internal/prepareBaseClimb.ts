@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
@@ -51,12 +52,17 @@ export function prepareBaseClimb<Instant extends string>(
   ].map(({ name, time }): IAutoMovieMotionEvent => ({ name, time: placed(time) }));
   const retimed: IHumanPlan = retimeBasePhasePlan(
     plan,
-    [{ time: start, source: 0 }, { time: end, source: plan.end }],
+    [
+      { time: start, source: 0 },
+      { time: end, source: plan.end },
+    ],
     props.phases.end,
     events,
   );
   const part: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(
-    plan.anchorVelocity === undefined ? retimed : carryCourse(retimed, plan.anchorVelocity),
+    plan.anchorVelocity === undefined
+      ? retimed
+      : carryCourse(retimed, plan.anchorVelocity),
   );
   if (props.route.type !== "hands") return part;
   // The last transfer releases its outgoing grip at the course end. Only the

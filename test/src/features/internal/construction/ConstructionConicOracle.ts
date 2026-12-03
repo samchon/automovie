@@ -289,62 +289,6 @@ export namespace ConstructionConicOracle {
   }
 
   /**
-   * Cartesian Taylor coefficients through degree four, sharing one independent
-   * power-series division.
-   */
-  function coefficients(
-    patch: IAutoMovieConicHermite.IPatch,
-    t: number,
-  ): [number[], number[]] {
-    const powers: readonly (readonly number[])[] = [
-      [1, -3, 3, -1],
-      [0, 3, -6, 3],
-      [0, 0, 3, -3],
-      [0, 0, 0, 1],
-    ];
-    const d: number[] = [0, 0, 0, 0];
-    const n: number[][] = [
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-    ];
-    for (let i: number = 0; i < 4; i++)
-      for (let k: number = 0; k < 4; k++) {
-        const coefficient: number = patch.weights[i]! * powers[i]![k]!;
-        d[k]! += coefficient;
-        for (let coordinate: number = 0; coordinate < 2; coordinate++)
-          n[coordinate]![k]! += coefficient * patch.points[i]![coordinate]!;
-      }
-    function shifted(p: readonly number[]): number[] {
-      return [
-        p[0]! + t * (p[1]! + t * (p[2]! + t * p[3]!)),
-        p[1]! + t * (2 * p[2]! + 3 * t * p[3]!),
-        p[2]! + 3 * t * p[3]!,
-        p[3]!,
-        0,
-      ];
-    }
-    const denominator: number[] = shifted(d);
-    const result: number[][] = n.map((p: number[]): number[] => {
-      const numerator: number[] = shifted(p);
-      const q: number[] = [0, 0, 0, 0, 0];
-      for (let k: number = 0; k < 5; k++) {
-        let remainder: number = numerator[k]!;
-        for (let j: number = 1; j <= k; j++)
-          remainder -= denominator[j]! * q[k - j]!;
-        q[k] = remainder / denominator[0]!;
-      }
-      return q;
-    });
-    return [
-      result[0]!.map(
-        (v: number, k: number): number =>
-          (k === 0 ? patch.extent : 0) - patch.deficit * v,
-      ),
-      result[1]!.map((v: number): number => patch.height * v),
-    ];
-  }
-
-  /**
    * Fourth polar derivative at a vertical-tangent start, by series reversion.
    * With x=a+x2_t^2+..., y=y1_t+..., expand sqrt(x^2+y^2) and atan(y/x).
    * Reverting phi=f1_t+f2_t^2+f3_t^3+... gives b1=1/f1, b2=-f2/f1^3 and
@@ -473,5 +417,61 @@ export namespace ConstructionConicOracle {
         return [one((g + 3) % 4, true), one(g, false)];
       },
     );
+  }
+
+  /**
+   * Cartesian Taylor coefficients through degree four, sharing one independent
+   * power-series division.
+   */
+  function coefficients(
+    patch: IAutoMovieConicHermite.IPatch,
+    t: number,
+  ): [number[], number[]] {
+    const powers: readonly (readonly number[])[] = [
+      [1, -3, 3, -1],
+      [0, 3, -6, 3],
+      [0, 0, 3, -3],
+      [0, 0, 0, 1],
+    ];
+    const d: number[] = [0, 0, 0, 0];
+    const n: number[][] = [
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ];
+    for (let i: number = 0; i < 4; i++)
+      for (let k: number = 0; k < 4; k++) {
+        const coefficient: number = patch.weights[i]! * powers[i]![k]!;
+        d[k]! += coefficient;
+        for (let coordinate: number = 0; coordinate < 2; coordinate++)
+          n[coordinate]![k]! += coefficient * patch.points[i]![coordinate]!;
+      }
+    function shifted(p: readonly number[]): number[] {
+      return [
+        p[0]! + t * (p[1]! + t * (p[2]! + t * p[3]!)),
+        p[1]! + t * (2 * p[2]! + 3 * t * p[3]!),
+        p[2]! + 3 * t * p[3]!,
+        p[3]!,
+        0,
+      ];
+    }
+    const denominator: number[] = shifted(d);
+    const result: number[][] = n.map((p: number[]): number[] => {
+      const numerator: number[] = shifted(p);
+      const q: number[] = [0, 0, 0, 0, 0];
+      for (let k: number = 0; k < 5; k++) {
+        let remainder: number = numerator[k]!;
+        for (let j: number = 1; j <= k; j++)
+          remainder -= denominator[j]! * q[k - j]!;
+        q[k] = remainder / denominator[0]!;
+      }
+      return q;
+    });
+    return [
+      result[0]!.map(
+        (v: number, k: number): number =>
+          (k === 0 ? patch.extent : 0) - patch.deficit * v,
+      ),
+      result[1]!.map((v: number): number => patch.height * v),
+    ];
   }
 }

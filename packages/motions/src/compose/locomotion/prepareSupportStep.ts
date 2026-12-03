@@ -16,26 +16,27 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareShankTilt } from "../../carrier/internal/prepareShankTilt";
-import { CrawlData } from "../floor/CrawlData";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { supportContactOnFloor } from "./supportContactOnFloor";
-import { prepareSupportTrajectoryFootHeading } from "./prepareSupportTrajectoryFootHeading";
-import { prepareSupportTrajectorySwings } from "./prepareSupportTrajectorySwings";
-import { prepareSupportTrajectoryHeel } from "./prepareSupportTrajectoryHeel";
-import { type ISupportTrajectoryCrossing } from "./ISupportTrajectoryCrossing";
-import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
-import { prepareSupportContactSwing } from "./prepareSupportContactSwing";
+import { CrawlData } from "../floor/CrawlData";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportContactPoint } from "./ISupportContactPoint";
-import { type SupportContactPlace } from "./SupportContactPlace";
-import type { SupportFloorLaid } from "./SupportFloorLaid";
 import type { ISupportStepFixed } from "./ISupportStepFixed";
+import type { ISupportStepKey } from "./ISupportStepKey";
 import type { ISupportStepProps } from "./ISupportStepProps";
 import type { ISupportStepped } from "./ISupportStepped";
+import { type ISupportTrajectoryCrossing } from "./ISupportTrajectoryCrossing";
 import { SUPPORT_STEP_DORSAL_MARGIN } from "./SUPPORT_STEP_DORSAL_MARGIN";
-import type { ISupportStepKey } from "./ISupportStepKey";
+import { type SupportContactPlace } from "./SupportContactPlace";
+import type { SupportFloorLaid } from "./SupportFloorLaid";
+import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
+import { prepareSupportContactSwing } from "./prepareSupportContactSwing";
+import { prepareSupportTrajectoryFootHeading } from "./prepareSupportTrajectoryFootHeading";
+import { prepareSupportTrajectoryHeel } from "./prepareSupportTrajectoryHeel";
+import { prepareSupportTrajectorySwings } from "./prepareSupportTrajectorySwings";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*
  * The keys of one step: the stepping limbs let go and swing while the rest

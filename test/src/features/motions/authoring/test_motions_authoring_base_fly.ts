@@ -44,7 +44,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_base_fly(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const origin: IAutoMovieVector3 = standing.entry.posture.root;
   const airborne: IAutoMovieMotionHumanActionContext = {
     ...standing,
@@ -75,7 +78,11 @@ export async function test_motions_authoring_base_fly(): Promise<void> {
   } satisfies IAutoMovieMotionHumanBase.IFly<"start" | "hold" | "flight" | "rest" | "end">;
   const air: IAutoMovieMotionHumanPrepared = plan(airborne, flight);
   const airAt = prepareRead(air);
-  TestValidator.equals("airborne base and no invented contacts", [air.ends?.kind, air.contacts], ["airborne", []]);
+  TestValidator.equals(
+    "airborne base and no invented contacts",
+    [air.ends?.kind, air.contacts],
+    ["airborne", []],
+  );
   const positions: readonly (readonly [number, IAutoMovieVector3])[] = [
     [2.375, end],
     [0.125, origin],
@@ -91,7 +98,8 @@ export async function test_motions_authoring_base_fly(): Promise<void> {
     );
 
   const lift: IAutoMovieMotionHumanPrepared = plan(standing, {
-    ...flight, route: [origin, { ...origin, x: origin.x + 1, y: origin.y + 5 }],
+    ...flight,
+    route: [origin, { ...origin, x: origin.x + 1, y: origin.y + 5 }],
   });
   const liftAt = prepareRead(lift);
   const departure: number = event(lift, "release");
@@ -106,16 +114,27 @@ export async function test_motions_authoring_base_fly(): Promise<void> {
 
   const target: IAutoMovieVector3 = { ...origin, z: origin.z + 0.5 };
   const landed: IAutoMovieMotionHumanPrepared = plan(airborne, {
-    ...flight, route: [origin, corner, target], land: true,
+    ...flight,
+    route: [origin, corner, target],
+    land: true,
   });
   const landAt = prepareRead(landed);
   const touch: number = event(landed, "land");
-  TestValidator.equals("landing changes the carried base to standing", landed.ends?.kind, "standing");
-  TestValidator.equals("an airborne entry adds only the two landing contacts",
-    landed.contacts.map(({ part }) => part), ["leftFoot", "rightFoot"],
+  TestValidator.equals(
+    "landing changes the carried base to standing",
+    landed.ends?.kind,
+    "standing",
   );
-  TestValidator.predicate("both plants hold from landing through the end",
-    landed.contacts.every(({ start, end }) => nclose(start * landed.end, touch, 1e-12) && end === 1),
+  TestValidator.equals(
+    "an airborne entry adds only the two landing contacts",
+    landed.contacts.map(({ part }) => part),
+    ["leftFoot", "rightFoot"],
+  );
+  TestValidator.predicate(
+    "both plants hold from landing through the end",
+    landed.contacts.every(
+      ({ start, end }) => nclose(start * landed.end, touch, 1e-12) && end === 1,
+    ),
   );
   const touchPose: IAutoMovieMotionHumanPosture = landAt(touch);
   const heldPose: IAutoMovieMotionHumanPosture = landAt(2.375);
@@ -131,9 +150,20 @@ export async function test_motions_authoring_base_fly(): Promise<void> {
     );
   }
 
-  TestValidator.equals("one point", refusal({ ...flight, route: [origin] }), ["parameter", "route"]);
-  TestValidator.equals("reversed window", refusal({ ...flight, start: "rest", end: "flight" }), ["parameter", "end"]);
-  TestValidator.equals("off-height landing", refusal({ ...flight, land: true }), ["parameter", "land"]);
+  TestValidator.equals("one point", refusal({ ...flight, route: [origin] }), [
+    "parameter",
+    "route",
+  ]);
+  TestValidator.equals(
+    "reversed window",
+    refusal({ ...flight, start: "rest", end: "flight" }),
+    ["parameter", "end"],
+  );
+  TestValidator.equals(
+    "off-height landing",
+    refusal({ ...flight, land: true }),
+    ["parameter", "land"],
+  );
 
   function plan<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -161,7 +191,9 @@ export async function test_motions_authoring_base_fly(): Promise<void> {
     const site: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[name];
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const demand = body.poseResolution.prepareBones([site.bone]);
-    const bone: IAutoMovieResolvedBone = demand.map(display(posture))[AutoMovieEngineBoneIndex[site.bone]]!;
+    const bone: IAutoMovieResolvedBone = demand.map(
+      display(posture),
+    )[AutoMovieEngineBoneIndex[site.bone]]!;
     return AutoMovieEngineVector3.add(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, site.point),

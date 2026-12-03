@@ -14,126 +14,6 @@ import { TestValidator } from "@nestia/e2e";
 import { makeProp, primitivePart } from "../internal/fixtures";
 import { namedFacts, vclose } from "../internal/predicates";
 
-function place(
-  x: number,
-  y: number,
-  z: number,
-  scale: IAutoMovieVector3 = { x: 1, y: 1, z: 1 },
-): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale,
-  };
-}
-
-function unitBox(id: string): IAutoMovieModel {
-  return {
-    ...makeProp([
-      primitivePart("block", { type: "box", width: 1, height: 1, depth: 1 }),
-    ]),
-    id,
-  };
-}
-
-/**
- * A work whose members are unit boxes at whole-metre placements.
- *
- * Every expected bound is the unit box's own half-metre reach, scaled by the
- * element's declared scale and carried down the parent chain by hand.
- */
-function work(doorState: string = "closed"): IAutoMovieBuiltEnvironment {
-  return {
-    version: 1,
-    id: "work",
-    units: "meter",
-    buildings: [{ id: "unit", element: "root", space: "place" }],
-    models: [unitBox("stone")],
-    modelReferences: ["vault-mesh"],
-    elements: [
-      {
-        id: "root",
-        kind: "building",
-        parent: null,
-        transform: place(0, 0, 0),
-        model: null,
-        space: "place",
-      },
-      {
-        // A grouping node that draws nothing and also offsets its child, so the
-        // parent chain is exercised by the same fixture that pins the null.
-        id: "wing",
-        kind: "assembly",
-        parent: "root",
-        transform: place(10, 0, 0),
-        model: null,
-        space: "place",
-      },
-      {
-        id: "chest",
-        kind: "furniture",
-        parent: "wing",
-        transform: place(2, 0.5, 3, { x: 2, y: 1, z: 4 }),
-        model: "stone",
-        space: "place",
-      },
-      {
-        id: "vault",
-        kind: "vault",
-        parent: "root",
-        transform: place(4, 6, 7),
-        model: "vault-mesh",
-        space: "place",
-      },
-      {
-        id: "leaf",
-        kind: "door-leaf",
-        parent: "root",
-        transform: place(0, 1, 0),
-        model: "stone",
-        space: "place",
-      },
-    ],
-    spaces: [{ id: "place", kind: "building", parent: null, cells: [] }],
-    boundaries: [
-      { id: "wall", kind: "wall", spaces: ["place"], elements: ["leaf"] },
-    ],
-    openings: [
-      {
-        id: "door",
-        kind: "door",
-        boundary: "wall",
-        fill: "leaf",
-        operation: {
-          panels: [
-            {
-              id: "panel",
-              element: "leaf",
-              width: 1,
-              height: 2,
-              motion: {
-                kind: "prismatic",
-                axis: { x: -1, y: 0, z: 0 },
-                min: 0,
-                max: 0.9,
-              },
-            },
-          ],
-          states: [
-            { id: "closed", panels: [{ panel: "panel", value: 0 }] },
-            { id: "open", panels: [{ panel: "panel", value: 0.9 }] },
-          ],
-          state: doorState,
-          hardware: [],
-        },
-      },
-    ],
-    connectors: [],
-    surfaces: [],
-    walkable: [],
-  };
-}
-
 /**
  * Measure one element's staged world box and compare the space fold with the
  * union of selected elements.
@@ -290,4 +170,124 @@ export function test_architecture_built_environment_element_bounds(): void {
     ]),
     { measured: true, min: true, max: true },
   );
+}
+
+function place(
+  x: number,
+  y: number,
+  z: number,
+  scale: IAutoMovieVector3 = { x: 1, y: 1, z: 1 },
+): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale,
+  };
+}
+
+function unitBox(id: string): IAutoMovieModel {
+  return {
+    ...makeProp([
+      primitivePart("block", { type: "box", width: 1, height: 1, depth: 1 }),
+    ]),
+    id,
+  };
+}
+
+/**
+ * A work whose members are unit boxes at whole-metre placements.
+ *
+ * Every expected bound is the unit box's own half-metre reach, scaled by the
+ * element's declared scale and carried down the parent chain by hand.
+ */
+function work(doorState: string = "closed"): IAutoMovieBuiltEnvironment {
+  return {
+    version: 1,
+    id: "work",
+    units: "meter",
+    buildings: [{ id: "unit", element: "root", space: "place" }],
+    models: [unitBox("stone")],
+    modelReferences: ["vault-mesh"],
+    elements: [
+      {
+        id: "root",
+        kind: "building",
+        parent: null,
+        transform: place(0, 0, 0),
+        model: null,
+        space: "place",
+      },
+      {
+        // A grouping node that draws nothing and also offsets its child, so the
+        // parent chain is exercised by the same fixture that pins the null.
+        id: "wing",
+        kind: "assembly",
+        parent: "root",
+        transform: place(10, 0, 0),
+        model: null,
+        space: "place",
+      },
+      {
+        id: "chest",
+        kind: "furniture",
+        parent: "wing",
+        transform: place(2, 0.5, 3, { x: 2, y: 1, z: 4 }),
+        model: "stone",
+        space: "place",
+      },
+      {
+        id: "vault",
+        kind: "vault",
+        parent: "root",
+        transform: place(4, 6, 7),
+        model: "vault-mesh",
+        space: "place",
+      },
+      {
+        id: "leaf",
+        kind: "door-leaf",
+        parent: "root",
+        transform: place(0, 1, 0),
+        model: "stone",
+        space: "place",
+      },
+    ],
+    spaces: [{ id: "place", kind: "building", parent: null, cells: [] }],
+    boundaries: [
+      { id: "wall", kind: "wall", spaces: ["place"], elements: ["leaf"] },
+    ],
+    openings: [
+      {
+        id: "door",
+        kind: "door",
+        boundary: "wall",
+        fill: "leaf",
+        operation: {
+          panels: [
+            {
+              id: "panel",
+              element: "leaf",
+              width: 1,
+              height: 2,
+              motion: {
+                kind: "prismatic",
+                axis: { x: -1, y: 0, z: 0 },
+                min: 0,
+                max: 0.9,
+              },
+            },
+          ],
+          states: [
+            { id: "closed", panels: [{ panel: "panel", value: 0 }] },
+            { id: "open", panels: [{ panel: "panel", value: 0.9 }] },
+          ],
+          state: doorState,
+          hardware: [],
+        },
+      },
+    ],
+    connectors: [],
+    surfaces: [],
+    walkable: [],
+  };
 }

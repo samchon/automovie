@@ -64,14 +64,14 @@ export function prepareEquineSwimPose(
     phases: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>>,
     neck: number,
   ): QuadrupedWorldPose.IPose {
-  const frames: (IAutoMovieTransform | undefined)[] = [...neutral];
+    const frames: (IAutoMovieTransform | undefined)[] = [...neutral];
 
   // The neck turns about its root and the head rides it.
-  const raise: IAutoMovieQuaternion = lateral(-neck);
-  const root: IAutoMovieVector3 = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck]!.translation;
-  for (const bone of ["neck", "head"] as const) {
-    const frame: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
-    frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {
+    const raise: IAutoMovieQuaternion = lateral(-neck);
+    const root: IAutoMovieVector3 = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck]!.translation;
+    for (const bone of ["neck", "head"] as const) {
+      const frame: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
+      frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {
       translation: AutoMovieEngineVector3.add(
         root,
         AutoMovieEngineQuaternion.rotateVector(
@@ -82,41 +82,41 @@ export function prepareEquineSwimPose(
       rotation: AutoMovieEngineQuaternion.multiply(raise, frame.rotation),
       scale: { ...frame.scale },
     };
-  }
+    }
 
-  for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
-    const fore: boolean = limb.endsWith("Fore");
-    const angles: EquineSwimStroke.IAngles = (fore ? foreStroke : hindStroke)(
-      phases[limb],
-    );
+    for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
+      const fore: boolean = limb.endsWith("Fore");
+      const angles: EquineSwimStroke.IAngles = (fore ? foreStroke : hindStroke)(
+        phases[limb],
+      );
 
     // Side-view turn from each bar's direction to the next one's: the supplement of the front-side included angle.
-    const fronts: readonly number[] = fore
-      ? [angles.upper, 360 - angles.middle, 360 - angles.lower]
-      : [360 - angles.upper, angles.middle, 360 - angles.lower];
-    const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
+      const fronts: readonly number[] = fore
+        ? [angles.upper, 360 - angles.middle, 360 - angles.lower]
+        : [360 - angles.upper, angles.middle, 360 - angles.lower];
+      const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
       AutoMovieArchetypeQuadrupedBody.BONES[limb];
-    let polar: number = angles.swing - 90;
-    let origin: IAutoMovieVector3 = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[0]!]]!.translation;
-    for (let k: number = 0; k < chain.length; k++) {
-      const frame: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[k]!]]!;
-      const direction: IAutoMovieVector3 =
+      let polar: number = angles.swing - 90;
+      let origin: IAutoMovieVector3 = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[0]!]]!.translation;
+      for (let k: number = 0; k < chain.length; k++) {
+        const frame: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[k]!]]!;
+        const direction: IAutoMovieVector3 =
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
           x: 0,
           y: 1,
           z: 0,
         });
-      const turn: IAutoMovieQuaternion = lateral(
-        (Math.atan2(direction.y, direction.z) * 180) / Math.PI - polar,
-      );
-      frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[k]!]] = {
+        const turn: IAutoMovieQuaternion = lateral(
+          (Math.atan2(direction.y, direction.z) * 180) / Math.PI - polar,
+        );
+        frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[k]!]] = {
         translation: origin,
         rotation: AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
         scale: { ...frame.scale },
       };
-      if (k + 1 < chain.length) {
-        const next: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[k + 1]!]]!;
-        origin = AutoMovieEngineVector3.add(
+        if (k + 1 < chain.length) {
+          const next: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[k + 1]!]]!;
+          origin = AutoMovieEngineVector3.add(
           origin,
           AutoMovieEngineQuaternion.rotateVector(
             turn,
@@ -126,14 +126,14 @@ export function prepareEquineSwimPose(
             ),
           ),
         );
-        polar += 180 - fronts[k]!;
+          polar += 180 - fronts[k]!;
+        }
       }
     }
-  }
 
   // Parent-local rotations of the posed model frames, the trunk placed in the world.
-  const local: IAutoMovieQuaternion[] = [];
-  frames.forEach((frame: IAutoMovieTransform | undefined, k: number): void => {
+    const local: IAutoMovieQuaternion[] = [];
+    frames.forEach((frame: IAutoMovieTransform | undefined, k: number): void => {
     if (frame === undefined) return;
     const parent: AutoMovieArchetypeQuadrupedBody.Bone | null = parents[k]!;
     if (parent !== null)
@@ -142,10 +142,13 @@ export function prepareEquineSwimPose(
         frame.rotation,
       );
   });
-  return {
-    root: AutoMovieArchetypeFrame.compose(placement, frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!),
-    local,
-  };
+    return {
+      root: AutoMovieArchetypeFrame.compose(
+        placement,
+        frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!,
+      ),
+      local,
+    };
   }
 }
 

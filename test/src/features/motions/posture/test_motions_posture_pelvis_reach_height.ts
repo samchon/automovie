@@ -10,15 +10,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { PELVIS_REACH_STRAIGHT } from "../../../../../packages/motions/src/posture/internal/PELVIS_REACH_STRAIGHT";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 import { prepareHipJoints } from "../../../../../packages/motions/src/posture/internal/prepareHipJoints";
 import { preparePelvisReachHeight } from "../../../../../packages/motions/src/posture/internal/preparePelvisReachHeight";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { PELVIS_REACH_STRAIGHT } from "../../../../../packages/motions/src/posture/internal/PELVIS_REACH_STRAIGHT";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
-
-/** Rounding of a short forward-kinematics chain and one square root, metres. */
-const ROUNDING: number = 1e-9;
 
 /**
  * `pelvisReachHeight` is the highest the hips may ride over some ankles: the
@@ -94,3 +91,6 @@ export async function test_motions_posture_pelvis_reach_height(): Promise<void> 
     }) === 0.95,
   );
 }
+
+/** Rounding of a short forward-kinematics chain and one square root, metres. */
+const ROUNDING: number = 1e-9;

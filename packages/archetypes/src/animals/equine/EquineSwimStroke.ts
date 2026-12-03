@@ -38,7 +38,10 @@ export namespace EquineSwimStroke {
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const swing: (since: number) => number = prepareCycle(events.swing, share);
     const upper: (since: number) => number = prepareCycle(events.upper, share);
-    const middle: (since: number) => number = prepareCycle(events.middle, share);
+    const middle: (since: number) => number = prepareCycle(
+      events.middle,
+      share,
+    );
     const lower: (since: number) => number = prepareCycle(events.lower, share);
     return (phase: number): IAngles => {
       const u: number = phase - Math.floor(phase);

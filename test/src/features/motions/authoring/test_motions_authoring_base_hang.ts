@@ -1,17 +1,24 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
@@ -147,11 +154,15 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
     ],
   };
 
-  const base = AutoMovieMotionHumanBase.hang(
-    context,
-    { phases, stances: [on, up] },
-  );
-  const plan = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const base = AutoMovieMotionHumanBase.hang(context, {
+    phases,
+    stances: [on, up],
+  });
+  const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [],
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const native = base.tracks.find((track) => track.type === "posture");
@@ -216,7 +227,11 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
 
   // The support law sets a foot's toes and a hand's palm on the hold; the
   // wrist then lies about a palm's length from it.
-  const demand = body.poseResolution.prepareBones(["leftToes", "leftHand", "rightHand"]);
+  const demand = body.poseResolution.prepareBones([
+    "leftToes",
+    "leftHand",
+    "rightHand",
+  ]);
   function joint(
     seconds: number,
     bone: "leftToes" | "leftHand" | "rightHand",
@@ -224,7 +239,9 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
     const posture = seconds === plan.end
       ? readTerminal(seconds)
       : read(seconds, [], undefined, context.entry.posture);
-    return demand.map(display(posture))[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    return demand.map(
+      display(posture),
+    )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   }
   for (const time of [phases.time("on"), plan.end - 1 / 120, plan.end]) {
     const toes = joint(time, "leftToes");

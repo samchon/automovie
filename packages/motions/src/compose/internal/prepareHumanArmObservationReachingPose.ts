@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { prepareHumanTimingAimed } from "./prepareHumanTimingAimed";
+
 import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRate";
 import { prepareHumanArmObservationArcs } from "./prepareHumanArmObservationArcs";
+import { prepareHumanTimingAimed } from "./prepareHumanTimingAimed";
 
 /*
  * Measure the original blended-arm reach duration on an actual solved base. A

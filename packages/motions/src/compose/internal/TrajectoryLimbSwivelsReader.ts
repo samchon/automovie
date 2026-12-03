@@ -1,4 +1,7 @@
-import type { AutoMovieHumanLimb, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
 /*
  * Each traced limb's swivel and branch at a second.

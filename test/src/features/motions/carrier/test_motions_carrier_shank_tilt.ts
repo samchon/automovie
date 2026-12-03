@@ -4,21 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 import { prepareShankTilt } from "../../../../../packages/motions/src/carrier/internal/prepareShankTilt";
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of a few trigonometric evaluations, degrees. */
-const ROUNDING: number = 1e-9;
-
-/**
- * A straight leg's rounding, degrees: cos near 1 turns a rounding e of its
- * argument into sqrt(2 e) radians, about 1e-6 degrees at double precision.
- */
-const STRAIGHT: number = 1e-5;
-
-/** The thigh's length, metres. */
-const THIGH: number = 0.45;
-
-/** The shank's length, metres. */
-const SHANK: number = 0.42;
-
 /**
  * Check the sagittal shank tilt for a two-link leg.
  *
@@ -57,20 +42,27 @@ export function test_motions_carrier_shank_tilt(): void {
   const ankle: IAutoMovieVector3 = { x: 0, y: 1 - D, z: 0 };
   TestValidator.predicate(
     "the law of cosines' lean",
-    nclose(
-      tilt(hip, ankle, { x: 0, y: 0, z: 1 }),
-      expected,
-      ROUNDING,
-    ),
+    nclose(tilt(hip, ankle, { x: 0, y: 0, z: 1 }), expected, ROUNDING),
   );
 
   // 3. Facing back.
   TestValidator.predicate(
     "the reversed facing",
-    nclose(
-      tilt(hip, ankle, { x: 0, y: 0, z: -1 }),
-      expected,
-      ROUNDING,
-    ),
+    nclose(tilt(hip, ankle, { x: 0, y: 0, z: -1 }), expected, ROUNDING),
   );
 }
+
+/** Rounding of a few trigonometric evaluations, degrees. */
+const ROUNDING: number = 1e-9;
+
+/**
+ * A straight leg's rounding, degrees: cos near 1 turns a rounding e of its
+ * argument into sqrt(2 e) radians, about 1e-6 degrees at double precision.
+ */
+const STRAIGHT: number = 1e-5;
+
+/** The thigh's length, metres. */
+const THIGH: number = 0.45;
+
+/** The shank's length, metres. */
+const SHANK: number = 0.42;

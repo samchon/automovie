@@ -1,5 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanJacobian, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_JACOBIAN_ZERO } from "./HUMAN_JACOBIAN_ZERO";
 
 /*

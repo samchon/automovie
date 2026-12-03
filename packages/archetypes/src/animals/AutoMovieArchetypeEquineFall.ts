@@ -191,17 +191,14 @@ export namespace AutoMovieArchetypeEquineFall {
       t: number,
     ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
       if (t < cue.from) return ride.at(t);
-      if (away !== undefined && t >= risen)
-        return away.at(t - risen);
+      if (away !== undefined && t >= risen) return away.at(t - risen);
       const trajectory: AutoMovieArchetypeRide.ISample<Id, Dimension>["trajectory"] =
         ride.plan.at(Math.min(t, ride.duration));
       if (t >= cue.from + stop) {
         const shown: AutoMovieArchetypeQuadrupedLateralRestPlan.ISample<
           Id,
           Dimension
-        > = clip.sample(
-          Math.min(clip.duration, down + t - cue.from - stop),
-        );
+        > = clip.sample(Math.min(clip.duration, down + t - cue.from - stop));
         return {
           archetype: shown.animal,
           placement: AutoMovieArchetypeFrame.compose(
@@ -215,9 +212,7 @@ export namespace AutoMovieArchetypeEquineFall {
         slid(ground, t),
         lying.placement,
       );
-      const share: number = jerk.share(
-        Math.min(1, (t - cue.from) / cue.drop),
-      );
+      const share: number = jerk.share(Math.min(1, (t - cue.from) / cue.drop));
       if (share >= 1)
         return { archetype: lying.animal, placement: flat, trajectory };
       return {

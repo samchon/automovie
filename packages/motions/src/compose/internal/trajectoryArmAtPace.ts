@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -8,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { trajectoryArmGoal } from "./trajectoryArmGoal";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
+import { trajectoryArmGoal } from "./trajectoryArmGoal";
 
 /*
  * Trajectory a law's moving arm goal (`trajectoryArmGoal`) at the law's own pace: the

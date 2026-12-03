@@ -5,17 +5,14 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
 import { mirrorHumanJoint } from "../../../../../packages/motions/src/posture/internal/mirrorHumanJoint";
 import { mirrorHumanLimb } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimb";
 import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "../../../../../packages/motions/src/posture/internal/mirrorHumanPose";
 import { mirrorHumanSide } from "../../../../../packages/motions/src/posture/internal/mirrorHumanSide";
-import { TestValidator } from "@nestia/e2e";
-
 import { vclose } from "../../internal/vclose";
-
-/** Rounding of a reflected rotation. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `HumanLimbMirror` is a limb's fit seen in the median plane's mirror, so a
@@ -117,3 +114,6 @@ export function test_motions_posture_limb_mirror(): void {
     ["rightArm", "leftLeg", "left"],
   );
 }
+
+/** Rounding of a reflected rotation. */
+const ROUNDING: number = 1e-12;

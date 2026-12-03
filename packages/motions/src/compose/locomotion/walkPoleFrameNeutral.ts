@@ -1,7 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
+
 import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
+import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
 
 /*
  * The angle between the carrying forearm and the pole's way to its end with

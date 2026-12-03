@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { GymnasticsPalmRiseData } from "./GymnasticsPalmRiseData";
 import { GymnasticsPalmRise } from "./GymnasticsPalmRise";
+import { GymnasticsPalmRiseData } from "./GymnasticsPalmRiseData";
 
 /*
  * A palm laid flat on the floor whose wrist would have to extend past its range

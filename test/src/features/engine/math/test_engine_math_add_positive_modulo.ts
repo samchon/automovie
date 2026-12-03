@@ -15,7 +15,19 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The expected residues are 370 minus 360, 365 minus 360, and negative ten plus 360. Whole-period and negative cases distinguish ordinary addition from cyclic addition.
  */
 export function test_engine_math_add_positive_modulo(): void {
-  TestValidator.equals("wrap", AutoMovieEngineMath.addPositiveModulo(350, 20, 360), 10);
-  TestValidator.equals("whole period", AutoMovieEngineMath.addPositiveModulo(5, 360, 360), 5);
-  TestValidator.equals("negative", AutoMovieEngineMath.addPositiveModulo(-10, 0, 360), 350);
+  TestValidator.equals(
+    "wrap",
+    AutoMovieEngineMath.addPositiveModulo(350, 20, 360),
+    10,
+  );
+  TestValidator.equals(
+    "whole period",
+    AutoMovieEngineMath.addPositiveModulo(5, 360, 360),
+    5,
+  );
+  TestValidator.equals(
+    "negative",
+    AutoMovieEngineMath.addPositiveModulo(-10, 0, 360),
+    350,
+  );
 }

@@ -86,7 +86,9 @@ export async function test_motions_perform_prepared_kept_legs(): Promise<void> {
     "rightLowerLeg",
     "rightFoot",
   ] as const) {
-    const slot: number = body.skeleton.bones.findIndex((joint) => joint.bone === bone);
+    const slot: number = body.skeleton.bones.findIndex(
+      (joint) => joint.bone === bone,
+    );
     assert.equal(fits.legs.joints[slot]?.bone, bone, `kept body slot ${slot}`);
   }
 
@@ -98,16 +100,21 @@ export async function test_motions_perform_prepared_kept_legs(): Promise<void> {
     phases,
     base: {
       ...base,
-      tracks: base.tracks.map(
-        (track): IAutoMovieMotionHumanPreparedTrack =>
-          track.type === "goals" ? { ...track, fits } : track,
+      tracks: base.tracks.map((track): IAutoMovieMotionHumanPreparedTrack =>
+        track.type === "goals" ? { ...track, fits } : track,
       ),
     },
     parts: [],
   });
-  const replay = AutoMovieMotionHumanEvaluator.prepareSample(body, motion, true);
+  const replay = AutoMovieMotionHumanEvaluator.prepareSample(
+    body,
+    motion,
+    true,
+  );
   for (const time of [0.75, 0.25, 0.75]) {
-    const shown: IAutoMovieResolvedBones = display(replay(time, []).posture).bones;
+    const shown: IAutoMovieResolvedBones = display(
+      replay(time, []).posture,
+    ).bones;
     for (const side of ["left", "right"] as const) {
       const foot: number = AutoMovieEngineBoneIndex[`${side}Foot`];
       const miss: number = AutoMovieEngineVector3.distance(

@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
@@ -6,15 +9,15 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPosture } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanBend,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-
-/** Rounding of one rotation and one sum in binary64, metres. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `AutoMovieMotionHumanBend`'s closed-form hints: an elbow preset is the
@@ -65,14 +68,16 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
   // 1. The closed form of every preset.
   TestValidator.predicate(
     "every preset is the shoulder plus its shares of the upper arm",
-    AutoMovieMotionHumanBend.ARMS.every((name: IAutoMovieMotionHumanBend.Arm): boolean =>
-      (["left", "right"] as const).every((side: AutoMovieHumanSide): boolean =>
-        vclose(
-          AutoMovieMotionHumanBend.prepareArm(body, side, name)(origin),
-          preset(side, AutoMovieMotionHumanBend.ARM[name]),
-          ROUNDING,
+    AutoMovieMotionHumanBend.ARMS.every(
+      (name: IAutoMovieMotionHumanBend.Arm): boolean =>
+        (["left", "right"] as const).every(
+          (side: AutoMovieHumanSide): boolean =>
+            vclose(
+              AutoMovieMotionHumanBend.prepareArm(body, side, name)(origin),
+              preset(side, AutoMovieMotionHumanBend.ARM[name]),
+              ROUNDING,
+            ),
         ),
-      ),
     ),
   );
   const hang: IAutoMovieMotionHumanBend.IShares = AutoMovieMotionHumanBend.ARM.hang;
@@ -188,8 +193,16 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
     side: "left",
     point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 0.5 }),
   };
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 0.25 });
-  const hint: IAutoMovieVector3 = AutoMovieEngineVector3.add(middle, { x: 0, y: 0.2, z: 0 });
+  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, {
+    x: 0,
+    y: 0,
+    z: 0.25,
+  });
+  const hint: IAutoMovieVector3 = AutoMovieEngineVector3.add(middle, {
+    x: 0,
+    y: 0.2,
+    z: 0,
+  });
   const turn = AutoMovieMotionHumanBend.prepareTurn(props)(props);
   TestValidator.predicate(
     "a quarter turn carries +Y to -X, whole and undone turns come back, the line is kept",
@@ -208,9 +221,17 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
   );
 
   // 6. Determinism.
-  const raised = AutoMovieMotionHumanBend.prepareArm(body, "right", "raised", 0.1);
+  const raised = AutoMovieMotionHumanBend.prepareArm(
+    body,
+    "right",
+    "raised",
+    0.1,
+  );
   TestValidator.predicate(
     "the same call twice gives the same point",
     vclose(raised(placed), raised(placed), ROUNDING),
   );
 }
+
+/** Rounding of one rotation and one sum in binary64, metres. */
+const ROUNDING: number = 1e-12;

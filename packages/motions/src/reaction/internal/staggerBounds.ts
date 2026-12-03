@@ -1,8 +1,12 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTiming } from "@automovie/interface";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanTiming,
+} from "@automovie/interface";
+
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/WALK_FOOT_CLEARANCE";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*
  * The measured bounds and the model's own constants of a stagger's recovery
@@ -195,7 +199,9 @@ export namespace staggerBounds {
     body: IAutoMovieMotionHumanActionContext["body"],
   ): number {
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+        body.measure.hipHeight,
+      ),
     );
   }
 }

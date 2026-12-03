@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanSectionSource } from "./IAutoMovieHumanSectionSource";
 import type { IAutoMovieHumanArmWalk } from "./IAutoMovieHumanArmWalk";
+import type { IAutoMovieHumanSectionSource } from "./IAutoMovieHumanSectionSource";
 
 /**
  * Shared distal arm controls used by hand contacts and explicit whole-arm

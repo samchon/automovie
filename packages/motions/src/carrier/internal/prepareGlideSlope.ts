@@ -14,10 +14,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import { humanMaterialContactPerimeter } from "../../posture/internal/humanMaterialContactPerimeter";
 import {
   prepareHumanMaterialContact,
 } from "../../posture/internal/prepareHumanMaterialContact";
-import { humanMaterialContactPerimeter } from "../../posture/internal/humanMaterialContactPerimeter";
 import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
 
 /*

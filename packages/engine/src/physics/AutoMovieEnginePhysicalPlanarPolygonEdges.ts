@@ -57,9 +57,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
     if (n === 1) {
       const { x, y }: AutoMovieEnginePhysicalPlanarPolygon.IPoint = polygon[0]!;
       return (observer): ILineOfSightResult | undefined =>
-        x === observer.x && y === observer.y
-          ? undefined
-          : { start: 0, end: 0 };
+        x === observer.x && y === observer.y ? undefined : { start: 0, end: 0 };
     }
     if (n === 2) {
       const distance: (
@@ -186,17 +184,17 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
     distance: number;
   }
 
-  interface IBoundaryBest {
-    nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
-    distance: number;
-  }
-
   /** The result of `prepareNearestOnSegment`'s reader. */
   export interface INearestOnSegmentResult {
     /** The nearest point of the segment. */
     nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** Its distance from the point, metres. */
+    distance: number;
+  }
+
+  interface IBoundaryBest {
+    nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
     distance: number;
   }
 }

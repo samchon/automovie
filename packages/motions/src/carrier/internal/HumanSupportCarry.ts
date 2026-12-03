@@ -358,7 +358,11 @@ export namespace HumanSupportCarry {
           ? (plan.preparePosture?.(requested) ?? plan.posture)
           : plan.posture;
       return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
-        const own: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+        const own: IAutoMovieMotionHumanPosture = read(
+          t,
+          projection,
+          evaluation,
+        );
         const carry: IAutoMovieMotionHumanSupportCarry.ICarry = carryAt(t);
         const placed: IAutoMovieMotionHumanPosture = {
           ...posture(carry, own),

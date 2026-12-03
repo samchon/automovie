@@ -1,7 +1,7 @@
 import {
+  IAutoMovieVector3,
   type IAutoMovieHeightSurface,
   type IAutoMoviePropSupportFace,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";

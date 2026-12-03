@@ -50,7 +50,10 @@ export namespace AutoMovieRenderSequence {
       );
 
     const playback: IAutoMoviePreparePlaybackTimeline.IResult =
-      AutoMovieEnginePlayback.preparePlaybackTimeline(props.sequence, props.shots);
+      AutoMovieEnginePlayback.preparePlaybackTimeline(
+        props.sequence,
+        props.shots,
+      );
     const timeline: IAutoMoviePlaybackTimeline = playback.timeline;
     const times: number[] = AutoMovieRenderScrub.frameTimes(
       props.spec.frameFormat.fps,
@@ -144,13 +147,15 @@ export namespace AutoMovieRenderSequence {
   export async function renderAndSee(
     request: IAutoMovieSequenceRenderAndSeeRequest,
   ): Promise<IAutoMovieSequenceRenderAndSeeResult> {
-    const plan: ReturnType<typeof AutoMovieRenderSequence.plan> = AutoMovieRenderSequence.plan({
-      sequence: request.sequence,
-      shots: request.shots,
-      spec: request.spec,
-      frameDir: request.frameDir,
-      outputPath: request.outputPath,
-    });
+    const plan: ReturnType<typeof AutoMovieRenderSequence.plan> = AutoMovieRenderSequence.plan(
+      {
+        sequence: request.sequence,
+        shots: request.shots,
+        spec: request.spec,
+        frameDir: request.frameDir,
+        outputPath: request.outputPath,
+      },
+    );
     return {
       spec: { ...request.spec },
       sequence: { id: request.sequence.id, fps: request.sequence.fps },
@@ -193,7 +198,9 @@ export namespace AutoMovieRenderSequence {
         `chunkFrames must be a positive integer, but was ${chunkFrames}`,
       );
     const passes: AutoMovieGuidePass[] | undefined =
-      props.passes === undefined ? undefined : normalizeGuidePasses(props.passes);
+      props.passes === undefined
+        ? undefined
+        : normalizeGuidePasses(props.passes);
 
     const chunkCount: number = Math.ceil(plan.frames.length / chunkFrames);
     const pad: number = String(Math.max(chunkCount - 1, 0)).length;

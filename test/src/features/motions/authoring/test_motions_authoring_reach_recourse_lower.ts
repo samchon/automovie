@@ -1,19 +1,22 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanEvaluator } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanEvaluator } from "@automovie/motions";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -58,7 +61,10 @@ export async function test_motions_authoring_reach_recourse_lower(): Promise<voi
   };
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: { position: point, rotation: AutoMovieEngineQuaternion.identity() },
+    transform: {
+      position: point,
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
   };
   const props: IAutoMovieMotionHumanReach.IArm<string> = {
     phases,
@@ -66,7 +72,11 @@ export async function test_motions_authoring_reach_recourse_lower(): Promise<voi
     stages: [
       {
         type: "goal",
-        goal: { effector: { type: "hand", side: "right" }, target, align: "contact" },
+        goal: {
+          effector: { type: "hand", side: "right" },
+          target,
+          align: "contact",
+        },
         start: "contact",
         end: "release",
       },
@@ -90,16 +100,18 @@ export async function test_motions_authoring_reach_recourse_lower(): Promise<voi
   const across: number = (point.x - shoulder.x) ** 2 + (point.z - shoulder.z) ** 2;
   const drop: number =
     -(point.y - shoulder.y) - Math.sqrt(measured.reach ** 2 - across);
-  const plan = AutoMovieMotionHumanAuthoring.prepare(
-    context,
-    {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [part],
-    },
-  );
+  const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [part],
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-  const atContact = read(phases.time("contact"), [], ["root"], context.entry.posture);
+  const atContact = read(
+    phases.time("contact"),
+    [],
+    ["root"],
+    context.entry.posture,
+  );
   TestValidator.predicate(
     "the root has sunk by the closed-form drop at the contact",
     nclose(

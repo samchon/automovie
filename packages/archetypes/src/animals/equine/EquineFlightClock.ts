@@ -110,17 +110,29 @@ export namespace EquineFlightClock {
       AutoMovieEngineVector3.prepareLerp(
         AutoMovieEngineVector3.add(
           lifted.placement.translation,
-          AutoMovieEngineQuaternion.rotateVector(lifted.placement.rotation, from.point),
+          AutoMovieEngineQuaternion.rotateVector(
+            lifted.placement.rotation,
+            from.point,
+          ),
         ),
         AutoMovieEngineVector3.add(
           landed.placement.translation,
-          AutoMovieEngineQuaternion.rotateVector(landed.placement.rotation, to.point),
+          AutoMovieEngineQuaternion.rotateVector(
+            landed.placement.rotation,
+            to.point,
+          ),
         ),
       );
     const normalAt: (along: number) => IAutoMovieVector3 =
       AutoMovieEngineVector3.prepareLerp(
-        AutoMovieEngineQuaternion.rotateVector(lifted.placement.rotation, from.normal),
-        AutoMovieEngineQuaternion.rotateVector(landed.placement.rotation, to.normal),
+        AutoMovieEngineQuaternion.rotateVector(
+          lifted.placement.rotation,
+          from.normal,
+        ),
+        AutoMovieEngineQuaternion.rotateVector(
+          landed.placement.rotation,
+          to.normal,
+        ),
       );
     const orientationAt: (along: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareSlerp(
@@ -135,7 +147,10 @@ export namespace EquineFlightClock {
       );
       const ground: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(groundAt(along), current.placement.translation),
+        AutoMovieEngineVector3.subtract(
+          groundAt(along),
+          current.placement.translation,
+        ),
       );
       const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineQuaternion.rotateVector(inverse, normalAt(along)),
@@ -143,10 +158,13 @@ export namespace EquineFlightClock {
       const contact: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         carried,
         normal,
-        Math.max(0, AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(ground, carried),
-          normal,
-        )),
+        Math.max(
+          0,
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(ground, carried),
+            normal,
+          ),
+        ),
       );
       return {
         ...(lateral ? { x: contact.x } : {}),

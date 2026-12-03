@@ -39,18 +39,22 @@ export function test_engine_kinematics_solve_resolved_rate(): void {
   ];
   const right: number[] = [3, -6, 5];
   const scale: number[] = [1, 1, 1];
-  const solveTriangular = AutoMovieEngineKinematics.prepareSolveResolvedRate(scale);
-  const solveWithoutScales = AutoMovieEngineKinematics.prepareSolveResolvedRate([]);
-  const solveHalfScale = AutoMovieEngineKinematics.prepareSolveResolvedRate([0.5]);
-  const solveDoubleScale = AutoMovieEngineKinematics.prepareSolveResolvedRate([2]);
+  const solveTriangular = AutoMovieEngineKinematics.prepareSolveResolvedRate(
+    scale,
+  );
+  const solveWithoutScales = AutoMovieEngineKinematics.prepareSolveResolvedRate(
+    [],
+  );
+  const solveHalfScale = AutoMovieEngineKinematics.prepareSolveResolvedRate([
+    0.5,
+  ]);
+  const solveDoubleScale = AutoMovieEngineKinematics.prepareSolveResolvedRate([
+    2,
+  ]);
   const solveSingle = AutoMovieEngineKinematics.prepareSolveResolvedRate([1]);
   const solvePair = AutoMovieEngineKinematics.prepareSolveResolvedRate([1, 1]);
   const triangular: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsSolveResolvedRateSolved =
-    expectRates(
-      "triangular",
-      solveTriangular(matrix, right),
-      [3, -2, 1],
-    );
+    expectRates("triangular", solveTriangular(matrix, right), [3, -2, 1]);
   TestValidator.predicate(
     "triangular hand-derived condition",
     nclose(triangular.conditionEstimate, 93 / 20, 1e-12),
@@ -97,11 +101,7 @@ export function test_engine_kinematics_solve_resolved_rate(): void {
   }
 
   const third: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsSolveResolvedRateSolved =
-    expectRates(
-      "stored binary64 third",
-      solveSingle([[3]], [1]),
-      [1 / 3],
-    );
+    expectRates("stored binary64 third", solveSingle([[3]], [1]), [1 / 3]);
   TestValidator.predicate(
     "third retains actual original residual",
     nclose(third.residual[0]!, -(2 ** -54), 0),
@@ -200,11 +200,7 @@ export function test_engine_kinematics_solve_resolved_rate(): void {
   triangular.residual[0] = 99;
   triangular.scaledResidual[0] = 99;
   const fresh: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsSolveResolvedRateSolved =
-    expectRates(
-      "fresh result",
-      solveTriangular(matrix, right),
-      [3, -2, 1],
-    );
+    expectRates("fresh result", solveTriangular(matrix, right), [3, -2, 1]);
   expectZeros("fresh original residual", fresh.residual);
   expectZeros("fresh scaled residual", fresh.scaledResidual);
   TestValidator.predicate(

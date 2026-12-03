@@ -12,12 +12,12 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { prepareHumanWeaponBones } from "./prepareHumanWeaponBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { HUMAN_WEAPON_ENDS } from "./HUMAN_WEAPON_ENDS";
+import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
 import type { IHumanWeaponBonesRead } from "./IHumanWeaponBonesRead";
 import type { IHumanWeaponTableRead } from "./IHumanWeaponTableRead";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
-import { HUMAN_WEAPON_ENDS } from "./HUMAN_WEAPON_ENDS";
+import { prepareHumanWeaponBones } from "./prepareHumanWeaponBones";
 
 /*
  * A striking leg at a film second, fitted on its action's free trajectory: the
@@ -57,9 +57,7 @@ export function prepareHumanWeaponLeg(
     bone: IAutoMovieResolvedBone,
   ) => IAutoMovieHumanoidSurfaces.IPlaceResult =
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      left
-        ? body.surfaces.sockets.ballLeft
-        : body.surfaces.sockets.ballRight,
+      left ? body.surfaces.sockets.ballLeft : body.surfaces.sockets.ballRight,
     );
   const bones: ReturnType<typeof prepareHumanWeaponBones> =
     prepareHumanWeaponBones(body, trajectory, ends, channels, prepared);

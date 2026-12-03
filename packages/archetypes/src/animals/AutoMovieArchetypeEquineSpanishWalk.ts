@@ -50,13 +50,18 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
       let parts: IAutoMovieModelPart[] | undefined;
       for (const limb of limbs) {
         const hoof: string = limb.bones[3]!;
-        const terminal: IAutoMovieModelPart = model.find((part) => part.id === hoof)!;
+        const terminal: IAutoMovieModelPart = model.find(
+          (part) => part.id === hoof,
+        )!;
         if (sole(terminal, base.placement) <= OFF) continue;
         const after: number = limb.after(t);
         const from: number | undefined = limb.landings[after - 1];
         const to: number | undefined = limb.landings[after];
         if (from === undefined || to === undefined) continue;
-        const now: number = AutoMovieArchetypeFrame.point(base.placement, end(terminal)).z;
+        const now: number = AutoMovieArchetypeFrame.point(
+          base.placement,
+          end(terminal),
+        ).z;
         const progress: number =
           to === from
             ? 0

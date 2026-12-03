@@ -14,14 +14,14 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import type { IHumanLimbView } from "./IHumanLimbView";
+import { humanLimbChain } from "./humanLimbChain";
 import { mirrorHumanLimb } from "./mirrorHumanLimb";
 import { mirrorHumanPose } from "./mirrorHumanPose";
 import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
-import { prepareHumanLimbView } from "./prepareHumanLimbView";
-import { humanLimbChain } from "./humanLimbChain";
 import { prepareHumanLimbRequest } from "./prepareHumanLimbRequest";
+import { prepareHumanLimbView } from "./prepareHumanLimbView";
 import { preparePoseBones } from "./preparePoseBones";
-import type { IHumanLimbView } from "./IHumanLimbView";
 
 /*
  * The swivel and branch of a posed limb.
@@ -57,9 +57,7 @@ export function prepareReadHumanLimbSeed(
     admit(pose);
     const view: IHumanLimbView = read(pose, NOWHERE, []);
     const [upperAt, lowerAt]: NonNullable<IHumanLimbView["seed"]> = view.seed!;
-    const image: IAutoMoviePose = left
-      ? mirrorHumanPose(view.pose)
-      : view.pose;
+    const image: IAutoMoviePose = left ? mirrorHumanPose(view.pose) : view.pose;
     const end: IAutoMovieResolvedBone | undefined = bones(image)[effector];
     if (end === undefined) return null;
     const seed = AutoMovieEngineMotionKinematics.prepareReadHingedChainSeed(

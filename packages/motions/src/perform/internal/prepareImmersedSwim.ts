@@ -70,7 +70,9 @@ export function prepareImmersedSwim(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const bones: IAutoMovieResolvedBones = bonesOf(resolve(shape).pose);
-  const lift: number | null = HumanWater.prepareFloat(body, { ...water, density })(bones);
+  const lift: number | null = HumanWater.prepareFloat(body, { ...water, density })(
+    bones,
+  );
   if (lift === null)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",

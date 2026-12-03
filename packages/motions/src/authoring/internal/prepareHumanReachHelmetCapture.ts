@@ -1,15 +1,13 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHelmetRoute } from "./IHelmetRoute";
 import {
   prepareHumanHelmetRemovalRoute as prepareRoute,
 } from "./prepareHumanHelmetRemovalRoute";
-
-interface IHelmetCapture extends IHelmetRoute {
-  capture: number;
-  lifted: number;
-  carried: number;
-}
 
 /** Bind the two-hand capture and admit the shell's full axial lift. */
 export function prepareHumanReachHelmetCapture<Instant extends string>(
@@ -28,4 +26,10 @@ export function prepareHumanReachHelmetCapture<Instant extends string>(
       fix: "order placed, lifted and release inside the action, with time for the approach and lift",
     });
   return { ...prepareRoute(context, props, capture), capture, lifted, carried };
+}
+
+interface IHelmetCapture extends IHelmetRoute {
+  capture: number;
+  lifted: number;
+  carried: number;
 }

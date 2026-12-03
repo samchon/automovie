@@ -1,4 +1,3 @@
-import { resolvedBones } from "../../internal/resolvedBones";
 import type {
   IAutoMovieMotionHumanAuditDifference,
   IAutoMovieMotionHumanAuditMotion,
@@ -7,10 +6,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { measureHumanAuditDifference } from "../../../../../packages/motions/src/audit/internal/measureHumanAuditDifference";
 import { nclose } from "../../internal/nclose";
+import { resolvedBones } from "../../internal/resolvedBones";
 import { throwsError } from "../../internal/throwsError";
-
-/** Rounding of a few sums, metres. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `measureHumanAuditDifference` reads the largest distance
@@ -116,3 +113,6 @@ export function test_motions_audit_auto_movie_motion_human_audit_difference_meas
     ),
   );
 }
+
+/** Rounding of a few sums, metres. */
+const ROUNDING: number = 1e-12;

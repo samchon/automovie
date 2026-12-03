@@ -19,24 +19,25 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import type { stepOverPath } from "./stepOverPath";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareWalkLegLean } from "../../compose/locomotion/prepareWalkLegLean";
+
+import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
+import { WALK_LEG_PLANTAR } from "../../compose/locomotion/WALK_LEG_PLANTAR";
 import {
   prepareWalkLegAnkleRange,
 } from "../../compose/locomotion/prepareWalkLegAnkleRange";
-import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
-import { WALK_LEG_PLANTAR } from "../../compose/locomotion/WALK_LEG_PLANTAR";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
+import { prepareWalkLegLean } from "../../compose/locomotion/prepareWalkLegLean";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import type { stepOverPath } from "./stepOverPath";
 
 /*
  * The free foot during a step over, from the hips lowered to its supports.
@@ -95,9 +96,16 @@ export function stepOverSwing(
     humanPostureHeading(arrival),
     arrival.joints.hips,
   )[trail];
-  const touchdown: number = Math.min(0, humanFootPitch(
-    rangeOf(humanFootHeading(arrivalRotation))(arrivalHip, end[trail], arrivalRotation),
-  ));
+  const touchdown: number = Math.min(
+    0,
+    humanFootPitch(
+      rangeOf(humanFootHeading(arrivalRotation))(
+        arrivalHip,
+        end[trail],
+        arrivalRotation,
+      ),
+    ),
+  );
   const leadHeading: number = humanFootHeading(leadDeparture.rotation);
   const leadLean: ReturnType<ReturnType<typeof prepareWalkLegLean>> =
     prepareWalkLegLean(body)(leadHeading);
@@ -218,7 +226,9 @@ export function stepOverSwing(
           goal.point,
           landingRocker(goal.point, ranged.pitch, ranged.rotation).ankle,
         )(onto);
-      const prescribedToe: number | undefined = side === lead ? leadToe?.(t) : undefined;
+      const prescribedToe: number | undefined = side === lead
+        ? leadToe?.(t)
+        : undefined;
       function place(point: IAutoMovieVector3): void {
         const turned: ISwingAttitude = point === start ? ranged : range(point);
         if (side === lead)
@@ -254,9 +264,13 @@ export function stepOverSwing(
         }
         return { deficit, ahead };
       }
-      const lift: number | undefined = side === lead ? leadLift?.(t) : undefined;
+      const lift: number | undefined = side === lead
+        ? leadLift?.(t)
+        : undefined;
       const first: IClearance = clearance(
-        lift === undefined || lift === 0 ? start : { ...start, y: start.y + lift },
+        lift === undefined || lift === 0
+          ? start
+          : { ...start, y: start.y + lift },
       );
       if (side === lead) {
         // Correct the displayed sole locally, as prepareHumanFootRelax does

@@ -8,11 +8,11 @@ import type {
 
 import { AutoMovieHumanSeamUnion } from "../lofting/AutoMovieHumanSeamUnion";
 import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
-import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
-import { AutoMovieHumanNailPlate } from "./AutoMovieHumanNailPlate";
 import { AutoMovieHumanFootToeBreadth } from "./AutoMovieHumanFootToeBreadth";
 import { AutoMovieHumanFootToeCap } from "./AutoMovieHumanFootToeCap";
 import { AutoMovieHumanFootToeRoot } from "./AutoMovieHumanFootToeRoot";
+import { AutoMovieHumanHandWindow } from "./AutoMovieHumanHandWindow";
+import { AutoMovieHumanNailPlate } from "./AutoMovieHumanNailPlate";
 
 /**
  * A toe laid on its line from its metatarsal head to its apex: its breadth

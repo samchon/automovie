@@ -287,16 +287,12 @@ export namespace EquineStanceRows {
         {
           label: `${limb}Off`,
           entry: true,
-          time: timeOf(
-            (k + LOAD) * quarter,
-          ),
+          time: timeOf((k + LOAD) * quarter),
         },
         {
           label: `${limb}On`,
           entry: true,
-          time: timeOf(
-            (k + 1) * quarter,
-          ),
+          time: timeOf((k + 1) * quarter),
         },
       ],
     );

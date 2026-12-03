@@ -190,11 +190,13 @@ export function test_render_scene_observe_camera_inspection(): void {
     visible: number,
     maxOcclusionRatio: number,
   ): IAutoMovieCameraInspection.IOcclusion {
-    return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
-      framing: "possible",
-      maxOcclusionRatio,
-      pixels: { isolated, visible },
-    }).occlusion;
+    return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection(
+      {
+        framing: "possible",
+        maxOcclusionRatio,
+        pixels: { isolated, visible },
+      },
+    ).occlusion;
   }
   TestValidator.equals(
     "inclusive authored pixel limit",

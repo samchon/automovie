@@ -118,7 +118,9 @@ export function collectHumanGrips(
             segment.offset + c.end * segment.motion.end,
           );
           if (to >= from) {
-            const side: "left" | "right" = c.part === "leftHand" ? "left" : "right";
+            const side: "left" | "right" = c.part === "leftHand"
+              ? "left"
+              : "right";
             const rebound: IAutoMovieMotionHumanPerformanceState.IGrip["rebound"] =
               continuing.find(({ source, grip }): boolean =>
                 source === segment && grip.side === side && grip.start === from,
@@ -160,13 +162,13 @@ export function collectHumanGrips(
                 next.end > to
               )
                 next.inHand = (t, shown, readGrip): IAutoMovieRigidTransform => {
-                  const sample: number = Math.min(t, grip.end);
-                  return grip.inHand!(
+          const sample: number = Math.min(t, grip.end);
+          return grip.inHand!(
                     sample,
                     sample === t ? shown : readGrip?.(sample),
                     readGrip,
                   );
-                };
+        };
           }
         }
   }

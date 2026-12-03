@@ -10,10 +10,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootPlaces } from "./AutoMovieHumanFootPlaces";
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanDigitInterim } from "./AutoMovieHumanDigitInterim";
 import { AutoMovieHumanFootConnection } from "./AutoMovieHumanFootConnection";
+import { AutoMovieHumanFootPlaces } from "./AutoMovieHumanFootPlaces";
+import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootSource } from "./AutoMovieHumanFootSource";
 import { AutoMovieHumanToeVertical } from "./AutoMovieHumanToeVertical";
 

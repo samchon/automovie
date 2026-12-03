@@ -93,7 +93,10 @@ export namespace AutoMovieMotionHumanSwimming {
   ): IAutoMovieMotionHumanPrepared {
     AutoMovieMotionHumanEntry.base(context, ["immersed"]);
     AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "leftHand" });
-    AutoMovieMotionHumanEntry.free(context, { side: "right", axis: "rightHand" });
+    AutoMovieMotionHumanEntry.free(context, {
+      side: "right",
+      axis: "rightHand",
+    });
     const request: IAutoMovieMotionHumanBase.IMeasureSwim = {
       ...context.params,
       stroke: "butterfly",

@@ -50,7 +50,12 @@ export function HumanDrape(
     0,
     "s",
   );
-  const lay: number = AutoMovieMotionHumanRefusal.Bound.above("lay", params.lay ?? LAY, 0, "s");
+  const lay: number = AutoMovieMotionHumanRefusal.Bound.above(
+    "lay",
+    params.lay ?? LAY,
+    0,
+    "s",
+  );
   const phases: IAutoMovieMotionHumanPhases<DrapeInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

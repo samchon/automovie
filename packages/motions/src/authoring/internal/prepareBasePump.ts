@@ -8,21 +8,22 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionEntityReader,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMoviePose,
 } from "@automovie/interface";
+
 import { HumanSwingPumpData } from "../../carrier/internal/HumanSwingPumpData";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
@@ -54,23 +55,36 @@ export function prepareBasePump<Instant extends string>(
       reason: "the pump needs an ordered window inside the action",
       fix: "place the end after the start within the phases",
     });
-  const lean: number = AutoMovieMotionHumanRefusal.Bound.within("lean", props.lean ?? 30, 0, 45, "deg");
+  const lean: number = AutoMovieMotionHumanRefusal.Bound.within(
+    "lean",
+    props.lean ?? 30,
+    0,
+    45,
+    "deg",
+  );
   const { entry, offset }: IAutoMovieMotionHumanActionContext = context;
   const subject: string = seat.entity ?? context.subject;
-  const carrier: IAutoMovieMotionEntityReader | undefined = context.entity?.(subject);
+  const carrier: IAutoMovieMotionEntityReader | undefined = context.entity?.(
+    subject,
+  );
   if (carrier === undefined || carrier.cycle("swing") === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant", axis: "seat", value: seat,
       reason: "the seat has no published swing cycle",
       fix: "place the swing before the rider and publish its turning instants",
     });
-  const target: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(context, seat);
+  const target: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(
+    context,
+    seat,
+  );
   const opening: IAutoMovieRigidTransform = target.at(0);
   const rotation = entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);
-  const relative: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(opening)({
-    position: entry.pose.root?.translation ?? entry.posture.root,
-    rotation,
-  });
+  const relative: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(opening)(
+    {
+      position: entry.pose.root?.translation ?? entry.posture.root,
+      rotation,
+    },
+  );
   const marks: number[] = [];
   let next: number | undefined;
   for (let i: number = 1; ; ++i) {
@@ -84,15 +98,28 @@ export function prepareBasePump<Instant extends string>(
     if (local > start) marks.push(local);
   }
   const first: number = marks[0] ?? next ?? end;
-  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target.at(first).position, target.at(start).position);
+  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    { x: 0, y: 0, z: 1 },
+  );
+  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    target.at(first).position,
+    target.at(start).position,
+  );
   let extending: boolean = AutoMovieEngineVector3.dot(ahead, direction) >= 0;
   const poses: IPumpKey[] = [{ time: start }];
-  add(start + Math.min(HumanSwingPumpData.TURN / 2, (first - start) / 3), extending);
+  add(
+    start + Math.min(HumanSwingPumpData.TURN / 2, (first - start) / 3),
+    extending,
+  );
   for (const [i, mark] of marks.entries()) {
     const previous: number = marks[i - 1] ?? start;
     const after: number = marks[i + 1] ?? end;
-    const half: number = Math.min(HumanSwingPumpData.TURN / 2, (mark - previous) / 3, (after - mark) / 3);
+    const half: number = Math.min(
+      HumanSwingPumpData.TURN / 2,
+      (mark - previous) / 3,
+      (after - mark) / 3,
+    );
     add(mark - half, extending);
     extending = !extending;
     add(Math.min(end, mark + half), extending);
@@ -109,10 +136,13 @@ export function prepareBasePump<Instant extends string>(
     (side): AutoMovieHumanoidBone[] => [`${side}Hand`, `${side}LowerArm`],
   );
   const bones: IAutoMovieResolvedBones | undefined =
-    demand.length === 0 ? undefined : context.body.poseResolution.prepareBones(demand).map(entry.pose);
+    demand.length === 0
+      ? undefined
+      : context.body.poseResolution.prepareBones(demand).map(entry.pose);
   const spine: ReturnType<typeof joint> = joint("spine");
-  const poseKeys: readonly IPumpPoseKey[] = bones === undefined ? [] :
-    [...(start === 0 ? [] : [{ time: 0 }]), ...poses].map(poseKey);
+  const poseKeys: readonly IPumpPoseKey[] = bones === undefined
+    ? []
+    : [...(start === 0 ? [] : [{ time: 0 }]), ...poses].map(poseKey);
   for (const side of gripSides) {
     const site: IAutoMovieMotionFrameTargetSite | undefined = hands?.[side];
     if (site === undefined) continue;
@@ -129,29 +159,50 @@ export function prepareBasePump<Instant extends string>(
         fix: "grip the chain before entering the pump",
       });
     grips.push({ ...held, start: 0, end: 1 });
-    const frame: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(context, site);
+    const frame: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(
+      context,
+      site,
+    );
     const first: IAutoMovieRigidTransform = frame.at(0);
     const bind: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
       AutoMovieEngineRigidTransform.prepareRelative(first);
     const hand = bones![AutoMovieEngineBoneIndex[part]]!;
     const elbow = bones![AutoMovieEngineBoneIndex[`${side}LowerArm`]]!;
-    const wrist: IAutoMovieRigidTransform = bind({ position: hand.worldPosition, rotation: hand.worldRotation });
-    const bend: IAutoMovieVector3 = bind({ position: elbow.worldPosition, rotation: hand.worldRotation }).position;
+    const wrist: IAutoMovieRigidTransform = bind({
+      position: hand.worldPosition,
+      rotation: hand.worldRotation,
+    });
+    const bend: IAutoMovieVector3 = bind({
+      position: elbow.worldPosition,
+      rotation: hand.worldRotation,
+    }).position;
     const input: string = `pump.${part}`;
     gripInputs.push({ name: input, target: site });
-    gripTracks.push(prepareHumanLimbTrack({
-      start: 0,
-      end: phases.end,
-      input,
-      body: context.body,
-      limb: `${side}Arm`,
-      command: "AutoMovieMotionHumanBase.pump",
-      ...(context.work === undefined ? {} : { work: context.work }),
-      keys: poseKeys.map(({ time, pose }): IHumanLimbKey => ({
-        type: "stop", time, pose, frame: time === 0 ? first : frame.at(time),
-        goal: { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact" },
-      })),
-    }));
+    gripTracks.push(
+      prepareHumanLimbTrack({
+        start: 0,
+        end: phases.end,
+        input,
+        body: context.body,
+        limb: `${side}Arm`,
+        command: "AutoMovieMotionHumanBase.pump",
+        ...(context.work === undefined ? {} : { work: context.work }),
+        keys: poseKeys.map(
+          ({ time, pose }): IHumanLimbKey => ({
+            type: "stop",
+            time,
+            pose,
+            frame: time === 0 ? first : frame.at(time),
+            goal: {
+              point: wrist.position,
+              rotation: wrist.rotation,
+              bend,
+              reach: "exact",
+            },
+          }),
+        ),
+      }),
+    );
   }
   return prepareHumanPart({
     ...entered,
@@ -169,10 +220,22 @@ export function prepareBasePump<Instant extends string>(
       joint("rightLowerLeg"),
       ...gripTracks,
     ],
-    inputs: [...entered.inputs, { name: "pump.seat", target: seat }, ...gripInputs],
-    events: marks.map((time, i): IAutoMovieMotionEvent => ({ name: `turn${i + 1}`, time })),
+    inputs: [
+      ...entered.inputs,
+      { name: "pump.seat", target: seat },
+      ...gripInputs,
+    ],
+    events: marks.map(
+      (time, i): IAutoMovieMotionEvent => ({ name: `turn${i + 1}`, time }),
+    ),
     contacts: [
-      { part: "seat", kind: "seat", start: 0, end: 1, support: { kind: "prop", subject, point: seat.site, carries: false } },
+      {
+        part: "seat",
+        kind: "seat",
+        start: 0,
+        end: 1,
+        support: { kind: "prop", subject, point: seat.site, carries: false },
+      },
       ...grips,
     ],
     ends: entry.base,
@@ -187,12 +250,18 @@ export function prepareBasePump<Instant extends string>(
     if (extend === undefined) return initial;
     return bone === "spine"
       ? initial - (extend ? lean : 0)
-      : extend ? HumanSwingPumpData.EXTENDED : HumanSwingPumpData.TUCKED;
+      : extend
+        ? HumanSwingPumpData.EXTENDED
+        : HumanSwingPumpData.TUCKED;
   }
 
   function poseKey({ time, extend }: IPumpKey): IPumpPoseKey {
-    const frame: IAutoMovieRigidTransform = time === 0 ? opening : target.at(time);
-    const root: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(frame)(relative);
+    const frame: IAutoMovieRigidTransform = time === 0
+      ? opening
+      : target.at(time);
+    const root: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(frame)(
+      relative,
+    );
     const flexion: number = pumpFlexion("spine", extend);
     const saved = entry.posture.joints.spine;
     return {
@@ -202,7 +271,12 @@ export function prepareBasePump<Instant extends string>(
         root: AutoMovieEngineTransform.of(root.position, root.rotation),
         joints: [
           ...entry.pose.joints.filter(({ bone }): boolean => bone !== "spine"),
-          { bone: "spine", flexion, abduction: saved?.[1] ?? 0, twist: saved?.[2] ?? 0 },
+          {
+            bone: "spine",
+            flexion,
+            abduction: saved?.[1] ?? 0,
+            twist: saved?.[2] ?? 0,
+          },
         ],
       },
     };

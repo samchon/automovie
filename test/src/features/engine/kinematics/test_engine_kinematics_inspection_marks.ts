@@ -25,8 +25,12 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations Only strictly positive or infinite overshoots in the fixture mark the joint. The three outer points define the support triangle. A point inside and one outside distinguish flagging, while one or two support points have known dimensionality.
  */
 export function test_engine_kinematics_inspection_marks(): void {
-  const bodyBalance = AutoMovieEngineKinematics.prepareMarkAutoMovieBalance("body");
-  const shortBalance = AutoMovieEngineKinematics.prepareMarkAutoMovieBalance("b");
+  const bodyBalance = AutoMovieEngineKinematics.prepareMarkAutoMovieBalance(
+    "body",
+  );
+  const shortBalance = AutoMovieEngineKinematics.prepareMarkAutoMovieBalance(
+    "b",
+  );
   const at = { x: 1, y: 2, z: 3 };
 
   // 1.
@@ -103,10 +107,6 @@ export function test_engine_kinematics_inspection_marks(): void {
   );
   TestValidator.predicate(
     "none",
-    throwsError(
-      (): unknown =>
-        shortBalance(at, []),
-      "no support point",
-    ),
+    throwsError((): unknown => shortBalance(at, []), "no support point"),
   );
 }

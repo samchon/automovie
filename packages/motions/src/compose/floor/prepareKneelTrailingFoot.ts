@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
-import type { kneelKeys } from "./kneelKeys";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
+import type { kneelKeys } from "./kneelKeys";
 
 /*
  * A planted foot left behind its hip as the other knee comes down ahead of it,
@@ -88,10 +88,7 @@ export function prepareKneelTrailingFoot(
       const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(reach, 1 / d);
       const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         forward,
-        AutoMovieEngineVector3.scale(
-          u,
-          AutoMovieEngineVector3.dot(forward, u),
-        ),
+        AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(forward, u)),
       );
       const a: number = Math.min(
         m.thigh,

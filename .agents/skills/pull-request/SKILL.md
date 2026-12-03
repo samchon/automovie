@@ -25,10 +25,12 @@ While the current head's `test.yml` runs, prepare and commit the next batch loca
 
 ## Merging
 
-Before squash-merging:
+When CI is monitored, verify the required checks on the exact head. In an issue campaign, complete the [overall self-review](../review/SKILL.md#overall-self-review) on that head.
 
-- run `pnpm format`;
-- when CI is monitored, confirm the required checks passed on the exact head;
-- in an issue campaign, complete an [overall self-review](../review/SKILL.md#overall-self-review) on that head.
+Dispatch [merge.yml](../../../.github/workflows/merge.yml) from `master` with the pull request number. It runs `pnpm format`, commits formatting changes, and squash-merges the exact resulting head.
+
+Squash-merge through GitHub directly only for a documentation-only pull request.
+
+The workflow uses the `FORMAT_MERGE_TOKEN` repository secret so normal CI runs after its pushes. Give the token repository contents write and pull requests read access.
 
 Honor branch protection and report any block. After a merge, check out `master` and run `git pull --ff-only`.

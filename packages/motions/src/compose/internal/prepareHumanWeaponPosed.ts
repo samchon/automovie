@@ -37,9 +37,7 @@ export function prepareHumanWeaponPosed(
     bone: IAutoMovieResolvedBone,
   ) => IAutoMovieHumanoidSurfaces.IPlaceResult =
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      left
-        ? body.surfaces.sockets.fistLeft
-        : body.surfaces.sockets.fistRight,
+      left ? body.surfaces.sockets.fistLeft : body.surfaces.sockets.fistRight,
     );
   const r: number = body.measure.forearmRadius;
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] => {

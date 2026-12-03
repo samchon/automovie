@@ -26,12 +26,11 @@ import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
-import { prepareHumanReachTrajectoryBlend } from "./prepareHumanReachTrajectoryBlend";
-import type { IHumanStrokeClock } from "./IHumanStrokeClock";
-import type { IHumanStrokeAt } from "./IHumanStrokeAt";
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
+import type { IHumanStrokeAt } from "./IHumanStrokeAt";
+import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import type { IHumanStrokeStroked } from "./IHumanStrokeStroked";
-import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
+import { type IHumanStrokeTraceTimed } from "./IHumanStrokeTraceTimed";
 import { humanStrokeClock } from "./humanStrokeClock";
 import { humanStrokeDecisive } from "./humanStrokeDecisive";
 import { humanStrokeFramed } from "./humanStrokeFramed";
@@ -39,12 +38,13 @@ import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
 import { humanStrokeNeeded } from "./humanStrokeNeeded";
 import { humanStrokeShared } from "./humanStrokeShared";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
-import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
+import { humanStrokeStops } from "./humanStrokeStops";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
 import { humanTraceSurfaces } from "./humanTraceSurfaces";
-import { type IHumanStrokeTraceTimed } from "./IHumanStrokeTraceTimed";
+import { prepareHumanReachTrajectoryBlend } from "./prepareHumanReachTrajectoryBlend";
+import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
+import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
-import { humanStrokeStops } from "./humanStrokeStops";
 
 /*
  * An arm's stroke as one trajectory hold. Refuses with `parameter` (axis

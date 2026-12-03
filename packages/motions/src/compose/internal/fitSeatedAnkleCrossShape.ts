@@ -73,16 +73,13 @@ export namespace fitSeatedAnkleCrossShape {
   ): IReader {
     const shapes: IAutoMoviePhysicalShape[] = [];
     const place: ReturnType<typeof prepareHumanCollidersPlaced<ISlot[]>> =
-      prepareHumanCollidersPlaced(
-        body,
-        bones,
-        (segment): ISlot[] =>
-          segment.shapes.map(
-            (shape: IAutoMoviePhysicalShape): ISlot => ({
-              slot: shapes.push(shape) - 1,
-              bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-            }),
-          ),
+      prepareHumanCollidersPlaced(body, bones, (segment): ISlot[] =>
+        segment.shapes.map(
+          (shape: IAutoMoviePhysicalShape): ISlot => ({
+            slot: shapes.push(shape) - 1,
+            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+          }),
+        ),
       );
     return {
       read: (frames: IAutoMovieResolvedBones): IShape[] =>

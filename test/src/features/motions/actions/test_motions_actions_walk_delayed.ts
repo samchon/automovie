@@ -7,9 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 import { walkDelayed } from "../../../../../packages/motions/src/compose/locomotion/walkDelayed";
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of one share's division, unitless. */
-const ROUNDING: number = 1e-12;
-
 /**
  * `walkDelayed` waits in a plan's first posture before it begins: its duration
  * grows by the wait, each event shifts by the wait, and a read at `t` reads the plan at `max(0, t - wait)`.
@@ -103,3 +100,6 @@ export function test_motions_actions_walk_delayed(): void {
     nclose(delayed.posture(2.5).root.x, 1.5, ROUNDING),
   );
 }
+
+/** Rounding of one share's division, unitless. */
+const ROUNDING: number = 1e-12;

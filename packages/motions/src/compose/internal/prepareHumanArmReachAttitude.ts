@@ -12,25 +12,26 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
+import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
+import { prepareReadHumanLimbFreeAngles } from "../../posture/internal/prepareReadHumanLimbFreeAngles";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmReachJointsAliased } from "./prepareHumanArmReachJointsAliased";
-import { prepareHumanArmReachJointsBeyond } from "./prepareHumanArmReachJointsBeyond";
-import { humanArmReachJointsClampsOf } from "./humanArmReachJointsClampsOf";
-import { prepareHumanArmReachJointsDisplaced } from "./prepareHumanArmReachJointsDisplaced";
-import { humanArmReachJointsRangesOf } from "./humanArmReachJointsRangesOf";
-import { prepareHumanArmReachJointsTerms } from "./prepareHumanArmReachJointsTerms";
 import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDisplaced";
 import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeAngles";
 import type { IHumanArmReachJointsPast } from "./IHumanArmReachJointsPast";
 import type { IHumanArmReachJointsRanges } from "./IHumanArmReachJointsRanges";
-import { prepareReadHumanLimbFreeAngles } from "../../posture/internal/prepareReadHumanLimbFreeAngles";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
 import type { IHumanArmReachRequest } from "./IHumanArmReachRequest";
 import type { IHumanArmReachRequestFixed } from "./IHumanArmReachRequestFixed";
 import type { IHumanArmReachResult } from "./IHumanArmReachResult";
+import { humanArmReachJointsClampsOf } from "./humanArmReachJointsClampsOf";
+import { humanArmReachJointsRangesOf } from "./humanArmReachJointsRangesOf";
+import { prepareHumanArmReachJointsAliased } from "./prepareHumanArmReachJointsAliased";
+import { prepareHumanArmReachJointsBeyond } from "./prepareHumanArmReachJointsBeyond";
+import { prepareHumanArmReachJointsDisplaced } from "./prepareHumanArmReachJointsDisplaced";
+import { prepareHumanArmReachJointsTerms } from "./prepareHumanArmReachJointsTerms";
 
 /*
  * The reachable equivalent of a requested attitude, or a refusal.
@@ -202,8 +203,8 @@ function prepareResolve({
     );
     const free: ICandidate | null = least(unconstrained);
     if (free !== null) return free;
-    const limited: ICandidate[] = FAMILIES.map(
-      (family: IFamily): ICandidate => minimum(family, true),
+    const limited: ICandidate[] = FAMILIES.map((family: IFamily): ICandidate =>
+      minimum(family, true),
     );
     return (
       least(limited) ??

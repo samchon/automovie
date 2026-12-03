@@ -10,9 +10,9 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -159,7 +159,11 @@ async function workCraft(): Promise<void> {
       plan: AutoMovieMotionHumanTasks.hoeBed({ ...context, params: hoe }),
       name: "hoe",
       decisive: "bite",
-      events: [["bite", 0.25], ["pullEnd", 0.75], ["lifted", 1]],
+      events: [
+        ["bite", 0.25],
+        ["pullEnd", 0.75],
+        ["lifted", 1],
+      ],
       frame: hoe.bed,
       digits: false,
     },
@@ -167,7 +171,10 @@ async function workCraft(): Promise<void> {
       plan: wrapPlan,
       name: "bandage",
       decisive: "wrapped",
-      events: [["wrap", 0], ["wrapped", 1.25]],
+      events: [
+        ["wrap", 0],
+        ["wrapped", 1.25],
+      ],
       frame: bandage.limb,
       digits: false,
     },
@@ -176,7 +183,10 @@ async function workCraft(): Promise<void> {
       name: "sew",
       decisive: "pierced",
       events: [
-        ["pierced", 0.25], ["underFabric", 0.5], ["emerged", 0.75], ["drawn", 1],
+        ["pierced", 0.25],
+        ["underFabric", 0.5],
+        ["emerged", 0.75],
+        ["drawn", 1],
         ["pinchAdjusted", 0.25],
       ],
       frame: sew.fabric,
@@ -187,7 +197,10 @@ async function workCraft(): Promise<void> {
       name: "knit",
       decisive: "drawn",
       events: [
-        ["inserted", 0.25], ["wrapped", 0.5], ["drawn", 0.75], ["slipped", 1],
+        ["inserted", 0.25],
+        ["wrapped", 0.5],
+        ["drawn", 0.75],
+        ["slipped", 1],
         ["yarnGuided", 0.5],
       ],
       frame: knit.restingNeedle,
@@ -195,7 +208,11 @@ async function workCraft(): Promise<void> {
     },
   ];
   for (const row of rows) {
-    TestValidator.equals(`${row.name} decisive event`, row.plan.decisive, row.decisive);
+    TestValidator.equals(
+      `${row.name} decisive event`,
+      row.plan.decisive,
+      row.decisive,
+    );
     for (const [event, seconds] of row.events)
       assertEvent(row.plan, event, seconds);
     TestValidator.predicate(
@@ -222,7 +239,9 @@ async function workCraft(): Promise<void> {
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(context.body, wrapPlan);
   const inputs: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>[] =
-    wrapPlan.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(context, { target }));
+    wrapPlan.inputs.map(({ target }) =>
+      AutoMovieMotionHumanFrame.prepareSample(context, { target }),
+    );
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(context.body);
   const readWrist: ReturnType<typeof context.body.poseResolution.prepareBones> =
@@ -239,15 +258,30 @@ async function workCraft(): Promise<void> {
     return { position: wrist.worldPosition, rotation: wrist.worldRotation };
   }
   function showAt(t: number): IAutoMovieRigidTransform {
-    return wristAt(read(t, inputs.map((input) => input(t)), undefined, context.entry.posture));
+    return wristAt(
+      read(
+        t,
+        inputs.map((input) => input(t)),
+        undefined,
+        context.entry.posture,
+      ),
+    );
   }
   const wrapped: IAutoMovieRigidTransform = showAt(1.25);
-  const actualTip: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wrapped)(rollTip);
+  const actualTip: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wrapped)(
+    rollTip,
+  );
   TestValidator.predicate(
     "the final wrap point is on the authored limb mark",
-    vclose(actualTip, {
-      x: point.x + 0.015, y: point.y + 0.008, z: point.z + 0.025,
-    }, AutoMovieEngineFilmTolerance.SITE),
+    vclose(
+      actualTip,
+      {
+        x: point.x + 0.015,
+        y: point.y + 0.008,
+        z: point.z + 0.025,
+      },
+      AutoMovieEngineFilmTolerance.SITE,
+    ),
   );
   const mid: IAutoMovieRigidTransform = showAt(0.61);
   showAt(0.14);
@@ -264,34 +298,42 @@ async function workCraft(): Promise<void> {
   );
   TestValidator.equals(
     "an unheld brush refuses",
-    refusal(() => AutoMovieMotionHumanTasks.paintStroke({
-      ...context,
-      params: { ...paint, brush: "unheld" },
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanTasks.paintStroke({
+        ...context,
+        params: { ...paint, brush: "unheld" },
+      }),
+    ),
     ["affordance", "effector.prop"],
   );
   TestValidator.equals(
     "an unavailable roll site refuses",
-    refusal(() => AutoMovieMotionHumanTasks.wrapBandage({
-      ...context,
-      params: { ...bandage, site: "absent" },
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanTasks.wrapBandage({
+        ...context,
+        params: { ...bandage, site: "absent" },
+      }),
+    ),
     ["affordance", "effector.site"],
   );
   TestValidator.equals(
     "a zero-length pull would place two waypoints at one instant",
-    refusal(() => AutoMovieMotionHumanTasks.hoeBed({
-      ...context,
-      params: { ...hoe, pullSeconds: 0 },
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanTasks.hoeBed({
+        ...context,
+        params: { ...hoe, pullSeconds: 0 },
+      }),
+    ),
     ["parameter", "ratios"],
   );
   TestValidator.equals(
     "repeated digit key times refuse on the stitch clock",
-    refusal(() => AutoMovieMotionHumanTasks.sewStitch({
-      ...context,
-      params: { ...sew, digits: [sew.digits[0]!, sew.digits[0]!] },
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanTasks.sewStitch({
+        ...context,
+        params: { ...sew, digits: [sew.digits[0]!, sew.digits[0]!] },
+      }),
+    ),
     ["parameter", "keys[1].time"],
   );
 }
@@ -329,10 +371,12 @@ async function brick(): Promise<void> {
   );
   TestValidator.equals(
     "the other hand lacks custody",
-    refusal(() => AutoMovieMotionHumanTasks.setBrick({
-      ...context,
-      params: { ...params, side: "left" },
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanTasks.setBrick({
+        ...context,
+        params: { ...params, side: "left" },
+      }),
+    ),
     ["affordance", "prop"],
   );
 }
@@ -346,12 +390,20 @@ async function carry(): Promise<void> {
   const alongPlank: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
   const departure: IAutoMovieRigidTransform = {
-    position: { x: 0, y: (body.measure.waistHeight + body.measure.shoulderHeight) / 2, z: 0.36 },
+    position: {
+      x: 0,
+      y: (body.measure.waistHeight + body.measure.shoulderHeight) / 2,
+      z: 0.36,
+    },
     rotation: IDENTITY,
   };
   const handles: readonly IAutoMovieAffordance[] = [
     {
-      id: "front", kind: "bar", aperture: 2 * gripRadius, symmetry: "round", extent: null,
+      id: "front",
+      kind: "bar",
+      aperture: 2 * gripRadius,
+      symmetry: "round",
+      extent: null,
       frame: {
         translation: { x: shoulder, y: 0, z: 0 },
         rotation: { x: 0, y: 1, z: 0, w: 0 },
@@ -359,7 +411,11 @@ async function carry(): Promise<void> {
       },
     },
     {
-      id: "rear", kind: "bar", aperture: 2 * gripRadius, symmetry: "round", extent: null,
+      id: "rear",
+      kind: "bar",
+      aperture: 2 * gripRadius,
+      symmetry: "round",
+      extent: null,
       frame: {
         translation: { x: separation - shoulder, y: 0, z: 0 },
         rotation: IDENTITY,
@@ -368,7 +424,10 @@ async function carry(): Promise<void> {
     },
   ];
   const load: IAutoMovieMotionHumanProp = {
-    subject: "plank", frame: departure, points: {}, affordances: handles,
+    subject: "plank",
+    frame: departure,
+    points: {},
+    affordances: handles,
     shapes: handles.map(({ id, frame }) => ({
       id,
       kind: "capsule",
@@ -397,11 +456,20 @@ async function carry(): Promise<void> {
     motionActionContext(body, params, { subject: "front", props: [load] });
   const rear: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ICarryWorkLoad> =
     motionActionContext(body, params, {
-      subject: "rear", props: [load], at: { x: separation, y: 0, z: 0 },
+      subject: "rear",
+      props: [load],
+      at: { x: separation, y: 0, z: 0 },
     });
-  const writer: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTasks.carryWorkLoad(front);
-  const follower: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTasks.carryWorkLoad(rear);
-  for (const [plan, side] of [[writer, "left"], [follower, "right"]] as const) {
+  const writer: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTasks.carryWorkLoad(
+    front,
+  );
+  const follower: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTasks.carryWorkLoad(
+    rear,
+  );
+  for (const [plan, side] of [
+    [writer, "left"],
+    [follower, "right"],
+  ] as const) {
     assertEvent(plan, "carry", 0);
     assertEvent(plan, "carried", 1.2);
     TestValidator.equals("the arrival is decisive", plan.decisive, "carried");
@@ -420,37 +488,54 @@ async function carry(): Promise<void> {
       plan.tracks.filter((track) => track.type === "prop" && track.prop === load.subject).length),
     [1, 0],
   );
-  const walking: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTasks.carryWorkLoad({
-    ...front,
-    params: {
-      ...params,
-      arrival: { ...departure, position: { ...departure.position, z: 0.58 } },
-      route: {
-        target: { type: "world", transform: { position: { x: 0, y: 0, z: 0.22 }, rotation: IDENTITY } },
-        pace: "slow",
+  const walking: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTasks.carryWorkLoad(
+    {
+      ...front,
+      params: {
+        ...params,
+        arrival: { ...departure, position: { ...departure.position, z: 0.58 } },
+        route: {
+          target: {
+            type: "world",
+            transform: { position: { x: 0, y: 0, z: 0.22 }, rotation: IDENTITY },
+          },
+          pace: "slow",
+        },
+        travelSeconds: 2.5,
       },
-      travelSeconds: 2.5,
     },
-  });
+  );
   assertEvent(walking, "carried", 2.5);
   TestValidator.predicate(
     "a carrier given a floor route takes a step before the shared arrival",
-    walking.events.some(({ name, time }) => name === "lastFootfall" && time > 0 && time <= 2.5),
+    walking.events.some(
+      ({ name, time }) => name === "lastFootfall" && time > 0 && time <= 2.5,
+    ),
   );
   TestValidator.equals(
     "the carry refuses an unavailable site on the rear role",
-    refusal(() => AutoMovieMotionHumanTasks.carryWorkLoad({
-      ...rear,
-      params: { ...params, holders: [params.holders[0]!, { ...params.holders[1]!, site: "missing" }] },
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanTasks.carryWorkLoad({
+        ...rear,
+        params: {
+          ...params,
+          holders: [
+            params.holders[0]!,
+            { ...params.holders[1]!, site: "missing" },
+          ],
+        },
+      }),
+    ),
     ["affordance", "holders[1].site"],
   );
   TestValidator.equals(
     "the carry refuses when the load has no time between its two poses",
-    refusal(() => AutoMovieMotionHumanTasks.carryWorkLoad({
-      ...front,
-      params: { ...params, travelSeconds: 0 },
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanTasks.carryWorkLoad({
+        ...front,
+        params: { ...params, travelSeconds: 0 },
+      }),
+    ),
     ["parameter", "path[1].time"],
   );
 }
@@ -458,7 +543,10 @@ async function carry(): Promise<void> {
 /** The underbody reach preserves the entry support and uses the free arm. */
 async function underneath(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const posture: IAutoMovieMotionHumanPosture = {
     ...entry.entry.posture,
     ...AutoMovieMotionHumanPose.lying({ yaw: 0, turn: 0 }),
@@ -466,11 +554,15 @@ async function underneath(): Promise<void> {
     joints: AutoMovieMotionHumanPose.LYING.supine,
     limbs: {},
   };
-  const lying: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture,
-    base: { kind: "lying" },
-    supports: [{ part: "back", kind: "lie", support: { kind: "ground" } }],
-  });
+  const lying: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      base: { kind: "lying" },
+      supports: [{ part: "back", kind: "lie", support: { kind: "ground" } }],
+    },
+  );
   const shoulder: IAutoMovieResolvedBone = body.poseResolution
     .prepareBones(["rightUpperArm"])
     .map(lying.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!;
@@ -495,7 +587,11 @@ async function underneath(): Promise<void> {
     AutoMovieMotionHumanTasks.workUnderCar({ ...lying, params });
   assertEvent(plan, "contact", 0.8);
   assertEvent(plan, "withdraw", 1.1);
-  TestValidator.equals("the inspection contact is decisive", plan.decisive, "contact");
+  TestValidator.equals(
+    "the inspection contact is decisive",
+    plan.decisive,
+    "contact",
+  );
   TestValidator.predicate(
     "only the working arm reaches and the back stays supported",
     plan.tracks.some((track) => track.type === "limb" && track.limb === "rightArm") &&
@@ -509,11 +605,13 @@ async function underneath(): Promise<void> {
   );
   TestValidator.equals(
     "an occupied hand cannot reach for the panel",
-    refusal(() => AutoMovieMotionHumanTasks.workUnderCar({
-      ...lying,
-      entry: { ...lying.entry, holds: { right: "tool" } },
-      params,
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanTasks.workUnderCar({
+        ...lying,
+        entry: { ...lying.entry, holds: { right: "tool" } },
+        params,
+      }),
+    ),
     ["affordance", "side"],
   );
 }
@@ -534,8 +632,18 @@ async function chestCompression(): Promise<void> {
     {
       base: { kind: "kneeling" },
       supports: [
-        { part: "leftLowerLeg", region: "kneeLeft", kind: "plant", support: { kind: "ground" } },
-        { part: "rightLowerLeg", region: "kneeRight", kind: "plant", support: { kind: "ground" } },
+        {
+          part: "leftLowerLeg",
+          region: "kneeLeft",
+          kind: "plant",
+          support: { kind: "ground" },
+        },
+        {
+          part: "rightLowerLeg",
+          region: "kneeRight",
+          kind: "plant",
+          support: { kind: "ground" },
+        },
       ],
     },
   );
@@ -572,27 +680,35 @@ async function chestCompression(): Promise<void> {
   );
   TestValidator.equals(
     "a standing rescuer cannot use the kneeling placement",
-    refusal(() => AutoMovieMotionHumanTasks.cprReach({
-      ...kneeling,
-      entry: { ...kneeling.entry, base: { kind: "standing" } },
-      params: reach,
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanTasks.cprReach({
+        ...kneeling,
+        entry: { ...kneeling.entry, base: { kind: "standing" } },
+        params: reach,
+      }),
+    ),
     ["base", "base"],
   );
 
-  const lying: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    base: { kind: "lying" },
-    supports: [{ part: "back", kind: "lie", support: { kind: "ground" } }],
-    props: [{
-      subject: "press",
-      frame: { position: ZERO, rotation: IDENTITY },
-      points: {},
-      motion: (t: number): IAutoMovieRigidTransform => ({
-        position: { x: 0, y: -0.025 * t, z: 0 },
-        rotation: IDENTITY,
-      }),
-    }],
-  });
+  const lying: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      base: { kind: "lying" },
+      supports: [{ part: "back", kind: "lie", support: { kind: "ground" } }],
+      props: [
+        {
+          subject: "press",
+          frame: { position: ZERO, rotation: IDENTITY },
+          points: {},
+          motion: (t: number): IAutoMovieRigidTransform => ({
+            position: { x: 0, y: -0.025 * t, z: 0 },
+            rotation: IDENTITY,
+          }),
+        },
+      ],
+    },
+  );
   const response: AutoMovieMotionHumanTasks.ICprChestResponse = {
     by: { type: "root", entity: "press" },
     depth: 0.025,
@@ -617,10 +733,12 @@ async function chestCompression(): Promise<void> {
   );
   TestValidator.equals(
     "zero depth refuses",
-    refusal(() => AutoMovieMotionHumanTasks.cprChestResponse({
-      ...lying,
-      params: { ...response, depth: 0 },
-    })),
+    refusal(() =>
+      AutoMovieMotionHumanTasks.cprChestResponse({
+        ...lying,
+        params: { ...response, depth: 0 },
+      }),
+    ),
     ["parameter", "depth"],
   );
 }
@@ -644,7 +762,10 @@ interface IStrokeExpectation {
 /** Stage short tool strokes around the display of a bent, already held wrist. */
 async function toolFixture(): Promise<IToolFixture> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const rest: IAutoMovieMotionHumanPosture = entry.entry.posture;
   const posture: IAutoMovieMotionHumanPosture = {
     ...rest,
@@ -672,12 +793,18 @@ async function toolFixture(): Promise<IToolFixture> {
     subject: "tool",
     frame: { position: ZERO, rotation: IDENTITY },
     points: { tip: { point: TIP, normal: UP } },
-    affordances: [{
-      id: "tip",
-      kind: "surface",
-      frame: { translation: TIP, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
-      extent: null,
-    }],
+    affordances: [
+      {
+        id: "tip",
+        kind: "surface",
+        frame: {
+          translation: TIP,
+          rotation: IDENTITY,
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        extent: null,
+      },
+    ],
   };
   const resting: IAutoMovieMotionHumanProp = {
     subject: "resting",

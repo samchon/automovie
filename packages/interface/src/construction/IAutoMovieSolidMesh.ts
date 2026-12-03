@@ -129,13 +129,17 @@ export namespace IAutoMovieSolidMesh {
 
   /** A drawn boundary carrying its actual face occurrences and closing turn. */
   export interface IOpen {
-    /** Original committed IDs in positive native boundary traversal. */ vertices: number[];
-    /** Same-face [u,v] per occurrence, including accumulated phase lifts. */ chart: [
+    /** Original committed IDs in positive native boundary traversal. */
+    vertices: number[];
+    /** Same-face [u,v] per occurrence, including accumulated phase lifts. */
+    chart: [
       number,
       number,
     ][];
-    /** Integer closing turn relative to the first occurrence. */ winding: number;
-    /** Complete periodic endpoint, otherwise null for a planar domain rim. */ end:
+    /** Integer closing turn relative to the first occurrence. */
+    winding: number;
+    /** Complete periodic endpoint, otherwise null for a planar domain rim. */
+    end:
       | "bottom"
       | "top"
       | null;

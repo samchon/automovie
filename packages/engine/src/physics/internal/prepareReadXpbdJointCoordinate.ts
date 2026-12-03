@@ -27,8 +27,8 @@ export function prepareReadXpbdJointCoordinate(
   const { axis } = declared;
   if (turn === undefined)
     return (relative) => {
-      const sign: number = relative.w < 0 ? -1 : 1;
-      return 2 * Math.atan2(relative[axis] * sign, Math.abs(relative.w));
-    };
+    const sign: number = relative.w < 0 ? -1 : 1;
+    return 2 * Math.atan2(relative[axis] * sign, Math.abs(relative.w));
+  };
   return (_relative, angles) => angles![turn]!;
 }

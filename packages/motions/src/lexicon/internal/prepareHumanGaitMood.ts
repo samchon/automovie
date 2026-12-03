@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { motionManner } from "../../compose/internal/motionManner";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*
  * A mood's gait: the normal walk in the manner preset of the mood, a tempo

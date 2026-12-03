@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
+import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 
 /*
  * Prepare a fixed chest frame for several points carried with a movement.

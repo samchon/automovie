@@ -1,8 +1,9 @@
-import type { FamilyConicBodyCases as Cases } from "./FamilyConicBodyCases";
 import type {
   IAutoMovieHumanF1Engineering,
   IAutoMovieHumanF1NativeLaw,
 } from "@automovie/interface";
+
+import type { FamilyConicBodyCases as Cases } from "./FamilyConicBodyCases";
 
 /**
  * The body round's cases resolved into native fields, in the record the native round's artifact holds
@@ -17,13 +18,13 @@ import type {
  * This module computes fields only. Writing the artifact (its source hashes and bundle manifest) stays the native round's.
  */
 export namespace FamilyConicBodyCaseResolve {
+  /** A row resolved, or the reason it is not yet. */
+  export type IOutcome = { resolved: IAutoMovieHumanF1Engineering.IResolvedCase } | { id: string; unresolved: string };
+
   type IFields = IAutoMovieHumanF1NativeLaw.IFields;
 
   /** A caliper record of the native fields: depth and breadth, mm. */
   type ISize = IFields["wall"]["hipSkin"];
-
-  /** A row resolved, or the reason it is not yet. */
-  export type IOutcome = { resolved: IAutoMovieHumanF1Engineering.IResolvedCase } | { id: string; unresolved: string };
 
   /** Where each site's caliper stands in the native fields; a site without one is absent. */
   const CALIPERS: Record<string, (fields: IFields) => { depth: number; breadth: number }> = {
@@ -43,7 +44,12 @@ export namespace FamilyConicBodyCaseResolve {
   };
 
   /** The long bones a `limbs` length case moves together. */
-  const LIMBS: readonly ("upperArm" | "forearm" | "thigh" | "shank")[] = ["upperArm", "forearm", "thigh", "shank"];
+  const LIMBS: readonly ("upperArm" | "forearm" | "thigh" | "shank")[] = [
+    "upperArm",
+    "forearm",
+    "thigh",
+    "shank",
+  ];
 
   /**
    * What each site's depth and breadth become at the least and the greatest weight, over the average's: MakeHuman's weight targets
@@ -66,23 +72,17 @@ export namespace FamilyConicBodyCaseResolve {
   };
 
   /** The bony breadths a native tissue case holds by its own words: MakeHuman's weight moves none of them by over 1 %. */
-  const BONY: readonly string[] = ["headSkin", "neckSkin", "nose", "wrist", "ankle", "hand", "foot", "finger", "toe"];
-
-  /** A deep copy of the fields a case may edit: every caliper record and the lengths with their bones. */
-  function copy(base: IFields): IFields {
-    function sizes<K extends string>(group: Record<K, { depth: number; breadth: number }>): Record<K, { depth: number; breadth: number }> {
-      return Object.fromEntries((Object.entries(group) as [K, { depth: number; breadth: number }][]).map(([key, size]: [K, { depth: number; breadth: number }]): [K, { depth: number; breadth: number }] => [key, { ...size }])) as Record<K, { depth: number; breadth: number }>;
-    }
-    return {
-      ...base,
-      wall: sizes(base.wall),
-      roots: sizes(base.roots),
-      arm: sizes(base.arm),
-      leg: sizes(base.leg),
-      extremities: sizes(base.extremities),
-      lengths: { ...base.lengths, phalanges: Object.fromEntries(Object.entries(base.lengths.phalanges).map(([digit, bones]): [string, [number, number, number]] => [digit, [...bones]])) },
-    };
-  }
+  const BONY: readonly string[] = [
+    "headSkin",
+    "neckSkin",
+    "nose",
+    "wrist",
+    "ankle",
+    "hand",
+    "foot",
+    "finger",
+    "toe",
+  ];
 
   /**
    * One row resolved against f1's own fields.
@@ -95,14 +95,20 @@ export namespace FamilyConicBodyCaseResolve {
     if (row.kind === "girth" || row.kind === "bust")
       return { id: row.id, unresolved: "the native path takes no girth as an input yet: a girth closes a site's fullness once the site's section is solved at a knot" };
     if (row.kind === "breadth" || row.kind === "depth") {
-      const at: ((f: IFields) => { depth: number; breadth: number }) | undefined = row.site === null ? undefined : CALIPERS[row.site];
+      const at: ((f: IFields) => { depth: number; breadth: number }) | undefined = row.site === null
+        ? undefined
+        : CALIPERS[row.site];
       if (at === undefined) return { id: row.id, unresolved: "the native fields hold no caliper at the site " + row.site };
       at(fields)[row.kind] *= row.ratio;
     } else if (row.kind === "tissue") {
       for (const group of [fields.wall, fields.roots, fields.arm, fields.leg, fields.extremities] as Record<string, { depth: number; breadth: number }>[])
         for (const [key, size] of Object.entries(group)) {
           const weight: string = row.id.split("-")[1]!;
-          const [depth, breadth]: [number, number] = weight === "least" || weight === "greatest" ? (TISSUE[key]?.[weight] ?? [1, 1]) : BONY.includes(key) ? [1, 1] : [row.ratio, row.ratio];
+          const [depth, breadth]: [number, number] = weight === "least" || weight === "greatest"
+            ? (TISSUE[key]?.[weight] ?? [1, 1])
+            : BONY.includes(key)
+              ? [1, 1]
+              : [row.ratio, row.ratio];
           size.depth *= depth;
           size.breadth *= breadth;
         }
@@ -118,10 +124,57 @@ export namespace FamilyConicBodyCaseResolve {
       resolved: {
         id: row.id,
         fields,
-        rawDrivers: { mode: row.kind === "f1" ? "f1" : "full-field", ratios: { hip: 1, omphalion: 1, underbust: 1, bust: 1, neck: 1 }, hipJointCentreBreadth: fields.hipJointCentreBreadth },
-        resolution: { status: "resolved", target: null, actual: null, residual: null, reason: null },
+        rawDrivers: {
+          mode: row.kind === "f1" ? "f1" : "full-field",
+          ratios: { hip: 1, omphalion: 1, underbust: 1, bust: 1, neck: 1 },
+          hipJointCentreBreadth: fields.hipJointCentreBreadth,
+        },
+        resolution: {
+          status: "resolved",
+          target: null,
+          actual: null,
+          residual: null,
+          reason: null,
+        },
         girthResiduals: null,
-        qualification: ["the body round's case table: " + row.basis, "requested constraints include " + row.holds, "left side and median trunk; the right is the mirror"],
+        qualification: [
+          "the body round's case table: " + row.basis,
+          "requested constraints include " + row.holds,
+          "left side and median trunk; the right is the mirror",
+        ],
+      },
+    };
+  }
+
+  /** A deep copy of the fields a case may edit: every caliper record and the lengths with their bones. */
+  function copy(base: IFields): IFields {
+    function sizes<K extends string>(group: Record<K, { depth: number; breadth: number }>): Record<K, { depth: number; breadth: number }> {
+      return Object.fromEntries(
+        (Object.entries(group) as [K, { depth: number; breadth: number }][]).map(
+          ([key, size]: [K, { depth: number; breadth: number }]): [K, { depth: number; breadth: number }] => [
+            key,
+            { ...size },
+          ],
+        ),
+      ) as Record<K, { depth: number; breadth: number }>;
+    }
+    return {
+      ...base,
+      wall: sizes(base.wall),
+      roots: sizes(base.roots),
+      arm: sizes(base.arm),
+      leg: sizes(base.leg),
+      extremities: sizes(base.extremities),
+      lengths: {
+        ...base.lengths,
+        phalanges: Object.fromEntries(
+          Object.entries(base.lengths.phalanges).map(
+            ([digit, bones]): [string, [number, number, number]] => [
+              digit,
+              [...bones],
+            ],
+          ),
+        ),
       },
     };
   }

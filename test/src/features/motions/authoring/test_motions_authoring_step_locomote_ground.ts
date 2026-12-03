@@ -38,7 +38,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_step_locomote_ground(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const route: IAutoMovieMotionHumanStep.IMeasureLocomote = {
     mode: "walk",
     speed: 0.85,
@@ -48,7 +51,11 @@ export async function test_motions_authoring_step_locomote_ground(): Promise<voi
   const angle: number = (10 * Math.PI) / 180;
   const slope: number = Math.tan(angle);
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const normal: IAutoMovieVector3 = { x: 0, y: Math.cos(angle), z: -Math.sin(angle) };
+  const normal: IAutoMovieVector3 = {
+    x: 0,
+    y: Math.cos(angle),
+    z: -Math.sin(angle),
+  };
   const height = (z: number): number => Math.max(0, z - ramp) * slope;
   let reads: number = 0;
   const ground: IAutoMovieMotionGround = {
@@ -61,16 +68,25 @@ export async function test_motions_authoring_step_locomote_ground(): Promise<voi
       return { height: height(z), normal: z <= ramp ? up : normal };
     },
   };
-  const request: IAutoMovieMotionHumanStep.IMeasureLocomote = { ...route, ground };
+  const request: IAutoMovieMotionHumanStep.IMeasureLocomote = {
+    ...route,
+    ground,
+  };
   const measured: IAutoMovieMotionHumanStep.ILocomoteMeasure =
     AutoMovieMotionHumanStep.measureLocomote(context, request);
   assert.ok(measured.success, measured.success ? undefined : measured.reason);
   const planned: IAutoMovieMotionHumanStep.IPreparedLocomotion =
     AutoMovieMotionHumanStep.prepareLocomote(context, request);
   assert.ok(nclose(planned.end, measured.duration));
-  const slopeMotion: IAutoMovieMotionHumanPrepared = stepLocomoteGroundChecks.place(context, planned);
+  const slopeMotion: IAutoMovieMotionHumanPrepared = stepLocomoteGroundChecks.place(
+    context,
+    planned,
+  );
   const afterPreparation: number = reads;
-  const sloped: (t: number) => IAutoMovieResolvedBones = stepLocomoteGroundChecks.prepareBones(context, slopeMotion);
+  const sloped: (t: number) => IAutoMovieResolvedBones = stepLocomoteGroundChecks.prepareBones(
+    context,
+    slopeMotion,
+  );
   for (const footfall of measured.footfalls) {
     assert.ok(nclose(footfall.point.y, height(footfall.point.z)));
     assert.ok(slopeMotion.events.some(({ name, time }) =>
@@ -80,7 +96,13 @@ export async function test_motions_authoring_step_locomote_ground(): Promise<voi
   const end: IAutoMovieResolvedBones = sloped(slopeMotion.end);
   for (const side of ["left", "right"] as const) {
     const foot = end[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, up), normal, 1e-3));
+    assert.ok(
+      vclose(
+        AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, up),
+        normal,
+        1e-3,
+      ),
+    );
   }
   stepLocomoteGroundChecks.assertPlantedFeet(body, slopeMotion, sloped, height);
   assert.equal(reads, afterPreparation);
@@ -91,5 +113,7 @@ export async function test_motions_authoring_step_locomote_ground(): Promise<voi
       ...route,
       ground: { ...ground, friction: () => slope / 2 },
     });
-  assert.ok(!slick.success && slick.kind === "affordance" && slick.axis === "ground");
+  assert.ok(
+    !slick.success && slick.kind === "affordance" && slick.axis === "ground",
+  );
 }

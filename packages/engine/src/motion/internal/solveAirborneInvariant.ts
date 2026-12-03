@@ -6,10 +6,10 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { physicalInertiaFactor } from "../../physics/internal/physicalInertiaFactor";
+import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 import { AirborneMomentumDefect } from "./airborne/AirborneMomentumDefect";
 import { constantAirborneFactor } from "./airborne/constantAirborneFactor";
 import { MotionTrajectoryRotation } from "./trajectory/MotionTrajectoryRotation";
-import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
 
 /*
  * Solve a constructor-proven fixed shape's commuting torque-free rotation.
@@ -55,7 +55,9 @@ export function solveAirborneInvariant(
   const factor: physicalInertiaFactor.IPrepared | undefined =
     constantAirborneFactor(props.history, t0, t1);
   if (factor === undefined) return undefined;
-  const q0: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(props.q0);
+  const q0: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+    props.q0,
+  );
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(q0);
   const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     back,

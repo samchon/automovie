@@ -1,8 +1,3 @@
-import type { IHumanPathParameterizationResult } from "./IHumanPathParameterizationResult";
-import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
-import type { IHumanPathParameterizationTimed } from "./IHumanPathParameterizationTimed";
-import { parametrizeHumanPath } from "./parametrizeHumanPath";
-import { timeHumanPath } from "./timeHumanPath";
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
@@ -16,16 +11,20 @@ import type {
 
 import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
-
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
-import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
-import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
+import type { IHumanPathParameterizationResult } from "./IHumanPathParameterizationResult";
+import type { IHumanPathParameterizationTimed } from "./IHumanPathParameterizationTimed";
+import { parametrizeHumanPath } from "./parametrizeHumanPath";
 import {
   prepareHumanMinimumJerkSplineDerivatives,
 } from "./prepareHumanMinimumJerkSplineDerivatives";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
+import { timeHumanPath } from "./timeHumanPath";
 
 /*
  * A laid trajectory's time-optimal timing along its own path, and the trajectory
@@ -109,56 +108,65 @@ export namespace HumanArmTrajectoryRetime {
     ];
     const derivatives = prepareHumanMinimumJerkSplineDerivatives(s);
     return (x: readonly (readonly (readonly number[])[])[]): ITiming => {
-    const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
-    const first: number[][] = s.map((_, k: number): number[] =>
-      rates.velocities.flatMap((arm: number[][]): number[] => arm[k]!),
-    );
-    const second: number[][] = s.map((_, k: number): number[] =>
-      rates.accelerations.flatMap((arm: number[][]): number[] => arm[k]!),
-    );
+      const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
+      const first: number[][] = s.map((_, k: number): number[] =>
+        rates.velocities.flatMap((arm: number[][]): number[] => arm[k]!),
+      );
+      const second: number[][] = s.map((_, k: number): number[] =>
+        rates.accelerations.flatMap((arm: number[][]): number[] => arm[k]!),
+      );
 
     // Each speed-bounded probe's place against its base at each instant, and
     // that place's path derivative.
-    const probes: number[][] = s.map((): number[] => []);
-    x.forEach((arm: readonly (readonly number[])[], a: number): void => {
-      const local: number[][][] = HUMAN_ARM_TRAJECTORY_SPEED.map((): number[][] => []);
+      const probes: number[][] = s.map((): number[] => []);
+      x.forEach((arm: readonly (readonly number[])[], a: number): void => {
+      const local: number[][][] = HUMAN_ARM_TRAJECTORY_SPEED.map(
+        (): number[][] => [],
+      );
       s.forEach((_: number, k: number): void => {
         const { frame, turn, place }: IBase = bases[a]![k]!;
         const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = place(arm[k]!);
         HUMAN_ARM_TRAJECTORY_SPEED.forEach((p: number, i: number): void => {
           const at: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
             turn,
-            AutoMovieEngineVector3.subtract(placed.probes[p]![0], frame.parent.position),
+            AutoMovieEngineVector3.subtract(
+              placed.probes[p]![0],
+              frame.parent.position,
+            ),
           );
           local[i]!.push([at.x, at.y, at.z]);
         });
       });
       for (const trajectory of local) {
-        const rate: readonly IHumanMinimumJerkSplineDerivatives[] = derivatives(trajectory);
+        const rate: readonly IHumanMinimumJerkSplineDerivatives[] = derivatives(
+          trajectory,
+        );
         s.forEach((_: number, k: number): void => {
           probes[k]!.push(Math.hypot(...rate[k]!.velocity));
         });
       }
     });
 
-    const parametrization: IHumanPathParameterizationResult = parametrizeHumanPath({
-      path: {
-        gridpoints: s,
-        first,
-        second,
-      },
-      velocities: [
-        { first, ...ranges },
-        { first: probes, ...paces },
-      ],
-      accelerations,
-      start: 0,
-      end: 0,
-    });
-    return {
-      status: parametrization.status,
-      timed: timeHumanPath(s, parametrization.parametrization),
-    };
+      const parametrization: IHumanPathParameterizationResult = parametrizeHumanPath(
+        {
+          path: {
+            gridpoints: s,
+            first,
+            second,
+          },
+          velocities: [
+            { first, ...ranges },
+            { first: probes, ...paces },
+          ],
+          accelerations,
+          start: 0,
+          end: 0,
+        },
+      );
+      return {
+        status: parametrization.status,
+        timed: timeHumanPath(s, parametrization.parametrization),
+      };
     };
   }
 
@@ -189,16 +197,16 @@ export namespace HumanArmTrajectoryRetime {
       x: readonly (readonly (readonly number[])[])[],
       timed: IHumanPathParameterizationTimed,
     ): number[][][] => {
-    const least: number = timed.times[timed.times.length - 1]!;
-    const ratio: number = least / span;
+      const least: number = timed.times[timed.times.length - 1]!;
+      const ratio: number = least / span;
     // The times every arm will sample, after the scale t' = (t - s0) · ratio.
-    const segment: (t: number) => number =
+      const segment: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareSegment(
         timed.times.length,
         (index: number): number => timed.times[index]!,
         "next",
       );
-    const at: number[] = s.map((t: number): number => {
+      const at: number[] = s.map((t: number): number => {
       const tau: number = (t - s[0]!) * ratio;
       const interval: number = segment(tau);
       const dt: number = tau - timed.times[interval]!;
@@ -208,8 +216,8 @@ export namespace HumanArmTrajectoryRetime {
         0.5 * dt * dt * timed.accelerations[interval]!
       );
     });
-    const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
-    return x.map(
+      const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
+      return x.map(
       (arm: readonly (readonly number[])[], a: number): number[][] => {
         const positions: (t: number) => HumanArmTrajectoryKnots.IPosition =
           curves(arm, rates.velocities[a]!, rates.accelerations[a]!);
@@ -277,41 +285,41 @@ export namespace HumanArmTrajectoryRetime {
       x: readonly (readonly (readonly number[])[])[],
       failing: readonly boolean[],
     ): ITransports => {
-    const out: number[][][] = x.map(
-      (arm: readonly (readonly number[])[]): number[][] =>
-        arm.map((q: readonly number[]): number[] => [...q]),
-    );
-    let ratio: number = 0;
-    for (const { from, to, span, timing, retimed, slower } of legs) {
-      let fails: boolean = false;
-      for (let k: number = from; k <= to; ++k) if (failing[k]) fails = true;
-      if (fails) {
-        const own: number[][][] = out.map(
-          (arm: number[][]): number[][] => arm.slice(from, to + 1),
-        );
-        if (to - from === 1) {
+      const out: number[][][] = x.map(
+        (arm: readonly (readonly number[])[]): number[][] =>
+          arm.map((q: readonly number[]): number[] => [...q]),
+      );
+      let ratio: number = 0;
+      for (const { from, to, span, timing, retimed, slower } of legs) {
+        let fails: boolean = false;
+        for (let k: number = from; k <= to; ++k) if (failing[k]) fails = true;
+        if (fails) {
+          const own: number[][][] = out.map((arm: number[][]): number[][] =>
+            arm.slice(from, to + 1),
+          );
+          if (to - from === 1) {
           // One interval between pinned waypoints, a hold's step: no path is
           // left to retime, and the span its probes need is their speed over
           // the pace (`prepareReadHumanArmPaceSlower`).
-          ratio = Math.max(ratio, slower!(own));
-          continue;
-        }
-        const timed: ITiming = timing(own);
-        const least: number =
+            ratio = Math.max(ratio, slower!(own));
+            continue;
+          }
+          const timed: ITiming = timing(own);
+          const least: number =
           timed.timed.times[timed.timed.times.length - 1]!;
-        if (timed.status !== "ok" || least === Infinity)
+          if (timed.status !== "ok" || least === Infinity)
           return { ratio: Infinity, x: out };
-        ratio = Math.max(ratio, least / span);
-        if (least <= span) {
-          const slowed: number[][][] = retimed(own, timed.timed);
-          out.forEach((arm: number[][], a: number): void => {
+          ratio = Math.max(ratio, least / span);
+          if (least <= span) {
+            const slowed: number[][][] = retimed(own, timed.timed);
+            out.forEach((arm: number[][], a: number): void => {
             for (let k: number = from + 1; k < to; ++k)
               arm[k] = slowed[a]![k - from]!;
           });
+          }
         }
       }
-    }
-    return { ratio, x: out };
+      return { ratio, x: out };
     };
   }
 

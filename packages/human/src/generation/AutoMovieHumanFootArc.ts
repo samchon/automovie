@@ -102,10 +102,10 @@ export namespace AutoMovieHumanFootArc {
       j: IAutoMovieHumanFootArc.IJet,
     ): IAutoMovieArcLengthJet {
       return ({
-      point: [...j.point],
-      tangent: [...j.tangent],
-      curvature: [j.curvature * j.tangent[1], -j.curvature * j.tangent[0]],
-    });
+        point: [...j.point],
+        tangent: [...j.tangent],
+        curvature: [j.curvature * j.tangent[1], -j.curvature * j.tangent[0]],
+      });
     }
     const first: ReturnType<typeof AutoMovieHumanSeam.adopt> =
       AutoMovieHumanSeam.adopt(arcJet(j0), speed);

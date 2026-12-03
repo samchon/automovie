@@ -144,8 +144,13 @@ export namespace AutoMovieEngineMotionJet {
       return refuse("size", "direction", 0, "Give the swim a nonzero direction.");
 
     const origin: IAutoMovieVector3 = { ...props.origin };
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(props.direction);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween({ x: 0, y: 0, z: 1 }, direction);
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      props.direction,
+    );
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
+      { x: 0, y: 0, z: 1 },
+      direction,
+    );
     const power: number = period * props.contraction;
     const refill: number = period * props.refill;
     const glide: number = period - power;
@@ -165,20 +170,26 @@ export namespace AutoMovieEngineMotionJet {
     }
     function powerDistance(entry: number, seconds: number, rise: number): number {
       const x: number = rate * seconds;
-      const logCosh: number = x < 20 ? Math.log1p(Math.sinh(x) ** 2) / 2 :
-        x + Math.log1p(Math.exp(-2 * x)) - Math.LN2;
+      const logCosh: number = x < 20
+        ? Math.log1p(Math.sinh(x) ** 2) / 2
+        : x + Math.log1p(Math.exp(-2 * x)) - Math.LN2;
       return (logCosh + Math.log1p(entry * rise)) / drag;
     }
     const stroke: number = powerDistance(inlet, power, tangent);
-    const coast = AutoMovieEngineMotionBallistic.prepareDragCoast(powerSpeed(inlet, tangent), drag);
+    const coast = AutoMovieEngineMotionBallistic.prepareDragCoast(
+      powerSpeed(inlet, tangent),
+      drag,
+    );
     const stride: number = stroke + coast(glide).distance;
     const end: number = start + count * period;
     const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = [];
     for (let k = 0; k < count; ++k) {
       const begin: number = start + k * period;
-      instants.push({ time: begin, label: "contract" + k },
+      instants.push(
+        { time: begin, label: "contract" + k },
         { time: begin + power, label: "refill" + k },
-        { time: begin + power + refill, label: "coast" + k });
+        { time: begin + power + refill, label: "coast" + k },
+      );
     }
     let read: (t: number) => IAutoMovieMotionFrameSample = at;
     if (reverseAt !== undefined && thrust !== 0) {
@@ -201,10 +212,21 @@ export namespace AutoMovieEngineMotionJet {
         const strokeEnd: IAxialState = powered(power);
         const sign: number = Math.sign(strokeEnd.speed);
         const glideAt: (seconds: number) => AutoMovieEngineMotionBallistic.ICoast =
-          AutoMovieEngineMotionBallistic.prepareDragCoast(Math.abs(strokeEnd.speed), drag);
+          AutoMovieEngineMotionBallistic.prepareDragCoast(
+            Math.abs(strokeEnd.speed),
+            drag,
+          );
         const begin: number = instants[3 * k]!.time;
         const cutoff: number = instants[3 * k + 1]!.time;
-        pulses.push({ begin, cutoff, position, powered, stroke: strokeEnd.distance, sign, glideAt });
+        pulses.push({
+          begin,
+          cutoff,
+          position,
+          powered,
+          stroke: strokeEnd.distance,
+          sign,
+          glideAt,
+        });
         const last: AutoMovieEngineMotionBallistic.ICoast = glideAt(glide);
         position += strokeEnd.distance + sign * last.distance;
         entry = sign * last.speed;
@@ -213,7 +235,8 @@ export namespace AutoMovieEngineMotionJet {
       const finish: number = prefix - position;
       const segment: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
         pulses.length + 1,
-        (index: number): number => index < pulses.length ? pulses[index]!.begin : end,
+        (index: number): number =>
+          index < pulses.length ? pulses[index]!.begin : end,
         "next",
       );
       return (t: number): IAxialMotion => {
@@ -223,8 +246,12 @@ export namespace AutoMovieEngineMotionJet {
         const draw: IAxialState = contracting
           ? pulse.powered(t - pulse.begin)
           : pulse.glideAt(t - pulse.cutoff);
-        const advance: number = contracting ? draw.distance : pulse.stroke + pulse.sign * draw.distance;
-        const velocity: number = contracting ? draw.speed : pulse.sign * draw.speed;
+        const advance: number = contracting
+          ? draw.distance
+          : pulse.stroke + pulse.sign * draw.distance;
+        const velocity: number = contracting
+          ? draw.speed
+          : pulse.sign * draw.speed;
         return {
           distance: prefix - (pulse.position + advance),
           speed: -velocity,
@@ -239,7 +266,9 @@ export namespace AutoMovieEngineMotionJet {
       // Integrate dv/dt = thrust + drag * v² while velocity is negative.
       // After the zero crossing the ordinary hyperbolic power stroke resumes.
       const stop: number = signed < 0 ? Math.atan(-signed) / rate : 0;
-      const brake: number = signed < 0 ? -Math.log1p(signed ** 2) / (2 * drag) : 0;
+      const brake: number = signed < 0
+        ? -Math.log1p(signed ** 2) / (2 * drag)
+        : 0;
       return (seconds: number): IAxialState => {
         if (seconds === 0) return { distance: 0, speed: incoming };
         if (seconds < stop) {
@@ -266,7 +295,9 @@ export namespace AutoMovieEngineMotionJet {
       if (closing === 0) return 0;
       const cycles: number = turns(t);
       const phase: number = (cycles - Math.floor(cycles)) * period;
-      const fraction: number = phase < power ? phase / power : Math.max(0, 1 - (phase - power) / refill);
+      const fraction: number = phase < power
+        ? phase / power
+        : Math.max(0, 1 - (phase - power) / refill);
       return fraction * (2 - closing) / (1 + Math.sqrt(Math.max(0, 1 - areaLoss * fraction)));
     }
     function at(t: number): IAutoMovieMotionFrameSample {
@@ -283,7 +314,9 @@ export namespace AutoMovieEngineMotionJet {
           distance += powerDistance(inlet, phase, rise);
           acceleration = thrust - drag * speed ** 2;
         } else {
-          const sample: AutoMovieEngineMotionBallistic.ICoast = coast(phase - power);
+          const sample: AutoMovieEngineMotionBallistic.ICoast = coast(
+            phase - power,
+          );
           speed = sample.speed;
           distance += stroke + sample.distance;
           acceleration = -drag * speed ** 2;
@@ -293,13 +326,31 @@ export namespace AutoMovieEngineMotionJet {
     }
     function frame(distance: number, speed: number, acceleration: number): IAutoMovieMotionFrameSample {
       return {
-        transform: { position: AutoMovieEngineVector3.addScaled(origin, direction, distance), rotation: { ...rotation } },
+        transform: {
+          position: AutoMovieEngineVector3.addScaled(
+            origin,
+            direction,
+            distance,
+          ),
+          rotation: { ...rotation },
+        },
         velocity: AutoMovieEngineVector3.scale(direction, speed),
         acceleration: AutoMovieEngineVector3.scale(direction, acceleration),
         angularVelocity: { x: 0, y: 0, z: 0 },
       };
     }
-    return { success: true, value: { start, end, stride, instants, turns, closing: excursion, at: read } };
+    return {
+      success: true,
+      value: {
+        start,
+        end,
+        stride,
+        instants,
+        turns,
+        closing: excursion,
+        at: read,
+      },
+    };
   }
 }
 

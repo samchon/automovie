@@ -1,4 +1,9 @@
-import { AutoMovieEngineLoftSectionNative, AutoMovieEngineLoftViewRead, AutoMovieEngineLoftViewSource, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftSectionNative,
+  AutoMovieEngineLoftViewRead,
+  AutoMovieEngineLoftViewSource,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadLipContact,
@@ -92,7 +97,12 @@ export namespace AutoMovieHumanHeadLipContact {
       const second: number =
         (local.tt[0] * local.t[1] - local.t[0] * local.tt[1]) / local.t[1] ** 3;
       const result =
-        AutoMovieEngineConstruction.loftViewWorldJet(source, parent.axis, y, phase);
+        AutoMovieEngineConstruction.loftViewWorldJet(
+          source,
+          parent.axis,
+          y,
+          phase,
+        );
       let derivatives: IField["derivatives"] = null;
       if (result.success && result.value.v[2] !== 0) {
         const world = result.value;

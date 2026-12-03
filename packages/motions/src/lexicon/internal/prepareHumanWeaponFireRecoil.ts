@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -23,11 +26,21 @@ export function prepareHumanWeaponFireRecoil(
   edge: IAutoMovieVector3,
   rise: number,
 ): humanWeaponFireRecoil.IRecoil {
-  const bore: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, axis);
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(bore, { x: 0, y: 1, z: 0 });
+  const bore: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    axis,
+  );
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(bore, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   const about: IAutoMovieVector3 =
     AutoMovieEngineVector3.length(across) < 1e-6
-      ? AutoMovieEngineQuaternion.rotateVector(rotation, AutoMovieEngineVector3.cross(axis, edge))
+      ? AutoMovieEngineQuaternion.rotateVector(
+          rotation,
+          AutoMovieEngineVector3.cross(axis, edge),
+        )
       : AutoMovieEngineVector3.normalize(across);
   const turning: (angle: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(about);

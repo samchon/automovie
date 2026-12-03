@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
-import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 /*
  * A contact's positional correction (Mueller et al. 2020, section 3.3.1)

@@ -9,11 +9,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { WALK_TICK } from "../../../../../packages/motions/src/compose/locomotion/WALK_TICK";
-import { runGait } from "../../../../../packages/motions/src/compose/locomotion/runGait";
-import {
-  prepareWalkLocomoteGround,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLocomoteGround";
 import type {
   IWalkLocomoteGroundContext,
 } from "../../../../../packages/motions/src/compose/locomotion/IWalkLocomoteGroundContext";
@@ -26,6 +21,11 @@ import type {
 import type {
   IWalkStepFootScheduled,
 } from "../../../../../packages/motions/src/compose/locomotion/IWalkStepFootScheduled";
+import { WALK_TICK } from "../../../../../packages/motions/src/compose/locomotion/WALK_TICK";
+import {
+  prepareWalkLocomoteGround,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLocomoteGround";
+import { runGait } from "../../../../../packages/motions/src/compose/locomotion/runGait";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
@@ -158,8 +158,15 @@ export async function test_motions_actions_walk_ground_claims(): Promise<void> {
         nclose(nested!.settle(t, feet).root.y, -0.06, 1e-3),
     );
   }
-  TestValidator.equals("preparation evaluates both ends of every claim", [4, 4], prepared);
-  TestValidator.equals("playback reuses the prepared claims", prepared, [outerClaims, nestedClaims]);
+  TestValidator.equals(
+    "preparation evaluates both ends of every claim",
+    [4, 4],
+    prepared,
+  );
+  TestValidator.equals("playback reuses the prepared claims", prepared, [
+    outerClaims,
+    nestedClaims,
+  ]);
 
   TestValidator.predicate(
     "an unprepared future swing refuses at the first stance read",

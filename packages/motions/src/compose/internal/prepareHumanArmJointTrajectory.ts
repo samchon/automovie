@@ -11,15 +11,15 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
+import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
+import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanArmJointCarry } from "./prepareHumanArmJointCarry";
 import { writeHumanArms } from "./writeHumanArms";
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
-import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
-import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 
 /*
  * The knot trajectory of a joint-space carry (`motionHumanArmJointCarry`):

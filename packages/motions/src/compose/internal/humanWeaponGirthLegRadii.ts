@@ -1,6 +1,5 @@
-
-import type { IHumanWeaponGirthLegRadiiBody } from "./IHumanWeaponGirthLegRadiiBody";
 import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
+import type { IHumanWeaponGirthLegRadiiBody } from "./IHumanWeaponGirthLegRadiiBody";
 
 /*
  * The girths of a striking limb's capsules: the radii a shown leg's and a shown

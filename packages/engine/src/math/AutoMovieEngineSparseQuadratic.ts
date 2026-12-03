@@ -239,18 +239,22 @@ export namespace AutoMovieEngineSparseQuadratic {
           values,
           b,
           normb,
-          edges: edgeSlots.map(({ row, column, at }): IQuadraticEdge => ({
-            row,
-            column,
-            value: p[at]!,
-          })),
+          edges: edgeSlots.map(
+            ({ row, column, at }): IQuadraticEdge => ({
+              row,
+              column,
+              value: p[at]!,
+            }),
+          ),
           p: Float64Array.from(diagonal, (at) => (at < 0 ? 0 : p[at]!)),
           q,
           normq: q.reduce((norm, value) => Math.max(norm, Math.abs(value)), 0),
         },
         rowScales,
       );
-      const factor: IAutoMovieCreateQuadraticFactor.IResult = conic.factor(scaled);
+      const factor: IAutoMovieCreateQuadraticFactor.IResult = conic.factor(
+        scaled,
+      );
       return {
         p,
         a,

@@ -4,9 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of a few trigonometric terms. */
-const ROUNDING: number = 1e-12;
-
 /**
  * `openingArc` is the circular arc a bulge puts on a chord: bulge is
  * `tan(sweep / 4)`, so bulge 1 is a half circle.
@@ -57,3 +54,6 @@ export function test_engine_drawing_opening_arc(): void {
     null,
   );
 }
+
+/** Rounding of a few trigonometric terms. */
+const ROUNDING: number = 1e-12;

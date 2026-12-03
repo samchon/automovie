@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
+
 import type { IHumanGraspFrame } from "./IHumanGraspFrame";
-import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
+import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 
 /*
  * Prepare a body's hand and one authored target for wrist goals at turns

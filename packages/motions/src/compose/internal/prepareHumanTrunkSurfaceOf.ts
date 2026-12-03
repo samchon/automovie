@@ -1,5 +1,8 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
 

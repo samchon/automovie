@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -10,15 +11,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
+import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK";
+import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
+import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
+import { prepareHumanJointRom } from "./prepareHumanJointRom";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareSolveHumanArmClearing } from "./prepareSolveHumanArmClearing";
 import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
-import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
-import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareHumanJointRom } from "./prepareHumanJointRom";
-import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
-import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The room a forearm needs beside its own trunk and beside the other arm.

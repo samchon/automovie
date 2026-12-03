@@ -1,7 +1,7 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,

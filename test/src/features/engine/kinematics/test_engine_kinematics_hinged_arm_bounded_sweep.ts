@@ -3,8 +3,8 @@ import {
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
-  IAutoMovieHingedArticulation,
   IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedArticulation,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";

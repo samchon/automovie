@@ -134,8 +134,8 @@ export async function test_motions_authoring_intercept_placed_flight(): Promise<
       1e-9,
     ),
   );
-  const { error: failure }: ReturnType<typeof observeThrownValue> = observeThrownValue(() =>
-    AutoMovieMotionHumanIntercept.solve(placed(invalid), window),
+  const { error: failure }: ReturnType<typeof observeThrownValue> = observeThrownValue(
+    () => AutoMovieMotionHumanIntercept.solve(placed(invalid), window),
   );
   TestValidator.predicate(
     "an invalid visible release still refuses at admission",

@@ -18,11 +18,6 @@ const ROUNDING: number = 1e-9;
 const TRUNK: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 const HEAD: readonly AutoMovieHumanoidBone[] = ["neck", "head"];
 
-/** A joint's ranges. */
-type Range = NonNullable<
-  ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
->;
-
 /**
  * `prepareHumanTrunkPoseTurned` turns the trunk toward a side by a share of its
  * range: the spine and the chest each bend to the side (abduction toward its
@@ -150,3 +145,8 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
     agree(read(turnLeft(upright, 0)), read(upright)),
   );
 }
+
+/** A joint's ranges. */
+type Range = NonNullable<
+  ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
+>;

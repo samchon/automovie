@@ -1,8 +1,17 @@
-import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HumanFootRotation } from "./HumanFootRotation";
+import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 
 /*
  * The foot placed by pivoting about a sole point fixed on the floor.

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPosture,
 } from "@automovie/interface";
+
 import type { IWalkStrideFlight } from "./IWalkStrideFlight";
 import { walkStrideToesOf as toesOf } from "./walkStrideToesOf";
 

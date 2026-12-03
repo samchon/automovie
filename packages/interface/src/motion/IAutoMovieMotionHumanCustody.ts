@@ -3,7 +3,6 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
-import type { IAutoMovieMotionHumanSelectiveSetDown } from "./IAutoMovieMotionHumanSelectiveSetDown";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type {
   IAutoMovieMotionFrameTargetSite,
@@ -51,6 +50,7 @@ import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHando
 import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionHumanSelectiveSetDown } from "./IAutoMovieMotionHumanSelectiveSetDown";
 import type { IAutoMovieMotionPropLaunchAimSpeed } from "./IAutoMovieMotionPropLaunchAimSpeed";
 
 /**

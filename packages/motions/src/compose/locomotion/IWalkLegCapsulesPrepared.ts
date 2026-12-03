@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanAuditTangleModel } from "@automovie/interface";
+
 import type { IWalkLegCapsulesCapsule } from "./IWalkLegCapsulesCapsule";
 import type { IWalkLegCapsulesLeg } from "./IWalkLegCapsulesLeg";
 import type { IWalkLegCapsulesPair } from "./IWalkLegCapsulesPair";

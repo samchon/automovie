@@ -1,6 +1,3 @@
-import {
-  admitForgedCastEntries
-} from "../../../../../packages/engine/src/film/internal/admitForgedCastEntries";
 import type {
   IAutoMovieCastMember,
   IAutoMovieForgeEntry,
@@ -9,6 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  admitForgedCastEntries,
+} from "../../../../../packages/engine/src/film/internal/admitForgedCastEntries";
 import { createModel } from "../../internal/fixtures";
 
 /**

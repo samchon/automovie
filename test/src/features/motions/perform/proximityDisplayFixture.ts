@@ -93,7 +93,9 @@ export namespace proximityDisplayFixture {
     const { body, prepareBones } = performance.preparePerformer(subject);
     const frame = body.surfaces.regions.seat;
     const bones = prepareBones([frame.bone]);
-    const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame);
+    const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      frame,
+    );
     return (time: number): IAutoMovieVector3 =>
       place(bones(time)[AutoMovieEngineBoneIndex[frame.bone]]!).point;
   }

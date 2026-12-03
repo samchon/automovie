@@ -87,7 +87,12 @@ export namespace AutoMovieRecoveryBezierFit {
       if (!input.closed && at === 0) return unit(AutoMovieEngineCurveMath64.sub(points[1]!, points[0]!));
       if (!input.closed && at === n - 1)
         return unit(AutoMovieEngineCurveMath64.sub(points[n - 1]!, points[n - 2]!));
-      return unit(AutoMovieEngineCurveMath64.sub(source[(at + 1) % n]!, source[(at + n - 1) % n]!));
+      return unit(
+        AutoMovieEngineCurveMath64.sub(
+          source[(at + 1) % n]!,
+          source[(at + n - 1) % n]!,
+        ),
+      );
     }
     const work: IFitWorkItem[] = [];
     for (let k: number = ordered.length - 2; k >= 0; k--) {
@@ -97,10 +102,14 @@ export namespace AutoMovieRecoveryBezierFit {
         first,
         last,
         left: declared.has(first % n)
-          ? unit(AutoMovieEngineCurveMath64.sub(points[first + 1]!, points[first]!))
+          ? unit(
+              AutoMovieEngineCurveMath64.sub(points[first + 1]!, points[first]!),
+            )
           : tangent(first),
         right: declared.has(last % n)
-          ? unit(AutoMovieEngineCurveMath64.sub(points[last - 1]!, points[last]!))
+          ? unit(
+              AutoMovieEngineCurveMath64.sub(points[last - 1]!, points[last]!),
+            )
           : AutoMovieEngineCurveMath64.scale(tangent(last % n), -1),
       });
     }
@@ -253,8 +262,14 @@ export namespace AutoMovieRecoveryBezierFit {
     for (let i: number = 0; i < p.length; i++) {
       const t: number = u[i]!,
         s: number = 1 - t;
-      const a: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(left, 3 * t * s * s),
-        b: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(right, 3 * t * t * s);
+      const a: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
+        left,
+        3 * t * s * s,
+      ),
+        b: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
+          right,
+          3 * t * t * s,
+        );
       const residual: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
         p[i]!,
         AutoMovieEngineCurveMath64.add(
@@ -285,8 +300,14 @@ export namespace AutoMovieRecoveryBezierFit {
     return {
       controls: [
         start,
-        AutoMovieEngineCurveMath64.add(start, AutoMovieEngineCurveMath64.scale(left, alpha)),
-        AutoMovieEngineCurveMath64.add(end, AutoMovieEngineCurveMath64.scale(right, beta)),
+        AutoMovieEngineCurveMath64.add(
+          start,
+          AutoMovieEngineCurveMath64.scale(left, alpha),
+        ),
+        AutoMovieEngineCurveMath64.add(
+          end,
+          AutoMovieEngineCurveMath64.scale(right, beta),
+        ),
         end,
       ],
       fallback,

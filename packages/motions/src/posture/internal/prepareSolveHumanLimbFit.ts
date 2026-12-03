@@ -12,21 +12,21 @@ import type {
 
 import { HumanArmMirror } from "./HumanArmMirror";
 import { HumanLimbFitFrame } from "./HumanLimbFitFrame";
-import { frameHumanLimbPose } from "./frameHumanLimbPose";
+import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
+import type { IHumanLimbView } from "./IHumanLimbView";
+import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
 import { frameHumanLimbGoal } from "./frameHumanLimbGoal";
 import { frameHumanLimbPoint } from "./frameHumanLimbPoint";
+import { frameHumanLimbPose } from "./frameHumanLimbPose";
 import { mirrorHumanJoint } from "./mirrorHumanJoint";
 import { mirrorHumanLimb } from "./mirrorHumanLimb";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "./mirrorHumanPose";
 import { mirrorHumanSide } from "./mirrorHumanSide";
-import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
 import { prepareHumanLimbView } from "./prepareHumanLimbView";
 import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
-import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
 import { prepareSolveHumanLimbChain } from "./prepareSolveHumanLimbChain";
-import type { IHumanLimbView } from "./IHumanLimbView";
 
 /*
  * Solve one limb fit directly, every time, with no memory of earlier fits.
@@ -96,9 +96,7 @@ export function prepareSolveHumanLimbFit({
 
     // The image is read through a fresh reader of its own, so neither the
     // pose's rows nor its image's are recomputed for the other's sake.
-    const image: IAutoMoviePose = left
-      ? mirrorHumanPose(view.pose)
-      : view.pose;
+    const image: IAutoMoviePose = left ? mirrorHumanPose(view.pose) : view.pose;
     const asked: IAutoMovieHumanLimbGoal = left
       ? mirrorHumanLimbGoal(goal)
       : goal;

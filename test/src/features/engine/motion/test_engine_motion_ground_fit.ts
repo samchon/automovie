@@ -189,11 +189,14 @@ export function test_engine_motion_ground_fit(): void {
     y: 4,
     z: 0,
   });
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
+  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 1,
+      z: 0,
+    },
+  );
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
     { x: 0, y: 0, z: 1 },

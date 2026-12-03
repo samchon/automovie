@@ -8,14 +8,15 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareJumpFlightSolve } from "./prepareJumpFlightSolve";
-import { type IJumpFlightFlight } from "./IJumpFlightFlight";
-import type { jumpLanding } from "./jumpLanding";
-import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
-import type { IJumpStateState } from "./IJumpStateState";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IJumpCaptureCapture } from "./IJumpCaptureCapture";
+import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
+import { type IJumpFlightFlight } from "./IJumpFlightFlight";
+import type { IJumpStateState } from "./IJumpStateState";
+import type { jumpLanding } from "./jumpLanding";
+import { prepareJumpFlightSolve } from "./prepareJumpFlightSolve";
 
 /*
  * A jump's ballistics and the landing's capture (`jump.plan`): the centre of
@@ -46,9 +47,7 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
   // Ballistics and free goals inherit these same achieved endpoint poses.
   const readMassBones: IHumanPoseBones = preparePoseBones(
     body,
-    model.segments.map(
-      (segment): AutoMovieHumanoidBone => segment.bone,
-    ),
+    model.segments.map((segment): AutoMovieHumanoidBone => segment.bone),
   );
   const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
     AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);

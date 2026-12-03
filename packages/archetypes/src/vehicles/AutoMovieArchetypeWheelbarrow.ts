@@ -26,7 +26,12 @@ export namespace AutoMovieArchetypeWheelbarrow {
     AutoMovieArchetypeWheelbarrow.Affordance,
     AutoMovieArchetypeWheelbarrow.Dimension
   > {
-    return buildCartConstruction("wheelbarrow", params, seed, buildCartWheelbarrow);
+    return buildCartConstruction(
+      "wheelbarrow",
+      params,
+      seed,
+      buildCartWheelbarrow,
+    );
   }
 
   /**

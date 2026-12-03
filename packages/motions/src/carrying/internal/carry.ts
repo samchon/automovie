@@ -86,7 +86,13 @@ export function carry(
   // A tenth of the body's mass when the author names none, the contract's
   // default (`IAutoMovieMotionHumanCarry.IParams.load`).
   const load: number = p.load ?? 0.1;
-  AutoMovieMotionHumanRefusal.Bound.within("load", load, 0, 0.25, "of the body's mass");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "load",
+    load,
+    0,
+    0.25,
+    "of the body's mass",
+  );
 
   // The walk: to the point, facing along the way, slowed by a held load.
   const manner: IAutoMovieMotionManner = {
@@ -301,7 +307,11 @@ function places(
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieMotionFrameTarget {
-    return { type: "offset", of: { type: "root" }, transform: { position, rotation } };
+    return {
+      type: "offset",
+      of: { type: "root" },
+      transform: { position, rotation },
+    };
   }
   switch (how) {
     case "oneHand":
@@ -431,7 +441,6 @@ function rootPosition(hold: IHold): IAutoMovieVector3 {
     ? hold.target.transform.position
     : { x: 0, y: 0, z: 0 };
 }
-
 
 /*
  * The sides.

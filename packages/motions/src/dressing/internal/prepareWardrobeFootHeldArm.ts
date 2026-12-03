@@ -3,8 +3,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
@@ -16,16 +16,16 @@ import type {
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
+import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
+import { mirrorHumanArmTrajectory } from "../../posture/internal/mirrorHumanArmTrajectory";
+import { prepareDecodeHumanArm } from "../../posture/internal/prepareDecodeHumanArm";
+import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "../../posture/internal/prepareHumanArmTrajectoryContactCircle";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../posture/internal/prepareHumanArmTrajectoryContext";
-import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { prepareDecodeHumanArm } from "../../posture/internal/prepareDecodeHumanArm";
-import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";
-import { mirrorHumanArmTrajectory } from "../../posture/internal/mirrorHumanArmTrajectory";
 import { preparePlaceHumanArm } from "../../posture/internal/preparePlaceHumanArm";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 

@@ -84,26 +84,32 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
       )
         expected.push([a, b].sort(compareText).join("|"));
 
-  const simple: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-    parts,
-    geometry,
-    seconds: 0,
-    maxComparisons: 200,
-  });
-  const refined: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-    parts,
-    geometry,
-    seconds: 0,
-    maxComparisons: 200,
-    refinement: "region",
-  });
-  const reordered: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-    parts: parts.slice().reverse(),
-    geometry,
-    seconds: 0,
-    maxComparisons: 200,
-    refinement: "region",
-  });
+  const simple: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+    {
+      parts,
+      geometry,
+      seconds: 0,
+      maxComparisons: 200,
+    },
+  );
+  const refined: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+    {
+      parts,
+      geometry,
+      seconds: 0,
+      maxComparisons: 200,
+      refinement: "region",
+    },
+  );
+  const reordered: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+    {
+      parts: parts.slice().reverse(),
+      geometry,
+      seconds: 0,
+      maxComparisons: 200,
+      refinement: "region",
+    },
+  );
   TestValidator.equals(
     "simple search matches exhaustive sphere oracle",
     simple.findings
@@ -143,17 +149,19 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
   );
 
   const box: IAutoMovieVector3 = { x: 0.5, y: 0.5, z: 0.5 };
-  const inside: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-    parts: [
-      shapePart("box", 0, { kind: "box", halfExtents: box }),
-      shapePart("contents", 0.125, { kind: "sphere", radius: 0.125 }),
-      shapePart("remote", 2, { kind: "sphere", radius: 0.125 }),
-      shapePart("tangent", 0.75, { kind: "sphere", radius: 0.25 }),
-    ],
-    geometry,
-    seconds: 0,
-    maxComparisons: 50,
-  });
+  const inside: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+    {
+      parts: [
+        shapePart("box", 0, { kind: "box", halfExtents: box }),
+        shapePart("contents", 0.125, { kind: "sphere", radius: 0.125 }),
+        shapePart("remote", 2, { kind: "sphere", radius: 0.125 }),
+        shapePart("tangent", 0.75, { kind: "sphere", radius: 0.25 }),
+      ],
+      geometry,
+      seconds: 0,
+      maxComparisons: 50,
+    },
+  );
   TestValidator.equals(
     "containment and tangency are distinct",
     inside.findings.map(({ first, second, status }) => ({
@@ -205,13 +213,15 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
     [0.5, "confirmed"],
   ];
   for (const [seconds, status] of instants) {
-    const actual: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-      parts: held,
-      geometry,
-      seconds,
-      allowances,
-      maxComparisons: 50,
-    });
+    const actual: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+      {
+        parts: held,
+        geometry,
+        seconds,
+        allowances,
+        maxComparisons: 50,
+      },
+    );
     TestValidator.equals(
       `named permission at ${seconds} seconds`,
       actual.findings.map(
@@ -221,13 +231,15 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
     );
   }
 
-  const scoped: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-    parts: held,
-    geometry,
-    seconds: 0.125,
-    allowances: [{ ...allowances[0]!, firstJoints: ["finger"] }],
-    maxComparisons: 50,
-  });
+  const scoped: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+    {
+      parts: held,
+      geometry,
+      seconds: 0.125,
+      allowances: [{ ...allowances[0]!, firstJoints: ["finger"] }],
+      maxComparisons: 50,
+    },
+  );
   TestValidator.equals(
     "a joint-scoped window never relaxes whole-part shapes",
     scoped.findings.map(
@@ -292,18 +304,20 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
       bounds: { min: { x: 4.5, y: -1, z: -1 }, max: { x: 5.5, y: 1, z: 1 } },
     },
   };
-  const candidate: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-    parts: [
-      proxy,
-      proxyTarget,
-      bounds,
-      shapePart("enclosed", 5, { kind: "sphere", radius: 0.5 }),
-      { id: "unsupported", geometry: null },
-    ],
-    geometry,
-    seconds: 0,
-    maxComparisons: 50,
-  });
+  const candidate: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+    {
+      parts: [
+        proxy,
+        proxyTarget,
+        bounds,
+        shapePart("enclosed", 5, { kind: "sphere", radius: 0.5 }),
+        { id: "unsupported", geometry: null },
+      ],
+      geometry,
+      seconds: 0,
+      maxComparisons: 50,
+    },
+  );
   TestValidator.equals(
     "proxy witness and bounds-only evidence are separate",
     candidate.findings.map(({ first, second, status, basis }) => ({
@@ -333,12 +347,14 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
     ["unsupported"],
   );
 
-  const proxyMiss: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-    parts: [proxy, shapePart("remote", -2, { kind: "sphere", radius: 0.5 })],
-    geometry,
-    seconds: 0,
-    maxComparisons: 50,
-  });
+  const proxyMiss: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+    {
+      parts: [proxy, shapePart("remote", -2, { kind: "sphere", radius: 0.5 })],
+      geometry,
+      seconds: 0,
+      maxComparisons: 50,
+    },
+  );
   TestValidator.equals(
     "even a disjoint proxy leaves displayed geometry unverified",
     { proxies: proxyMiss.proxyParts, findings: proxyMiss.findings },
@@ -357,15 +373,17 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
       group: cord,
     }),
   );
-  const enclosedMiss: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-    parts: [
-      ...segments,
-      shapePart("post", 12, { kind: "sphere", radius: 0.5 }),
-    ],
-    geometry,
-    seconds: 0,
-    maxComparisons: 50,
-  });
+  const enclosedMiss: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+    {
+      parts: [
+        ...segments,
+        shapePart("post", 12, { kind: "sphere", radius: 0.5 }),
+      ],
+      geometry,
+      seconds: 0,
+      maxComparisons: 50,
+    },
+  );
   TestValidator.equals(
     "separated enclosing solids prove clearance and skip their own body's pairs",
     {
@@ -375,15 +393,17 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
     },
     { findings: [], proxies: [], groups: [cord] },
   );
-  const enclosedHit: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-    parts: [
-      ...segments,
-      shapePart("post", 10.75, { kind: "sphere", radius: 0.5 }),
-    ],
-    geometry,
-    seconds: 0,
-    maxComparisons: 50,
-  });
+  const enclosedHit: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+    {
+      parts: [
+        ...segments,
+        shapePart("post", 10.75, { kind: "sphere", radius: 0.5 }),
+      ],
+      geometry,
+      seconds: 0,
+      maxComparisons: 50,
+    },
+  );
   TestValidator.equals(
     "an enclosing overlap stays below displayed confirmation",
     enclosedHit.findings.map(({ first, second, status, basis }) => ({
@@ -408,12 +428,14 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
     ],
   );
 
-  const budget: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
-    parts: [proxy, proxyTarget],
-    geometry,
-    seconds: 0,
-    maxComparisons: 2,
-  });
+  const budget: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision(
+    {
+      parts: [proxy, proxyTarget],
+      geometry,
+      seconds: 0,
+      maxComparisons: 2,
+    },
+  );
   TestValidator.equals(
     "zero narrow work cannot establish a clean result",
     {
@@ -509,7 +531,10 @@ function checkPlacedShapeReuse(
       geometry: injected,
     });
   assert.deepEqual(forwarded, native);
-  assert.deepEqual(calls, targets.map(({ id }) => id));
+  assert.deepEqual(
+    calls,
+    targets.map(({ id }) => id),
+  );
   assert.ok(
     profileReads > singleReads,
     "forwarded requests retain ordinary native reads",
@@ -565,7 +590,10 @@ function shapePart(
             rotation: AutoMovieEngineQuaternion.identity(),
           },
         },
-        pose: { position: { x, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+        pose: {
+          position: { x, y: 0, z: 0 },
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
       },
     },
   };

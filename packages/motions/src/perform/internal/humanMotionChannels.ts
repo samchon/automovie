@@ -1,4 +1,10 @@
-import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPreparedAim, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPreparedAim,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
+
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 
 /*

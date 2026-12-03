@@ -14,13 +14,13 @@ import type {
 
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanBodySurface } from "./AutoMovieHumanBodySurface";
-import { AutoMovieHumanKnuckleSection } from "./AutoMovieHumanKnuckleSection";
 import "./AutoMovieHumanHandDigitChain";
 import "./AutoMovieHumanHandEvents";
 import "./AutoMovieHumanHandFingers";
 import "./AutoMovieHumanHandMap";
 import "./AutoMovieHumanHandPalm";
 import "./AutoMovieHumanHandSolve";
+import { AutoMovieHumanKnuckleSection } from "./AutoMovieHumanKnuckleSection";
 import { AutoMovieHumanHandSkinTargetsData } from "./internal/AutoMovieHumanHandSkinTargetsData";
 /**
  * What the solve's knuckle section, read on the chains, must measure for the
@@ -73,7 +73,11 @@ export namespace AutoMovieHumanHandSkinTargets {
         calibration.diagnostics,
       );
       function map(q: readonly [number, number, number]): Vec3 {
-        return AutoMovieHumanHandSkinTargetsData.handPoint(q, measures, law.wrist);
+        return AutoMovieHumanHandSkinTargetsData.handPoint(
+          q,
+          measures,
+          law.wrist,
+        );
       }
       const fingers: IAutoMovieHumanHandFinger[] = AutoMovieHumanHandSkinTargetsData.digitsOf(
         hand,

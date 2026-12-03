@@ -34,13 +34,21 @@ import { nclose, throwsError } from "../../internal/predicates";
  */
 export function test_engine_geometry_signed_mesh_sheet(): void {
   const solid: IAutoMovieMesh = createSignedOctahedron();
-  const cap: IAutoMovieMesh = { ...solid, indices: solid.indices!.slice(0, 12) };
-  const sheet = AutoMovieEngineGeometry.createSignedMeshQuery(cap, { boundary: "open" });
+  const cap: IAutoMovieMesh = {
+    ...solid,
+    indices: solid.indices!.slice(0, 12),
+  };
+  const sheet = AutoMovieEngineGeometry.createSignedMeshQuery(cap, {
+    boundary: "open",
+  });
 
   // 1.
   TestValidator.predicate("under", sheet([0, 0.5, 0]).signedDistance < 0);
   const above: IAutoMovieSignedMeshQueryHit = sheet([0, 2, 0]);
-  TestValidator.predicate("above", nclose(above.signedDistance, 1) && above.feature === "vertex");
+  TestValidator.predicate(
+    "above",
+    nclose(above.signedDistance, 1) && above.feature === "vertex",
+  );
   const rim: IAutoMovieSignedMeshQueryHit = sheet([0.55, 0.05, 0.55]);
   TestValidator.predicate(
     "rim edge",
@@ -51,14 +59,21 @@ export function test_engine_geometry_signed_mesh_sheet(): void {
   );
   TestValidator.equals(
     "rim flags",
-    [sheet([1.2, -0.1, 0]).boundary, above.boundary, sheet([0.2, 0.5, 0.2]).boundary],
+    [
+      sheet([1.2, -0.1, 0]).boundary,
+      above.boundary,
+      sheet([0.2, 0.5, 0.2]).boundary,
+    ],
     [true, false, false],
   );
 
   // 2.
   TestValidator.predicate(
     "closed contract",
-    throwsError((): unknown => AutoMovieEngineGeometry.createSignedMeshQuery(cap), "paired oppositely wound"),
+    throwsError(
+      (): unknown => AutoMovieEngineGeometry.createSignedMeshQuery(cap),
+      "paired oppositely wound",
+    ),
   );
   const reversed: number[] = [...cap.indices!];
   [reversed[0], reversed[1]] = [reversed[1]!, reversed[0]!];
@@ -73,7 +88,9 @@ export function test_engine_geometry_signed_mesh_sheet(): void {
 
   // 3.
   const closed = AutoMovieEngineGeometry.createSignedMeshQuery(solid);
-  const open = AutoMovieEngineGeometry.createSignedMeshQuery(solid, { boundary: "open" });
+  const open = AutoMovieEngineGeometry.createSignedMeshQuery(solid, {
+    boundary: "open",
+  });
   for (const p of [
     [0, 0, 0],
     [2, 0, 0],
@@ -81,5 +98,9 @@ export function test_engine_geometry_signed_mesh_sheet(): void {
     [-0.2, 0.9, 0.1],
   ])
     TestValidator.equals(`${p} alike`, open(p), closed(p));
-  TestValidator.equals("no rim", [closed([1.2, -0.1, 0]).boundary, open([1.2, -0.1, 0]).boundary], [false, false]);
+  TestValidator.equals(
+    "no rim",
+    [closed([1.2, -0.1, 0]).boundary, open([1.2, -0.1, 0]).boundary],
+    [false, false],
+  );
 }

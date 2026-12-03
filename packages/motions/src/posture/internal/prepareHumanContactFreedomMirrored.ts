@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionContactFreedom, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * A freedom's mirror image, its hand-frame directions reflected by the
@@ -15,30 +18,30 @@ export function prepareHumanContactFreedomMirrored(
   return (
     freedom: IAutoMovieMotionContactFreedom,
   ): IAutoMovieMotionContactFreedom => {
-  switch (freedom.type) {
-    case "fixed":
-      return freedom;
-    case "sphere":
-      return {
-        type: "sphere",
-        normal: flip(freedom.normal),
-        ...(freedom.round === undefined ? {} : { round: freedom.round }),
-      };
-    case "cylinder":
-      return {
-        type: "cylinder",
-        axis: flip(freedom.axis),
-        ...(freedom.slide === undefined ? {} : { slide: freedom.slide }),
-      };
-    case "hook":
-      return {
-        type: "hook",
-        axis: flip(freedom.axis),
-        across: flip(freedom.across),
-        diagonal: freedom.diagonal,
-      };
-    case "slab":
-      return {
+    switch (freedom.type) {
+      case "fixed":
+        return freedom;
+      case "sphere":
+        return {
+          type: "sphere",
+          normal: flip(freedom.normal),
+          ...(freedom.round === undefined ? {} : { round: freedom.round }),
+        };
+      case "cylinder":
+        return {
+          type: "cylinder",
+          axis: flip(freedom.axis),
+          ...(freedom.slide === undefined ? {} : { slide: freedom.slide }),
+        };
+      case "hook":
+        return {
+          type: "hook",
+          axis: flip(freedom.axis),
+          across: flip(freedom.across),
+          diagonal: freedom.diagonal,
+        };
+      case "slab":
+        return {
         type: "slab",
         normal: flip(freedom.normal),
         ...(freedom.turn === undefined
@@ -46,8 +49,8 @@ export function prepareHumanContactFreedomMirrored(
           : { turn: { from: -freedom.turn.to, to: -freedom.turn.from } }),
         ...(freedom.bias === undefined ? {} : { bias: -freedom.bias }),
       };
-    case "ring":
-      return {
+      case "ring":
+        return {
         type: "ring",
         axis: flip(freedom.axis),
         inward: flip(freedom.inward),
@@ -56,16 +59,16 @@ export function prepareHumanContactFreedomMirrored(
           ? {}
           : { arc: { from: -freedom.arc.to, to: -freedom.arc.from } }),
       };
-    case "path":
+      case "path":
       // A path's frame is in the world, read live; the grip mirrors it.
-      return freedom;
-    case "cone":
-      return {
-        type: "cone",
-        axis: flip(freedom.axis),
-        from: freedom.from,
-        to: freedom.to,
-      };
-  }
+        return freedom;
+      case "cone":
+        return {
+          type: "cone",
+          axis: flip(freedom.axis),
+          from: freedom.from,
+          to: freedom.to,
+        };
+    }
   };
 }

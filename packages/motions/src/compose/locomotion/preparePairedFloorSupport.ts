@@ -12,13 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
+import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
 
 /*
  * Solve one side of a bilaterally specified hands-on-surface, feet-on-floor
@@ -167,9 +167,7 @@ export function preparePairedFloorSupport(
       joints,
       limbs: {},
     };
-    return merit.holds(merit.evaluate(vector(pose)).misses)
-      ? pose
-      : undefined;
+    return merit.holds(merit.evaluate(vector(pose)).misses) ? pose : undefined;
   };
 }
 type Candidate = IAutoMovieMotionHumanPosture | undefined;

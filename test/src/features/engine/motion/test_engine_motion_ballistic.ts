@@ -1,5 +1,8 @@
 import { AutoMovieEngineMotionBallistic } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { qclose } from "../../internal/qclose";
@@ -187,11 +190,13 @@ export function test_engine_motion_ballistic(): void {
     end: 3,
     drag: { coefficient: 0, area: 1, mass: 1 },
     attitude: { kind: "fixed", rotation: fixed },
-    impacts: [{
-      point: { x: 0, y: 0, z: 0 },
-      normal: { x: 0, y: 1, z: 0 },
-      restitution: 0.767,
-    }],
+    impacts: [
+      {
+        point: { x: 0, y: 0, z: 0 },
+        normal: { x: 0, y: 1, z: 0 },
+        restitution: 0.767,
+      },
+    ],
   });
   fixed.y = 0;
   painted.at(touch).rotation!.y = 0;

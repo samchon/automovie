@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedCuts,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -16,8 +16,8 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
@@ -59,11 +59,21 @@ export namespace AutoMovieMotionHumanUtensilTasks {
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanCustody.carry(context, {
-          phases, prop: scissors, sides: [side], start: "start", end: "end",
+          phases,
+          prop: scissors,
+          sides: [side],
+          start: "start",
+          end: "end",
         }),
         AutoMovieMotionHumanHand.driveHeld(context, {
-          phases, prop: scissors, side, by: { digit: "thumb", site: thumbRing },
-          start: "start", time: "opened", holdEnd: "closing", end: "snipped",
+          phases,
+          prop: scissors,
+          side,
+          by: { digit: "thumb", site: thumbRing },
+          start: "start",
+          time: "opened",
+          holdEnd: "closing",
+          end: "snipped",
         }),
       ],
       decisive: "snipped",
@@ -105,11 +115,21 @@ export namespace AutoMovieMotionHumanUtensilTasks {
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanCustody.carry(context, {
-          phases, prop: chopsticks, sides: [side], start: "start", end: "end",
+          phases,
+          prop: chopsticks,
+          sides: [side],
+          start: "start",
+          end: "end",
         }),
         AutoMovieMotionHumanHand.driveHeld(context, {
-          phases, prop: chopsticks, side, by: { digit: "index", site: indexSite },
-          start: "start", time: "pinched", holdEnd: "opening", end: "end",
+          phases,
+          prop: chopsticks,
+          side,
+          by: { digit: "index", site: indexSite },
+          start: "start",
+          time: "pinched",
+          holdEnd: "opening",
+          end: "end",
         }),
       ],
       decisive: "pinched",
@@ -151,14 +171,26 @@ export namespace AutoMovieMotionHumanUtensilTasks {
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanCustody.carry(context, {
-          phases, prop: fork, sides: [forkSide], start: "start", end: "end",
+          phases,
+          prop: fork,
+          sides: [forkSide],
+          start: "start",
+          end: "end",
         }),
         AutoMovieMotionHumanCustody.carry(context, {
-          phases, prop: knife, sides: [knifeSide], start: "start", end: "end",
+          phases,
+          prop: knife,
+          sides: [knifeSide],
+          start: "start",
+          end: "end",
         }),
         AutoMovieMotionHumanTrace.along(context, {
-          phases, start: "cutStart", end: "cutEnd", frame: course,
-          effector: { type: "held", prop: knife, site: blade }, path,
+          phases,
+          start: "cutStart",
+          end: "cutEnd",
+          frame: course,
+          effector: { type: "held", prop: knife, site: blade },
+          path,
         }),
       ],
       decisive: "cutEnd",
@@ -257,7 +289,12 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function openJar(
     context: IAutoMovieMotionHumanActionContext<IOpenJar>,
   ): IAutoMovieMotionHumanPrepared {
-    return openClosure(context, context.params.jar, context.params.lid, "openJar");
+    return openClosure(
+      context,
+      context.params.jar,
+      context.params.lid,
+      "openJar",
+    );
   }
 
   /**
@@ -277,7 +314,12 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function openBottle(
     context: IAutoMovieMotionHumanActionContext<IOpenBottle>,
   ): IAutoMovieMotionHumanPrepared {
-    return openClosure(context, context.params.bottle, context.params.cap, "openBottle");
+    return openClosure(
+      context,
+      context.params.bottle,
+      context.params.cap,
+      "openBottle",
+    );
   }
 
   /**
@@ -313,8 +355,14 @@ export namespace AutoMovieMotionHumanUtensilTasks {
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanCustody.move(context, {
-          phases, prop: wrench, lead: side, frame,
-          path: [{ time: "via", pose: via }, { time: "turned", pose: turned }],
+          phases,
+          prop: wrench,
+          lead: side,
+          frame,
+          path: [
+            { time: "via", pose: via },
+            { time: "turned", pose: turned },
+          ],
         }),
       ],
       decisive: "turned",
@@ -354,20 +402,36 @@ export namespace AutoMovieMotionHumanUtensilTasks {
           { name: "withdrawn", length: releaseSeconds, fixed: true },
         ],
       });
-    const ratio: (seconds: number) => number = phases.linear("feed", "withdrawn");
+    const ratio: (seconds: number) => number = phases.linear(
+      "feed",
+      "withdrawn",
+    );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         AutoMovieMotionHumanCustody.carry(context, {
-          phases, prop: tool, sides: [side], start: "start", end: "end",
+          phases,
+          prop: tool,
+          sides: [side],
+          start: "start",
+          end: "end",
         }),
         AutoMovieMotionHumanHand.driveHeld(context, {
-          phases, prop: tool, side, by: { digit: "index", site: trigger },
-          start: "start", time: "feed", holdEnd: "withdrawn", end: "end",
+          phases,
+          prop: tool,
+          side,
+          by: { digit: "index", site: trigger },
+          start: "start",
+          time: "feed",
+          holdEnd: "withdrawn",
+          end: "end",
         }),
         AutoMovieMotionHumanTrace.along(context, {
-          phases, start: "feed", end: "withdrawn", frame: work,
+          phases,
+          start: "feed",
+          end: "withdrawn",
+          frame: work,
           effector: { type: "held", prop: tool, site: bit },
           path: { type: "polyline", points: [ready, depth, ready] },
           ratios: [0, ratio(phases.time("fed")), 1],
@@ -577,7 +641,11 @@ function floorStroke(
       AutoMovieMotionHumanCustody.share(
         AutoMovieMotionHumanAuthoring.over(context, [base]),
         {
-          phases, prop: tool, frame, holders, recourse: [],
+          phases,
+          prop: tool,
+          frame,
+          holders,
+          recourse: [],
           path: [
             { time: "start", pose: ready },
             { time: turn, pose: far },
@@ -614,11 +682,21 @@ function openClosure(
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       AutoMovieMotionHumanCustody.carry(context, {
-        phases, prop: vessel, sides: [steady], start: "start", end: "end",
+        phases,
+        prop: vessel,
+        sides: [steady],
+        start: "start",
+        end: "end",
       }),
       AutoMovieMotionHumanCustody.move(context, {
-        phases, prop: closure, lead: side, frame,
-        path: [{ time: "loosened", pose: loosened }, { time: "opened", pose: lifted }],
+        phases,
+        prop: closure,
+        lead: side,
+        frame,
+        path: [
+          { time: "loosened", pose: loosened },
+          { time: "opened", pose: lifted },
+        ],
       }),
     ],
     decisive: "opened",

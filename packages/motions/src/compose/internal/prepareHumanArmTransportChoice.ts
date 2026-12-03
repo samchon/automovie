@@ -37,7 +37,9 @@ export function prepareHumanArmTransportChoice<
     let previous: Prepared | undefined;
     const preferred: boolean = changedFamily === undefined;
     const changedSpan: number =
-      changedFamily === undefined ? 0 : (firstSpanByFamily?.[changedFamily] ?? 0);
+      changedFamily === undefined
+        ? 0
+        : (firstSpanByFamily?.[changedFamily] ?? 0);
     if (preferred) finishPreferred = () => complete(false);
     try {
       // A candidate still binds its own law. Once bound, a refused prefix

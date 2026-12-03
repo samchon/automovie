@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -8,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderDistanceShape } from "./prepareHumanColliderDistanceShape";
-import { prepareHumanPlacedColliderDistance } from "./prepareHumanPlacedColliderDistance";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import { prepareHumanColliderDistanceShape } from "./prepareHumanColliderDistanceShape";
 import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
+import { prepareHumanPlacedColliderDistance } from "./prepareHumanPlacedColliderDistance";
 
 /*
  * Where a segment comes nearest a posed body: the signed distance and the

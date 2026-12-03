@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
+import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
 
 /**
  * Explicit C2 source jets and sufficient scalar-range filtering of shared

@@ -1,8 +1,8 @@
 import {
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
@@ -12,11 +12,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
-import { prepareHumanArmShapeBox } from "./prepareHumanArmShapeBox";
-import type { IHumanRelativePlace } from "./IHumanRelativePlace";
-import type { HumanArmSegment } from "./HumanArmSegment";
 import type { HumanArmPart } from "./HumanArmPart";
+import type { HumanArmSegment } from "./HumanArmSegment";
+import type { IHumanRelativePlace } from "./IHumanRelativePlace";
+import { prepareHumanArmShapeBox } from "./prepareHumanArmShapeBox";
+import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
 
 /*
  * The shapes an arm placed by the trajectory's coordinates (`placeHumanArm`)
@@ -169,14 +169,6 @@ export namespace HumanArmShapes {
   ) => IAutoMovieMotionHumanArmGeometry.IShape;
 
   /*
-   * A collider of the arm as its placements read it.
-   */
-  type IShapePlacement<Shape> = (
-    collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider,
-    shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-  ) => (pose: IAutoMovieMotionHumanColliders.IPlaced["pose"]) => Shape;
-
-  /*
    * The frame's shapes some placement of the arm can bring a probe or a
    * segment's bounding sphere within a reach of, whatever its coordinates, so
    * no reading of the arm reads another.
@@ -306,9 +298,13 @@ export namespace HumanArmShapes {
   ): AutoMovieEnginePhysics.ISegmentDistance {
     const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
     try {
-      return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.shape)(s.pose);
+      return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.shape)(
+        s.pose,
+      );
     } catch (error) {
-      return (): never => { throw error; };
+      return (): never => {
+        throw error;
+      };
     }
   }
 
@@ -324,10 +320,14 @@ export namespace HumanArmShapes {
     const shape: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[index]!;
     try {
       const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape.shape)(shape.pose);
+        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape.shape)(
+          shape.pose,
+        );
       return (): AutoMovieEnginePhysicsGjkTypes.ISolid => solid;
     } catch (error) {
-      return (): never => { throw error; };
+      return (): never => {
+        throw error;
+      };
     }
   }
 
@@ -417,6 +417,14 @@ export namespace HumanArmShapes {
       turn,
     });
   }
+
+  /*
+   * A collider of the arm as its placements read it.
+   */
+  type IShapePlacement<Shape> = (
+    collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider,
+    shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
+  ) => (pose: IAutoMovieMotionHumanColliders.IPlaced["pose"]) => Shape;
 }
 
 function prepareDistance(
@@ -425,7 +433,8 @@ function prepareDistance(
   try {
     return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape);
   } catch (error) {
-    return () => (): never => { throw error; };
+    return () => (): never => {
+      throw error; };
   }
 }
 

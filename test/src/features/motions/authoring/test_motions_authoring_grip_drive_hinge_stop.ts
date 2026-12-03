@@ -42,11 +42,16 @@ import { GripGeometryFixture } from "./internal/GripGeometryFixture";
  */
 export async function test_motions_authoring_grip_drive_hinge_stop(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entered: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const entered: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
     entered.entry.pose,
   )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-  const rail: IAutoMovieMotionHumanProp = GripDriveFixture.hingedRail(shoulder.x);
+  const rail: IAutoMovieMotionHumanProp = GripDriveFixture.hingedRail(
+    shoulder.x,
+  );
   const initial: number = 6;
   const input = AutoMovieEngineAffordanceArticulation.prepareInput(
     rail.affordances!,
@@ -55,11 +60,19 @@ export async function test_motions_authoring_grip_drive_hinge_stop(): Promise<vo
   const prop: IAutoMovieMotionHumanProp = {
     ...rail,
     tracks: [
-      { articulation: "hinge", start: 0, duration: 0.1, travel: (): number => initial },
+      {
+        articulation: "hinge",
+        start: 0,
+        duration: 0.1,
+        travel: (): number => initial,
+      },
     ],
     articulate: (state): IAutoMovieMotionHumanProp.IPosed => {
       const travel: number = state.hinge ?? 0;
-      assert.ok(input(travel).success, `hinge travel ${travel}° is outside its range`);
+      assert.ok(
+        input(travel).success,
+        `hinge travel ${travel}° is outside its range`,
+      );
       return rail.articulate!(state);
     },
   };

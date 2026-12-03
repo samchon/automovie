@@ -9,9 +9,9 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLimbRootStrip } from "./AutoMovieHumanLimbRootStrip";
 import { AutoMovieHumanHandSide } from "./AutoMovieHumanHandSide";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieHumanLimbRootStrip } from "./AutoMovieHumanLimbRootStrip";
 
 /**
  * The arm's scye: its arc of the shoulder ring, the bottom layer of the

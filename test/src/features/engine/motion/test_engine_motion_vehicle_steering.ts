@@ -246,9 +246,10 @@ export function test_engine_motion_vehicle_steering(): void {
   TestValidator.predicate(
     "fork steer with caster and lean",
     nclose(
-      AutoMovieEngineMotionVehicle.prepareFork({ wheelbase: 1.4, caster: 25 })(
-        { curvature: 0.05, lean: 30 },
-      ),
+      AutoMovieEngineMotionVehicle.prepareFork({ wheelbase: 1.4, caster: 25 })({
+        curvature: 0.05,
+        lean: 30,
+      }),
       Math.atan((1.4 * 0.05 * Math.cos(30 / DEG)) / Math.cos(25 / DEG)) * DEG,
       1e-12,
     ),
@@ -256,9 +257,9 @@ export function test_engine_motion_vehicle_steering(): void {
   TestValidator.predicate(
     "fork steer reduces to the bicycle model",
     nclose(
-      AutoMovieEngineMotionVehicle.prepareFork({ wheelbase: 1.4, caster: 0 })(
-        { curvature: 0.05 },
-      ),
+      AutoMovieEngineMotionVehicle.prepareFork({ wheelbase: 1.4, caster: 0 })({
+        curvature: 0.05,
+      }),
       Math.atan(1.4 * 0.05) * DEG,
       1e-12,
     ),

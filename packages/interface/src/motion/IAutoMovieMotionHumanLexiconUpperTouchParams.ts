@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
 import type { IAutoMovieMotionHumanSelfAction } from "./IAutoMovieMotionHumanSelfAction";
+import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
 import type { IAutoMovieMotionHumanTuckHairParams } from "./IAutoMovieMotionHumanTuckHairParams";
 
 /**

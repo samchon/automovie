@@ -3,7 +3,6 @@ import * as THREE from "three";
 
 import { createViewerCameraState } from "./internal/createViewerCameraState";
 import { createViewerDisplayPublication } from "./internal/createViewerDisplayPublication";
-
 import "./internal/declareCompletedFrameEvent";
 /** Owns Viewer display clocks, completed-frame publication and saving. */
 export namespace AutoMovieViewerDisplay {

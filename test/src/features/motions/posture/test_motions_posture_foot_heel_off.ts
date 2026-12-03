@@ -10,13 +10,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
+import { prepareHumanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootHeelOff";
+import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootHeelOff";
 
 /** Rounding of one quaternion rotation and a difference, metres or degrees. */
 const ROUNDING: number = 1e-9;

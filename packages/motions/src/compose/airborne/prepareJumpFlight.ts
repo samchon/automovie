@@ -4,24 +4,25 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  prepareHumanFreeCurve,
-} from "../../posture/internal/prepareHumanFreeCurve";
-import { prepareJumpAirborne } from "./prepareJumpAirborne";
-import { type IJumpAirborneShape } from "./IJumpAirborneShape";
+
+import type {
+  IHumanPosturePreparationPlaced,
+} from "../../posture/internal/IHumanPosturePreparationPlaced";
 import type {
   IHumanPosturePreparationPrepared,
 } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import type {
-  IHumanPosturePreparationPlaced,
-} from "../../posture/internal/IHumanPosturePreparationPlaced";
+  IPrepareHumanFreeCurveReader,
+} from "../../posture/internal/IPrepareHumanFreeCurveReader";
+import {
+  prepareHumanFreeCurve,
+} from "../../posture/internal/prepareHumanFreeCurve";
 import {
   prepareHumanPosturePreparationPlaced,
 } from "../../posture/internal/prepareHumanPosturePreparationPlaced";
-import type {
-  IPrepareHumanFreeCurveReader,
-} from "../../posture/internal/IPrepareHumanFreeCurveReader";
+import { type IJumpAirborneShape } from "./IJumpAirborneShape";
 import type { IPrepareJumpFlightReader } from "./IPrepareJumpFlightReader";
+import { prepareJumpAirborne } from "./prepareJumpAirborne";
 
 /*
  * Prepare the jump's free-flight reader so a single canonical solve supplies

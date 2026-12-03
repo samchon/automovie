@@ -1,6 +1,10 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
-import { type IWalkPoleFramePole } from "./IWalkPoleFramePole";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IWalkPoleCarriageDrop } from "./IWalkPoleCarriageDrop";
+import { type IWalkPoleFramePole } from "./IWalkPoleFramePole";
 
 /*
  * A carried prop, its hands and its line in the heading's frame from the

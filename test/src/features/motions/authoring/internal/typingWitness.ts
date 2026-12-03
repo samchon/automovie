@@ -56,19 +56,29 @@ export namespace typingWitness {
     TestValidator.equals(
       "a typing base carries the entry plants",
       part.contacts.map(({ part, kind }) => [part, kind] as const),
-      base ? [["leftFoot", "plant"], ["rightFoot", "plant"]] : [],
+      base
+        ? [
+            ["leftFoot", "plant"],
+            ["rightFoot", "plant"],
+          ]
+        : [],
     );
 
     const plan: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
-        base: base ? part : AutoMovieMotionHumanBase.entered(context, { phases }),
+        base: base
+          ? part
+          : AutoMovieMotionHumanBase.entered(context, { phases }),
         parts: base ? [] : [part],
       });
     TestValidator.equals(
       "the composed plan retains both entry plants",
       plan.contacts.map(({ part, kind }) => [part, kind] as const),
-      [["leftFoot", "plant"], ["rightFoot", "plant"]],
+      [
+        ["leftFoot", "plant"],
+        ["rightFoot", "plant"],
+      ],
     );
     TestValidator.predicate(
       "the entry plants span the action",
@@ -188,10 +198,63 @@ export namespace typingWitness {
       const replay: IAutoMoviePose = poseAt(event.time);
       TestValidator.predicate(
         `${event.name} replays after an earlier sample`,
-        tips.every(({ read }) => vclose(read(replay).point, read(pose).point, 1e-9)),
+        tips.every(({ read }) =>
+          vclose(read(replay).point, read(pose).point, 1e-9),
+        ),
       );
     }
   }
+
+  /** Fixture keyboard at standing elbow height, with its front facing the typist. */
+  export function keyboardAt(body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanProp {
+    return {
+      subject: "keyboard",
+      frame: {
+        position: {
+          x: 0,
+          y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
+          z:
+            body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.z +
+            body.measure.forearm +
+            0.5 * body.measure.hand,
+        },
+        rotation: { x: 0, y: 1, z: 0, w: 0 },
+      },
+      points: {},
+      affordances: [
+        {
+          id: "homeRow",
+          kind: "surface",
+          frame: AutoMovieEngineTransform.identity(),
+          extent: null,
+        },
+        {
+          id: "keys",
+          kind: "surface",
+          frame: AutoMovieEngineTransform.identity(),
+          extent: null,
+          width: 0.25,
+        },
+      ],
+    };
+  }
+
+  /** Author room for the key clock without emitting ambient phase events. */
+  export function typingPhases(
+    context: IAutoMovieMotionHumanActionContext,
+    duration: number,
+    lead: number,
+  ): IAutoMovieMotionHumanPhases<Instant> {
+    return AutoMovieMotionHumanPhases.sequence<"lead" | "typing">(context, {
+      phases: [
+        { name: "lead", length: lead, fixed: true, event: false },
+        { name: "typing", length: duration, fixed: true, event: false },
+      ],
+    });
+  }
+
+  /** Clock marks delimiting the lead-in and the typing passage. */
+  export type Instant = "start" | "lead" | "typing" | "end";
 
   /** Measure the least signed capsule distance between any two distinct digits. */
   function prepareDigitClearance(
@@ -200,7 +263,9 @@ export namespace typingWitness {
     const capsules: ICapsule[] = [];
     for (const segment of body.colliders.segments) {
       const digit: string | undefined =
-        /^(?:left|right)(?:Thumb|Index|Middle|Ring|Little)/.exec(segment.bone)?.[0];
+        /^(?:left|right)(?:Thumb|Index|Middle|Ring|Little)/.exec(
+          segment.bone,
+        )?.[0];
       if (digit === undefined) continue;
       const compose = AutoMovieEngineRigidTransform.prepareCompose({
         position: segment.offset,
@@ -257,57 +322,6 @@ export namespace typingWitness {
       return least;
     };
   }
-
-  /** Fixture keyboard at standing elbow height, with its front facing the typist. */
-  export function keyboardAt(body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanProp {
-    return {
-      subject: "keyboard",
-      frame: {
-        position: {
-          x: 0,
-          y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
-          z:
-            body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.z +
-            body.measure.forearm +
-            0.5 * body.measure.hand,
-        },
-        rotation: { x: 0, y: 1, z: 0, w: 0 },
-      },
-      points: {},
-      affordances: [
-        {
-          id: "homeRow",
-          kind: "surface",
-          frame: AutoMovieEngineTransform.identity(),
-          extent: null,
-        },
-        {
-          id: "keys",
-          kind: "surface",
-          frame: AutoMovieEngineTransform.identity(),
-          extent: null,
-          width: 0.25,
-        },
-      ],
-    };
-  }
-
-  /** Author room for the key clock without emitting ambient phase events. */
-  export function typingPhases(
-    context: IAutoMovieMotionHumanActionContext,
-    duration: number,
-    lead: number,
-  ): IAutoMovieMotionHumanPhases<Instant> {
-    return AutoMovieMotionHumanPhases.sequence<"lead" | "typing">(context, {
-      phases: [
-        { name: "lead", length: lead, fixed: true, event: false },
-        { name: "typing", length: duration, fixed: true, event: false },
-      ],
-    });
-  }
-
-  /** Clock marks delimiting the lead-in and the typing passage. */
-  export type Instant = "start" | "lead" | "typing" | "end";
 
   interface IKey {
     side: AutoMovieHumanSide;

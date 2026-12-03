@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
-import { HumanGait } from "./HumanGait";
+
 import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { HumanGait } from "./HumanGait";
 
 /*
  * The sneak's slow short steps with the arms held close (`HumanGait.SNEAK`),

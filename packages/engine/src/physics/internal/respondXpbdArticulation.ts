@@ -11,8 +11,8 @@ import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulat
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
 
 export namespace respondXpbdArticulation {
   /*
@@ -126,7 +126,9 @@ export namespace respondXpbdArticulation {
           before.relative,
         );
       } else {
-        const directions: IAutoMovieVector3[] = joint.directions(before.relative);
+        const directions: IAutoMovieVector3[] = joint.directions(
+          before.relative,
+        );
         let turn: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
         changes.forEach((change: number, k: number): void => {
           turn = AutoMovieEngineVector3.addScaled(turn, directions[k]!, change);
@@ -182,7 +184,6 @@ interface IPrepared {
    * The tree.
    */
   tree: AutoMovieEngineXpbdArticulation.ITree;
-
 
   /*
    * Propagation at `h = 0`, with the axes held so far.
@@ -277,12 +278,19 @@ function prepareRespond(
       });
     }
     // Each touched tree's move, in the trees' order.
-    const moves: (IMove | undefined)[] = touched.map((): undefined => undefined);
+    const moves: (IMove | undefined)[] = touched.map(
+      (): undefined => undefined,
+    );
     for (const { at, tree, state, arm, direction } of rows) {
-      const response: AutoMovieEngineXpbdArticulation.IResponse = tree.propagate({
-        state,
-        impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(arm, direction),
-      });
+      const response: AutoMovieEngineXpbdArticulation.IResponse = tree.propagate(
+        {
+          state,
+          impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
+            arm,
+            direction,
+          ),
+        },
+      );
       const sum: IMove | undefined = moves[at];
       moves[at] =
         sum === undefined
@@ -376,7 +384,9 @@ function prepareAdvance(
       if (move === undefined) continue;
       const tree: IPrepared = touched[at]!.prepared!;
       // The joints' present relations, read before any body moves.
-      const before: respondXpbdArticulation.IXpbdJointRelation[] = tree.tree.edges.map((edge) => relate(edge.joint));
+      const before: respondXpbdArticulation.IXpbdJointRelation[] = tree.tree.edges.map(
+        (edge) => relate(edge.joint),
+      );
       const c: number[] = move.change[0]!;
       const top: AutoMovieEngineXpbdBody = tree.tree.states[0]!.body;
       AutoMovieEngineXpbdMath.displace(

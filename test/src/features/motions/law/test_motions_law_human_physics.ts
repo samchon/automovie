@@ -8,9 +8,6 @@ import { HumanPhysics } from "../../../../../packages/motions/src/law/internal/H
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
-/** Rounding of a minimum-jerk share, units of weight. */
-const ROUNDING: number = 1e-12;
-
 /**
  * Check admission, envelope and support correction for a grounded law.
  *
@@ -121,3 +118,6 @@ export function test_motions_law_human_physics(): void {
       supportOffset(square(0.3, 0.5), left) === null,
   );
 }
+
+/** Rounding of a minimum-jerk share, units of weight. */
+const ROUNDING: number = 1e-12;

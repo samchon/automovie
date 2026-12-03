@@ -25,7 +25,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanForce } from "./HumanForce";
 import { HumanPerformanceBonds } from "./HumanPerformanceBonds";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
-import { admitHumanSharedCarry } from "./admitHumanSharedCarry";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
@@ -34,16 +33,17 @@ import { HumanPerformanceSchedule } from "./HumanPerformanceSchedule";
 import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropFlight } from "./HumanPropFlight";
+import { admitHumanSharedCarry } from "./admitHumanSharedCarry";
+import { anchorHumanPerformanceLayers } from "./anchorHumanPerformanceLayers";
 import { arrestHumanStrikes } from "./arrestHumanStrikes";
 import { composeHumanPerson } from "./composeHumanPerson";
-import { sourceHumanLayers } from "./sourceHumanLayers";
-import { anchorHumanPerformanceLayers } from "./anchorHumanPerformanceLayers";
 import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
+import { findHumanPerson } from "./findHumanPerson";
+import { prepareFindSettledHumanSegment } from "./prepareFindSettledHumanSegment";
+import { prepareHumanDrivenProp } from "./prepareHumanDrivenProp";
 import { prepareHumanGroupContacts } from "./prepareHumanGroupContacts";
 import { prepareHumanPerformance } from "./prepareHumanPerformance";
-import { prepareHumanDrivenProp } from "./prepareHumanDrivenProp";
-import { prepareFindSettledHumanSegment } from "./prepareFindSettledHumanSegment";
-import { findHumanPerson } from "./findHumanPerson";
+import { sourceHumanLayers } from "./sourceHumanLayers";
 import { validateInitialPropMounts } from "./validateInitialPropMounts";
 
 /*
@@ -334,8 +334,7 @@ export class HumanPerformanceState {
     // given to the resolver as one more cue track.
     this.layered = anchorHumanPerformanceLayers(this);
     this.schedule = HumanPerformanceSchedule.resolve(this, input);
-    for (const person of this.people)
-      HumanPerformanceOverlays.validate(person);
+    for (const person of this.people) HumanPerformanceOverlays.validate(person);
     // A production's rules (a sport's fouls, a scene's constraints) judge the
     // placed schedule before any contact is resolved: an illegal performance is
     // refused outright, the way an undeclared cut is, instead of being shown.
@@ -390,7 +389,9 @@ export class HumanPerformanceState {
       person.entered = prepareFindSettledHumanSegment(person.segments);
     for (const state of this.props) state.driven?.admit();
     // Every action ends where it is placed, so the props' drives are known.
-    const settleWriters: () => void = HumanPerformanceObject.prepareSettlement(this);
+    const settleWriters: () => void = HumanPerformanceObject.prepareSettlement(
+      this,
+    );
     this.end = this.schedule.end;
     admitHumanSharedCarry(this);
     for (const { prop } of this.props)

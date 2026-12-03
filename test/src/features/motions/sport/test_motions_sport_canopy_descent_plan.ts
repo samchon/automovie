@@ -126,7 +126,10 @@ export async function test_motions_sport_canopy_descent_plan(): Promise<void> {
     AutoMovieMotionHumanRefusal,
     () =>
       AutoMovieMotionHumanAerial.canopyDescent(
-        motionActionContext(body, params, { ...options, base: { kind: "standing" } }),
+        motionActionContext(body, params, {
+          ...options,
+          base: { kind: "standing" },
+        }),
       ),
   );
   const tooLow: AutoMovieMotionHumanRefusal | null = captureRefusal(
@@ -140,6 +143,14 @@ export async function test_motions_sport_canopy_descent_plan(): Promise<void> {
         ),
       ),
   );
-  TestValidator.equals("supported entry", [supported?.kind, supported?.axis], ["base", "base"]);
-  TestValidator.equals("late inflation", [tooLow?.kind, tooLow?.axis], ["parameter", "canopy.height"]);
+  TestValidator.equals(
+    "supported entry",
+    [supported?.kind, supported?.axis],
+    ["base", "base"],
+  );
+  TestValidator.equals(
+    "late inflation",
+    [tooLow?.kind, tooLow?.axis],
+    ["parameter", "canopy.height"],
+  );
 }

@@ -9,17 +9,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 
 /*
  * The laid foot of a wheel's bearing window (`GymnasticsWheelPlants`): the foot

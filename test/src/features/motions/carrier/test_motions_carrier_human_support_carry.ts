@@ -11,9 +11,6 @@ import { HumanSupportCarry } from "../../../../../packages/motions/src/carrier/i
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of a few rotations, metres and degrees. */
-const ROUNDING: number = 1e-9;
-
 /**
  * Check which posture geometry inherits the motion of its support.
  *
@@ -102,3 +99,6 @@ export function test_motions_carrier_human_support_carry(): void {
       carried.limbs.rightArm === posture.limbs.rightArm,
   );
 }
+
+/** Rounding of a few rotations, metres and degrees. */
+const ROUNDING: number = 1e-9;

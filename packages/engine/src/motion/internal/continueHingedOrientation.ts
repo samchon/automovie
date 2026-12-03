@@ -15,16 +15,16 @@ import type {
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
+import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
 import type { IAutoMovieEngineChainContinuationObserver } from "../IAutoMovieEngineChainContinuationObserver";
 import type { prepareChainFit } from "./prepareChainFit";
-import { readHingeRange } from "./readHingeRange";
 import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
-import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
+import { readHingeRange } from "./readHingeRange";
 
 /*
  * One admitted root's oriented pose, with its distance from the seed.
@@ -244,7 +244,9 @@ export namespace continueHingedOrientation {
           workspace.pose(upper, lower),
           near,
         );
-        const resolved: prepareResolvePreparedChainFrames.IFrames = frames(pose.joints);
+        const resolved: prepareResolvePreparedChainFrames.IFrames = frames(
+          pose.joints,
+        );
         if (
           AutoMovieEngineVector3.distance(
             resolved.effector.worldPosition,
@@ -328,8 +330,7 @@ function prepareSamePole(
         ),
       );
     const asked: IAutoMovieVector3 = across(toHint);
-    if (AutoMovieEngineVector3.length(asked) < 1e-9)
-      return (): boolean => true;
+    if (AutoMovieEngineVector3.length(asked) < 1e-9) return (): boolean => true;
     return (knee: IAutoMovieVector3): boolean =>
       AutoMovieEngineVector3.dot(
         across(AutoMovieEngineVector3.subtract(knee, root)),

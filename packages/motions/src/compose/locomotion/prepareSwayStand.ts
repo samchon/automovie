@@ -1,6 +1,10 @@
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanStandSettle } from "./IHumanStandSettle";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import type { IHumanStandSettle } from "./IHumanStandSettle";
 
 /*
  * A sway's displacement from its two unit signals, signed side to side in the

@@ -91,7 +91,10 @@ export async function test_motions_floor_prone_plan(): Promise<void> {
   );
   const cut: IAutoMovieMotionHumanInterruptRow | undefined =
     motion.interrupts.getUp?.[0];
-  TestValidator.equals("rise window", cut?.window, { start: "settled", end: 1 });
+  TestValidator.equals("rise window", cut?.window, {
+    start: "settled",
+    end: 1,
+  });
   TestValidator.equals("rise from its entry", cut?.entry, 0);
   TestValidator.equals("whole-body transition", cut?.kind, "inertialize");
   TestValidator.predicate("deliberate blend", nclose(cut?.blend ?? 0, 0.3));
@@ -115,7 +118,10 @@ export async function test_motions_floor_prone_plan(): Promise<void> {
   );
   // The action's exact terminal sample still owns the prone posture.
   const terminal: IAutoMovieMotionHumanPosture = base.read(base.end);
-  TestValidator.predicate("the terminal pose is face down", terminal.pitch > 80);
+  TestValidator.predicate(
+    "the terminal pose is face down",
+    terminal.pitch > 80,
+  );
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const entry: IAutoMovieMotionHumanPosture = read(base.start, []);
@@ -152,7 +158,10 @@ export async function test_motions_floor_prone_plan(): Promise<void> {
   }
 
   const noHold: IAutoMovieMotionHumanPrepared = plan(0);
-  TestValidator.predicate("zero hold ends at the same cue", nclose(noHold.end, settled!.time));
+  TestValidator.predicate(
+    "zero hold ends at the same cue",
+    nclose(noHold.end, settled!.time),
+  );
   assert.throws(
     () => plan(-0.01),
     (error: unknown): boolean =>

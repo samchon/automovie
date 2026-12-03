@@ -1,12 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
-import { prepareHumanFitTargetsTilt } from "./prepareHumanFitTargetsTilt";
-import { humanFitTargetsAcross } from "./humanFitTargetsAcross";
-import { prepareHumanFitTargetsTurn } from "./prepareHumanFitTargetsTurn";
+import type {
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanFitTargetsFrame } from "./IHumanFitTargetsFrame";
-import { prepareHumanFitTargetsFrame } from "./prepareHumanFitTargetsFrame";
+import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
+import { humanFitTargetsAcross } from "./humanFitTargetsAcross";
 import { prepareHumanFitTargetsError } from "./prepareHumanFitTargetsError";
+import { prepareHumanFitTargetsFrame } from "./prepareHumanFitTargetsFrame";
+import { prepareHumanFitTargetsTilt } from "./prepareHumanFitTargetsTilt";
+import { prepareHumanFitTargetsTurn } from "./prepareHumanFitTargetsTurn";
 
 /*
  * Signed exact-point errors or excess outside the point bound, then turns.

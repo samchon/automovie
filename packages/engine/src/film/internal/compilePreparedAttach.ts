@@ -1,4 +1,5 @@
 import { IAutoMovieClip } from "@automovie/interface";
+
 import { AutoMovieEngineCoupling } from "../AutoMovieEngineCoupling";
 import type { ICoupleContext } from "./ICoupleContext";
 

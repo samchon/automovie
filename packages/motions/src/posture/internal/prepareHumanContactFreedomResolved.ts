@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionContactFreedomCylinder,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieQuaternion,
-  IAutoMovieMotionContactFreedomCylinder,
 } from "@automovie/interface";
 
 /*

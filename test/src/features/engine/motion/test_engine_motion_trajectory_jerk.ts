@@ -138,7 +138,11 @@ export function test_engine_motion_trajectory_jerk(): void {
 
   // 5. Refusals.
   for (const [name, trajectory, axis] of [
-    ["moving start", { ...base, jerk: 6, startSpeed: 1 }, "trajectory.startSpeed"],
+    [
+      "moving start",
+      { ...base, jerk: 6, startSpeed: 1 },
+      "trajectory.startSpeed",
+    ],
     ["moving end", { ...base, jerk: 6, endSpeed: 1 }, "trajectory.endSpeed"],
     ["zero cap", { ...base, jerk: 0 }, "trajectory.jerk"],
     [

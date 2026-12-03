@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
-import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
+
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
+import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 
 /*
  * A slope in millimetres per solved unit from a reading's rate per a variable's

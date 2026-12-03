@@ -24,13 +24,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import type { HumanRideHands } from "./HumanRideHands";
 import { preparePlaceRideReinPalm } from "./preparePlaceRideReinPalm";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Fit one grip per hand for a complete staged floor-aid trajectory.
@@ -103,7 +103,9 @@ export namespace humanAidWalkGrip {
     const along: IAutoMovieVector3 = { x: 0, y: 0, z: offset };
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const rod: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-    const placement = palm === undefined ? undefined : preparePlaceRideReinPalm(palm);
+    const placement = palm === undefined
+      ? undefined
+      : preparePlaceRideReinPalm(palm);
     return (world: IAutoMovieRigidTransform): HumanRideHands.IMaterialGrip => {
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         world.rotation,

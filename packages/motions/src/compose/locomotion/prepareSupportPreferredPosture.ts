@@ -12,15 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { supportContactOnFloor } from "./supportContactOnFloor";
-import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";
 import type { SupportContactForm } from "./SupportContactForm";
 import type { SupportContactPlace } from "./SupportContactPlace";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*
  * The posture a support stance prefers over a key: its stated shape placed

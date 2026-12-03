@@ -1,3 +1,4 @@
+import type { AutoMovieSurfaceTier } from "./AutoMovieSurfaceTier";
 import type { IAutoMovieSurfaceNetworkBridgePatch } from "./IAutoMovieSurfaceNetworkBridgePatch";
 import type { IAutoMovieSurfaceNetworkCoonsPatch } from "./IAutoMovieSurfaceNetworkCoonsPatch";
 import type { IAutoMovieSurfaceNetworkCurveEdge } from "./IAutoMovieSurfaceNetworkCurveEdge";
@@ -6,9 +7,8 @@ import type { IAutoMovieSurfaceNetworkSweepEdge } from "./IAutoMovieSurfaceNetwo
 import type { IAutoMovieSurfaceNetworkSweepNode } from "./IAutoMovieSurfaceNetworkSweepNode";
 import type { IAutoMovieSurfaceNetworkSweepPatch } from "./IAutoMovieSurfaceNetworkSweepPatch";
 import type { IAutoMovieSurfaceNetworkTransitionPatch } from "./IAutoMovieSurfaceNetworkTransitionPatch";
-import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
-import type { AutoMovieSurfaceTier } from "./AutoMovieSurfaceTier";
 import type { IAutoMovieSweep } from "./IAutoMovieSweep";
+import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
 
 /**
  * A surface built from sweeps and curves and divided into four-sided patches,

@@ -130,7 +130,11 @@ function checkStance(
     );
   }
   const end: number = RETRACT + 0.3;
-  const liveEnd: IAutoMovieMotionHumanPosture = terminal(actor.body, outgoing!, []);
+  const liveEnd: IAutoMovieMotionHumanPosture = terminal(
+    actor.body,
+    outgoing!,
+    [],
+  );
   const nativeEnd: IAutoMovieMotionHumanPosture = terminal(
     actor.body,
     native!,

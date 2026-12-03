@@ -2,9 +2,9 @@ import { AutoMovieEnginePopulationFormation } from "@automovie/engine";
 import {
   IAutoMovieFormationDesign,
   IAutoMovieFormationMotion,
+  IAutoMovieVector3,
   type IAutoMovieFormationPlacement,
   type IAutoMovieSampledFormationMotion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -37,43 +37,6 @@ const column: Extract<IAutoMovieFormationDesign["layout"], { kind: "column" }> =
     files: RANKS,
     spacing: { lateral: 2, depth: 3 },
   };
-
-function unit(facingDeg: number = 0): IAutoMovieFormationPlacement {
-  return {
-    id: "block",
-    count: COUNT,
-    layout: line,
-    anchor: { x: 0, y: 0, z: 0 },
-    facingDeg,
-    seed: 5,
-  };
-}
-
-/** One cue re-forming the unit across its whole window. */
-function reform(
-  layout: IAutoMovieFormationDesign["layout"],
-): IAutoMovieFormationMotion {
-  const still: {
-    translation: { x: number; y: number; z: number };
-    facingOffsetDeg: number;
-    spacingScale: { lateral: number; depth: number };
-  } = {
-    translation: { x: 0, y: 0, z: 0 },
-    facingOffsetDeg: 0,
-    spacingScale: { lateral: 1, depth: 1 },
-  };
-  return {
-    id: "close-ranks",
-    formation: "block",
-    action: "hold",
-    start: 1,
-    end: 3,
-    from: still,
-    to: still,
-    easing: "linear",
-    layout,
-  };
-}
 
 /**
  * A crowd can change the arrangement it stands in, not only its spacing.
@@ -109,7 +72,10 @@ function reform(
 export function test_engine_space_formation_reform(): void {
   const cues: IAutoMovieFormationMotion[] = [reform(column)];
   const at: (time: number) => IAutoMovieSampledFormationMotion =
-    AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(cues, "block");
+    AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
+      cues,
+      "block",
+    );
   function placed(
     formation: IAutoMovieFormationPlacement,
     slot: number,
@@ -240,7 +206,9 @@ export function test_engine_space_formation_reform(): void {
     dressing: { lateral: 0.4, depth: 0.6 },
   };
   const dressedCues: IAutoMovieFormationMotion[] = [reform(dressedColumn)];
-  const dressed = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(dressedCues, "block")(3);
+  const dressed = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(dressedCues, "block")(
+    3,
+  );
   function dressedEnd(slot: number): IAutoMovieVector3 {
     return AutoMovieEnginePopulationFormation.formationSlotPosition(
       straight,
@@ -331,4 +299,41 @@ export function test_engine_space_formation_reform(): void {
       "second target survives completion and layout-free cues",
       vclose(sequentialPosition(time), { x: 2, y: 0, z: 1 }, 1e-12),
     );
+}
+
+function unit(facingDeg: number = 0): IAutoMovieFormationPlacement {
+  return {
+    id: "block",
+    count: COUNT,
+    layout: line,
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg,
+    seed: 5,
+  };
+}
+
+/** One cue re-forming the unit across its whole window. */
+function reform(
+  layout: IAutoMovieFormationDesign["layout"],
+): IAutoMovieFormationMotion {
+  const still: {
+    translation: { x: number; y: number; z: number };
+    facingOffsetDeg: number;
+    spacingScale: { lateral: number; depth: number };
+  } = {
+    translation: { x: 0, y: 0, z: 0 },
+    facingOffsetDeg: 0,
+    spacingScale: { lateral: 1, depth: 1 },
+  };
+  return {
+    id: "close-ranks",
+    formation: "block",
+    action: "hold",
+    start: 1,
+    end: 3,
+    from: still,
+    to: still,
+    easing: "linear",
+    layout,
+  };
 }

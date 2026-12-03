@@ -5,14 +5,14 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { prepareHumanBendChain } from "./prepareHumanBendChain";
-import { prepareHumanBendSweep } from "./prepareHumanBendSweep";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
-import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 import { humanBendSearchStrained } from "./humanBendSearchStrained";
+import { prepareHumanBendChain } from "./prepareHumanBendChain";
+import { prepareHumanBendSweep } from "./prepareHumanBendSweep";
+import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 
 /*
  * Prepare the search `solve` and `strain` share, on one body's arm.
@@ -61,8 +61,7 @@ export function prepareSearchHumanBendSearch(
         chain: IHumanBendChain,
       ) => (candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore,
     ): IHumanBendSearchCandidate | string => {
-      if (chain === null || neutral === null)
-        return "the rig has no arm chain";
+      if (chain === null || neutral === null) return "the rig has no arm chain";
       const distance: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(goal.point, chain.shoulder),
       );

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanCustody } from "../AutoMovieMotionHumanCustody";

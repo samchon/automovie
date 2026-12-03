@@ -13,27 +13,27 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareHumanTrunkResolve } from "./prepareHumanTrunkResolve";
-import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
-import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCouplingPoseStood";
-import { prepareReadHumanCarriedCouplingRigid } from "./prepareReadHumanCarriedCouplingRigid";
-import type { IHumanCarriedCouplingRigidRead } from "./IHumanCarriedCouplingRigidRead";
-import { prepareHumanCarriedGripGaps } from "./prepareHumanCarriedGripGaps";
-import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
-import { prepareHumanCarriedStraddleClear } from "./prepareHumanCarriedStraddleClear";
+import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "../../posture/internal/HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import type { IHumanQuadraticModelModel } from "../../posture/internal/IHumanQuadraticModelModel";
 import type {
   IHumanQuadraticSolveResult,
 } from "../../posture/internal/IHumanQuadraticSolveResult";
 import { prepareHumanQuadraticModel } from "../../posture/internal/prepareHumanQuadraticModel";
-import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "../../posture/internal/HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
 import { prepareHumanQuadraticValue } from "../../posture/internal/prepareHumanQuadraticValue";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
-import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import type { HumanCarriedCouplingFitBones } from "./HumanCarriedCouplingFitBones";
+import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
+import type { IHumanCarriedCouplingRigidRead } from "./IHumanCarriedCouplingRigidRead";
+import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
+import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
+import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCouplingPoseStood";
+import { prepareHumanCarriedGripGaps } from "./prepareHumanCarriedGripGaps";
+import { prepareHumanCarriedStraddleClear } from "./prepareHumanCarriedStraddleClear";
+import { prepareHumanTrunkResolve } from "./prepareHumanTrunkResolve";
+import { prepareReadHumanCarriedCouplingRigid } from "./prepareReadHumanCarriedCouplingRigid";
+import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 
 /*
  * Register the carried region on the bearer at the authored key. If any wrist
@@ -98,9 +98,7 @@ export function prepareReadHumanCarriedCouplingFit(
   const widest: number = Math.max(
     ...coordinates.map(({ span }: ICoordinate): number => span),
   );
-  const start: number[] = coordinates.map(
-    (c: ICoordinate): number => c.start,
-  );
+  const start: number[] = coordinates.map((c: ICoordinate): number => c.start);
   const n: number = coordinates.length;
   // The change's curvature, diagonal, the same at every iterate.
   const curvature: Float64Array[] = coordinates.map(
@@ -154,14 +152,14 @@ export function prepareReadHumanCarriedCouplingFit(
     return { fit: registration.fit, mine: registration.bones, theirs };
   }
   return (grips: Grip = held): IHumanCarriedCouplingFitRead => {
-  const sides: AutoMovieHumanSide[] = [];
-  if (row.holds[0] !== null && grips[0] !== null) sides.push("left");
-  if (row.holds[1] !== null && grips[1] !== null) sides.push("right");
-  const gaps: (reading: IHumanCarriedCouplingFitRead) => number[] =
+    const sides: AutoMovieHumanSide[] = [];
+    if (row.holds[0] !== null && grips[0] !== null) sides.push("left");
+    if (row.holds[1] !== null && grips[1] !== null) sides.push("right");
+    const gaps: (reading: IHumanCarriedCouplingFitRead) => number[] =
     prepareHumanCarriedGripGaps(bearer, borne, row, grips, sides, planted);
-  const keyed: IHumanCarriedCouplingFitRead = at(whole, start);
-  const keyGaps: number[] = gaps(keyed);
-  if (
+    const keyed: IHumanCarriedCouplingFitRead = at(whole, start);
+    const keyGaps: number[] = gaps(keyed);
+    if (
     keyGaps.every((g: number): boolean => g <= 0) &&
     legs.every(
       (c: ICoordinate): boolean => c.start >= c.min && c.start <= c.max,
@@ -170,7 +168,7 @@ export function prepareReadHumanCarriedCouplingFit(
     return keyed;
 
   // The trunk's reader takes a bone named twice once.
-  const observed: readonly AutoMovieHumanoidBone[] = [
+    const observed: readonly AutoMovieHumanoidBone[] = [
     regions[row.mine].bone,
     ...boneOf(held[0]),
     ...boneOf(held[1]),
@@ -181,32 +179,32 @@ export function prepareReadHumanCarriedCouplingFit(
       ? (["leftLowerLeg", "rightLowerLeg"] as const)
       : []),
   ];
-  const keyBones: (
+    const keyBones: (
     posture: IAutoMovieMotionHumanPosture,
     joints?: IAutoMovieMotionHumanPosture["joints"],
   ) => IAutoMovieResolvedBones = prepareHumanTrunkResolve(borne, observed);
   // Only an inadmissible key needs to vary the legs or the bearer's stance.
-  const partial: Registered = prepareReadHumanCarriedCouplingRigid(
-    bearer,
-    borne,
-    row,
-    held,
-    keyBones,
-  );
-  const origin: Float64Array = Float64Array.from(start);
-  function evaluate(x: Float64Array): IReading {
-    const read: IHumanCarriedCouplingFitRead =
+    const partial: Registered = prepareReadHumanCarriedCouplingRigid(
+      bearer,
+      borne,
+      row,
+      held,
+      keyBones,
+    );
+    const origin: Float64Array = Float64Array.from(start);
+    function evaluate(x: Float64Array): IReading {
+      const read: IHumanCarriedCouplingFitRead =
       x === origin ? keyed : at(partial, [...x]);
-    const g: number[] = x === origin ? keyGaps : gaps(read);
-    const greatest: number = Math.max(0, ...g);
-    let most: number = 0;
-    let widest: number = -1;
-    g.forEach((gap: number, i: number): void => {
-      if (!(gap > most)) return;
-      most = gap;
-      widest = i;
-    });
-    return {
+      const g: number[] = x === origin ? keyGaps : gaps(read);
+      const greatest: number = Math.max(0, ...g);
+      let most: number = 0;
+      let widest: number = -1;
+      g.forEach((gap: number, i: number): void => {
+        if (!(gap > most)) return;
+        most = gap;
+        widest = i;
+      });
+      return {
       read,
       objective: coordinates.reduce(
         (s: number, c: ICoordinate, k: number): number =>
@@ -222,8 +220,8 @@ export function prepareReadHumanCarriedCouplingFit(
       widest: greatest === most ? widest : -1,
       gaps: g,
     };
-  }
-  const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
+    }
+    const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
     Float64Array,
     IReading
   > = prepareHumanSequentialConvexMinimise<
@@ -367,8 +365,8 @@ export function prepareReadHumanCarriedCouplingFit(
     },
     HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
   )(origin);
-  const met: IReading = solved.evaluation;
-  const clear: boolean =
+    const met: IReading = solved.evaluation;
+    const clear: boolean =
     met.greatest < HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.cntTolerance ||
     (planted === undefined &&
       row.straddles === true &&
@@ -377,18 +375,18 @@ export function prepareReadHumanCarriedCouplingFit(
           met.gaps[index]! < HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.cntTolerance,
       ) &&
       straddle(met.read));
-  if (!clear) {
-    throw new AutoMovieMotionHumanRefusal({
+    if (!clear) {
+      throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "carry",
       value: solved.evaluation.greatest,
       reason: `the ${row.mine}-to-${row.theirs} carry's ${sides[met.widest] ?? "knee envelope"} clearance misses by ${(met.greatest * 1000).toFixed(2)} mm; the contact-preserving fit ended ${solved.status}`,
       fix: "choose a carry whose holds lie within the bearer's arms, or a bearer of a longer reach",
     });
-  }
+    }
   // Downstream mass and contact consumers receive the full winning key.
-  if (met.read === keyed) return keyed;
-  return { ...met.read, mine: trunk(key(met.read.fit.legs)) };
+    if (met.read === keyed) return keyed;
+    return { ...met.read, mine: trunk(key(met.read.fit.legs)) };
   };
 }
 

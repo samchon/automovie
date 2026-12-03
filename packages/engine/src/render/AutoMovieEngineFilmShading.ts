@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieIrradianceVolume,
   IAutoMovieFilmShading,
   IAutoMovieIrradianceProbe,
-  IAutoMovieVector3,
+  IAutoMovieIrradianceVolume,
   IAutoMovieProjectIrradianceProbe,
   IAutoMovieSampleIrradianceVolume,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /** Public operations for Auto Movie Engine Film Shading. */
@@ -39,7 +39,12 @@ export namespace AutoMovieEngineFilmShading {
             probes.min.y + j * probes.spacing,
             probes.min.z + k * probes.spacing,
           ]);
-    return { min: { ...probes.min }, spacing: probes.spacing, counts, positions };
+    return {
+      min: { ...probes.min },
+      spacing: probes.spacing,
+      counts,
+      positions,
+    };
   }
 
   /** An irradiance volume's grid and its probe positions. */
@@ -293,7 +298,10 @@ export namespace AutoMovieEngineFilmShading {
           const probe: IAutoMovieIrradianceProbe | undefined =
             volume.probes[i + volume.counts.x * (j + volume.counts.y * k)];
           if (weight === 0 || probe === undefined || !probe.valid) continue;
-          const e: [number, number, number] = autoMovieIrradianceOf(probe, normal);
+          const e: [number, number, number] = autoMovieIrradianceOf(
+            probe,
+            normal,
+          );
           sum[0] += weight * e[0];
           sum[1] += weight * e[1];
           sum[2] += weight * e[2];

@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanPoseChannels } from "@automovie/interface";
+
 import { AutoMovieHumanPoseChannelsData } from "./internal/AutoMovieHumanPoseChannelsData";
 
 /**

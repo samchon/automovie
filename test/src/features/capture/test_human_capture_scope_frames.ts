@@ -40,11 +40,11 @@ export function test_human_capture_scope_frames(): void {
     value: number,
   ): Part.IOutline {
     return ({
-    knots: [
-      { site: "a", station: 0, value },
-      { site: "b", station: 10, value },
-    ],
-  });
+      knots: [
+        { site: "a", station: 0, value },
+        { site: "b", station: 10, value },
+      ],
+    });
   }
   const part: Part = {
     name: "arm",

@@ -126,36 +126,6 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
     return { entry: pivots.entry(), exit: pivots.exit() };
   }
 
-  function preparePivots(foot: IFoot, parameters: IParameters): {
-    entry(): AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
-    exit(): IPreparedStep["exit"];
-  } {
-    const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(foot.polygon);
-    const world: (
-      point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-    ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
-      AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(foot.frame);
-    const constrain = prepareConstrain(hull, parameters);
-    function entry(): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-      return world(constrain(
-        { x: 0, y: 0 },
-        inside(foot.side, parameters.entryOffset),
-        parameters.entryBounds,
-      ));
-    }
-    function exit(): IPreparedStep["exit"] {
-      if (AutoMovieEnginePhysicalPlanarPolygon.area(hull) === 0.0) {
-        const vertex = world(hull[0]!);
-        return () => ({ ...vertex });
-      }
-      const local = AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(foot.frame);
-      const offset = inside(foot.side, parameters.exitOffset);
-      const bounds = parameters.exitBounds;
-      return (upcoming) => world(constrain(local(upcoming), offset, bounds));
-    }
-    return { entry, exit };
-  }
-
   /** Prepared entry pivot and the exit pivot toward a particular landing. */
   export interface IPreparedStep {
     entry: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
@@ -172,7 +142,9 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
    */
   export function centroid(foot: IFoot): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
     return AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(foot.frame)(
-      AutoMovieEnginePhysicalPlanarPolygon.centroid(AutoMovieEnginePhysicalPlanarPolygon.hull(foot.polygon)),
+      AutoMovieEnginePhysicalPlanarPolygon.centroid(
+        AutoMovieEnginePhysicalPlanarPolygon.hull(foot.polygon),
+      ),
     );
   }
 
@@ -223,9 +195,53 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
         AutoMovieEnginePhysicalPlanarPolygon.centroid(joint),
       );
       return early
-        ? AutoMovieEnginePhysicalIcpPlannerTools.interpolate(a, middle, toMiddle)
-        : AutoMovieEnginePhysicalIcpPlannerTools.interpolate(middle, b, toSecond);
+        ? AutoMovieEnginePhysicalIcpPlannerTools.interpolate(
+            a,
+            middle,
+            toMiddle,
+          )
+        : AutoMovieEnginePhysicalIcpPlannerTools.interpolate(
+            middle,
+            b,
+            toSecond,
+          );
     };
+  }
+
+  function preparePivots(foot: IFoot, parameters: IParameters): {
+    entry(): AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
+    exit(): IPreparedStep["exit"];
+  } {
+    const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
+      foot.polygon,
+    );
+    const world: (
+      point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+    ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
+      AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(foot.frame);
+    const constrain = prepareConstrain(hull, parameters);
+    function entry(): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
+      return world(
+        constrain(
+          { x: 0, y: 0 },
+          inside(foot.side, parameters.entryOffset),
+          parameters.entryBounds,
+        ),
+      );
+    }
+    function exit(): IPreparedStep["exit"] {
+      if (AutoMovieEnginePhysicalPlanarPolygon.area(hull) === 0.0) {
+        const vertex = world(hull[0]!);
+        return () => ({ ...vertex });
+      }
+      const local = AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(
+        foot.frame,
+      );
+      const offset = inside(foot.side, parameters.exitOffset);
+      const bounds = parameters.exitBounds;
+      return (upcoming) => world(constrain(local(upcoming), offset, bounds));
+    }
+    return { entry, exit };
   }
 }
 
@@ -254,7 +270,9 @@ function prepareConstrain(
   offset: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
   bounds: IConstrainBounds,
 ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint {
-  const center: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(hull);
+  const center: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(
+    hull,
+  );
   const project: (
     point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
   ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =

@@ -19,9 +19,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../posture/internal/HUMAN_FREEDOM_CHOICE_EXACT";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -29,12 +33,8 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { HumanSword } from "./HumanSword";
-import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
 import { HumanSwordTiming } from "./HumanSwordTiming";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../posture/internal/HUMAN_FREEDOM_CHOICE_EXACT";
+import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
 
 /*
  * The parry of blade work: the strong of the blade brought across an incoming
@@ -364,9 +364,7 @@ export namespace HumanSwordParry {
       (e: IAutoMovieMotionEvent): boolean => e.name === "relax",
     )?.time;
     const stays: number =
-      relax === undefined
-        ? 0
-        : Math.max(0, relax - decisive);
+      relax === undefined ? 0 : Math.max(0, relax - decisive);
     const held: IAutoMovieMotionHumanPropReader = context.prop(theirs);
     const tip: IAutoMovieMotionHumanProp["points"][string] | undefined =
       held.prop.points.point;

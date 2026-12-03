@@ -22,17 +22,6 @@ import { HumanLadder } from "./HumanLadder";
 import { admitLadderClimb } from "./admitLadderClimb";
 import { ladderAccessRails } from "./ladderAccessRails";
 
-interface ILadderCourse {
-  phases: IAutoMovieMotionHumanPhases<string>;
-  stances: readonly IAutoMovieMotionHumanBase.IHangStance<string>[];
-  defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
-}
-
-interface ILadderGrip {
-  point: IAutoMovieVector3;
-  target: IAutoMovieMotionHumanBase.IHoldTarget;
-}
-
 /** Bind the existing four-beat ladder schedule to the chosen grip material. */
 export function prepareLadderCourse(
   context: IAutoMovieMotionHumanActionContext,
@@ -60,7 +49,9 @@ export function prepareLadderCourse(
     });
   const rails: ladderAccessRails.IPair | undefined = grips === "rungs"
     ? undefined
-    : ladderAccessRails.prepareRead(prop, prepareHumanFrame(ladder.frame))(context.offset);
+    : ladderAccessRails.prepareRead(prop, prepareHumanFrame(ladder.frame))(
+        context.offset,
+      );
   if (grips === "rails" && rails === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -157,9 +148,7 @@ export function prepareLadderCourse(
   // its rung, a foot on the floor until its first move and on its rung after.
   // A level is the rung of each limb, in the order of `ORDER`.
   const levels: number[][] = [
-    ORDER.map((part: IPart): number =>
-      part.hand ? admitted.hands : 0,
-    ),
+    ORDER.map((part: IPart): number => part.hand ? admitted.hands : 0),
   ];
   for (const move of moves)
     levels.push(
@@ -271,6 +260,17 @@ export function prepareLadderCourse(
       ),
     ];
   }
+}
+
+interface ILadderCourse {
+  phases: IAutoMovieMotionHumanPhases<string>;
+  stances: readonly IAutoMovieMotionHumanBase.IHangStance<string>[];
+  defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
+}
+
+interface ILadderGrip {
+  point: IAutoMovieVector3;
+  target: IAutoMovieMotionHumanBase.IHoldTarget;
 }
 
 /*

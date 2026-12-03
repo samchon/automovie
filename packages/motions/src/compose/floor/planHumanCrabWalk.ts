@@ -14,51 +14,24 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
-import { crabWalkClock } from "./crabWalkClock";
-import { crabWalkBounds } from "./crabWalkBounds";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
-import type { IShape } from "./IShape";
 import { HUMAN_CRAB_WALK_SHAPES } from "./HUMAN_CRAB_WALK_SHAPES";
 import { HUMAN_CRAB_WALK_SKIN } from "./HUMAN_CRAB_WALK_SKIN";
+import type { IShape } from "./IShape";
+import { crabWalkBounds } from "./crabWalkBounds";
+import { crabWalkClock } from "./crabWalkClock";
 
 /*
  * The world's down.
  */
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-
-/*
- * One limb of the crawl: its contact part, its diagonal group and where it
- * stands from the pelvis.
- */
-interface ILimb {
-  /*
-   * The contact part at its end.
-   */
-  part: IAutoMovieMotionHumanContactWindow["part"];
-
-  /*
-   * Its phase in the stride cycle: 0 for the right hand and the left foot, one
-   * half for the other pair.
-   */
-  phase: number;
-
-  /*
-   * Its end's stance from the pelvis in the crawl's frame (`+z` the travel),
-   * metres.
-   */
-  stance: IAutoMovieVector3;
-
-  /*
-   * Its middle joint's hint from the end, in the same frame, metres.
-   */
-  bend: IAutoMovieVector3;
-}
 
 /*
  * Plan a crab walk.
@@ -71,7 +44,10 @@ interface ILimb {
 export function planHumanCrabWalk<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   params: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
-  route: crabWalkClock.IRoute = crabWalkClock.route(params.to, context.body.measure.stature),
+  route: crabWalkClock.IRoute = crabWalkClock.route(
+    params.to,
+    context.body.measure.stature,
+  ),
 ): IHumanPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const start: number = params.phases.time(params.start);
@@ -304,4 +280,32 @@ export function planHumanCrabWalk<Instant extends string>(
       return mix(entering(held));
     },
   };
+}
+
+/*
+ * One limb of the crawl: its contact part, its diagonal group and where it
+ * stands from the pelvis.
+ */
+interface ILimb {
+  /*
+   * The contact part at its end.
+   */
+  part: IAutoMovieMotionHumanContactWindow["part"];
+
+  /*
+   * Its phase in the stride cycle: 0 for the right hand and the left foot, one
+   * half for the other pair.
+   */
+  phase: number;
+
+  /*
+   * Its end's stance from the pelvis in the crawl's frame (`+z` the travel),
+   * metres.
+   */
+  stance: IAutoMovieVector3;
+
+  /*
+   * Its middle joint's hint from the end, in the same frame, metres.
+   */
+  bend: IAutoMovieVector3;
 }

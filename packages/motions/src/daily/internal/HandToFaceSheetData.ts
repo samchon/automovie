@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieVector3,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 export namespace HandToFaceSheetData {

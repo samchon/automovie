@@ -15,11 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 
 /*
@@ -56,11 +56,15 @@ export function prepareHumanTouchLaidSettled(
   const level:
     | ReturnType<typeof AutoMovieMotionHumanBend.prepareLevel>
     | undefined =
-    elbow === "level" ? AutoMovieMotionHumanBend.prepareLevel(fixed) : undefined;
+    elbow === "level"
+      ? AutoMovieMotionHumanBend.prepareLevel(fixed)
+      : undefined;
   const strain:
     | ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveAt>
     | undefined =
-    elbow === "level" ? undefined : AutoMovieMotionHumanBend.prepareSolveAt(fixed);
+    elbow === "level"
+      ? undefined
+      : AutoMovieMotionHumanBend.prepareSolveAt(fixed);
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =

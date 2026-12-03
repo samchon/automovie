@@ -19,21 +19,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClock } from "../../compose/internal/motionClock";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { HumanObstacle } from "../../everyday/internal/HumanObstacle";
 import { prepareHumanObstacle } from "../../everyday/internal/prepareHumanObstacle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { crossingClearance } from "../../terrain/internal/crossingClearance";
 import {
   prepareCrossingClearance,
 } from "../../terrain/internal/prepareCrossingClearance";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { AthleticsSwing } from "./AthleticsSwing";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 
 /*
  * A hurdle clearance out of a run. The run is cut at the take-off foot's

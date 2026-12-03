@@ -17,10 +17,10 @@ import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { supportContactOnFloor } from "./supportContactOnFloor";
-import { prepareStandPosture } from "./prepareStandPosture";
 import type { ISupportContactForm } from "./ISupportContactForm";
 import type { SupportContactForm } from "./SupportContactForm";
+import { prepareStandPosture } from "./prepareStandPosture";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*
  * Prepare contact forms for one unchanged body operation. Foot normals come
@@ -99,12 +99,7 @@ export function prepareSupportContactForm(
                 normals,
               )
             : c.part.endsWith("Knee")
-              ? prepareBone(
-                  side.shin,
-                  side.knee,
-                  side.shinBearing,
-                  normals,
-                )
+              ? prepareBone(side.shin, side.knee, side.shinBearing, normals)
               : prepareHand(body, side, c, normals);
     return (aimed) => {
       const point: IAutoMovieVector3 = aimed ?? { x: 0, y: 0, z: 0 };
@@ -168,7 +163,9 @@ function prepareHeel(
   outward: IAutoMovieVector3 | undefined,
 ): (aimed: IAimed) => ISupportContactForm {
   const world: IAutoMovieVector3 | undefined =
-    outward === undefined ? undefined : AutoMovieEngineVector3.scale(outward, -1);
+    outward === undefined
+      ? undefined
+      : AutoMovieEngineVector3.scale(outward, -1);
   return ({ point, axes }) => ({
     target: {
       bone: heel.bone,

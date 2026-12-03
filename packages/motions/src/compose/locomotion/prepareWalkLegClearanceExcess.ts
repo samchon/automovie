@@ -8,15 +8,16 @@ import type {
   IAutoMovieMotionHumanWalkLegClearance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
-import { prepareWalkLegCapsulesApart } from "./prepareWalkLegCapsulesApart";
-import { prepareWalkLegCapsulesBones } from "./prepareWalkLegCapsulesBones";
+
 import { type IWalkLegCapsulesPair } from "./IWalkLegCapsulesPair";
 import { type IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
-import { type IWalkLegCapsulesSegment } from "./IWalkLegCapsulesSegment";
 import { type IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
+import { type IWalkLegCapsulesSegment } from "./IWalkLegCapsulesSegment";
 import { prepareWalkLegBindingInside } from "./prepareWalkLegBindingInside";
 import { prepareWalkLegBindingRelative } from "./prepareWalkLegBindingRelative";
+import { prepareWalkLegCapsulesApart } from "./prepareWalkLegCapsulesApart";
+import { prepareWalkLegCapsulesBones } from "./prepareWalkLegCapsulesBones";
+import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
 
 /*
  * How far two legs of one body pass into each other, read as the tangle audit
@@ -145,9 +146,9 @@ export function prepareWalkLegClearanceExcess(
   // only where the first's capsule, or its axis where only points of a
   // thigh's or a shank's bone axis are read, comes within the second's
   // capsule's radius of its axis.
-  const left: boolean = one.side === "left";
-  const second: readonly IAxis[] = axes(other);
-  const grid: readonly (readonly IMeeting[])[][] = axes(one).map((a: IAxis) => {
+    const left: boolean = one.side === "left";
+    const second: readonly IAxis[] = axes(other);
+    const grid: readonly (readonly IMeeting[])[][] = axes(one).map((a: IAxis) => {
     const apart: (
       otherFrom: IAutoMovieVector3,
       otherTo: IAutoMovieVector3,
@@ -179,20 +180,20 @@ export function prepareWalkLegClearanceExcess(
       return meeting;
     });
   });
-  const meeting: readonly IMeeting[] = grid.flat(2);
-  if (meeting.length === 0) return 0;
+    const meeting: readonly IMeeting[] = grid.flat(2);
+    if (meeting.length === 0) return 0;
 
   // Each meeting pair read as the audit reads it: every readable probe of
   // the first segment in each convex hull of the second, its depth the
   // least of its distances inside the hull's face planes, less its
   // reference; the deepest is kept.
-  const ones: readonly (IPlaced | undefined)[] = placed(
-    one,
-    grid.map((row: readonly (readonly IMeeting[])[]): boolean =>
-      row.some((met: readonly IMeeting[]): boolean => met.length > 0),
-    ),
-  );
-  const others: readonly (IPlaced | undefined)[] = placed(
+    const ones: readonly (IPlaced | undefined)[] = placed(
+      one,
+      grid.map((row: readonly (readonly IMeeting[])[]): boolean =>
+        row.some((met: readonly IMeeting[]): boolean => met.length > 0),
+      ),
+    );
+    const others: readonly (IPlaced | undefined)[] = placed(
     other,
     second.map(({ place }: IAxis): boolean =>
       grid.some(
@@ -201,38 +202,38 @@ export function prepareWalkLegClearanceExcess(
       ),
     ),
   );
-  let worst: number = 0;
-  for (const { one: near, other: far, forward, readable: pair } of meeting) {
-    const at: IPlaced = ones[near.place]!;
-    const opposite: IPlaced = others[far.place]!;
-    const a: IPlaced = forward ? at : opposite;
-    const b: IPlaced = forward ? opposite : at;
-    const relative: (probe: IAutoMovieVector3) => IAutoMovieVector3 =
+    let worst: number = 0;
+    for (const { one: near, other: far, forward, readable: pair } of meeting) {
+      const at: IPlaced = ones[near.place]!;
+      const opposite: IPlaced = others[far.place]!;
+      const a: IPlaced = forward ? at : opposite;
+      const b: IPlaced = forward ? opposite : at;
+      const relative: (probe: IAutoMovieVector3) => IAutoMovieVector3 =
       prepareWalkLegBindingRelative(a.at, b.at);
 
     // A probe outside the bounding sphere of the second segment's corners
     // lies outside every hull of it.
-    const sphere: IAutoMovieMotionHumanAuditTangleModel.IPart =
+      const sphere: IAutoMovieMotionHumanAuditTangleModel.IPart =
       m.parts[(forward ? far : near).segment.part!]!;
-    for (let k: number = 0; k < pair.probes.length; k++) {
-      const local: IAutoMovieVector3 = relative(pair.probes[k]!);
-      if (
+      for (let k: number = 0; k < pair.probes.length; k++) {
+        const local: IAutoMovieVector3 = relative(pair.probes[k]!);
+        if (
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(local, sphere.centre),
         ) >= sphere.radius
       )
         continue;
-      for (const inside of b.depths) {
-        const depth: number = inside(
-          local,
-          Math.max(0, worst + pair.references[k]!),
-        );
-        if (depth > 0 && depth - pair.references[k]! > worst)
+        for (const inside of b.depths) {
+          const depth: number = inside(
+            local,
+            Math.max(0, worst + pair.references[k]!),
+          );
+          if (depth > 0 && depth - pair.references[k]! > worst)
           worst = depth - pair.references[k]!;
+        }
       }
     }
-  }
-  return worst;
+    return worst;
   };
 }
 

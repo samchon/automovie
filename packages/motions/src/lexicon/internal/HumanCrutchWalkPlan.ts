@@ -18,20 +18,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { standQuietKey } from "../../compose/locomotion/standQuietKey";
-import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { carryCrutchHands } from "./carryCrutchHands";
-import { prepareCrutchHeldLeg } from "./prepareCrutchHeldLeg";
-import { crutchWalkTrajectory } from "./crutchWalkTrajectory";
-import { prepareReadCrutchToePositions } from "./prepareReadCrutchToePositions";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { planSupport } from "../../compose/locomotion/planSupport";
 import {
   prepareSupportContactPoints,
 } from "../../compose/locomotion/prepareSupportContactPoints";
-import { planSupport } from "../../compose/locomotion/planSupport";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { carryCrutchHands } from "./carryCrutchHands";
+import { crutchWalkTrajectory } from "./crutchWalkTrajectory";
+import { prepareCrutchHeldLeg } from "./prepareCrutchHeldLeg";
+import { prepareReadCrutchToePositions } from "./prepareReadCrutchToePositions";
 
 /*
  * Plan a walk on two crutches: the crutch gait on the support law, the crutches

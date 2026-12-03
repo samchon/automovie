@@ -7,10 +7,10 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootMalleolusBump } from "./AutoMovieHumanFootMalleolusBump";
 import { AutoMovieHumanFootMalleolusWindow } from "./AutoMovieHumanFootMalleolusWindow";
+import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
 
 /**
  * A malleolus: a relief window on the body's chain, centred where its border's
@@ -58,7 +58,9 @@ export namespace AutoMovieHumanFootMalleolus {
     const bump: IAutoMovieHumanFootMalleolusBump.IBump =
       AutoMovieHumanFootMalleolusBump.of(m.prominence);
     const outward: AutoMovieVector3Tuple =
-      which === "lateral" ? frame.lateral : AutoMovieHumanFootGeometry.scale(frame.lateral, -1);
+      which === "lateral"
+        ? frame.lateral
+        : AutoMovieHumanFootGeometry.scale(frame.lateral, -1);
     return {
       name: `foot.${side}.malleolus.${which}`,
       stations: { start: place.stations[0], end: place.stations[1] },

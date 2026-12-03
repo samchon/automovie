@@ -34,51 +34,6 @@ const CONTROLLED_ERROR: number = 1e-7;
  */
 const DOPRI5_ROUNDING: number = 64 * Number.EPSILON;
 
-/** The finite-difference offset of the knot body-rate stencil, in seconds. */
-const OFFSET: number = 1e-5;
-
-/** Agreement of a stencil body rate with the prescribed one, in rad/s. */
-const STENCIL: number = 1e-6;
-
-/** Agreement of a dense read with its closed form. */
-const DENSE: number = 1e-8;
-
-/** The top's body rate against its closed form, in rad/s. */
-const TOP_RATE: number = 1e-6;
-
-/** The orientation's distance from the unit sphere. */
-const UNIT_NORM: number = 1e-12;
-
-/** The torque-free symmetric top: I1 = 1, I3 = 2, axial rate 3. */
-const TOP: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = (
-  _t: number,
-  w: readonly number[],
-): IAutoMovieIntegrateMotionTrajectory.IRate => ({
-  dx: [-w[1]! * w[2]!, w[0]! * w[2]!, 0],
-  w: { x: w[0]!, y: w[1]!, z: w[2]! },
-});
-
-/** The rate of x' = -x, whose solution is e^-t. */
-const decay: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = (
-  _t: number,
-  x: readonly number[],
-): IAutoMovieIntegrateMotionTrajectory.IRate => ({ dx: [-x[0]!] });
-
-/** The refusal message of one run, or null when it runs. */
-function refusal(
-  props: Partial<IAutoMovieIntegrateMotionTrajectory.IProps>,
-): boolean {
-  return throwsError(() =>
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-      f: decay,
-      x0: [1],
-      start: 0,
-      end: 1,
-      ...props,
-    }),
-  );
-}
-
 /**
  * `integrateMotionTrajectory` solves x' = f(t, x) and reads the solution at any
  * time.
@@ -524,4 +479,49 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
       before,
     );
   }
+}
+
+/** The finite-difference offset of the knot body-rate stencil, in seconds. */
+const OFFSET: number = 1e-5;
+
+/** Agreement of a stencil body rate with the prescribed one, in rad/s. */
+const STENCIL: number = 1e-6;
+
+/** Agreement of a dense read with its closed form. */
+const DENSE: number = 1e-8;
+
+/** The top's body rate against its closed form, in rad/s. */
+const TOP_RATE: number = 1e-6;
+
+/** The orientation's distance from the unit sphere. */
+const UNIT_NORM: number = 1e-12;
+
+/** The torque-free symmetric top: I1 = 1, I3 = 2, axial rate 3. */
+const TOP: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = (
+  _t: number,
+  w: readonly number[],
+): IAutoMovieIntegrateMotionTrajectory.IRate => ({
+  dx: [-w[1]! * w[2]!, w[0]! * w[2]!, 0],
+  w: { x: w[0]!, y: w[1]!, z: w[2]! },
+});
+
+/** The rate of x' = -x, whose solution is e^-t. */
+const decay: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = (
+  _t: number,
+  x: readonly number[],
+): IAutoMovieIntegrateMotionTrajectory.IRate => ({ dx: [-x[0]!] });
+
+/** The refusal message of one run, or null when it runs. */
+function refusal(
+  props: Partial<IAutoMovieIntegrateMotionTrajectory.IProps>,
+): boolean {
+  return throwsError(() =>
+    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      f: decay,
+      x0: [1],
+      start: 0,
+      end: 1,
+      ...props,
+    }),
+  );
 }

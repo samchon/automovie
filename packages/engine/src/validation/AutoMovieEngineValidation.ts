@@ -1,20 +1,21 @@
 import {
+  IAutoMovieSkeleton,
+  IAutoMovieValidation,
   type IAutoMovieColor,
   type IAutoMovieConstraintViolation,
   type IAutoMovieExpression,
   type IAutoMoviePose,
-  IAutoMovieSkeleton,
   type IAutoMovieValidateTransformScalars,
   type IAutoMovieValidateUniqueBy,
-  IAutoMovieValidation,
   type IAutoMovieViolationAppendRangeItemsSink,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import { pushViolation } from "./internal/pushViolation";
+
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { HEX_COLOR_PATTERN } from "./internal/HEX_COLOR_PATTERN";
+import { pushViolation } from "./internal/pushViolation";
 import { validateExpression } from "./internal/validateExpression";
 import { validatePose } from "./internal/validatePose";
-import { HEX_COLOR_PATTERN } from "./internal/HEX_COLOR_PATTERN";
 
 /** Validate scalar ranges, unique values, colours, declared references and transform scalars. */
 export namespace AutoMovieEngineValidation {

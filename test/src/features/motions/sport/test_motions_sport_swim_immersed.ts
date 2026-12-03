@@ -54,7 +54,9 @@ export async function test_motions_sport_swim_immersed(): Promise<void> {
   assert.equal(float.events.find(({ name }) => name === "afloat")?.time, 0);
 
   const stroke: IAutoMovieMotionHumanSwimImmersed = {
-    ...params, stroke: "breaststroke", speed: 0,
+    ...params,
+    stroke: "breaststroke",
+    speed: 0,
   };
   const prone = { ...options, posture: { ...posture, pitch: 90 } };
   const active: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanSwimming.immersed(
@@ -64,7 +66,10 @@ export async function test_motions_sport_swim_immersed(): Promise<void> {
   assert.equal(active.ends?.kind, "immersed");
   assert.equal(active.contacts.length, 0);
   assert.equal(active.events.find(({ name }) => name === "stroke1")?.time, 0);
-  assert.equal(active.events.find(({ name }) => name === "relax")?.time, duration);
+  assert.equal(
+    active.events.find(({ name }) => name === "relax")?.time,
+    duration,
+  );
 
   for (const [input, entry, axis] of [
     [params, { ...options, base: { kind: "standing" } }, "base"],

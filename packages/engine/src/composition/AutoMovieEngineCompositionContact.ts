@@ -1,19 +1,19 @@
 import type {
+  IAutoMovieContactReceipt,
   IAutoMovieMark,
   IAutoMovieMarkContacts,
   IAutoMovieMarkSupportWrenches,
   IAutoMovieMeasureContact,
   IAutoMovieMotionInterval,
   IAutoMovieMotionPreparationSuccess,
-  IAutoMovieResolveContactEvents,
-  IAutoMoviePreparePhysicalGeometry,
-  IAutoMoviePhysicalSegment,
-  IAutoMovieRigidTransform,
-  IAutoMoviePhysicalShape,
-  IAutoMovieVector3,
   IAutoMoviePhysicalOwnershipEvent,
-  IAutoMovieContactReceipt,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
   IAutoMoviePhysicalSupportWrench,
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
@@ -138,8 +138,10 @@ export namespace AutoMovieEngineCompositionContact {
   }
 
   /** What a measure is fixed to: all but the displayed poses and the time. */
-  export interface IMeasureFixed
-    extends Omit<IAutoMovieMeasureContact.IInput, "a" | "b" | "time"> {
+  export interface IMeasureFixed extends Omit<
+    IAutoMovieMeasureContact.IInput,
+    "a" | "b" | "time"
+  > {
     /** One body, without its displayed poses. */
     a: Omit<IAutoMovieMeasureContact.ISide, "segments">;
 
@@ -298,33 +300,33 @@ export namespace AutoMovieEngineCompositionContact {
       start: number,
       end: number,
     ): IAutoMovieResolveContactEvents.IEvent[] => {
-    if (end <= start) throw new Error("A contact span ends after it begins");
-    const events: IAutoMovieResolveContactEvents.IEvent[] = [];
+      if (end <= start) throw new Error("A contact span ends after it begins");
+      const events: IAutoMovieResolveContactEvents.IEvent[] = [];
 
     // The weapons that have met something, and the groups whose part has
     // stopped, by place: their remaining weapons meet nothing more, and they
     // are not added to the stops, which name only weapons that met.
-    const met: boolean[] = [];
-    const halted: boolean[] = [];
-    function resting({ place, group }: IStriking): boolean {
-      return met[place] === true || halted[group] === true;
-    }
-    function stop(
+      const met: boolean[] = [];
+      const halted: boolean[] = [];
+      function resting({ place, group }: IStriking): boolean {
+        return met[place] === true || halted[group] === true;
+      }
+      function stop(
       { weapon, place, group }: IStriking,
       against: string,
       time: number,
     ): void {
-      events.push({ weapon: weapon.id, against, time: time });
-      met[place] = true;
-      if (group >= 0) halted[group] = true;
-    }
-    for (;;) {
-      let best: IFound | undefined;
-      const after: number = events.at(-1)?.time ?? start;
+        events.push({ weapon: weapon.id, against, time: time });
+        met[place] = true;
+        if (group >= 0) halted[group] = true;
+      }
+      for (;;) {
+        let best: IFound | undefined;
+        const after: number = events.at(-1)?.time ?? start;
 
       // The bodies as the stops so far leave them, prepared once here: this
       // search's scans read them, and so does `carried` after it.
-      const bodies: readonly IAutoMovieResolveContactEvents.IBody[] =
+        const bodies: readonly IAutoMovieResolveContactEvents.IBody[] =
         firstContactImpact.stopBodies(input.bodies, events);
 
       // The moving weapons' scans of this search, read together a grid step at
@@ -334,72 +336,72 @@ export namespace AutoMovieEngineCompositionContact {
       // contact ends the search for all, and no weapon is read past the
       // earliest contact. A weapon that becomes live after the earliest contact
       // found so far cannot be earlier, and is not read.
-      const scans: firstContactImpact.IScan[] = [];
-      const scanned: IStriking[] = [];
-      const states: firstContactImpact.IScanState[] = [];
-      for (const striking of weapons) {
-        if (resting(striking)) continue;
-        if (striking.start > (best?.time ?? end)) break;
-        const scan: firstContactImpact.IScan = striking.scan(
-          bodies,
-          events,
-          Math.max(start, after),
-          best?.time ?? end,
-        );
-        const opened: firstContactImpact.IScanStep = scan.start();
-        scans.push(scan);
-        scanned.push(striking);
-        states.push(opened.state);
-        best = earlier(best, striking, opened.hit);
-      }
-      while (best === undefined) {
-        let step: number = Infinity;
-        for (const state of states) step = Math.min(step, state.next);
-        if (step === Infinity) break;
-        for (let i: number = 0; i < scans.length; ++i) {
-          const striking: IStriking = scanned[i]!;
-          if (best !== undefined && striking.start > best.time) break;
-          if (states[i]!.next !== step) continue;
-          const read: firstContactImpact.IScanStep = scans[i]!.advance(
-            states[i]!,
-            best?.time,
+        const scans: firstContactImpact.IScan[] = [];
+        const scanned: IStriking[] = [];
+        const states: firstContactImpact.IScanState[] = [];
+        for (const striking of weapons) {
+          if (resting(striking)) continue;
+          if (striking.start > (best?.time ?? end)) break;
+          const scan: firstContactImpact.IScan = striking.scan(
+            bodies,
+            events,
+            Math.max(start, after),
+            best?.time ?? end,
           );
-          states[i] = read.state;
-          best = earlier(best, striking, read.hit);
+          const opened: firstContactImpact.IScanStep = scan.start();
+          scans.push(scan);
+          scanned.push(striking);
+          states.push(opened.state);
+          best = earlier(best, striking, opened.hit);
         }
-      }
-      if (best === undefined) return events;
+        while (best === undefined) {
+          let step: number = Infinity;
+          for (const state of states) step = Math.min(step, state.next);
+          if (step === Infinity) break;
+          for (let i: number = 0; i < scans.length; ++i) {
+            const striking: IStriking = scanned[i]!;
+            if (best !== undefined && striking.start > best.time) break;
+            if (states[i]!.next !== step) continue;
+            const read: firstContactImpact.IScanStep = scans[i]!.advance(
+              states[i]!,
+              best?.time,
+            );
+            states[i] = read.state;
+            best = earlier(best, striking, read.hit);
+          }
+        }
+        if (best === undefined) return events;
 
       // The contact is mutual: when the part met carries a weapon of its own
       // that is still moving, that weapon has met the striker in the same
       // touch and stops at the same second.
-      const { weapon: striker, sample }: IStriking = best.striking;
-      const body: IAutoMovieResolveContactEvents.IBody =
+        const { weapon: striker, sample }: IStriking = best.striking;
+        const body: IAutoMovieResolveContactEvents.IBody =
         bodies[best.against]!;
-      const frame: IAutoMovieResolveContactEvents.IWeaponFrame | undefined =
+        const frame: IAutoMovieResolveContactEvents.IWeaponFrame | undefined =
         sample?.(best.time, events);
-      const p: IAutoMovieVector3 =
+        const p: IAutoMovieVector3 =
         frame === undefined
           ? striker.position(best.time, events)
           : frame.position;
-      const own: string | undefined = body.carried?.(
-        p,
-        frame === undefined
-          ? (striker.tail?.(best.time, events) ?? p)
-          : (frame.tail ?? p),
-        best.time,
-        events,
-        striker.owner,
-      );
-      stop(best.striking, body.id, best.time);
-      if (own === undefined) continue;
-      const carried: IStriking | undefined = carrying[best.against]!.find(
-        ({ weapon }: IStriking): boolean => weapon.id === own,
-      );
-      if (carried === undefined)
+        const own: string | undefined = body.carried?.(
+          p,
+          frame === undefined
+            ? (striker.tail?.(best.time, events) ?? p)
+            : (frame.tail ?? p),
+          best.time,
+          events,
+          striker.owner,
+        );
+        stop(best.striking, body.id, best.time);
+        if (own === undefined) continue;
+        const carried: IStriking | undefined = carrying[best.against]!.find(
+          ({ weapon }: IStriking): boolean => weapon.id === own,
+        );
+        if (carried === undefined)
         throw new Error(`Body ${body.id} carries no contact weapon ${own}`);
-      if (!resting(carried)) stop(carried, striker.owner, best.time);
-    }
+        if (!resting(carried)) stop(carried, striker.owner, best.time);
+      }
     };
   }
 
@@ -494,32 +496,32 @@ export namespace AutoMovieEngineCompositionContact {
             ],
     );
     return (t: number): IAutoMovieMark[] => {
-    const marks: IAutoMovieMark[] = [];
-    for (const { receipt, steps, sides } of episodes) {
-      let step: (typeof steps)[number] | undefined;
-      for (let i: number = steps.length - 1; i >= 0; i--)
+      const marks: IAutoMovieMark[] = [];
+      for (const { receipt, steps, sides } of episodes) {
+        let step: (typeof steps)[number] | undefined;
+        for (let i: number = steps.length - 1; i >= 0; i--)
         if (steps[i]!.start <= t + 1e-9) {
           step = steps[i];
           break;
         }
-      if (step === undefined || step.impulse <= 0 || step.separation > 0)
+        if (step === undefined || step.impulse <= 0 || step.separation > 0)
         continue;
-      if (step.end <= step.start)
+        if (step.end <= step.start)
         throw new Error(
           `markAutoMovieContacts: contact ${receipt.id} has a step without a positive duration`,
         );
-      if (t >= step.end) continue;
-      const scaled: number =
+        if (t >= step.end) continue;
+        const scaled: number =
         (step.impulse / (step.end - step.start)) * props.metresPerNewton;
 
       // Past the stated maximum the arrow keeps its direction and declares its clamp in its kind.
-      const clamp: boolean = maximum !== undefined && scaled > maximum;
-      const length: number = clamp ? maximum! : scaled;
+        const clamp: boolean = maximum !== undefined && scaled > maximum;
+        const length: number = clamp ? maximum! : scaled;
 
       // The normal runs from a toward b, so a is pushed against it and b along it.
-      for (const { side, path, dynamic } of sides) {
-        const sign: number = side === "a" ? -length : length;
-        marks.push({
+        for (const { side, path, dynamic } of sides) {
+          const sign: number = side === "a" ? -length : length;
+          marks.push({
           path,
           kind: clamp ? "contact/clamped" : "contact",
           label: clamp ? clamped : "contact force",
@@ -538,9 +540,9 @@ export namespace AutoMovieEngineCompositionContact {
             step.appliedImpulse?.[side] === 0 && dynamic(step.start),
           anchor: null,
         });
+        }
       }
-    }
-    return marks;
+      return marks;
     };
   }
 
@@ -611,27 +613,27 @@ export namespace AutoMovieEngineCompositionContact {
         }),
       );
     return (t: number): IAutoMovieMark[] => {
-    const marks: IAutoMovieMark[] = [];
-    for (const body of bodies) {
-      let wrench: IAutoMoviePhysicalSupportWrench | undefined;
-      for (const candidate of body.wrenches)
+      const marks: IAutoMovieMark[] = [];
+      for (const body of bodies) {
+        let wrench: IAutoMoviePhysicalSupportWrench | undefined;
+        for (const candidate of body.wrenches)
         if (candidate.time <= t + 1e-9) wrench = candidate;
-      if (wrench === undefined || t - wrench.time >= props.interval) continue;
-      const allocated: IAutoMovieVector3 = wrench.allocated.force;
-      const tip: IAutoMovieVector3 = {
-        x: wrench.origin.x + allocated.x * props.metresPerNewton,
-        y: wrench.origin.y + allocated.y * props.metresPerNewton,
-        z: wrench.origin.z + allocated.z * props.metresPerNewton,
-      };
-      if (norm(allocated) > 0)
+        if (wrench === undefined || t - wrench.time >= props.interval) continue;
+        const allocated: IAutoMovieVector3 = wrench.allocated.force;
+        const tip: IAutoMovieVector3 = {
+          x: wrench.origin.x + allocated.x * props.metresPerNewton,
+          y: wrench.origin.y + allocated.y * props.metresPerNewton,
+          z: wrench.origin.z + allocated.z * props.metresPerNewton,
+        };
+        if (norm(allocated) > 0)
         marks.push(body.allocated(wrench.origin, allocated));
 
       // Shortfall beyond the allocator's admitted optimisation error.
-      const admitted: number = 1e-6 * Math.max(1, norm(wrench.requested.force));
-      if (norm(wrench.residual.force) > admitted)
+        const admitted: number = 1e-6 * Math.max(1, norm(wrench.requested.force));
+        if (norm(wrench.residual.force) > admitted)
         marks.push(body.shortfall(tip, wrench.residual.force));
-    }
-    return marks;
+      }
+      return marks;
     };
   }
 

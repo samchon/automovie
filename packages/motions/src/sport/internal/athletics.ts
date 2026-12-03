@@ -22,32 +22,31 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { motionManner } from "../../compose/internal/motionManner";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
+import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
-
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
-import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
-import { motionManner } from "../../compose/internal/motionManner";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { athleticsClock } from "./athleticsClock";
 import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSet } from "./sprintStartSet";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * The sprint start's crouch into the set position and its hold until the gun :

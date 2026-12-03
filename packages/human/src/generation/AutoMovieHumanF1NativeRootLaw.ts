@@ -1,6 +1,3 @@
-import { AutoMovieHumanF1NativeRootControl } from "./f1/AutoMovieHumanF1NativeRootControl";
-import { AutoMovieHumanF1NativeRootLevel } from "./f1/AutoMovieHumanF1NativeRootLevel";
-import { AutoMovieHumanF1NativeRootResolve } from "./f1/AutoMovieHumanF1NativeRootResolve";
 import {
   AutoMovieEngineConstructionPortCurve,
   AutoMovieEngineLoftViewFullSource,
@@ -16,6 +13,10 @@ import type {
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+
+import { AutoMovieHumanF1NativeRootControl } from "./f1/AutoMovieHumanF1NativeRootControl";
+import { AutoMovieHumanF1NativeRootLevel } from "./f1/AutoMovieHumanF1NativeRootLevel";
+import { AutoMovieHumanF1NativeRootResolve } from "./f1/AutoMovieHumanF1NativeRootResolve";
 
 /** Qualified shared-original root construction; every native entry consumes this same coordinated law. */
 export namespace AutoMovieHumanF1NativeRootLaw {
@@ -111,7 +112,9 @@ export namespace AutoMovieHumanF1NativeRootLaw {
           original,
           parent: placement?.parent ?? parent,
           scale,
-          reader: placement === undefined ? reader : AutoMovieEngineLoftViewFullSource.create(placement.parent),
+          reader: placement === undefined
+            ? reader
+            : AutoMovieEngineLoftViewFullSource.create(placement.parent),
           candidate,
           placement,
         }),

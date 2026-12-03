@@ -63,15 +63,14 @@ function tipOver(pin: IAutoMovieMotionHumanPrecisionDeck.IRigid): number {
   const points: IAutoMovieVector3[] = segment.shapes.flatMap(
     (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] =>
       shape.kind === "hull"
-        ? shape.points.map(
-            (point: IAutoMovieVector3): IAutoMovieVector3 =>
-              AutoMovieEngineVector3.add(
-                shape.transform.position,
-                AutoMovieEngineQuaternion.rotateVector(
-                  shape.transform.rotation,
-                  point,
-                ),
+        ? shape.points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.add(
+              shape.transform.position,
+              AutoMovieEngineQuaternion.rotateVector(
+                shape.transform.rotation,
+                point,
               ),
+            ),
           )
         : [],
   );

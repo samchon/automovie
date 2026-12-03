@@ -7,12 +7,6 @@ import { HumanPerformanceObject } from "../../../../../packages/motions/src/perf
 import { drivenDoorState } from "../../internal/fixtures/drivenDoorState";
 
 /**
- * How far a read travel may stand from its closed form, degrees: a product of a
- * rate and a second, far above its rounding.
- */
-const TRAVEL: number = 1e-12;
-
-/**
  * `HumanPerformanceObject` collects a prop's writers, reads its state, poses
  * its points and admits its drives.
  *
@@ -300,6 +294,12 @@ export async function test_motions_perform_object_writers(): Promise<void> {
       ),
   );
 }
+
+/**
+ * How far a read travel may stand from its closed form, degrees: a product of a
+ * rate and a second, far above its rounding.
+ */
+const TRAVEL: number = 1e-12;
 
 /** Whether a task throws a refusal the check accepts. */
 function refused(

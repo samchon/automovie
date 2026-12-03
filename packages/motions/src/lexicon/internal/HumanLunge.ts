@@ -24,10 +24,10 @@ import { HumanLungeChange } from "./HumanLungeChange";
 import { HumanLungeHands } from "./HumanLungeHands";
 import { HumanLungePivot } from "./HumanLungePivot";
 import { HumanLungeStance } from "./HumanLungeStance";
-import { prepareHumanLungeStance } from "./prepareHumanLungeStance";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
+import { prepareHumanLungeStance } from "./prepareHumanLungeStance";
 
 /*
  * Lunge a horse from the circle's centre (`IAutoMovieMotionHumanLunge`): the

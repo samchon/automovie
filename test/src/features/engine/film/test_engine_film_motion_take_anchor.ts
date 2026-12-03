@@ -76,7 +76,10 @@ export function test_engine_film_motion_take_anchor(): void {
   );
   if (!cut.success) throw new Error("the three-entry cut must pass");
   const layout: IAutoMoviePreparePlaybackTimeline.IResult =
-    AutoMovieEnginePlayback.preparePlaybackTimeline(cut.sequence, [shot, incoming]);
+    AutoMovieEnginePlayback.preparePlaybackTimeline(cut.sequence, [
+      shot,
+      incoming,
+    ]);
   const before: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
     cut.sequence,
     layout,
@@ -169,7 +172,10 @@ export function test_engine_film_motion_take_anchor(): void {
   );
   if (!collapsed.success) throw new Error("default-rate edit must pass");
   const collapsedLayout: IAutoMoviePreparePlaybackTimeline.IResult =
-    AutoMovieEnginePlayback.preparePlaybackTimeline(collapsed.sequence, [steady, tiny]);
+    AutoMovieEnginePlayback.preparePlaybackTimeline(collapsed.sequence, [
+      steady,
+      tiny,
+    ]);
   const collapsedEnd: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
     collapsed.sequence,
     collapsedLayout,
@@ -217,7 +223,10 @@ export function test_engine_film_motion_take_anchor(): void {
     }),
   );
   refuses("take-anchor", (): unknown =>
-    AutoMovieEngineMotionTake.verifyMotionTake(admitted, { ...take, anchor: after }),
+    AutoMovieEngineMotionTake.verifyMotionTake(admitted, {
+      ...take,
+      anchor: after,
+    }),
   );
   refuses("take-provenance", (): unknown =>
     AutoMovieEngineMotionTake.verifyMotionTake(admitted, {

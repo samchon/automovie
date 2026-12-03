@@ -19,8 +19,8 @@ export function prepareHumanFitGoalsLandmark(
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
   if (points.length === 0)
     return (): IAutoMovieVector3 => {
-      throw new Error("A landmark needs at least one point");
-    };
+    throw new Error("A landmark needs at least one point");
+  };
   const parts: IPart[] = points.map(
     (point): IPart => ({
       index: AutoMovieEngineBoneIndex[point.bone],

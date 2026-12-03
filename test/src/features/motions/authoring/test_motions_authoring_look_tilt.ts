@@ -71,10 +71,15 @@ export async function test_motions_authoring_look_tilt(): Promise<void> {
         ...(toward === undefined ? {} : { toward }),
       });
     const motion = AutoMovieMotionHumanAuthoring.prepare(performer, {
-      phases, base: preparedMotion.part(), parts: [part],
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    return { part, posture: read(phases.time("contact"), [], undefined, entry) };
+    return {
+      part,
+      posture: read(phases.time("contact"), [], undefined, entry),
+    };
   }
   function delta(
     posture: IAutoMovieMotionHumanPosture,

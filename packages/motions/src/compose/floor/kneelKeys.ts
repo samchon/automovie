@@ -8,17 +8,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { kneelPlace } from "./kneelPlace";
-import { prepareKneelTrailingFoot } from "./prepareKneelTrailingFoot";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
+import { kneelPlace } from "./kneelPlace";
+import { prepareKneelTrailingFoot } from "./prepareKneelTrailingFoot";
 
 /*
  * The key states of a kneel, solved from the body: standing, the kneeling leg

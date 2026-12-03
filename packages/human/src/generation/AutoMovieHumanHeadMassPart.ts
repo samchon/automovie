@@ -17,10 +17,10 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
-import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
 import { AutoMovieHumanHeadMassProfile } from "./AutoMovieHumanHeadMassProfile";
 import { AutoMovieHumanHeadMassSource } from "./AutoMovieHumanHeadMassSource";
+import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
+import { AutoMovieHumanHeadVault } from "./AutoMovieHumanHeadVault";
 
 /**
  * The head mass and its neck (cranium, face and neck without the nose,
@@ -431,13 +431,18 @@ export namespace AutoMovieHumanHeadMassPart {
         common + departure(3),
       ],
     );
-    const fault: string | null = AutoMovieEngineViewSectionConic.geometryFault(section);
+    const fault: string | null = AutoMovieEngineViewSectionConic.geometryFault(
+      section,
+    );
     if (fault !== null)
       throw new Error(`Head attachment section at ${y}: ${fault}`);
     return { section, extents, frame: part.axis.at(y) };
   }
 
-  interface IFrontReadingResult { forward: number; radius: number }
+  interface IFrontReadingResult {
+    forward: number;
+    radius: number;
+  }
 
   interface ISectionAtResult {
     section: IAutoMovieViewSection.ISection;

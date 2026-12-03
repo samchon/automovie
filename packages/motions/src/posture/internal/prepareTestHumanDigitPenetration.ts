@@ -3,9 +3,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareReadHumanDigitDepth } from "./prepareReadHumanDigitDepth";
 import type { IHumanDigitColliderPlacement } from "./IHumanDigitColliderPlacement";
 import type { PlaceHumanDigitColliders } from "./PlaceHumanDigitColliders";
+import { prepareReadHumanDigitDepth } from "./prepareReadHumanDigitDepth";
 
 /*
  * Whether either hand's finite posed phalanges penetrate a body collider.

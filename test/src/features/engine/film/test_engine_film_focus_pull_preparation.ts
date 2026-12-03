@@ -3,8 +3,8 @@ import type {
   IAutoMovieActionTarget,
   IAutoMovieCameraIntent,
   IAutoMovieClip,
-  IAutoMoviePerformedShot,
   IAutoMoviePerformShotProps,
+  IAutoMoviePerformedShot,
   IAutoMovieSceneNode,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";

@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeCamera } from "./AutoMovieArchetypeCamera";
 import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
@@ -6,7 +7,6 @@ import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
 import { DeviceRecipe } from "./internal/DeviceRecipe";
 import { HandheldDevice } from "./internal/HandheldDevice";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 
 /** Replays saved handheld device recipes through their named producers. */
 export namespace AutoMovieArchetypeDevice {

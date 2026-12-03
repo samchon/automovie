@@ -5,9 +5,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanJacobianVelocity } from "./prepareHumanJacobianVelocity";
-import { prepareHumanFitGoalsRays } from "./prepareHumanFitGoalsRays";
+
 import { prepareHumanFitGoalsLandmark } from "./prepareHumanFitGoalsLandmark";
+import { prepareHumanFitGoalsRays } from "./prepareHumanFitGoalsRays";
+import { prepareHumanJacobianVelocity } from "./prepareHumanJacobianVelocity";
 
 /*
  * The included angle's analytic derivative per posture-variable unit.
@@ -94,8 +95,8 @@ function prepareVelocity(
   }));
   const share: number = 1 / points.length;
   return (bones: IAutoMovieResolvedBones) => {
-    const placed: IAutoMovieVector3[] = parts.map(
-      (part): IAutoMovieVector3 => part.at(bones),
+    const placed: IAutoMovieVector3[] = parts.map((part): IAutoMovieVector3 =>
+      part.at(bones),
     );
     return (
       motion: IAutoMovieMotionHumanJacobian.IMotion,

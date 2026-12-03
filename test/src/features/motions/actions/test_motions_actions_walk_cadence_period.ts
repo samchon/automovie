@@ -1,12 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import {
   walkCadencePeriod,
 } from "../../../../../packages/motions/src/compose/locomotion/walkCadencePeriod";
-
-/** Rounding of one subtraction of film seconds, seconds. */
-const ROUNDING: number = 1e-12;
+import { nclose } from "../../internal/nclose";
 
 /**
  * `walkCadence.period` reads a beat track's period as the median interval
@@ -53,3 +50,6 @@ export function test_motions_actions_walk_cadence_period(): void {
     even >= 0.4 - ROUNDING && even <= 0.6 + ROUNDING,
   );
 }
+
+/** Rounding of one subtraction of film seconds, seconds. */
+const ROUNDING: number = 1e-12;

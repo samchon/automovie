@@ -10,13 +10,6 @@ import {
 } from "../internal/lineageFixtures";
 import { namedFacts } from "../internal/predicates";
 
-/** True when one edit away from the coherent fixture still validates. */
-function accepts(edit: Parameters<typeof brokenLineage>[0]): boolean {
-  return AutoMovieEngineArchitecture.validateDesignLineage({
-    lineage: brokenLineage(edit),
-  }).success;
-}
-
 /**
  * Validate alternative, decision, artifact-stamp and imported-asset citation
  * integrity against a coherent lineage.
@@ -430,4 +423,11 @@ export function test_architecture_design_lineage_derivation_refusals(): void {
       "the same pair moved onto one shared phase is accepted": true,
     },
   );
+}
+
+/** True when one edit away from the coherent fixture still validates. */
+function accepts(edit: Parameters<typeof brokenLineage>[0]): boolean {
+  return AutoMovieEngineArchitecture.validateDesignLineage({
+    lineage: brokenLineage(edit),
+  }).success;
 }

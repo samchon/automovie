@@ -112,7 +112,10 @@ export async function test_motions_authoring_reach_meet(): Promise<void> {
         phases,
         site,
         contact,
-        times: { contact: "arrive", ...(release ? { release: "separate" } : {}) },
+        times: {
+          contact: "arrive",
+          ...(release ? { release: "separate" } : {}),
+        },
       });
     const fitted: number = work.length - before;
     TestValidator.predicate(
@@ -157,7 +160,10 @@ export async function test_motions_authoring_reach_meet(): Promise<void> {
       AutoMovieMotionHumanPosture.prepareDisplay(body);
     function shown(t: number): IAutoMovieResolvedBones {
       const posture: IAutoMovieMotionHumanPosture = read(
-        t, [], undefined, context.entry.posture,
+        t,
+        [],
+        undefined,
+        context.entry.posture,
       );
       return body.poseResolution.resolveMap(display(posture));
     }
@@ -221,9 +227,21 @@ export async function test_motions_authoring_reach_meet(): Promise<void> {
       request,
     ),
   );
-  TestValidator.equals("simultaneous release", [same?.kind, same?.axis], ["parameter", "times"]);
-  TestValidator.equals("unreachable site", [far?.kind, far?.axis], ["reach", "site"]);
-  TestValidator.equals("occupied hand", [held?.kind, held?.axis], ["affordance", "contact"]);
+  TestValidator.equals(
+    "simultaneous release",
+    [same?.kind, same?.axis],
+    ["parameter", "times"],
+  );
+  TestValidator.equals(
+    "unreachable site",
+    [far?.kind, far?.axis],
+    ["reach", "site"],
+  );
+  TestValidator.equals(
+    "occupied hand",
+    [held?.kind, held?.axis],
+    ["affordance", "contact"],
+  );
 }
 
 type Instant = "start" | "approach" | "arrive" | "separate" | "end";

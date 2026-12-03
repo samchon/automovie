@@ -30,10 +30,6 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { nclose } from "../../internal/nclose";
-import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
-import { qclose } from "../../internal/qclose";
-import { vclose } from "../../internal/vclose";
 import { motionHumanChannel } from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
 import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
@@ -41,20 +37,10 @@ import { handOver } from "../../../../../packages/motions/src/handling/internal/
 import { handshake } from "../../../../../packages/motions/src/handling/internal/handshake";
 import { handshakeStance } from "../../../../../packages/motions/src/handling/internal/handshakeStance";
 import { receive } from "../../../../../packages/motions/src/handling/internal/receive";
-
-/** Prepare one role's planned motion with its original cut table and events. */
-function prepareTransfer<Params extends object>(
-  law: Pick<IAutoMovieMotionHumanActionLaw<Params>, "plan" | "interrupts">,
-  context: IAutoMovieMotionHumanActionContext<Params>,
-): IAutoMovieMotionHumanPrepared {
-  const plan: IAutoMovieMotionHumanActionPlan = law.plan(context);
-  return {
-    ...prepareHumanPlan(planHumanAction(plan, context)),
-    end: plan.end,
-    interrupts: law.interrupts,
-    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
-  };
-}
+import { nclose } from "../../internal/nclose";
+import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
 
 /**
  * A recipient opens a fist to take a mug by its handle and carries it into the
@@ -73,10 +59,10 @@ function prepareTransfer<Params extends object>(
  */
 export function test_motions_handling_receive_hook_continuity(): void {
   const fixture = MOTION_HUMAN_PEOPLE["f-average"];
-  const canonical = AutoMovieHumanCanonicalBody.prepare(
-    fixture.params,
-    { id: "passage-body", mass: fixture.mass },
-  );
+  const canonical = AutoMovieHumanCanonicalBody.prepare(fixture.params, {
+    id: "passage-body",
+    mass: fixture.mass,
+  });
   const body = AutoMovieMotionHumanBody.create(
     canonical.skeleton,
     canonical.profile,
@@ -159,7 +145,13 @@ export function test_motions_handling_receive_hook_continuity(): void {
         playing: {
           name: "handOver",
           template: (context) => prepareTransfer(handOver, context),
-          params: { prop: kind, handle, hand: "right", receiverHand: "right", to: "receiver" },
+          params: {
+            prop: kind,
+            handle,
+            hand: "right",
+            receiverHand: "right",
+            to: "receiver",
+          },
           anchor: "offer.giver",
         },
       },
@@ -168,7 +160,13 @@ export function test_motions_handling_receive_hook_continuity(): void {
         playing: {
           name: "receive",
           template: (context) => prepareTransfer(receive, context),
-          params: { prop: kind, handle, hand: "right", giverHand: "right", partner: "giver" },
+          params: {
+            prop: kind,
+            handle,
+            hand: "right",
+            giverHand: "right",
+            partner: "giver",
+          },
           anchor: "offer.receiver",
         },
       },
@@ -240,8 +238,12 @@ export function test_motions_handling_receive_hook_continuity(): void {
     const receiverBones = performance
       .preparePerformer("receiver")
       .prepareBones(kind === "mug" ? ["rightThumbDistal", "rightHand"] : ["rightThumbDistal"]);
-    const thumbBefore = receiverBones(before)[AutoMovieEngineBoneIndex.rightThumbDistal]!;
-    const thumbAfter = receiverBones(after)[AutoMovieEngineBoneIndex.rightThumbDistal]!;
+    const thumbBefore = receiverBones(
+      before,
+    )[AutoMovieEngineBoneIndex.rightThumbDistal]!;
+    const thumbAfter = receiverBones(
+      after,
+    )[AutoMovieEngineBoneIndex.rightThumbDistal]!;
     assert.ok(
       AutoMovieEngineVector3.distance(
         thumbBefore.worldPosition,
@@ -305,12 +307,16 @@ export function test_motions_handling_receive_hook_continuity(): void {
       const approach = (offer.offset + offered) / 2;
       const carry = (release + taken) / 2;
       const following = continuation.entryTime + 0.05;
-      const giverBones = performance.preparePerformer("giver").prepareBones(["rightHand"]);
+      const giverBones = performance.preparePerformer("giver").prepareBones([
+        "rightHand",
+      ]);
       function relative(
         subject: string,
         seconds: number,
       ): IAutoMovieRigidTransform {
-        const hand = (subject === "giver" ? giverBones : receiverBones)(seconds)[
+        const hand = (subject === "giver" ? giverBones : receiverBones)(
+          seconds,
+        )[
           AutoMovieEngineBoneIndex.rightHand
         ]!;
         const prop = propAt(seconds);
@@ -374,7 +380,10 @@ export function test_motions_handling_receive_hook_continuity(): void {
       ] as const;
       const observed = {
         events: events.map(([, seconds]) => seconds),
-        frames: samples.map(([, seconds]) => ({ seconds, frame: propAt(seconds) })),
+        frames: samples.map(([, seconds]) => ({
+          seconds,
+          frame: propAt(seconds),
+        })),
       };
       if (reversed) {
         assert.ok(firstMug, "the original mug take precedes the reversed take");
@@ -447,4 +456,18 @@ export function test_motions_handling_receive_hook_continuity(): void {
       kind + " motion findings",
     );
   }
+}
+
+/** Prepare one role's planned motion with its original cut table and events. */
+function prepareTransfer<Params extends object>(
+  law: Pick<IAutoMovieMotionHumanActionLaw<Params>, "plan" | "interrupts">,
+  context: IAutoMovieMotionHumanActionContext<Params>,
+): IAutoMovieMotionHumanPrepared {
+  const plan: IAutoMovieMotionHumanActionPlan = law.plan(context);
+  return {
+    ...prepareHumanPlan(planHumanAction(plan, context)),
+    end: plan.end,
+    interrupts: law.interrupts,
+    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+  };
 }

@@ -13,5 +13,8 @@ import { meetingLinkArmBearing } from "./internal/meetingLinkArmBearing";
  * @evidence contracts/development/testing.md#independent-expectations Aligns the two published surface points in the authored pose, reads collider gap independently, and separates the test pair by twice the film site's tolerance.
  */
 export async function test_motions_authoring_meeting_link_chest(): Promise<void> {
-  meetingLinkArmBearing.verifyBearing(await humanFixtureBody("m-average"), "chest");
+  meetingLinkArmBearing.verifyBearing(
+    await humanFixtureBody("m-average"),
+    "chest",
+  );
 }

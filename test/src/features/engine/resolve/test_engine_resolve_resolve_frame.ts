@@ -41,11 +41,6 @@ const CAP: IAutoMovieChannelLimit = {
   max: [1, null, null],
 };
 
-/** The world place of a node of a result. */
-function at(result: IAutoMovieResolveOutput, id: string): IAutoMovieVector3 {
-  return AutoMovieEngineMatrix4.position(result.world.get(id)!);
-}
-
 /**
  * `resolveFrame` resolves one frame of a scene: it samples the clip, applies
  * the value drivers and the limits, composes the node hierarchy into world
@@ -165,4 +160,9 @@ export function test_engine_resolve_resolve_frame(): void {
       'missing node "ball"',
     ),
   );
+}
+
+/** The world place of a node of a result. */
+function at(result: IAutoMovieResolveOutput, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(result.world.get(id)!);
 }

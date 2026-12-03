@@ -38,8 +38,13 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_cut_phase(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const take: AutoMovieMotionHumanPerformance = performance(body, "leftHeelStrike2");
-  const [from, to]: readonly IAutoMovieMotionHumanSegment[] = take.segments("actor");
+  const take: AutoMovieMotionHumanPerformance = performance(
+    body,
+    "leftHeelStrike2",
+  );
+  const [from, to]: readonly IAutoMovieMotionHumanSegment[] = take.segments(
+    "actor",
+  );
   const cut: number = 0.75;
   TestValidator.predicate(
     "both named occurrences meet at the cut, with the target entered at local 0.25 s",
@@ -53,7 +58,10 @@ export async function test_motions_authoring_cut_phase(): Promise<void> {
     AutoMovieMotionHumanRefusal,
     () => take.time({ of: "target", event: "leftHeelStrikeLead" }),
   );
-  TestValidator.predicate("target events before the matching marker are skipped", beforeEntry !== null);
+  TestValidator.predicate(
+    "target events before the matching marker are skipped",
+    beforeEntry !== null,
+  );
 
   const bones: ReturnType<typeof take.bones> = take.bones("actor");
   function foot(time: number): IAutoMovieVector3 {
@@ -98,7 +106,10 @@ export async function test_motions_authoring_cut_phase(): Promise<void> {
       missing.value === "leftHeelStrike",
   );
 
-  const row = AutoMovieMotionHumanCut.phase({ target: "nextCycle", marker: "leftHeelStrike" });
+  const row = AutoMovieMotionHumanCut.phase({
+    target: "nextCycle",
+    marker: "leftHeelStrike",
+  });
   const table = AutoMovieMotionHumanCut.table({ rows: [row] });
   const prepared = table.nextCycle?.[0];
   TestValidator.equals(
@@ -141,12 +152,14 @@ function performance(
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [],
       interrupts: AutoMovieMotionHumanCut.table({
-        rows: [AutoMovieMotionHumanCut.phase({
-          target: "nextCycle",
-          marker: "leftHeelStrike",
-          blend: 0,
-          ...(window === undefined ? {} : { window }),
-        })],
+        rows: [
+          AutoMovieMotionHumanCut.phase({
+            target: "nextCycle",
+            marker: "leftHeelStrike",
+            blend: 0,
+            ...(window === undefined ? {} : { window }),
+          }),
+        ],
       }),
     });
   }
@@ -158,7 +171,9 @@ function performance(
         { name: "leftHeelStrikeLead", length: 0.125, fixed: true },
         { name: targetMarker, length: 0.25, fixed: true },
         {
-          name: targetMarker === "leftHeelStrike1" ? "leftHeelStrike2" : "rightHeelStrike2",
+          name: targetMarker === "leftHeelStrike1"
+            ? "leftHeelStrike2"
+            : "rightHeelStrike2",
           length: 0.125,
           fixed: true,
         },

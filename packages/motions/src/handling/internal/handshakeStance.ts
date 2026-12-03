@@ -6,8 +6,9 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanTrunkSurfaceOf } from "../../compose/internal/prepareHumanTrunkSurfaceOf";
+
 import { prepareHumanTrunkBones } from "../../compose/internal/prepareHumanTrunkBones";
+import { prepareHumanTrunkSurfaceOf } from "../../compose/internal/prepareHumanTrunkSurfaceOf";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 
 /*

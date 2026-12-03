@@ -115,7 +115,9 @@ function checkCarriedGesture(body: IAutoMovieMotionHumanBody): void {
   );
 
   const pose: (t: number) => IAutoMoviePose = performance.pose(subject);
-  const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(subject);
+  const bones: (t: number) => IAutoMovieResolvedBones = performance.bones(
+    subject,
+  );
   const feet: IAutoMovieResolvedBones = bones(offset);
   const ankles: readonly number[] = [
     AutoMovieEngineBoneIndex.leftFoot,
@@ -147,13 +149,12 @@ function checkCarriedGesture(body: IAutoMovieMotionHumanBody): void {
     const shown: IAutoMovieResolvedBones = bones(time);
     TestValidator.predicate(
       `both foot plants are displayed at ${time} s`,
-      ankles.every(
-        (i: number): boolean =>
-          vclose(
-            shown[i]!.worldPosition,
-            feet[i]!.worldPosition,
-            AutoMovieEngineFilmTolerance.SITE,
-          ),
+      ankles.every((i: number): boolean =>
+        vclose(
+          shown[i]!.worldPosition,
+          feet[i]!.worldPosition,
+          AutoMovieEngineFilmTolerance.SITE,
+        ),
       ),
     );
   }
@@ -254,11 +255,10 @@ function checkHeadTrack(
 ): void {
   TestValidator.equals(
     "the overlay publishes only a head track",
-    part.tracks.map(
-      (track: IAutoMovieMotionHumanPreparedTrack): string[] =>
-        track.type === "joint"
-          ? [track.type, track.bone, track.blend]
-          : [track.type],
+    part.tracks.map((track: IAutoMovieMotionHumanPreparedTrack): string[] =>
+      track.type === "joint"
+        ? [track.type, track.bone, track.blend]
+        : [track.type],
     ),
     [["joint", "head", "add"]],
   );

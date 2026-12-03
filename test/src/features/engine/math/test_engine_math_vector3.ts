@@ -43,13 +43,21 @@ export function test_engine_math_vector3(): void {
   const b: IAutoMovieVector3 = AutoMovieEngineVector3.create(4, 5, 6);
 
   // 1.
-  TestValidator.equals("add", AutoMovieEngineVector3.add(a, b), { x: 5, y: 7, z: 9 });
+  TestValidator.equals("add", AutoMovieEngineVector3.add(a, b), {
+    x: 5,
+    y: 7,
+    z: 9,
+  });
   TestValidator.equals("subtract", AutoMovieEngineVector3.subtract(b, a), {
     x: 3,
     y: 3,
     z: 3,
   });
-  TestValidator.equals("scale", AutoMovieEngineVector3.scale(a, 2), { x: 2, y: 4, z: 6 });
+  TestValidator.equals("scale", AutoMovieEngineVector3.scale(a, 2), {
+    x: 2,
+    y: 4,
+    z: 6,
+  });
   TestValidator.equals("dot", AutoMovieEngineVector3.dot(a, b), 32);
   TestValidator.equals(
     "dot perpendicular",
@@ -86,7 +94,11 @@ export function test_engine_math_vector3(): void {
   TestValidator.equals("X x Y", AutoMovieEngineVector3.cross(X, Y), Z);
   TestValidator.equals("Y x Z", AutoMovieEngineVector3.cross(Y, Z), X);
   TestValidator.equals("Z x X", AutoMovieEngineVector3.cross(Z, X), Y);
-  TestValidator.equals("Y x X", AutoMovieEngineVector3.cross(Y, X), { x: 0, y: 0, z: -1 });
+  TestValidator.equals("Y x X", AutoMovieEngineVector3.cross(Y, X), {
+    x: 0,
+    y: 0,
+    z: -1,
+  });
   for (const alias of ["new", "origin", "a", "b"] as const) {
     const origin: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
     const pa: IAutoMovieVector3 = { x: 4, y: 6, z: 3 };
@@ -118,29 +130,55 @@ export function test_engine_math_vector3(): void {
   }
 
   // 3.
-  TestValidator.equals("length 3-4-5", AutoMovieEngineVector3.length({ x: 3, y: 4, z: 0 }), 5);
-  TestValidator.equals("length zero", AutoMovieEngineVector3.length(AutoMovieEngineVector3.create()), 0);
+  TestValidator.equals(
+    "length 3-4-5",
+    AutoMovieEngineVector3.length({ x: 3, y: 4, z: 0 }),
+    5,
+  );
+  TestValidator.equals(
+    "length zero",
+    AutoMovieEngineVector3.length(AutoMovieEngineVector3.create()),
+    0,
+  );
   TestValidator.predicate(
     "unit",
-    nclose(AutoMovieEngineVector3.length(AutoMovieEngineVector3.normalize({ x: 3, y: 4, z: 0 })), 1, 1e-12),
+    nclose(
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.normalize({ x: 3, y: 4, z: 0 }),
+      ),
+      1,
+      1e-12,
+    ),
   );
-  TestValidator.equals("direction", AutoMovieEngineVector3.normalize({ x: 5, y: 0, z: 0 }), {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
-  TestValidator.equals("zero stays zero", AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.create()), {
-    x: 0,
-    y: 0,
-    z: 0,
-  });
+  TestValidator.equals(
+    "direction",
+    AutoMovieEngineVector3.normalize({ x: 5, y: 0, z: 0 }),
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
+  TestValidator.equals(
+    "zero stays zero",
+    AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.create()),
+    {
+      x: 0,
+      y: 0,
+      z: 0,
+    },
+  );
 
   // 4.
   for (const size of [1e155, 1e-200, Number.MIN_VALUE, 2 ** -511, 2 ** 511]) {
     const vector: IAutoMovieVector3 = { x: 0, y: 0, z: size };
     TestValidator.predicate(
       `direction ${size}`,
-      vclose(AutoMovieEngineVector3.normalize(vector), { x: 0, y: 0, z: 1 }, 1e-12),
+      vclose(
+        AutoMovieEngineVector3.normalize(vector),
+        { x: 0, y: 0, z: 1 },
+        1e-12,
+      ),
     );
     TestValidator.predicate(
       `length ${size}`,
@@ -176,7 +214,11 @@ export function test_engine_math_vector3(): void {
     );
   TestValidator.equals(
     "unrepresentable length",
-    AutoMovieEngineVector3.length({ x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 }),
+    AutoMovieEngineVector3.length({
+      x: Number.MAX_VALUE,
+      y: Number.MAX_VALUE,
+      z: 0,
+    }),
     Infinity,
   );
 

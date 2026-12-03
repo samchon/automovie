@@ -1,9 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanQuadraticProgram, IAutoMoviePhysicalShapePairContact } from "@automovie/interface";
-import { prepareHumanJacobianVelocity } from "./prepareHumanJacobianVelocity";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieMotionHumanQuadraticProgram,
+  IAutoMoviePhysicalShapePairContact,
+} from "@automovie/interface";
+
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
 import { humanFitExteriorGoal } from "./humanFitExteriorGoal";
+import { prepareHumanJacobianVelocity } from "./prepareHumanJacobianVelocity";
 
 /*
  * Keep an ordinary pair clear or aim at the midpoint of a selected contact's

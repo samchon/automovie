@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanEnsemble } from "./IAutoMovieMotionHumanEnsemble";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionHumanGroupSteered } from "./IAutoMovieMotionHumanGroupSteered";
-import type { IAutoMovieMotionHumanResponse } from "./IAutoMovieMotionHumanResponse";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
+import type { IAutoMovieMotionHumanResponse } from "./IAutoMovieMotionHumanResponse";
 import type { IAutoMovieSteerCrowd } from "./IAutoMovieSteerCrowd";
 
 /** Contracts of the commands that move many people (`AutoMovieMotionHumanGroup`). */

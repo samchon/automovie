@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { kneelKeys } from "./kneelKeys";
 import type { kneelPhaseTable } from "./kneelPhaseTable";
 import type { prepareKneelClock } from "./prepareKneelClock";

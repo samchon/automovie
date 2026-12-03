@@ -6,9 +6,9 @@ import type {
 
 import { PRODUCTION_CONTRACTS } from "../../internal/PRODUCTION_CONTRACTS";
 import type { IPackageChecklistClaimProps } from "./IPackageChecklistClaimProps";
+import type { IWorkContractAddress } from "./IWorkContractAddress";
 import { BODY_ROOT } from "./utilities/BODY_ROOT";
 import { createEvidenceFiles } from "./utilities/createEvidenceFiles";
-import type { IWorkContractAddress } from "./IWorkContractAddress";
 import { workContractAddress } from "./workContractAddress";
 
 /*
@@ -29,8 +29,7 @@ export function createPackageChecklistClaim(
     ? props.document
     : [props.document];
   const addresses: IWorkContractAddress[] = documents.map(
-    (document: string): IWorkContractAddress =>
-      workContractAddress(document),
+    (document: string): IWorkContractAddress => workContractAddress(document),
   );
   const canonicalDocuments: string[] = addresses.map(
     (address: IWorkContractAddress): string => address.path,

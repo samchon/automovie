@@ -46,14 +46,14 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
-import { refuseHumanMissing } from "./refuseHumanMissing";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanFrame } from "./IHumanFrame";
-import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
-import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
 import { findHumanPerson } from "./findHumanPerson";
 import { findHumanProp } from "./findHumanProp";
+import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
+import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
  * What a performance is read by: a person's pose, posture and bones, a prop's
@@ -71,7 +71,10 @@ export namespace HumanPerformanceRead {
     | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionHumanPerformance.IDisplayReader>
     | IAutoMovieMotionHumanMeasureFailure {
     try {
-      return { success: true, value: prepareDisplayBatch(self, end, demand, show) };
+      return {
+        success: true,
+        value: prepareDisplayBatch(self, end, demand, show),
+      };
     } catch (error) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       const { kind, axis, value, feasible, reason, fix }: IAutoMovieMotionHumanRefusal = error;
@@ -269,7 +272,12 @@ export namespace HumanPerformanceRead {
     return {
       frame: (t, own, path, carrierBones): IAutoMovieRigidTransform => {
         const visits = path ?? [];
-        return tied.apply(t, state.frame(t, own, visits, carrierBones), own, visits);
+        return tied.apply(
+          t,
+          state.frame(t, own, visits, carrierBones),
+          own,
+          visits,
+        );
       },
     };
   }
@@ -406,19 +414,6 @@ export namespace HumanPerformanceRead {
   }
 
   /*
-   * The refusal of a person the performance declares none under, listing the
-   * available performers.
-   */
-  function missing(
-    self: IAutoMovieMotionHumanPerformanceState,
-    subject: string,
-  ): ReturnType<typeof refuseHumanMissing> {
-    return refuseHumanMissing("performer", subject, [
-      ...self.people.map(({ performer }): string => performer.subject),
-    ]);
-  }
-
-  /*
    * A reader of a person the performance declares none under, refused where it
    * is read.
    */
@@ -429,6 +424,19 @@ export namespace HumanPerformanceRead {
     return (): never => {
       throw missing(self, subject);
     };
+  }
+
+  /*
+   * The refusal of a person the performance declares none under, listing the
+   * available performers.
+   */
+  function missing(
+    self: IAutoMovieMotionHumanPerformanceState,
+    subject: string,
+  ): ReturnType<typeof refuseHumanMissing> {
+    return refuseHumanMissing("performer", subject, [
+      ...self.people.map(({ performer }): string => performer.subject),
+    ]);
   }
 
   /*

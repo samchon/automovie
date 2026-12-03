@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanGroupCurveCells as ICurveCells } from "./IHumanGroupCurveCells";
 
 interface ITranslation extends ICurveCells {

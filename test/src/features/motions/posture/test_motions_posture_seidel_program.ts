@@ -1,15 +1,12 @@
 import { TestValidator } from "@nestia/e2e";
 
+import type { IHumanSeidelFeasible1 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible1";
+import type { IHumanSeidelFeasible2 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible2";
+import type { IHumanSeidelInfeasible } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelInfeasible";
+import { prepareEvaluateHumanSeidelRow } from "../../../../../packages/motions/src/posture/internal/prepareEvaluateHumanSeidelRow";
 import { solveHumanSeidel1 } from "../../../../../packages/motions/src/posture/internal/solveHumanSeidel1";
 import { solveHumanSeidel2 } from "../../../../../packages/motions/src/posture/internal/solveHumanSeidel2";
-import { prepareEvaluateHumanSeidelRow } from "../../../../../packages/motions/src/posture/internal/prepareEvaluateHumanSeidelRow";
-import type { IHumanSeidelFeasible1 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible1";
-import type { IHumanSeidelInfeasible } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelInfeasible";
-import type { IHumanSeidelFeasible2 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible2";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of a line's projection and one quotient, unitless. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `HumanSeidelProgram` solves TOPP-RA's small linear programs (Seidel 1991,
@@ -99,3 +96,6 @@ export function test_motions_posture_seidel_program(): void {
     ),
   );
 }
+
+/** Rounding of a line's projection and one quotient, unitless. */
+const ROUNDING: number = 1e-12;

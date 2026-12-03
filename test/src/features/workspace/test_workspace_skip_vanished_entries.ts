@@ -1,5 +1,5 @@
 import { TestValidator } from "@nestia/e2e";
-import { type BuildFailure, type BuildResult, build } from "esbuild";
+import { build, type BuildFailure, type BuildResult } from "esbuild";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -63,9 +63,11 @@ export async function test_workspace_skip_vanished_entries(): Promise<void> {
     const emitted: string | undefined = result.outputFiles?.find((file) =>
       file.path.endsWith(`test_kept.mjs`),
     )?.text;
-    TestValidator.equals("only the deleted entry vanishes", [...vanished], [
-      "test_gone",
-    ]);
+    TestValidator.equals(
+      "only the deleted entry vanishes",
+      [...vanished],
+      ["test_gone"],
+    );
     TestValidator.predicate(
       "the kept entry is built with its test",
       result.errors.length === 0 &&

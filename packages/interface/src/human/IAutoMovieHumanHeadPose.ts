@@ -1,6 +1,6 @@
-import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 import type { IAutoMovieHumanEyePose } from "./IAutoMovieHumanEyePose";
 import type { IAutoMovieHumanJawPose } from "./IAutoMovieHumanJawPose";
+import type { IAutoMovieHumanPair } from "./IAutoMovieHumanPair";
 
 /**
  * Articulations within the head: the gaze of each eye, then the jaw. The head's

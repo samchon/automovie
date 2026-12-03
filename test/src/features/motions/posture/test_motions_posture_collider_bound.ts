@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanColliderBound } from "../../../../../packages/motions/src/posture/internal/HumanColliderBound";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { HumanColliderBound } from "../../../../../packages/motions/src/posture/internal/HumanColliderBound";
 
 /** Rounding of a square root, metres. */
 const ROUNDING: number = 1e-12;

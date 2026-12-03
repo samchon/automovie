@@ -15,16 +15,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { jumpPushArms } from "./jumpPushArms";
-import { prepareJumpPushEnd } from "./prepareJumpPushEnd";
-import { jumpPushPassing } from "./jumpPushPassing";
-import { jumpPushRocker } from "./jumpPushRocker";
+
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { jumpPath } from "./jumpPath";
 import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
-import { JUMP_PIVOTING } from "./JUMP_PIVOTING";
 import { JUMP_CARRY } from "./JUMP_CARRY";
+import { JUMP_PIVOTING } from "./JUMP_PIVOTING";
+import { jumpPath } from "./jumpPath";
+import { jumpPushArms } from "./jumpPushArms";
+import { jumpPushPassing } from "./jumpPushPassing";
+import { jumpPushRocker } from "./jumpPushRocker";
+import { prepareJumpPushEnd } from "./prepareJumpPushEnd";
 
 export namespace jumpPush {
   /*
@@ -170,7 +171,9 @@ export namespace jumpPush {
     // is the path's at `P`.
     const ended: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> =
       prepareJumpPushEnd(props)(rootAt(P));
-    const arms: jumpPushArms.IJumpPushArmsArms = jumpPushArms.prepareJumpPushArms({ entry });
+    const arms: jumpPushArms.IJumpPushArmsArms = jumpPushArms.prepareJumpPushArms(
+      { entry },
+    );
 
     const {
       lowered,
@@ -179,26 +182,30 @@ export namespace jumpPush {
       heelContact,
       ballContact,
       pitchAt,
-    }: jumpPushRocker.IJumpPushRockerRocker = jumpPushRocker.prepareJumpPushRocker({
-      body,
-      takeoff,
-      heel,
-      ball,
-      supportHeading,
-      supportPitch,
-      P,
-      rolling,
-      sample,
-      CARRY: JUMP_CARRY,
-    });
+    }: jumpPushRocker.IJumpPushRockerRocker = jumpPushRocker.prepareJumpPushRocker(
+      {
+        body,
+        takeoff,
+        heel,
+        ball,
+        supportHeading,
+        supportPitch,
+        P,
+        rolling,
+        sample,
+        CARRY: JUMP_CARRY,
+      },
+    );
 
-    const passing: jumpPushPassing.JumpPushPassingPassing = jumpPushPassing.prepareJumpPushPassing({
-      body,
-      heading,
-      reaching,
-      support,
-      from: free.ankle,
-    });
+    const passing: jumpPushPassing.JumpPushPassingPassing = jumpPushPassing.prepareJumpPushPassing(
+      {
+        body,
+        heading,
+        reaching,
+        support,
+        from: free.ankle,
+      },
+    );
     const withdrawn: (
       b: IAutoMovieVector3,
       ratio: number,

@@ -11,8 +11,10 @@ export namespace IAutoMoviePhysicalTrackingWithdrawn {
     /**
      * Effective body tracking fraction: authored strength times balance root
      * strength.
-     */ strength: number;
-    /** Explicit per-joint fractions declared by the target. */ jointStrength?: Readonly<
+     */
+    strength: number;
+    /** Explicit per-joint fractions declared by the target. */
+    jointStrength?: Readonly<
       Record<string, number>
     >;
   }

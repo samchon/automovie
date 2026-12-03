@@ -27,12 +27,12 @@ import { HumanSegmentCut } from "./HumanSegmentCut";
 import { admitHumanEvents } from "./admitHumanEvents";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
-import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
-import { prepareHumanPlacedTiming } from "./prepareHumanPlacedTiming";
-import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
-import { prepareHumanContext } from "./prepareHumanContext";
 import { placeHumanDrivenProps } from "./placeHumanDrivenProps";
+import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
+import { prepareHumanContext } from "./prepareHumanContext";
+import { prepareHumanPlacedTiming } from "./prepareHumanPlacedTiming";
 import { prepareHumanTransition } from "./prepareHumanTransition";
+import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
 import { prepareReadHumanEntry } from "./prepareReadHumanEntry";
 import { readHumanPlaying } from "./readHumanPlaying";
 
@@ -86,7 +86,9 @@ export function preparePlaceHumanIntent(
       warm?: preparePaceHumanMotion.IPaced["arms"],
     ): IPreparedPlacement {
       const entered: IAutoMovieMotionHumanEntryState = entry(start, blend);
-      const { context, rebase, settle }: prepareHumanContext.IResult = prepareHumanContext(self, {
+      const { context, rebase, settle }: prepareHumanContext.IResult = prepareHumanContext(
+        self,
+        {
           intent,
           person,
           playing,
@@ -96,7 +98,8 @@ export function preparePlaceHumanIntent(
           entries,
           previous,
           over,
-        });
+        },
+      );
       return { ...pace(context, warm), rebase, settle };
     }
     function entering({
@@ -152,10 +155,7 @@ export function preparePlaceHumanIntent(
     // the action is prepared again there.
     const { context, motion, arms }: preparePaceHumanMotion.IPaced =
       firstEntry > 0
-        ? pace(
-            first.rebase(first.context, start - firstEntry),
-            first.arms,
-          )
+        ? pace(first.rebase(first.context, start - firstEntry), first.arms)
         : first;
     admitHumanEvents(name, motion);
     const entrySecond: number =
@@ -175,7 +175,10 @@ export function preparePlaceHumanIntent(
     }
     const located: ReturnType<typeof locate> = locate();
     const origin: number = start - entrySecond;
-    const placedContext: IAutoMovieMotionHumanActionContext = first.rebase(context, origin);
+    const placedContext: IAutoMovieMotionHumanActionContext = first.rebase(
+      context,
+      origin,
+    );
     const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
       index: over ? person.overlays.length : person.segments.length,
       entry: entries.length,
@@ -188,7 +191,14 @@ export function preparePlaceHumanIntent(
       entryTime: start,
       end: start + timing.duration,
       stops: [],
-      prepare: prepareAgain(first.settle, playing, placedContext, motion, located, arms),
+      prepare: prepareAgain(
+        first.settle,
+        playing,
+        placedContext,
+        motion,
+        located,
+        arms,
+      ),
     };
     placeHumanDrivenProps(self, bare);
     const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {

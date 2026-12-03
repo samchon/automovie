@@ -5,19 +5,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+
 import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import type { ISupportKeyBlendPair } from "./ISupportKeyBlendPair";
-
-/*
- * A joint's clinical angles, degrees.
- */
-type JointAngles = readonly [number, number, number];
-
-/*
- * A posture's joint and its angles.
- */
-type Joint = [AutoMovieHumanoidBone, JointAngles | undefined];
 
 /*
  * Prepare interpolation between two joint-space support keys the caller holds
@@ -69,3 +60,13 @@ export function prepareSupportKeyBlended(
     };
   };
 }
+
+/*
+ * A joint's clinical angles, degrees.
+ */
+type JointAngles = readonly [number, number, number];
+
+/*
+ * A posture's joint and its angles.
+ */
+type Joint = [AutoMovieHumanoidBone, JointAngles | undefined];

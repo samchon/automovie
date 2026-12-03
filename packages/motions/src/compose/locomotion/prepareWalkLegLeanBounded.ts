@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkLegLeanGeometry as prepareGeometry } from "./prepareWalkLegLeanGeometry";
+
 import type { IWalkLegLeanGeometry as IGeometry } from "./IWalkLegLeanGeometry";
+import { prepareWalkLegLeanGeometry as prepareGeometry } from "./prepareWalkLegLeanGeometry";
 
 /*
  * The shank lean behind a reach screen: bind the body's total leg length and

@@ -8,18 +8,18 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareGuideHumanSharedCarry } from "./prepareGuideHumanSharedCarry";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanCustody } from "./IHumanCustody";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
-import { findHumanPerson } from "./findHumanPerson";
-import { prepareMoveHumanHold } from "./prepareMoveHumanHold";
 import { continuesHumanDrive } from "./continuesHumanDrive";
-import { seatHumanDrivenGrip } from "./seatHumanDrivenGrip";
+import { findHumanPerson } from "./findHumanPerson";
+import { prepareGuideHumanSharedCarry } from "./prepareGuideHumanSharedCarry";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
+import { prepareMoveHumanHold } from "./prepareMoveHumanHold";
 import { prepareRefuseHumanMountCycle } from "./prepareRefuseHumanMountCycle";
 import { prepareSelectFixedHumanCustody } from "./prepareSelectFixedHumanCustody";
 import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
+import { seatHumanDrivenGrip } from "./seatHumanDrivenGrip";
 
 /*
  * A prop's world frame in stages, once every action is placed.
@@ -268,7 +268,10 @@ export function prepareHumanPropFrame(
       // flies until a later grip takes it (a grip, then a worn bone,
       // then a flight or its rest).
       const settled: number = drive?.end ?? -Infinity;
-      const flight: IFlown | undefined = flying(t, Math.max(settled, has.since));
+      const flight: IFlown | undefined = flying(
+        t,
+        Math.max(settled, has.since),
+      );
       if (flight !== undefined) return flight.frame(t);
       const episode:
         | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode

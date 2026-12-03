@@ -1,4 +1,9 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -15,13 +20,13 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { SpacecraftGlideData } from "./SpacecraftGlideData";
-import { spacecraftGlideClock } from "./spacecraftGlideClock";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { SpacecraftGlideData } from "./SpacecraftGlideData";
+import { spacecraftGlideClock } from "./spacecraftGlideClock";
 
 /*
  * An opt-in law for one coast inside a stationary spacecraft. NASA-STD-3001
@@ -254,7 +259,9 @@ function plan(
       joint.twist ?? 0,
     ];
   const part: PlanPart = `${p.hand}Hand`;
-  const limb: "leftArm" | "rightArm" = p.hand === "left" ? "leftArm" : "rightArm";
+  const limb: "leftArm" | "rightArm" = p.hand === "left"
+    ? "leftArm"
+    : "rightArm";
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();

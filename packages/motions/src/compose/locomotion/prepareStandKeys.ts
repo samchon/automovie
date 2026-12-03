@@ -2,14 +2,15 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { preparePoseStand } from "./preparePoseStand";
-import { settleStand } from "./settleStand";
-import { prepareStandClock } from "./prepareStandClock";
-import { STAND_SIDES as SIDES } from "./STAND_SIDES";
 import { STAND_NO_SWAY as NO_SWAY } from "./STAND_NO_SWAY";
+import { STAND_SIDES as SIDES } from "./STAND_SIDES";
+import { preparePoseStand } from "./preparePoseStand";
 import { prepareStandCarry } from "./prepareStandCarry";
+import { prepareStandClock } from "./prepareStandClock";
+import { settleStand } from "./settleStand";
 
 /*
  * Read just the standing keys a caller uses. Sway vanishes at both endpoints,

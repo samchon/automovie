@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
-import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
+
 import type { ISteppingFootStep as IStep } from "./ISteppingFootStep";
-import { prepareRangeSteppingFootStep as prepareStep } from "./prepareRangeSteppingFootStep";
+import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
 import { prepareRangeSteppingFootHip as prepareHip } from "./prepareRangeSteppingFootHip";
+import { prepareRangeSteppingFootStep as prepareStep } from "./prepareRangeSteppingFootStep";
+import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
 
 /*
  * The pitch the stepping foot's heel rises to under its hip on a posture

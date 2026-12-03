@@ -22,15 +22,15 @@ import type {
   IAutoMovieMotionPhasesCycleSpan,
 } from "@automovie/interface";
 
-import { motionManner } from "../compose/internal/motionManner";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { HUMAN_TIMING_PAUSES } from "../compose/internal/HUMAN_TIMING_PAUSES";
 import { MOTION_CLOCK_END } from "../compose/internal/MOTION_CLOCK_END";
 import { MOTION_CLOCK_START } from "../compose/internal/MOTION_CLOCK_START";
 import { motionClockPhrase } from "../compose/internal/motionClockPhrase";
 import { motionClockSequence } from "../compose/internal/motionClockSequence";
-import { HUMAN_TIMING_PAUSES } from "../compose/internal/HUMAN_TIMING_PAUSES";
+import { motionManner } from "../compose/internal/motionManner";
 import { motionMannerTime } from "../compose/internal/motionMannerTime";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of
@@ -366,7 +366,10 @@ export namespace AutoMovieMotionHumanPhases {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
   ): IAutoMovieMotionHumanPhases.IRepeated<Value> {
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", props.count);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+      "count",
+      props.count,
+    );
     const hold: number | undefined = props.hold === undefined
       ? undefined
       : AutoMovieMotionHumanRefusal.Bound.least("hold", props.hold, 0, "s");
@@ -579,12 +582,25 @@ export namespace AutoMovieMotionHumanPhases {
     props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
   ): IAutoMovieMotionHumanPhases.IBeatSequence {
     const nominal: number = 60 / props.bpm;
-    const { beats: times, spans }: IAutoMovieMotionHumanPhasesBeats = beats(context, {
-      source: props.source ?? { type: "tempo", bpm: props.bpm, offset: nominal },
-      count: props.count,
-    });
-    const first: number = AutoMovieMotionHumanRefusal.Bound.above("first beat", times[0]!, 0, "s");
-    const lead: number = AutoMovieMotionHumanRefusal.Bound.within("lead", props.lead, 0, 1);
+    const { beats: times, spans }: IAutoMovieMotionHumanPhasesBeats = beats(
+      context,
+      {
+        source: props.source ?? { type: "tempo", bpm: props.bpm, offset: nominal },
+        count: props.count,
+      },
+    );
+    const first: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "first beat",
+      times[0]!,
+      0,
+      "s",
+    );
+    const lead: number = AutoMovieMotionHumanRefusal.Bound.within(
+      "lead",
+      props.lead,
+      0,
+      1,
+    );
     const windows: IAutoMovieMotionHumanPhases.IBeatWindow[] = [];
     const lengths: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
     let previous: string = "ready";
@@ -596,7 +612,10 @@ export namespace AutoMovieMotionHumanPhases {
       lengths.push(
         {
           name: previous,
-          length: { type: "at", time: time - (spans[index - 1] ?? first) * lead },
+          length: {
+            type: "at",
+            time: time - (spans[index - 1] ?? first) * lead,
+          },
           event: index !== 0,
         },
         { name: window.leave, length: { type: "at", time }, event: false },
@@ -604,7 +623,11 @@ export namespace AutoMovieMotionHumanPhases {
       windows.push(window);
       previous = window.time;
     }
-    lengths.push({ name: previous, length: spans.at(-1) ?? nominal, fixed: true });
+    lengths.push({
+      name: previous,
+      length: spans.at(-1) ?? nominal,
+      fixed: true,
+    });
     return {
       phases: sequence(context, {
         phases: lengths,
@@ -615,7 +638,9 @@ export namespace AutoMovieMotionHumanPhases {
   }
 }
 
-interface IRepeatedLeg<Value> extends IAutoMovieMotionHumanPhases.IRepeatedStep<Value> {
+interface IRepeatedLeg<
+  Value,
+> extends IAutoMovieMotionHumanPhases.IRepeatedStep<Value> {
   hold: number;
 }
 

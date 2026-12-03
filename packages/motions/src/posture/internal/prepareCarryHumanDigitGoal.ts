@@ -11,8 +11,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanDigitCarried } from "./IHumanDigitCarried";
+import { preparePoseBones } from "./preparePoseBones";
 
 /*
  * A goal's point and normal carried from a bone's posed frame into the world.
@@ -29,10 +29,10 @@ export function prepareCarryHumanDigitGoal(
     bone: AutoMovieHumanoidBone,
     goal: IAutoMovieHumanDigitGoal,
   ): IHumanDigitCarried => {
-  const placed: IAutoMovieResolvedBone = preparePoseBones(body, [bone])(pose)[
+    const placed: IAutoMovieResolvedBone = preparePoseBones(body, [bone])(pose)[
     AutoMovieEngineBoneIndex[bone]
   ]!;
-  return {
+    return {
     point: AutoMovieEngineVector3.add(
       placed.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(

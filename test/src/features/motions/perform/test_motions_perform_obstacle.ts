@@ -21,11 +21,6 @@ const DOOR: IAutoMovieMotionObstacleAperture = {
   height: 2,
 };
 
-/** A point on the floor. */
-function at(x: number, z: number): IAutoMovieVector3 {
-  return { x, y: 0, z };
-}
-
 /**
  * `HumanObstacle` stands a wall on the floor as a convex footprint with its
  * openings, and `blocking` finds the first obstacle a straight stretch cannot
@@ -118,4 +113,9 @@ export function test_motions_perform_obstacle(): void {
   TestValidator.error("one end", () =>
     HumanObstacle.wall("wall", at(0, 1), at(0, 1), 0.2, 2.5),
   );
+}
+
+/** A point on the floor. */
+function at(x: number, z: number): IAutoMovieVector3 {
+  return { x, y: 0, z };
 }

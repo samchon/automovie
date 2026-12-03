@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanReach, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanReach,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * The reach from a root joint to a point.

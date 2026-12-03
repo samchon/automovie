@@ -8,10 +8,10 @@ import type {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalSpanPose } from "./AutoMovieEnginePhysicalSpanPose";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /** Records the contacts imposed by the body?s disturbance response. */
 export namespace AutoMovieEnginePhysicalSpanContacts {
@@ -41,7 +41,9 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
       IAutoMovieEnginePhysicalBinding,
       "ids" | "bones" | "colliders" | "supportWrenches" | "spans" | "segments"
     >,
-    record = AutoMovieEnginePhysics.prepareRecordPhysicalContact(bound.colliders),
+    record = AutoMovieEnginePhysics.prepareRecordPhysicalContact(
+      bound.colliders,
+    ),
   ): (input: IInput) => void {
     const rate: number = settings.rate;
     const substeps: number = settings.substeps!;
@@ -77,10 +79,10 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
         const sample:
           | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
           | undefined = AutoMovieEnginePhysicalSpanPose.readPlayed(
-          bound,
-          at,
-          input.t,
-        );
+            bound,
+            at,
+            input.t,
+          );
         if (!sample) continue;
         const bones: string[] = Object.keys(sample.loads);
         const pivot: IAutoMovieVector3 = sample.reaction.point;
@@ -150,15 +152,6 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
     };
   }
 
-  /*
-   * A body whose response may play, with its own colliders.
-   */
-  interface IPlayedBody {
-    id: string;
-    at: number;
-    colliders: ReadonlyMap<string, number> | undefined;
-  }
-
   /** Inputs for one recorded span substep. */
   export interface IInput {
     /** Disturbance recovery states keyed by body. */
@@ -191,4 +184,13 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
     extends
       AutoMovieEnginePhysicalSpanPose.IBody,
       Pick<IAutoMoviePhysicalSimulationInput.IBody, "mode"> {}
+
+  /*
+   * A body whose response may play, with its own colliders.
+   */
+  interface IPlayedBody {
+    id: string;
+    at: number;
+    colliders: ReadonlyMap<string, number> | undefined;
+  }
 }

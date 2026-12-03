@@ -43,7 +43,10 @@ export namespace AutoMovieHumanHeadDomeHost {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Native query geometry and local vectors are transient; only the radius escapes while the source/frame remain borrowed from IHost.
    */
   export function radius(host: IAutoMovieHumanHeadDomeHost.IHost): number {
-    const inputsResult = AutoMovieEngineLoftViewRead.values(host.source, host.station);
+    const inputsResult = AutoMovieEngineLoftViewRead.values(
+      host.source,
+      host.station,
+    );
     if (!inputsResult.success)
       throw new Error(`Dome parent ${host.part.name}: ${inputsResult.reason}`);
     const inputs = inputsResult.value;

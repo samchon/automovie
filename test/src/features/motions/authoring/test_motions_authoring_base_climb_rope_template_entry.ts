@@ -33,7 +33,10 @@ export async function test_motions_authoring_base_climb_rope_template_entry(): P
   const { body, rope, line, grip, tolerance } = await ropeFixture();
   const subject: string = "climber";
   const params: IAutoMovieMotionHumanRopeClimb = {
-    kind: "climb", rope: rope.subject, line: "line", rise: 0.04,
+    kind: "climb",
+    rope: rope.subject,
+    line: "line",
+    rise: 0.04,
   };
   const take: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
     seed: "rope-entry",
@@ -62,7 +65,9 @@ export async function test_motions_authoring_base_climb_rope_template_entry(): P
   for (const side of ["left", "right"] as const) {
     const hand: IAutoMovieVector3 = grip(side, shown);
     assert.ok(Math.hypot(hand.x - line.x, hand.z - line.z) <= tolerance);
-    assert.ok(shown[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition.y > tolerance);
+    assert.ok(
+      shown[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition.y > tolerance,
+    );
   }
   assert.equal(following.context.entry.base.kind, "hanging");
 }

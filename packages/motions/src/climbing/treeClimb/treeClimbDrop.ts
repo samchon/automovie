@@ -19,12 +19,13 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 
 /*
  * Append a hang's release and drop to a plan that ends hanging: the body keeps

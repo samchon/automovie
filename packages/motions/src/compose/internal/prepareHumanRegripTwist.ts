@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -9,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRegripStill } from "./humanRegripStill";
-import { prepareHumanRegripShape } from "./prepareHumanRegripShape";
 import type { IHumanRegripLine } from "./IHumanRegripLine";
+import { humanRegripStill } from "./humanRegripStill";
 import { prepareHumanRegripLine } from "./prepareHumanRegripLine";
+import { prepareHumanRegripShape } from "./prepareHumanRegripShape";
 
 /*
  * A twist's arm goal at a progress: the hand turned rigidly about the axis
@@ -33,7 +36,9 @@ export function prepareHumanRegripTwist(
   const { hand, goal } = humanRegripStill(context, side);
   const read: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const frame: IAutoMovieRigidTransform = read.frame(context.offset);
-  const found: IHumanRegripLine = prepareHumanRegripLine(read.prop, axis)(frame);
+  const found: IHumanRegripLine = prepareHumanRegripLine(read.prop, axis)(
+    frame,
+  );
   // The goal turns about a world line: the preceding grasp's elbow choice
   // and joint reference would compete with the rotation that keeps it.
   const {
@@ -51,7 +56,9 @@ export function prepareHumanRegripTwist(
     hand.position,
     found.pivot,
   );
-  const turning: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(found.direction);
+  const turning: (angleDeg: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+    found.direction,
+  );
   const shape: (ratio: number) => number = prepareHumanRegripShape();
   return (ratio: number): IAutoMovieHumanLimbGoal => {
     const turn: IAutoMovieQuaternion = turning(angle * shape(ratio));

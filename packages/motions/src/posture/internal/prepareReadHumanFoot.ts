@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 import { HumanFootOutline } from "./HumanFootOutline";
 import { prepareHumanFootSockets } from "./prepareHumanFootSockets";
-import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 
 /*
  * Read actual foot sockets and outlines on one displayed body.
@@ -51,7 +51,9 @@ function prepareSide(
   const sockets = prepareHumanFootSockets(body, side);
   const frames = HumanFootOutline(body, side).map(
     (frame: IAutoMovieHumanoidSurfaces.IFrame) => ({
-      point: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame),
+      point: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        frame,
+      ),
       index: AutoMovieEngineBoneIndex[frame.bone],
     }),
   );

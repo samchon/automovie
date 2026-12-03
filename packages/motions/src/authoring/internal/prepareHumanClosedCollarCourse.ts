@@ -1,9 +1,9 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -18,6 +18,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
@@ -48,13 +49,21 @@ function course(
   const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes ?? [];
   if (shapes.length === 0 || reader.prop.hasArticulations === true)
     throw wardrobeHands.refusal("opening", props.opening, "the collar needs its rigid rim colliders and fixed aperture");
-  const aperture: IAutoMovieAffordance = wardrobeHands.site(reader.prop, props.opening, "aperture");
+  const aperture: IAutoMovieAffordance = wardrobeHands.site(
+    reader.prop,
+    props.opening,
+    "aperture",
+  );
   const local: IAutoMovieRigidTransform = wardrobeHands.middle(aperture);
   const start: IAutoMovieRigidTransform = reader.frame(context.entry.time);
   const initial: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(start)(local);
   const normal: IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareDirection(initial)({ x: 0, y: 0, z: 1 });
+    AutoMovieEngineRigidTransform.prepareDirection(initial)({
+      x: 0,
+      y: 0,
+      z: 1,
+    });
   const requested: readonly AutoMovieHumanoidBone[] =
     stage === "prepare" ? UPPER : HEAD;
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, requested)(
@@ -72,7 +81,10 @@ function course(
     Math.cos((AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180))
     throw wardrobeHands.refusal("opening", props.opening, "the staged aperture must face along the wearer's neck axis");
 
-  const seated: IAutoMovieRigidTransform = { position: neck, rotation: initial.rotation };
+  const seated: IAutoMovieRigidTransform = {
+    position: neck,
+    rotation: initial.rotation,
+  };
   const colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(context.body, requested)(bones);
   // The aperture constrains its plane. The material sweep checks clearance
@@ -91,7 +103,8 @@ function course(
       fix: "stage a larger neutral collar or a different wearer",
     });
   const front: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(initial.position, neck), normal,
+    AutoMovieEngineVector3.subtract(initial.position, neck),
+    normal,
   );
   if (front < head.high - tolerance)
     throw wardrobeHands.refusal("opening", props.opening, "stage the collar wholly above the head before entering this straight passage");
@@ -148,7 +161,9 @@ function certifyCourse(
     AutoMovieEnginePhysics.preparePhysicalShapeGjk(floor);
   const obstacles: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
     colliders.flatMap(({ pose, shapes }) =>
-      shapes.map((shape) => AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose)),
+      shapes.map((shape) =>
+        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
+      ),
     );
   for (const shape of shapes) {
     const read: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid> =
@@ -166,7 +181,11 @@ function certifyCourse(
 const HEAD: readonly AutoMovieHumanoidBone[] = ["head", "neck"];
 
 const UPPER: readonly AutoMovieHumanoidBone[] = [
-  ...HEAD, "chest", "upperChest", "leftShoulder", "rightShoulder",
+  ...HEAD,
+  "chest",
+  "upperChest",
+  "leftShoulder",
+  "rightShoulder",
 ];
 
 export { course as prepareHumanClosedCollarCourse };

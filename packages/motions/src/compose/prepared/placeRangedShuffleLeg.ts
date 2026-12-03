@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import {
   prepareReadPreparedLimbFrame,
 } from "../../perform/internal/prepareReadPreparedLimbFrame";
@@ -33,7 +34,11 @@ export function placeRangedShuffleLeg(
     {
       position: track.position,
       rotation: track.rotation,
-      parent: prepareShuffleBone(context, root, context.body.chains[track.limb]!.parent!),
+      parent: prepareShuffleBone(
+        context,
+        root,
+        context.body.chains[track.limb]!.parent!,
+      ),
     },
   );
 }

@@ -8,14 +8,6 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { prepareFluidSprayEmitter } from "./prepareFluidSprayEmitter";
 
-/** Domain salts separate the three seeded components of each launch. */
-const JITTER_X: number = 0x73707278;
-const JITTER_Y: number = 0x73707279;
-const JITTER_Z: number = 0x7370727a;
-
-/** Fixed nozzle data produced by the emitter preparer. */
-type IPreparedFluidSprayEmitter = ReturnType<typeof prepareFluidSprayEmitter>;
-
 /** Append one emitter's newest stride-selected survivors in spawn order. */
 export function emitFluidSpray(
   emitter: IPreparedFluidSprayEmitter,
@@ -76,6 +68,14 @@ export function emitFluidSpray(
   for (let at: number = collected.length - 1; at >= 0; --at)
     particles.push(collected[at]!);
 }
+/** Domain salts separate the three seeded components of each launch. */
+const JITTER_X: number = 0x73707278;
+const JITTER_Y: number = 0x73707279;
+
+const JITTER_Z: number = 0x7370727a;
+
+/** Fixed nozzle data produced by the emitter preparer. */
+type IPreparedFluidSprayEmitter = ReturnType<typeof prepareFluidSprayEmitter>;
 
 /** Add seeded jitter to the prepared axis, then normalize the launch direction. */
 function jitter(

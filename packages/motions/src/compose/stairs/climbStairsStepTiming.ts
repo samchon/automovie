@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
@@ -27,11 +28,6 @@ import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
  */
 
 /*
- * Steps a minute at the reference hip height (Mian et al. 2007).
- */
-const CLIMB_STAIRS_STEP_CADENCE: number = 90;
-
-/*
  * The steps a flight takes and their period at the body's stair cadence.
  * Parameter body: The body.
  * Parameter props: The tread count and the pattern.
@@ -41,7 +37,10 @@ export function climbStairsStepTiming(
   body: Pick<IAutoMovieMotionHumanBody, "measure">,
   props: IAutoMovieMotionHumanStep.IClimbing,
 ): { steps: number; period: number } {
-  const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", props.count);
+  const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+    "count",
+    props.count,
+  );
   const steps: number = props.pattern === "stepByStep" ? 2 * count : count + 1;
   return {
     steps,
@@ -50,3 +49,8 @@ export function climbStairsStepTiming(
       Math.sqrt(body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP),
   };
 }
+
+/*
+ * Steps a minute at the reference hip height (Mian et al. 2007).
+ */
+const CLIMB_STAIRS_STEP_CADENCE: number = 90;

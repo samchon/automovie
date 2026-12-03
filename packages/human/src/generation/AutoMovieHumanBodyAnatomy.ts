@@ -1,7 +1,7 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
-  AutoMovieHumanSexPair,
   AutoMovieHumanSex,
+  AutoMovieHumanSexPair,
   IAutoMovieAffineCoefficients,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyAnthropometry,
@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieHumanBodyBox } from "./AutoMovieHumanBodyBox";
 import { AutoMovieHumanBodyBreadths } from "./AutoMovieHumanBodyBreadths";
-import { AutoMovieHumanBodyPaths } from "./AutoMovieHumanBodyPaths";
 import { AutoMovieHumanBodyFat } from "./AutoMovieHumanBodyFat";
+import { AutoMovieHumanBodyPaths } from "./AutoMovieHumanBodyPaths";
 import { AutoMovieHumanFootConstruction } from "./AutoMovieHumanFootConstruction";
 
 /**

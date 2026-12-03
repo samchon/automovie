@@ -15,15 +15,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { StrikingHeldFrame } from "./StrikingHeldFrame";
-import { StrikingHeldGoal } from "./StrikingHeldGoal";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
+import { StrikingHeldFrame } from "./StrikingHeldFrame";
+import { StrikingHeldGoal } from "./StrikingHeldGoal";
 
 /*
  * A thing held in the hand as the effector of an action: a blade whose point
@@ -114,7 +114,10 @@ export namespace StrikingHeld {
       side,
       tip: { x: 0, y: 0, z: 0 },
       axis,
-      edge: StrikingHeldFrame.square(axis, AutoMovieEngineVector3.scale(grip.forward, -1)),
+      edge: StrikingHeldFrame.square(
+        axis,
+        AutoMovieEngineVector3.scale(grip.forward, -1),
+      ),
       rolls: false,
       length: 0,
       span: null,
@@ -248,9 +251,7 @@ export namespace StrikingHeld {
     context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
   ): IAutoMovieMotionPropHold[] {
-    return tool.held === undefined
-      ? []
-      : [humanHeldHold(context, tool.held)];
+    return tool.held === undefined ? [] : [humanHeldHold(context, tool.held)];
   }
 }
 

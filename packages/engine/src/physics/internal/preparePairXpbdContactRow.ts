@@ -3,8 +3,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 
 /*
  * A contact pair's row along a direction: its generalised inverse mass and the

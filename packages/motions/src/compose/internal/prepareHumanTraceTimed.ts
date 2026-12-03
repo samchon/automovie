@@ -11,16 +11,16 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
+import type { IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
+import type { IHumanTraceLimits } from "./IHumanTraceLimits";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
-import { humanTracePathLayout } from "./humanTracePathLayout";
-import { humanTracePathTime } from "./humanTracePathTime";
-import { humanTraceKeyed } from "./humanTraceKeyed";
-import { humanTraceRatioTimes } from "./humanTraceRatioTimes";
 import type { IHumanTraceSize } from "./IHumanTraceSize";
 import type { IHumanTraceTimed } from "./IHumanTraceTimed";
-import type { IHumanTraceLimits } from "./IHumanTraceLimits";
+import { humanTraceKeyed } from "./humanTraceKeyed";
 import { humanTraceLimits } from "./humanTraceLimits";
-import type { IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
+import { humanTracePathLayout } from "./humanTracePathLayout";
+import { humanTracePathTime } from "./humanTracePathTime";
+import { humanTraceRatioTimes } from "./humanTraceRatioTimes";
 import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
 import { prepareHumanTraceScaled } from "./prepareHumanTraceScaled";
 
@@ -74,9 +74,18 @@ export function prepareHumanTraceTimed(
   const length: number = end - start;
   if (props.ratios !== undefined) {
     const times: readonly number[] = humanTraceRatioTimes(
-      props.ratios, points.length, start, end, "a hand trace",
+      props.ratios,
+      points.length,
+      start,
+      end,
+      "a hand trace",
     );
-    const keyed: humanTraceKeyed.IResult = humanTraceKeyed(points, times, limit, touch.value);
+    const keyed: humanTraceKeyed.IResult = humanTraceKeyed(
+      points,
+      times,
+      limit,
+      touch.value,
+    );
     if (!(keyed.stretch <= 1)) {
       const minimum: number = length * keyed.stretch;
       throw new AutoMovieMotionHumanRefusal({
@@ -121,11 +130,7 @@ export function prepareHumanTraceTimed(
     });
   // The time-optimal timing stretched uniformly over the window.
   const stretch: number = timing.end / length;
-  const size: IHumanTraceSize = sized(
-    context,
-    props.path,
-    length / timing.end,
-  );
+  const size: IHumanTraceSize = sized(context, props.path, length / timing.end);
   const scaled: (point: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareHumanTraceScaled(pivot, size.scale);
   return {
@@ -135,9 +140,7 @@ export function prepareHumanTraceTimed(
     size,
     uses: [...uses, touch.use],
     local: (t: number): IAutoMovieVector3 =>
-      scaled(
-        timing.at((Math.min(end, Math.max(start, t)) - start) * stretch),
-      ),
+      scaled(timing.at((Math.min(end, Math.max(start, t)) - start) * stretch)),
   };
 }
 

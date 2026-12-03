@@ -3,12 +3,12 @@ import {
   AutoMovieEnginePlayback,
 } from "@automovie/engine";
 import {
+  IAutoMovieSequence,
+  IAutoMovieShot,
   type IAutoMoviePlaybackEntry,
   type IAutoMoviePlaybackEvent,
   type IAutoMoviePlaybackSample,
   type IAutoMoviePlaybackTimeline,
-  IAutoMovieSequence,
-  IAutoMovieShot,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -187,7 +187,10 @@ export function test_engine_film_playback_resolver(): void {
     "empty playback sequence rejects before sampling",
     throwsError(
       (): IAutoMoviePlaybackTimeline =>
-        AutoMovieEngineEditorial.sequenceTimeline({ ...SEQUENCE, shots: [] }, SHOTS),
+        AutoMovieEngineEditorial.sequenceTimeline(
+          { ...SEQUENCE, shots: [] },
+          SHOTS,
+        ),
       ['sequence "seq"', "at least one shot"],
     ),
   );

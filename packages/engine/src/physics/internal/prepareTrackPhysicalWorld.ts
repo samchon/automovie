@@ -19,6 +19,7 @@ import { AutoMovieEnginePhysicalRootTracking } from "../AutoMovieEnginePhysicalR
 import { AutoMovieEnginePhysicalSpanPose } from "../AutoMovieEnginePhysicalSpanPose";
 import { AutoMovieEnginePhysicalSupportCollector } from "../AutoMovieEnginePhysicalSupportCollector";
 import { AutoMovieEnginePhysicalSupportTracking } from "../AutoMovieEnginePhysicalSupportTracking";
+import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 import { AutoMovieEnginePhysicalWorldBalanceTracking } from "../AutoMovieEnginePhysicalWorldBalanceTracking";
 import { AutoMovieEnginePhysicalWorldJointTracking } from "../AutoMovieEnginePhysicalWorldJointTracking";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
@@ -34,7 +35,6 @@ import type { preparePhysicalReleaseReceiptIndex } from "./preparePhysicalReleas
 import { prepareReadPhysicalScene } from "./prepareReadPhysicalScene";
 import { prepareSamplePhysicalAuthoredTargets } from "./prepareSamplePhysicalAuthoredTargets";
 import { prepareTrackPhysicalCoupledTargets } from "./prepareTrackPhysicalCoupledTargets";
-import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
  * Prepare the trackers of a bound world's bodies.
@@ -77,7 +77,13 @@ export function prepareTrackPhysicalWorld(
   const bodies: ((step: number) => PhysicalBodyTrack)[] = preparedBodies.map(
     (body): ((step: number) => PhysicalBodyTrack) =>
       prepareTrackPhysicalBody(
-        world, input, bound, body, readScene, trackCoupled, supportReceipts,
+        world,
+        input,
+        bound,
+        body,
+        readScene,
+        trackCoupled,
+        supportReceipts,
       ),
   );
   return (
@@ -220,34 +226,59 @@ function prepareTrackPhysicalBody(
   );
   const advanceOwnership: ReturnType<
     typeof AutoMovieEnginePhysics.prepareAdvancePhysicalOwnership
-  > = AutoMovieEnginePhysics.prepareAdvancePhysicalOwnership({ body, bound, nativeRate });
+  > = AutoMovieEnginePhysics.prepareAdvancePhysicalOwnership({
+    body,
+    bound,
+    nativeRate,
+  });
   const prepareBalance: ReturnType<
     typeof AutoMovieEnginePhysicalWorldBalanceTracking.prepareTrack
   > = AutoMovieEnginePhysicalWorldBalanceTracking.prepareTrack({
-    world, input, bound, body, at, dt,
+    world,
+    input,
+    bound,
+    body,
+    at,
+    dt,
   });
   const trackBalanceTargets: ReturnType<
     typeof AutoMovieEnginePhysics.prepareTrackPhysicalBalanceTargets
   > | undefined = body.balance
     ? AutoMovieEnginePhysics.prepareTrackPhysicalBalanceTargets({
-      settings: input, body, bound, root,
-    })
+        settings: input,
+        body,
+        bound,
+        root,
+      })
     : undefined;
   const gravityTorques: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalGravityTorques
   > | undefined = body.compensateGravity
     ? AutoMovieEnginePhysics.preparePhysicalGravityTorques(
-      body.profile, bound.gravityOrder[at]!, bound.links[at]!, gravityVector,
-    )
+        body.profile,
+        bound.gravityOrder[at]!,
+        bound.links[at]!,
+        gravityVector,
+      )
     : undefined;
   const trackSupports: ReturnType<
     typeof AutoMovieEnginePhysicalSupportTracking.prepareTrack
   > = AutoMovieEnginePhysicalSupportTracking.prepareTrack({
-    body, segments, dt, floor: input.floor, tolerance: input.contactTolerance!,
+    body,
+    segments,
+    dt,
+    floor: input.floor,
+    tolerance: input.contactTolerance!,
   });
   const trackRoot: ReturnType<
     typeof AutoMovieEnginePhysicalRootTracking.prepareTrack
-  > = AutoMovieEnginePhysicalRootTracking.prepareTrack({ settings: input, body, bound, base, dt });
+  > = AutoMovieEnginePhysicalRootTracking.prepareTrack({
+    settings: input,
+    body,
+    bound,
+    base,
+    dt,
+  });
   const trackRootSupports: ReturnType<
     typeof AutoMovieEnginePhysics.prepareTrackPhysicalRootSupportTargets
   > = AutoMovieEnginePhysics.prepareTrackPhysicalRootSupportTargets(
@@ -256,7 +287,12 @@ function prepareTrackPhysicalBody(
   );
   const trackJoints: ReturnType<
     typeof AutoMovieEnginePhysicalWorldJointTracking.prepareTrack
-  > = AutoMovieEnginePhysicalWorldJointTracking.prepareTrack({ world, input, bound, body });
+  > = AutoMovieEnginePhysicalWorldJointTracking.prepareTrack({
+    world,
+    input,
+    bound,
+    body,
+  });
   const impulseSteps = new Set<number>();
   for (const impulse of input.impulses)
     if (impulse.body === body.id && !Number.isNaN(impulse.step))
@@ -277,64 +313,61 @@ function prepareTrackPhysicalBody(
     t: number,
     before: PhysicalScene | undefined,
   ): PhysicalScene | undefined => {
-    const released: boolean = bound.contactReleased[at] === true;
-    const sampled = sampleTarget(declared, contacts, t, released);
-    if (sampled.released && !released) {
-      bound.contactReleased[at] = true;
-      bound.contactReleaseOrder.push(at);
-    }
+      const released: boolean = bound.contactReleased[at] === true;
+      const sampled = sampleTarget(declared, contacts, t, released);
+      if (sampled.released && !released) {
+        bound.contactReleased[at] = true;
+        bound.contactReleaseOrder.push(at);
+      }
 
     // A biped's prepared disturbance response plays between its branch
     // points: the body is authored from it, every segment kinematic
     // (`preparePhysicalDisturbanceSpan`, `AutoMovieEnginePhysicalSpanPose`).
-    const played:
+      const played:
       | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
       | undefined =
-      body.mode.kind === "kinematic"
-        ? undefined
-        : play(recovery[body.id], t);
-    const target: IAutoMoviePhysicalSimulationInput.ITarget = played
-      ? {
-          ...sampled.target,
-          dynamicSegments: AutoMovieEnginePhysicalSpanPose.KINEMATIC,
-        }
-      : sampled.target;
+      body.mode.kind === "kinematic" ? undefined : play(recovery[body.id], t);
+      const target: IAutoMoviePhysicalSimulationInput.ITarget = played
+        ? {
+            ...sampled.target,
+            dynamicSegments: AutoMovieEnginePhysicalSpanPose.KINEMATIC,
+          }
+        : sampled.target;
     // Fully dynamic withdrawal has no authored pose authority. Retain native
     // contacts, passive constraints and force cleanup without rebuilding goals.
-    if (withdrawn(target)) {
-      if (bound.released[at] !== true)
-        release();
-      return before;
-    }
-    const authoredGoals: Record<
+      if (withdrawn(target)) {
+        if (bound.released[at] !== true) release();
+        return before;
+      }
+      const authoredGoals: Record<
       string,
       IAutoMovieSamplePhysicalTarget.IResult
     > = authoredAt(t);
-    if (!played) hand(recovery[body.id], authoredGoals, t);
-    const earlyFit: boolean =
+      if (!played) hand(recovery[body.id], authoredGoals, t);
+      const earlyFit: boolean =
       body.mode.kind === "kinematic" ||
       target.dynamicSegments !== undefined ||
       hasPhysicalHandoff(bound.handoffs[at]);
-    let goals: typeof authoredGoals = played
-      ? spanPose(authoredGoals, played)
-      : { ...authoredGoals };
+      let goals: typeof authoredGoals = played
+        ? spanPose(authoredGoals, played)
+        : { ...authoredGoals };
     // The root's intent, an owned copy of its authored goal: the trackers
     // write into it.
-    const intent: IAutoMovieSamplePhysicalTarget.IResult =
+      const intent: IAutoMovieSamplePhysicalTarget.IResult =
       authoredGoals[root.bone]!;
-    const rootIntent: IAutoMovieSamplePhysicalTarget.IResult = {
-      ...intent,
-      pose: {
-        ...intent.pose,
-        position: { ...intent.pose.position },
-        rotation: { ...intent.pose.rotation },
-      },
-      velocity: { ...intent.velocity },
-      angularVelocity: { ...intent.angularVelocity },
-    };
-    let fitted: PhysicalScene | undefined = before;
-    if (earlyFit) {
-      const tracked = trackContacts(
+      const rootIntent: IAutoMovieSamplePhysicalTarget.IResult = {
+        ...intent,
+        pose: {
+          ...intent.pose,
+          position: { ...intent.pose.position },
+          rotation: { ...intent.pose.rotation },
+        },
+        velocity: { ...intent.velocity },
+        angularVelocity: { ...intent.angularVelocity },
+      };
+      let fitted: PhysicalScene | undefined = before;
+      if (earlyFit) {
+        const tracked = trackContacts(
           target,
           step,
           t,
@@ -342,53 +375,53 @@ function prepareTrackPhysicalBody(
           before,
           recovery[body.id],
           { contacts, recovery },
-      );
-      if (tracked.planned) bound.contactTargets[at] = tracked.planned;
-      Object.assign(goals, tracked.goals);
-      fitted = tracked.scene;
-    }
-    const owned = advanceOwnership({
+        );
+        if (tracked.planned) bound.contactTargets[at] = tracked.planned;
+        Object.assign(goals, tracked.goals);
+        fitted = tracked.scene;
+      }
+      const owned = advanceOwnership({
         target,
         goals,
         tick: Math.round(t * input.rate * input.substeps!),
       });
-    const dynamic: string[] = owned.selected;
-    goals = owned.goals;
-    bound.dynamic[at] = dynamic;
-    bound.handoffs[at] = owned.transitions;
-    bound.ownership.push(...owned.ownership);
-    const rootDynamic: boolean = dynamic.includes(root.bone);
-    const scene: PhysicalScene | undefined = fitted
-      ? readScene(fitted, at)
-      : fitted;
-    for (const rigid of segments) {
-      rigid.resetForces();
-      rigid.resetTorques();
-    }
-    if (body.mode.kind === "kinematic") return scene;
-    if (!dynamic.length) {
+      const dynamic: string[] = owned.selected;
+      goals = owned.goals;
+      bound.dynamic[at] = dynamic;
+      bound.handoffs[at] = owned.transitions;
+      bound.ownership.push(...owned.ownership);
+      const rootDynamic: boolean = dynamic.includes(root.bone);
+      const scene: PhysicalScene | undefined = fitted
+        ? readScene(fitted, at)
+        : fitted;
+      for (const rigid of segments) {
+        rigid.resetForces();
+        rigid.resetTorques();
+      }
+      if (body.mode.kind === "kinematic") return scene;
+      if (!dynamic.length) {
       // Authored ownership is not withdrawal: clear the release while leaving
       // kinematic velocity and handoff authority intact.
-      bound.released[at] = false;
-      return scene;
-    }
-    if (AutoMovieEnginePhysicalTracking.withdrawn(target)) {
-      release();
-      return scene;
-    }
-    let actuation: (IAutoMovieVector3 | undefined)[] | undefined =
+        bound.released[at] = false;
+        return scene;
+      }
+      if (AutoMovieEnginePhysicalTracking.withdrawn(target)) {
+        release();
+        return scene;
+      }
+      let actuation: (IAutoMovieVector3 | undefined)[] | undefined =
       body.actuation === "internal"
         ? body.profile.joints.map((): undefined => undefined)
         : undefined;
-    const supported: boolean =
+      const supported: boolean =
       (actuation !== undefined || body.balance !== undefined) && rootDynamic;
-    const recent: readonly IAutoMovieContactReceipt[] =
+      const recent: readonly IAutoMovieContactReceipt[] =
       supported && (balanceSupportsAt !== undefined || endpointSupportsAt !== undefined)
-        ? supportReceipts?.(body.id, t) ?? contacts
+        ? (supportReceipts?.(body.id, t) ?? contacts)
         : contacts;
-    const balanceSupports: IAutoMovieCollectPhysicalSupports.ISupport[] =
+      const balanceSupports: IAutoMovieCollectPhysicalSupports.ISupport[] =
       supported ? (balanceSupportsAt?.(recent, t) ?? []) : [];
-    const endpointSupports: IAutoMovieCollectPhysicalSupports.ISupport[] =
+      const endpointSupports: IAutoMovieCollectPhysicalSupports.ISupport[] =
       body.supportTracking
         ? shared
           ? balanceSupports
@@ -396,10 +429,10 @@ function prepareTrackPhysicalBody(
             ? endpointSupportsAt!(recent, t)
             : []
         : [];
-    const supports: IAutoMovieCollectPhysicalSupports.ISupport[] =
+      const supports: IAutoMovieCollectPhysicalSupports.ISupport[] =
       body.supportTracking ? endpointSupports : balanceSupports;
 
-    const assessment: AutoMovieEnginePhysicalBalance.IAdvanceResult | undefined =
+      const assessment: AutoMovieEnginePhysicalBalance.IAdvanceResult | undefined =
       assessBalance({
         state: recovery[body.id],
         contacts,
@@ -410,42 +443,42 @@ function prepareTrackPhysicalBody(
         actuation,
         balanceSupports,
       });
-    if (assessment) {
-      recovery[body.id] = assessment.state;
-      actuation = assessment.actuation ?? actuation;
-    }
-    const balance: number = assessment?.rootStrength ?? 1;
-    const effort: IAutoMoviePhysicalSimulationInput.ITarget = {
-      ...target,
-      strength: target.strength * balance,
-    };
-    if (AutoMovieEnginePhysicalTracking.withdrawn(effort)) {
-      release();
-      return scene;
-    }
-    bound.released[at] = false;
-    const endpointGoals: typeof goals = { ...authoredGoals };
-    for (const limb of plantedLimbs) {
-      const point: IAutoMovieVector3 | undefined = assessment?.goals[limb.bone];
-      if (point) {
-        endpointGoals[limb.bone] = AutoMovieEnginePhysics.copyPhysicalTarget(
+      if (assessment) {
+        recovery[body.id] = assessment.state;
+        actuation = assessment.actuation ?? actuation;
+      }
+      const balance: number = assessment?.rootStrength ?? 1;
+      const effort: IAutoMoviePhysicalSimulationInput.ITarget = {
+        ...target,
+        strength: target.strength * balance,
+      };
+      if (AutoMovieEnginePhysicalTracking.withdrawn(effort)) {
+        release();
+        return scene;
+      }
+      bound.released[at] = false;
+      const endpointGoals: typeof goals = { ...authoredGoals };
+      for (const limb of plantedLimbs) {
+        const point: IAutoMovieVector3 | undefined = assessment?.goals[limb.bone];
+        if (point) {
+          endpointGoals[limb.bone] = AutoMovieEnginePhysics.copyPhysicalTarget(
           endpointGoals[limb.bone]!,
         );
-        endpointGoals[limb.bone]!.pose.position = AutoMovieEngineVector3.add(
+          endpointGoals[limb.bone]!.pose.position = AutoMovieEngineVector3.add(
           endpointGoals[limb.bone]!.pose.position,
           AutoMovieEngineVector3.subtract(
             point,
             limb.point(endpointGoals[limb.bone]!.pose),
           ),
         );
+        }
       }
-    }
-    if (assessment?.state.rootOffset)
+      if (assessment?.state.rootOffset)
       rootIntent.pose.position = AutoMovieEngineVector3.add(
         rootIntent.pose.position,
         assessment.state.rootOffset,
       );
-    if (assessment?.state.rootOffset)
+      if (assessment?.state.rootOffset)
       for (const [bone, goal] of Object.entries(goals)) {
         goals[bone] = AutoMovieEnginePhysics.copyPhysicalTarget(goal);
         goals[bone]!.pose.position = AutoMovieEngineVector3.add(
@@ -453,9 +486,11 @@ function prepareTrackPhysicalBody(
           assessment.state.rootOffset,
         );
       }
-    if (assessment && trackBalanceTargets) {
-      const lifted = AutoMovieEnginePhysics.physicalRecoveryLifted(assessment.state);
-      const lowering = trackBalanceTargets({
+      if (assessment && trackBalanceTargets) {
+        const lifted = AutoMovieEnginePhysics.physicalRecoveryLifted(
+          assessment.state,
+        );
+        const lowering = trackBalanceTargets({
           step,
           seconds: t,
           target: effort,
@@ -468,35 +503,37 @@ function prepareTrackPhysicalBody(
           state: assessment.state,
           ...(assessment.swing ? { path: assessment.swing } : {}),
         });
-      bound.planned[at] = lowering.planned;
-      Object.assign(goals, lowering.goals);
-      rootIntent.pose.position.y -= lowering.rootDrop;
-      rootIntent.velocity.y -= lowering.rootDropVelocity;
-    }
-    const gravity: IAutoMoviePhysicalGravityTorques.IResult =
+        bound.planned[at] = lowering.planned;
+        Object.assign(goals, lowering.goals);
+        rootIntent.pose.position.y -= lowering.rootDrop;
+        rootIntent.velocity.y -= lowering.rootDropVelocity;
+      }
+      const gravity: IAutoMoviePhysicalGravityTorques.IResult =
       gravityTorques?.(segments) ?? { joints: [], root: { x: 0, y: 0, z: 0 } };
-    trackSupports({
-      target: effort,
-      goals: endpointGoals,
-      recoveryBones: AutoMovieEnginePhysics.physicalRecoveryLifted(recovery[body.id]),
-      actuation,
-      constrained: endpointSupports.map(
-        (support: (typeof endpointSupports)[number]): string => support.bone,
-      ),
-      dynamic,
-    });
+      trackSupports({
+        target: effort,
+        goals: endpointGoals,
+        recoveryBones: AutoMovieEnginePhysics.physicalRecoveryLifted(
+          recovery[body.id],
+        ),
+        actuation,
+        constrained: endpointSupports.map(
+          (support: (typeof endpointSupports)[number]): string => support.bone,
+        ),
+        dynamic,
+      });
     // The controllers' states begin with the body's first assessment.
-    if (assessment && assessment.state.pressure === undefined)
+      if (assessment && assessment.state.pressure === undefined)
       assessment.state.pressure = {
         bias: { x: 0, z: 0 },
         acceleration: { x: 0, z: 0 },
       };
-    if (assessment && assessment.state.icp === undefined)
+      if (assessment && assessment.state.icp === undefined)
       assessment.state.icp = {
         ...AutoMovieEnginePhysicalIcpController.create(),
         key: "",
       };
-    const rooted: AutoMovieEnginePhysicalRootTracking.IResult =
+      const rooted: AutoMovieEnginePhysicalRootTracking.IResult =
       trackRoot({
         goals,
         rootDynamic,
@@ -551,33 +588,33 @@ function prepareTrackPhysicalBody(
         step,
         t,
       });
-    if (assessment && rooted.integral)
+      if (assessment && rooted.integral)
       Object.assign(assessment.state.pressure!, rooted.integral);
-    if (assessment && rooted.icp)
+      if (assessment && rooted.icp)
       Object.assign(assessment.state.icp!, rooted.icp);
-    if (rooted.supportWrench) bound.supportWrenches.push(rooted.supportWrench);
-    const posture: readonly string[] = assessment
-      ? bound.posture[at]!
-      : NO_POSTURE;
-    const rootedSupport = trackRootSupports({
-      target,
-      excluded: posture,
-      step,
-      seconds: t,
-      revision:assessment?.state.revision ?? 0,
-      root: {
-        bone: root.bone,
-        pose: { position: base.translation(), rotation: base.rotation() },
-        dynamic: rootDynamic,
-      },
-    });
-    if (rootedSupport) {
-      bound.supportPlanned[at] = rootedSupport.planned;
-      Object.assign(goals, rootedSupport.goals);
-    }
-    let left: PhysicalScene | undefined = scene;
-    if (!earlyFit) {
-      const tracked = trackContacts(
+      if (rooted.supportWrench) bound.supportWrenches.push(rooted.supportWrench);
+      const posture: readonly string[] = assessment
+        ? bound.posture[at]!
+        : NO_POSTURE;
+      const rootedSupport = trackRootSupports({
+        target,
+        excluded: posture,
+        step,
+        seconds: t,
+        revision:assessment?.state.revision ?? 0,
+        root: {
+          bone: root.bone,
+          pose: { position: base.translation(), rotation: base.rotation() },
+          dynamic: rootDynamic,
+        },
+      });
+      if (rootedSupport) {
+        bound.supportPlanned[at] = rootedSupport.planned;
+        Object.assign(goals, rootedSupport.goals);
+      }
+      let left: PhysicalScene | undefined = scene;
+      if (!earlyFit) {
+        const tracked = trackContacts(
           effort,
           step,
           t,
@@ -586,11 +623,11 @@ function prepareTrackPhysicalBody(
           assessment?.state,
           { contacts, recovery },
         );
-      if (tracked.planned) bound.contactTargets[at] = tracked.planned;
-      Object.assign(goals, tracked.goals);
-      left = tracked.scene;
-    }
-    diagnostics.push(...trackJoints({
+        if (tracked.planned) bound.contactTargets[at] = tracked.planned;
+        Object.assign(goals, tracked.goals);
+        left = tracked.scene;
+      }
+      diagnostics.push(...trackJoints({
       step,
       recovery,
       time: t,
@@ -604,8 +641,8 @@ function prepareTrackPhysicalBody(
       rooted,
       gravity,
     }));
-    return left;
-  };
+      return left;
+    };
   };
 }
 

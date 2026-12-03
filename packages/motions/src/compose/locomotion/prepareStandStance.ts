@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,10 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareStandRoot } from "./prepareStandRoot";
 import { prepareStandingLegs } from "./prepareStandingLegs";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 export function prepareStandStance(
   body: IAutoMovieMotionHumanBody,

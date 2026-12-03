@@ -18,13 +18,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { isHumanTargetTrunk } from "../../compose/internal/isHumanTargetTrunk";
 import { prepareTouchRegionFrame } from "../../compose/internal/prepareTouchRegionFrame";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { handToFaceSheet } from "./handToFaceSheet";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
  * The place a hand-to-face task aims a hand at, as a reader of the posture and
@@ -102,11 +102,7 @@ export function prepareHandToFaceRegion(
             resolved!(lateral ? posture : { ...posture, limbs: {} }).pose,
           )
         : bones;
-      const touched: Place = frameOf(
-        context.offset + t,
-        posture,
-        shown,
-      );
+      const touched: Place = frameOf(context.offset + t, posture, shown);
       const place: Place =
         placeCollider === undefined
           ? touched

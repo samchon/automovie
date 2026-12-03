@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
@@ -133,7 +133,10 @@ export namespace AutoMovieMotionHumanReaction {
               unit: "s",
               axis: "timing",
               scatter: [0.1, 0.1],
-              source: { type: "provisional", missing: "a measured knockdown seat-contact time" },
+              source: {
+                type: "provisional",
+                missing: "a measured knockdown seat-contact time",
+              },
             },
           },
           fixed: true,

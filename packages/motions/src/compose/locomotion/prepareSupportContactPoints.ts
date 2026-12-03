@@ -12,12 +12,13 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { ISupportContactPoint } from "./ISupportContactPoint";
 import type { SupportContactForm } from "./SupportContactForm";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
 /*
  * Prepare the exact local contact datums and demanded frames for fixed
@@ -54,15 +55,13 @@ export function prepareSupportContactPoints(
     prepareResolveHumanPosture(body, requested);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3[] => {
     const bones: IAutoMovieResolvedBones = frames(resolve(posture).pose);
-    return targets.map(
-      ({ index, point }: ITargetPoint): IAutoMovieVector3 => {
-        const bone: IAutoMovieResolvedBone = bones[index]!;
-        return AutoMovieEngineVector3.add(
-          bone.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, point),
-        );
-      },
-    );
+    return targets.map(({ index, point }: ITargetPoint): IAutoMovieVector3 => {
+      const bone: IAutoMovieResolvedBone = bones[index]!;
+      return AutoMovieEngineVector3.add(
+        bone.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, point),
+      );
+    });
   };
 }
 

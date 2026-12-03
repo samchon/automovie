@@ -93,8 +93,15 @@ export async function test_render_film_mark_demand(): Promise<void> {
     },
     dispose: (): void => {},
     marks(seconds: number): readonly IAutoMovieMark[] {
-      TestValidator.predicate("custom reader stays bound to the film", this === production);
-      TestValidator.equals("custom reader sees the placed second", seconds, placed);
+      TestValidator.predicate(
+        "custom reader stays bound to the film",
+        this === production,
+      );
+      TestValidator.equals(
+        "custom reader sees the placed second",
+        seconds,
+        placed,
+      );
       reads.push("custom");
       return [
         InspectionScene.mark("hero/witness", "witness/custom", 0x007bff, {
@@ -122,11 +129,14 @@ export async function test_render_film_mark_demand(): Promise<void> {
       maximumArrowLength: 0.2,
     },
   };
-  const subject: IAutoMovieRenderDrawSubject = AutoMovieRenderFilm.subject("marks", {
-    durationSeconds: 2,
-    fps: 4,
-    create: async (): Promise<IAutoMovieRenderFilmProduction> => production,
-  });
+  const subject: IAutoMovieRenderDrawSubject = AutoMovieRenderFilm.subject(
+    "marks",
+    {
+      durationSeconds: 2,
+      fps: 4,
+      create: async (): Promise<IAutoMovieRenderFilmProduction> => production,
+    },
+  );
   const instance: IAutoMovieRenderDrawScene = await subject.create();
   const renderer: InspectorMountRecording.Renderer =
     new InspectorMountRecording.Renderer();
@@ -145,9 +155,11 @@ export async function test_render_film_mark_demand(): Promise<void> {
       }),
       1,
     );
-    TestValidator.equals("colour admission reads custom marks", reads.splice(0), [
-      "custom",
-    ]);
+    TestValidator.equals(
+      "colour admission reads custom marks",
+      reads.splice(0),
+      ["custom"],
+    );
     const contact: IAutoMovieInspectionRequest = InspectionScene.ask({
       marks: ["contact/*"],
     });
@@ -159,10 +171,11 @@ export async function test_render_film_mark_demand(): Promise<void> {
       "hero/hand/contact/touch",
       "floor/root/contact/touch",
     ]);
-    TestValidator.equals("contact request reads its family and custom marks", reads.splice(0), [
-      "custom",
-      "contact",
-    ]);
+    TestValidator.equals(
+      "contact request reads its family and custom marks",
+      reads.splice(0),
+      ["custom", "contact"],
+    );
     receipt.id = "replaced";
     TestValidator.equals(
       "a live receipt can change at the same second",
@@ -204,9 +217,16 @@ export async function test_render_film_mark_demand(): Promise<void> {
     });
     const count = async (seconds: number): Promise<number> =>
       (await playback.inspect(both, seconds)).selected.length;
-    TestValidator.equals("declared kinds admit a silent frame", await count(0.75), 0);
+    TestValidator.equals(
+      "declared kinds admit a silent frame",
+      await count(0.75),
+      0,
+    );
     const afterPrepare: number = prepared;
-    TestValidator.predicate("the stable receipt was prepared", afterPrepare > 0);
+    TestValidator.predicate(
+      "the stable receipt was prepared",
+      afterPrepare > 0,
+    );
     TestValidator.equals(
       "episode and support boundaries survive reverse seeks",
       [await count(1), await count(1.25), await count(1.5), await count(1)],
@@ -265,13 +285,21 @@ export async function test_render_film_mark_demand(): Promise<void> {
     );
     mounted.apply(AutoMovieViewerInspector.readAddress("at=1&marks=missing"));
     await host.run(48);
-    TestValidator.equals("the Inspector refuses the missing kind", report.refusals.length, 1);
+    TestValidator.equals(
+      "the Inspector refuses the missing kind",
+      report.refusals.length,
+      1,
+    );
     TestValidator.equals(
       "the refused switch preserves the contact legend",
       report.legends.at(-1),
       contactLegend,
     );
-    TestValidator.equals("the Inspector completed each paint", report.errors, []);
+    TestValidator.equals(
+      "the Inspector completed each paint",
+      report.errors,
+      [],
+    );
   } finally {
     mounted.dispose();
   }

@@ -1,4 +1,5 @@
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
+
 import { AutoMovieEngineProp } from "../AutoMovieEngineProp";
 import type { IStagedProp } from "./IStagedProp";
 import { pairKey } from "./pairKey";

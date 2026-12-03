@@ -24,23 +24,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { PlanNamedVaultData } from "./PlanNamedVaultData";
-import { prepareCrossingClearance } from "./prepareCrossingClearance";
-import { crossingSurface } from "./crossingSurface";
-import { prepareVaultArmFrames } from "./prepareVaultArmFrames";
-import { stepVaultSupport } from "./stepVaultSupport";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { planSupport } from "../../compose/locomotion/planSupport";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type {
   ISupportTrajectoryTrajectory,
 } from "../../compose/locomotion/ISupportTrajectoryTrajectory";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { PlanNamedVaultData } from "./PlanNamedVaultData";
+import { crossingSurface } from "./crossingSurface";
+import { prepareCrossingClearance } from "./prepareCrossingClearance";
+import { prepareVaultArmFrames } from "./prepareVaultArmFrames";
+import { stepVaultSupport } from "./stepVaultSupport";
 
 /*
  * Cross a raised fixed top with one palm and the opposite foot bearing on it:

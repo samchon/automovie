@@ -1,17 +1,26 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanJacobian, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanJacobianTwist } from "./prepareHumanJacobianTwist";
-import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
-import type { IHumanFitTargetsRead } from "./IHumanFitTargetsRead";
-import type { IHumanFitTargetsStep } from "./IHumanFitTargetsStep";
-import { prepareHumanFitTargetsTilt } from "./prepareHumanFitTargetsTilt";
-import { humanFitTargetsAcross } from "./humanFitTargetsAcross";
-import { humanFitTargetSlopesRotation } from "./humanFitTargetSlopesRotation";
-import { prepareHumanFitTargetSlopesNormal } from "./prepareHumanFitTargetSlopesNormal";
-import { prepareHumanFitTargetsTurn } from "./prepareHumanFitTargetsTurn";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanFitTargetsFrame } from "./IHumanFitTargetsFrame";
-import { prepareHumanFitTargetsFrame } from "./prepareHumanFitTargetsFrame";
+import type { IHumanFitTargetsRead } from "./IHumanFitTargetsRead";
+import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
+import type { IHumanFitTargetsStep } from "./IHumanFitTargetsStep";
+import { humanFitTargetSlopesRotation } from "./humanFitTargetSlopesRotation";
+import { humanFitTargetsAcross } from "./humanFitTargetsAcross";
+import { prepareHumanFitTargetSlopesNormal } from "./prepareHumanFitTargetSlopesNormal";
 import { prepareHumanFitTargetsError } from "./prepareHumanFitTargetsError";
+import { prepareHumanFitTargetsFrame } from "./prepareHumanFitTargetsFrame";
+import { prepareHumanFitTargetsTilt } from "./prepareHumanFitTargetsTilt";
+import { prepareHumanFitTargetsTurn } from "./prepareHumanFitTargetsTurn";
+import { prepareHumanJacobianTwist } from "./prepareHumanJacobianTwist";
 
 /*
  * The point, point-bound, rotation and normal rows.

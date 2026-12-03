@@ -1,14 +1,15 @@
-import {
-  AutoMovieArchetypeEnvironmentRide
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentRide";
-import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentRecipe,
   IAutoMovieTrackPath,
 } from "@automovie/interface";
+
+import {
+  AutoMovieArchetypeEnvironment,
+} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
+import {
+  AutoMovieArchetypeEnvironmentRide,
+} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentRide";
 
 /** One nonplanar loop with a level station, a climb and authored banking through the far turn. */
 export function locationTrackedRideFixture(
@@ -18,19 +19,21 @@ export function locationTrackedRideFixture(
   path: IAutoMovieTrackPath.IPrepared;
   carrier: string;
 } {
-  const path: IAutoMovieTrackPath.IPrepared = AutoMovieArchetypeEnvironmentRide.trackedPath({
-    points: [
-      { x: 0, y: 0, z: 0 },
-      { x: 0, y: 0, z: 5 },
-      { x: 5, y: 2, z: 10 },
-      { x: 12, y: 4, z: 5 },
-      { x: 13, y: 3, z: -4 },
-      { x: 7, y: 1, z: -10 },
-      { x: 0, y: 0, z: -5 },
-    ],
-    banks: [0, 0, 34, 42, 15, 0, 0],
-    closed: true,
-  });
+  const path: IAutoMovieTrackPath.IPrepared = AutoMovieArchetypeEnvironmentRide.trackedPath(
+    {
+      points: [
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: 0, z: 5 },
+        { x: 5, y: 2, z: 10 },
+        { x: 12, y: 4, z: 5 },
+        { x: 13, y: 3, z: -4 },
+        { x: 7, y: 1, z: -10 },
+        { x: 0, y: 0, z: -5 },
+      ],
+      banks: [0, 0, 34, 42, 15, 0, 0],
+      closed: true,
+    },
+  );
   return {
     carrier: "park/coaster/carrier",
     path,

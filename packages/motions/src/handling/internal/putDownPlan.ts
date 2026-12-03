@@ -6,8 +6,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
@@ -27,28 +27,28 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
+import { preparePutDownTargetCheckContact } from "../../compose/internal/preparePutDownTargetCheckContact";
+import { preparePutDownTargetSeated } from "../../compose/internal/preparePutDownTargetSeated";
+import { putDownTargetTranslation } from "../../compose/internal/putDownTargetTranslation";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanCarriedHand } from "./HumanCarriedHand";
-import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { HumanPrehension } from "./HumanPrehension";
 import { admitPutDown } from "./admitPutDown";
 import { humanReachStance } from "./humanReachStance";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
-import { putDownTravel } from "./putDownTravel";
 import { preparePutDownWrist } from "./preparePutDownWrist";
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { preparePutDownTargetCheckContact } from "../../compose/internal/preparePutDownTargetCheckContact";
-import { preparePutDownTargetSeated } from "../../compose/internal/preparePutDownTargetSeated";
-import { putDownTargetTranslation } from "../../compose/internal/putDownTargetTranslation";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { putDownTravel } from "./putDownTravel";
 
 /*
  * Plan a put down.

@@ -115,6 +115,11 @@ export function solveHumanPathStages(
   const presolve = preparePresolveHumanSeidel(2);
   return rows.map((row, i): IHumanPathParameterizationStage => {
     const stage: ReturnType<typeof presolve> = presolve(row, low[i]!, high[i]!);
-    return { delta: deltas[i], rows: stage.rows, low: stage.low, high: stage.high };
+    return {
+      delta: deltas[i],
+      rows: stage.rows,
+      low: stage.low,
+      high: stage.high,
+    };
   });
 }

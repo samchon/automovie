@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
-import { prepareHumanTouchUprightTilt } from "./prepareHumanTouchUprightTilt";
 import { prepareHumanTouchUprightFacings } from "./prepareHumanTouchUprightFacings";
+import { prepareHumanTouchUprightTilt } from "./prepareHumanTouchUprightTilt";
 
 /*
  * The facing an upright vessel's arm reaches best, with its tilt: of the

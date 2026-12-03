@@ -247,13 +247,16 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     nclose(ranged(2), ranged(1) / 2, 1e-12),
   );
 
-  const synchronized = AutoMovieMotionHumanPhases.sequence({ ...trained, tempo: 1.5 }, {
-    manner: { pace: 2 },
-    phases: [
-      { name: "carry", length: { type: "action-tempo", seconds: 0.8 } },
-      { name: "release", length: 0.8 },
-    ],
-  });
+  const synchronized = AutoMovieMotionHumanPhases.sequence(
+    { ...trained, tempo: 1.5 },
+    {
+      manner: { pace: 2 },
+      phases: [
+        { name: "carry", length: { type: "action-tempo", seconds: 0.8 } },
+        { name: "release", length: 0.8 },
+      ],
+    },
+  );
   TestValidator.predicate(
     "the synchronized phase applies action tempo alone",
     nclose(synchronized.time("release"), 1.2, 1e-12) &&

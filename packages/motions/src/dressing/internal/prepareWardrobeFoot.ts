@@ -8,8 +8,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
@@ -31,12 +31,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
@@ -46,10 +46,13 @@ import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { readHumanArmObstacleBones } from "../../posture/internal/readHumanArmObstacleBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareWardrobeFootBend } from "./prepareWardrobeFootBend";
+import { readHumanArmObstacleBones } from "../../posture/internal/readHumanArmObstacleBones";
+import type { IWardrobeFootClock } from "./IWardrobeFootClock";
+import type { IWardrobeFootKeyPose } from "./IWardrobeFootKeyPose";
+import type { IWardrobeFootPreparation } from "./IWardrobeFootPreparation";
 import { prepareWardrobeFootArmRoom } from "./prepareWardrobeFootArmRoom";
+import { prepareWardrobeFootBend } from "./prepareWardrobeFootBend";
 import { prepareWardrobeFootCrossing } from "./prepareWardrobeFootCrossing";
 import { prepareWardrobeFootFront } from "./prepareWardrobeFootFront";
 import {
@@ -59,9 +62,6 @@ import { prepareWardrobeFootHeldArm } from "./prepareWardrobeFootHeldArm";
 import { prepareWardrobeFootPullRoll } from "./prepareWardrobeFootPullRoll";
 import { wardrobeFootPassage } from "./wardrobeFootPassage";
 import { wardrobeHands } from "./wardrobeHands";
-import type { IWardrobeFootClock } from "./IWardrobeFootClock";
-import type { IWardrobeFootPreparation } from "./IWardrobeFootPreparation";
-import type { IWardrobeFootKeyPose } from "./IWardrobeFootKeyPose";
 
 /** Prepare the shoe pose and grip keys before admitting their continuous path. */
 export function prepareWardrobeFoot(
@@ -231,7 +231,9 @@ export function prepareWardrobeFoot(
       ? undefined
       : prepareWardrobeFootFront(body);
   const armRoom =
-    bodyFront === undefined ? undefined : prepareWardrobeFootArmRoom(body, hand);
+    bodyFront === undefined
+      ? undefined
+      : prepareWardrobeFootArmRoom(body, hand);
   const resolve = prepareResolveHumanPosture(body);
   const readBones = preparePoseBones(body);
   const gripPoint = HumanHand.preparePoint(body, hand, "grip");
@@ -253,7 +255,9 @@ export function prepareWardrobeFoot(
     } catch (error: unknown) {
       remember(error);
     }
-  reachable.sort((left, right) => right.footing.reachReserve - left.footing.reachReserve);
+  reachable.sort(
+    (left, right) => right.footing.reachReserve - left.footing.reachReserve,
+  );
   let chosen: IWardrobeFootPreparation | undefined;
   let selected: wardrobeFootPassage.IPresentation | undefined;
   let admittedKeys: number = 0;
@@ -280,7 +284,10 @@ export function prepareWardrobeFoot(
     Math.abs(chosen.heelYaw) > AutoMovieEngineRomTolerance
   ) {
     try {
-      const corrected = present(checked(passage(selected, chosen.heelYaw)), true);
+      const corrected = present(
+        checked(passage(selected, chosen.heelYaw)),
+        true,
+      );
       if (Math.abs(corrected.heelYaw ?? 0) < Math.abs(chosen.heelYaw))
         return corrected;
     } catch (error: unknown) {
@@ -587,10 +594,7 @@ export function prepareWardrobeFoot(
         body.measure.forearmRadius,
         -handEnvelope.lowest(rotation),
       );
-      const rise: number = Math.max(
-        0,
-        clearance.top + room - wrist.point.y,
-      );
+      const rise: number = Math.max(0, clearance.top + room - wrist.point.y);
       const upright: IAutoMovieVector3 = {
         ...grip.position,
         y: grip.position.y + rise,
@@ -626,10 +630,15 @@ export function prepareWardrobeFoot(
       );
       // Raise the free hand on the working foot's side. Move it ahead of
       // the chest before crossing the body so the forearm need not fold back.
-      const free: IAutoMovieRigidTransform = { ...lift, rotation: resting.grip.rotation };
+      const free: IAutoMovieRigidTransform = {
+        ...lift,
+        rotation: resting.grip.rotation,
+      };
       const outside = bind(clearPlane(free, finish, lowerTime, farSide));
       if (!corrected && outside !== undefined && outside.room >= 0) return outside;
-      const exit = bind(corrected ? clearPlane(free, finish, lowerTime, bodyHeading) : lift);
+      const exit = bind(
+        corrected ? clearPlane(free, finish, lowerTime, bodyHeading) : lift,
+      );
       return outside !== undefined && outside.room > (exit?.room ?? -Infinity)
         ? outside
         : exit;
@@ -661,8 +670,14 @@ export function prepareWardrobeFoot(
     ): { time: number; grip: IAutoMovieRigidTransform } | undefined {
       const raised = lifted(taking, taking.rotation, gripTime, false);
       const grip = clearPlane(raised, holdStart, gripTime, bodyHeading);
-      const enter = AutoMovieEngineVector3.distance(from.position, grip.position);
-      const leave = AutoMovieEngineVector3.distance(grip.position, taking.position);
+      const enter = AutoMovieEngineVector3.distance(
+        from.position,
+        grip.position,
+      );
+      const leave = AutoMovieEngineVector3.distance(
+        grip.position,
+        taking.position,
+      );
       if (enter === 0 || leave === 0) return undefined;
       return {
         time: holdStart + ((gripTime - holdStart) * enter) / (enter + leave),
@@ -731,7 +746,11 @@ export function prepareWardrobeFoot(
         AutoMovieEngineQuaternion.rotateVector(wrist.rotation, gripSite),
       );
       const outward = place(
-        AutoMovieEngineVector3.addScaled(wrist.point, away, body.measure.upperArm),
+        AutoMovieEngineVector3.addScaled(
+          wrist.point,
+          away,
+          body.measure.upperArm,
+        ),
       );
       if (outward.room >= 0) return outward;
       const natural = place(prepareHeldBend(at)(wrist));
@@ -791,7 +810,9 @@ export function prepareWardrobeFoot(
       rolledOffset === undefined
         ? undefined
         : AutoMovieEngineVector3.scale(forward, -body.measure.upperArm);
-    const fitHeld = corrected ? prepareWardrobeFootHeldArm(body, hand) : undefined;
+    const fitHeld = corrected
+      ? prepareWardrobeFootHeldArm(body, hand)
+      : undefined;
     let previousHeld: IAutoMovieMotionHumanArmClearance.IArm | undefined;
     let holdSeed: IAutoMovieSwivelSeed | undefined;
     let hoverBend: ReturnType<typeof prepareHeldBend> | undefined;
@@ -862,7 +883,9 @@ export function prepareWardrobeFoot(
       };
     });
     const turns: IWardrobeFootTurn[] = fittedKeys.flatMap((key) =>
-      "turn" in key && key.turn !== undefined ? [{ time: key.time, turn: key.turn }] : [],
+      "turn" in key && key.turn !== undefined
+        ? [{ time: key.time, turn: key.turn }]
+        : [],
     );
     const positionWrist = turns.length === 0 || pullContact === undefined
       ? undefined
@@ -1381,11 +1404,17 @@ function prepareGripFrame(
   const targets: Map<string, ReturnType<typeof HumanGraspTarget>> = new Map();
   return (shoe: IAutoMovieRigidTransform): IAutoMovieRigidTransform => {
     const left: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineQuaternion.rotateVector(shoe.rotation, { x: 1, y: 0, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(shoe.rotation, {
+        x: 1,
+        y: 0,
+        z: 0,
+      }),
       toward,
     );
     const id: string = left >= 0 ? "heelLeft" : "heelRight";
-    let target: ReturnType<typeof HumanGraspTarget> | undefined = targets.get(id);
+    let target: ReturnType<typeof HumanGraspTarget> | undefined = targets.get(
+      id,
+    );
     if (target === undefined) {
       const hold: IAutoMovieAffordance = wardrobeHands.site(prop, id, "handle");
       target = HumanGraspTarget(prop, hold.id);

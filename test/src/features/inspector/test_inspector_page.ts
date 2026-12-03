@@ -1,10 +1,7 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import {
-  type IAutoMovieViewerInspectorState,
   AutoMovieViewerInspector,
-
-
-
+  type IAutoMovieViewerInspectorState,
 } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
 
@@ -45,10 +42,12 @@ export function test_inspector_page(): void {
       written.push([state, String(url)]);
     },
   };
-  const write: (text: string) => void = AutoMovieViewerInspector.createAddressWriter({
-    location,
-    history,
-  });
+  const write: (text: string) => void = AutoMovieViewerInspector.createAddressWriter(
+    {
+      location,
+      history,
+    },
+  );
 
   // 1. Write, then read back.
   const request: IAutoMovieCapturePlanRequest = AutoMovieViewerInspector.readAddress(
@@ -87,7 +86,9 @@ export function test_inspector_page(): void {
   );
 
   // 3. Refusals name the key.
-  const empty: IAutoMovieCapturePlanRequest = AutoMovieViewerInspector.readAddress("");
+  const empty: IAutoMovieCapturePlanRequest = AutoMovieViewerInspector.readAddress(
+    "",
+  );
   for (const [query, key] of [
     ["?parts=hero/**&unknown=1", "unknown"],
     ["?shade=clay&shade=faces", "shade"],

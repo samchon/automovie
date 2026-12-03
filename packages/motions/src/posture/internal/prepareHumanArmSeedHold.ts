@@ -5,26 +5,26 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_ARM_SEED_RESTARTS_RESTARTS } from "./HUMAN_ARM_SEED_RESTARTS_RESTARTS";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
-import { prepareSolveHumanArmDifferentialStep } from "./prepareSolveHumanArmDifferentialStep";
-import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
-import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmSeed } from "./HumanArmSeed";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { HumanArmWristShell } from "./HumanArmWristShell";
+import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { prepareHumanArmSeedContinuation } from "./prepareHumanArmSeedContinuation";
 import type { prepareHumanArmSeedInstant } from "./prepareHumanArmSeedInstant";
-import { HUMAN_ARM_SEED_RESTARTS_RESTARTS } from "./HUMAN_ARM_SEED_RESTARTS_RESTARTS";
 import { prepareHumanArmSeedRestarts } from "./prepareHumanArmSeedRestarts";
 import { prepareHumanArmSeedStarts } from "./prepareHumanArmSeedStarts";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "./prepareHumanArmTrajectoryContactCircle";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmWristShell } from "./HumanArmWristShell";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
+import { prepareSolveHumanArmDifferentialStep } from "./prepareSolveHumanArmDifferentialStep";
 
 /*
  * The arms' configuration at one waypoint of the hold with every hand on its
@@ -64,7 +64,9 @@ export function prepareHumanArmSeedHold(
     prepareHumanArmTrajectoryEvaluate(point);
   const following: ReturnType<typeof prepareFollow> = prepareFollow(point);
   const follow: ReturnType<ReturnType<typeof prepareFollow>> = following(false);
-  const approach: ReturnType<ReturnType<typeof prepareFollow>> = following(true);
+  const approach: ReturnType<ReturnType<typeof prepareFollow>> = following(
+    true,
+  );
   // Each arm's swivel circle here from the hold before, and at the instant
   // alone.
   const continuing: readonly (ContactCircle | undefined)[] = problem.arms.map(

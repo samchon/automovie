@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanArmAngles } from "@automovie/interface";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
+
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
+import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 
 /*
  * An arm's rest: the one its law states, else the arm as the action is

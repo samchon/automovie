@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 as V } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -53,13 +56,15 @@ export function test_engine_physics_distribute_physical_support_wrench(): void {
     ["two patches", two],
     ["four points", four],
   ] as const) {
-    const result: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench({
-      origin,
-      points,
-      force: { x: 0, y: 100, z: 0 },
-      torque: { x: 0, y: 0, z: 0 },
-      maximumForce: 200,
-    });
+    const result: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+      {
+        origin,
+        points,
+        force: { x: 0, y: 100, z: 0 },
+        torque: { x: 0, y: 0, z: 0 },
+        maximumForce: 200,
+      },
+    );
     feasible(result);
     TestValidator.predicate(
       `${name}: full weight and zero moment`,
@@ -80,7 +85,10 @@ export function test_engine_physics_distribute_physical_support_wrench(): void {
       const cop: V = AutoMovieEngineVector3.scale(
         own.reduce(
           (sum: V, point: (typeof own)[number]): V =>
-            AutoMovieEngineVector3.add(sum, AutoMovieEngineVector3.scale(point.point, point.force.y)),
+            AutoMovieEngineVector3.add(
+              sum,
+              AutoMovieEngineVector3.scale(point.point, point.force.y),
+            ),
           { x: 0, y: 0, z: 0 },
         ),
         1 / normal,
@@ -122,13 +130,15 @@ export function test_engine_physics_distribute_physical_support_wrench(): void {
       );
     }
   }
-  const moving: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench({
-    origin,
-    points: four,
-    force: { x: 5, y: 100, z: 4 },
-    torque: { x: 0, y: 2, z: 0 },
-    maximumForce: 200,
-  });
+  const moving: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+    {
+      origin,
+      points: four,
+      force: { x: 5, y: 100, z: 4 },
+      torque: { x: 0, y: 2, z: 0 },
+      maximumForce: 200,
+    },
+  );
   feasible(moving);
   TestValidator.predicate(
     "translation and yaw share feasible actual contact forces",
@@ -138,49 +148,57 @@ export function test_engine_physics_distribute_physical_support_wrench(): void {
   const single: Parameters<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench>[0]["points"] = [
     { bone: "point", point: { x: 0, y: 0, z: 0 }, friction: 0.5 },
   ];
-  const diagonal: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench({
-    origin: { x: 0, y: 0, z: 0 },
-    points: single,
-    force: { x: 100, y: 100, z: 100 },
-    torque: { x: 0, y: 0, z: 0 },
-    maximumForce: 200,
-  });
+  const diagonal: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+    {
+      origin: { x: 0, y: 0, z: 0 },
+      points: single,
+      force: { x: 100, y: 100, z: 100 },
+      torque: { x: 0, y: 0, z: 0 },
+      maximumForce: 200,
+    },
+  );
   feasible(diagonal);
   TestValidator.predicate(
     "infeasible diagonal force remains visible",
     AutoMovieEngineVector3.length(diagonal.residual.force) > 50,
   );
-  const pull: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench({
-    origin,
-    points: single,
-    force: { x: 0, y: -10, z: 0 },
-    torque: { x: 0, y: 0, z: 0 },
-    maximumForce: 200,
-  });
+  const pull: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+    {
+      origin,
+      points: single,
+      force: { x: 0, y: -10, z: 0 },
+      torque: { x: 0, y: 0, z: 0 },
+      maximumForce: 200,
+    },
+  );
   feasible(pull);
   TestValidator.predicate(
     "floor cannot pull the body down",
     0.001 > pull.force.y && -9.999 > pull.residual.force.y,
   );
-  const yaw: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench({
-    origin,
-    points: single,
-    force: { x: 0, y: 10, z: 0 },
-    torque: { x: 0, y: 5, z: 0 },
-    maximumForce: 200,
-  });
+  const yaw: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+    {
+      origin,
+      points: single,
+      force: { x: 0, y: 10, z: 0 },
+      torque: { x: 0, y: 5, z: 0 },
+      maximumForce: 200,
+    },
+  );
   TestValidator.predicate(
     "one point cannot supply yaw torque",
     Math.abs(yaw.torque.y) < PhysicalTolerance.ROUNDING &&
       yaw.residual.torque.y === 5,
   );
-  const flight: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench({
-    origin,
-    points: [],
-    force: { x: 0, y: 100, z: 0 },
-    torque: { x: 1, y: 2, z: 3 },
-    maximumForce: 200,
-  });
+  const flight: ReturnType<typeof AutoMovieEnginePhysics.distributePhysicalSupportWrench> = AutoMovieEnginePhysics.distributePhysicalSupportWrench(
+    {
+      origin,
+      points: [],
+      force: { x: 0, y: 100, z: 0 },
+      torque: { x: 1, y: 2, z: 3 },
+      maximumForce: 200,
+    },
+  );
   TestValidator.predicate(
     "flight invents no support force",
     flight.forces.length === 0 &&

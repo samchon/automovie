@@ -5,10 +5,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
+import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
+import { prepareExtendHumanArmPhrase } from "./prepareExtendHumanArmPhrase";
 import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
 import { prepareHumanArmTargetPoint } from "./prepareHumanArmTargetPoint";
-import { prepareExtendHumanArmPhrase } from "./prepareExtendHumanArmPhrase";
-import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 
 /*
  * A visit: the hand goes to a place, stays on it and comes back (a touch, an

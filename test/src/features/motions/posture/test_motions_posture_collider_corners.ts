@@ -3,10 +3,11 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanColliderCorners
-} from "../../../../../packages/motions/src/posture/internal/HumanColliderCorners";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  HumanColliderCorners,
+} from "../../../../../packages/motions/src/posture/internal/HumanColliderCorners";
 
 /** A shape's identity and placement, its kind aside. */
 const BASE: Pick<IAutoMoviePhysicalShape, "id" | "material" | "transform"> = {
@@ -17,13 +18,6 @@ const BASE: Pick<IAutoMoviePhysicalShape, "id" | "material" | "transform"> = {
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   },
 };
-
-/** The probes as sorted strings, for a set comparison. */
-function set(points: readonly IAutoMovieVector3[]): string[] {
-  return points
-    .map((p: IAutoMovieVector3): string => `${p.x},${p.y},${p.z}`)
-    .sort(AutoMovieEngineText.compareCodeUnits);
-}
 
 /**
  * `HumanColliderCorners` is the surface probes of a collider in its own frame:
@@ -118,4 +112,11 @@ export function test_motions_posture_collider_corners(): void {
     set(HumanColliderCorners({ ...BASE, kind: "hull", points: tetrahedron })),
     set(tetrahedron),
   );
+}
+
+/** The probes as sorted strings, for a set comparison. */
+function set(points: readonly IAutoMovieVector3[]): string[] {
+  return points
+    .map((p: IAutoMovieVector3): string => `${p.x},${p.y},${p.z}`)
+    .sort(AutoMovieEngineText.compareCodeUnits);
 }

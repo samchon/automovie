@@ -15,12 +15,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanArmBreadth } from "./AutoMovieHumanArmBreadth";
 import { AutoMovieHumanArmFrame } from "./AutoMovieHumanArmFrame";
 import { AutoMovieHumanArmHandControls } from "./AutoMovieHumanArmHandControls";
+import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
 import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 
 /**
  * One arm with its palm as one walk over the humerus, the forearm and the third

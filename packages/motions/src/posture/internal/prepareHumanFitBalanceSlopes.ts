@@ -4,11 +4,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
+import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { prepareHumanFitBalanceVelocities } from "./prepareHumanFitBalanceVelocities";
-import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 import { prepareHumanJacobianVelocity } from "./prepareHumanJacobianVelocity";
-import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 
 /*
  * Each edge's row slope: how fast each variable moves the centre inside that

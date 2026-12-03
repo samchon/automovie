@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
 } from "@automovie/interface";
+
+import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { TrajectoryArmGoalAfter } from "./TrajectoryArmGoalAfter";
-import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 
 /*
  * A plan whose arm goals are to be planned as one trajectory.

@@ -48,20 +48,25 @@ export function prepareHumanOverHeadBrace(
     phases,
     side,
     recourse: [],
-    stages: [{
-      type: "goal",
-      start: "end",
-      touch: true,
-      goal: {
-        effector: { type: "hand", side, surface: "wrist" },
-        target: {
-          type: "world",
-          transform: {
-            position: wrist.position,
-            rotation: AutoMovieEngineQuaternion.multiply(wrist.rotation, socket),
+    stages: [
+      {
+        type: "goal",
+        start: "end",
+        touch: true,
+        goal: {
+          effector: { type: "hand", side, surface: "wrist" },
+          target: {
+            type: "world",
+            transform: {
+              position: wrist.position,
+              rotation: AutoMovieEngineQuaternion.multiply(
+                wrist.rotation,
+                socket,
+              ),
+            },
           },
         },
       },
-    }],
+    ],
   });
 }

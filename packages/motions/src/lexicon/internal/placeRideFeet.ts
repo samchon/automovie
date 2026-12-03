@@ -2,9 +2,9 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
-  type AutoMovieEngineRigidCarrierSample,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineRigidCarrierSample,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -30,14 +30,14 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
 
 /*
  * Fit explicitly staged feet to the moving support and verify the displayed
@@ -354,7 +354,11 @@ export namespace placeRideFeet {
     t: number,
     weight: number,
   ) => IAutoMovieHumanLimbGoal {
-    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 1,
+      y: 0,
+      z: 0,
+    });
     return (
       pose: IAutoMovieMotionHumanPosture,
       t: number,
@@ -426,9 +430,7 @@ export namespace placeRideFeet {
     const sampleCount: number = Math.max(1, Math.ceil(length * 24));
     for (let index: number = 0; index <= sampleCount; ++index) {
       const t: number = start + (length * index) / sampleCount;
-      const placed: IAutoMovieResolvedBones = bones(
-        resolve(posture(t)).pose,
-      );
+      const placed: IAutoMovieResolvedBones = bones(resolve(posture(t)).pose);
       const filmT: number = context.offset + t;
       for (const { foot, socket, bone: index } of supports) {
         const bone: IAutoMovieResolvedBone = placed[index]!;

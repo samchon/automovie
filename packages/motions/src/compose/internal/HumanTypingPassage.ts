@@ -41,8 +41,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../prepared/prepareHumanPlan";
-import { prepareHumanArmChainContinued } from "./prepareHumanArmChainContinued";
 import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
+import { prepareHumanArmChainContinued } from "./prepareHumanArmChainContinued";
 import { prepareHumanArmTargetSurfaceGoal } from "./prepareHumanArmTargetSurfaceGoal";
 import { typeTextTiming } from "./typeTextTiming";
 
@@ -102,6 +102,11 @@ export namespace HumanTypingPassage {
     return placeBoard(context.prop(subject), subject, context.offset);
   }
 
+  /*
+   * Key pitch, metres (ISO/IEC 9995).
+   */
+  export const PITCH: number = 0.01905;
+
   function placeBoard(
     read: IAutoMovieMotionHumanPropReader,
     subject: string,
@@ -158,11 +163,6 @@ export namespace HumanTypingPassage {
       yaw: (Math.atan2(away.x, away.z) * 180) / Math.PI,
     };
   }
-
-  /*
-   * Key pitch, metres (ISO/IEC 9995).
-   */
-  export const PITCH: number = 0.01905;
 
   /*
    * The width the letter rows span, metres: the top row's ten keys, staggered a

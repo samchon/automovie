@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -101,7 +104,10 @@ export namespace QuadrupedSwingChord {
     ): IAutoMovieVector3 => {
       const body: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         current.translation,
-        AutoMovieEngineQuaternion.rotateVector(current.rotation, localAt(amount)),
+        AutoMovieEngineQuaternion.rotateVector(
+          current.rotation,
+          localAt(amount),
+        ),
       );
       // The ground chord gives way to the body path away from the footholds.
       const ground: IAutoMovieVector3 = groundAt(amount);

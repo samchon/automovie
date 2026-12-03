@@ -37,28 +37,44 @@ export function test_engine_geometry_subdivision_vertex_mask(): void {
     });
 
   // 2.
-  TestValidator.equals("crease", AutoMovieEngineGeometry.subdivisionVertexMask([2, 0, 2, 0], 4), {
-    vertex: 0.75,
-    edges: [0.125, 0, 0.125, 0],
-    faces: [0, 0, 0, 0],
-  });
-  TestValidator.equals("boundary", AutoMovieEngineGeometry.subdivisionVertexMask([10, 0, 10], 2), {
-    vertex: 0.75,
-    edges: [0.125, 0, 0.125],
-    faces: [0, 0],
-  });
+  TestValidator.equals(
+    "crease",
+    AutoMovieEngineGeometry.subdivisionVertexMask([2, 0, 2, 0], 4),
+    {
+      vertex: 0.75,
+      edges: [0.125, 0, 0.125, 0],
+      faces: [0, 0, 0, 0],
+    },
+  );
+  TestValidator.equals(
+    "boundary",
+    AutoMovieEngineGeometry.subdivisionVertexMask([10, 0, 10], 2),
+    {
+      vertex: 0.75,
+      edges: [0.125, 0, 0.125],
+      faces: [0, 0],
+    },
+  );
 
   // 3.
-  TestValidator.equals("corner", AutoMovieEngineGeometry.subdivisionVertexMask([10, 10, 10], 2), {
-    vertex: 1,
-    edges: [0, 0, 0],
-    faces: [0, 0],
-  });
+  TestValidator.equals(
+    "corner",
+    AutoMovieEngineGeometry.subdivisionVertexMask([10, 10, 10], 2),
+    {
+      vertex: 1,
+      edges: [0, 0, 0],
+      faces: [0, 0],
+    },
+  );
 
   // 4.
-  TestValidator.equals("blend", AutoMovieEngineGeometry.subdivisionVertexMask([0.5, 0, 0.5, 0], 4), {
-    vertex: 0.625,
-    edges: [0.09375, 0.03125, 0.09375, 0.03125],
-    faces: [0.03125, 0.03125, 0.03125, 0.03125],
-  });
+  TestValidator.equals(
+    "blend",
+    AutoMovieEngineGeometry.subdivisionVertexMask([0.5, 0, 0.5, 0], 4),
+    {
+      vertex: 0.625,
+      edges: [0.09375, 0.03125, 0.09375, 0.03125],
+      faces: [0.03125, 0.03125, 0.03125, 0.03125],
+    },
+  );
 }

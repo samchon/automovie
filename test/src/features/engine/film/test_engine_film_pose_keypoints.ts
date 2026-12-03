@@ -21,6 +21,32 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 
 const IDENTITY_Q: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+/**
+ * Project posed joints, scene-world bones and node-local bones through a lens.
+ *
+ * Scenarios:
+ *
+ * 1. Project centered hips and a one-metre head, including a crop boundary.
+ * 2. Preserve unclamped high/side coordinates and mark behind/far joints outside.
+ * 3. Omit a missing joint and intersect the default set with the actual two-bone
+ *    rig.
+ * 4. Apply raised node placement, square aspect and a moving camera clip.
+ * 5. Project near and far endpoints and read depth through a right-half crop.
+ * 6. Keep requested order and repeats, omitting absent slots across reads.
+ *    Compare the default demand with an explicit empty one.
+ * 7. Scale, rotate and translate a node-local hip. Reuse its placement through
+ *    a second camera and revisit the first.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify crop and clip boundaries, sparse demands, staged placement and sampled cameras.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls direct resolution on a two-joint rig and supplies canonical bones to the public world and scene readers.
+ * @evidence contracts/development/testing.md#independent-expectations A one-metre head at five metres projects one fifth of the inverse half-field tangent above the hip in NDC. A square 90-degree lens divides transverse position by depth and the half crop doubles horizontal distance from its left edge. Scaling, turning and translating (0.5, 0, -2) in the scene fixture gives (1, 0, -2).
+ */
+export function test_engine_film_pose_keypoints(): void {
+  verifyDirectProjection();
+  verifyWorldProjection();
+  verifySceneProjection();
+}
+
 function t3(x: number, y: number, z: number): IAutoMovieTransform {
   return {
     translation: { x, y, z },
@@ -93,32 +119,6 @@ function of(
   bone: string,
 ): IAutoMoviePoseKeypoint {
   return ks.find((k: IAutoMoviePoseKeypoint): boolean => k.bone === bone)!;
-}
-
-/**
- * Project posed joints, scene-world bones and node-local bones through a lens.
- *
- * Scenarios:
- *
- * 1. Project centered hips and a one-metre head, including a crop boundary.
- * 2. Preserve unclamped high/side coordinates and mark behind/far joints outside.
- * 3. Omit a missing joint and intersect the default set with the actual two-bone
- *    rig.
- * 4. Apply raised node placement, square aspect and a moving camera clip.
- * 5. Project near and far endpoints and read depth through a right-half crop.
- * 6. Keep requested order and repeats, omitting absent slots across reads.
- *    Compare the default demand with an explicit empty one.
- * 7. Scale, rotate and translate a node-local hip. Reuse its placement through
- *    a second camera and revisit the first.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify crop and clip boundaries, sparse demands, staged placement and sampled cameras.
- * @evidence contracts/development/testing.md#behavioral-verification Calls direct resolution on a two-joint rig and supplies canonical bones to the public world and scene readers.
- * @evidence contracts/development/testing.md#independent-expectations A one-metre head at five metres projects one fifth of the inverse half-field tangent above the hip in NDC. A square 90-degree lens divides transverse position by depth and the half crop doubles horizontal distance from its left edge. Scaling, turning and translating (0.5, 0, -2) in the scene fixture gives (1, 0, -2).
- */
-export function test_engine_film_pose_keypoints(): void {
-  verifyDirectProjection();
-  verifyWorldProjection();
-  verifySceneProjection();
 }
 
 function verifyDirectProjection(): void {

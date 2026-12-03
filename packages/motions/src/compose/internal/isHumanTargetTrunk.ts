@@ -25,16 +25,18 @@ export function isHumanTargetTrunk(bone: AutoMovieHumanoidBone): boolean {
   return TRUNK.has(bone);
 }
 
-const TRUNK: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>([
-  "hips",
-  "spine",
-  "chest",
-  "upperChest",
-  "neck",
-  "head",
-  "leftEye",
-  "rightEye",
-  "jaw",
-  "leftShoulder",
-  "rightShoulder",
-]);
+const TRUNK: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
+  [
+    "hips",
+    "spine",
+    "chest",
+    "upperChest",
+    "neck",
+    "head",
+    "leftEye",
+    "rightEye",
+    "jaw",
+    "leftShoulder",
+    "rightShoulder",
+  ],
+);

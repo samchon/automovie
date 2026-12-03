@@ -45,7 +45,9 @@ export async function test_motions_music_conduct_plan(): Promise<void> {
       position: { x: 0, y: 0, z: 0 },
       rotation: AutoMovieEngineQuaternion.identity(),
     },
-    points: { tip: { point: { x: 0, y: 0, z: 0.1 }, normal: { x: 0, y: 1, z: 0 } } },
+    points: {
+      tip: { point: { x: 0, y: 0, z: 0.1 }, normal: { x: 0, y: 1, z: 0 } },
+    },
   };
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConduct.IParams> =
     motionActionContext(body, params, {
@@ -93,7 +95,11 @@ export async function test_motions_music_conduct_plan(): Promise<void> {
   ] as const) {
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanMusic.conduct({ ...context, params: { ...params, ...changes } }),
+      () =>
+        AutoMovieMotionHumanMusic.conduct({
+          ...context,
+          params: { ...params, ...changes },
+        }),
     );
     TestValidator.equals(`refusal for ${axis}`, refusal?.axis, axis);
   }
@@ -114,7 +120,10 @@ function checkPhrase(
       track.type === "limb" && frame !== undefined && track.input === frame.name,
   );
   TestValidator.equals("right baton arm", trace?.limb, "rightArm");
-  TestValidator.predicate("complete stroke and recovery", nclose(plan.end, end, eps));
+  TestValidator.predicate(
+    "complete stroke and recovery",
+    nclose(plan.end, end, eps),
+  );
   TestValidator.equals("decisive first ictus", plan.decisive, "strokeStart");
   TestValidator.predicate(
     "stroke starts on the first ictus",
@@ -127,7 +136,11 @@ function checkPhrase(
   const events = plan.events.filter(({ name }) => name.startsWith("beat."));
   TestValidator.equals("one cue per ictus", events.length, beats.length);
   for (const [i, beat] of beats.entries()) {
-    TestValidator.equals("ordered ictus name", events[i]?.name, `beat.${i + 1}`);
+    TestValidator.equals(
+      "ordered ictus name",
+      events[i]?.name,
+      `beat.${i + 1}`,
+    );
     TestValidator.predicate(
       "ictus has the scored second and a trace key",
       nclose(events[i]?.time ?? -1, beat, eps) &&

@@ -57,9 +57,24 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
   assert.ok(nclose(measured.end, expected.end));
   const phases = AutoMovieMotionHumanPhases.sequence(entry, {
     phases: [
-      { name: "approach", length: 1.2 * measured.opening, fixed: true, event: false },
-      { name: "insert", length: 1.4 * (measured.clear - measured.opening), fixed: true, event: false },
-      { name: "seated", length: measured.end - measured.clear, fixed: true, event: false },
+      {
+        name: "approach",
+        length: 1.2 * measured.opening,
+        fixed: true,
+        event: false,
+      },
+      {
+        name: "insert",
+        length: 1.4 * (measured.clear - measured.opening),
+        fixed: true,
+        event: false,
+      },
+      {
+        name: "seated",
+        length: measured.end - measured.clear,
+        fixed: true,
+        event: false,
+      },
     ],
   });
   let entryFrames: number = 0;
@@ -78,16 +93,25 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     },
   };
   const part = AutoMovieMotionHumanReach.thread(settled, {
-    ...input, phases, times: { opening: "insert", clear: "seated" },
+    ...input,
+    phases,
+    times: { opening: "insert", clear: "seated" },
   });
   const opening: number = phases.time("insert");
   const clear: number = phases.time("seated");
-  assert.equal(part.events.find(({ name }) => name === "opening")?.time, opening);
+  assert.equal(
+    part.events.find(({ name }) => name === "opening")?.time,
+    opening,
+  );
   assert.equal(part.events.find(({ name }) => name === "clear")?.time, clear);
   assert.ok(nclose(part.wears[0]!.start * phases.end, clear));
   assert.equal(part.wears[0]!.bone, "rightFoot");
   assert.equal(part.wears[0]!.prop, shoe.subject);
-  assert.ok(part.contacts.some(({ kind, start, end }) => kind === "seat" && start === 0 && end === 1));
+  assert.ok(
+    part.contacts.some(
+      ({ kind, start, end }) => kind === "seat" && start === 0 && end === 1,
+    ),
+  );
   assert.ok(part.contacts.some(({ part, kind, start, end }) =>
     part === "leftFoot" && kind === "plant" && start === 0 && end === 1));
 
@@ -99,7 +123,9 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
   assert.ok(nclose(grip.end * phases.end, clear));
   const displacement = grip.inHand;
   const motion = AutoMovieMotionHumanAuthoring.prepare(settled, {
-    phases, base: part, parts: [],
+    phases,
+    base: part,
+    parts: [],
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const preparedFrames: number = entryFrames;
@@ -111,7 +137,9 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     position: socketPoint(sockets.gripLeft, bones),
     rotation: bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation,
   });
-  const heldOffset = AutoMovieEngineRigidTransform.prepareRelative(gripFrame(before))(shoe.frame);
+  const heldOffset = AutoMovieEngineRigidTransform.prepareRelative(gripFrame(before))(
+    shoe.frame,
+  );
   const sites = shoe.affordances!;
   const supports = [sockets.seat, sockets.heelLeft, sockets.ballLeft];
   const supported = supports.map((socket) => socketPoint(socket, before));
@@ -121,8 +149,13 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
   // while the other foot leaves the floor. The same seat socket must bear
   // throughout, including during the recovery after custody changes.
   const supportTimes: readonly number[] = [
-    0, opening / 2, opening, (opening + clear) / 2, clear,
-    (clear + phases.end) / 2, phases.end,
+    0,
+    opening / 2,
+    opening,
+    (opening + clear) / 2,
+    clear,
+    (clear + phases.end) / 2,
+    phases.end,
   ];
   for (const time of [phases.end, ...supportTimes, opening]) {
     const bones: IAutoMovieResolvedBones = readBones(time);
@@ -138,7 +171,9 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
         const track = motion.tracks.find(({ type }) => type === "posture");
         const open = track?.type === "posture" ? track.read(time) : undefined;
         const foot = (sample: IAutoMovieResolvedBones) => ({
-          ankle: AutoMovieEngineRigidTransform.bone(sample[AutoMovieEngineBoneIndex.leftFoot]!),
+          ankle: AutoMovieEngineRigidTransform.bone(
+            sample[AutoMovieEngineBoneIndex.leftFoot]!,
+          ),
           heel: socketPoint(sockets.heelLeft, sample),
           ball: socketPoint(sockets.ballLeft, sample),
         });
@@ -149,18 +184,27 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
           cold: open === undefined ? null : foot(display(open).bones),
         })}`;
       }
-      assert.ok(within, `${socket.bone} moved ${error} m off its support at ${time} s${detail}`);
+      assert.ok(
+        within,
+        `${socket.bone} moved ${error} m off its support at ${time} s${detail}`,
+      );
     }
   }
-  const apertureHeight: number = sites.find(({ id }) => id === "opening")!.frame.translation.y;
-  const heelSeatHeight: number = sites.find(({ id }) => id === "wear")!.frame.translation.y;
+  const apertureHeight: number = sites.find(
+    ({ id }) => id === "opening",
+  )!.frame.translation.y;
+  const heelSeatHeight: number = sites.find(
+    ({ id }) => id === "wear",
+  )!.frame.translation.y;
   for (const time of [opening, clear]) {
     const bones: IAutoMovieResolvedBones = readBones(time);
     const hand = gripFrame(bones);
     const shifted = AutoMovieEngineRigidTransform.prepareCompose(hand)(
       displacement(time / clear, hand),
     );
-    const shell = AutoMovieEngineRigidTransform.prepareCompose(shifted)(heldOffset);
+    const shell = AutoMovieEngineRigidTransform.prepareCompose(shifted)(
+      heldOffset,
+    );
     const heel = AutoMovieEngineRigidTransform.prepareRelative(shell)({
       position: socketPoint(sockets.heelRight, bones),
       rotation: shell.rotation,

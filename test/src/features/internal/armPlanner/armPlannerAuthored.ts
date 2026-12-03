@@ -12,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareEncodeHumanArm";
-import { prepareHumanArmFrame } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmFrame";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmBase } from "../../../../../packages/motions/src/posture/internal/IHumanArmBase";
+import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareEncodeHumanArm";
+import { prepareHumanArmFrame } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmFrame";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanArmChain";
 

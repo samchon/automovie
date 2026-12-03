@@ -42,8 +42,13 @@ export function prepareFitHumanLimbKeyContact(
   const room = prepareHumanArmOvershoot(body, side);
   return (fitted, goal, placed): IAutoMovieSeededChainFit => {
     if (goal.contact === undefined || goal.rotation === undefined) return fitted;
-    const frame: IAutoMovieRigidTransform = { position: goal.point, rotation: goal.rotation };
-    const target: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(frame)(goal.contact);
+    const frame: IAutoMovieRigidTransform = {
+      position: goal.point,
+      rotation: goal.rotation,
+    };
+    const target: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(frame)(
+      goal.contact,
+    );
     const contact: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget> =
       AutoMovieEngineKinematics.prepareFitDigitToTarget({
         skeleton: body.skeleton,
@@ -60,18 +65,27 @@ export function prepareFitHumanLimbKeyContact(
       });
     // The hinged wrist fit can lose the contact if the preferred hand turn
     // has no reachable wrist. Prioritize the actual hand point over its turn.
-    const closed: IAutoMovieFitDigitToTarget.IResult = contact(fitted.pose, target);
+    const closed: IAutoMovieFitDigitToTarget.IResult = contact(
+      fitted.pose,
+      target,
+    );
     if (closed.residual > AutoMovieEngineFilmTolerance.REFINEMENT) return fitted;
     const joints = new Set(bones);
     const candidate: IAutoMoviePose = {
       ...fitted.pose,
-      joints: [...fitted.pose.joints.filter(({ bone }) => !joints.has(bone)), ...closed.joints],
+      joints: [
+        ...fitted.pose.joints.filter(({ bone }) => !joints.has(bone)),
+        ...closed.joints,
+      ],
     };
-    const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(candidate);
+    const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      candidate,
+    );
     const obstacles: ReturnType<typeof HumanArmClearance.prepareObstacles> =
       HumanArmClearance.prepareObstacles(body, placed);
     const blockage: number = room(obstacles(shown), undefined, goal.bend)(
-      shown[elbow]!.worldPosition, shown[wrist]!.worldPosition,
+      shown[elbow]!.worldPosition,
+      shown[wrist]!.worldPosition,
     );
     if (blockage > 0) return fitted;
     const seed: IAutoMovieSwivelSeed | null = readSeed(candidate);

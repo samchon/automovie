@@ -18,14 +18,15 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { PrepareSurfboardPhraseData } from "./PrepareSurfboardPhraseData";
 import { prepareSurfboardPosture } from "./prepareSurfboardPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * Mount a staged surfboard, paddle and transfer from the palms to the feet.

@@ -19,7 +19,9 @@ export function prepareReadPreparedScalar(
     const readSpan = (end: number, i: number): ((t: number) => number) =>
       prepareStopSpan(times[i]!, end, stops[i]!, stops[i + 1]!, share);
     if (stops.length === 2) return readSpan(times[1]!, 0);
-    const spans: readonly ((t: number) => number)[] = times.slice(1).map(readSpan);
+    const spans: readonly ((t: number) => number)[] = times.slice(1).map(
+      readSpan,
+    );
     const segment: (t: number) => number = prepareFindPreparedSegment(curve);
     return (t: number): number => spans[segment(t)]!(t);
   }
@@ -50,7 +52,10 @@ function prepareStopSpan(
     const remaining: number = end - t;
     const firstHalf: boolean = elapsed <= remaining;
     const interpolate: (u: number) => number = firstHalf ? opening : closing;
-    const u: number = Math.min(0.5, (firstHalf ? elapsed : remaining) / duration);
+    const u: number = Math.min(
+      0.5,
+      (firstHalf ? elapsed : remaining) / duration,
+    );
     return interpolate(2 * share(u));
   };
 }

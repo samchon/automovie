@@ -1,8 +1,11 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
-import type { IAutoMovieSwivelNear, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
-import type { IHumanBendWalkSolved } from "./IHumanBendWalkSolved";
 import type { IHumanBendWalkSearch } from "./IHumanBendWalkSearch";
+import type { IHumanBendWalkSolved } from "./IHumanBendWalkSolved";
 
 /*
  * The walk of `walkHumanBendWalk` on a prepared search.

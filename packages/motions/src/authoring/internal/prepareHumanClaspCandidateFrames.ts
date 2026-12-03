@@ -10,8 +10,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanClaspClearance } from "./HumanClaspClearance";
 
 /*
@@ -54,15 +55,15 @@ export function prepareHumanClaspCandidateFrames(
   return (
     reaches: readonly IAutoMovieMotionHumanGrasp.IReach[],
   ): IHumanClaspCandidateFramesResult => {
-  const all: number[] = reaches.map(
+    const all: number[] = reaches.map(
     (_reach: IAutoMovieMotionHumanGrasp.IReach, index: number): number => index,
   );
-  const within: number[] = all.filter(
-    (index: number): boolean => reaches[index]!.miss <= reached,
-  );
-  let indices: number[] = all;
-  if (within.length !== 0) {
-    const band: number[] = within.map((index: number): number => {
+    const within: number[] = all.filter(
+      (index: number): boolean => reaches[index]!.miss <= reached,
+    );
+    let indices: number[] = all;
+    if (within.length !== 0) {
+      const band: number[] = within.map((index: number): number => {
       const frames: IAutoMovieResolvedBones = readBand(reaches[index]!.pose);
       const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         frames[lowerArm]!.worldPosition,
@@ -79,18 +80,17 @@ export function prepareHumanClaspCandidateFrames(
         Math.PI;
       return bandAt(raised);
     });
-    const lowest: number = Math.min(...band);
-    indices = within.filter(
+      const lowest: number = Math.min(...band);
+      indices = within.filter(
       (_index: number, position: number): boolean => band[position] === lowest,
     );
-  }
-  return {
-    indices,
-    bones: indices.map(
-      (index: number): IAutoMovieResolvedBones =>
+    }
+    return {
+      indices,
+      bones: indices.map((index: number): IAutoMovieResolvedBones =>
         readContact(reaches[index]!.pose),
-    ),
-  };
+      ),
+    };
   };
 }
 

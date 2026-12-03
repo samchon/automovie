@@ -29,12 +29,6 @@ import { standingPerformanceState } from "../../internal/fixtures/standingPerfor
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /**
- * How far an aimed point or normal may stand from its closed form: products and
- * sums of metre values and a stature, far above their rounding.
- */
-const AIM: number = 1e-12;
-
-/**
  * `HumanPerformanceAim.prepareOwn` builds a performer's aiming frame, and `prepareAim`
  * places a target: a world point, a point in the performer's frame or in
  * statures, no target at all on a virtual opponent's line, a prop's point, the
@@ -193,7 +187,9 @@ export async function test_motions_perform_aim(): Promise<void> {
   const surface = body.surfaces.regions.chin!;
   const own = aim({ kind: "self", region: "chin" });
   const place =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(surface);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      surface,
+    );
   const bone: number = AutoMovieEngineBoneIndex[surface.bone];
   const mine = place(prepareBones([surface.bone])(posture)[bone]!);
   const theirs = HumanPerformanceAim.prepareAim(
@@ -238,6 +234,12 @@ export async function test_motions_perform_aim(): Promise<void> {
       ),
   );
 }
+
+/**
+ * How far an aimed point or normal may stand from its closed form: products and
+ * sums of metre values and a stature, far above their rounding.
+ */
+const AIM: number = 1e-12;
 
 /** Whether a length is the expected one. */
 function near1(actual: number, expected: number): boolean {

@@ -5,22 +5,6 @@ import {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-function restAt(x: number, y: number, z: number): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-function bone(
-  name: AutoMovieHumanoidBone,
-  parent: AutoMovieHumanoidBone | null,
-  rest: IAutoMovieTransform,
-): IAutoMovieBone {
-  return { bone: name, parent, rest, constraint: null };
-}
-
 /**
  * The existing twelve-bone engine test rig with local metre offsets, identity rest rotations and null authored constraints. This conventional incomplete hierarchy is not a measured Human population or a physiological model; engine default ROM remains the validation owner.
  */
@@ -42,4 +26,20 @@ export function createSkeleton(): IAutoMovieSkeleton {
       bone("leftLowerLeg", "leftUpperLeg", restAt(0, -0.4, 0)),
     ],
   };
+}
+
+function restAt(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
+
+function bone(
+  name: AutoMovieHumanoidBone,
+  parent: AutoMovieHumanoidBone | null,
+  rest: IAutoMovieTransform,
+): IAutoMovieBone {
+  return { bone: name, parent, rest, constraint: null };
 }

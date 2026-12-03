@@ -162,9 +162,7 @@ export function createTrackedRide(
         end: times[times.length - 1]!,
         instants,
         pose: (t: number): IAutoMovieMotionPose => {
-          const { translation, rotation }: IAutoMovieTransform = at(
-            rail(t),
-          );
+          const { translation, rotation }: IAutoMovieTransform = at(rail(t));
           return {
             root: { position: translation, rotation },
             links: {},

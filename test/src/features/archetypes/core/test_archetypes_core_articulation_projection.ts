@@ -138,5 +138,9 @@ export function test_archetypes_core_articulation_projection(): void {
   } finally {
     projected.translation.x = projectedX;
   }
-  TestValidator.equals("mutating a read never changes its source", failures, []);
+  TestValidator.equals(
+    "mutating a read never changes its source",
+    failures,
+    [],
+  );
 }

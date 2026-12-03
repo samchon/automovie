@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanStep } from "./IAutoMovieMotionHumanStep";
 import type { IAutoMovieMotionHumanStageBladeFootwork } from "./IAutoMovieMotionHumanStageBladeFootwork";
+import type { IAutoMovieMotionHumanStep } from "./IAutoMovieMotionHumanStep";
 import type { IAutoMovieMotionHumanSword } from "./IAutoMovieMotionHumanSword";
 import type { IAutoMovieMotionHumanSwordGuard } from "./IAutoMovieMotionHumanSwordGuard";
 import type { IAutoMovieMotionHumanSwordParry } from "./IAutoMovieMotionHumanSwordParry";

@@ -1,26 +1,5 @@
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
-/** Fixed inputs shared by all surface reads of an admitted fluid domain. */
-interface IFluidSurfaceGrid {
-  readonly domain: string;
-  readonly originY: number;
-  readonly bed: readonly number[];
-  readonly dry: number;
-  readonly columns: readonly IFluidSurfaceAxisCell[];
-  readonly rows: readonly IFluidSurfaceAxisCell[];
-  readonly quads: readonly number[];
-}
-
-/** A cell centre and its finite-difference stencil on a single grid axis. */
-interface IFluidSurfaceAxisCell {
-  readonly offset: number;
-  readonly center: number;
-  readonly uv: number;
-  readonly before: number;
-  readonly after: number;
-  readonly span: number;
-}
-
 /** Compute the fixed axis data and the corners of each nonsolid quad. */
 export function prepareFluidSurfaceGrid(
   domain: IAutoMovieFluidDomain,
@@ -53,6 +32,27 @@ export function prepareFluidSurfaceGrid(
     rows: prepareAxis(rows, cellZ, origin.z, columns),
     quads,
   };
+}
+
+/** Fixed inputs shared by all surface reads of an admitted fluid domain. */
+interface IFluidSurfaceGrid {
+  readonly domain: string;
+  readonly originY: number;
+  readonly bed: readonly number[];
+  readonly dry: number;
+  readonly columns: readonly IFluidSurfaceAxisCell[];
+  readonly rows: readonly IFluidSurfaceAxisCell[];
+  readonly quads: readonly number[];
+}
+
+/** A cell centre and its finite-difference stencil on a single grid axis. */
+interface IFluidSurfaceAxisCell {
+  readonly offset: number;
+  readonly center: number;
+  readonly uv: number;
+  readonly before: number;
+  readonly after: number;
+  readonly span: number;
 }
 
 /** Store one-sided edge stencils and central interior stencils for an axis. */

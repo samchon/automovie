@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHandshakeOfferAttempt } from "./prepareHandshakeOfferAttempt";
 import { handshakeReach } from "./handshakeReach";
+import { prepareHandshakeOfferAttempt } from "./prepareHandshakeOfferAttempt";
 
 /*
  * The arm a person offers for a handshake, and where two such arms meet.

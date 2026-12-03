@@ -31,21 +31,23 @@ export async function test_motions_everyday_swipe_touchscreen_plan(): Promise<vo
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
     points: {},
-    affordances: [{
-      id: "glass",
-      kind: "surface",
-      frame: {
-        translation: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.multiply(
-          { x: 0, y: Math.sin(yaw), z: 0, w: Math.cos(yaw) },
-          { x: Math.sin(pitch), y: 0, z: 0, w: Math.cos(pitch) },
-        ),
-        scale: { x: 1, y: 1, z: 1 },
+    affordances: [
+      {
+        id: "glass",
+        kind: "surface",
+        frame: {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: AutoMovieEngineQuaternion.multiply(
+            { x: 0, y: Math.sin(yaw), z: 0, w: Math.cos(yaw) },
+            { x: Math.sin(pitch), y: 0, z: 0, w: Math.cos(pitch) },
+          ),
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        extent: null,
+        width: 0.18,
+        depth: 0.12,
       },
-      extent: null,
-      width: 0.18,
-      depth: 0.12,
-    }],
+    ],
   };
   const params: AutoMovieMotionHumanEveryday.ISwipeTouchscreen = {
     prop: tablet.subject,
@@ -56,10 +58,16 @@ export async function test_motions_everyday_swipe_touchscreen_plan(): Promise<vo
     duration: 0.4,
     withdraw: 0.3,
   };
-  const context = motionActionContext(body, params, { props: [tablet], tempo: 1.5 });
+  const context = motionActionContext(body, params, {
+    props: [tablet],
+    tempo: 1.5,
+  });
   const plan = AutoMovieMotionHumanEveryday.swipeTouchscreen(context);
   assert.equal(plan.decisive, "touchOut");
-  assert.deepEqual(plan.events.map(({ name }) => name), ["touchIn", "touchOut", "withdrawn"]);
+  assert.deepEqual(
+    plan.events.map(({ name }) => name),
+    ["touchIn", "touchOut", "withdrawn"],
+  );
   assert.ok(nclose(plan.events[0]!.time, 0.2));
   assert.ok(nclose(plan.events[1]!.time, 0.6));
   assert.ok(nclose(plan.events[2]!.time, 0.9) && nclose(plan.end, 0.9));

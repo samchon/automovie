@@ -51,14 +51,19 @@ export namespace samplePhysicalOwnership {
     }
     const readers = new Map<string, Map<string, (t: number) => ITransition | undefined>>();
     for (const [body, bones] of segments) {
-      readers.set(body, new Map([...bones].map(([bone, transitions]) => {
-        transitions.reverse();
-        const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-          transitions.length,
-          (index) => transitions[index]!.time,
-        );
-        return [bone, (t: number) => transitions[after(t) - 1]] as const;
-      })));
+      readers.set(
+        body,
+        new Map(
+          [...bones].map(([bone, transitions]) => {
+            transitions.reverse();
+            const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+              transitions.length,
+              (index) => transitions[index]!.time,
+            );
+            return [bone, (t: number) => transitions[after(t) - 1]] as const;
+          }),
+        ),
+      );
     }
     return (body, bone) => {
       const read = readers.get(body)?.get(bone);

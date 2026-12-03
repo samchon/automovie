@@ -8,10 +8,10 @@ import type {
 import { AutoMovieRenderThreeKind } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import {
+  Vector3,
   type DirectionalLight,
   type Light,
   type SpotLight,
-  Vector3,
 } from "three";
 
 import { buildLight } from "../../../../../packages/render/src/scene/internal/buildLight";
@@ -19,46 +19,6 @@ import { nclose, vclose } from "../../internal/predicates";
 
 /** Eight arithmetic stages at magnitude at most four, including normalization. */
 const AIM_TOLERANCE: number = 32 * Number.EPSILON;
-
-/** Point placement and range are exact integer copies. */
-const COPY_TOLERANCE: number = 0;
-
-/** Read the world target-minus-light vector Three uses to aim. */
-function shineDirection(
-  light: DirectionalLight | SpotLight,
-): IAutoMovieVector3 {
-  light.updateMatrixWorld(true);
-  const from: Vector3 = light.getWorldPosition(new Vector3());
-  const to: Vector3 = light.target.getWorldPosition(new Vector3());
-  return to.sub(from).normalize();
-}
-
-/** Normalize a hand-authored expected direction. */
-function unit(direction: IAutoMovieVector3): IAutoMovieVector3 {
-  const length: number = Math.hypot(direction.x, direction.y, direction.z);
-  return {
-    x: direction.x / length,
-    y: direction.y / length,
-    z: direction.z / length,
-  };
-}
-
-/** A directional light's rotation in already-staged coordinates. */
-function directional(
-  rotation: IAutoMovieQuaternion,
-): IAutoMovieDirectionalLight {
-  return {
-    id: "sun",
-    type: "directional",
-    transform: {
-      translation: { x: 0, y: 0, z: 0 },
-      rotation,
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    color: { r: 1, g: 1, b: 1, a: null, hex: null },
-    intensity: 1,
-  };
-}
 
 /**
  * Render light construction installs a target at its local negative Z axis for
@@ -164,4 +124,44 @@ export function test_render_scene_build_light_aim(): void {
       vclose(point.position, pointSpec.transform.translation, COPY_TOLERANCE) &&
       nclose(point.distance, 8, COPY_TOLERANCE),
   );
+}
+
+/** Point placement and range are exact integer copies. */
+const COPY_TOLERANCE: number = 0;
+
+/** Read the world target-minus-light vector Three uses to aim. */
+function shineDirection(
+  light: DirectionalLight | SpotLight,
+): IAutoMovieVector3 {
+  light.updateMatrixWorld(true);
+  const from: Vector3 = light.getWorldPosition(new Vector3());
+  const to: Vector3 = light.target.getWorldPosition(new Vector3());
+  return to.sub(from).normalize();
+}
+
+/** Normalize a hand-authored expected direction. */
+function unit(direction: IAutoMovieVector3): IAutoMovieVector3 {
+  const length: number = Math.hypot(direction.x, direction.y, direction.z);
+  return {
+    x: direction.x / length,
+    y: direction.y / length,
+    z: direction.z / length,
+  };
+}
+
+/** A directional light's rotation in already-staged coordinates. */
+function directional(
+  rotation: IAutoMovieQuaternion,
+): IAutoMovieDirectionalLight {
+  return {
+    id: "sun",
+    type: "directional",
+    transform: {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    color: { r: 1, g: 1, b: 1, a: null, hex: null },
+    intensity: 1,
+  };
 }

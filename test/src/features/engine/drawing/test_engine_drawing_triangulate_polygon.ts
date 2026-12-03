@@ -26,23 +26,6 @@ const ELL: IAutoMoviePlanarPoint[] = [
   { x: 0, y: 2 },
 ];
 
-/** Sum of the triangles' unsigned areas. */
-function area(
-  polygon: readonly IAutoMoviePlanarPoint[],
-  triangles: Array<[number, number, number]>,
-): number {
-  return triangles.reduce(
-    (sum: number, [i, j, k]: [number, number, number]): number =>
-      sum +
-      Math.abs(
-        (polygon[j]!.x - polygon[i]!.x) * (polygon[k]!.y - polygon[i]!.y) -
-          (polygon[j]!.y - polygon[i]!.y) * (polygon[k]!.x - polygon[i]!.x),
-      ) /
-        2,
-    0,
-  );
-}
-
 /**
  * `triangulatePolygon` splits a simple polygon into n - 2 triangles of corner
  * indices that together cover its area.
@@ -89,5 +72,22 @@ export function test_engine_drawing_triangulate_polygon(): void {
         AutoMovieEngineDrawing.triangulateAutoMoviePolygon(SQUARE.slice(0, 2)),
       "at least 3 corners",
     ),
+  );
+}
+
+/** Sum of the triangles' unsigned areas. */
+function area(
+  polygon: readonly IAutoMoviePlanarPoint[],
+  triangles: Array<[number, number, number]>,
+): number {
+  return triangles.reduce(
+    (sum: number, [i, j, k]: [number, number, number]): number =>
+      sum +
+      Math.abs(
+        (polygon[j]!.x - polygon[i]!.x) * (polygon[k]!.y - polygon[i]!.y) -
+          (polygon[j]!.y - polygon[i]!.y) * (polygon[k]!.x - polygon[i]!.x),
+      ) /
+        2,
+    0,
   );
 }

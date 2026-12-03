@@ -12,18 +12,13 @@ import type {
 
 import { motionManner } from "../../compose/internal/motionManner";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
-import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
 import { SURFACE_SWIM_CYCLE_CYCLE } from "../../compose/swim/SURFACE_SWIM_CYCLE_CYCLE";
+import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { BUTTERFLY_V50_SPEED } from "../../sport/internal/BUTTERFLY_V50_SPEED";
 import { butterflyPeriod } from "../../sport/internal/butterflyPeriod";
-
-interface IPreparedSwimPath {
-  measure: IAutoMovieMotionHumanBaseSwum;
-  motion: IHumanPlan;
-}
 
 /**
  * Bind authored waypoints to the native straight crawl or butterfly stroke.
@@ -73,7 +68,9 @@ export function prepareBaseSwimPath(
     refuse(distance, "the terminal point must finish a whole number of stroke cycles");
 
   const { tempo } = motionManner(context, undefined);
-  const secondsPerMetre: number = stroke === "butterfly" ? tempo / BUTTERFLY_V50_SPEED : tempo;
+  const secondsPerMetre: number = stroke === "butterfly"
+    ? tempo / BUTTERFLY_V50_SPEED
+    : tempo;
   const motion: IHumanPlan = prepareSurfaceStroke({
     ...context,
     // The path starts at the displayed hips. Without a previous stroke, the
@@ -106,7 +103,9 @@ export function prepareBaseSwimPath(
   return { motion, measure: { success: true, cycles, duration: motion.end } };
 
   function at(time: number): IAutoMovieVector3 {
-    return bones(resolve(motion.posture(time)).pose)[AutoMovieEngineBoneIndex.hips]!
+    return bones(
+      resolve(motion.posture(time)).pose,
+    )[AutoMovieEngineBoneIndex.hips]!
       .worldPosition;
   }
   function refuse(value: unknown, reason: string): never {
@@ -118,4 +117,9 @@ export function prepareBaseSwimPath(
       fix: "give forward waypoints at the surface stroke depth and end on a whole cycle",
     });
   }
+}
+
+interface IPreparedSwimPath {
+  measure: IAutoMovieMotionHumanBaseSwum;
+  motion: IHumanPlan;
 }

@@ -1,16 +1,16 @@
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import {
-  type ChangeEvent,
-  type JSX,
-  type RefObject,
   useEffect,
   useRef,
   useSyncExternalStore,
+  type ChangeEvent,
+  type JSX,
+  type RefObject,
 } from "react";
 
+import { AutoMovieViewerInspector } from "../AutoMovieViewerInspector";
 import type { AutoMovieViewerInspectorPlayhead } from "../AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "../IAutoMovieViewerInspectorAction";
-import { AutoMovieViewerInspector } from "../AutoMovieViewerInspector";
 
 /*
  * The playhead's slider and clock, the one component that reads the playhead's second and so the only one a playing frame re-renders; the time panel reads only whether it plays.

@@ -7,12 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanArmTargetFromWrist } from "../internal/prepareHumanArmTargetFromWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareHumanHandTargetFrame,
 } from "../../posture/internal/prepareHumanHandTargetFrame";
+import { prepareHumanArmTargetFromWrist } from "../internal/prepareHumanArmTargetFromWrist";
 
 /*
  * A hand's goal on a bar it grips from in front, such as a ladder's rung or

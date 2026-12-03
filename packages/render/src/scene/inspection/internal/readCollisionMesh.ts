@@ -68,7 +68,9 @@ export function readCollisionMesh(
   // copied here, so a lazy read poses it where it stood at collection even
   // after the scene has been placed at another instant.
   const world: THREE.Matrix4 = mesh.matrixWorld.clone();
-  const { topology, localBox } = readDisplayedBox.readRigidGeometry(mesh.geometry);
+  const { topology, localBox } = readDisplayedBox.readRigidGeometry(
+    mesh.geometry,
+  );
   function placed(vertex: number, target: THREE.Vector3): THREE.Vector3 {
     return target
       .fromBufferAttribute(topology!.positions, vertex)

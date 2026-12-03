@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -6,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareBaseHangingSwingPlan as prepareSwing } from "./prepareBaseHangingSwingPlan";
@@ -31,7 +35,11 @@ export function prepareBaseHangingSwing<Instant extends string>(
       reason: "the elliptic clock uses the displayed shape's constant inertia",
       fix: "keep the displayed shape throughout this swing",
     });
-  const { profile, pivot, axis, opening, supports } = prepareSwing(context, props, end);
+  const { profile, pivot, axis, opening, supports } = prepareSwing(
+    context,
+    props,
+    end,
+  );
   const amplitude: number = profile.at(0).value;
   if (Math.abs(Math.abs(opening) - amplitude) > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
     throw new AutoMovieMotionHumanRefusal({

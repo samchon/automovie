@@ -93,10 +93,18 @@ export async function test_motions_authoring_warp_effector(): Promise<void> {
       ],
     });
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const demand = body.poseResolution.prepareBones(["rightHand", "rightLowerArm", "leftFoot"]);
-  const bones = (posture: IAutoMovieMotionHumanPosture) => demand.map(display(posture));
+  const demand = body.poseResolution.prepareBones([
+    "rightHand",
+    "rightLowerArm",
+    "leftFoot",
+  ]);
+  const bones = (posture: IAutoMovieMotionHumanPosture) => demand.map(
+    display(posture),
+  );
   const surface = HumanHand.prepareFrame(body, "right", "palm", "relaxed");
-  const palm = (posture: IAutoMovieMotionHumanPosture) => surface(bones(posture)).point;
+  const palm = (posture: IAutoMovieMotionHumanPosture) => surface(
+    bones(posture),
+  ).point;
   const resting = bones(rest);
   const raised: IAutoMovieMotionHumanPosture = {
     ...rest,
@@ -120,23 +128,50 @@ export async function test_motions_authoring_warp_effector(): Promise<void> {
     props: Omit<IAutoMovieMotionHumanWarp.IEffector<Instant>, "phases" | "start" | "time">,
   ): Pick<IAutoMovieMotionHumanActionPlan, "posture"> {
     const base = prepareHumanPlan({
-      end: phases.end, events: [], hands: ["right"], posture,
+      end: phases.end,
+      events: [],
+      hands: ["right"],
+      posture,
       contacts: posture(FROM).limbs.leftLeg?.planted
-        ? [{ part: "leftFoot", kind: "plant", start: 0, end: 1, support: { kind: "ground" } }]
+        ? [
+            {
+              part: "leftFoot",
+              kind: "plant",
+              start: 0,
+              end: 1,
+              support: { kind: "ground" },
+            },
+          ]
         : [],
     });
     const owner = AutoMovieMotionHumanAuthoring.over(context, [base]);
     const part = AutoMovieMotionHumanWarp.effector(owner, {
-      phases, start: "warp", time: "hold", ...props,
+      phases,
+      start: "warp",
+      time: "hold",
+      ...props,
     });
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [part] });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [part],
+    });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const frames = motion.inputs.map(({ target, delay }) =>
-      AutoMovieMotionHumanFrame.prepareSample(owner, { target, ...(delay === undefined ? {} : { delay }) }));
+      AutoMovieMotionHumanFrame.prepareSample(owner, {
+        target,
+        ...(delay === undefined ? {} : { delay }),
+      }),
+    );
     return {
       posture(time) {
         const active = time === motion.end ? time * (1 - Number.EPSILON) : time;
-        return read(active, frames.map((frame) => frame(active)), undefined, context.entry.posture);
+        return read(
+          active,
+          frames.map((frame) => frame(active)),
+          undefined,
+          context.entry.posture,
+        );
       },
     };
   }
@@ -160,12 +195,20 @@ export async function test_motions_authoring_warp_effector(): Promise<void> {
   }
 
   // 1. The palm lands; the lead is untouched; the goal comes in by the share.
-  const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(palm(raised), REACH);
-  const reached: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(() => raised, {
-    effector: { type: "hand", side: "right" },
-    target: point(goal),
-  });
-  const given = bones(raised)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
+  const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    palm(raised),
+    REACH,
+  );
+  const reached: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(
+    () => raised,
+    {
+      effector: { type: "hand", side: "right" },
+      target: point(goal),
+    },
+  );
+  const given = bones(
+    raised,
+  )[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
   const asked = raised.limbs.rightArm!.rotation!;
   TestValidator.predicate(
     "the raised hand's rotation gives way by more than a degree",
@@ -198,7 +241,9 @@ export async function test_motions_authoring_warp_effector(): Promise<void> {
   // 2. The root's frame on a turning body.
   const turning = (seconds: number): IAutoMovieMotionHumanPosture => {
     const yaw: number = TURN * seconds;
-    const spin = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
+    const spin = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      yaw,
+    );
     const round = (p: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieEngineVector3.add(
         raised.root,
@@ -224,11 +269,14 @@ export async function test_motions_authoring_warp_effector(): Promise<void> {
     palm(turning(AT)),
     REACH,
   );
-  const rooted: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(turning, {
-    effector: { type: "hand", side: "right" },
-    target: point(landed),
-    frame: "root",
-  });
+  const rooted: Pick<IAutoMovieMotionHumanActionPlan, "posture"> = plan(
+    turning,
+    {
+      effector: { type: "hand", side: "right" },
+      target: point(landed),
+      frame: "root",
+    },
+  );
   measure("root-frame landing", palm(rooted.posture(AT)), landed, 1e-9);
   measure(
     "root-frame hold",
@@ -279,9 +327,13 @@ export async function test_motions_authoring_warp_effector(): Promise<void> {
   const socket = body.surfaces.sockets.soleLeft;
   const soleDemand = body.poseResolution.prepareBones([socket.bone]);
   const sole = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
-    const frame = soleDemand.map(display(posture))[AutoMovieEngineBoneIndex[socket.bone]]!;
-    return AutoMovieEngineVector3.add(frame.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, socket.point));
+    const frame = soleDemand.map(
+      display(posture),
+    )[AutoMovieEngineBoneIndex[socket.bone]]!;
+    return AutoMovieEngineVector3.add(
+      frame.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, socket.point),
+    );
   };
   const stepped: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     sole(raised),
@@ -313,7 +365,11 @@ export async function test_motions_authoring_warp_effector(): Promise<void> {
     .reverse()
     .map((t: number) => JSON.stringify(rooted.posture(t)))
     .reverse();
-  TestValidator.equals("the postures do not depend on read order", backward, forward);
+  TestValidator.equals(
+    "the postures do not depend on read order",
+    backward,
+    forward,
+  );
 
   // 6. Refusals.
   const refused = (axis: string, run: () => unknown): boolean =>

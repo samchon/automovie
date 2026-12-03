@@ -17,13 +17,13 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /** Keep an unoccupied arm's hanging attitude as the shoulder moves. */
 export function prepareTrunkHeadHangingArms(
@@ -48,20 +48,28 @@ export function prepareTrunkHeadHangingArms(
       const restInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         record.rest.rotation,
       );
-      return [{
-        side,
-        bone,
-        index,
-        parent: record.parent,
-        restInverse,
-        decompose: AutoMovieEngineKinematics.prepareDecomposeJointRotation(
-          body.poseResolution.jointAxes[bone],
-          AutoMovieEngineHumanoidRestFrame[bone],
-          { bone, constraint: AutoMovieEngineKinematics.getConstraint(bone, record.constraint) },
-        ),
-        angles: prepareHumanArmAnglesAngles(side),
-        clear: HumanArmClearance.prepareCleared(body, side)(0),
-      }];
+      return [
+        {
+          side,
+          bone,
+          index,
+          parent: record.parent,
+          restInverse,
+          decompose: AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+            body.poseResolution.jointAxes[bone],
+            AutoMovieEngineHumanoidRestFrame[bone],
+            {
+              bone,
+              constraint: AutoMovieEngineKinematics.getConstraint(
+                bone,
+                record.constraint,
+              ),
+            },
+          ),
+          angles: prepareHumanArmAnglesAngles(side),
+          clear: HumanArmClearance.prepareCleared(body, side)(0),
+        },
+      ];
     },
   );
   const beforeBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
@@ -78,14 +86,20 @@ export function prepareTrunkHeadHangingArms(
       before.limbs[`${side}Arm`] === undefined && after.limbs[`${side}Arm`] === undefined,
     );
     if (free.length === 0) return after;
-    const entry: IAutoMovieResolvedBones = beforeBones(authored(before, before.joints));
-    const shown: IAutoMovieResolvedBones = afterBones(authored(after, after.joints));
+    const entry: IAutoMovieResolvedBones = beforeBones(
+      authored(before, before.joints),
+    );
+    const shown: IAutoMovieResolvedBones = afterBones(
+      authored(after, after.joints),
+    );
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...after.joints };
     for (const { bone, index, parent, restInverse, decompose } of free) {
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.multiply(
           restInverse,
-          AutoMovieEngineQuaternion.inverse(shown[AutoMovieEngineBoneIndex[parent]]!.worldRotation),
+          AutoMovieEngineQuaternion.inverse(
+            shown[AutoMovieEngineBoneIndex[parent]]!.worldRotation,
+          ),
         ),
         entry[index]!.worldRotation,
       );
@@ -96,7 +110,10 @@ export function prepareTrunkHeadHangingArms(
     // forearms, hands and digits lie beside them.
     const posed: IAutoMoviePose = assemble({ ...after, joints }).pose;
     for (const { side, bone, angles, clear } of free) {
-      const arm: IAutoMovieMotionHumanArmClearance.IArm = clear(posed, angles(posed));
+      const arm: IAutoMovieMotionHumanArmClearance.IArm = clear(
+        posed,
+        angles(posed),
+      );
       joints[bone] = arm.upper;
       joints[`${side}LowerArm`] = arm.lower;
     }

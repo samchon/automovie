@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 import type { IMinimizeHumanBrentMinimum } from "../../posture/internal/IMinimizeHumanBrentMinimum";
-import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
-import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
+import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
+import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
+import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 import { prepareHumanTrunkPoseShoulder } from "./prepareHumanTrunkPoseShoulder";
 
 /*
@@ -45,7 +45,9 @@ export function prepareHumanTrunkPoseHingeRanges(
     const hip: IHumanTrunkPoseAxis = axisOf(posture);
     const range: number = (Math.PI / 180) * roomOf(posture);
     return (wrists: readonly (IHumanTrunkPoseWrist | undefined)[]): readonly IInterval[] => {
-      let admitted: readonly IInterval[] = [[(-extension * Math.PI) / 180, range]];
+      let admitted: readonly IInterval[] = [
+        [(-extension * Math.PI) / 180, range],
+      ];
       const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
       for (const [i, w] of wrists.entries()) {
         if (w === undefined) continue;
@@ -86,10 +88,16 @@ export function prepareHumanTrunkPoseHingeRanges(
         const shared: readonly IInterval[] =
           k > r ? [] : intersect(admitted, centre, Math.acos(k / r));
         if (shared.length === 0) {
-          const closest: number = admitted.reduce((most: number, bounds: IInterval): number => {
-            const nearest: number = nearestTurn(bounds, centre);
-            return Math.max(most, a * Math.cos(nearest) + b * Math.sin(nearest));
-          }, -Infinity);
+          const closest: number = admitted.reduce(
+            (most: number, bounds: IInterval): number => {
+              const nearest: number = nearestTurn(bounds, centre);
+              return Math.max(
+                most,
+                a * Math.cos(nearest) + b * Math.sin(nearest),
+              );
+            },
+            -Infinity,
+          );
           const gap: number = Math.sqrt(
             Math.max(
               0,

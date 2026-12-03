@@ -1,19 +1,19 @@
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieAssetProvenance,
+  IAutoMovieAssetUse,
   IAutoMovieBuildTextGeometry,
   IAutoMovieFontGlyph,
+  IAutoMovieFontKerning,
+  IAutoMovieFontSegment,
   IAutoMovieFontSource,
   IAutoMovieLayoutText,
   IAutoMovieMesh,
   IAutoMoviePlanarRegion,
+  IAutoMovieProfilePoint,
+  IAutoMovieRegionTriangulation,
   IAutoMovieTessellation,
   IAutoMovieViolationAppendSink,
-  IAutoMovieRegionTriangulation,
-  IAutoMovieFontKerning,
-  IAutoMovieFontSegment,
-  IAutoMovieProfilePoint,
-  IAutoMovieAssetUse,
 } from "@automovie/interface";
 
 import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";

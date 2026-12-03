@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /* A candidate's closed hand. */
 export interface IHumanGripCandidatesClosed {

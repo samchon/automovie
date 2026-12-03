@@ -6,9 +6,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
@@ -24,7 +24,6 @@ import type {
 } from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
-import { prepareStrikingGuard } from "./prepareStrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
 import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingQuality } from "./StrikingQuality";
@@ -32,6 +31,7 @@ import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
 import type { defendFootwork } from "./defendFootwork";
 import { defendGoals } from "./defendGoals";
+import { prepareStrikingGuard } from "./prepareStrikingGuard";
 
 /*
  * A built defence: what the defender sees at its read second turned into a

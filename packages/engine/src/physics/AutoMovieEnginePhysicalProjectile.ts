@@ -1,22 +1,22 @@
 import {
   IAutoMovieHit,
   IAutoMovieMotionInterval,
-  type IAutoMovieMotionPreparationSuccess,
   IAutoMoviePhysicalShape,
-  type IAutoMoviePhysicalShapeNearest,
   IAutoMovieProjectile,
   IAutoMovieProjectileContinue,
   IAutoMovieProjectileDragInterval,
   IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFlight,
+  IAutoMovieProjectileState,
+  IAutoMovieSphere,
+  IAutoMovieVector3,
+  type IAutoMovieMotionPreparationSuccess,
+  type IAutoMoviePhysicalShapeNearest,
   type IAutoMovieProjectileFirstContactCertifiedShapePose,
   type IAutoMovieProjectileFirstContactContinuousPose,
   type IAutoMovieProjectileFirstContactShapePose,
-  IAutoMovieProjectileFlight,
-  IAutoMovieProjectileState,
   type IAutoMovieResolveContactEvents,
   type IAutoMovieRigidTransform,
-  IAutoMovieSphere,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineCompositionContact } from "../composition/AutoMovieEngineCompositionContact";
@@ -33,8 +33,8 @@ import { ProjectileContinueImplementation } from "./internal/ProjectileContinueI
 import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
 import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
 import { prepareBallisticProjectileKinematics } from "./internal/prepareBallisticProjectileKinematics";
-import { prepareProjectileRoundContact } from "./internal/prepareProjectileRoundContact";
 import { prepareProjectilePlaneDeparture } from "./internal/prepareProjectilePlaneDeparture";
+import { prepareProjectileRoundContact } from "./internal/prepareProjectileRoundContact";
 import { prepareProjectileShapeDeparture } from "./internal/prepareProjectileShapeDeparture";
 
 const PROJECTILE_FIXED_ROUND: unique symbol = Symbol("fixed projectile round");
@@ -240,7 +240,10 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     }
     const time: number = first.bracket.end;
-    const gap: Fraction.IMotionKeyFraction = valueAt(first.gap, Fraction.from(time));
+    const gap: Fraction.IMotionKeyFraction = valueAt(
+      first.gap,
+      Fraction.from(time),
+    );
     if (gap.numerator > 0n || (time === end && !includeEnd))
       return refusePlaneContact(
         "resolution",
@@ -250,7 +253,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     const before: AutoMovieEngineMotionBallistic.IFlightLegState =
       flight.at(time);
-    const height: Fraction.IMotionKeyFraction = first.gap.height(before.position);
+    const height: Fraction.IMotionKeyFraction = first.gap.height(
+      before.position,
+    );
     if (Fraction.compare(height, radius) > 0)
       return refusePlaneContact(
         "resolution",
@@ -366,7 +371,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
               )?.finish(horizon);
         const at: (t: number) => IAutoMovieProjectileState =
           AutoMovieEngineAir.prepareProjectile(
-            retained === undefined ? projectile : { ...projectile, flight: retained },
+            retained === undefined
+              ? projectile
+              : { ...projectile, flight: retained },
           );
         return (t: number): IAutoMovieProjectileState => at(t - start);
       }
@@ -1386,7 +1393,9 @@ function planeGap(
   }
   // Jolt 7f019b73, CastSphereVsTriangles.cpp, tests signed height against
   // radius and intersects the linear cast. Gravity adds the quadratic term.
-  const surface: Fraction.IMotionKeyFraction = project(planeVector(plane.point));
+  const surface: Fraction.IMotionKeyFraction = project(
+    planeVector(plane.point),
+  );
   return {
     quadratic: Fraction.scale(project(flight.gravity), 1n, 2n),
     linear: project(flight.velocity),

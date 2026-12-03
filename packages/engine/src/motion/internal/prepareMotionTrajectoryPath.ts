@@ -149,9 +149,7 @@ export function prepareMotionTrajectoryPath(
     // and rate.
     const coreRun: number = measure.run - inward - outward;
     const rate: number =
-      leg.kind === "clothoid"
-        ? (measure.end - measure.start) / measure.run
-        : 0;
+      leg.kind === "clothoid" ? (measure.end - measure.start) / measure.run : 0;
     const own: IMotionTrajectoryPathBloss | undefined =
       leg.kind === "clothoid" && leg.easement === "bloss"
         ? {

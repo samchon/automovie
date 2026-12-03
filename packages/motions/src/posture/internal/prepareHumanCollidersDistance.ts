@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanCollidersDistanceToSegment } from "./prepareHumanCollidersDistanceToSegment";
 
 /*

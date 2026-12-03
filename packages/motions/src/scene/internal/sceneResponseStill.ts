@@ -35,7 +35,11 @@ export function sceneResponseStill(
     });
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases, standing: true, heldHands: "custody" }),
+    base: AutoMovieMotionHumanBase.entered(context, {
+      phases,
+      standing: true,
+      heldHands: "custody",
+    }),
     parts: [],
     interrupts: {
       any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],

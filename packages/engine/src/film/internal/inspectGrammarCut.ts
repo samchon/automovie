@@ -50,10 +50,7 @@ export function inspectGrammarCut(
 ): void {
   inspectAxis(diagnostics, previous, incoming);
   inspectEyeline(diagnostics, previous, incoming);
-  const incomingSize: AutoMovieCameraFraming | null = sizeOf(
-    incoming,
-    "start",
-  );
+  const incomingSize: AutoMovieCameraFraming | null = sizeOf(incoming, "start");
   // Each shot is the incoming side of exactly one cut, so a displacement
   // finding filed here is the only re-establishing finding it can carry.
   let reestablished: boolean = false;
@@ -66,10 +63,7 @@ export function inspectGrammarCut(
       previous.subjectById.get(subjectId)!;
     const arriving: IAutoMovieGrammarSubjectObservation =
       incoming.subjectById.get(subjectId)!;
-    const previousSize: AutoMovieCameraFraming | null = sizeOf(
-      previous,
-      "end",
-    );
+    const previousSize: AutoMovieCameraFraming | null = sizeOf(previous, "end");
     const cutAngle: number = cameraBearingAngleDegrees(
       outgoing.end,
       arriving.start,

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
@@ -30,7 +31,10 @@ export function prepareBaseSeatRide(
 ): IAutoMovieMotionHumanPreparedPart {
   const { entry, body }: IAutoMovieMotionHumanActionContext = context;
   if (entry.base.kind !== "seated") return prepareHumanPlan(plan);
-  const seated: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({ ...plan, base: entry.base });
+  const seated: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
+    ...plan,
+    base: entry.base,
+  });
   const feet: readonly IAutoMovieMotionHumanEntryState.ISupport[] = entry.supports.filter(
     ({ part, kind, support }): boolean =>
       kind === "plant" && support.kind === "ground" &&
@@ -58,7 +62,10 @@ export function prepareBaseSeatRide(
   function track({ part }: IAutoMovieMotionHumanEntryState.ISupport): ReturnType<typeof prepareHumanLimbTrack> {
     const side: AutoMovieHumanSide = part === "leftFoot" ? "left" : "right";
     const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
-    const goal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(body, side);
+    const goal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+      body,
+      side,
+    );
     return prepareHumanLimbTrack({
       start: 0,
       end: plan.end,
@@ -66,12 +73,18 @@ export function prepareBaseSeatRide(
       limb: `${side}Leg`,
       command: "AutoMovieMotionHumanBase.ride",
       ...(context.work === undefined ? {} : { work: context.work }),
-      keys: times.map((time, i): IHumanLimbKey => ({
-        type: "stop",
-        time,
-        pose: poses[i]!,
-        goal: { ...goal(samples[i]!, foot, false), reach: "exact", rotation: foot.rotation },
-      })),
+      keys: times.map(
+        (time, i): IHumanLimbKey => ({
+          type: "stop",
+          time,
+          pose: poses[i]!,
+          goal: {
+            ...goal(samples[i]!, foot, false),
+            reach: "exact",
+            rotation: foot.rotation,
+          },
+        }),
+      ),
     });
   }
 }

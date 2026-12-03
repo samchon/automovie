@@ -181,11 +181,13 @@ function distanceTo(
 ): (pose: IAutoMovieRigidTransform, point: IAutoMovieVector3) => number {
   const distances: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-  >[] = segment.shapes.map(
-    (shape) => AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
+  >[] = segment.shapes.map((shape) =>
+    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
   );
   return (pose: IAutoMovieRigidTransform, point: IAutoMovieVector3): number =>
-    Math.min(...distances.map((distance): number => distance(pose)(point, point)));
+    Math.min(
+      ...distances.map((distance): number => distance(pose)(point, point)),
+    );
 }
 
 /** One nanometre allows the double-precision frame and hull queries. */

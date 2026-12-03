@@ -50,8 +50,12 @@ export function test_engine_kinematics_hinged_arm_placed_pole(): void {
   function turn(a: number, b: number): number {
     return Math.abs(a - b - 360 * Math.round((a - b) / 360));
   }
-  const prepared = AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper).target(chain.target);
-  const placed = AutoMovieEngineKinematics.prepareHingedArmArticulation({ placed: true });
+  const prepared = AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper).target(
+    chain.target,
+  );
+  const placed = AutoMovieEngineKinematics.prepareHingedArmArticulation({
+    placed: true,
+  });
   const free = AutoMovieEngineKinematics.prepareHingedArmArticulation({})({
     prepared,
     score,

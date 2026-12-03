@@ -92,7 +92,10 @@ export namespace AutoMovieMotionHumanCarrier {
   export function pushCart(
     context: IAutoMovieMotionHumanActionContext<IPushCart>,
   ): IAutoMovieMotionHumanPrepared {
-    return push({ ...context, params: { ...context.params, direction: "push" } });
+    return push({
+      ...context,
+      params: { ...context.params, direction: "push" },
+    });
   }
 
   /**

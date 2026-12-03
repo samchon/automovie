@@ -1,22 +1,26 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
-import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import { WALK_FOOT_RISING_PITCH as RISING } from "./WALK_FOOT_RISING_PITCH";
+import type { IHumanWalkStep } from "./IHumanWalkStep";
 import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "./WALK_FOOT_LEAVING_PITCH";
+import { WALK_FOOT_RISING_PITCH as RISING } from "./WALK_FOOT_RISING_PITCH";
 import { WALK_FOOT_STRIKING_PITCH as STRIKING } from "./WALK_FOOT_STRIKING_PITCH";
-import { flatWalkFootKey as flat } from "./flatWalkFootKey";
-import { prepareTurnedWalkFootRotation as prepareTurned } from "./prepareTurnedWalkFootRotation";
-import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
 import { WALK_NATIVE_SWING_LIFT } from "./WALK_NATIVE_SWING_LIFT";
+import { flatWalkFootKey as flat } from "./flatWalkFootKey";
+import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
+import { prepareTurnedWalkFootRotation as prepareTurned } from "./prepareTurnedWalkFootRotation";
 
 /*
  * One foot's keys over a walk: each stance on the three rockers, heel, ankle
@@ -44,12 +48,12 @@ export function prepareKeyHumanWalkFoot(
   const swung: ReturnType<typeof prepareSwung> = prepareSwung(body);
   return (plan: IHumanWalkPlan): IHumanWalkFootKey[] => {
   // The feet alternate from the one that leads.
-  const leads: boolean = plan.entered[0].side === side;
-  const own: readonly IHumanWalkStep[] = plan.steps.filter(
-    (_: IHumanWalkStep, i: number): boolean => (i % 2 === 0) === leads,
-  );
-  const first: IHumanWalkPrint = leads ? plan.entered[0] : plan.entered[1];
-  return [
+    const leads: boolean = plan.entered[0].side === side;
+    const own: readonly IHumanWalkStep[] = plan.steps.filter(
+      (_: IHumanWalkStep, i: number): boolean => (i % 2 === 0) === leads,
+    );
+    const first: IHumanWalkPrint = leads ? plan.entered[0] : plan.entered[1];
+    return [
     { ...flat(first, 0) },
     ...own.flatMap(
       (step: IHumanWalkStep, i: number): IHumanWalkFootKey[] => {

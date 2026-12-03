@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -9,11 +14,6 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanEvaluator,
@@ -73,7 +73,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_trace_along(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(
     context,
     {
@@ -119,18 +122,33 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
       part.defaults.map((use) => use.key).join() === "trace.velocity,trace.acceleration,contact.touch",
   );
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const hand = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "indexTip");
+  const hand = AutoMovieMotionHumanHandFrame.prepareOfPose(
+    body,
+    "right",
+    "indexTip",
+  );
   function preparePose(
     clock: IAutoMovieMotionHumanPhases<string>,
     trace: IAutoMovieMotionHumanPreparedPart,
   ): (time: number) => IAutoMoviePose {
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: clock, base: preparedMotion.part(), parts: [trace],
+      phases: clock,
+      base: preparedMotion.part(),
+      parts: [trace],
     });
-    const inputs = motion.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(context, { target }));
+    const inputs = motion.inputs.map(({ target }) =>
+      AutoMovieMotionHumanFrame.prepareSample(context, { target }),
+    );
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time: number): IAutoMoviePose =>
-      display(read(time, inputs.map((input) => input(time)), undefined, context.entry.posture));
+      display(
+        read(
+          time,
+          inputs.map((input) => input(time)),
+          undefined,
+          context.entry.posture,
+        ),
+      );
   }
   function prepareTip(
     clock: IAutoMovieMotionHumanPhases<string>,
@@ -144,21 +162,34 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
   function world(local: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(origin, local);
   }
-  const middle: IAutoMovieVector3 = tip((phases.time("trace") + phases.time("after")) / 2);
+  const middle: IAutoMovieVector3 = tip(
+    (phases.time("trace") + phases.time("after")) / 2,
+  );
   // The pass is drawn at its reported size about the first point.
-  const size: number = part.variations!.find((u) => u.key === "trace.amplitude")!.value;
+  const size: number = part.variations!.find(
+    (u) => u.key === "trace.amplitude",
+  )!.value;
   const a: IAutoMovieVector3 = world(first);
   const b: IAutoMovieVector3 = world(
     AutoMovieEngineVector3.add(
       first,
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(last, first), size),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(last, first),
+        size,
+      ),
     ),
   );
   const run: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
   const distance: number = AutoMovieEngineVector3.length(run);
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(run, 1 / distance);
+  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    run,
+    1 / distance,
+  );
   const progress = (point: IAutoMovieVector3): number =>
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, a), direction);
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(point, a),
+      direction,
+    );
   const middleDistance: number = progress(middle);
   // The stroke releases the hand at the closing second.
   const lastSecond: number = phases.time("after") * (1 - Number.EPSILON);
@@ -177,12 +208,16 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
   let backward: number = 0;
   let outside: number = 0;
   for (let i: number = 0; i <= 200; ++i) {
-    const point: IAutoMovieVector3 = tip(from + ((lastSecond - from) * i) / 200);
+    const point: IAutoMovieVector3 = tip(
+      from + ((lastSecond - from) * i) / 200,
+    );
     const along: number = progress(point);
     backward = Math.max(backward, furthest - along);
     furthest = Math.max(furthest, along);
     const nearest: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      a, direction, Math.min(distance, Math.max(0, along)),
+      a,
+      direction,
+      Math.min(distance, Math.max(0, along)),
     );
     outside = Math.max(outside, AutoMovieEngineVector3.distance(point, nearest));
   }
@@ -195,10 +230,13 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
     vclose(tip(phases.time("after")), hand(context.entry.pose).point),
   );
 
-  const start: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(context, {
-    path,
-    frame,
-  });
+  const start: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(
+    context,
+    {
+      path,
+      frame,
+    },
+  );
   TestValidator.predicate(
     "start is the first point in the frame",
     start.type === "offset" && start.of === frame && vclose(start.transform.position, first),
@@ -209,7 +247,10 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
     frame,
     speed: 0.05,
   });
-  TestValidator.predicate("length is the path over the speed", nclose(sized, 4));
+  TestValidator.predicate(
+    "length is the path over the speed",
+    nclose(sized, 4),
+  );
   TestValidator.predicate(
     "a window of that length is admitted",
     refused(() =>
@@ -231,12 +272,15 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
     );
     return refusal === null ? undefined : `${refusal.kind}:${refusal.axis}`;
   }
-  const short: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "trace", length: 0.01, fixed: true },
-      { name: "after", length: 0.5, still: true },
-    ],
-  });
+  const short: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(
+    context,
+    {
+      phases: [
+        { name: "trace", length: 0.01, fixed: true },
+        { name: "after", length: 0.5, still: true },
+      ],
+    },
+  );
   TestValidator.equals(
     "a 10 ms window",
     refused(() => along({ phases: short })),
@@ -244,16 +288,21 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
   );
   TestValidator.equals(
     "a repeated point",
-    refused(() => along({ path: { type: "polyline", points: [first, first, last] } })),
+    refused(() =>
+      along({ path: { type: "polyline", points: [first, first, last] } }),
+    ),
     "parameter:path.points[1]",
   );
   // A window long enough for the 3 m segment, so only the reach refuses.
-  const long: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "trace", length: 5, fixed: true },
-      { name: "after", length: 0.5, still: true },
-    ],
-  });
+  const long: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(
+    context,
+    {
+      phases: [
+        { name: "trace", length: 5, fixed: true },
+        { name: "after", length: 0.5, still: true },
+      ],
+    },
+  );
   TestValidator.equals(
     "a point beyond the arm",
     refused(() =>
@@ -266,7 +315,9 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
   );
   TestValidator.equals(
     "a pace that is not positive",
-    refused(() => AutoMovieMotionHumanTrace.length(context, { path, frame, speed: 0 })),
+    refused(() =>
+      AutoMovieMotionHumanTrace.length(context, { path, frame, speed: 0 }),
+    ),
     "parameter:speed",
   );
   TestValidator.equals(
@@ -293,8 +344,13 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
     path: keyedPath,
     ratios: [0, 0.625, 1],
   });
-  const keyedTip: (time: number) => IAutoMovieVector3 = prepareTip(keyedPhases, keyed);
-  const keyedSize: number = keyed.variations!.find((use) => use.key === "trace.amplitude")!.value;
+  const keyedTip: (time: number) => IAutoMovieVector3 = prepareTip(
+    keyedPhases,
+    keyed,
+  );
+  const keyedSize: number = keyed.variations!.find(
+    (use) => use.key === "trace.amplitude",
+  )!.value;
   const keyedPoint = (x: number): IAutoMovieVector3 =>
     world({ x: first.x + keyedSize * (x - first.x), y: 0, z: 0 });
   TestValidator.predicate(
@@ -304,27 +360,49 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
       vclose(keyedTip(1.25 * (1 - Number.EPSILON)), keyedPoint(last.x)) &&
       vclose(keyedTip(1.25), hand(context.entry.pose).point),
   );
-  const bones = body.poseResolution.prepareBones(["rightUpperArm", "rightLowerArm", "rightHand"]);
+  const bones = body.poseResolution.prepareBones([
+    "rightUpperArm",
+    "rightLowerArm",
+    "rightHand",
+  ]);
   const reference: IAutoMoviePose = preparePose(keyedPhases, keyed)(0.875);
   const baselineElbow: IAutoMovieVector3 =
     bones.map(reference)[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
   const pole: IAutoMovieVector3 = AutoMovieEngineVector3.add(baselineElbow, {
-    x: -0.012, y: 0, z: 0.018,
+    x: -0.012,
+    y: 0,
+    z: 0.018,
   });
-  const poleStart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hand(reference).point, origin);
-  const poleBeat: IAutoMovieVector3 = AutoMovieEngineVector3.add(poleStart, { x: -0.006, y: 0, z: 0 });
-  const poleEnd: IAutoMovieVector3 = AutoMovieEngineVector3.add(poleStart, { x: -0.012, y: 0, z: 0 });
+  const poleStart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    hand(reference).point,
+    origin,
+  );
+  const poleBeat: IAutoMovieVector3 = AutoMovieEngineVector3.add(poleStart, {
+    x: -0.006,
+    y: 0,
+    z: 0,
+  });
+  const poleEnd: IAutoMovieVector3 = AutoMovieEngineVector3.add(poleStart, {
+    x: -0.012,
+    y: 0,
+    z: 0,
+  });
   const poleTrace: IAutoMovieMotionHumanPreparedPart = along({
     phases: keyedPhases,
     path: { type: "polyline", points: [poleStart, poleBeat, poleEnd] },
     ratios: [0, 0.625, 1],
     elbow: {
       type: "pole",
-      target: { type: "world", transform: { position: pole, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      target: {
+        type: "world",
+        transform: { position: pole, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
     },
   });
   const polePose = preparePose(keyedPhases, poleTrace);
-  const poleSize: number = poleTrace.variations!.find((use) => use.key === "trace.amplitude")!.value;
+  const poleSize: number = poleTrace.variations!.find(
+    (use) => use.key === "trace.amplitude",
+  )!.value;
   const poleMiddle: IAutoMovieVector3 = world(
     AutoMovieEngineVector3.prepareLerp(poleStart, poleBeat)(poleSize),
   );
@@ -340,7 +418,9 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
     const line = AutoMovieEngineVector3.subtract(wrist, shoulder);
     const toward = AutoMovieEngineVector3.subtract(pole, shoulder);
     const bent = AutoMovieEngineVector3.subtract(elbow, shoulder);
-    const normal = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(line, toward));
+    const normal = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(line, toward),
+    );
     poleMiss = Math.max(poleMiss, Math.abs(AutoMovieEngineVector3.dot(normal, bent)));
     wrongSide ||= AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.cross(line, toward),

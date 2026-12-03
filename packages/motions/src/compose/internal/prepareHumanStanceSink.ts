@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -5,9 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-
-const HUMAN_STANCE_KNEE: number = 32;
 
 /*
  * The root's height that flexes both knees `KNEE` degrees over the feet:
@@ -46,6 +44,8 @@ export function prepareHumanStanceSink(
   ): number =>
     Math.min(left(root, yaw, ankles.left), right(root, yaw, ankles.right));
 }
+
+const HUMAN_STANCE_KNEE: number = 32;
 
 /*
  * The root's height at which a leg of a span, its hip joint at rest given,

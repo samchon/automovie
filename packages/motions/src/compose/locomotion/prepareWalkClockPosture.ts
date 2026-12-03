@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+
 import type { IWalkTempoPlan } from "./IWalkTempoPlan";
 import type { WalkTempoRead } from "./WalkTempoRead";
 

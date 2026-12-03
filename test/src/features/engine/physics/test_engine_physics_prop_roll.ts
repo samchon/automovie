@@ -43,8 +43,14 @@ export function test_engine_physics_prop_roll(): void {
   const lockDelay: number = initial / (skidBrake + 0.25 * spinUp);
   const joined: number = initial - skidBrake * lockDelay;
   const rollingBrake: number = 0.04 * gravity / 1.4;
-  TestValidator.predicate("skid-to-roll second", nclose(plan.rolling, 4 + lockDelay, 1e-10));
-  TestValidator.predicate("rest second", nclose(plan.rest, 4 + lockDelay + joined / rollingBrake, 1e-10));
+  TestValidator.predicate(
+    "skid-to-roll second",
+    nclose(plan.rolling, 4 + lockDelay, 1e-10),
+  );
+  TestValidator.predicate(
+    "rest second",
+    nclose(plan.rest, 4 + lockDelay + joined / rollingBrake, 1e-10),
+  );
   TestValidator.equals(
     "event labels",
     plan.instants.map((event): string => event.label),
@@ -54,20 +60,47 @@ export function test_engine_physics_prop_roll(): void {
     const sample: ReturnType<typeof plan.at> = plan.at(plan.start + delta);
     const rollingTime: number = delta - lockDelay;
     const expected: number =
-      rollingTime < 0 ? initial - skidBrake * delta : joined - rollingBrake * rollingTime;
+      rollingTime < 0
+        ? initial - skidBrake * delta
+        : joined - rollingBrake * rollingTime;
     const contact: number = sample.velocity.x + 0.25 * sample.angularVelocity.z;
-    TestValidator.predicate("centre speed", nclose(sample.velocity.x, expected, 1e-9));
-    TestValidator.predicate("slip speed", nclose(contact, Math.max(0, initial - (skidBrake + 0.25 * spinUp) * delta), 1e-9));
-    TestValidator.predicate("contact height", nclose(sample.transform.position.y, 0.25, 1e-9));
+    TestValidator.predicate(
+      "centre speed",
+      nclose(sample.velocity.x, expected, 1e-9),
+    );
+    TestValidator.predicate(
+      "slip speed",
+      nclose(
+        contact,
+        Math.max(0, initial - (skidBrake + 0.25 * spinUp) * delta),
+        1e-9,
+      ),
+    );
+    TestValidator.predicate(
+      "contact height",
+      nclose(sample.transform.position.y, 0.25, 1e-9),
+    );
     const angle: number = rollingTime < 0
       ? spinUp * delta ** 2 / 2
       : spinUp * lockDelay ** 2 / 2 + (joined - rollingBrake * rollingTime / 2) * rollingTime / 0.25;
-    TestValidator.predicate("material rotation", nclose(sample.transform.rotation.z, -Math.sin(angle / 2), 1e-9));
+    TestValidator.predicate(
+      "material rotation",
+      nclose(sample.transform.rotation.z, -Math.sin(angle / 2), 1e-9),
+    );
   }
   const final: ReturnType<typeof plan.at> = plan.at(plan.rest + 1);
-  TestValidator.predicate("stopping distance", nclose(final.transform.position.x,
-    (initial + joined) * lockDelay / 2 + joined ** 2 / (2 * rollingBrake), 1e-9));
-  TestValidator.predicate("held final rate", nclose(final.angularVelocity.z, 0, 1e-9));
+  TestValidator.predicate(
+    "stopping distance",
+    nclose(
+      final.transform.position.x,
+      (initial + joined) * lockDelay / 2 + joined ** 2 / (2 * rollingBrake),
+      1e-9,
+    ),
+  );
+  TestValidator.predicate(
+    "held final rate",
+    nclose(final.angularVelocity.z, 0, 1e-9),
+  );
 
   const wheel: AutoMovieEnginePhysicalProp.IRoll = {
     ...props,
@@ -78,7 +111,10 @@ export function test_engine_physics_prop_roll(): void {
   const wheeled: ReturnType<typeof AutoMovieEnginePhysicalProp.roll> =
     AutoMovieEnginePhysicalProp.roll(wheel);
   if (!wheeled.success) throw new Error(wheeled.fix);
-  TestValidator.predicate("wheel rolls at release", wheeled.value.rolling === props.start);
+  TestValidator.predicate(
+    "wheel rolls at release",
+    wheeled.value.rolling === props.start,
+  );
   TestValidator.predicate("unresisted wheel keeps its speed and lane",
     nclose(wheeled.value.at(5).velocity.x, 2.4, 1e-9) &&
     nclose(wheeled.value.at(5).transform.position.z, 0, 1e-9) &&
@@ -118,14 +154,33 @@ export function test_engine_physics_prop_roll(): void {
   );
 
   const gap: ReturnType<typeof AutoMovieEnginePhysicalProp.roll> =
-    AutoMovieEnginePhysicalProp.roll({ ...props, from: {
-      ...props.from, position: { ...props.from.position, y: 0.25101 },
-    } });
-  TestValidator.predicate("contact gap refusal", !gap.success && gap.type === "apart" && gap.axis === "from");
+    AutoMovieEnginePhysicalProp.roll({
+      ...props,
+      from: {
+        ...props.from,
+        position: { ...props.from.position, y: 0.25101 },
+      },
+    });
+  TestValidator.predicate(
+    "contact gap refusal",
+    !gap.success && gap.type === "apart" && gap.axis === "from",
+  );
   const leaving: ReturnType<typeof AutoMovieEnginePhysicalProp.roll> =
-    AutoMovieEnginePhysicalProp.roll({ ...props, velocity: { ...props.velocity, y: 0.00101 / 16 } });
-  TestValidator.predicate("departing velocity refusal", !leaving.success && leaving.type === "leaving" && leaving.axis === "velocity");
+    AutoMovieEnginePhysicalProp.roll({
+      ...props,
+      velocity: { ...props.velocity, y: 0.00101 / 16 },
+    });
+  TestValidator.predicate(
+    "departing velocity refusal",
+    !leaving.success && leaving.type === "leaving" && leaving.axis === "velocity",
+  );
   const sideways: ReturnType<typeof AutoMovieEnginePhysicalProp.roll> =
-    AutoMovieEnginePhysicalProp.roll({ ...wheel, velocity: { ...props.velocity, z: 0.00101 / 16 } });
-  TestValidator.predicate("axle-aligned velocity refusal", !sideways.success && sideways.type === "leaving" && sideways.axis === "velocity");
+    AutoMovieEnginePhysicalProp.roll({
+      ...wheel,
+      velocity: { ...props.velocity, z: 0.00101 / 16 },
+    });
+  TestValidator.predicate(
+    "axle-aligned velocity refusal",
+    !sideways.success && sideways.type === "leaving" && sideways.axis === "velocity",
+  );
 }

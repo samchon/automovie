@@ -1,5 +1,6 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 
 export interface IHelmetHandApproach {

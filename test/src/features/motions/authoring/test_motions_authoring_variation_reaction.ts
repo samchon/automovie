@@ -9,9 +9,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-/** The senses with a generic reaction band. */
-type Sense = keyof IAutoMovieMotionHumanVariation.IReactions;
-
 /**
  * Pins the reaction delay, its seeded variation and its report.
  *
@@ -237,3 +234,6 @@ export async function test_motions_authoring_variation_reaction(): Promise<void>
     },
   ]);
 }
+
+/** The senses with a generic reaction band. */
+type Sense = keyof IAutoMovieMotionHumanVariation.IReactions;

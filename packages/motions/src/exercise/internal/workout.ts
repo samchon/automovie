@@ -24,9 +24,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { floorEntry } from "../../compose/floor/floorEntry";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { motionManner } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { WorkoutBodyweight } from "../workout/WorkoutBodyweight";
 import { WorkoutDance } from "../workout/WorkoutDance";
@@ -50,11 +55,6 @@ import { workoutWallSit } from "../workout/workoutWallSit";
 import { ExerciseKey } from "./ExerciseKey";
 import { hangRings } from "./hangRings";
 import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
-import { floorEntry } from "../../compose/floor/floorEntry";
-import { motionClockSequence } from "../../compose/internal/motionClockSequence";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * An exercise, a stretch or a pose done on a support that is not only the feet,

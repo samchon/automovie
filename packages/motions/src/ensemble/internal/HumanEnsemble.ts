@@ -375,7 +375,6 @@ type IPickE = { index: number };
  */
 type IPickB = { key: number; index: number };
 
-
 /*
  * The record of `IPickResult`'s site.
  */

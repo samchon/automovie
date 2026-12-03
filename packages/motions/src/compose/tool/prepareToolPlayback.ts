@@ -17,21 +17,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
-import { humanArmTrajectoryGrid } from "../internal/humanArmTrajectoryGrid";
-import { prepareHumanArmObservationSite } from "../internal/prepareHumanArmObservationSite";
-import { motionHumanArmBase } from "../internal/motionHumanArmBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
 import { preparePosedHumanFrame } from "../../perform/internal/preparePosedHumanFrame";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { mirrorHumanArmRefusal } from "../../posture/internal/mirrorHumanArmRefusal";
-import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { inspectHumanArmFaceTrajectory } from "../../posture/internal/inspectHumanArmFaceTrajectory";
 import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
+import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
+import { inspectHumanArmFaceTrajectory } from "../../posture/internal/inspectHumanArmFaceTrajectory";
+import { mirrorHumanArmRefusal } from "../../posture/internal/mirrorHumanArmRefusal";
+import { humanArmTrajectoryGrid } from "../internal/humanArmTrajectoryGrid";
+import { motionHumanArmBase } from "../internal/motionHumanArmBase";
+import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmObservationSite } from "../internal/prepareHumanArmObservationSite";
 
 /*
  * Prepare a placed stirring arm from its actual work poses and a free approach
@@ -272,9 +272,7 @@ function prepareTrajectory(
     // The knots at both joins of the work carry its site: the trajectory
     // passes each of them once, and the pieces on both sides share it.
     const target =
-      time < ready || recover < time
-        ? undefined
-        : observe(pose, goal);
+      time < ready || recover < time ? undefined : observe(pose, goal);
     const site =
       target === undefined
         ? undefined
@@ -349,13 +347,8 @@ function prepareTrajectory(
       targetSpeed,
     });
   }
-  let knots: readonly IWaypoint[] = times.map(
-    (t, index): IWaypoint =>
-      index === times.length - 1
-        ? closing
-        : t === 0
-          ? opening
-          : at(t),
+  let knots: readonly IWaypoint[] = times.map((t, index): IWaypoint =>
+    index === times.length - 1 ? closing : t === 0 ? opening : at(t),
   );
   let laid = lay(knots);
   let checked = inspect(laid);

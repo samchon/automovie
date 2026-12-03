@@ -29,7 +29,9 @@ export function prepareHumanCustodyDemands(
     onto,
   );
   return (grip) => {
-    const tool: IAutoMovieMotionHumanStrikingHeld.ITool = grip.tool({ tip: via });
+    const tool: IAutoMovieMotionHumanStrikingHeld.ITool = grip.tool({
+      tip: via,
+    });
     const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareParent(
       tool.held!.frame,
     )(destination);

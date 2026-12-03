@@ -97,8 +97,14 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
   ) => IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> {
     const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
       prepareQuadrupedFrames(source, BONES);
-    const axes: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });
-    const parents: (AutoMovieArchetypeQuadrupedBody.Bone | null)[] = BONES.map(() => null);
+    const axes: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
+      x: 0,
+      y: 0,
+      z: 0,
+    });
+    const parents: (AutoMovieArchetypeQuadrupedBody.Bone | null)[] = BONES.map(
+      () => null,
+    );
     parents[INDEX.hindquarters] = "trunk";
     parents[INDEX.neck] = "trunk";
     parents[INDEX.head] = "neck";
@@ -131,7 +137,8 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     return (animal): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> => {
       const frames: readonly IAutoMovieTransform[] = framesOf(animal);
       const inverses: readonly IAutoMovieTransform["rotation"][] = frames.map(
-        (frame: IAutoMovieTransform): IAutoMovieTransform["rotation"] => AutoMovieEngineQuaternion.inverse(frame.rotation),
+        (frame: IAutoMovieTransform): IAutoMovieTransform["rotation"] =>
+          AutoMovieEngineQuaternion.inverse(frame.rotation),
       );
       return {
         id: `${animal.id}/quadruped`,

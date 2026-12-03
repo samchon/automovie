@@ -10,9 +10,6 @@ import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 
-/** A millimetre, the tolerance of #3368 for a placed contact. */
-const MM: number = 1e-3;
-
 /**
  * Transit handholds stand at the federal rule's diameter and the bus
  * specification's height, and a cell front at the detention maker's bars and
@@ -155,3 +152,6 @@ export function test_archetype_handhold_cell_front(): void {
     [],
   );
 }
+
+/** A millimetre, the tolerance of #3368 for a placed contact. */
+const MM: number = 1e-3;

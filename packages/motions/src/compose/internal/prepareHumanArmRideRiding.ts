@@ -15,9 +15,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * A site on a segment of another arm of the group, in that segment's own
@@ -70,7 +71,10 @@ export function prepareHumanArmRideRiding(
     );
     let least: number = Infinity;
     for (const shape of segment?.shapes ?? []) {
-      const d: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment!.pose)(point, point);
+      const d: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment!.pose)(
+        point,
+        point,
+      );
       if (d < least) {
         least = d;
         normal = AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape)(segment!.pose)(point, normal);

@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixture } from "../../internal/fixtures/humanFixture";
 import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
+import { humanFixture } from "../../internal/fixtures/humanFixture";
 
 /**
  * A digit fit asked a face contact (`plane`) meets the face's plane and its

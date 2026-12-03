@@ -8,17 +8,17 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
+import { HUMAN_BODY_FIT_PRICE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_PRICE";
+import type { IHumanBodyFitMeritProps } from "../../../../../packages/motions/src/posture/internal/IHumanBodyFitMeritProps";
+import type { IHumanFitBalanceReading } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceReading";
+import type { IHumanFitBalanceRider } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceRider";
+import { humanFitGoalsBounds } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsBounds";
+import { humanFitGoalsDirections } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsDirections";
+import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/prepareHumanBodyFitFit";
 import { prepareHumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/prepareHumanBodyFitMerit";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import type { IHumanFitBalanceRider } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceRider";
-import type { IHumanFitBalanceReading } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceReading";
-import type { IHumanBodyFitMeritProps } from "../../../../../packages/motions/src/posture/internal/IHumanBodyFitMeritProps";
-import { humanFitGoalsBounds } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsBounds";
-import { humanFitGoalsDirections } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsDirections";
-import { HUMAN_BODY_FIT_PRICE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_PRICE";
-import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/prepareHumanBodyFitFit";
 
 /**
  * Hold the measured meanings of whole-body angle, centre and balance options.

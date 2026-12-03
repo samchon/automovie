@@ -1,9 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionContactFreedom, IAutoMovieMotionContactFreedomRing, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanContactFreedomTwisted } from "./prepareHumanContactFreedomTwisted";
-import { prepareHumanContactFreedomCone } from "./prepareHumanContactFreedomCone";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionContactFreedomRing,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanContactFreedomAcross } from "./humanContactFreedomAcross";
 import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
+import { prepareHumanContactFreedomCone } from "./prepareHumanContactFreedomCone";
+import { prepareHumanContactFreedomTwisted } from "./prepareHumanContactFreedomTwisted";
 
 /*
  * The asked rotation turned by the hand's free turns: what the hand's swing

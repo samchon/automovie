@@ -27,8 +27,6 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-const STANDARD_GRAVITY: number = 9.80665;
-
 /**
  * A launch ends the hand's grip at the release and records the prop leaving
  * from where the hand shows it, on the parabola that reaches the aim.
@@ -117,7 +115,10 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
       nclose(window.end, release / (0.5 + 0.2 + 0.4), 1e-12),
   );
   const record: IAutoMovieMotionPropLaunch = launched(aimed);
-  TestValidator.predicate("release second", nclose(record.time, release, 1e-12));
+  TestValidator.predicate(
+    "release second",
+    nclose(record.time, release, 1e-12),
+  );
   TestValidator.predicate(
     "release point",
     vclose(
@@ -374,6 +375,8 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
     noHold?.kind === "affordance" && noHold.axis === "prop",
   );
 }
+
+const STANDARD_GRAVITY: number = 9.80665;
 
 /*
  * The part's single prepared launch.

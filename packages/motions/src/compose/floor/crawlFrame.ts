@@ -7,14 +7,15 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareCrawlPalms } from "./prepareCrawlPalms";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 
 /*
  * The pieces the crawls on the hands share: where a wrist stands over its flat

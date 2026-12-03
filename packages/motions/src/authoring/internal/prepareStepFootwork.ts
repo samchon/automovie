@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -31,10 +31,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import {
   prepareAdmitHumanLimbReach,
 } from "../../posture/internal/prepareAdmitHumanLimbReach";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 
 export namespace prepareStepFootwork {
@@ -70,12 +70,23 @@ export namespace prepareStepFootwork {
       (time: number, index: number): boolean => index === 0 || time !== required[index - 1],
     );
     const root: ReadVector = (posture): IAutoMovieVector3 => posture.root;
-    const ankle: ReadVector = (posture): IAutoMovieVector3 => goal(posture, side).point;
+    const ankle: ReadVector = (posture): IAutoMovieVector3 => goal(
+      posture,
+      side,
+    ).point;
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
-      AutoMovieMotionHumanPosture.prepareDisplay(context.body, context.entry.pose);
+      AutoMovieMotionHumanPosture.prepareDisplay(
+        context.body,
+        context.entry.pose,
+      );
     const landmarks: readonly IStepKey[] = stops.map((time): IStepKey => {
       const posture: IAutoMovieMotionHumanPosture = read(time);
-      return { type: "stop", time, posture, pose: display({ ...posture, limbs: {} }) };
+      return {
+        type: "stop",
+        time,
+        posture,
+        pose: display({ ...posture, limbs: {} }),
+      };
     });
     for (const leg of SIDES) {
       const admit: ReturnType<typeof prepareAdmitHumanLimbReach> =
@@ -110,7 +121,9 @@ export namespace prepareStepFootwork {
       ({ pose, posture }: IStepKey): IAutoMoviePose =>
         pose ?? display({ ...posture, limbs: {} }),
     );
-    const heading: IAutoMovieQuaternion = humanPostureHeading(context.entry.posture);
+    const heading: IAutoMovieQuaternion = humanPostureHeading(
+      context.entry.posture,
+    );
     const command: string = axis === "by"
       ? "AutoMovieMotionHumanStep.cross"
       : "AutoMovieMotionHumanStep.lunge";
@@ -150,27 +163,33 @@ export namespace prepareStepFootwork {
     }
     for (const leg of SIDES) {
       try {
-        tracks.push(prepareHumanLimbTrack({
-          start: 0,
-          end,
-          body: context.body,
-          limb: `${leg}Leg`,
-          command,
-          ...(context.work === undefined ? {} : { work: context.work }),
-          keys: keys.map(({ type, time, posture }, index): IHumanLimbKey => ({
-            type,
-            time,
-            goal: goal(posture, leg),
-            pose: poses[index]!,
-          })),
-        }));
+        tracks.push(
+          prepareHumanLimbTrack({
+            start: 0,
+            end,
+            body: context.body,
+            limb: `${leg}Leg`,
+            command,
+            ...(context.work === undefined ? {} : { work: context.work }),
+            keys: keys.map(
+              ({ type, time, posture }, index): IHumanLimbKey => ({
+                type,
+                time,
+                goal: goal(posture, leg),
+                pose: poses[index]!,
+              }),
+            ),
+          }),
+        );
       } catch (error: unknown) {
         rethrowReach(error);
       }
     }
 
     const support: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    const contacts: IAutoMovieMotionHumanPreparedContact[] = [plant(support, 0, end)];
+    const contacts: IAutoMovieMotionHumanPreparedContact[] = [
+      plant(support, 0, end),
+    ];
     let settled: number = 0;
     for (const { start, end: land } of swings) {
       if (settled < start) contacts.push(plant(side, settled, start));
@@ -185,17 +204,27 @@ export namespace prepareStepFootwork {
       ends: { kind: "standing" },
     });
     const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-      AutoMovieMotionHumanEvaluator.prepareRead(context.body, { ...part, end, interrupts: {} });
-    const feet = context.body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
+      AutoMovieMotionHumanEvaluator.prepareRead(context.body, {
+        ...part,
+        end,
+        interrupts: {},
+      });
+    const feet = context.body.poseResolution.prepareBones([
+      "leftFoot",
+      "rightFoot",
+    ]);
     for (const { time, posture } of keys) {
       // The exact end of a track is excluded by the evaluator.
       const t: number = time === end ? end - end * Number.EPSILON : time;
-      const shown: IAutoMovieResolvedBones = feet.map(display(
-        sample(t, [], undefined, context.entry.posture),
-      ));
+      const shown: IAutoMovieResolvedBones = feet.map(
+        display(sample(t, [], undefined, context.entry.posture)),
+      );
       for (const leg of SIDES) {
         const actual: IAutoMovieVector3 = shown[AutoMovieEngineBoneIndex[`${leg}Foot`]]!.worldPosition;
-        const miss: number = AutoMovieEngineVector3.distance(actual, goal(posture, leg).point);
+        const miss: number = AutoMovieEngineVector3.distance(
+          actual,
+          goal(posture, leg).point,
+        );
         if (miss > AutoMovieEngineFilmTolerance.SITE)
           refuseReach(`the displayed ${leg} ankle misses its target by ${(1000 * miss).toFixed(1)} mm at ${time.toFixed(3)} s`);
       }
@@ -252,18 +281,22 @@ export namespace prepareStepFootwork {
     keys: readonly IStepKey[],
     value: ReadVector,
   ): AutoMovieEngineMotionKeyCurve.IVectorKey[] {
-    return keys.map(({ type, time, posture }): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-      type,
-      time,
-      value: value(posture),
-    }));
+    return keys.map(
+      ({ type, time, posture }): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+        type,
+        time,
+        value: value(posture),
+      }),
+    );
   }
 
   function prepareVector(keys: readonly IStepKey[], value: ReadVector): ReadTrack {
-    return prepareReadPreparedVector(prepareHumanCurve({
-      type: "vector",
-      keys: vectorKeys(keys, value),
-    }));
+    return prepareReadPreparedVector(
+      prepareHumanCurve({
+        type: "vector",
+        keys: vectorKeys(keys, value),
+      }),
+    );
   }
 
   interface IStepFootwork {

@@ -3,8 +3,8 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPlayWindInstrument,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -76,7 +76,12 @@ function act(
   const p: IAutoMovieMotionHumanPlayWindInstrument.IParams = context.params;
   const side: AutoMovieHumanSide = p.hand ?? "right";
   mouthpiece(context, p.prop);
-  const delay: number = AutoMovieMotionHumanRefusal.Bound.least("delay", p.delay ?? 0, 0, "s");
+  const delay: number = AutoMovieMotionHumanRefusal.Bound.least(
+    "delay",
+    p.delay ?? 0,
+    0,
+    "s",
+  );
   const hold: IAutoMovieMotionHumanPhases.Length =
     p.hold === undefined
       ? { type: "range", range: PLAY }

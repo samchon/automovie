@@ -15,14 +15,15 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { WALK_TICK } from "./WALK_TICK";
 import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import type { IWalkStepFootFlight } from "./IWalkStepFootFlight";
-import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
 import type { IWalkSwingSeamsAdjusted } from "./IWalkSwingSeamsAdjusted";
+import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
+import { WALK_TICK } from "./WALK_TICK";
 
 /*
  * The plant fitter can re-aim an ankle and tip its toes to hold the ground.

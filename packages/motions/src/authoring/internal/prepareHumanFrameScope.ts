@@ -1,8 +1,8 @@
 import {
-  type AutoMovieEngineMotionFrame,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionFrame,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -18,6 +18,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { HumanFrameBefore } from "./HumanFrameBefore";
 import type { HumanFrameDelay } from "./HumanFrameDelay";
 import type { HumanPostureAt } from "./HumanPostureAt";

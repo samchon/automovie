@@ -67,7 +67,9 @@ export function test_engine_film_prepare_auto_movie_flame(): void {
   };
   const sample: ReturnType<typeof AutoMovieEngineFlame.prepareSampleAutoMovieFlame> =
     AutoMovieEngineFlame.prepareSampleAutoMovieFlame({ seed: 7, size });
-  const initial: AutoMovieEngineFlame.ISampleAutoMovieFlameResult = sample(0.75);
+  const initial: AutoMovieEngineFlame.ISampleAutoMovieFlameResult = sample(
+    0.75,
+  );
   initial.mesh.positions[0] = 2;
   size.height = 0.25;
   const positions: number[] = sample(0.75).mesh.positions;

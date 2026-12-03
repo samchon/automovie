@@ -9,9 +9,6 @@ import * as THREE from "three";
 import { buildSceneSoftProps } from "../../../../../packages/render/src/scene/internal/buildSceneSoftProps";
 import { nclose } from "../../internal/predicates";
 
-/** All authored cloth coordinates are exact even after conversion to float32. */
-const CLOTH_TOLERANCE: number = 0;
-
 /**
  * Mount one cloth at its first frame, then update it in place beside a rigid
  * node.
@@ -60,6 +57,9 @@ export function test_render_scene_build_scene_soft_route(): void {
     soft.update([first]),
   );
 }
+
+/** All authored cloth coordinates are exact even after conversion to float32. */
+const CLOTH_TOLERANCE: number = 0;
 
 /** Four vertices of an authored unit square at the given world height. */
 function cloth(

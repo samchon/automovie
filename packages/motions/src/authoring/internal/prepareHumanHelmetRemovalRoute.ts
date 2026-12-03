@@ -2,10 +2,10 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -18,6 +18,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
@@ -71,12 +72,19 @@ function prepareRoute(
       throw refuse("base", "base", context.subject, "the worn helmet moves between entry and capture");
   }
   const socket: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(seated)(wardrobeHands.frame(wear));
+    AutoMovieEngineRigidTransform.prepareCompose(seated)(
+      wardrobeHands.frame(wear),
+    );
   const upward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    socket.rotation, { x: 0, y: -1, z: 0 },
+    socket.rotation,
+    { x: 0, y: -1, z: 0 },
   );
-  const requested: readonly AutoMovieHumanoidBone[] = capture === undefined ? HEAD : UPPER;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, requested)(context.entry.pose);
+  const requested: readonly AutoMovieHumanoidBone[] = capture === undefined
+    ? HEAD
+    : UPPER;
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, requested)(
+    context.entry.pose,
+  );
   const crown: ReturnType<ReturnType<typeof StrikingBody.prepareRegion>> =
     StrikingBody.prepareRegion(context.body, "crown")(bones);
   if (AutoMovieEngineVector3.distance(socket.position, crown.point) > AutoMovieEngineFilmTolerance.SITE ||
@@ -92,7 +100,9 @@ function prepareRoute(
     if (bone !== "head") continue;
     const at: IAutoMovieRigidTransform = project(pose);
     for (const shape of shapes) {
-      const bounds = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(at);
+      const bounds = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+        at,
+      );
       crownHeight = Math.max(crownHeight, -bounds.min.y);
     }
   }
@@ -127,25 +137,38 @@ function certifyLift(
   const separates: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
     AutoMovieEnginePhysics.preparePhysicalShapeGjk(0);
   const body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
-    colliders.flatMap(({ pose, shapes }) => shapes.map(
-      (shape): AutoMovieEnginePhysicsGjkTypes.ISolid =>
+    colliders.flatMap(({ pose, shapes }) =>
+      shapes.map((shape): AutoMovieEnginePhysicsGjkTypes.ISolid =>
         AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
-    ));
+      ),
+    );
   for (const shape of shapes) {
     const place: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid> =
       AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
     const swept: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.physicalShapeGjkCast(place(seated), place(raised), 0);
+      AutoMovieEnginePhysics.physicalShapeGjkCast(
+        place(seated),
+        place(raised),
+        0,
+      );
     let witness: AutoMovieEnginePhysicsGjkTypes.ISolid | null | undefined;
     for (const obstacle of body) {
-      const bound: AutoMovieEnginePhysicsGjkTypes.IBound = distance(swept, obstacle);
+      const bound: AutoMovieEnginePhysicsGjkTypes.IBound = distance(
+        swept,
+        obstacle,
+      );
       if (bound.lower >= floor) continue;
       if (bound.upper >= floor) {
         if (witness === undefined) witness = raisedWitness(swept, upward);
         if (witness !== null && separates(witness, obstacle, upward).lower > 0)
           continue;
       }
-      throw refuse("reach", "prop", prop, "the shell intersects the displayed head or upper body during the lift");
+      throw refuse(
+        "reach",
+        "prop",
+        prop,
+        "the shell intersects the displayed head or upper body during the lift",
+      );
     }
   }
 }
@@ -162,7 +185,10 @@ function raisedWitness(
   // Schulman et al. 2014, Sec. 4.1 and 4.2, signed distance and swept hulls.
   // https://people.eecs.berkeley.edu/~pabbeel/papers/2014-IJRR-trajopt.pdf
   const half: number = AutoMovieEngineFilmTolerance.RIGID / 2;
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(upward, half / 2);
+  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    upward,
+    half / 2,
+  );
   const points: IAutoMovieVector3[] = [];
   for (const point of swept.points) {
     const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(point, shift);
@@ -198,7 +224,10 @@ function refuse(
   reason: string,
 ): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind, axis, value, reason,
+    kind,
+    axis,
+    value,
+    reason,
     fix: "stage a rigid helmet with two reachable side walls on a still wearer",
   });
 }
@@ -206,7 +235,12 @@ function refuse(
 const HEAD: readonly AutoMovieHumanoidBone[] = ["head"];
 
 const UPPER: readonly AutoMovieHumanoidBone[] = [
-  ...HEAD, "neck", "chest", "upperChest", "leftShoulder", "rightShoulder",
+  ...HEAD,
+  "neck",
+  "chest",
+  "upperChest",
+  "leftShoulder",
+  "rightShoulder",
 ];
 
 export { prepareRoute as prepareHumanHelmetRemovalRoute };

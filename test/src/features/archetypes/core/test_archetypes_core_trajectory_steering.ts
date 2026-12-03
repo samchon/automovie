@@ -1,6 +1,6 @@
 import {
-  AutoMovieArchetypeTrajectory,
   AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeTrajectory,
 } from "@automovie/archetypes";
 import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
@@ -56,7 +56,12 @@ export function test_archetypes_core_trajectory_steering(): void {
     return null;
   }
   const stepped: AutoMovieArchetypeRefusal | null = refusal((): void =>
-    AutoMovieArchetypeTrajectory.admitSteering("car", planned(), 1, "is too fast"),
+    AutoMovieArchetypeTrajectory.admitSteering(
+      "car",
+      planned(),
+      1,
+      "is too fast",
+    ),
   );
   TestValidator.equals(
     "a step is refused at its leg",

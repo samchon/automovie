@@ -28,22 +28,22 @@ import type {
 } from "@automovie/interface";
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
+import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { humanFitExteriorPrepare } from "../../posture/internal/humanFitExteriorPrepare";
+import { humanFitVariablesResolution } from "../../posture/internal/humanFitVariablesResolution";
+import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanFitBalanceCentre } from "../../posture/internal/prepareHumanFitBalanceCentre";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMountPush } from "./HumanMountPush";
 import type { prepareMountMaterialSeat } from "./prepareMountMaterialSeat";
 import { prepareMountSeat } from "./prepareMountSeat";
 import { prepareMountTread } from "./prepareMountTread";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
-import { prepareHumanFitBalanceCentre } from "../../posture/internal/prepareHumanFitBalanceCentre";
-import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
-import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import { humanFitVariablesResolution } from "../../posture/internal/humanFitVariablesResolution";
-import { humanFitExteriorPrepare } from "../../posture/internal/humanFitExteriorPrepare";
-import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 
 /*
  * Solve the terminal mounted key in the actual seat and tread frames. The
@@ -171,7 +171,9 @@ export function prepareCoupledMount(
     }));
   // Keep each whole tread as an obstacle. Only its top layer can hold a foot.
   const treadSurfaces = treads.map(({ frame, plate }) => {
-    const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(plate.shape)(plate.pose);
+    const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(plate.shape)(
+      plate.pose,
+    );
     const depth = Math.min(max.y - min.y, prepareCoupledMount.PRECISION);
     return {
       subject: support.subject,
@@ -265,7 +267,9 @@ export function prepareCoupledMount(
 
   const posture = first.posture;
   const shown: IAutoMoviePose = resolve(posture).pose;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(body, subjectBones)(shown);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body, subjectBones)(
+    shown,
+  );
   const pelvisFrame: IAutoMovieRigidTransform = {
     position: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       seatSocket,
@@ -471,7 +475,9 @@ function supportedReach(
       0,
       AutoMovieEngineVector3.dot(difference, difference) - along ** 2,
     );
-    const geometry = (side === "left" ? body.chains.leftLeg : body.chains.rightLeg)
+    const geometry = (side === "left"
+      ? body.chains.leftLeg
+      : body.chains.rightLeg)
       ?.rig?.span?.geometry;
     const [minimum, maximum] = sitPlace.band(body, side);
     const lower =
@@ -560,13 +566,17 @@ function supports(
     prepareCoupledMount.PRECISION,
   );
   if (seat.length === 0) return false;
-  const centre = prepareHumanFitBalanceCentre(body)(preparePoseBones(body)(pose));
+  const centre = prepareHumanFitBalanceCentre(body)(
+    preparePoseBones(body)(pose),
+  );
   return AutoMovieEnginePlanarGeometry.pointInPolygon(
     { x: centre.x, y: centre.z },
-    AutoMovieEngineMath.prepareConvexHull2D()([...seat, ...footholds]).map((point) => ({
-      x: point.x,
-      y: point.z,
-    })),
+    AutoMovieEngineMath.prepareConvexHull2D()([...seat, ...footholds]).map(
+      (point) => ({
+        x: point.x,
+        y: point.z,
+      }),
+    ),
   );
 }
 
@@ -720,7 +730,9 @@ function admitted(
     AutoMovieEngineQuaternion.inverse(frame.rotation),
     AutoMovieEngineVector3.subtract(witness.pointB, frame.position),
   );
-  const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(plate.shape)(plate.pose);
+  const { min, max } = AutoMovieEnginePhysics.preparePhysicalShapeBounds(plate.shape)(
+    plate.pose,
+  );
   const top = {
     x: Math.max(min.x, Math.min(max.x, local.x)),
     y: max.y,

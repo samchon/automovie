@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import {
   prepareHumanColliderPlacementMinima,
 } from "./prepareHumanColliderPlacementMinima";

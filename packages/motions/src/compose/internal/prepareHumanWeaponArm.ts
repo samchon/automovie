@@ -4,13 +4,13 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanWeaponBones } from "./prepareHumanWeaponBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { HUMAN_WEAPON_ENDS } from "./HUMAN_WEAPON_ENDS";
+import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
 import type { IHumanWeaponBonesRead } from "./IHumanWeaponBonesRead";
 import type { IHumanWeaponTableRead } from "./IHumanWeaponTableRead";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
+import { prepareHumanWeaponBones } from "./prepareHumanWeaponBones";
 import { prepareHumanWeaponPosed } from "./prepareHumanWeaponPosed";
-import { HUMAN_WEAPON_ENDS } from "./HUMAN_WEAPON_ENDS";
 
 /*
  * A striking limb as the capsule weapons the performance's joint contact

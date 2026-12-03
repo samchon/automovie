@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanBend, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBend,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
-import { prepareHumanBendSearchContinued } from "./prepareHumanBendSearchContinued";
 import type { IHumanBendWalkSearch } from "./IHumanBendWalkSearch";
 import type { IHumanBendWalkSolved } from "./IHumanBendWalkSolved";
 import { humanBendWalkWalked } from "./humanBendWalkWalked";
+import { prepareHumanBendSearchContinued } from "./prepareHumanBendSearchContinued";
 
 /*
  * One allowed solve continued from a seed, walked while the refinement stops

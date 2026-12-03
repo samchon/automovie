@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { BaseRopeTranslationMotion as Motion } from "./BaseRopeTranslationMotion";
 import {
   HUMAN_BASE_ROPE_TRANSLATION_VELOCITY as VELOCITY,

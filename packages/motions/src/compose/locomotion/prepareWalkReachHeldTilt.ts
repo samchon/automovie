@@ -17,16 +17,6 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * solve settles its lowering on (`walkReach.ground`'s `tilt`).
  */
 
-interface ITiltResult {
-  rotation: IAutoMovieQuaternion;
-  hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
-}
-
-interface ITiltTrunk {
-  pitch: number;
-  roll: number;
-}
-
 /*
  * A pelvis tilted with the trunk about the hips, as
  * `HumanTrunkPose.pivot` tilts a posture: the hips bone stays and
@@ -83,4 +73,14 @@ export function prepareWalkReachHeldTilt(
       hips: { left: tilted(joints.left), right: tilted(joints.right) },
     };
   };
+}
+
+interface ITiltResult {
+  rotation: IAutoMovieQuaternion;
+  hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
+}
+
+interface ITiltTrunk {
+  pitch: number;
+  roll: number;
 }

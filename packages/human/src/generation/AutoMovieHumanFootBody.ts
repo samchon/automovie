@@ -68,14 +68,23 @@ export namespace AutoMovieHumanFootBody {
         station,
       );
       function local(p: AutoMovieVector3Tuple): Vec2 {
-        const r: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.sub(p, line.origin);
+        const r: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.sub(
+          p,
+          line.origin,
+        );
 
-        return [AutoMovieHumanFootGeometry.dot(r, frame.v), AutoMovieHumanFootGeometry.dot(r, frame.u)];
+        return [
+          AutoMovieHumanFootGeometry.dot(r, frame.v),
+          AutoMovieHumanFootGeometry.dot(r, frame.u),
+        ];
       }
       function world(q: Vec2): AutoMovieVector3Tuple {
         return AutoMovieHumanFootGeometry.plus(
           line.origin,
-          AutoMovieHumanFootGeometry.plus(AutoMovieHumanFootGeometry.scale(frame.v, q[0]), AutoMovieHumanFootGeometry.scale(frame.u, q[1])),
+          AutoMovieHumanFootGeometry.plus(
+            AutoMovieHumanFootGeometry.scale(frame.v, q[0]),
+            AutoMovieHumanFootGeometry.scale(frame.u, q[1]),
+          ),
         );
       }
       const C: Vec2 = local(
@@ -232,7 +241,10 @@ export namespace AutoMovieHumanFootBody {
     };
   }
 
-  interface IOfPinchesResult { dorsal: number; plantar: number }
+  interface IOfPinchesResult {
+    dorsal: number;
+    plantar: number;
+  }
 }
 
 type Vec2 = AutoMovieVector2Tuple;

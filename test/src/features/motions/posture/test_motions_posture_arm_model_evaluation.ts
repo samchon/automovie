@@ -9,15 +9,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { nclose } from "../../internal/nclose";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
 import {
   prepareHumanArmTrajectoryInvalid,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryInvalid";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
+import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { nclose } from "../../internal/nclose";
 
 /**
  * The bind rotations are identities and all geometry is collinear. Budget 64
@@ -296,9 +296,9 @@ function readMaterialAfterRemoteKnot(
   const turningWrist: number[][] = [...stillWrist];
   turningWrist[4] = fixture.zero();
   turningWrist[4]![6] = 45;
-  prepareHumanArmTrajectoryEvaluate(context, [true, true, false, false, false])([
-    stillWrist,
-  ]);
+  prepareHumanArmTrajectoryEvaluate(context, [true, true, false, false, false])(
+    [stillWrist],
+  );
   TestValidator.equals("a stationary edge prepares no curve", preparations, 0);
 
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =

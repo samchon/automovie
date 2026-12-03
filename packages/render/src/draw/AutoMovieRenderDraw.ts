@@ -138,7 +138,9 @@ export namespace AutoMovieRenderDraw {
     cell: Pick<IAutoMovieCaptureCell, "time" | "view" | "request">,
     plan: IPlanDrawCallPlan,
   ): IAutoMovieDrawCall {
-    const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(cell.view);
+    const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
+      cell.view,
+    );
     return {
       seconds: cell.time.seconds,
       view: cell.view,
@@ -234,7 +236,9 @@ export namespace AutoMovieRenderDraw {
       seconds,
     );
     const shown: IAutoMoviePlaybackLayer | null =
-      layers === null ? null : AutoMovieEnginePlayback.playbackShownLayer(layers);
+      layers === null
+        ? null
+        : AutoMovieEnginePlayback.playbackShownLayer(layers);
     return {
       layers,
       shown,
@@ -362,7 +366,12 @@ export namespace AutoMovieRenderDraw {
     let entryIndex: number | null = null;
     async function seek(at: number): Promise<number | null> {
       const plan = AutoMovieRenderDraw.planPicture(name, scene, at);
-      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(name, scene, plan.placed, at);
+      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+        name,
+        scene,
+        plan.placed,
+        at,
+      );
       entryIndex = plan.placed?.entry ?? null;
       if (producer !== undefined) {
         const entry: IAutoMoviePlaybackEntry | undefined =
@@ -427,7 +436,9 @@ export namespace AutoMovieRenderDraw {
     subject: IAutoMovieRenderDrawScene,
     read: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[],
   ): IAutoMovieRenderDrawScene {
-    const props: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(subject.scene);
+    const props: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(
+      subject.scene,
+    );
     let closed: boolean = false;
     return {
       ...subject,
@@ -900,7 +911,9 @@ async function drawCall(
   }
 
   // 2. A fitted view's framing over the call's seconds.
-  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(call.view);
+  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
+    call.view,
+  );
   const fitted: boolean =
     view.type === "named" && scene.views?.[view.name] === undefined;
   const bounds: IAutoMovieRenderViewerSubjectBounds | null =

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type createScenicContainer } from "./internal/createScenicContainer";
 import { ScenicContainerConstruction } from "./internal/ScenicContainerConstruction";
+import { type createScenicContainer } from "./internal/createScenicContainer";
 
 /** Constructs a closed plank coffer with a full rectangular support on its lid. */
 export namespace AutoMovieArchetypePlankCoffer {

@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -36,7 +39,10 @@ export async function test_motions_everyday_historical_standing_brace_plan(): Pr
   const braced: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanStandingTransitions.braceForImpact(entry);
   const impact: IAutoMovieMotionHumanPrepared =
-    AutoMovieMotionHumanEveryday.brace({ ...entry, params: { kind: "impact" } });
+    AutoMovieMotionHumanEveryday.brace({
+      ...entry,
+      params: { kind: "impact" },
+    });
   const set: number = second(braced, "set");
   assert.ok(nclose(set, second(impact, "set")));
   assert.ok(nclose(set, 0.5));
@@ -53,7 +59,9 @@ export async function test_motions_everyday_historical_standing_brace_plan(): Pr
   }
   const midSwing: readonly string[] = bearing(set / 2);
   assert.equal(midSwing.length, 1);
-  const front: AutoMovieHumanSide = midSwing[0] === "leftFoot" ? "left" : "right";
+  const front: AutoMovieHumanSide = midSwing[0] === "leftFoot"
+    ? "left"
+    : "right";
   const rear: AutoMovieHumanSide = front === "left" ? "right" : "left";
   assert.deepEqual(midSwing, [`${front}Foot`]);
   assert.deepEqual(
@@ -64,7 +72,10 @@ export async function test_motions_everyday_historical_standing_brace_plan(): Pr
   );
 
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, braced);
-  const display = AutoMovieMotionHumanPosture.prepareDisplay(body, entry.entry.pose);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(
+    body,
+    entry.entry.pose,
+  );
   function pose(t: number): IAutoMoviePose {
     return display(read(t, [], undefined, entry.entry.posture));
   }
@@ -73,7 +84,15 @@ export async function test_motions_everyday_historical_standing_brace_plan(): Pr
   const frontIndex: number = AutoMovieEngineBoneIndex[`${front}Foot`];
   const rearIndex: number = AutoMovieEngineBoneIndex[`${rear}Foot`];
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
-  assert.ok(vclose(to[frontIndex]!.worldPosition, from[frontIndex]!.worldPosition, tolerance));
+  assert.ok(
+    vclose(
+      to[frontIndex]!.worldPosition,
+      from[frontIndex]!.worldPosition,
+      tolerance,
+    ),
+  );
   const backward: number = from[rearIndex]!.worldPosition.z - to[rearIndex]!.worldPosition.z;
-  assert.ok(nclose(backward, 0.3 * (body.measure.thigh + body.measure.shank), tolerance));
+  assert.ok(
+    nclose(backward, 0.3 * (body.measure.thigh + body.measure.shank), tolerance),
+  );
 }

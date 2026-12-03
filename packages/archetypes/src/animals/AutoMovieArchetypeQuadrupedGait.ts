@@ -318,20 +318,6 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     };
   }
 
-  interface IContactRow {
-    speed: number;
-    stride: number;
-    deviation: number;
-    fore: number;
-    hind: number;
-    separateHind: boolean;
-  }
-
-  function prepareBlend(from: number, to: number): (share: number) => number {
-    const span: number = to - from;
-    return (share) => from + span * share;
-  }
-
   /**
    * Reads a foot's touchdown as a fraction of the stride.
    *
@@ -373,5 +359,19 @@ export namespace AutoMovieArchetypeQuadrupedGait {
 
     /** The gait's greatest speed at the height, metres per second. */
     maximum: number;
+  }
+
+  interface IContactRow {
+    speed: number;
+    stride: number;
+    deviation: number;
+    fore: number;
+    hind: number;
+    separateHind: boolean;
+  }
+
+  function prepareBlend(from: number, to: number): (share: number) => number {
+    const span: number = to - from;
+    return (share) => from + span * share;
   }
 }

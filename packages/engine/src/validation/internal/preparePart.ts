@@ -3,6 +3,7 @@ import type {
   IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
 import type { IPreparedPart } from "./IPreparedPart";
 

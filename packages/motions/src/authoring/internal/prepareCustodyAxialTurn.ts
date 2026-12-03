@@ -30,13 +30,6 @@ import { humanFrameScope } from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 
-interface IWindow {
-  start: number;
-  end: number;
-  through: number;
-  motionEnd: number;
-}
-
 /** Turn a held prop's axis on the spot by laying the wrist about its pivot. */
 export function prepareCustodyAxialTurn(
   context: IAutoMovieMotionHumanActionContext,
@@ -46,7 +39,10 @@ export function prepareCustodyAxialTurn(
   { start, end, through, motionEnd }: IWindow,
 ): IAutoMovieMotionHumanPreparedPart {
   const { prop, side }: IAutoMovieMotionHumanHeld.IHeld = held;
-  const site: IAutoMovieAffordance = humanRegripSite(context.prop(prop).prop, id);
+  const site: IAutoMovieAffordance = humanRegripSite(
+    context.prop(prop).prop,
+    id,
+  );
   const under: ReturnType<typeof prepareHumanBeneath> =
     prepareHumanBeneath(context, motionEnd);
   const wrist: ReturnType<typeof humanFrameScope.prepareLink> =
@@ -66,13 +62,19 @@ export function prepareCustodyAxialTurn(
     });
   const turn: (angle: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(
-      AutoMovieEngineQuaternion.rotateVector(axis.rotation, { x: 1, y: 0, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(axis.rotation, {
+        x: 1,
+        y: 0,
+        z: 0,
+      }),
     );
   const pivot: IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.prepareLocalPoint(hand)(axis.position);
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(context.body);
-  const times: readonly number[] = through > end ? [start, end, through] : [start, end];
+  const times: readonly number[] = through > end
+    ? [start, end, through]
+    : [start, end];
   const bases: readonly IAutoMovieMotionHumanPosture[] =
     times.map((time: number): IAutoMovieMotionHumanPosture =>
       time === start ? initial : under(time),
@@ -80,8 +82,9 @@ export function prepareCustodyAxialTurn(
   const keys: readonly IHumanLimbKey[] = times.map(
     (time: number, index: number): IHumanLimbKey => {
       const base: IAutoMovieMotionHumanPosture = bases[index]!;
-      const rotation: IAutoMovieQuaternion = time === start ? hand.rotation :
-        AutoMovieEngineQuaternion.multiply(turn(degrees), hand.rotation);
+      const rotation: IAutoMovieQuaternion = time === start
+        ? hand.rotation
+        : AutoMovieEngineQuaternion.multiply(turn(degrees), hand.rotation);
       return {
         type: "stop",
         time,
@@ -119,7 +122,9 @@ export function prepareCustodyAxialTurn(
   const lay: ReturnType<typeof prepareLayPreparedLimb> =
     prepareLayPreparedLimb(context.body, track);
   for (const [index, key] of keys.entries()) {
-    const shown: IAutoMovieRigidTransform = wrist(lay(key.time, [], bases[index]!));
+    const shown: IAutoMovieRigidTransform = wrist(
+      lay(key.time, [], bases[index]!),
+    );
     const error: number = AutoMovieEngineVector3.distance(
       AutoMovieEngineRigidTransform.preparePoint(shown)(pivot),
       axis.position,
@@ -141,4 +146,11 @@ export function prepareCustodyAxialTurn(
       });
   }
   return prepareHumanPart({ tracks: [track] });
+}
+
+interface IWindow {
+  start: number;
+  end: number;
+  through: number;
+  motionEnd: number;
 }

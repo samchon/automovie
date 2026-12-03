@@ -13,6 +13,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanGripChain } from "./prepareHumanGripChain";
 
 /*

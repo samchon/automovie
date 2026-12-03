@@ -39,7 +39,9 @@ export function test_engine_soft_body_boundary_continuation(): void {
     ...empty(2),
     anchors: [{ particle: 0, position: { x, y: 1, z: 0 } }],
   });
-  const run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(empty(0));
+  const run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(
+    empty(0),
+  );
   const independent: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration =
     begin(empty(0));
   const tolerance: number = 1e-12;

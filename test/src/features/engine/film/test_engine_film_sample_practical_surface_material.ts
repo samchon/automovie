@@ -32,15 +32,30 @@ export function test_engine_film_sample_practical_surface_material(): void {
   TestValidator.equals(
     "right-owned key boundaries support reverse seeks",
     [0, 0.25, 0.5, 0.75, 0.25, 1].map((t: number) =>
-      AutoMovieEnginePractical.samplePracticalSurfaceMaterial(shot, "speaker", "lamp", t),
+      AutoMovieEnginePractical.samplePracticalSurfaceMaterial(
+        shot,
+        "speaker",
+        "lamp",
+        t,
+      ),
     ),
     ["dark", "dark", "lit", "lit", "dark", undefined],
   );
   TestValidator.equals(
     "track names both an instance and a part",
     [
-      AutoMovieEnginePractical.samplePracticalSurfaceMaterial(shot, "spare", "lamp", 0.5),
-      AutoMovieEnginePractical.samplePracticalSurfaceMaterial(shot, "speaker", "case", 0.5),
+      AutoMovieEnginePractical.samplePracticalSurfaceMaterial(
+        shot,
+        "spare",
+        "lamp",
+        0.5,
+      ),
+      AutoMovieEnginePractical.samplePracticalSurfaceMaterial(
+        shot,
+        "speaker",
+        "case",
+        0.5,
+      ),
     ],
     [undefined, undefined],
   );

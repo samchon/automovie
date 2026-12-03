@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,13 +7,13 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { crawlFrame } from "./crawlFrame";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
 import { prepareHumanPosturePreparationRigid } from "../../posture/internal/prepareHumanPosturePreparationRigid";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { crawlFrame } from "./crawlFrame";
 
 /*
  * Solve the crawl's trunk pitch with the hip joints at a fixed world point and

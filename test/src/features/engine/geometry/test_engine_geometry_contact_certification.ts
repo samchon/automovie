@@ -1,11 +1,10 @@
-import assert from "node:assert/strict";
-
 import { AutoMovieEngineMotionBound } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieResolveContactEventsAffinePath,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
 
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -78,10 +77,10 @@ export function test_engine_geometry_contact_certification(): void {
   assert.equal(uncertain.issues[0]?.window.end, 1.5);
   assert.equal(clearPrefix.value.sample(1.5), undefined);
 
-  const coincident = geometry.value.preparePaths(
-    moving,
-    { ...fixed, origin: pose(1) },
-  );
+  const coincident = geometry.value.preparePaths(moving, {
+    ...fixed,
+    origin: pose(1),
+  });
   assert.ok(coincident.success);
   const overlap = coincident.value.first({ start: 0.5, end: 1 });
   assert.ok(overlap.type === "hits");

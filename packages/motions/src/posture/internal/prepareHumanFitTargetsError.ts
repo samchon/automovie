@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { HumanFitTargetsErrorAxesItem } from "./HumanFitTargetsErrorAxesItem";
 
 /*
@@ -9,8 +13,8 @@ export function prepareHumanFitTargetsError(
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   if (target.bound !== undefined && target.bound < 0)
     return (): IAutoMovieVector3 => {
-      throw new Error("A point bound must be nonnegative metres");
-    };
+    throw new Error("A point bound must be nonnegative metres");
+  };
   const axes: readonly HumanFitTargetsErrorAxesItem[] = target.axes ?? ["x", "y", "z"];
   const x: boolean = axes.includes("x");
   const y: boolean = axes.includes("y");

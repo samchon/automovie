@@ -1,10 +1,11 @@
 import {
-  HumanMediumWalk
-} from "../../../../../packages/motions/src/carrier/internal/HumanMediumWalk";
-import {
-  AutoMovieMotionHumanRefusal
+  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  HumanMediumWalk,
+} from "../../../../../packages/motions/src/carrier/internal/HumanMediumWalk";
 
 /**
  * Check each medium's measured anatomical depth limit.

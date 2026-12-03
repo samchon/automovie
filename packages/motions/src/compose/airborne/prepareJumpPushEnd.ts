@@ -6,17 +6,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { jumpPush } from "./jumpPush";
-import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
-import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
+import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
+import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
+import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
+import { jumpPush } from "./jumpPush";
 
 /*
  * The raw end of the planted push, shared with the airborne initial state. All
@@ -72,7 +72,11 @@ export function prepareJumpPushEnd(
   );
   // The push writer's own rule at its end, read at the hip the planted leg
   // stands from (`prepareJumpPushStanding`), so the end meets the push it ends.
-  const asked: number = Math.min(props.supportPitch, 0, -jumpPush.JUMP_PUSH_HEEL);
+  const asked: number = Math.min(
+    props.supportPitch,
+    0,
+    -jumpPush.JUMP_PUSH_HEEL,
+  );
   const ankle: IAutoMovieVector3 = pivot(asked).ankle;
   const contact: IAutoMovieVector3 = prepareHumanFootOffset(
     props.body,

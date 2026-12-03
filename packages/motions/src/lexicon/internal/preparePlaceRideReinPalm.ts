@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanMountRider,
@@ -7,11 +10,11 @@ import type {
 } from "@automovie/interface";
 
 import {
-  preparePlaceHumanHandSurface,
-} from "../../posture/internal/preparePlaceHumanHandSurface";
-import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import type { IPreparedRideReinPalm } from "./IPreparedRideReinPalm";
 
 /*

@@ -6,10 +6,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
-import type { ISteppingFootStep as IStep } from "./ISteppingFootStep";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { ISteppingFootSide as ISide } from "./ISteppingFootSide";
+import type { ISteppingFootStep as IStep } from "./ISteppingFootStep";
 import { prepareRangeSteppingFootSide as prepareSide } from "./prepareRangeSteppingFootSide";
 
 /*

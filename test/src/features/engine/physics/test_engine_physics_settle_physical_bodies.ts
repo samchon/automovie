@@ -15,9 +15,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 
-/** Two seconds at 120 Hz. */
-const DURATION: number = 2;
-
 /**
  * A passive body that stays still settles (`AutoMovieEnginePhysicalSimulation
  * .compute`, `IAutoMoviePhysicalSimulationInput.IInput.settleDuration`): its
@@ -215,6 +212,9 @@ export async function test_engine_physics_settle_physical_bodies(): Promise<void
     },
   );
 }
+
+/** Two seconds at 120 Hz. */
+const DURATION: number = 2;
 
 /**
  * The unturned box's scene with a kinematic 0.4 m arm at its height 1 m to its

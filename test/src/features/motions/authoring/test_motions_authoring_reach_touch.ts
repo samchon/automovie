@@ -6,20 +6,24 @@ import {
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReachGoalStage,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -102,10 +106,17 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
       parts: [touching],
     });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-  const posture = read(phases.time("contact"), [], undefined, context.entry.posture);
+  const posture = read(
+    phases.time("contact"),
+    [],
+    undefined,
+    context.entry.posture,
+  );
   const pose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
   const surface = HumanHand.prepareFrameRead(body, "right", "palm", "relaxed");
-  const bones = body.poseResolution.prepareBones(surface.requiredBones()).map(pose);
+  const bones = body.poseResolution.prepareBones(surface.requiredBones()).map(
+    pose,
+  );
   const palm = surface.read(bones).point;
   const miss: number = AutoMovieEngineVector3.distance(palm, point);
   TestValidator.predicate(

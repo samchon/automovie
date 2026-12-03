@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /* Check the actual ankle and material sole at the rig's angular resolution. */
 export function prepareFixedSeatGrounded(
@@ -43,7 +43,10 @@ export function prepareFixedSeatGrounded(
       const sole: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         ankle,
         AutoMovieEngineVector3.subtract(
-          AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, goal.contact),
+          AutoMovieEngineQuaternion.rotateVector(
+            foot.worldRotation,
+            goal.contact,
+          ),
           AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
         ),
       );

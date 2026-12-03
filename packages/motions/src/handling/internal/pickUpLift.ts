@@ -16,17 +16,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import { prepareBendLowerStance } from "../../compose/internal/prepareBendLowerStance";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { prepareBendLowerSolve } from "../../everyday/internal/prepareBendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { pickUpPosture } from "./pickUpPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * The body that carries a pick up's lift, and the judgement of the lift.

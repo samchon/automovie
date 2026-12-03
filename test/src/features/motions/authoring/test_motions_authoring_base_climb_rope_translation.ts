@@ -44,34 +44,53 @@ export async function test_motions_authoring_base_climb_rope_translation(): Prom
   const { at, body, rope, line, route, placed, continued, grip, tolerance } = await ropeFixture();
   const entry = continued(placed(at, route, ["right"])).entry;
   const rate = { x: 0.09, y: 0, z: -0.04 };
-  const motion = AutoMovieMotionHumanBase.ropeTranslation({ frame: rope.frame, velocity: rate });
+  const motion = AutoMovieMotionHumanBase.ropeTranslation({
+    frame: rope.frame,
+    velocity: rate,
+  });
   const rail: IAutoMovieMotionHumanProp = { ...rope, motion };
   const climb = { route, hands: ["right"] as const };
   const missing = AutoMovieMotionHumanBase.measureClimb(
-    motionActionContext(body, {}, {
-      base: entry.base, pose: entry.pose, posture: entry.posture, supports: entry.supports,
-      props: [{ ...rail, motion: (t) => motion(t) }],
-    }),
+    motionActionContext(
+      body,
+      {},
+      {
+        base: entry.base,
+        pose: entry.pose,
+        posture: entry.posture,
+        supports: entry.supports,
+        props: [{ ...rail, motion: (t) => motion(t) }],
+      },
+    ),
     climb,
   );
   assert.ok(!missing.success);
   assert.equal(missing.axis, "route.line");
   const boarding = AutoMovieMotionHumanBase.measureClimb(
-    motionActionContext(body, {}, { props: [rail] }), climb,
+    motionActionContext(body, {}, { props: [rail] }),
+    climb,
   );
   assert.ok(!boarding.success);
   assert.equal(boarding.axis, "base");
   const unheld = AutoMovieMotionHumanBase.measureClimb(
-    motionActionContext(body, {}, {
-      base: entry.base, pose: entry.pose, posture: entry.posture,
-      supports: entry.supports.filter(({ part }) => part !== "rightHand"), props: [rail],
-    }),
+    motionActionContext(
+      body,
+      {},
+      {
+        base: entry.base,
+        pose: entry.pose,
+        posture: entry.posture,
+        supports: entry.supports.filter(({ part }) => part !== "rightHand"),
+        props: [rail],
+      },
+    ),
     climb,
   );
   assert.ok(!unheld.success);
   assert.equal(unheld.axis, "route.line");
   const unknownRise = AutoMovieMotionHumanBase.measureClimb(at, {
-    ...climb, route: { ...route, rise: NaN },
+    ...climb,
+    route: { ...route, rise: NaN },
   });
   assert.ok(!unknownRise.success);
   assert.equal(unknownRise.axis, "route.rise");
@@ -150,28 +169,40 @@ export async function test_motions_authoring_base_climb_rope_translation(): Prom
     const begin = contact.start * display.end;
     const finish = contact.end * display.end;
     const station = socket("rightHand", begin);
-    check(Math.hypot(station.x - line.x, station.z - line.z) <= tolerance,
-      `the hand takes the line at ${begin} s`);
+    check(
+      Math.hypot(station.x - line.x, station.z - line.z) <= tolerance,
+      `the hand takes the line at ${begin} s`,
+    );
     for (const u of [0.13, 0.38, 0.79]) {
       const time = begin + (finish - begin) * u;
-      check(vclose(socket("rightHand", time), station, tolerance),
-        `the grip holds its material station at ${time} s`);
+      check(
+        vclose(socket("rightHand", time), station, tolerance),
+        `the grip holds its material station at ${time} s`,
+      );
     }
     if (previous !== undefined) {
       const leaves = previous.end;
       const release = leaves * display.end;
       const t = (release + begin) / 2;
       const hand = socket("rightHand", t);
-      check(release < begin && Math.hypot(hand.x - line.x, hand.z - line.z) > tolerance,
-        `the hand releases and clears the line at ${t} s`);
+      check(
+        release < begin && Math.hypot(hand.x - line.x, hand.z - line.z) > tolerance,
+        `the hand releases and clears the line at ${t} s`,
+      );
       for (const foot of ["leftFoot", "rightFoot"] as const) {
         const windows = display.contacts.filter(({ part }) => part === foot);
         // Support may end on the key where the hand closes. It must cover
         // the whole release gap up to that transfer.
         if (!windows.some(({ start, end }) => start <= leaves && contact.start <= end))
           failures.push(`${foot} does not cover release [${leaves}, ${contact.start}) with ${JSON.stringify(windows.map(({ start, end }) => [start, end]))}`);
-        check(vclose(socket(foot, (3 * release + begin) / 4), socket(foot, (release + 3 * begin) / 4), tolerance),
-          `${foot} holds its material station from ${release} s until ${begin} s`);
+        check(
+          vclose(
+            socket(foot, (3 * release + begin) / 4),
+            socket(foot, (release + 3 * begin) / 4),
+            tolerance,
+          ),
+          `${foot} holds its material station from ${release} s until ${begin} s`,
+        );
       }
     }
     previous = contact;
@@ -179,8 +210,10 @@ export async function test_motions_authoring_base_climb_rope_translation(): Prom
   const heldAt = display.end - tail / 8;
   const first = socket("rightHand", delay / 2);
   const last = socket("rightHand", heldAt);
-  check(nclose(last.y - first.y, route.rise, tolerance),
-    `the terminal station rises by the authored ${route.rise} m, measured ${last.y - first.y} m`);
+  check(
+    nclose(last.y - first.y, route.rise, tolerance),
+    `the terminal station rises by the authored ${route.rise} m, measured ${last.y - first.y} m`,
+  );
   for (const part of ["rightHand", "leftFoot", "rightFoot"] as const)
     check(vclose(socket(part, heldAt), socket(part, display.end - tail / 2), tolerance),
       `${part} follows the bar through the authored tail`);
@@ -196,8 +229,14 @@ export async function test_motions_authoring_base_climb_rope_translation(): Prom
     const point = part === "rightHand" ? grip("right", pose) :
       pose[AutoMovieEngineBoneIndex[part === "leftFoot" ? "leftToes" : "rightToes"]]!.worldPosition;
     const prop = bar(film);
-    check(vclose(prop.position, AutoMovieEngineVector3.addScaled(rope.frame.position, rate, film), tolerance),
-      `the bar follows its authored translation at film second ${film}`);
+    check(
+      vclose(
+        prop.position,
+        AutoMovieEngineVector3.addScaled(rope.frame.position, rate, film),
+        tolerance,
+      ),
+      `the bar follows its authored translation at film second ${film}`,
+    );
     return AutoMovieEngineVector3.subtract(point, prop.position);
   }
 }

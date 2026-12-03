@@ -1,4 +1,7 @@
-import { AutoMovieEngineHingedArmSwivel, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKeyframeSearch,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -11,30 +14,30 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
-import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
-import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
-import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
-import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
-import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
-import { prepareTrajectoryHumanElbowPathSeed } from "./prepareTrajectoryHumanElbowPathSeed";
+import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
+import type { ITrajectoryLimbSwivelsPrepare } from "./ITrajectoryLimbSwivelsPrepare";
+import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "./TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
+import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
+import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
+import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
+import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { prepareTrajectoryHumanElbowPathSeed } from "./prepareTrajectoryHumanElbowPathSeed";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
 } from "./prepareTrajectoryLimbSwivelKnotsBetween";
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
 } from "./prepareTrajectoryLimbSwivelKnotsRates";
-import type { ITrajectoryLimbSwivelsPrepare } from "./ITrajectoryLimbSwivelsPrepare";
-import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
-import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "./TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
+import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
+import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
 import { trajectorySwivelStridesAfter } from "./trajectorySwivelStridesAfter";
 
 /*
@@ -464,11 +467,7 @@ export function trajectoryLimbSwivelsSwivels(
     let refused: boolean = before.refused;
     while (m >= 2) {
       const j: number = last.index + m;
-      const expected: Places<IAutoMovieSwivelSeed> = predicted(
-        prior,
-        last,
-        j,
-      );
+      const expected: Places<IAutoMovieSwivelSeed> = predicted(prior, last, j);
       const { posture, input }: IRead = reads[j - k]!;
       const trial: IFit | undefined = tried(j, posture, last.knot, m);
       const miss: number =

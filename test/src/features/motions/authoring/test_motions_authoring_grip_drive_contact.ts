@@ -31,17 +31,24 @@ import { GripGeometryFixture } from "./internal/GripGeometryFixture";
  */
 export async function test_motions_authoring_grip_drive_contact(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entered: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const entered: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
     entered.entry.pose,
   )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-  const prop: IAutoMovieMotionHumanProp = GripDriveFixture.hingedRail(shoulder.x);
+  const prop: IAutoMovieMotionHumanProp = GripDriveFixture.hingedRail(
+    shoulder.x,
+  );
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
     { props: [prop] },
   );
-  const phases: IAutoMovieMotionHumanPhases = GripGeometryFixture.phasesOf(context);
+  const phases: IAutoMovieMotionHumanPhases = GripGeometryFixture.phasesOf(
+    context,
+  );
   const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.drive(
     context,
     {

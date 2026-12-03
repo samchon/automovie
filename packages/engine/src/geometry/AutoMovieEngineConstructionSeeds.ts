@@ -332,7 +332,10 @@ export namespace AutoMovieEngineConstructionSeeds {
         const hostJet: IAutoMovieSolidSurface.IJet | null =
           AutoMovieEngineSolidDomain.jet(host, next[1], next[2]);
         if (partJet === null || hostJet === null) continue;
-        const residual: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(partJet.p, hostJet.p);
+        const residual: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+          partJet.p,
+          hostJet.p,
+        );
         const distance: number = AutoMovieEngineSolidVector.norm(residual);
         if (distance > gap * Math.sqrt(1 - 2 * DECREASE * weight)) continue;
         x = next;
@@ -399,7 +402,9 @@ export namespace AutoMovieEngineConstructionSeeds {
         const at: IAutoMovieSolidSurface.IJet | null =
           AutoMovieEngineSolidDomain.jet(surface, u, v);
         if (at === null) continue;
-        const d: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(at.p, p));
+        const d: number = AutoMovieEngineSolidVector.norm(
+          AutoMovieEngineSolidVector.sub(at.p, p),
+        );
         if (d < distance) {
           distance = d;
           best = [u, v];

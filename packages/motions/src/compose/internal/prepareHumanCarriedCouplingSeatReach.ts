@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCouplingPoseStood";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Where a hand carries at, upright at the origin facing +Z: the shoulder's

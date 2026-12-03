@@ -57,11 +57,15 @@ import { vclose } from "../../internal/vclose";
 export async function test_motions_authoring_reach_thread_sock(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const wearer: IAutoMovieMotionHumanPerformer = {
-    subject: "wearer", body, at: origin, yaw: 0,
+    subject: "wearer",
+    body,
+    at: origin,
+    yaw: 0,
     proficiency: { type: "level", level: "trained" },
   };
   const sit = {
-    name: "seat", params: {},
+    name: "seat",
+    params: {},
     template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
       const measured = AutoMovieMotionHumanBase.prepareSeating(context, {
         seat: {
@@ -70,19 +74,30 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
             y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
             z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
           },
-          yaw: 0, depth: 0.45,
+          yaw: 0,
+          depth: 0.45,
         },
       });
       const phases = AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "sitting", length: measured.end, fixed: true, event: false }],
+        phases: [
+          { name: "sitting", length: measured.end, fixed: true, event: false },
+        ],
       });
-      return AutoMovieMotionHumanAuthoring.prepare(context, { phases, base: measured.part, parts: [] });
+      return AutoMovieMotionHumanAuthoring.prepare(context, {
+        phases,
+        base: measured.part,
+        parts: [],
+      });
     },
   };
-  const neutral: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "held sock", performers: [wearer], props: [],
-    composition: AutoMovieMotionHumanChain.subject(wearer.subject).play(sit).node,
-  });
+  const neutral: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance(
+    {
+      seed: "held sock",
+      performers: [wearer],
+      props: [],
+      composition: AutoMovieMotionHumanChain.subject(wearer.subject).play(sit).node,
+    },
+  );
   const start: number = neutral.end;
   const seated: IAutoMovieResolvedBones = neutral.bones(wearer.subject)(start);
   const hip: IAutoMovieVector3 = seated[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
@@ -90,13 +105,31 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
   const ankle: IAutoMovieVector3 = seated[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
   const radius: number = (vector.distance(hip, knee) + vector.distance(knee, ankle)) * 0.91;
   const lift: number = 0.19;
-  const forward: number = Math.sqrt(radius ** 2 - (ankle.y + lift - hip.y) ** 2 - (ankle.x - hip.x) ** 2);
-  const finalAnkle: IAutoMovieVector3 = { x: ankle.x, y: ankle.y + lift, z: hip.z + forward };
-  const finalToe: IAutoMovieVector3 = vector.add(finalAnkle, vector.subtract(socket(seated, body, "toeLeft"), ankle));
+  const forward: number = Math.sqrt(
+    radius ** 2 - (ankle.y + lift - hip.y) ** 2 - (ankle.x - hip.x) ** 2,
+  );
+  const finalAnkle: IAutoMovieVector3 = {
+    x: ankle.x,
+    y: ankle.y + lift,
+    z: hip.z + forward,
+  };
+  const finalToe: IAutoMovieVector3 = vector.add(
+    finalAnkle,
+    vector.subtract(socket(seated, body, "toeLeft"), ankle),
+  );
   const tilt: number = 7.5;
-  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(tilt);
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
-  const centre: IAutoMovieVector3 = vector.addScaled(finalToe, axis, -0.88 * body.measure.footLength);
+  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    tilt,
+  );
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    { x: 0, y: 0, z: 1 },
+  );
+  const centre: IAutoMovieVector3 = vector.addScaled(
+    finalToe,
+    axis,
+    -0.88 * body.measure.footLength,
+  );
   const frame: IAutoMovieRigidTransform = { position: centre, rotation };
   const project: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
     AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
@@ -112,7 +145,11 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
   const dwell: number = end - start - clear;
   const transportDuration: number = 1.2;
   const speed: number = 0.015625;
-  const grip: IAutoMovieVector3 = socket(neutral.bones(wearer.subject)(0), body, "gripRight");
+  const grip: IAutoMovieVector3 = socket(
+    neutral.bones(wearer.subject)(0),
+    body,
+    "gripRight",
+  );
   const rings: readonly ISockRing[] = [
     { depth: 0, width: 0.132, height: 0.203 },
     { depth: 0.11, width: 0.131, height: 0.20 },
@@ -121,10 +158,14 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
   ];
 
   function sew(sections: readonly ISockRing[]): ISockFixture {
-    const positions: IAutoMovieVector3[] = sections.flatMap(({ depth: z, width, height }): IAutoMovieVector3[] => [
-      place({ x: -width, y: -height, z }), place({ x: width, y: -height, z }),
-      place({ x: width, y: height, z }), place({ x: -width, y: height, z }),
-    ]);
+    const positions: IAutoMovieVector3[] = sections.flatMap(
+      ({ depth: z, width, height }): IAutoMovieVector3[] => [
+        place({ x: -width, y: -height, z }),
+        place({ x: width, y: -height, z }),
+        place({ x: width, y: height, z }),
+        place({ x: -width, y: height, z }),
+      ],
+    );
     const indices: number[] = [];
     for (let ring: number = 0; ring < sections.length - 1; ++ring) {
       for (let vertex: number = 0; vertex < 4; ++vertex) {
@@ -137,14 +178,21 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
     indices.push(cap, cap + 1, cap + 2, cap, cap + 2, cap + 3);
     const marker: IAutoMovieVector3 = positions[2]!;
     const helper: IAutoMovieMotionHumanPerformer = {
-      ...wearer, subject: "holder", at: vector.subtract(marker, grip),
+      ...wearer,
+      subject: "holder",
+      at: vector.subtract(marker, grip),
     };
     const corner: IAutoMovieVector3 = positions[3]!;
     const guide: IAutoMovieMotionHumanProp = {
-      subject: "fabric-guide", frame: { position: corner, rotation: identity }, points: {},
+      subject: "fabric-guide",
+      frame: { position: corner, rotation: identity },
+      points: {},
       motion(time: number): IAutoMovieRigidTransform {
         const push: number = 0.007 * Math.min(1, Math.max(0, (time - start) / clear));
-        return { position: place({ ...project(corner), y: sections[0]!.height - push }), rotation: identity };
+        return {
+          position: place({ ...project(corner), y: sections[0]!.height - push }),
+          rotation: identity,
+        };
       },
     };
     const anchors: IAutoMovieSoftAnchor[] = positions.map((_, particle): IAutoMovieSoftAnchor => ({
@@ -156,16 +204,34 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
       } : {}),
     }));
     return {
-      helper, guide,
+      helper,
+      guide,
       sock: {
-        subject: "sock", frame: { position: origin, rotation: identity }, points: {},
+        subject: "sock",
+        frame: { position: origin, rotation: identity },
+        points: {},
         soft: {
-          type: "indexed-cloth", version: 1, id: "knit-sock", units: "meter",
-          rest: positions.flatMap(vector.toTuple), mass: positions.map((): number => 0.004),
-          indices, rims: { cuff: 2 }, anchors, states: [], colliders: [], wind: null, selfCollision: false,
+          type: "indexed-cloth",
+          version: 1,
+          id: "knit-sock",
+          units: "meter",
+          rest: positions.flatMap(vector.toTuple),
+          mass: positions.map((): number => 0.004),
+          indices,
+          rims: { cuff: 2 },
+          anchors,
+          states: [],
+          colliders: [],
+          wind: null,
+          selfCollision: false,
           solver: {
-            fixedStepDuration: dt, gravity: { x: 0, y: -2, z: 0 }, drag: 0.06,
-            iterations: 4, stretchCompliance: 0.004, referenceSpeed: 0.025, maxSteps: 256,
+            fixedStepDuration: dt,
+            gravity: { x: 0, y: -2, z: 0 },
+            drag: 0.06,
+            iterations: 4,
+            stretchCompliance: 0.004,
+            referenceSpeed: 0.025,
+            maxSteps: 256,
           },
         },
       },
@@ -180,36 +246,54 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
   ): AutoMovieMotionHumanPerformance {
     const particles = source?.soft(sock.subject);
     const holding = AutoMovieMotionHumanChain.subject(helper.subject).play({
-      name: "hold", params: {},
+      name: "hold",
+      params: {},
       template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
         const phases = AutoMovieMotionHumanPhases.sequence(context, {
           phases: [{ name: "hold", length: end, fixed: true, event: false }],
         });
         return AutoMovieMotionHumanAuthoring.prepare(context, {
-          phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [],
+          phases,
+          base: AutoMovieMotionHumanBase.entered(context, { phases }),
+          parts: [],
         });
       },
     });
-    const helperTrack = withdraw ? holding.play({
-      name: "withdraw", params: {},
-      template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
-        const phases = AutoMovieMotionHumanPhases.sequence(context, {
-          phases: [
-            { name: "withdraw", length: 1, fixed: true, event: false },
-            { name: "point", length: 0.2, fixed: true, event: false },
-          ],
-        });
-        const shoulder: IAutoMovieVector3 = vector.add(helper.at,
-          neutral.bones(wearer.subject)(0)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition);
-        const raised = AutoMovieMotionHumanReach.point(context, {
-          phases, times: { point: "point" }, side: "right",
-          target: { type: "world", transform: { position: { ...shoulder, z: shoulder.z + 0.9 }, rotation: identity } },
-        });
-        return AutoMovieMotionHumanAuthoring.prepare(context, {
-          phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [raised],
-        });
-      },
-    }) : holding;
+    const helperTrack = withdraw
+      ? holding.play({
+          name: "withdraw",
+          params: {},
+          template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
+            const phases = AutoMovieMotionHumanPhases.sequence(context, {
+              phases: [
+                { name: "withdraw", length: 1, fixed: true, event: false },
+                { name: "point", length: 0.2, fixed: true, event: false },
+              ],
+            });
+            const shoulder: IAutoMovieVector3 = vector.add(
+              helper.at,
+              neutral.bones(wearer.subject)(0)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+            );
+            const raised = AutoMovieMotionHumanReach.point(context, {
+              phases,
+              times: { point: "point" },
+              side: "right",
+              target: {
+                type: "world",
+                transform: {
+                  position: { ...shoulder, z: shoulder.z + 0.9 },
+                  rotation: identity,
+                },
+              },
+            });
+            return AutoMovieMotionHumanAuthoring.prepare(context, {
+              phases,
+              base: AutoMovieMotionHumanBase.entered(context, { phases }),
+              parts: [raised],
+            });
+          },
+        })
+      : holding;
     const threading = AutoMovieMotionHumanChain.subject(wearer.subject).play(sit).play({
       name: "thread", params: {},
       template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
@@ -262,15 +346,26 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
       },
     });
     return new AutoMovieMotionHumanPerformance({
-      seed: "held sock", performers: [wearer, helper], props: [sock, guide],
-      composition: AutoMovieEngineComposition.parallel(helperTrack.node, wearerTrack.node),
+      seed: "held sock",
+      performers: [wearer, helper],
+      props: [sock, guide],
+      composition: AutoMovieEngineComposition.parallel(
+        helperTrack.node,
+        wearerTrack.node,
+      ),
     });
   }
 
   const findings: string[] = [];
-  const narrow: ISockFixture = sew([{ ...rings[0]!, width: 0.022 }, ...rings.slice(1)]);
+  const narrow: ISockFixture = sew([
+    { ...rings[0]!, width: 0.022 },
+    ...rings.slice(1),
+  ]);
   const shallow: ISockFixture = sew(rings.slice(0, 2));
-  for (const [name, variant] of [["narrow cuff", narrow], ["shallow toe cap", shallow]] as const) {
+  for (const [name, variant] of [
+    ["narrow cuff", narrow],
+    ["shallow toe cap", shallow],
+  ] as const) {
     const staged: AutoMovieMotionHumanPerformance = perform(variant);
     try {
       perform(variant, staged);
@@ -288,8 +383,15 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
   try {
     film = perform(garment, before);
   } catch (error) {
-    const fitted: unknown = error instanceof AutoMovieMotionHumanRefusal ? error.value : undefined;
-    throw new Error([...findings, String(error), JSON.stringify({ hip, knee, ankle, finalAnkle, centre, fitted })].join("\n"), { cause: error });
+    const fitted: unknown = error instanceof AutoMovieMotionHumanRefusal
+      ? error.value
+      : undefined;
+    throw new Error(
+      [...findings, String(error), JSON.stringify({ hip, knee, ankle, finalAnkle, centre, fitted })].join(
+        "\n",
+      ),
+      { cause: error },
+    );
   }
   const show = film.bones(wearer.subject);
   const holder = film.bones(garment.helper.subject);
@@ -297,16 +399,28 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
   const source = before.soft(garment.sock.subject);
   const readRim = film.softRim(garment.sock.subject, "cuff");
   const site: number = AutoMovieEngineFilmTolerance.SITE;
-  const footShapes = body.colliders.segments.flatMap(({ bone, offset, rotation, shapes }) => {
-    if (bone !== "leftFoot" && bone !== "leftToes") return [];
-    const index: number = AutoMovieEngineBoneIndex[bone];
-    return shapes.map((shape) => ({
-      bone, index, local: { position: offset, rotation },
-      bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-      clearance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
-    }));
-  });
-  const samples: number[] = [start, start + ready, start + opening, start + clear, end];
+  const footShapes = body.colliders.segments.flatMap(
+    ({ bone, offset, rotation, shapes }) => {
+      if (bone !== "leftFoot" && bone !== "leftToes") return [];
+      const index: number = AutoMovieEngineBoneIndex[bone];
+      return shapes.map((shape) => ({
+        bone,
+        index,
+        local: { position: offset, rotation },
+        bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+        clearance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+          shape,
+        ),
+      }));
+    },
+  );
+  const samples: number[] = [
+    start,
+    start + ready,
+    start + opening,
+    start + clear,
+    end,
+  ];
   for (let i: number = 1; i < 48; ++i) samples.push(start + (end - start) * i / 48);
   for (const time of samples) {
     const posed: IAutoMovieResolvedBones = show(time);
@@ -330,8 +444,12 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
     if (time >= start + clear && (heel.z <= 0 || toe.z >= rings[rings.length - 1]!.depth))
       findings.push(`the heel or toe is outside the sock chamber at ${time} s`);
     for (const piece of footShapes) {
-      const bone: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(posed[piece.index]!);
-      const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(bone)(piece.local);
+      const bone: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+        posed[piece.index]!,
+      );
+      const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(bone)(
+        piece.local,
+      );
       const clearance = piece.clearance(pose);
       if (rim.some((point, index): boolean => clearance(point, rim[(index + 1) % rim.length]!) <= 0))
         findings.push(`${piece.bone} intersects the actual cuff at ${time} s`);
@@ -347,16 +465,26 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
   const domain: IAutoMovieMotionHumanProp.ISoftDomain | undefined = garment.sock.soft;
   assert.ok(domain !== undefined && !("lattice" in domain));
   const transferTime: number = film.end;
-  const transferred: AutoMovieMotionHumanPerformance = perform({
-    ...garment,
-    sock: {
-      ...garment.sock,
-      soft: {
-        ...domain,
-        cuffHandoff: { at: transferTime, rim: "cuff", anchors: ["seam-2"], wearer: wearer.subject, side: "left" },
+  const transferred: AutoMovieMotionHumanPerformance = perform(
+    {
+      ...garment,
+      sock: {
+        ...garment.sock,
+        soft: {
+          ...domain,
+          cuffHandoff: {
+            at: transferTime,
+            rim: "cuff",
+            anchors: ["seam-2"],
+            wearer: wearer.subject,
+            side: "left",
+          },
+        },
       },
     },
-  }, before, true);
+    before,
+    true,
+  );
   const transferredBones = transferred.bones(wearer.subject);
   const transferredHolder = transferred.bones(garment.helper.subject);
   const transferredCloth = transferred.soft(garment.sock.subject);
@@ -367,24 +495,44 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
   const incomingFoot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
     show(transferTime)[AutoMovieEngineBoneIndex.leftFoot]!,
   );
-  const offset: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(incomingFoot)(incomingPin);
+  const offset: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(incomingFoot)(
+    incomingPin,
+  );
   const heldTime: number = transferred.end;
   if (vector.distance(socket(transferredHolder(heldTime), body, "gripRight"), incomingPin) <= 2 * site)
     findings.push("the assistant did not leave the cuff after ownership changed");
-  const outOfOrder: readonly number[] = [heldTime, transferTime, transferTime - domain.solver.fixedStepDuration / 2, heldTime];
+  const outOfOrder: readonly number[] = [
+    heldTime,
+    transferTime,
+    transferTime - domain.solver.fixedStepDuration / 2,
+    heldTime,
+  ];
   for (const time of outOfOrder) {
     const particles: readonly number[] = transferredCloth(time);
-    const previous: readonly number[] = time < transferTime ? read(time) : beforeRelease;
+    const previous: readonly number[] = time < transferTime
+      ? read(time)
+      : beforeRelease;
     if (!particles.every((value, index): boolean => nclose(value, previous[index]!, transferTolerance)))
       findings.push(`the material moved across the ownership seam at ${time} s`);
     if (time < transferTime) continue;
     const posed: IAutoMovieResolvedBones = transferredBones(time);
-    const foot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(posed[AutoMovieEngineBoneIndex.leftFoot]!);
-    const expected: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(foot)(offset);
+    const foot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+      posed[AutoMovieEngineBoneIndex.leftFoot]!,
+    );
+    const expected: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(foot)(
+      offset,
+    );
     if (!vclose(transferredRim(time)[0]!, expected, transferTolerance) ||
         !vclose(socket(posed, body, "heelLeft"), socket(show(transferTime), body, "heelLeft"), transferTolerance))
       findings.push(`the cuff or heel did not hold the placed ankle frame at ${time} s`);
-    verifyClothClearance(particles, domain.indices, posed, body, time, findings);
+    verifyClothClearance(
+      particles,
+      domain.indices,
+      posed,
+      body,
+      time,
+      findings,
+    );
   }
 
   const carryCue = { of: "wearing", event: "carry" } as const;
@@ -394,23 +542,46 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
       ...garment.sock,
       soft: {
         ...domain,
-        cuffHandoff: { at, rim: "cuff", anchors: ["seam-2"], wearer: wearer.subject, side: "left", motion: "constant-velocity" },
+        cuffHandoff: {
+          at,
+          rim: "cuff",
+          anchors: ["seam-2"],
+          wearer: wearer.subject,
+          side: "left",
+          motion: "constant-velocity",
+        },
       },
     },
   });
-  const moving: AutoMovieMotionHumanPerformance = perform(cuff(carryCue), before, true, "linear");
+  const moving: AutoMovieMotionHumanPerformance = perform(
+    cuff(carryCue),
+    before,
+    true,
+    "linear",
+  );
   assert.equal(moving.time(carryCue), transferTime);
   const movingBones = moving.bones(wearer.subject);
   const movingHolder = moving.bones(garment.helper.subject);
   const movingCloth = moving.soft(garment.sock.subject);
   const movingRim = moving.softRim(garment.sock.subject, "cuff");
   const exactPin: IAutoMovieVector3 = movingRim(transferTime)[0]!;
-  const holdingHand = moving.preparePerformer(garment.helper.subject).prepareBones(["rightHand"]);
-  const heldAtSeam: IAutoMovieVector3 = socket(holdingHand(transferTime), body, "gripRight");
+  const holdingHand = moving.preparePerformer(garment.helper.subject).prepareBones(
+    ["rightHand"],
+  );
+  const heldAtSeam: IAutoMovieVector3 = socket(
+    holdingHand(transferTime),
+    body,
+    "gripRight",
+  );
   if (!vector.equals(exactPin, heldAtSeam) || !vector.equals(exactPin, transferredRim(transferTime)[0]!))
     findings.push(`the translating seam changed the holder's exact first native target: ${JSON.stringify({ exactPin, heldAtSeam, stationaryPin: transferredRim(transferTime)[0] })}`);
   const finalCloth: readonly number[] = movingCloth(moving.end);
-  const filmTimes: number[] = [moving.end, transferTime, transferTime - dt / 2, transferTime + dt / 2];
+  const filmTimes: number[] = [
+    moving.end,
+    transferTime,
+    transferTime - dt / 2,
+    transferTime + dt / 2,
+  ];
   for (let frame: number = 1; frame / 24 < moving.end - transferTime; ++frame)
     filmTimes.push(transferTime + frame / 24);
   filmTimes.push(moving.end, transferTime, moving.end);
@@ -418,13 +589,23 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
     const particles: readonly number[] = movingCloth(time);
     const posed: IAutoMovieResolvedBones = movingBones(time);
     const pin: IAutoMovieVector3 = movingRim(time)[0]!;
-    const hand: IAutoMovieVector3 = socket(movingHolder(time), body, "gripRight");
+    const hand: IAutoMovieVector3 = socket(
+      movingHolder(time),
+      body,
+      "gripRight",
+    );
     if (time <= transferTime && (!particles.every((value, i): boolean => nclose(value, read(time)[i]!, transferTolerance)) ||
         !vclose(pin, hand, transferTolerance)))
       findings.push(`the translating transfer altered the incoming material at ${time} s`);
     if (time < transferTime) continue;
-    const foot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(posed[AutoMovieEngineBoneIndex.leftFoot]!);
-    const displacement: IAutoMovieVector3 = { x: speed * (time - transferTime), y: 0, z: 0 };
+    const foot: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+      posed[AutoMovieEngineBoneIndex.leftFoot]!,
+    );
+    const displacement: IAutoMovieVector3 = {
+      x: speed * (time - transferTime),
+      y: 0,
+      z: 0,
+    };
     if (!vclose(foot.position, vector.add(incomingFoot.position, displacement), transferTolerance) ||
         !qclose(foot.rotation, incomingFoot.rotation) ||
         !vclose(pin, vector.add(incomingPin, displacement), transferTolerance) ||
@@ -433,14 +614,31 @@ export async function test_motions_authoring_reach_thread_sock(): Promise<void> 
     if (time === moving.end && (vector.distance(pin, hand) <= 2 * site ||
         !particles.every((value, i): boolean => nclose(value, finalCloth[i]!, transferTolerance))))
       findings.push("the withdrawing holder retained the cuff or a repeated seek changed the native cloth");
-    verifyClothClearance(particles, domain.indices, posed, body, time, findings);
+    verifyClothClearance(
+      particles,
+      domain.indices,
+      posed,
+      body,
+      time,
+      findings,
+    );
   }
   const refused = (axis: string, reason: string): ((error: unknown) => boolean) =>
     (error): boolean => error instanceof AutoMovieMotionHumanRefusal &&
       error.kind === "affordance" && error.axis === `sock.soft.cuffHandoff.${axis}` && error.reason.includes(reason);
-  assert.throws(() => perform(cuff({ ...carryCue, offset: dt / 2 }), undefined, true, "linear"), refused("at", "native cloth step"));
-  assert.throws(() => perform(cuff(carryCue), undefined, true, "accelerating"), refused("wearer", "constant-velocity display"));
-  assert.throws(() => perform(cuff(carryCue), undefined, true, "jump"), refused("at", "incoming ankle"));
+  assert.throws(
+    () =>
+      perform(cuff({ ...carryCue, offset: dt / 2 }), undefined, true, "linear"),
+    refused("at", "native cloth step"),
+  );
+  assert.throws(
+    () => perform(cuff(carryCue), undefined, true, "accelerating"),
+    refused("wearer", "constant-velocity display"),
+  );
+  assert.throws(
+    () => perform(cuff(carryCue), undefined, true, "jump"),
+    refused("at", "incoming ankle"),
+  );
   await assert.rejects(
     moving.simulate({ start: transferTime + 0.2, end: transferTime + 0.4, subjects: [wearer.subject], released: [wearer.subject] }, { kind: "simulated" }),
     (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
@@ -467,25 +665,47 @@ function verifyClothClearance(
   });
   const skin: number = AutoMovieEngineFilmTolerance.REFINEMENT / 2;
   for (let face: number = 0; face < indices.length; face += 3) {
-    const vertices: IAutoMovieVector3[] = indices.slice(face, face + 3).map((particle): IAutoMovieVector3 => ({
-      x: particles[3 * particle]!, y: particles[3 * particle + 1]!, z: particles[3 * particle + 2]!,
-    }));
+    const vertices: IAutoMovieVector3[] = indices.slice(face, face + 3).map(
+      (particle): IAutoMovieVector3 => ({
+        x: particles[3 * particle]!,
+        y: particles[3 * particle + 1]!,
+        z: particles[3 * particle + 2]!,
+      }),
+    );
     const centre: IAutoMovieVector3 = vector.mean(vertices);
     const [a, b, c] = vertices;
-    const normal: IAutoMovieVector3 = vector.normalize(vector.cross(vector.subtract(b!, a!), vector.subtract(c!, a!)));
-    const prism = AutoMovieEnginePhysicalHullFaces.build(vertices.flatMap((point): IAutoMovieVector3[] => {
-      const local: IAutoMovieVector3 = vector.subtract(point, centre);
-      return [vector.addScaled(local, normal, skin), vector.addScaled(local, normal, -skin)];
-    }));
+    const normal: IAutoMovieVector3 = vector.normalize(
+      vector.cross(vector.subtract(b!, a!), vector.subtract(c!, a!)),
+    );
+    const prism = AutoMovieEnginePhysicalHullFaces.build(
+      vertices.flatMap((point): IAutoMovieVector3[] => {
+        const local: IAutoMovieVector3 = vector.subtract(point, centre);
+        return [
+          vector.addScaled(local, normal, skin),
+          vector.addScaled(local, normal, -skin),
+        ];
+      }),
+    );
     const cloth = AutoMovieEnginePhysics.prepareShapeContact({
-      id: "cuff-face", material: "cloth", kind: "hull",
-      transform: { position: origin, rotation: identity }, points: prism.vertices, hull: { ...prism, buried: 0 },
+      id: "cuff-face",
+      material: "cloth",
+      kind: "hull",
+      transform: { position: origin, rotation: identity },
+      points: prism.vertices,
+      hull: { ...prism, buried: 0 },
     });
-    const facePose: IAutoMovieRigidTransform = { position: centre, rotation: identity };
+    const facePose: IAutoMovieRigidTransform = {
+      position: centre,
+      rotation: identity,
+    };
     const faceBounds: IAutoMoviePropBox = cloth.bounds(facePose);
     for (const { bone, pose, geometry } of solids) {
       const distance: number = AutoMovieEnginePhysics.readShapePairContact(
-        geometry, cloth, pose, facePose, [geometry.bounds(pose), faceBounds],
+        geometry,
+        cloth,
+        pose,
+        facePose,
+        [geometry.bounds(pose), faceBounds],
       ).distance;
       if (distance <= 0) findings.push(`${bone} overlaps cloth face ${face / 3} at ${time} s by ${-distance} m`);
     }

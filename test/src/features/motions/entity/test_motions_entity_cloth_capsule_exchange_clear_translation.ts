@@ -40,7 +40,10 @@ export function test_motions_entity_cloth_capsule_exchange_clear_translation(): 
   const clear: IPlan = prepare({ ...far, playback: "clear-translation" });
   const tolerance: number = 1e-12;
   const mid: number = start + 1 / 8;
-  const [a, b]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(clear, mid);
+  const [a, b]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(
+    clear,
+    mid,
+  );
   TestValidator.predicate(
     "the placed capsule translates from the opening velocity at an off-grid second",
     vclose(held.prop.pose(mid).root.position, far.from.position, tolerance) &&
@@ -71,7 +74,10 @@ export function test_motions_entity_cloth_capsule_exchange_clear_translation(): 
     ...far,
     start: roundedStart,
     pins: far.pins.slice(0, 2),
-    domain: { ...far.domain, solver: { ...far.domain.solver, fixedStepDuration: 3 / 5 } },
+    domain: {
+      ...far.domain,
+      solver: { ...far.domain.solver, fixedStepDuration: 3 / 5 },
+    },
     playback: "clear-translation",
   });
   TestValidator.predicate(
@@ -81,8 +87,19 @@ export function test_motions_entity_cloth_capsule_exchange_clear_translation(): 
       vclose(rounded.prop.pose(rounded.prop.end).root.position, { x: -9 / 5, y: 0, z: 0 }, tolerance),
   );
 
-  refuses({ ...far, rotation: { axis: { x: 0, y: 1, z: 0 }, momentOfInertia: 1 }, playback: "clear-translation" }, "$input.playback");
-  refuses({ ...props, playback: "clear-translation" }, "$input.playback", "capsule contact projection");
+  refuses(
+    {
+      ...far,
+      rotation: { axis: { x: 0, y: 1, z: 0 }, momentOfInertia: 1 },
+      playback: "clear-translation",
+    },
+    "$input.playback",
+  );
+  refuses(
+    { ...props, playback: "clear-translation" },
+    "$input.playback",
+    "capsule contact projection",
+  );
 
   const tangent: IExchange = {
     ...props,
@@ -93,9 +110,17 @@ export function test_motions_entity_cloth_capsule_exchange_clear_translation(): 
   const tangentHeld: IPlan = prepare(tangent);
   TestValidator.predicate(
     "the default step departs from an opening tangent without a projection",
-    vclose(tangentHeld.at(tangentHeld.prop.end).propVelocity, tangent.velocity, tolerance),
+    vclose(
+      tangentHeld.at(tangentHeld.prop.end).propVelocity,
+      tangent.velocity,
+      tolerance,
+    ),
   );
-  refuses({ ...tangent, playback: "clear-translation" }, "$input.playback", "separation unproven");
+  refuses(
+    { ...tangent, playback: "clear-translation" },
+    "$input.playback",
+    "separation unproven",
+  );
 
   const pins: readonly IAutoMovieSoftBodyResolvedAnchor[] = [
     { particle: 1, position: { x: 2, y: 0, z: -1 } },
@@ -116,5 +141,9 @@ export function test_motions_entity_cloth_capsule_exchange_clear_translation(): 
       nclose(poles(discrete, discrete.prop.end)[0].y, 1, tolerance) &&
       vclose(discrete.at(discrete.prop.end).propVelocity, crossing.velocity, tolerance),
   );
-  refuses({ ...crossing, playback: "clear-translation" }, "$input.playback", "separation unproven");
+  refuses(
+    { ...crossing, playback: "clear-translation" },
+    "$input.playback",
+    "separation unproven",
+  );
 }

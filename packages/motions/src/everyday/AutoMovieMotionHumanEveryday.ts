@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanEffectorBack,
@@ -28,11 +28,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../authoring/AutoMovieMotionHumanBearing";
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
@@ -44,9 +44,9 @@ import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose"
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { STAND_SECONDS } from "../compose/locomotion/STAND_SECONDS";
 import { STAND_SETTLE } from "../compose/locomotion/STAND_SETTLE";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { gesture as gesturing } from "./internal/gesture";
 import { sit as sitting } from "./internal/sit";
 
@@ -125,7 +125,12 @@ export namespace AutoMovieMotionHumanEveryday {
           },
           {
             name: "contact",
-            length: AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s"),
+            length: AutoMovieMotionHumanRefusal.Bound.above(
+              "hold",
+              hold,
+              0,
+              "s",
+            ),
             fixed: true,
             still: true,
           },
@@ -385,7 +390,9 @@ export namespace AutoMovieMotionHumanEveryday {
       AutoMovieMotionHumanBase.prepareSeating(context, context.params);
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "sit", length: seating.end, fixed: true, event: false }],
+        phases: [
+          { name: "sit", length: seating.end, fixed: true, event: false },
+        ],
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases: { ...phases, events: () => [] },
@@ -467,15 +474,17 @@ export namespace AutoMovieMotionHumanEveryday {
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [AutoMovieMotionHumanTrace.swipe(context, {
-        phases,
-        at: ["touchIn", "touchOut"],
-        travel: ["approach", "withdrawn"],
-        side: hand,
-        screen: { type: "site", entity: prop, site: screen },
-        from,
-        to,
-      })],
+      parts: [
+        AutoMovieMotionHumanTrace.swipe(context, {
+          phases,
+          at: ["touchIn", "touchOut"],
+          travel: ["approach", "withdrawn"],
+          side: hand,
+          screen: { type: "site", entity: prop, site: screen },
+          from,
+          to,
+        }),
+      ],
       decisive: "touchOut",
       interrupts: AutoMovieMotionHumanCut.table({
         rows: [{ target: "any", window: { start: "withdrawn", end: 1 } }],

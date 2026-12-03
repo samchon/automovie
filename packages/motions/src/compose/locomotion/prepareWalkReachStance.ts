@@ -12,60 +12,30 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkLegRise } from "./prepareWalkLegRise";
-import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareWalkLegLean } from "./prepareWalkLegLean";
-import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
-import { prepareWalkLegTrailing } from "./prepareWalkLegTrailing";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import type { IWalkReachStance } from "./IWalkReachStance";
+import { WALK_FOOT_STANCE_STRIKE } from "./WALK_FOOT_STANCE_STRIKE";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
-import { WALK_FOOT_STANCE_STRIKE } from "./WALK_FOOT_STANCE_STRIKE";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
-import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
-import type { IWalkReachStance } from "./IWalkReachStance";
 import { WALK_REACH_STANCE_EASE } from "./WALK_REACH_STANCE_EASE";
+import { WALK_REACH_STANCE_SETTLED } from "./WALK_REACH_STANCE_SETTLED";
+import { WALK_REACH_STANCE_SIDE } from "./WALK_REACH_STANCE_SIDE";
 import { WALK_REACH_STANCE_STILL } from "./WALK_REACH_STANCE_STILL";
 import { WALK_REACH_STANCE_TOES_DOWN } from "./WALK_REACH_STANCE_TOES_DOWN";
-import { WALK_REACH_STANCE_SETTLED } from "./WALK_REACH_STANCE_SETTLED";
 import { WALK_REACH_STANCE_TRAIL } from "./WALK_REACH_STANCE_TRAIL";
-import { WALK_REACH_STANCE_SIDE } from "./WALK_REACH_STANCE_SIDE";
-
-/*
- * A heel-strike stance's forefoot rocker, prepared on its first hip.
- */
-interface IHandover {
-  /*
-   * The flat foot's ankle, world metres.
-   */
-  flat: IAutoMovieVector3;
-
-  /*
-   * The leg's length, hip to ankle, metres: the reach the flat foot must lie
-   * within.
-   */
-  span: number;
-
-  /*
-   * The foot pitched about its ball, degrees negative heel up.
-   */
-  at: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement;
-
-  /*
-   * The pitch the heel rises to under a hip from a flat foot.
-   */
-  rise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number;
-
-  /*
-   * The ball in the foot's frame, the contact while the heel is up.
-   */
-  contact: IAutoMovieVector3;
-}
+import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
+import { prepareWalkLegLean } from "./prepareWalkLegLean";
+import { prepareWalkLegRise } from "./prepareWalkLegRise";
+import { prepareWalkLegTrailing } from "./prepareWalkLegTrailing";
 
 /*
  * Prepare a scheduled stance while its hip varies in the root's height solve:
@@ -395,6 +365,37 @@ export function prepareWalkReachStance(
       };
     };
   };
+}
+
+/*
+ * A heel-strike stance's forefoot rocker, prepared on its first hip.
+ */
+interface IHandover {
+  /*
+   * The flat foot's ankle, world metres.
+   */
+  flat: IAutoMovieVector3;
+
+  /*
+   * The leg's length, hip to ankle, metres: the reach the flat foot must lie
+   * within.
+   */
+  span: number;
+
+  /*
+   * The foot pitched about its ball, degrees negative heel up.
+   */
+  at: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement;
+
+  /*
+   * The pitch the heel rises to under a hip from a flat foot.
+   */
+  rise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number;
+
+  /*
+   * The ball in the foot's frame, the contact while the heel is up.
+   */
+  contact: IAutoMovieVector3;
 }
 
 /*

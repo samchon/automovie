@@ -1,23 +1,11 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
+import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
-
-/*
- * The greatest chord error of a timing grid interval, metres: a tenth of a
- * millimetre, below the contact tolerance (`contact.point`).
- */
-const HUMAN_TRACE_PATH_PRECISION: number = 1e-4;
-
-/*
- * The greatest share by which a rate or acceleration may pass its limit
- * between TOPP-RA's gridpoints.
- */
-const HUMAN_TRACE_PATH_OVERSHOOT: number = 0.02;
 
 /*
  * Time a path through its via points under one limit box, rest to rest, and
@@ -91,6 +79,18 @@ export function humanTracePathTime(
   };
 }
 
+/*
+ * The greatest chord error of a timing grid interval, metres: a tenth of a
+ * millimetre, below the contact tolerance (`contact.point`).
+ */
+const HUMAN_TRACE_PATH_PRECISION: number = 1e-4;
+
+/*
+ * The greatest share by which a rate or acceleration may pass its limit
+ * between TOPP-RA's gridpoints.
+ */
+const HUMAN_TRACE_PATH_OVERSHOOT: number = 0.02;
+
 interface ITraceSection {
   first: number;
   last: number;
@@ -110,11 +110,15 @@ export namespace humanTracePathTime {
     for (let k: number = 1; k + 1 < points.length; ++k)
       if (on[k]! && (!on[k - 1]! || !on[k + 1]!)) cuts.push(k);
     cuts.push(points.length - 1);
-    return cuts.slice(1).map((last: number, i: number): ITraceSection => ({
-      first: cuts[i]!,
-      last,
-      surface: on.slice(cuts[i]!, last + 1).every((lies: boolean): boolean => lies),
-    }));
+    return cuts.slice(1).map(
+      (last: number, i: number): ITraceSection => ({
+        first: cuts[i]!,
+        last,
+        surface: on.slice(cuts[i]!, last + 1).every(
+          (lies: boolean): boolean => lies,
+        ),
+      }),
+    );
   }
 }
 

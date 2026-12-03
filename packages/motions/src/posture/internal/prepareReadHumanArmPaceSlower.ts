@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
 
 /*

@@ -1,6 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+
 import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
+import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 
 /*
  * Index prepared swings by each footfall's place in its foot's schedule.

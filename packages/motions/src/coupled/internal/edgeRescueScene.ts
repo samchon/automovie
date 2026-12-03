@@ -16,11 +16,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * The edge rescue's shared scene, the same for both roles: the lip and the

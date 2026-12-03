@@ -8,28 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeModelSweep } from "../../internal/archetypeModelSweep";
 
-/** An inch, metres, as the sources state their figures. */
-const IN: number = 0.0254;
-
-/** A pound, kilograms. */
-const LB: number = 0.45359237;
-
-/**
- * A tyre's outer diameter from its size, metres, worked here: the rim plus
- * twice the width times the aspect ratio.
- */
-function tyre(width: number, aspect: number, rim: number): number {
-  return rim * IN + (2 * width * aspect) / 100000;
-}
-
-/** A vehicle's built figures for some dimensions, in order. */
-function figures(
-  dimensions: Readonly<Partial<Record<string, number>>>,
-  names: readonly string[],
-): number[] {
-  return names.map((n: string): number => dimensions[n]!);
-}
-
 /**
  * A vehicle is one read model whole: every seed's figures are all one model's,
  * never a mix of two, and every model appears.
@@ -203,4 +181,26 @@ export function test_archetype_vehicle_models(): void {
     ]),
     [],
   );
+}
+
+/** An inch, metres, as the sources state their figures. */
+const IN: number = 0.0254;
+
+/** A pound, kilograms. */
+const LB: number = 0.45359237;
+
+/**
+ * A tyre's outer diameter from its size, metres, worked here: the rim plus
+ * twice the width times the aspect ratio.
+ */
+function tyre(width: number, aspect: number, rim: number): number {
+  return rim * IN + (2 * width * aspect) / 100000;
+}
+
+/** A vehicle's built figures for some dimensions, in order. */
+function figures(
+  dimensions: Readonly<Partial<Record<string, number>>>,
+  names: readonly string[],
+): number[] {
+  return names.map((n: string): number => dimensions[n]!);
 }

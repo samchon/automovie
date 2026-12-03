@@ -1,7 +1,10 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
+import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkPoseRoom } from "./prepareHumanTrunkPoseRoom";
 
 /*
@@ -17,7 +20,9 @@ export function prepareHumanTrunkPoseTwistRoom(
   weights: Readonly<IHumanTrunkPoseSpinal>,
 ): (posture: IAutoMovieMotionHumanPosture, sign: number) => number {
   const spine: ((present: number, sign: number) => number) | undefined =
-    weights.lumbar > 0 ? prepareHumanTrunkPoseRoom(body, "spine", 2) : undefined;
+    weights.lumbar > 0
+      ? prepareHumanTrunkPoseRoom(body, "spine", 2)
+      : undefined;
   const chest: ((present: number, sign: number) => number) | undefined =
     weights.thoracic > 0
       ? prepareHumanTrunkPoseRoom(body, "chest", 2)

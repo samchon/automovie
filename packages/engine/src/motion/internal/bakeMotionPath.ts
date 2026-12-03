@@ -24,7 +24,9 @@ export function bakeMotionPath(
   segments: readonly catmullRomSegment.IPathCubic[],
   up: IAutoMovieVector3,
 ): bakeMotionPath.IPathBake {
-  const cubics: readonly bakeMotionPath.IPreparedCubic[] = segments.map(bakeMotionPath.prepareCubic);
+  const cubics: readonly bakeMotionPath.IPreparedCubic[] = segments.map(
+    bakeMotionPath.prepareCubic,
+  );
   const ranges: IRange[] = cubics.flatMap(
     (cubic: bakeMotionPath.IPreparedCubic, segment: number): IRange[] =>
       divide(cubic, segment, 0, 1),
@@ -40,7 +42,9 @@ export function bakeMotionPath(
     const cubic: bakeMotionPath.IPreparedCubic = cubics[range.segment]!;
     const start: IAutoMovieVector3 = cubic.tangent(range.low);
     const held: IAutoMovieQuaternion =
-      heading === null ? bakeMotionPath.facing(start, up) : bakeMotionPath.carry(frame, heading, start);
+      heading === null
+        ? bakeMotionPath.facing(start, up)
+        : bakeMotionPath.carry(frame, heading, start);
     leaves.push({
       segment: range.segment,
       from: starts[i]!,
@@ -170,10 +174,7 @@ export namespace bakeMotionPath {
     to: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
     return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        shortestArcBetween(from, to),
-        frame,
-      ),
+      AutoMovieEngineQuaternion.multiply(shortestArcBetween(from, to), frame),
     );
   }
 
@@ -194,7 +195,6 @@ export namespace bakeMotionPath {
     );
   }
 }
-
 
 /*
  * A reader of a leaf's `u` at a distance past its start: the cubic Hermite
@@ -310,5 +310,3 @@ function prepareAxis(c: readonly number[]): IPreparedAxis {
     second: (u: number): number => twice + six * u,
   };
 }
-
-

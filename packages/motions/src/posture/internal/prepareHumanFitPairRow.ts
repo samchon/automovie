@@ -1,12 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanJacobian, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
+import type {
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
+import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
+import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";
 import { prepareHumanJacobianVelocity } from "./prepareHumanJacobianVelocity";
-import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
-import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
-import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 
 /*
  * A pair's row of one step: its gap kept at or above minus `band`, in

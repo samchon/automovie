@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
 

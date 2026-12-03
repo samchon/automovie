@@ -19,13 +19,13 @@ import { HumanForce } from "../../perform/internal/HumanForce";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanTrunkPoseAbout } from "./prepareHumanTrunkPoseAbout";
-import { prepareHumanForceExchangeEdge } from "./prepareHumanForceExchangeEdge";
-import { prepareHumanForceExchangeDrawn } from "./prepareHumanForceExchangeDrawn";
-import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
-import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
 import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
+import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
+import { prepareHumanForceExchangeDrawn } from "./prepareHumanForceExchangeDrawn";
+import { prepareHumanForceExchangeEdge } from "./prepareHumanForceExchangeEdge";
+import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
+import { prepareHumanTrunkPoseAbout } from "./prepareHumanTrunkPoseAbout";
 
 /*
  * The pulled body's answer from `start` seconds since the action's start.

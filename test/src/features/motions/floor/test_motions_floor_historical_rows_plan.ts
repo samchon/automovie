@@ -44,13 +44,19 @@ export async function test_motions_floor_historical_rows_plan(): Promise<void> {
     assert.ok(nclose(cue(plan, "rightKneeLiftoff1"), down), label);
     assert.ok(nclose(cue(plan, "rightHandLiftoff1"), down + period / 2), label);
     assert.ok(nclose(cue(plan, "leftKneeLiftoff1"), down + period / 2), label);
-    assert.ok(nclose(cue(plan, "leftHandTouchdown1"), down + 0.4 * period), label);
+    assert.ok(
+      nclose(cue(plan, "leftHandTouchdown1"), down + 0.4 * period),
+      label,
+    );
     assert.equal(
       plan.contacts.some(({ region }) => region === "kneeLeft"),
       label === "knees",
       label,
     );
-    assert.ok(!plan.events.some(({ name }) => name === "leftHandLiftoff2"), label);
+    assert.ok(
+      !plan.events.some(({ name }) => name === "leftHandLiftoff2"),
+      label,
+    );
     assert.throws(() => prepare(zero), invalidCount);
   }
 
@@ -107,17 +113,25 @@ export async function test_motions_floor_historical_rows_plan(): Promise<void> {
   });
   const oneStride: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanFloor.crabWalk(crabContext);
-  const crab: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFloor.crabWalk({
-    ...crabContext,
-    params: { to: { ...crabContext.params.to, z: 0.2 * body.measure.stature } },
-  });
+  const crab: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFloor.crabWalk(
+    {
+      ...crabContext,
+      params: {
+        to: { ...crabContext.params.to, z: 0.2 * body.measure.stature },
+      },
+    },
+  );
   const settled: number = cue(crab, "settled");
   const arrived: number = cue(crab, "arrived");
   assert.ok(nclose(settled, cue(oneStride, "settled")));
   assert.ok(nclose(arrived - settled, 2 * (oneStride.end - settled)));
   assert.ok(nclose(arrived, crab.end));
-  const hand = crab.contacts.filter(({ part, kind }) => part === "rightHand" && kind === "plant");
-  const foot = crab.contacts.filter(({ part, kind }) => part === "leftFoot" && kind === "plant");
+  const hand = crab.contacts.filter(
+    ({ part, kind }) => part === "rightHand" && kind === "plant",
+  );
+  const foot = crab.contacts.filter(
+    ({ part, kind }) => part === "leftFoot" && kind === "plant",
+  );
   assert.equal(hand.length, 2);
   assert.equal(foot.length, hand.length);
   assert.ok(hand.every(({ start, end }, i) =>

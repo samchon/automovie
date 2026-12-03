@@ -66,7 +66,10 @@ export async function test_motions_authoring_custody_share_composed_grip(): Prom
     { side, goal, material }: (typeof grips)[number],
     sample: string,
   ): void {
-    const centre: number = AutoMovieEngineVector3.distance(wrist.position, goal.point);
+    const centre: number = AutoMovieEngineVector3.distance(
+      wrist.position,
+      goal.point,
+    );
     const angular: number =
       (AutoMovieEngineQuaternion.angle(wrist.rotation, goal.rotation!) * 180) / Math.PI;
     const contact: number = AutoMovieEngineVector3.distance(
@@ -104,14 +107,23 @@ export async function test_motions_authoring_custody_share_composed_grip(): Prom
       {
         phases,
         prop: prop.subject,
-        frame: { type: "world", transform: { position: ZERO, rotation: IDENTITY } },
+        frame: {
+          type: "world",
+          transform: { position: ZERO, rotation: IDENTITY },
+        },
         holders: grips.map(({ side, site }) => ({
-          side, site, ...(entry ? {} : { start: "start" as const }),
+          side,
+          site,
+          ...(entry ? {} : { start: "start" as const }),
         })),
         path: [{ time: "start", pose: prop.frame }],
       },
     );
-    return AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [part] });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [part],
+    });
   }
   const film = new AutoMovieMotionHumanPerformance({
     seed: "stationary two-handed ribbon",
@@ -137,7 +149,11 @@ export async function test_motions_authoring_custody_share_composed_grip(): Prom
     const displayed = read(time);
     for (const grip of grips) {
       const bone = displayed[AutoMovieEngineBoneIndex[`${grip.side}Hand`]]!;
-      check(AutoMovieEngineRigidTransform.bone(bone), grip, `playback at ${time} s`);
+      check(
+        AutoMovieEngineRigidTransform.bone(bone),
+        grip,
+        `playback at ${time} s`,
+      );
     }
   }
   TestValidator.predicate(

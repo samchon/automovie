@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareFlock } from "./internal/prepareFlock";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { prepareFlock } from "./internal/prepareFlock";
 import { prepareSteerCrowdContact } from "./internal/prepareSteerCrowdContact";
 import { steerAutoMovieCrowdGeometry } from "./internal/steerAutoMovieCrowdGeometry";
 import { steerCrowdContacts } from "./internal/steerCrowdContacts";
@@ -240,7 +240,9 @@ export namespace AutoMovieEngineMotionCrowd {
     const neighbours: (
       x: readonly number[],
       cell: number,
-    ) => steerCrowdNeighbours.Query = steerCrowdNeighbours.prepareSteerCrowdNeighbours(n);
+    ) => steerCrowdNeighbours.Query = steerCrowdNeighbours.prepareSteerCrowdNeighbours(
+      n,
+    );
     const pushed: (
       hit: steerAutoMovieCrowdGeometry.IHit | null,
     ) => IPush | null = preparePush(t0);
@@ -275,7 +277,11 @@ export namespace AutoMovieEngineMotionCrowd {
     const obstacleReaders: readonly IObstacleReader[] = obstacles.map(
       (obstacle: IAutoMovieCrowdAgent.IObstacle): IObstacleReader => {
         if (obstacle.motion === undefined) {
-          const placed: IPlaced = placeObstacle(obstacle.footprint, { x: 0, y: 0, z: 0 });
+          const placed: IPlaced = placeObstacle(obstacle.footprint, {
+            x: 0,
+            y: 0,
+            z: 0,
+          });
           return { place: () => placed, distanceAt: () => placed.distance };
         }
         const footprint = steerAutoMovieCrowdGeometry.prepareFootprint(obstacle);
@@ -290,7 +296,9 @@ export namespace AutoMovieEngineMotionCrowd {
         };
       },
     );
-    const obstacleDistances = obstacleReaders.map(({ distanceAt }) => distanceAt);
+    const obstacleDistances = obstacleReaders.map(
+      ({ distanceAt }) => distanceAt,
+    );
 
     // The right-hand side over the stacked state [x, z, vx, vz] per agent in canonical order.
     function rate(

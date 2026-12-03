@@ -20,7 +20,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function composeHumanSlowDanceSway<
   Chain extends AutoMovieMotionHumanChainCore,
 >(chain: Chain, params: IAutoMovieMotionHumanDance.ISlowDanceSway): Chain {
-  const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", params.count);
+  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+    "count",
+    params.count,
+  );
   const half: number = params.beat / 2;
   let out: Chain = chain;
   for (let i: number = 0; i < count; ++i)

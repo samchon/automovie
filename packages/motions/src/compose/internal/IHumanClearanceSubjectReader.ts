@@ -1,7 +1,7 @@
-import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import {
   type IHumanClearanceObstacleReader,
 } from "./IHumanClearanceObstacleReader";
+import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 
 export interface IHumanClearanceSubjectReader {
   /** Fixed shapes by their profile index, kept even if placements omit a bone. */

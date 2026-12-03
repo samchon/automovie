@@ -12,22 +12,23 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
-import type { IJumpStateLeg } from "./IJumpStateLeg";
-import type { IJumpStateState } from "./IJumpStateState";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import {
   prepareHumanFrameLerp,
 } from "../../posture/internal/prepareHumanFrameLerp";
 import {
   prepareHumanFramePoint,
 } from "../../posture/internal/prepareHumanFramePoint";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
 import type { IJumpAirborneShape } from "./IJumpAirborneShape";
+import type { IJumpStateLeg } from "./IJumpStateLeg";
+import type { IJumpStateState } from "./IJumpStateState";
 
 /*
  * A jump's time in the air: the shape it holds between take-off and touchdown,
@@ -57,56 +58,6 @@ const JUMP_AIRBORNE_TRACKS: readonly AutoMovieHumanoidBone[] =
     "leftToes",
     "rightToes",
   ] as const);
-
-/*
- * One immutable achieved-endpoint construction's reader of its actual
- * targets.
- */
-interface IJumpAirbornePrepared {
-  /*
-   * Original actual world target's reader at a root, of the flight's ratio.
-   */
-  (root: IAutoMovieVector3): (ratio: number) => IAutoMovieMotionHumanPosture;
-}
-
-/*
- * How far each free foot lifts above its straight path at mid-flight, hip
- * heights (provisional).
- */
-const ARCH: number = 0.1;
-
-/*
- * The least forward gap between the feet that reads as one foot ahead of the
- * other, metres: a nanometre, the walk's root-solve width (`walkReach`), under
- * which the gap is a rounding of side by side.
- */
-const PASS_GAP: number = 1e-9;
-
-interface IPrepareFixed {
-  start: Pick<IJumpStateState, "root" | "joints" | "legs">;
-  end: Pick<IJumpStateState, "joints" | "legs">;
-}
-
-/*
- * One fixed endpoint joint and its clinical difference, prepared once per
- * flight.
- */
-interface IJointTrack {
-  /*
-   * The joint being interpolated.
-   */
-  bone: AutoMovieHumanoidBone;
-
-  /*
-   * Clinical degrees at takeoff.
-   */
-  from: readonly [number, number, number];
-
-  /*
-   * Touchdown minus takeoff, clinical degrees.
-   */
-  delta: readonly [number, number, number];
-}
 
 /*
  * The airborne posture at a root and a share of the flight: the arms lowering
@@ -316,4 +267,54 @@ export function prepareJumpAirborne(
       };
     };
   };
+}
+
+/*
+ * One immutable achieved-endpoint construction's reader of its actual
+ * targets.
+ */
+interface IJumpAirbornePrepared {
+  /*
+   * Original actual world target's reader at a root, of the flight's ratio.
+   */
+  (root: IAutoMovieVector3): (ratio: number) => IAutoMovieMotionHumanPosture;
+}
+
+/*
+ * How far each free foot lifts above its straight path at mid-flight, hip
+ * heights (provisional).
+ */
+const ARCH: number = 0.1;
+
+/*
+ * The least forward gap between the feet that reads as one foot ahead of the
+ * other, metres: a nanometre, the walk's root-solve width (`walkReach`), under
+ * which the gap is a rounding of side by side.
+ */
+const PASS_GAP: number = 1e-9;
+
+interface IPrepareFixed {
+  start: Pick<IJumpStateState, "root" | "joints" | "legs">;
+  end: Pick<IJumpStateState, "joints" | "legs">;
+}
+
+/*
+ * One fixed endpoint joint and its clinical difference, prepared once per
+ * flight.
+ */
+interface IJointTrack {
+  /*
+   * The joint being interpolated.
+   */
+  bone: AutoMovieHumanoidBone;
+
+  /*
+   * Clinical degrees at takeoff.
+   */
+  from: readonly [number, number, number];
+
+  /*
+   * Touchdown minus takeoff, clinical degrees.
+   */
+  delta: readonly [number, number, number];
 }

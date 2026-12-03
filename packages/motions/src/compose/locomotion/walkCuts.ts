@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
+
 import { WALK_BLEND } from "./WALK_BLEND";
 import { WALK_JUMP_BLEND } from "./WALK_JUMP_BLEND";
 import { WALK_SETTLED } from "./WALK_SETTLED";

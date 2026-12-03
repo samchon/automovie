@@ -14,9 +14,9 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
 import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
+import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmPlayedWritten } from "../../compose/internal/prepareHumanArmPlayedWritten";
 import { prepareHumanClearanceSubjectsKeeper } from "../../compose/internal/prepareHumanClearanceSubjectsKeeper";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -75,7 +75,11 @@ export function prepareHumanKeptReach(
   let refined = span;
   let played = plan(refined);
   if (props.keep.onPartner !== undefined) {
-    const admit = prepareHumanKeptReachAdmission(context, side, props.keep.onPartner);
+    const admit = prepareHumanKeptReachAdmission(
+      context,
+      side,
+      props.keep.onPartner,
+    );
     for (let attempt = 0; ; ++attempt) {
       const overlap = admit(refined, (t) => {
         const arm = played(t);

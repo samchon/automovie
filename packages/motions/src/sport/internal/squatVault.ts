@@ -21,18 +21,19 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
-import { standQuietKey } from "../../compose/locomotion/standQuietKey";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { planSupport } from "../../compose/locomotion/planSupport";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import {
   prepareSupportKeyBlended,
 } from "../../compose/locomotion/prepareSupportKeyBlended";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

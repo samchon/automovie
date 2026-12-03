@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewAxisJet, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineViewAxisJet,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,

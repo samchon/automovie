@@ -1,5 +1,14 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanColliders, IAutoMoviePhysicalHullFaces, IAutoMoviePhysicalShapeHull } from "@automovie/interface";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalShapeHull,
+} from "@automovie/interface";
+
 import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
 import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
 

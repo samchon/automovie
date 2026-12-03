@@ -215,34 +215,59 @@ export async function test_motions_authoring_trace_swipe(): Promise<void> {
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-75),
     ),
   };
-  const panelContext = motionActionContext(body, {}, {
-    props: [{
-      ...tablet,
-      affordances: tablet.affordances!.map((site) => ({
-        ...site,
-        frame: { ...site.frame, rotation: panel.rotation },
-      })),
-    }],
-  });
+  const panelContext = motionActionContext(
+    body,
+    {},
+    {
+      props: [
+        {
+          ...tablet,
+          affordances: tablet.affordances!.map((site) => ({
+            ...site,
+            frame: { ...site.frame, rotation: panel.rotation },
+          })),
+        },
+      ],
+    },
+  );
   const transport: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanAuthoring.prepare(panelContext, {
       phases,
       base: AutoMovieMotionHumanBase.entered(panelContext, { phases }),
-      parts: [AutoMovieMotionHumanTrace.swipe(panelContext, {
-        ...request,
-        travel: ["approach", "withdrawn"],
-      })],
+      parts: [
+        AutoMovieMotionHumanTrace.swipe(panelContext, {
+          ...request,
+          travel: ["approach", "withdrawn"],
+        }),
+      ],
     });
-  const readTransport = AutoMovieMotionHumanEvaluator.prepareRead(body, transport);
+  const readTransport = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    transport,
+  );
   const panelLocal = AutoMovieEngineRigidTransform.prepareLocalPoint(panel);
   function carried(time: number): IAutoMovieVector3 {
-    const posture = readTransport(time, [], undefined, panelContext.entry.posture);
+    const posture = readTransport(
+      time,
+      [],
+      undefined,
+      panelContext.entry.posture,
+    );
     return panelLocal(hand(display(posture)).point);
   }
-  const rest: IAutoMovieVector3 = panelLocal(hand(panelContext.entry.pose).point);
+  const rest: IAutoMovieVector3 = panelLocal(
+    hand(panelContext.entry.pose).point,
+  );
   const edge: number = 1e-4;
-  TestValidator.predicate("the travel fixture starts in front of the panel", rest.y > 0);
-  TestValidator.equals("transport leaves the contact unchanged", transport.contacts, motion.contacts);
+  TestValidator.predicate(
+    "the travel fixture starts in front of the panel",
+    rest.y > 0,
+  );
+  TestValidator.equals(
+    "transport leaves the contact unchanged",
+    transport.contacts,
+    motion.contacts,
+  );
   TestValidator.predicate(
     "the approach and withdrawal join the displayed contact without a jump",
     AutoMovieEngineVector3.distance(carried(opening - edge), first) <= tolerance &&
@@ -267,7 +292,9 @@ export async function test_motions_authoring_trace_swipe(): Promise<void> {
       AutoMovieMotionHumanTrace.swipe(context, { ...request, ...change }),
     );
   }
-  const refusal: AutoMovieMotionHumanRefusal | null = refuse({ phases: phasesAt(0.01) });
+  const refusal: AutoMovieMotionHumanRefusal | null = refuse({
+    phases: phasesAt(0.01),
+  });
   TestValidator.predicate(
     "a window shorter than the admissible stroke refuses at its closing phase",
     refusal?.kind === "parameter" &&
@@ -276,8 +303,14 @@ export async function test_motions_authoring_trace_swipe(): Promise<void> {
       (refusal.feasible.minimum ?? 0) > 0.01 &&
       refusal.feasible.unit === "s",
   );
-  TestValidator.predicate("a share beyond the glass is refused", refuse({ from: 0.51 })?.axis === "from");
-  TestValidator.predicate("a zero-length swipe is refused", refuse({ to: request.from })?.axis === "swipe distance");
+  TestValidator.predicate(
+    "a share beyond the glass is refused",
+    refuse({ from: 0.51 })?.axis === "from",
+  );
+  TestValidator.predicate(
+    "a zero-length swipe is refused",
+    refuse({ to: request.from })?.axis === "swipe distance",
+  );
   TestValidator.predicate(
     "the approach must start before contact",
     refuse({ travel: ["swipe", "withdrawn"] })?.axis === "travel",
@@ -296,10 +329,12 @@ export async function test_motions_authoring_trace_swipe(): Promise<void> {
     body,
     {},
     {
-      props: [{
-        ...tablet,
-        frame: { ...tablet.frame, position: { ...screen.position, z: 10 } },
-      }],
+      props: [
+        {
+          ...tablet,
+          frame: { ...tablet.frame, position: { ...screen.position, z: 10 } },
+        },
+      ],
     },
   );
   const unreachable: AutoMovieMotionHumanRefusal | null = captureRefusal(

@@ -57,8 +57,9 @@ export function prepareHumanSampledTracks<T>(
   );
 }
 
-interface ISampledTrack<T>
-  extends Omit<IPrepareHumanSampledTrajectoryProps, "sample"> {
+interface ISampledTrack<
+  T,
+> extends Omit<IPrepareHumanSampledTrajectoryProps, "sample"> {
   value(state: T): number[];
 }
 

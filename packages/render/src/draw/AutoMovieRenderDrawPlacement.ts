@@ -189,7 +189,12 @@ export class AutoMovieRenderDrawPlacement {
         : preparedPlacement;
     const name: string = this.name;
     function seek(at: number): Promise<void> {
-      return AutoMovieRenderDraw.placeAutoMovieDrawLayer(name, scene, placed, at);
+      return AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+        name,
+        scene,
+        placed,
+        at,
+      );
     }
     const trails: IAutoMovieInspectionTrail[] =
       request.trail.length === 0

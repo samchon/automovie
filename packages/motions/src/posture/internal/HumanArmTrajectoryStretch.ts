@@ -1,26 +1,26 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
-import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
-import { splitHumanArmWaypoints } from "./splitHumanArmWaypoints";
 import { HumanArmSeed } from "./HumanArmSeed";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
+import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmRefusal } from "./mirrorHumanArmRefusal";
 import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
-import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
-import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
-import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
-import { windowHumanArmTrajectoryContext } from "./windowHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
+import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
+import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
+import { splitHumanArmWaypoints } from "./splitHumanArmWaypoints";
+import { windowHumanArmTrajectoryContext } from "./windowHumanArmTrajectoryContext";
 
 /*
  * One stretch of an arm trajectory solved by trajectory optimisation alone:
@@ -251,7 +251,7 @@ export namespace HumanArmTrajectoryStretch {
       | ReturnType<typeof prepareHumanArmTrajectoryEvaluate>
       | undefined =
       !from.context.still && grid.fine.n > from.context.n
-        ? evaluateFine ?? prepareHumanArmTrajectoryEvaluate(grid.fine)
+        ? (evaluateFine ?? prepareHumanArmTrajectoryEvaluate(grid.fine))
         : undefined;
     const alone: ISolved = solve(
       grid,
@@ -268,157 +268,6 @@ export namespace HumanArmTrajectoryStretch {
   }
 
   /*
-   * One refinement of a stretch's knots (`optimise`): the solver reading the
-   * knots alone, or the knots' interpolant on every frame of the grid
-   * (`dense`).
-   */
-  function solve(
-    grid: IGrid,
-    from: IKnots,
-    seed: number[][][],
-    penalty: number | undefined,
-    pinned: HumanArmSeed.IHolds | undefined,
-    dense: boolean,
-    evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> | undefined,
-  ): ISolved {
-    let at: IKnots = from;
-    // Read alone, the knots' rates are the playback's own, so the trajectory
-    // read on the frame grid is the trajectory played.
-    function knotRates(
-      on: IKnots,
-      answer: HumanArmOptimiser.IOptimised,
-    ): HumanArmOptimiser.IOptimised {
-      return !dense && !on.context.still && grid.fine.n > on.context.n
-        ? {
-            ...answer,
-            rates: HumanArmTrajectoryKnots.prepareBounded(on.context)(answer.x),
-          }
-        : answer;
-    }
-    let solved: HumanArmOptimiser.IOptimised = knotRates(
-      at,
-      HumanArmOptimiser.prepareOptimise(
-        at.context,
-        dense ? grid.fine : undefined,
-        pinned,
-      )(seed, penalty),
-    );
-    let played: IHumanArmTrajectoryReading;
-    for (;;) {
-      const knotted: boolean = !at.context.still && grid.fine.n > at.context.n;
-      const x: number[][][] = knotted
-        ? HumanArmTrajectoryKnots.prepareRead(
-            at.context.times,
-            grid.fine.times,
-          )(solved.x, solved.rates)
-        : solved.x;
-      // Read alone, the knots leave the trajectory between them to the frame
-      // grid's reading. Read densely, the solve read the trajectory's terms on
-      // the grid already and only its pairs at the knots: the grid's
-      // reading certifies its point and reverse-corner contacts before it
-      // admits the trajectory or attributes a refusal only to its pace.
-      // Refinement starts on knots, so every knotted pass has an evaluator.
-      const evaluation: HumanArmTrajectoryModel.IEvaluation =
-        knotted &&
-        (!dense ||
-          solved.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-          ? evaluate!(x)
-          : solved.evaluation;
-      played = { x, evaluation };
-      if (!knotted || evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        break;
-      const knots: number[] = at.knots;
-      // Each interval whose trajectory fails between its knots past the
-      // tolerance: one of whose sweeps fails (the reading keeps an
-      // interval's sweeps by its first knot), or one with a failing frame
-      // strictly inside it. One of a single frame cannot be split.
-      const affected: number[] = [];
-      knots.forEach((g: number, i: number): void => {
-        if (i + 1 >= knots.length || knots[i + 1]! - g < 2) return;
-        let fails: boolean = evaluation.swept.some((arm) =>
-          (arm[g] ?? []).some(
-            (sweep) =>
-              1000 * (sweep.lower - sweep.clear) >
-              HUMAN_ARM_TRAJECTORY_TOLERANCE,
-          ),
-        );
-        for (let h: number = g + 1; h < knots[i + 1]!; ++h)
-          if (evaluation.failing[h]) fails = true;
-        if (fails) affected.push(i);
-      });
-      if (affected.length === 0) break;
-      const next: IKnots = on(
-        grid,
-        splitHumanArmWaypoints(knots, [...affected]),
-      );
-      // The played trajectory carried onto the new knots: each new knot's
-      // position, velocity and acceleration read on the old knots' quintics,
-      // so the solve continues from the trajectory it ended on.
-      const before: readonly number[] = at.context.times;
-      const rates: HumanArmTrajectoryKnots.IRates | undefined = solved.rates;
-      const values: number[][][][] = solved.x.map(
-        (arm: number[][], a: number): number[][][] => {
-          if (rates === undefined) {
-            const curve: ReturnType<typeof prepareHumanArmHermite> =
-              prepareHumanArmHermite(before, arm);
-            return next.knots.map((g: number): number[][] => [
-              curve(grid.grid[g]!).coordinates,
-            ]);
-          }
-          const read: ReturnType<typeof HumanArmTrajectoryKnots.prepareAt> =
-            HumanArmTrajectoryKnots.prepareAt(
-              before,
-              arm,
-              rates.velocities[a]!,
-              rates.accelerations[a]!,
-            );
-          return next.knots.map((g: number): number[][] =>
-            read(grid.grid[g]!),
-          );
-        },
-      );
-      const carried: number[][][] = values.map(
-        (arm: number[][][]): number[][] =>
-          arm.map((v: number[][]): number[] => v[0]!),
-      );
-      at = next;
-      if (pinned !== undefined)
-        pinned = HumanArmSeed.prepareHolds(
-          at.problem,
-          at.context,
-          before,
-          pinned,
-        )(carried);
-      solved = knotRates(
-        at,
-        HumanArmOptimiser.prepareOptimise(
-          at.context,
-          dense ? grid.fine : undefined,
-          pinned,
-        )(
-          carried,
-          solved.penalty,
-          !dense || rates === undefined
-            ? undefined
-            : {
-                velocities: values.map((arm: number[][][]): number[][] =>
-                  arm.map((v: number[][]): number[] => v[1]!),
-                ),
-                accelerations: values.map((arm: number[][][]): number[][] =>
-                  arm.map((v: number[][]): number[] => v[2]!),
-                ),
-              },
-        ),
-      );
-    }
-    return {
-      ...at,
-      ...solved,
-      played,
-      ...(pinned === undefined ? {} : { pinned }),
-    };
-  }
-  /*
    * Whether a solve's played trajectory is admitted on the frame grid.
    * Parameter solved: The solve's end.
    * Returns: Whether its frame-grid reading is within the tolerance.
@@ -428,7 +277,6 @@ export namespace HumanArmTrajectoryStretch {
       solved.played.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
     );
   }
-
   /*
    * The refusal of a solve its frame-grid reading does not admit, in the plan's
    * own reading. A path that breaks anything but its speed (`placement`) is
@@ -592,5 +440,157 @@ export namespace HumanArmTrajectoryStretch {
     if (met(solved)) return played(solved);
     const { refusal }: IRefused = refused(grid, solved);
     throw flip ? mirrorHumanArmRefusal(refusal) : refusal;
+  }
+
+  /*
+   * One refinement of a stretch's knots (`optimise`): the solver reading the
+   * knots alone, or the knots' interpolant on every frame of the grid
+   * (`dense`).
+   */
+  function solve(
+    grid: IGrid,
+    from: IKnots,
+    seed: number[][][],
+    penalty: number | undefined,
+    pinned: HumanArmSeed.IHolds | undefined,
+    dense: boolean,
+    evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> | undefined,
+  ): ISolved {
+    let at: IKnots = from;
+    // Read alone, the knots' rates are the playback's own, so the trajectory
+    // read on the frame grid is the trajectory played.
+    function knotRates(
+      on: IKnots,
+      answer: HumanArmOptimiser.IOptimised,
+    ): HumanArmOptimiser.IOptimised {
+      return !dense && !on.context.still && grid.fine.n > on.context.n
+        ? {
+            ...answer,
+            rates: HumanArmTrajectoryKnots.prepareBounded(on.context)(answer.x),
+          }
+        : answer;
+    }
+    let solved: HumanArmOptimiser.IOptimised = knotRates(
+      at,
+      HumanArmOptimiser.prepareOptimise(
+        at.context,
+        dense ? grid.fine : undefined,
+        pinned,
+      )(seed, penalty),
+    );
+    let played: IHumanArmTrajectoryReading;
+    for (;;) {
+      const knotted: boolean = !at.context.still && grid.fine.n > at.context.n;
+      const x: number[][][] = knotted
+        ? HumanArmTrajectoryKnots.prepareRead(
+            at.context.times,
+            grid.fine.times,
+          )(solved.x, solved.rates)
+        : solved.x;
+      // Read alone, the knots leave the trajectory between them to the frame
+      // grid's reading. Read densely, the solve read the trajectory's terms on
+      // the grid already and only its pairs at the knots: the grid's
+      // reading certifies its point and reverse-corner contacts before it
+      // admits the trajectory or attributes a refusal only to its pace.
+      // Refinement starts on knots, so every knotted pass has an evaluator.
+      const evaluation: HumanArmTrajectoryModel.IEvaluation =
+        knotted &&
+        (!dense ||
+          solved.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+          ? evaluate!(x)
+          : solved.evaluation;
+      played = { x, evaluation };
+      if (!knotted || evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+        break;
+      const knots: number[] = at.knots;
+      // Each interval whose trajectory fails between its knots past the
+      // tolerance: one of whose sweeps fails (the reading keeps an
+      // interval's sweeps by its first knot), or one with a failing frame
+      // strictly inside it. One of a single frame cannot be split.
+      const affected: number[] = [];
+      knots.forEach((g: number, i: number): void => {
+        if (i + 1 >= knots.length || knots[i + 1]! - g < 2) return;
+        let fails: boolean = evaluation.swept.some((arm) =>
+          (arm[g] ?? []).some(
+            (sweep) =>
+              1000 * (sweep.lower - sweep.clear) >
+              HUMAN_ARM_TRAJECTORY_TOLERANCE,
+          ),
+        );
+        for (let h: number = g + 1; h < knots[i + 1]!; ++h)
+          if (evaluation.failing[h]) fails = true;
+        if (fails) affected.push(i);
+      });
+      if (affected.length === 0) break;
+      const next: IKnots = on(
+        grid,
+        splitHumanArmWaypoints(knots, [...affected]),
+      );
+      // The played trajectory carried onto the new knots: each new knot's
+      // position, velocity and acceleration read on the old knots' quintics,
+      // so the solve continues from the trajectory it ended on.
+      const before: readonly number[] = at.context.times;
+      const rates: HumanArmTrajectoryKnots.IRates | undefined = solved.rates;
+      const values: number[][][][] = solved.x.map(
+        (arm: number[][], a: number): number[][][] => {
+          if (rates === undefined) {
+            const curve: ReturnType<typeof prepareHumanArmHermite> =
+              prepareHumanArmHermite(before, arm);
+            return next.knots.map((g: number): number[][] => [
+              curve(grid.grid[g]!).coordinates,
+            ]);
+          }
+          const read: ReturnType<typeof HumanArmTrajectoryKnots.prepareAt> =
+            HumanArmTrajectoryKnots.prepareAt(
+              before,
+              arm,
+              rates.velocities[a]!,
+              rates.accelerations[a]!,
+            );
+          return next.knots.map((g: number): number[][] =>
+            read(grid.grid[g]!),
+          );
+        },
+      );
+      const carried: number[][][] = values.map(
+        (arm: number[][][]): number[][] =>
+          arm.map((v: number[][]): number[] => v[0]!),
+      );
+      at = next;
+      if (pinned !== undefined)
+        pinned = HumanArmSeed.prepareHolds(
+          at.problem,
+          at.context,
+          before,
+          pinned,
+        )(carried);
+      solved = knotRates(
+        at,
+        HumanArmOptimiser.prepareOptimise(
+          at.context,
+          dense ? grid.fine : undefined,
+          pinned,
+        )(
+          carried,
+          solved.penalty,
+          !dense || rates === undefined
+            ? undefined
+            : {
+                velocities: values.map((arm: number[][][]): number[][] =>
+                  arm.map((v: number[][]): number[] => v[1]!),
+                ),
+                accelerations: values.map((arm: number[][][]): number[][] =>
+                  arm.map((v: number[][]): number[] => v[2]!),
+                ),
+              },
+        ),
+      );
+    }
+    return {
+      ...at,
+      ...solved,
+      played,
+      ...(pinned === undefined ? {} : { pinned }),
+    };
   }
 }

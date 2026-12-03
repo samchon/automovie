@@ -168,7 +168,12 @@ export namespace touchSite {
     id: string,
     share: number,
   ): (t: number) => IAutoMovieVector3 {
-    const { read, found, distance }: ReturnType<typeof readHumanAffordanceSpan> = readHumanAffordanceSpan(context, subject, id, share);
+    const { read, found, distance }: ReturnType<typeof readHumanAffordanceSpan> = readHumanAffordanceSpan(
+      context,
+      subject,
+      id,
+      share,
+    );
     const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       found.frame.rotation,
       { x: distance, y: 0, z: 0 },

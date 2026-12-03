@@ -12,9 +12,6 @@ export function humanStrokeStops(
     const end: number | undefined = clock.bounds[i + 1];
     return end === undefined
       ? [start]
-      : [
-          start,
-          ...rests.map((u: number): number => start + (end - start) * u),
-        ];
+      : [start, ...rests.map((u: number): number => start + (end - start) * u)];
   });
 }

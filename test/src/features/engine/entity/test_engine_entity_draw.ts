@@ -16,8 +16,6 @@ import { createModel } from "../../internal/createModel";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
-type Link = "frame" | "leaf";
-
 /**
  * `AutoMovieEngineEntity.draw` moves each part a link body names rigidly with
  * its link and leaves every other part where the model has it.
@@ -90,7 +88,10 @@ export function test_engine_entity_draw(): void {
   const pose: (leaf: number) => IAutoMovieMotionPose<Link> = (
     leaf: number,
   ): IAutoMovieMotionPose<Link> => ({
-    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    root: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
     links: {},
     travels: { leaf },
   });
@@ -116,7 +117,9 @@ export function test_engine_entity_draw(): void {
 
   // 2. A quarter turn about the hinge.
   const open: IAutoMovieModel = draw(pose(90));
-  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    90,
+  );
   TestValidator.predicate(
     "the panel turns about the hinge",
     vclose(part(open, "panel").translation, { x: 1, y: 1, z: -0.8 }, 1e-12),
@@ -150,13 +153,19 @@ export function test_engine_entity_draw(): void {
   );
 
   // 5. The input is unchanged and drawing is repeatable.
-  TestValidator.equals("the input model is unchanged", model.parts[2]!.transform, null);
+  TestValidator.equals(
+    "the input model is unchanged",
+    model.parts[2]!.transform,
+    null,
+  );
   TestValidator.equals(
     "drawing twice gives the same model",
     JSON.stringify(draw(pose(90))),
     JSON.stringify(open),
   );
 }
+
+type Link = "frame" | "leaf";
 
 function at(x: number, y: number, z: number): IAutoMovieTransform {
   return {

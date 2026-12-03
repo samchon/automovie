@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 export interface IHumanFitTargetsFrameAnchor {
   /*

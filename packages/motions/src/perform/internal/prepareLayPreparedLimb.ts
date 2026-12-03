@@ -21,8 +21,8 @@ import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 import { preparePlacePreparedBone } from "./preparePlacePreparedBone";
 import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
-import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
+import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 
 /*
  * Close a limb of the posture read on its goal's live frame.
@@ -40,7 +40,9 @@ export function prepareLayPreparedLimb(
   const swivel: (t: number) => number = prepareReadPreparedScalar(track.swivel);
   const twist: (t: number) => number = prepareReadPreparedScalar(track.twist);
   const wrist: ((t: number) => IAutoMovieVector3) | undefined =
-    track.wrist === undefined ? undefined : prepareReadPreparedVector(track.wrist);
+    track.wrist === undefined
+      ? undefined
+      : prepareReadPreparedVector(track.wrist);
   const weight: (t: number) => number = prepareReadPreparedWeight(track);
   const carry: ReturnType<typeof prepareCarryPreparedFrame> =
     prepareCarryPreparedFrame(track.source);
@@ -159,8 +161,12 @@ function prepareFollowInput(
     return share === 1
       ? carried
       : {
-          position: AutoMovieEngineVector3.prepareLerp(nominal.position, carried.position)(share),
-          rotation: AutoMovieEngineQuaternion.prepareSlerp(nominal.rotation, carried.rotation)(share),
+          position: AutoMovieEngineVector3.prepareLerp(nominal.position, carried.position)(
+            share,
+          ),
+          rotation: AutoMovieEngineQuaternion.prepareSlerp(nominal.rotation, carried.rotation)(
+            share,
+          ),
         };
   };
 }

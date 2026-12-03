@@ -1,5 +1,5 @@
-import type { IPrepareHumanAdaptiveKnotsToleranceRelative } from "./IPrepareHumanAdaptiveKnotsToleranceRelative";
 import type { IPrepareHumanAdaptiveKnotsToleranceAbsolute } from "./IPrepareHumanAdaptiveKnotsToleranceAbsolute";
+import type { IPrepareHumanAdaptiveKnotsToleranceRelative } from "./IPrepareHumanAdaptiveKnotsToleranceRelative";
 
 /*
  * The paper's tolerance: relative `δ` with scale `ε`, or the absolute limit

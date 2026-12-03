@@ -54,7 +54,10 @@ export namespace AutoMovieMotionHumanWardrobe {
   export function dressGlasses(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return dress({ ...context, params: { ...context.params, item: "glasses" } });
+    return dress({
+      ...context,
+      params: { ...context.params, item: "glasses" },
+    });
   }
 
   /** The zip rows and the free hand that works the slider. */

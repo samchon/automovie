@@ -2,6 +2,7 @@ import {
   IAutoMovieFormationMotion,
   IAutoMovieFormationSlotMotion,
 } from "@automovie/interface";
+
 import { FORMATION_OVERLAP_SAMPLE_LIMIT } from "./FORMATION_OVERLAP_SAMPLE_LIMIT";
 
 /*

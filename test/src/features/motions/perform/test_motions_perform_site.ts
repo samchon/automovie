@@ -68,10 +68,12 @@ export async function test_motions_perform_site(): Promise<void> {
   const explicit: string = "tag@1,0,0:0,0,0,1:world";
   const crate: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "crate",
-    { affordances: [
-      testAffordance("tag", "handle", P(1, 0, 0), ROLL),
-      testAffordance(explicit, "handle", P(0, 2, 0)),
-    ] },
+    {
+      affordances: [
+        testAffordance("tag", "handle", P(1, 0, 0), ROLL),
+        testAffordance(explicit, "handle", P(0, 2, 0)),
+      ],
+    },
     { type: "floor", at: P(0, 0, 0), yaw: 90 },
   );
   const cart: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -172,7 +174,10 @@ export async function test_motions_perform_site(): Promise<void> {
   );
   TestValidator.predicate(
     "an explicit point wins over an offset-shaped id",
-    near(prepareHumanPerformanceSite(state, "crate", explicit)(0.5).position, P(0, 2, 0)),
+    near(
+      prepareHumanPerformanceSite(state, "crate", explicit)(0.5).position,
+      P(0, 2, 0),
+    ),
   );
   TestValidator.predicate(
     "an unresolved or malformed staged site refuses on point",

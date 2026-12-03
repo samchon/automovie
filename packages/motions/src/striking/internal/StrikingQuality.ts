@@ -54,7 +54,9 @@ export namespace StrikingQuality {
   export function offset(
     input: IAutoMovieMotionHumanStrikingQuality.IOffsetInput,
   ): IAutoMovieVector3 {
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(input.direction);
+    const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      input.direction,
+    );
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const sideways: IAutoMovieVector3 =
       Math.abs(AutoMovieEngineVector3.dot(d, up)) > 0.95
@@ -77,7 +79,10 @@ export namespace StrikingQuality {
     );
     const lateral: number = HumanSkill.quantity(input.skill, "path", 1, 0.3);
     const scatter: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(d, sigma * HumanSkill.normal(input.random, 0)),
+      AutoMovieEngineVector3.scale(
+        d,
+        sigma * HumanSkill.normal(input.random, 0),
+      ),
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.scale(
           sideways,

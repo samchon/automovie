@@ -111,9 +111,7 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
   const seconds = [boundary + 0.03, boundary + 0.07, boundary + 0.16];
   for (const time of seconds) {
     const raw = bones(pose(stand.composed.own(time)));
-    const told = sockets(raw).find(
-      (socket) => socket.socket === "toe",
-    )!.point;
+    const told = sockets(raw).find((socket) => socket.socket === "toe")!.point;
     assert.ok(distance(told, toeAt(settled, time)) < 1e-9);
   }
   for (const time of [boundary, blendEnd])
@@ -178,7 +176,10 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
   ];
   for (const flexion of [-5, 5]) {
     const moved: [number, number, number] = [toe[0] + flexion, toe[1], toe[2]];
-    const offset = { ...before, joints: { ...before.joints, rightToes: moved } };
+    const offset = {
+      ...before,
+      joints: { ...before.joints, rightToes: moved },
+    };
     assert.equal(
       bear({ rightLeg: bearing }, before, offset).joints.rightToes,
       toe,

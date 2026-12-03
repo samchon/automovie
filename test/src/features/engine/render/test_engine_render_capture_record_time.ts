@@ -95,7 +95,10 @@ export function test_engine_render_capture_record_time(): void {
             ...first,
             finding: {
               ...first.finding,
-              witness: { ...first.finding.witness, interval: { from: 2, to: 1 } },
+              witness: {
+                ...first.finding.witness,
+                interval: { from: 2, to: 1 },
+              },
             },
           },
         },

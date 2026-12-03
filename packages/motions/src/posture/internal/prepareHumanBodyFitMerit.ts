@@ -6,29 +6,30 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFitBalance } from "./prepareHumanFitBalance";
-import { prepareHumanFloorReading } from "./prepareHumanFloorReading";
-import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
-import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
-import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";
+
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
-import { prepareHumanBodyFitLowest } from "./prepareHumanBodyFitLowest";
-import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
-import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
-import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
+import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
+import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
+import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
+import type { IHumanBodyFitMeritProps } from "./IHumanBodyFitMeritProps";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
+import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
+import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
-import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
-import { prepareHumanFitTargetsMisses } from "./prepareHumanFitTargetsMisses";
-import { prepareHumanFitVariablesWritten } from "./prepareHumanFitVariablesWritten";
-import { humanFitVariablesWeight } from "./humanFitVariablesWeight";
-import { prepareHumanFitGoalsRead } from "./prepareHumanFitGoalsRead";
 import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
-import type { IHumanBodyFitMeritProps } from "./IHumanBodyFitMeritProps";
+import { humanFitVariablesWeight } from "./humanFitVariablesWeight";
+import { prepareHumanBodyFitLowest } from "./prepareHumanBodyFitLowest";
+import { prepareHumanFitBalance } from "./prepareHumanFitBalance";
+import { prepareHumanFitGoalsRead } from "./prepareHumanFitGoalsRead";
+import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";
+import { prepareHumanFitTargetsMisses } from "./prepareHumanFitTargetsMisses";
+import { prepareHumanFitVariablesWritten } from "./prepareHumanFitVariablesWritten";
+import { prepareHumanFloorReading } from "./prepareHumanFloorReading";
 
 /*
  * The merit of a fit.
@@ -344,4 +345,3 @@ type Of =
   | "pairs"
   | "key"
   | "price";
-

@@ -8,18 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** USDA's apple portions. */
-const APPLE: string = "USDA FoodData Central 171688 portions";
-
-/** Two loaves: a 32 oz sandwich loaf and a 1 lb pan loaf. */
-const BREAD: string = "Klosterman 32 oz loaf and the USA Pan 1 lb loaf";
-
-/** USDA's drumstick. */
-const DRUMSTICK: string = "USDA FoodData Central 172373, 130 g";
-
-/** A drumstick's shape, a provisional estimate. */
-const SHAPE: string = "the drumstick's provisional length and meat";
-
 /**
  * Food stays inside its cited dimensions for every seed, measured on the
  * produced thing, is bitten where its producer says, and a loaf tears in two
@@ -269,3 +257,15 @@ export function test_archetype_props_food_bands(): void {
     findings.push("drumstick: its estimates or its read mass are mismarked");
   TestValidator.equals("food stays in its cited bands", findings, []);
 }
+
+/** USDA's apple portions. */
+const APPLE: string = "USDA FoodData Central 171688 portions";
+
+/** Two loaves: a 32 oz sandwich loaf and a 1 lb pan loaf. */
+const BREAD: string = "Klosterman 32 oz loaf and the USA Pan 1 lb loaf";
+
+/** USDA's drumstick. */
+const DRUMSTICK: string = "USDA FoodData Central 172373, 130 g";
+
+/** A drumstick's shape, a provisional estimate. */
+const SHAPE: string = "the drumstick's provisional length and meat";

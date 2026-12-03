@@ -1,9 +1,9 @@
 import type {
   AutoMovieGripKind,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
-  IAutoMovieMotionContactFreedom,
 } from "@automovie/interface";
 
 /*

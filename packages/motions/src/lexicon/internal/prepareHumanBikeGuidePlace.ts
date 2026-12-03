@@ -1,11 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBikeGuideStance } from "./prepareHumanBikeGuideStance";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
+import { prepareHumanBikeGuideStance } from "./prepareHumanBikeGuideStance";
 
 /*
  * Where a foot is at a second. On its print the ball stays put while, over the

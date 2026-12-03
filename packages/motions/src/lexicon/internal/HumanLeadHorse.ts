@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -7,9 +8,9 @@ import type {
   IAutoMovieMotionHumanLeadHorse,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
-  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
@@ -23,7 +24,6 @@ import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { admitLeadReach } from "./admitLeadReach";
 import { humanRideGripTiming } from "./humanRideGripTiming";
 import { prepareHumanRideGripTiming } from "./prepareHumanRideGripTiming";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Keep one handler's hand on the horse's actual moving lead frame.

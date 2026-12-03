@@ -36,6 +36,7 @@ export function aimHumanCustodyAngle(
       fix: "release above the line from the release point to the target",
     });
   // Nominal feasibility is independent of the draw.
-  return scattered === undefined ? nominal :
-    humanCustodyAngled(origin, scattered, elevation, gravity) ?? nominal;
+  return scattered === undefined
+    ? nominal
+    : (humanCustodyAngled(origin, scattered, elevation, gravity) ?? nominal);
 }

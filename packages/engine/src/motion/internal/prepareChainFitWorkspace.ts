@@ -1,10 +1,9 @@
 import type {
-
   IAutoMovieFitChainToTargetProps,
   IAutoMoviePreparedChainPlant,
-
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
+
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import { prepareChainFit } from "./prepareChainFit";
 import { prepareChainFitReaders } from "./prepareChainFitReaders";
@@ -36,13 +35,7 @@ export function prepareChainFitWorkspace(
   plant?: () => IAutoMoviePreparedChainPlant | null,
 ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
   return prepareChainFitReaders(
-    prepareChainFit(
-      source,
-      readAuthored,
-      poseResolution,
-      undefined,
-      plant,
-    ),
+    prepareChainFit(source, readAuthored, poseResolution, undefined, plant),
     poseResolution,
   );
 }

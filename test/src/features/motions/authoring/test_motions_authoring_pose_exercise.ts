@@ -70,7 +70,10 @@ export async function test_motions_authoring_pose_exercise(): Promise<void> {
  */
 async function checkSupportedPushUp(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+  const standing: IAutoMovieMotionHumanPosture = motionActionContext(
+    body,
+    {},
+  ).entry.posture;
   const top: IAutoMovieMotionHumanExerciseKey.IKey = {
     ...UPRIGHT,
     pitch: 68,
@@ -95,16 +98,20 @@ async function checkSupportedPushUp(): Promise<void> {
       rightLowerArm: [17, 0, 0],
     },
   };
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    supports: [],
-    posture: {
-      ...standing,
-      root: { ...standing.root, y: 1 },
-      pitch: top.pitch,
-      joints: top.joints,
-      limbs: {},
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      supports: [],
+      posture: {
+        ...standing,
+        root: { ...standing.root, y: 1 },
+        pitch: top.pitch,
+        joints: top.joints,
+        limbs: {},
+      },
     },
-  });
+  );
   const phases: IAutoMovieMotionHumanPhases<PushUpInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -116,19 +123,32 @@ async function checkSupportedPushUp(): Promise<void> {
   const sites: readonly IStation[] = [
     { frame: regions.palmLeft, effector: { type: "hand", side: "left" } },
     { frame: regions.palmRight, effector: { type: "hand", side: "right" } },
-    { frame: sockets.toeLeft, effector: { type: "foot", side: "left", point: "toe" } },
-    { frame: sockets.toeRight, effector: { type: "foot", side: "right", point: "toe" } },
+    {
+      frame: sockets.toeLeft,
+      effector: { type: "foot", side: "left", point: "toe" },
+    },
+    {
+      frame: sockets.toeRight,
+      effector: { type: "foot", side: "right", point: "toe" },
+    },
   ];
-  const entry: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
+  const entry: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    context.entry.pose,
+  );
   const stations = sites.map(({ frame, effector }: IStation) => {
-    const pointAt = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(frame);
+    const pointAt = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      frame,
+    );
     const slot: number = AutoMovieEngineBoneIndex[frame.bone];
     const { point, normal } = pointAt(entry[slot]!);
     const target: IAutoMovieMotionFrameTargetWorld = {
       type: "world",
       transform: {
         position: point,
-        rotation: AutoMovieEngineMath.rotationBetween(UP, AutoMovieEngineVector3.scale(normal, -1)),
+        rotation: AutoMovieEngineMath.rotationBetween(
+          UP,
+          AutoMovieEngineVector3.scale(normal, -1),
+        ),
       },
     };
     return {
@@ -147,16 +167,22 @@ async function checkSupportedPushUp(): Promise<void> {
     balance: "free",
     ends: "leaning",
   } as const;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.exercise(context, {
-    phases,
-    keys,
-    support,
-  });
-  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base,
-    parts: [],
-  });
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.exercise(
+    context,
+    {
+      phases,
+      keys,
+      support,
+    },
+  );
+  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+    context,
+    {
+      phases,
+      base,
+      parts: [],
+    },
+  );
   TestValidator.equals("two bearing palms and two planted toes", plan.contacts.map((contact) =>
     [contact.part, contact.kind, contact.socket]), [
     ["leftHand", "bear", undefined],
@@ -164,13 +190,17 @@ async function checkSupportedPushUp(): Promise<void> {
     ["leftFoot", "plant", "toe"],
     ["rightFoot", "plant", "toe"],
   ]);
-  TestValidator.predicate("all stations bear throughout the repetition",
-    plan.contacts.every(({ start, end }) => nclose(start, 0) && nclose(end, 1)));
+  TestValidator.predicate(
+    "all stations bear throughout the repetition",
+    plan.contacts.every(({ start, end }) => nclose(start, 0) && nclose(end, 1)),
+  );
 
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   for (const time of [1, 0.5, 1.5, 0, 1]) {
-    const pose: IAutoMoviePose = display(read(time, [], undefined, context.entry.posture));
+    const pose: IAutoMoviePose = display(
+      read(time, [], undefined, context.entry.posture),
+    );
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
     for (const station of stations)
       TestValidator.predicate(`${station.contact.effector.type} station at ${time}s`,
@@ -178,13 +208,28 @@ async function checkSupportedPushUp(): Promise<void> {
           AutoMovieEngineFilmTolerance.SITE);
   }
   const flexion = (time: number): number =>
-    read(time, [], ["rightArm"], context.entry.posture).joints.rightLowerArm![0];
-  TestValidator.predicate("the bottom bends the elbow before it extends again",
-    flexion(1) > flexion(0) + 3 && flexion(1) > flexion(1.9) + 3);
-  const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanPose.exercise(context, { phases, keys: [keys[1]!, keys[1]!], support }),
+    read(
+      time,
+      [],
+      ["rightArm"],
+      context.entry.posture,
+    ).joints.rightLowerArm![0];
+  TestValidator.predicate(
+    "the bottom bends the elbow before it extends again",
+    flexion(1) > flexion(0) + 3 && flexion(1) > flexion(1.9) + 3,
   );
-  TestValidator.equals("two keys at one instant", [refusal?.kind, refusal?.axis], ["parameter", "keys[1].time"]);
+  const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanPose.exercise(context, {
+      phases,
+      keys: [keys[1]!, keys[1]!],
+      support,
+    }),
+  );
+  TestValidator.equals(
+    "two keys at one instant",
+    [refusal?.kind, refusal?.axis],
+    ["parameter", "keys[1].time"],
+  );
 }
 
 /**
@@ -229,20 +274,30 @@ async function checkHeldDumbbellCurl(): Promise<void> {
       },
     }).node,
   });
-  const motion: IAutoMovieMotionHumanPrepared = performance.segments(subject)[0]!.motion;
-  TestValidator.equals("the exercise publishes its load's custody",
+  const motion: IAutoMovieMotionHumanPrepared = performance.segments(
+    subject,
+  )[0]!.motion;
+  TestValidator.equals(
+    "the exercise publishes its load's custody",
     motion.holds.map(({ side, prop }) => [side, prop]),
-    [["right", prop.subject]]);
+    [["right", prop.subject]],
+  );
   TestValidator.predicate("the grip spans the whole exercise", motion.contacts.some(
     ({ part, kind, support, start, end }) =>
       part === "rightHand" && kind === "grip" && support.kind === "prop" &&
       support.subject === prop.subject && nclose(start, 0) && nclose(end, 1),
   ));
-  const bonesAt: (time: number) => IAutoMovieResolvedBones = performance.bones(subject);
+  const bonesAt: (time: number) => IAutoMovieResolvedBones = performance.bones(
+    subject,
+  );
   const poseAt: (time: number) => IAutoMoviePose = performance.pose(subject);
-  const propAt: (time: number) => IAutoMovieRigidTransform = performance.prop(prop.subject);
+  const propAt: (time: number) => IAutoMovieRigidTransform = performance.prop(
+    prop.subject,
+  );
   const relative = (time: number): IAutoMovieRigidTransform => {
-    const wrist: IAutoMovieResolvedBone = bonesAt(time)[AutoMovieEngineBoneIndex.rightHand]!;
+    const wrist: IAutoMovieResolvedBone = bonesAt(
+      time,
+    )[AutoMovieEngineBoneIndex.rightHand]!;
     return AutoMovieEngineRigidTransform.prepareRelative({
       position: wrist.worldPosition,
       rotation: wrist.worldRotation,
@@ -258,26 +313,41 @@ async function checkHeldDumbbellCurl(): Promise<void> {
     nclose(flexion(poseAt(1)), 50, 1e-6) &&
       nclose(flexion(poseAt(0.999)), 50, 1e-3) &&
       nclose(flexion(poseAt(1.001)), 50, 1e-3));
-  TestValidator.predicate("the dumbbell moves with the curl",
-    AutoMovieEngineVector3.distance(propAt(0.2).position, propAt(1.8).position) > 0.05);
+  TestValidator.predicate(
+    "the dumbbell moves with the curl",
+    AutoMovieEngineVector3.distance(propAt(0.2).position, propAt(1.8).position) > 0.05,
+  );
   for (const time of [1.8, 0.6, 1.8]) {
     const frame: IAutoMovieRigidTransform = relative(time);
     TestValidator.predicate(`dumbbell attachment at ${time}s`,
       vclose(frame.position, initial.position, 1e-6) &&
       qclose(frame.rotation, initial.rotation, 1e-9));
-    TestValidator.predicate(`finger closure at ${time}s`,
-      nclose(finger(poseAt(time)), initiallyClosed, 1e-6));
+    TestValidator.predicate(
+      `finger closure at ${time}s`,
+      nclose(finger(poseAt(time)), initiallyClosed, 1e-6),
+    );
   }
-  TestValidator.predicate("the curl keeps the closed digit instead of its keyed zero",
-    initiallyClosed > 1);
+  TestValidator.predicate(
+    "the curl keeps the closed digit instead of its keyed zero",
+    initiallyClosed > 1,
+  );
 
-  const empty: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const empty: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanPose.exercise(empty, {
-      phases: curlPhases(empty), keys: CURL, load: { prop: prop.subject, hand: "left" },
+      phases: curlPhases(empty),
+      keys: CURL,
+      load: { prop: prop.subject, hand: "left" },
     }),
   );
-  TestValidator.equals("a load must already be held", [refusal?.kind, refusal?.axis], ["affordance", "prop"]);
+  TestValidator.equals(
+    "a load must already be held",
+    [refusal?.kind, refusal?.axis],
+    ["affordance", "prop"],
+  );
 }
 
 interface IStation {
@@ -299,9 +369,34 @@ function curlPhases(context: IAutoMovieMotionHumanActionContext): IAutoMovieMoti
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const UPRIGHT: IAutoMovieMotionHumanExerciseKey.IKey = { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} };
+const UPRIGHT: IAutoMovieMotionHumanExerciseKey.IKey = {
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  lift: 0,
+  joints: {},
+};
 const CURL: readonly IAutoMovieMotionHumanBase.ISupportKey<CurlInstant>[] = [
-  { time: "start", posture: { ...UPRIGHT, joints: { rightLowerArm: [20, 0, 0], rightIndexProximal: [0, 0, 0] } } },
-  { time: "middle", stop: true, posture: { ...UPRIGHT, joints: { rightLowerArm: [50, 0, 0], rightIndexProximal: [0, 0, 0] } } },
-  { time: "end", posture: { ...UPRIGHT, joints: { rightLowerArm: [80, 0, 0], rightIndexProximal: [0, 0, 0] } } },
+  {
+    time: "start",
+    posture: {
+      ...UPRIGHT,
+      joints: { rightLowerArm: [20, 0, 0], rightIndexProximal: [0, 0, 0] },
+    },
+  },
+  {
+    time: "middle",
+    stop: true,
+    posture: {
+      ...UPRIGHT,
+      joints: { rightLowerArm: [50, 0, 0], rightIndexProximal: [0, 0, 0] },
+    },
+  },
+  {
+    time: "end",
+    posture: {
+      ...UPRIGHT,
+      joints: { rightLowerArm: [80, 0, 0], rightIndexProximal: [0, 0, 0] },
+    },
+  },
 ];

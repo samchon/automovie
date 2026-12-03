@@ -46,13 +46,19 @@ export function test_engine_math_determinant_matrix3(): void {
   );
   TestValidator.predicate(
     "short",
-    throwsError(() => AutoMovieEngineMath.determinantMatrix3([1, 2, 3, 4, 5, 6, 7, 8])),
+    throwsError(() =>
+      AutoMovieEngineMath.determinantMatrix3([1, 2, 3, 4, 5, 6, 7, 8]),
+    ),
   );
   const delta: number = 2 ** -40;
   const near: number[] = [1, 1, 1, 1, 1 + delta, 1, 1, 1, 1 + delta];
   TestValidator.predicate(
     "cancellation keeps delta squared",
-    nclose(AutoMovieEngineMath.determinantMatrix3(near), delta ** 2, delta ** 2 * 1e-12),
+    nclose(
+      AutoMovieEngineMath.determinantMatrix3(near),
+      delta ** 2,
+      delta ** 2 * 1e-12,
+    ),
   );
   TestValidator.predicate(
     "row permutation reverses the sign",

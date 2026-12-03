@@ -1,7 +1,7 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeFood,
   AutoMovieArchetypeTableware,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
@@ -10,60 +10,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-/**
- * How far one collider may enter another and still count as resting on it:
- * #3501's 1e-6 m.
- */
-const OVERLAP: number = 1e-6;
-
-/**
- * The least signed distance between any collider of one placed archetype and
- * any of another: negative when they overlap.
- */
-function apart(
-  a: AutoMovieArchetype,
-  at: IAutoMovieTransform,
-  b: AutoMovieArchetype,
-  bt: IAutoMovieTransform,
-): number {
-  function pose(t: IAutoMovieTransform): IAutoMovieRigidTransform {
-    return {
-      position: t.translation,
-      rotation: t.rotation,
-    };
-  }
-  let least: number = Infinity;
-  for (const p of a.shapes())
-    for (const q of b.shapes())
-      least = Math.min(
-        least,
-        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(p, q)(
-          pose(at),
-          pose(bt),
-        ),
-      );
-  return least;
-}
-
-/**
- * The frame an archetype stands at when its origin is seated on a `stack-top`
- * of another archetype standing at `under`.
- */
-function seated(
-  under: IAutoMovieTransform,
-  top: IAutoMovieAffordance,
-): IAutoMovieTransform {
-  return {
-    translation: {
-      x: under.translation.x + top.frame.translation.x,
-      y: under.translation.y + top.frame.translation.y,
-      z: under.translation.z + top.frame.translation.z,
-    },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
 
 /**
  * Plates stack on one another's `top`, and food rests on a plate's `top`,
@@ -151,4 +97,58 @@ export function test_archetype_props_stacking(): void {
   )
     findings.push("a plate a millimetre low was not seen to overlap");
   TestValidator.equals("plates and what they hold stack cleanly", findings, []);
+}
+
+/**
+ * How far one collider may enter another and still count as resting on it:
+ * #3501's 1e-6 m.
+ */
+const OVERLAP: number = 1e-6;
+
+/**
+ * The least signed distance between any collider of one placed archetype and
+ * any of another: negative when they overlap.
+ */
+function apart(
+  a: AutoMovieArchetype,
+  at: IAutoMovieTransform,
+  b: AutoMovieArchetype,
+  bt: IAutoMovieTransform,
+): number {
+  function pose(t: IAutoMovieTransform): IAutoMovieRigidTransform {
+    return {
+      position: t.translation,
+      rotation: t.rotation,
+    };
+  }
+  let least: number = Infinity;
+  for (const p of a.shapes())
+    for (const q of b.shapes())
+      least = Math.min(
+        least,
+        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(p, q)(
+          pose(at),
+          pose(bt),
+        ),
+      );
+  return least;
+}
+
+/**
+ * The frame an archetype stands at when its origin is seated on a `stack-top`
+ * of another archetype standing at `under`.
+ */
+function seated(
+  under: IAutoMovieTransform,
+  top: IAutoMovieAffordance,
+): IAutoMovieTransform {
+  return {
+    translation: {
+      x: under.translation.x + top.frame.translation.x,
+      y: under.translation.y + top.frame.translation.y,
+      z: under.translation.z + top.frame.translation.z,
+    },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
 }

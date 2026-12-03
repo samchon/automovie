@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -7,7 +8,6 @@ import type {
 
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Choose the planted foot leading in the body's own frame for a jump, keeping

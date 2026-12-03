@@ -66,12 +66,18 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const initial = motionActionContext(body, {});
   const hold = preparedMotion.part({
-    tracks: [{
-      type: "limb", limb: "rightArm", start: 0, end: 2,
-      position: preparedCurve.held(HELD.x, HELD.y, HELD.z),
-      rotation: preparedCurve.yaw(2, 0),
-      swivel: preparedCurve.held(0), twist: preparedCurve.held(0),
-    }],
+    tracks: [
+      {
+        type: "limb",
+        limb: "rightArm",
+        start: 0,
+        end: 2,
+        position: preparedCurve.held(HELD.x, HELD.y, HELD.z),
+        rotation: preparedCurve.yaw(2, 0),
+        swivel: preparedCurve.held(0),
+        twist: preparedCurve.held(0),
+      },
+    ],
   });
   const context = AutoMovieMotionHumanAuthoring.over(initial, [hold]);
   const phases: IAutoMovieMotionHumanPhases<
@@ -118,9 +124,14 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
     };
   }
   function trajectory(part: IAutoMovieMotionHumanPreparedPart) {
-    const track = part.tracks.find((candidate) => candidate.type === "limb" && candidate.limb === "rightArm");
+    const track = part.tracks.find(
+      (candidate) => candidate.type === "limb" && candidate.limb === "rightArm",
+    );
     if (track?.type !== "limb") throw new Error("The give must move the held right arm");
-    return { position: prepareReadPreparedVector(track.position), weight: track.weight };
+    return {
+      position: prepareReadPreparedVector(track.position),
+      weight: track.weight,
+    };
   }
   const seconds: readonly number[] = [
     0.3,
@@ -227,7 +238,11 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
     }),
   ).error;
   const empty: unknown = observeThrownValue(() =>
-    AutoMovieMotionHumanIntercept.give(initial, { phases, sides: ["right"], intercept: meeting(0.3) }),
+    AutoMovieMotionHumanIntercept.give(initial, {
+      phases,
+      sides: ["right"],
+      intercept: meeting(0.3),
+    }),
   ).error;
   TestValidator.predicate(
     "a give ending at the meeting and a hand with no goal are refused",

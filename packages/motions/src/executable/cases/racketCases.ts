@@ -15,14 +15,14 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 
 // This case waits for its action's prepared entry.
 const TEMPLATE:

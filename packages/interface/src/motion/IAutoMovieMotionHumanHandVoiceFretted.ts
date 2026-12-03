@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanHandVoiceString } from "./IAutoMovieMotionHumanHandVoiceString";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanHandVoiceString } from "./IAutoMovieMotionHumanHandVoiceString";
 
 /** An instrument stopped on a fingerboard: a guitar, a violin or a cello. */
 export interface IAutoMovieMotionHumanHandVoiceFretted {

@@ -70,8 +70,16 @@ function checkAlternatingSupport(): void {
       feet.map(({ effector }): string => effector),
       order,
     );
-    TestValidator.equals<readonly string[]>(`${name} phase-zero group`, atPhase(feet, 0), first);
-    TestValidator.equals<readonly string[]>(`${name} phase-half group`, atPhase(feet, 0.5), next);
+    TestValidator.equals<readonly string[]>(
+      `${name} phase-zero group`,
+      atPhase(feet, 0),
+      first,
+    );
+    TestValidator.equals<readonly string[]>(
+      `${name} phase-half group`,
+      atPhase(feet, 0.5),
+      next,
+    );
     TestValidator.predicate(
       `${name} hands contact to the next group halfway through the stride`,
       feet.every(({ duty }): boolean => nclose(duty, 0.5)),

@@ -6,9 +6,10 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { treeClimbRouteForms } from "./treeClimbRouteForms";
 import { treeLimbs } from "./treeLimbs";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*
  * A tree climb's stances on staged points of the tree, one hand or foot moving

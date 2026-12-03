@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineIllinois,
-  AutoMovieEngineViewSection,
   AutoMovieEngineSolidVector,
+  AutoMovieEngineViewSection,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -11,6 +11,7 @@ import type {
   IAutoMovieViewPart,
   IAutoMovieViewSection,
 } from "@automovie/interface";
+
 import { AutoMovieHumanHandParentRead } from "./AutoMovieHumanHandParentRead";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 

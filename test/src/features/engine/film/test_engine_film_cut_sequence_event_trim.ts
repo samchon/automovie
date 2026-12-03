@@ -298,7 +298,9 @@ export function test_engine_film_cut_sequence_event_trim(): void {
     );
     if (!result.success) throw new Error(label + " span must be admitted");
     const events: IAutoMoviePlaybackEvent[] =
-      AutoMovieEngineEditorial.sequenceEventTimeline(result.sequence, [exactShot]);
+      AutoMovieEngineEditorial.sequenceEventTimeline(result.sequence, [
+        exactShot,
+      ]);
     TestValidator.equals(
       label + " keeps only the three inside events",
       events.map((event): string => event.id),
@@ -399,7 +401,9 @@ export function test_engine_film_cut_sequence_event_trim(): void {
     );
     if (!result.success) throw new Error(label + " must be admitted");
     const events: IAutoMoviePlaybackEvent[] =
-      AutoMovieEngineEditorial.sequenceEventTimeline(result.sequence, [seamShot]);
+      AutoMovieEngineEditorial.sequenceEventTimeline(result.sequence, [
+        seamShot,
+      ]);
     TestValidator.equals(
       label + " partitions the events at the source seam",
       events.map((event): [string, number] => [event.id, event.entry]),

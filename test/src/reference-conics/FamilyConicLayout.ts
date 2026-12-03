@@ -37,35 +37,6 @@ export namespace FamilyConicLayout {
   /** A station's converted chain: its arcs in phase order (`FamilyConicFair.IArc`). */
   export type IChain = readonly F.IArc[];
 
-  function wrap(x: number): number {
-    return ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-  }
-
-  /** The point of a rational quadratic at `t`, and the direction of travel there. */
-  function conic(
-    arc: Pick<F.IArc, "controls" | "weight">,
-    t: number,
-  ): { point: P; tangent: P } {
-    const [p0, p1, p2] = arc.controls;
-    const w: number = arc.weight;
-    const b0: number = (1 - t) ** 2,
-      b1: number = 2 * t * (1 - t) * w,
-      b2: number = t * t;
-    const D: number = b0 + b1 + b2;
-    const N: P = [
-      b0 * p0[0] + b1 * p1[0] + b2 * p2[0],
-      b0 * p0[1] + b1 * p1[1] + b2 * p2[1],
-    ];
-    const dD: number = -2 * (1 - t) + 2 * (1 - 2 * t) * w + 2 * t;
-    const dN: P = [
-      -2 * (1 - t) * p0[0] + 2 * (1 - 2 * t) * w * p1[0] + 2 * t * p2[0],
-      -2 * (1 - t) * p0[1] + 2 * (1 - 2 * t) * w * p1[1] + 2 * t * p2[1],
-    ];
-    const d: P = [dN[0] * D - N[0] * dD, dN[1] * D - N[1] * dD];
-    const l: number = Math.hypot(d[0], d[1]) || 1;
-    return { point: [N[0] / D, N[1] / D], tangent: [d[0] / l, d[1] / l] };
-  }
-
   /** The chain's point on the ray at phase `phi` from the path, and its tangent: the arc spanning that phase, bisected on its parameter. */
   export function on(chain: IChain, phi: number): { point: P; tangent: P } {
     // A section the converter refused has no chain, and no point on it.
@@ -94,48 +65,6 @@ export namespace FamilyConicLayout {
       else hi = m;
     }
     return conic(arc, (lo + hi) / 2);
-  }
-
-  /** The chain sampled at `count` phases from `a` to `b` counter-clockwise. */
-  function samples(chain: IChain, a: number, b: number, count: number): P[] {
-    const span: number = wrap(b - a) || 2 * Math.PI;
-    return Array.from(
-      { length: count + 1 },
-      (_: unknown, k: number): P => on(chain, a + (span * k) / count).point,
-    );
-  }
-
-  /**
-   * The share `lambda` at which the chain between phases `a` and `b` crosses the line `M + lambda (A - M)`, or null where it does not: the
-   * reading of a median's share and of an arc's shoulder.
-   */
-  function crossing(
-    chain: IChain,
-    a: number,
-    b: number,
-    M: P,
-    A: P,
-  ): number | null {
-    const d: P = [A[0] - M[0], A[1] - M[1]];
-    const square: number = d[0] * d[0] + d[1] * d[1];
-    if (!(square > 0)) return null;
-    function side(q: P): number {
-      return d[0] * (q[1] - M[1]) - d[1] * (q[0] - M[0]);
-    }
-    const q: P[] = samples(chain, a, b, 96);
-    for (let k: number = 0; k + 1 < q.length; ++k) {
-      const s0: number = side(q[k]!),
-        s1: number = side(q[k + 1]!);
-      if (s0 === 0 || s0 > 0 !== s1 > 0) {
-        const t: number = s0 === s1 ? 0 : s0 / (s0 - s1);
-        const x: P = [
-          q[k]![0] + t * (q[k + 1]![0] - q[k]![0]),
-          q[k]![1] + t * (q[k + 1]![1] - q[k]![1]),
-        ];
-        return ((x[0] - M[0]) * d[0] + (x[1] - M[1]) * d[1]) / square;
-      }
-    }
-    return null;
   }
 
   /** The chain's extreme of a chart coordinate (`u` 0, `v` 1) at its greatest (`sign` 1) or least: sampled every eighth of a degree, refined by a golden search. */
@@ -440,29 +369,6 @@ export namespace FamilyConicLayout {
     });
   }
 
-  /** Gaussian elimination with partial pivoting. */
-  function solve(
-    matrix: readonly (readonly number[])[],
-    rhs: readonly number[],
-  ): number[] {
-    const n: number = rhs.length;
-    const a: number[][] = matrix.map(
-      (row: readonly number[], i: number): number[] => [...row, rhs[i]!],
-    );
-    for (let c: number = 0; c < n; ++c) {
-      let pivot: number = c;
-      for (let r: number = c + 1; r < n; ++r)
-        if (Math.abs(a[r]![c]!) > Math.abs(a[pivot]![c]!)) pivot = r;
-      [a[c], a[pivot]] = [a[pivot]!, a[c]!];
-      for (let r: number = 0; r < n; ++r) {
-        if (r === c) continue;
-        const f: number = a[r]![c]! / a[c]![c]!;
-        for (let k: number = c; k <= n; ++k) a[r]![k]! -= f * a[c]![k]!;
-      }
-    }
-    return a.map((row: number[], i: number): number => row[n]! / row[i]!);
-  }
-
   /** A field vector rounded as the family is stored: millimetres to 0.01, shares and angles to 1e-4 (`FamilyConicFit`, `stored`). */
   export function stored(
     values: readonly number[],
@@ -545,5 +451,99 @@ export namespace FamilyConicLayout {
         );
     }
     return { refused, at: atStations, least, checked };
+  }
+
+  function wrap(x: number): number {
+    return ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  }
+
+  /** The point of a rational quadratic at `t`, and the direction of travel there. */
+  function conic(
+    arc: Pick<F.IArc, "controls" | "weight">,
+    t: number,
+  ): { point: P; tangent: P } {
+    const [p0, p1, p2] = arc.controls;
+    const w: number = arc.weight;
+    const b0: number = (1 - t) ** 2,
+      b1: number = 2 * t * (1 - t) * w,
+      b2: number = t * t;
+    const D: number = b0 + b1 + b2;
+    const N: P = [
+      b0 * p0[0] + b1 * p1[0] + b2 * p2[0],
+      b0 * p0[1] + b1 * p1[1] + b2 * p2[1],
+    ];
+    const dD: number = -2 * (1 - t) + 2 * (1 - 2 * t) * w + 2 * t;
+    const dN: P = [
+      -2 * (1 - t) * p0[0] + 2 * (1 - 2 * t) * w * p1[0] + 2 * t * p2[0],
+      -2 * (1 - t) * p0[1] + 2 * (1 - 2 * t) * w * p1[1] + 2 * t * p2[1],
+    ];
+    const d: P = [dN[0] * D - N[0] * dD, dN[1] * D - N[1] * dD];
+    const l: number = Math.hypot(d[0], d[1]) || 1;
+    return { point: [N[0] / D, N[1] / D], tangent: [d[0] / l, d[1] / l] };
+  }
+
+  /** The chain sampled at `count` phases from `a` to `b` counter-clockwise. */
+  function samples(chain: IChain, a: number, b: number, count: number): P[] {
+    const span: number = wrap(b - a) || 2 * Math.PI;
+    return Array.from(
+      { length: count + 1 },
+      (_: unknown, k: number): P => on(chain, a + (span * k) / count).point,
+    );
+  }
+
+  /**
+   * The share `lambda` at which the chain between phases `a` and `b` crosses the line `M + lambda (A - M)`, or null where it does not: the
+   * reading of a median's share and of an arc's shoulder.
+   */
+  function crossing(
+    chain: IChain,
+    a: number,
+    b: number,
+    M: P,
+    A: P,
+  ): number | null {
+    const d: P = [A[0] - M[0], A[1] - M[1]];
+    const square: number = d[0] * d[0] + d[1] * d[1];
+    if (!(square > 0)) return null;
+    function side(q: P): number {
+      return d[0] * (q[1] - M[1]) - d[1] * (q[0] - M[0]);
+    }
+    const q: P[] = samples(chain, a, b, 96);
+    for (let k: number = 0; k + 1 < q.length; ++k) {
+      const s0: number = side(q[k]!),
+        s1: number = side(q[k + 1]!);
+      if (s0 === 0 || s0 > 0 !== s1 > 0) {
+        const t: number = s0 === s1 ? 0 : s0 / (s0 - s1);
+        const x: P = [
+          q[k]![0] + t * (q[k + 1]![0] - q[k]![0]),
+          q[k]![1] + t * (q[k + 1]![1] - q[k]![1]),
+        ];
+        return ((x[0] - M[0]) * d[0] + (x[1] - M[1]) * d[1]) / square;
+      }
+    }
+    return null;
+  }
+
+  /** Gaussian elimination with partial pivoting. */
+  function solve(
+    matrix: readonly (readonly number[])[],
+    rhs: readonly number[],
+  ): number[] {
+    const n: number = rhs.length;
+    const a: number[][] = matrix.map(
+      (row: readonly number[], i: number): number[] => [...row, rhs[i]!],
+    );
+    for (let c: number = 0; c < n; ++c) {
+      let pivot: number = c;
+      for (let r: number = c + 1; r < n; ++r)
+        if (Math.abs(a[r]![c]!) > Math.abs(a[pivot]![c]!)) pivot = r;
+      [a[c], a[pivot]] = [a[pivot]!, a[c]!];
+      for (let r: number = 0; r < n; ++r) {
+        if (r === c) continue;
+        const f: number = a[r]![c]! / a[c]![c]!;
+        for (let k: number = c; k <= n; ++k) a[r]![k]! -= f * a[c]![k]!;
+      }
+    }
+    return a.map((row: number[], i: number): number => row[n]! / row[i]!);
   }
 }

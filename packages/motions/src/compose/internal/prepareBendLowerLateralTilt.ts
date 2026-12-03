@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The frontal inclination that directs the upper trunk toward a target beside

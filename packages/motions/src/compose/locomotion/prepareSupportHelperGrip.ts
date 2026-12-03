@@ -18,6 +18,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { SupportHelperFollow } from "./SupportHelperFollow";
 import type { SupportHelperRead } from "./SupportHelperRead";
 

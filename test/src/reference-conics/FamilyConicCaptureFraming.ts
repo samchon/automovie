@@ -1,7 +1,8 @@
+import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+
 import type { FamilyConicCaptureInput as Input } from "./FamilyConicCaptureInput";
 import { FamilyConicCaseIdentity as Identity } from "./FamilyConicCaseIdentity";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 
 /** Fixed authored-F1 source and explicitly associated operator-input framing; never a changed-case fit. */
 export namespace FamilyConicCaptureFraming {
@@ -61,25 +62,11 @@ export namespace FamilyConicCaptureFraming {
     nose: ["band.nose"],
     breast: ["band.breast"],
     "breast.mirror": ["band.breast.mirror"],
-    hand: [
-      "wrist.arm",
-    ],
-    "hand.mirror": [
-      "wrist.arm.mirror",
-    ],
-    leg: [
-      "band.leg",
-    ],
-    "leg.mirror": [
-      "band.leg.mirror",
-    ],
+    hand: ["wrist.arm"],
+    "hand.mirror": ["wrist.arm.mirror"],
+    leg: ["band.leg"],
+    "leg.mirror": ["band.leg.mirror"],
   };
-
-  /** Read the exact producer-owned delimiter; a similarly named neighbouring owner cannot match. */
-  function owner(curve: N.Curve): string | null {
-    const at: number = curve.id.indexOf("/submitted/");
-    return at > 0 ? curve.id.slice(0, at) : null;
-  }
 
   /**
    * Union fixed original samples with the complete associated fixed parent/child input sequences.
@@ -143,5 +130,11 @@ export namespace FamilyConicCaptureFraming {
       throw new Error(
         "Fixed F1 framing baseline uses a different figure-world coordinate frame",
       );
+  }
+
+  /** Read the exact producer-owned delimiter; a similarly named neighbouring owner cannot match. */
+  function owner(curve: N.Curve): string | null {
+    const at: number = curve.id.indexOf("/submitted/");
+    return at > 0 ? curve.id.slice(0, at) : null;
   }
 }

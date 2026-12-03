@@ -51,8 +51,8 @@ export namespace prepareReadPreparedPoseBones {
       composePoseFrames.prepareBone(rig.tables.names);
     return {
       list: (frames: composePoseFrames.IFrames): IAutoMovieResolvedBone[] =>
-        demand.rows.map(
-          (row: number): IAutoMovieResolvedBone => bone(frames, row),
+        demand.rows.map((row: number): IAutoMovieResolvedBone =>
+          bone(frames, row),
         ),
       map: (frames: composePoseFrames.IFrames): IAutoMovieResolvedBones => {
         const bones: (IAutoMovieResolvedBone | undefined)[] = [];

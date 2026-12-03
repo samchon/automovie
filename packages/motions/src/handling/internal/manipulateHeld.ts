@@ -8,7 +8,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionEvent,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -16,6 +15,7 @@ import type {
   IAutoMovieFitDigitToTarget,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieJointPose,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -29,15 +29,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
-import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 
 /*
  * Plan keyed presses by the free thumb of the hand that holds a prop.
@@ -139,11 +139,10 @@ export function manipulateHeld(
     });
   const skeleton: IAutoMovieSkeleton = {
     id: context.body.skeleton.id,
-    bones: chain.map(
-      (bone: IAutoMovieBone): IAutoMovieBone =>
-        bone.bone === hand
-          ? { ...bone, parent: null, rest: AutoMovieEngineTransform.identity() }
-          : bone,
+    bones: chain.map((bone: IAutoMovieBone): IAutoMovieBone =>
+      bone.bone === hand
+        ? { ...bone, parent: null, rest: AutoMovieEngineTransform.identity() }
+        : bone,
     ),
   };
   const topology: IAutoMovieSkeletonTopology =

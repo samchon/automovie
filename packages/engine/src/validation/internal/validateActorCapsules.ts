@@ -6,6 +6,7 @@ import {
   type IAutoMovieSkeletonTopology,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
 import { AutoMovieEngineShapeValidation } from "../AutoMovieEngineShapeValidation";
 
 /*

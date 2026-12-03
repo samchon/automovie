@@ -75,7 +75,9 @@ export function readCollisionInstances(
       if (localBox === undefined)
         localBox = readDisplayedBox.readRigidBox(mesh.geometry);
       const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
-        localBox === null ? null : readDisplayedBox.place(id, localBox, placement);
+        localBox === null
+          ? null
+          : readDisplayedBox.place(id, localBox, placement);
       if (box !== null) {
         add({
           ...owner,

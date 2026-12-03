@@ -1,8 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanWalkLegClearance,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
 
 /*

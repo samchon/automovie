@@ -1,4 +1,9 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineKinematics, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -33,15 +38,25 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_authoring_base_brace(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "prepare", length: 0.8, fixed: true, event: false },
       { name: "hold", length: 0.7, fixed: true, event: false },
     ],
   });
-  const base = AutoMovieMotionHumanBase.brace(context, { phases, time: "hold" });
-  const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const base = AutoMovieMotionHumanBase.brace(context, {
+    phases,
+    time: "hold",
+  });
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [],
+  });
   assert.equal(motion.events.find(({ name }) => name === "set")?.time, 0.8);
   assert.ok(motion.contacts.some(({ kind, start, end }) =>
     kind === "plant" && nclose(start * motion.end, 0.8) && end === 1,
@@ -55,7 +70,9 @@ export async function test_motions_authoring_base_brace(): Promise<void> {
   const initial: number = width(support({ posture: entry }).points);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const sternum = body.surfaces.regions.sternum;
-  const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(sternum);
+  const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    sternum,
+  );
   const palms = (["left", "right"] as const).map((side) =>
     AutoMovieMotionHumanHandFrame.prepareOfPose(body, side, "palm", "flat"),
   );
@@ -66,9 +83,15 @@ export async function test_motions_authoring_base_brace(): Promise<void> {
     const points: readonly IAutoMovieVector3[] = support({ posture }).points;
     assert.ok(posture.root.y < entry.root.y, `pelvis lowers at ${t} s`);
     assert.ok(width(points) > initial);
-    assert.ok(AutoMovieEngineMath.preparePointInHull(hull(points))(centre({ posture }).centre));
+    assert.ok(
+      AutoMovieEngineMath.preparePointInHull(hull(points))(
+        centre({ posture }).centre,
+      ),
+    );
     const pose = display(posture);
-    const chest = point(body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex[sternum.bone]]!);
+    const chest = point(
+      body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex[sternum.bone]]!,
+    );
     for (const palm of palms)
       assert.ok(nclose(palm(pose).point.z - chest.z, advance, AutoMovieEngineFilmTolerance.SITE));
   }

@@ -25,10 +25,10 @@ import type {
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import type { HumanAuditFloor } from "./HumanAuditFloor";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import type { HumanAuditFloor } from "./HumanAuditFloor";
 
 /*
  * How a displayed body meets the floor: whether any collider sinks below it,
@@ -111,11 +111,7 @@ export namespace AutoMovieMotionHumanAuditGround {
     );
     const bonesAt: (t: number) => IAutoMovieResolvedBones =
       motion.bones(subject);
-    for (const t of AutoMovieMotionHumanAuditMotion.grid(
-      0,
-      motion.end,
-      rate,
-    )) {
+    for (const t of AutoMovieMotionHumanAuditMotion.grid(0, motion.end, rate)) {
       const floor: HumanAuditFloor | null = under(t);
       if (floor === null) continue;
       const left: HumanAuditFloor | null = underLeft(t, floor);
@@ -127,7 +123,11 @@ export namespace AutoMovieMotionHumanAuditGround {
           const level: HumanAuditFloor | null =
             leg === undefined ? floor : leg === "left" ? left : right;
           if (level === null) continue;
-          const depth: number = AutoMovieMotionHumanAuditMotion.depth(level, pose, prepared[s]!);
+          const depth: number = AutoMovieMotionHumanAuditMotion.depth(
+            level,
+            pose,
+            prepared[s]!,
+          );
           if (depth > worst.value)
             worst = { value: depth, time: t, where: bone };
         }
@@ -322,7 +322,9 @@ function plants(
       surface.kind === "ground" ? (surface.height ?? 0) : 0;
     const ground: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
       surface.kind === "ground" && surface.frame !== undefined
-        ? AutoMovieEngineRigidTransform.prepareLocalPoint(prepareHumanGroundFrame(surface))
+        ? AutoMovieEngineRigidTransform.prepareLocalPoint(
+            prepareHumanGroundFrame(surface),
+          )
         : undefined;
     // Slip is read in the support's frame: each anchor is kept in it.
     let heel: IAutoMovieVector3 | undefined;
@@ -361,7 +363,7 @@ function plants(
           frame === null ? null : frame(t);
         const local: IAutoMovieVector3 =
           carrier === null
-            ? fixed ?? contact.point
+            ? (fixed ?? contact.point)
             : AutoMovieEngineQuaternion.rotateVector(
                 AutoMovieEngineQuaternion.inverse(carrier.rotation),
                 AutoMovieEngineVector3.subtract(

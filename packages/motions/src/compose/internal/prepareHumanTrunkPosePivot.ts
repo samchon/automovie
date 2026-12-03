@@ -46,7 +46,10 @@ export function prepareHumanTrunkPosePivot(
       ...tilted,
       root: AutoMovieEngineVector3.subtract(
         held,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tilted), hips),
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(tilted),
+          hips,
+        ),
       ),
     };
   };

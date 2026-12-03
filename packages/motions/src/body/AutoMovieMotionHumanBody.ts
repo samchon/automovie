@@ -1,4 +1,12 @@
-import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineMotionPlanting, AutoMovieEnginePhysics, AutoMovieEngineSkeletonPose, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionPlanting,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineSkeletonPose,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -12,15 +20,16 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuditTangleModel } from "../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../authoring/AutoMovieMotionHumanBend";
+import { STAND_RELAXED } from "../compose/locomotion/STAND_RELAXED";
+import { standRelaxedSolve } from "../compose/locomotion/standRelaxedSolve";
+import { standUprightAlign } from "../compose/locomotion/standUprightAlign";
 import { prepareBendFloorThumb } from "../everyday/internal/prepareBendFloorThumb";
+import { humanColliderPlacementSided } from "../posture/internal/humanColliderPlacementSided";
 import { humanLimbReads } from "../posture/internal/humanLimbReads";
 import { humanSettledJoints } from "../posture/internal/humanSettledJoints";
-import { standUprightAlign } from "../compose/locomotion/standUprightAlign";
-import { standRelaxedSolve } from "../compose/locomotion/standRelaxedSolve";
-import { humanColliderPlacementSided } from "../posture/internal/humanColliderPlacementSided";
-import { STAND_RELAXED } from "../compose/locomotion/STAND_RELAXED";
 
 /** Prepare the rig data shared by a performer's motion laws. */
 export namespace AutoMovieMotionHumanBody {

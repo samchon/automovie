@@ -6,20 +6,6 @@ import type {
 import { AutoMovieEngineSolidBlend as Blend } from "../../AutoMovieEngineSolidBlend";
 import { AutoMovieEngineSolidVector as Vector } from "../../AutoMovieEngineSolidVector";
 
-interface IClockJet {
-  d1: AutoMovieVector3Tuple;
-  d2: AutoMovieVector3Tuple;
-}
-
-type Coefficients = [
-  p: number,
-  u: number,
-  v: number,
-  uu: number,
-  uv: number,
-  vv: number,
-];
-
 /*
  * The exact loop has a clock corner where a host arc meets the median seam.
  * Carrying that loop with a station weight also carries the derivative jump
@@ -137,6 +123,20 @@ export namespace roundSplitBandForks {
     rightAtKnot: boolean;
   }
 }
+
+interface IClockJet {
+  d1: AutoMovieVector3Tuple;
+  d2: AutoMovieVector3Tuple;
+}
+
+type Coefficients = [
+  p: number,
+  u: number,
+  v: number,
+  uu: number,
+  uv: number,
+  vv: number,
+];
 
 /* The Hermite rounding minus the positive power, differentiated in station and clock. */
 function correction(

@@ -1,17 +1,17 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
 import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
-import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";
-import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
-import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
-import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
-import { prepareHumanQuadraticCurvature } from "./prepareHumanQuadraticCurvature";
-import type { IHumanQuadraticInteriorRunScope } from "./IHumanQuadraticInteriorRunScope";
 import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInteriorRunResult";
+import type { IHumanQuadraticInteriorRunScope } from "./IHumanQuadraticInteriorRunScope";
 import type { IHumanQuadraticInteriorSessionPoint } from "./IHumanQuadraticInteriorSessionPoint";
+import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
+import { prepareHumanQuadraticCurvature } from "./prepareHumanQuadraticCurvature";
 import { prepareHumanQuadraticInteriorSessionSave } from "./prepareHumanQuadraticInteriorSessionSave";
 import { prepareHumanQuadraticInteriorSessionUnscaled } from "./prepareHumanQuadraticInteriorSessionUnscaled";
+import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";
+import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
+import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
 
 /*
  * One interior-point solve from an iterate, cold or warm

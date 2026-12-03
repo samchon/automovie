@@ -1,13 +1,14 @@
-import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieResolveCenterOfMass,
-  AutoMovieHumanoidBone,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import { prepareHumanPosturePreparationBones } from "./prepareHumanPosturePreparationBones";
 import { prepareHumanPosturePreparationTranslated } from "./prepareHumanPosturePreparationTranslated";
 

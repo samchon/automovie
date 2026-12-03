@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { throwsError } from "../../internal/throwsError";
 import {
   prepareHumanHandTargetFrame,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanHandTargetFrame";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { throwsError } from "../../internal/throwsError";
 
 /**
  * A fixed normal and explicit forward prepare the hand's rigid local offset.

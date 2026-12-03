@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { IAutoMovieFootLeg } from "./IAutoMovieFootLeg";
 import type { IAutoMovieFootPlant } from "./IAutoMovieFootPlant";
 import type { IAutoMovieTimedGround } from "./IAutoMovieTimedGround";
-import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /** Data and callback contracts shared by the PinStanceTargets operations. */
 export namespace IAutoMoviePinStanceTargets {

@@ -237,7 +237,9 @@ export namespace AutoMovieArchetypeEquineStance {
         return () => copyArchetypePose(model);
       } catch (error) {
         // Only a request inside this standing gap observes its refusal.
-        return () => { throw error; };
+        return () => {
+          throw error;
+        };
       }
     }
 
@@ -247,9 +249,7 @@ export namespace AutoMovieArchetypeEquineStance {
       if (span === undefined || t < span.plan.cue.from) {
         // Between responses the stance stands where the last one ended.
         const stood: ISpan<Id, D>["stood"] = spans[index - 1]?.stood;
-        return stood === undefined
-          ? ride.at(t)
-          : sample(stood(), t);
+        return stood === undefined ? ride.at(t) : sample(stood(), t);
       }
       const { plan, held, settle, end, entryPose }: ISpan<Id, D> = span;
       const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;

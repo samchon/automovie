@@ -1,5 +1,8 @@
 import { AutoMovieEngineFraming } from "@automovie/engine";
-import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { cameraSubjectExtentFixture } from "../../internal/cameraSubjectExtentFixture";

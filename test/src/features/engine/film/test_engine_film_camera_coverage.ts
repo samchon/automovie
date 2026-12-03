@@ -1,10 +1,10 @@
 import { AutoMovieEngineCamera } from "@automovie/engine";
 import {
   IAutoMovieCamera,
-  type IAutoMovieCameraCoverageEntry,
   IAutoMovieCameraIntent,
-  type IAutoMovieFramedSubject,
   IAutoMovieTrack,
+  type IAutoMovieCameraCoverageEntry,
+  type IAutoMovieFramedSubject,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -30,40 +30,6 @@ const SUBJECT: IAutoMovieFramedSubject = {
   height: 2,
   at: null,
 };
-
-function intent(
-  start: number,
-  over: Partial<IAutoMovieCameraIntent> = {},
-): IAutoMovieCameraIntent {
-  return {
-    start,
-    framing: "medium",
-    move: "static",
-    focus: { x: 0, y: 1.2, z: 0 },
-    focalLength: 85,
-    ...over,
-  };
-}
-
-function entry(
-  start: number,
-  move: "static" | "push-in",
-  spanIntent: IAutoMovieCameraIntent,
-): IAutoMovieCameraCoverageEntry {
-  return {
-    action: {
-      verb: "frame",
-      actor: "cam-alt",
-      start,
-      duration: move === "static" ? 1 : "auto",
-      framing: "medium",
-      move,
-      on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
-    },
-    subject: SUBJECT,
-    intent: spanIntent,
-  };
-}
 
 /**
  * The multi-camera half of #1187 at the camera builder: one beat's coverage
@@ -191,4 +157,38 @@ export function test_engine_film_camera_coverage(): void {
     [locked.camera, locked.cameraMotion, locked.cameraIntent],
     ["cam-alt", null, []],
   );
+}
+
+function intent(
+  start: number,
+  over: Partial<IAutoMovieCameraIntent> = {},
+): IAutoMovieCameraIntent {
+  return {
+    start,
+    framing: "medium",
+    move: "static",
+    focus: { x: 0, y: 1.2, z: 0 },
+    focalLength: 85,
+    ...over,
+  };
+}
+
+function entry(
+  start: number,
+  move: "static" | "push-in",
+  spanIntent: IAutoMovieCameraIntent,
+): IAutoMovieCameraCoverageEntry {
+  return {
+    action: {
+      verb: "frame",
+      actor: "cam-alt",
+      start,
+      duration: move === "static" ? 1 : "auto",
+      framing: "medium",
+      move,
+      on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
+    },
+    subject: SUBJECT,
+    intent: spanIntent,
+  };
 }

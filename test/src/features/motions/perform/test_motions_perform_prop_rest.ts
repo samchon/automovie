@@ -179,7 +179,12 @@ export async function test_motions_perform_prop_rest(): Promise<void> {
         {},
         {
           grips: [
-            { subject: person.performer.subject, side: "right", start: 2, end: 3 },
+            {
+              subject: person.performer.subject,
+              side: "right",
+              start: 2,
+              end: 3,
+            },
           ],
         },
       ),
@@ -198,10 +203,11 @@ export async function test_motions_perform_prop_rest(): Promise<void> {
     state({}, { episode: 2 }),
     box.subject,
   );
-  TestValidator.equals("a shared carry", [sharedRest(2), sharedRest(2.001)], [
-    true,
-    false,
-  ]);
+  TestValidator.equals(
+    "a shared carry",
+    [sharedRest(2), sharedRest(2.001)],
+    [true, false],
+  );
   TestValidator.equals(
     "a tether",
     prepareHumanPerformanceRest(state({}, { tethered: true }), box.subject)(0),

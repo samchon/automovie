@@ -9,8 +9,8 @@ import type {
 import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineBernsteinGrid64 } from "./AutoMovieEngineBernsteinGrid64";
 import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 
 /**
  * Local physical-station cubic Hermite fields from complete normalized open

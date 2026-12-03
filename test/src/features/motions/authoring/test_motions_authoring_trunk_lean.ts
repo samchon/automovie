@@ -1,28 +1,37 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanTrunkTarget,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
-import { vclose } from "../../internal/vclose";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
 
 /**
  * A stated trunk lean tips the body above the hips along its direction by its
@@ -94,7 +103,9 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
         ...props,
       });
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: preparedMotion.part(), parts: [part],
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (seconds) => read(seconds, [], undefined, entry);
@@ -277,7 +288,11 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
     .reverse()
     .map((s: number): string => JSON.stringify(ordered(s)))
     .reverse();
-  TestValidator.equals("the postures do not depend on the read order", first, second);
+  TestValidator.equals(
+    "the postures do not depend on the read order",
+    first,
+    second,
+  );
 
   // 10. A tip about the planted ankles: the pitch takes the whole angle, the
   // root keeps its distance from the ankles' midpoint, and the feet stay.
@@ -320,8 +335,12 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
   TestValidator.predicate(
     "a tip about the ankles keeps both feet planted",
     (["leftFoot", "rightFoot"] as const).every((foot) =>
-      vclose(leaning[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
-        atRest[AutoMovieEngineBoneIndex[foot]]!.worldPosition, 1e-4)),
+      vclose(
+        leaning[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
+        atRest[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
+        1e-4,
+      ),
+    ),
   );
 
   // A lean that prepares the approach opens by the performer's anticipatory

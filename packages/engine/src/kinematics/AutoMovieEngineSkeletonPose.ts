@@ -16,23 +16,23 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
+import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import type { IPreparedPoseDemand } from "./internal/IPreparedPoseDemand";
+import type { IPreparedPoseReading } from "./internal/IPreparedPoseReading";
 import type { IPreparedRigReaders } from "./internal/IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./internal/IPreparedSkeletonRig";
-import { prepareAdmitPreparedJoints } from "./internal/prepareAdmitPreparedJoints";
-import { prepareComposePreparedPose } from "./internal/prepareComposePreparedPose";
 import type { composePoseFrames } from "./internal/composePoseFrames";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
+import { prepareAdmitPreparedJoints } from "./internal/prepareAdmitPreparedJoints";
+import { prepareComposePreparedPose } from "./internal/prepareComposePreparedPose";
 import { preparePoseBones } from "./internal/preparePoseBones";
 import { preparePoseDemand } from "./internal/preparePoseDemand";
 import { preparePoseOverlay } from "./internal/preparePoseOverlay";
 import { preparePoseTuples } from "./internal/preparePoseTuples";
-import { prepareSkeletonRig } from "./internal/prepareSkeletonRig";
 import { prepareReadPreparedPose } from "./internal/prepareReadPreparedPose";
 import { prepareReadPreparedPoseBones } from "./internal/prepareReadPreparedPoseBones";
-import type { IPreparedPoseReading } from "./internal/IPreparedPoseReading";
+import { prepareSkeletonRig } from "./internal/prepareSkeletonRig";
 
 /** Prepared skeleton-pose readers and rigid bone attachments. */
 export namespace AutoMovieEngineSkeletonPose {

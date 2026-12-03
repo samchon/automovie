@@ -3,11 +3,11 @@ import type { AutoMovieHumanSex } from "./AutoMovieHumanSex";
 import type { IAutoMovieHumanArmConstruction } from "./IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanCalibrationBone } from "./IAutoMovieHumanCalibrationBone";
 import type { IAutoMovieHumanFootConstruction } from "./IAutoMovieHumanFootConstruction";
+import type { IAutoMovieHumanHandBones } from "./IAutoMovieHumanHandBones";
+import type { IAutoMovieHumanHeadLane } from "./IAutoMovieHumanHeadLane";
 import type { IAutoMovieHumanLegConstruction } from "./IAutoMovieHumanLegConstruction";
 import type { IAutoMovieHumanLimbRest } from "./IAutoMovieHumanLimbRest";
 import type { IAutoMovieHumanTrunkLandmarks } from "./IAutoMovieHumanTrunkLandmarks";
-import type { IAutoMovieHumanHandBones } from "./IAutoMovieHumanHandBones";
-import type { IAutoMovieHumanHeadLane } from "./IAutoMovieHumanHeadLane";
 
 /**
  * Parent-before-child bind bone records and the shared anatomical inputs used

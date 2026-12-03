@@ -3,17 +3,18 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
 import type { IHumanMaterialContactPair } from "../../posture/internal/IHumanMaterialContactPair";
 import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
-import { prepareStationaryHumanDisplay } from "./prepareStationaryHumanDisplay";
 import type { ReadStationaryHumanDisplay as ReadDisplay } from "./ReadStationaryHumanDisplay";
-
-/* The finite receiving surfaces for one contact between two performers. */
-interface IStationaryMaterialSites {
-  first: IAutoMovieHumanoidSurfaces.IFrame;
-  second: IAutoMovieHumanoidSurfaces.IFrame;
-}
+import { prepareStationaryHumanDisplay } from "./prepareStationaryHumanDisplay";
 
 /*
  * Resolve all material witnesses on two stationary performers with one bone
@@ -30,9 +31,15 @@ export function prepareStationaryHumanMaterial(
   window: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
 ) => readonly IHumanMaterialContactPair[] | undefined {
   const readFirst: ReturnType<typeof prepareStationaryHumanDisplay> =
-    prepareStationaryHumanDisplay(first, sites.map((site) => site.first.bone));
+    prepareStationaryHumanDisplay(
+      first,
+      sites.map((site) => site.first.bone),
+    );
   const readSecond: ReturnType<typeof prepareStationaryHumanDisplay> =
-    prepareStationaryHumanDisplay(second, sites.map((site) => site.second.bone));
+    prepareStationaryHumanDisplay(
+      second,
+      sites.map((site) => site.second.bone),
+    );
   const queries: readonly Material[] = sites.map(({ first: a, second: b }) => {
     const own: number = AutoMovieEngineBoneIndex[a.bone];
     const other: number = AutoMovieEngineBoneIndex[b.bone];
@@ -75,12 +82,21 @@ export function prepareStationaryHumanMaterial(
     const theirs: IAutoMovieResolvedBones = second();
     const contacts: IHumanMaterialContactPair[] = [];
     for (const query of queries) {
-      const material: IHumanMaterialContactPair | undefined = query(mine, theirs);
+      const material: IHumanMaterialContactPair | undefined = query(
+        mine,
+        theirs,
+      );
       if (material === undefined) return undefined;
       contacts.push(material);
     }
     return contacts;
   };
+}
+
+/* The finite receiving surfaces for one contact between two performers. */
+interface IStationaryMaterialSites {
+  first: IAutoMovieHumanoidSurfaces.IFrame;
+  second: IAutoMovieHumanoidSurfaces.IFrame;
 }
 
 /* The two material points and clearance at a certified resting pose. */

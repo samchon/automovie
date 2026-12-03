@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import type { ISteppingFootSide as ISide } from "./ISteppingFootSide";
 import { prepareRangeSteppingFootSide as prepareSide } from "./prepareRangeSteppingFootSide";
 
@@ -20,10 +21,6 @@ export function prepareRangeSteppingFootHip(
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   return (posture) =>
     hip(
-      hipsOf(
-        posture.root,
-        humanPostureHeading(posture),
-        posture.joints.hips,
-      ),
+      hipsOf(posture.root, humanPostureHeading(posture), posture.joints.hips),
     );
 }

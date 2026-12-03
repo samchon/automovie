@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanGazeAim } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeAim";
+import { prepareHumanGazeDirection } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeDirection";
 import {
   prepareHumanGazeLayer,
 } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeLayer";
-import { prepareHumanGazeAim } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeAim";
-import { prepareHumanGazeDirection } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeDirection";
 import { prepareHumanGazeSaccade } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeSaccade";
 import { prepareHumanGazeTurn } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeTurn";
 import { prepareSplitHumanGaze } from "../../../../../packages/motions/src/compose/internal/prepareSplitHumanGaze";
@@ -101,10 +101,7 @@ export async function test_motions_everyday_gaze_timeline(): Promise<void> {
   );
   TestValidator.predicate(
     "the third speaker has zero weight on the cue",
-    same(
-      track(posture, 0.28),
-      firstTwo(posture, 0.28),
-    ),
+    same(track(posture, 0.28), firstTwo(posture, 0.28)),
   );
 
   function jerk(x: number): number {
@@ -123,7 +120,9 @@ export async function test_motions_everyday_gaze_timeline(): Promise<void> {
     const { head } = split(yaw, pitch);
     return {
       point,
-      eyes: jerk((t - request.start) / saccade(Math.min(Math.hypot(yaw, pitch), 30))),
+      eyes: jerk(
+        (t - request.start) / saccade(Math.min(Math.hypot(yaw, pitch), 30)),
+      ),
       head: jerk((t - request.start) / turn(Math.hypot(head.yaw, head.pitch))),
     };
   });

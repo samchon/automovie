@@ -25,38 +25,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanForceExchangeSwing } from "./prepareHumanForceExchangeSwing";
-import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
-import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
-import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
 import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
+import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
+import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
 import type { IHumanForceExchangeThrow } from "./IHumanForceExchangeThrow";
-
-/*
- * A posture written by its achieved clinical angles with its limb goals
- * cleared, so it turns as a rigid body.
- */
-function prepareHumanForceExchangeFrozen(
-  body: IAutoMovieMotionHumanBody,
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => {
-    const pose = resolve(posture).pose;
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const joint of pose.joints as readonly IAutoMovieJointPose[])
-      // A joint the pose leaves unset stands at clinical zero, as the
-      // resolver itself reads it.
-      joints[joint.bone] = [
-        joint.flexion ?? 0,
-        joint.abduction ?? 0,
-        joint.twist ?? 0,
-      ];
-    return { ...posture, joints, limbs: {} };
-  };
-}
+import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
+import { prepareHumanForceExchangeSwing } from "./prepareHumanForceExchangeSwing";
 
 /*
  * A drawn body's throw over a thrower's fulcrum from its break.
@@ -274,6 +248,32 @@ export function prepareHumanForceExchangeThrown(
         rotation: { about: c, turn: turnIn(flown) },
       };
     },
+  };
+}
+
+/*
+ * A posture written by its achieved clinical angles with its limb goals
+ * cleared, so it turns as a rigid body.
+ */
+function prepareHumanForceExchangeFrozen(
+  body: IAutoMovieMotionHumanBody,
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => {
+    const pose = resolve(posture).pose;
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const joint of pose.joints as readonly IAutoMovieJointPose[])
+      // A joint the pose leaves unset stands at clinical zero, as the
+      // resolver itself reads it.
+      joints[joint.bone] = [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ];
+    return { ...posture, joints, limbs: {} };
   };
 }
 

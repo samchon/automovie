@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { prepareLowestHumanColliders } from "./prepareLowestHumanColliders";
 
 /*

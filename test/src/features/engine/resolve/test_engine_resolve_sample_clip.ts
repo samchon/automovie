@@ -21,15 +21,6 @@ const TURN: IAutoMovieChannel = {
   path: "rotation",
 };
 
-function slide(times: number[], x: number[]): IAutoMovieTrack {
-  return {
-    channel: SLIDE,
-    times,
-    values: x.flatMap((value: number): number[] => [value, 0, 0]),
-    interpolation: "step",
-  };
-}
-
 /**
  * Prepare a clip sequence that binds each channel to its latest started track.
  *
@@ -108,4 +99,13 @@ export function test_engine_resolve_sample_clip(): void {
           : turn === undefined),
     );
   }
+}
+
+function slide(times: number[], x: number[]): IAutoMovieTrack {
+  return {
+    channel: SLIDE,
+    times,
+    values: x.flatMap((value: number): number[] => [value, 0, 0]),
+    interpolation: "step",
+  };
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionMeeting, IAutoMovieMotionMeetingTiming } from "@automovie/interface";
+import type {
+  IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingTiming,
+} from "@automovie/interface";
 
 /*
  * A meeting's shared instants on one action's own time.

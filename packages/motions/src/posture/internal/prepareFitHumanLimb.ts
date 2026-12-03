@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
+import { humanContactFreedomAxis } from "./humanContactFreedomAxis";
 import { prepareAdmitHumanLimbGoal } from "./prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "./prepareAdmitHumanLimbReach";
 import { prepareSolveHumanLimbFit } from "./prepareSolveHumanLimbFit";
-import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
-import { humanContactFreedomAxis } from "./humanContactFreedomAxis";
 
 /*
  * The fit of one limb by the engine's two-bone solver; with a contact, the
@@ -144,10 +144,7 @@ function rolled(
     try {
       const fitted: IAutoMovieSeededChainFit = run({
         ...attached,
-        rotation: AutoMovieEngineQuaternion.multiply(
-          asked!,
-          about(turn),
-        ),
+        rotation: AutoMovieEngineQuaternion.multiply(asked!, about(turn)),
       });
       return fitted.seed?.unreached === true ? undefined : fitted;
     } catch (error: unknown) {

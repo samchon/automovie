@@ -83,7 +83,10 @@ export function test_space_height_queries(): void {
   const isWalkable: ReturnType<typeof AutoMovieEngineSpace.prepareIsWalkable> =
     AutoMovieEngineSpace.prepareIsWalkable(space, prepared);
 
-  TestValidator.predicate("flat patch height", nclose(heightAt(1, 1) ?? NaN, 0));
+  TestValidator.predicate(
+    "flat patch height",
+    nclose(heightAt(1, 1) ?? NaN, 0),
+  );
   TestValidator.equals("flat patch surface", surfaceAt(1, 1)?.id, "floor");
   TestValidator.equals("walkable on floor", isWalkable(1, 1), true);
   TestValidator.predicate(

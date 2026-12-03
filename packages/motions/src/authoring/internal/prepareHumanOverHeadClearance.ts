@@ -13,12 +13,17 @@ export function prepareHumanOverHeadClearance(
   shapes: readonly IAutoMoviePhysicalShape[],
   obstacles: readonly IAutoMovieMotionHumanColliders.IPlaced[],
 ): placeOverHeadPath.ISweep {
-  const witnesses = shapes.flatMap((shape) => obstacles.flatMap(({ pose, shapes }) =>
-    shapes.map((obstacle) => ({
-      pose,
-      distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, obstacle),
-    })),
-  ));
+  const witnesses = shapes.flatMap((shape) =>
+    obstacles.flatMap(({ pose, shapes }) =>
+      shapes.map((obstacle) => ({
+        pose,
+        distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+          shape,
+          obstacle,
+        ),
+      })),
+    ),
+  );
   const radius: number = Math.max(0, ...shapes.map((shape): number => {
     const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
       AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(IDENTITY);

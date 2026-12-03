@@ -15,96 +15,6 @@ import {
   violationCount,
 } from "../../internal/predicates";
 
-/** A structured base-colour binding with only the fields a case cares about. */
-function texture(
-  extra: Partial<IAutoMovieTextureReference> = {},
-): IAutoMovieTextureReference {
-  return {
-    asset: "public/textures/oak.png",
-    texCoord: 0,
-    colorSpace: "srgb",
-    ...extra,
-  };
-}
-
-/** Turns of the image per coordinate unit, same on both axes unless split. */
-function uv(
-  x: number,
-  y: number = x,
-): NonNullable<IAutoMovieTextureReference["transform"]> {
-  return {
-    offset: { x: 0, y: 0 },
-    scale: { x, y },
-    rotationDeg: 0,
-  };
-}
-
-function material(
-  id: string,
-  base: IAutoMovieMaterial["baseColorTexture"],
-  extra: Partial<IAutoMovieMaterial> = {},
-): IAutoMovieMaterial {
-  return {
-    id,
-    name: null,
-    baseColor: { r: 1, g: 1, b: 1, a: null, hex: null },
-    metallic: 0,
-    roughness: 1,
-    emissive: null,
-    opacity: 1,
-    baseColorTexture: base,
-    ...extra,
-  };
-}
-
-/** One mesh part whose UV rectangle spans exactly `spanU` by `spanV`. */
-function meshPart(
-  id: string,
-  materialId: string | null,
-  uvs: number[] | null,
-): IAutoMovieModelPart {
-  return {
-    id,
-    name: null,
-    geometry: {
-      type: "mesh",
-      mesh: { positions: [], normals: null, uvs, indices: null, skin: null },
-    },
-    material: materialId,
-    attachedBone: null,
-    transform: null,
-  };
-}
-
-function rect(spanU: number, spanV: number): number[] {
-  return [0, 0, spanU, 0, spanU, spanV, 0, spanV];
-}
-
-function model(
-  parts: IAutoMovieModelPart[],
-  materials: IAutoMovieMaterial[],
-): IAutoMovieModel {
-  return {
-    id: "residence",
-    name: null,
-    origin: "generated",
-    parts,
-    skeleton: null,
-    body: null,
-    materials,
-    asset: null,
-  };
-}
-
-function run(
-  parts: IAutoMovieModelPart[],
-  materials: IAutoMovieMaterial[],
-): IAutoMovieValidation {
-  return AutoMovieEngineModelValidation.validateTextureScale({
-    models: [model(parts, materials)],
-  });
-}
-
 /**
  * A surface and the material bound to it are measured against each other.
  *
@@ -407,4 +317,94 @@ export function test_engine_validation_texture_scale(): void {
     ),
     unmeasurable.map((title: string): [string, boolean] => [title, true]),
   );
+}
+
+/** A structured base-colour binding with only the fields a case cares about. */
+function texture(
+  extra: Partial<IAutoMovieTextureReference> = {},
+): IAutoMovieTextureReference {
+  return {
+    asset: "public/textures/oak.png",
+    texCoord: 0,
+    colorSpace: "srgb",
+    ...extra,
+  };
+}
+
+/** Turns of the image per coordinate unit, same on both axes unless split. */
+function uv(
+  x: number,
+  y: number = x,
+): NonNullable<IAutoMovieTextureReference["transform"]> {
+  return {
+    offset: { x: 0, y: 0 },
+    scale: { x, y },
+    rotationDeg: 0,
+  };
+}
+
+function material(
+  id: string,
+  base: IAutoMovieMaterial["baseColorTexture"],
+  extra: Partial<IAutoMovieMaterial> = {},
+): IAutoMovieMaterial {
+  return {
+    id,
+    name: null,
+    baseColor: { r: 1, g: 1, b: 1, a: null, hex: null },
+    metallic: 0,
+    roughness: 1,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: base,
+    ...extra,
+  };
+}
+
+/** One mesh part whose UV rectangle spans exactly `spanU` by `spanV`. */
+function meshPart(
+  id: string,
+  materialId: string | null,
+  uvs: number[] | null,
+): IAutoMovieModelPart {
+  return {
+    id,
+    name: null,
+    geometry: {
+      type: "mesh",
+      mesh: { positions: [], normals: null, uvs, indices: null, skin: null },
+    },
+    material: materialId,
+    attachedBone: null,
+    transform: null,
+  };
+}
+
+function rect(spanU: number, spanV: number): number[] {
+  return [0, 0, spanU, 0, spanU, spanV, 0, spanV];
+}
+
+function model(
+  parts: IAutoMovieModelPart[],
+  materials: IAutoMovieMaterial[],
+): IAutoMovieModel {
+  return {
+    id: "residence",
+    name: null,
+    origin: "generated",
+    parts,
+    skeleton: null,
+    body: null,
+    materials,
+    asset: null,
+  };
+}
+
+function run(
+  parts: IAutoMovieModelPart[],
+  materials: IAutoMovieMaterial[],
+): IAutoMovieValidation {
+  return AutoMovieEngineModelValidation.validateTextureScale({
+    models: [model(parts, materials)],
+  });
 }

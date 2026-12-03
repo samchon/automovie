@@ -1,20 +1,28 @@
 import {
+  type AutoMovieVector2Tuple,
   type IAutoMovieAdmitBicubicAtlas,
   type IAutoMovieBicubicAtlasGeometry,
+  type IAutoMovieBicubicAtlasTessellation64,
+  type IAutoMovieBinary64Dyadic,
   type IAutoMovieBuildWall,
+  type IAutoMovieClosestSegmentPoints,
   type IAutoMovieCreateEllipticLoftAtlas,
   type IAutoMovieCreateMeshDepthSampler,
   type IAutoMovieCreateSupportSectionQuery,
   type IAutoMovieDisplaceSurface,
+  type IAutoMovieEllipticLoft,
   type IAutoMovieEvaluateSupportSection,
   type IAutoMovieExtrudeProfile,
   type IAutoMovieFeatureEdgeDistance,
   type IAutoMovieFitSubdivisionDomain,
   type IAutoMovieFitSubdivisionRegions,
+  type IAutoMovieFootprint,
   type IAutoMovieFormCheck,
   type IAutoMovieFormExpectation,
   type IAutoMovieGeometry,
+  type IAutoMovieHeightRule,
   type IAutoMovieIntegrateRadialField,
+  type IAutoMovieJacobianCofactor,
   type IAutoMovieLimitSubdivisionLevel,
   type IAutoMovieLimitSubdivisionRing,
   type IAutoMovieMark,
@@ -26,15 +34,26 @@ import {
   type IAutoMovieMeasureModelCrossings,
   type IAutoMovieMesh,
   type IAutoMovieMeshAssembly,
+  type IAutoMovieMeshAttachmentCap,
   type IAutoMovieMeshClearanceWitness,
+  type IAutoMovieMeshCrossing,
   type IAutoMovieMeshDefect,
   type IAutoMovieMeshDeformationField,
   type IAutoMovieMeshDeformationInfluence,
+  type IAutoMovieMeshGroup,
   type IAutoMovieMeshPart,
+  type IAutoMovieMeshPhysicalSource,
+  type IAutoMovieMeshPhysicalVertices,
   type IAutoMovieMeshPiece,
   type IAutoMovieMeshQueryHierarchy,
   type IAutoMovieMeshRayCaster,
+  type IAutoMovieMeshRayHit,
+  type IAutoMovieMeshRayQueryOptions,
+  type IAutoMovieMeshSeparationAttachment,
+  type IAutoMovieMeshSeparationOptions,
   type IAutoMovieMeshSeparationQuery,
+  type IAutoMovieMeshSeparationResult,
+  type IAutoMovieMeshSeparationVerdict,
   type IAutoMovieMeshTarget,
   type IAutoMovieMeshTopology,
   type IAutoMovieMeshTransform,
@@ -43,11 +62,15 @@ import {
   type IAutoMovieModel,
   type IAutoMovieModelContact,
   type IAutoMovieModelCrossing,
+  type IAutoMovieModelPart,
+  type IAutoMoviePhysicalHullFaces,
   type IAutoMoviePlanarPoint,
   type IAutoMoviePreparedSurfaceFrame,
   type IAutoMoviePrimitiveShape,
   type IAutoMovieProfilePoint,
   type IAutoMovieProjectionIntervals,
+  type IAutoMovieQuadraticRow,
+  type IAutoMovieQuaternion,
   type IAutoMovieRealizeBicubicAtlas64,
   type IAutoMovieRealizeGeometry,
   type IAutoMovieRefineSubdivisionPoints,
@@ -56,12 +79,16 @@ import {
   type IAutoMovieSelectTriangleRegion,
   type IAutoMovieSignedMeshQueryHit,
   type IAutoMovieSignedMeshQueryOptions,
+  type IAutoMovieSolveQuadraticProgram,
   type IAutoMovieSpatialQueryEntry,
   type IAutoMovieSubdivideSurface,
   type IAutoMovieSubdivisionCage,
+  type IAutoMovieSubdivisionCrease,
   type IAutoMovieSubdivisionLevel,
+  type IAutoMovieSubdivisionParameter,
   type IAutoMovieSubdivisionRing,
   type IAutoMovieSubdivisionRingEigenbasis,
+  type IAutoMovieSubdivisionStencil,
   type IAutoMovieSubdivisionSurface,
   type IAutoMovieSubdivisionTopology,
   type IAutoMovieSubdivisionVertexMask,
@@ -72,62 +99,35 @@ import {
   type IAutoMovieTessellation,
   type IAutoMovieTriangleAttachmentContactBound,
   type IAutoMovieVector3,
-  type IAutoMovieClosestSegmentPoints,
-  type IAutoMovieEllipticLoft,
-  type IAutoMovieJacobianCofactor,
-  type IAutoMovieMeshPhysicalSource,
-  type IAutoMovieMeshRayQueryOptions,
-  type IAutoMovieMeshRayHit,
-  type IAutoMovieMeshSeparationOptions,
-  type IAutoMovieMeshSeparationResult,
-  type IAutoMovieMeshAttachmentCap,
-  type IAutoMovieMeshSeparationAttachment,
-  type IAutoMovieMeshSeparationVerdict,
-  type IAutoMovieSubdivisionParameter,
-  type IAutoMovieSubdivisionStencil,
-  type IAutoMovieQuadraticRow,
-  type IAutoMovieSolveQuadraticProgram,
-  type IAutoMovieBicubicAtlasTessellation64,
-  type IAutoMovieModelPart,
-  type IAutoMovieMeshCrossing,
-  type IAutoMovieWeldMeshVertices,
-  type IAutoMovieMeshGroup,
-  type IAutoMovieMeshPhysicalVertices,
-  type IAutoMovieSubdivisionCrease,
-  type IAutoMoviePhysicalHullFaces,
   type IAutoMovieWallOpening,
-  type AutoMovieVector2Tuple,
-  type IAutoMovieFootprint,
-  type IAutoMovieHeightRule,
-  type IAutoMovieBinary64Dyadic,
-  type IAutoMovieQuaternion,
+  type IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMeshWeldGrid } from "../constants/AutoMovieEngineMeshWeldGrid";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { solveClosestSegmentParameters } from "../math/internal/solveClosestSegmentParameters";
-import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
-import { clipPlanarPolygonEdge } from "./internal/clipPlanarPolygonEdge";
-import { representableVector } from "./internal/representableVector";
-import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
-import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
-import { AutoMovieEngineMeshWeldGrid } from "../constants/AutoMovieEngineMeshWeldGrid";
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
-import { placeModelPartMesh } from "./internal/placeModelPartMesh";
-import { AutoMovieEngineMeshCrossingQuery } from "./AutoMovieEngineMeshCrossingQuery";
-import { positive } from "./internal/positive";
-import { weldMeshCorners } from "./internal/weldMeshCorners";
 import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
+import { AutoMovieEngineSpace } from "../space";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
+import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
-import { measureMeshGap } from "./internal/measureMeshGap";
+import { AutoMovieEngineMeshCrossingQuery } from "./AutoMovieEngineMeshCrossingQuery";
+import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
 import { AutoMovieEnginePlanarEpsilon } from "./AutoMovieEnginePlanarEpsilon";
 import { AutoMovieEnginePrimitiveRadialSegments } from "./AutoMovieEnginePrimitiveRadialSegments";
 import { AutoMovieEnginePrimitiveSphereRings } from "./AutoMovieEnginePrimitiveSphereRings";
-import { readSurfaceGround } from "../space/internal/readSurfaceGround";
-import { AutoMovieEngineSpace } from "../space";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSweep } from "./AutoMovieEngineSweep";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
+import { clipPlanarPolygonEdge } from "./internal/clipPlanarPolygonEdge";
+import { measureMeshGap } from "./internal/measureMeshGap";
+import { placeModelPartMesh } from "./internal/placeModelPartMesh";
+import { positive } from "./internal/positive";
+import { representableVector } from "./internal/representableVector";
+import { weldMeshCorners } from "./internal/weldMeshCorners";
 
 /*
  * The three coordinate names in XYZ order.
@@ -157,7 +157,11 @@ const LIST_LIMIT: number = 16;
 /*
  * The three coordinate names, read in a fixed order.
  */
-const MEASURE_PROJECTION_INTERVALS_AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
+const MEASURE_PROJECTION_INTERVALS_AXES: readonly ("x" | "y" | "z")[] = [
+  "x",
+  "y",
+  "z",
+];
 
 /*
  * Shape state of a triangle with three distinct cells whose aspect is within
@@ -250,7 +254,11 @@ const SHAPE_FIELDS: readonly (keyof IAutoMovieFormExpectation)[] = [
 /*
  * The three axes in order.
  */
-const CHECK_FORM_EXPECTATION_AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
+const CHECK_FORM_EXPECTATION_AXES: readonly ("x" | "y" | "z")[] = [
+  "x",
+  "y",
+  "z",
+];
 
 /*
  * A box's faces by corner, counter-clockwise from outside, in -X, +X, -Y, +Y,
@@ -587,7 +595,11 @@ export namespace AutoMovieEngineGeometry {
       const represented: boolean =
         writeAreaVector(source, a, b, c, before) &&
         writeAreaVector(target, a, b, c, after);
-      const beforeLength: number = Math.hypot(before[0]!, before[1]!, before[2]!);
+      const beforeLength: number = Math.hypot(
+        before[0]!,
+        before[1]!,
+        before[2]!,
+      );
       const afterLength: number = Math.hypot(after[0]!, after[1]!, after[2]!);
       if (
         !represented ||
@@ -690,44 +702,13 @@ export namespace AutoMovieEngineGeometry {
       triangle: number,
       point: IAutoMovieVector3,
     ): IAutoMovieFeatureEdgeDistance.IResult =>
-      readFeatureEdgeDistance(triangles[triangle], reach, triangle, point, edgeAt);
-  }
-
-  interface IFeatureEdgeReader {
-    convex: boolean;
-    distance: (point: IAutoMovieVector3) => number;
-  }
-
-  function prepareFeatureEdge(
-    edge: IAutoMovieMeasureFeatureEdges.IEdge,
-  ): IFeatureEdgeReader {
-    return {
-      convex: edge.convex,
-      distance: AutoMovieEngineMath.preparePointSegmentDistance(
-        { ...edge.a },
-        { ...edge.b },
-      ),
-    };
-  }
-
-  function readFeatureEdgeDistance(
-    list: readonly number[] | undefined,
-    reach: number,
-    triangle: number,
-    point: IAutoMovieVector3,
-    edgeAt: (index: number) => IFeatureEdgeReader,
-  ): IAutoMovieFeatureEdgeDistance.IResult {
-    if (list === undefined)
-      throw new Error(`feature edge triangle ${triangle} is not measured`);
-    let convex: number = reach;
-    let concave: number = reach;
-    for (const index of list) {
-      const edge: IFeatureEdgeReader = edgeAt(index);
-      const distance: number = edge.distance(point);
-      if (edge.convex) convex = Math.min(convex, distance);
-      else concave = Math.min(concave, distance);
-    }
-    return { convex, concave };
+      readFeatureEdgeDistance(
+        triangles[triangle],
+        reach,
+        triangle,
+        point,
+        edgeAt,
+      );
   }
 
   /**
@@ -804,7 +785,9 @@ export namespace AutoMovieEngineGeometry {
     // read both spans after charging each pair, as the unprepared query did.
     const resident: solveClosestSegmentParameters.IPreparedClosestSegment[] | undefined =
       spend === undefined && sufficient === Infinity && aPairs.length > 1
-        ? bPairs.map(([r, s]) => solveClosestSegmentParameters.prepareClosestSegment(b[r]!, b[s]!))
+        ? bPairs.map(([r, s]) =>
+            solveClosestSegmentParameters.prepareClosestSegment(b[r]!, b[s]!),
+          )
         : undefined;
     for (const [p, q] of aPairs) {
       const first: solveClosestSegmentParameters.IPreparedClosestSegment | undefined =
@@ -1538,7 +1521,11 @@ export namespace AutoMovieEngineGeometry {
     mesh: IAutoMovieMesh,
     axis: "x" | "y" | "z",
   ): IAutoMovieCreateMeshDepthSampler.IResult {
-    const axes: readonly number[] = { x: [1, 2, 0], y: [2, 0, 1], z: [0, 1, 2] }[
+    const axes: readonly number[] = {
+      x: [1, 2, 0],
+      y: [2, 0, 1],
+      z: [0, 1, 2],
+    }[
       axis
     ];
     const indices: number[] = triangleIndicesOf(mesh, "Depth sampling");
@@ -3569,8 +3556,14 @@ export namespace AutoMovieEngineGeometry {
     visit?: (witness: IAutoMovieMeshClearanceWitness) => void,
   ): IAutoMovieMeasureMeshClearance.IResult {
     const axes: readonly number[] = depthAxes(axis);
-    const fronts: MeasureMeshClearanceIProjectedTriangle[] = triangles(front, axes);
-    const backs: MeasureMeshClearanceIProjectedTriangle[] = triangles(back, axes);
+    const fronts: MeasureMeshClearanceIProjectedTriangle[] = triangles(
+      front,
+      axes,
+    );
+    const backs: MeasureMeshClearanceIProjectedTriangle[] = triangles(
+      back,
+      axes,
+    );
     const clip: (ReturnType<typeof prepareMeshClearanceClip> | undefined)[] =
       backs.map((t: MeasureMeshClearanceIProjectedTriangle) =>
         t.area === 0 ? undefined : prepareMeshClearanceClip(t),
@@ -3578,7 +3571,9 @@ export namespace AutoMovieEngineGeometry {
     // A hierarchy rejects disjoint projected regions before polygon clipping.
     // Touching bounds survive: an edge or point can own the minimum depth.
     const tree: ITriangleTree | null = triangleTree(
-      backs.filter((t: MeasureMeshClearanceIProjectedTriangle): boolean => t.area !== 0),
+      backs.filter(
+        (t: MeasureMeshClearanceIProjectedTriangle): boolean => t.area !== 0,
+      ),
     );
     const result: IMeasureMeshClearanceResultItem[] = [];
     fronts.forEach(
@@ -4623,7 +4618,10 @@ export namespace AutoMovieEngineGeometry {
       (): Map<number, number> => new Map(),
     );
     function point(i: number): [number, number, number] {
-      return level.positions.slice(3 * i, 3 * i + 3) as [number, number, number];
+      return level.positions.slice(
+        3 * i,
+        3 * i + 3,
+      ) as [number, number, number];
     }
     function subtract(a: number[], b: number[]): number[] {
       return a.map((value: number, axis: number): number => value - b[axis]!);
@@ -5218,7 +5216,9 @@ export namespace AutoMovieEngineGeometry {
     let level: IAutoMovieSubdivisionLevel = admitSubdivisionCage(props.cage);
     for (let step: number = 0; step < props.levels; ++step)
       level = refineSubdivisionLevel(level);
-    const surface: IAutoMovieSubdivisionSurface = evaluateSubdivisionLevel(level);
+    const surface: IAutoMovieSubdivisionSurface = evaluateSubdivisionLevel(
+      level,
+    );
     for (const field of [
       surface.positions,
       surface.limitPositions,
@@ -5624,7 +5624,9 @@ export namespace AutoMovieEngineGeometry {
           p[a + 1]! * (p[b + 2]! * p[c]! - p[b]! * p[c + 2]!) +
           p[a + 2]! * (p[b]! * p[c + 1]! - p[b + 1]! * p[c]!);
       }
-    const volume: number = direct ? sixVolume / 6 : exactSignedVolume(p, indices);
+    const volume: number = direct
+      ? sixVolume / 6
+      : exactSignedVolume(p, indices);
     // Detects overflow of this code's own exact rounding, not an invalid input.
     if (AutoMovieEngineMath.overflowsBinary64(volume))
       throw new Error("mesh topology signed volume overflows");
@@ -6957,98 +6959,6 @@ export namespace AutoMovieEngineGeometry {
     return readSubdivisionRingLimit(ring, vertex, subdivisionRingEigenbasis);
   }
 
-  function readSubdivisionRingLimit(
-    ring: IAutoMovieSubdivisionRing,
-    vertex: number,
-    basisOf: (
-      ring: IAutoMovieSubdivisionRing,
-    ) => IAutoMovieSubdivisionRingEigenbasis.IResult,
-  ): IAutoMovieLimitSubdivisionRing.IResult {
-    const edgeCount: number = ring.sharpness.length;
-    const faceCount: number = ring.diagonals.length / 3;
-    const sharp: number[] = [];
-    ring.sharpness.forEach((s: number, i: number): void => {
-      if (s > 0) sharp.push(i);
-    });
-    if (sharp.length <= 1 && edgeCount < 3)
-      throw new Error(
-        `subdivision limit normal at vertex ${vertex} is undefined`,
-      );
-    if (sharp.length === 0) {
-      const smooth: ILimitSubdivisionRingSmooth = smoothLimit(ring);
-      return {
-        position: smooth.position,
-        normals: [limitSubdivisionRingUnit(smooth.normal, vertex)],
-        sectors: new Array<number>(faceCount).fill(0),
-      };
-    }
-    if (sharp.length === 1) {
-      const basis: ILimitSubdivisionRingBasis = basisOf(ring);
-      return {
-        position: basis.limit,
-        normals: [
-          oriented(
-            limitSubdivisionRingCross(basis.tangents[0]!, basis.tangents[1]!),
-            winding(ring, 0, edgeCount),
-            vertex,
-          ),
-        ],
-        sectors: new Array<number>(faceCount).fill(0),
-      };
-    }
-
-    const centre: number[] = ring.centre;
-    function edge(i: number): number[] {
-      return ring.edges.slice((i % edgeCount) * 3, (i % edgeCount) * 3 + 3);
-    }
-    let position: number[];
-    if (sharp.length === 2) {
-      const first: number[] = edge(sharp[0]!);
-      const last: number[] = edge(sharp[1]!);
-      position = centre.map(
-        (x: number, axis: number): number =>
-          (first[axis]! + 4 * x + last[axis]!) / 6,
-      );
-    } else position = centre.slice();
-    const bounds: Array<[number, number]> = [];
-    for (let t: number = 0; t + 1 < sharp.length; ++t)
-      bounds.push([sharp[t]!, sharp[t + 1]!]);
-    if (edgeCount === faceCount)
-      bounds.push([sharp[sharp.length - 1]!, sharp[0]! + edgeCount]);
-    const sectors: number[] = new Array<number>(faceCount).fill(0);
-    const normals: number[][] = bounds.map(
-      ([lead, trail]: [number, number], sector: number): number[] => {
-        for (let i: number = lead; i < trail; ++i)
-          sectors[i % edgeCount] = sector;
-        const turn: number[] = winding(ring, lead, trail);
-        if (sharp.length === 2 && trail - lead === 3) {
-          const basis: ILimitSubdivisionRingBasisShape =
-            basisOf(side(ring, lead, trail));
-          return oriented(
-            limitSubdivisionRingCross(basis.tangents[0]!, basis.tangents[1]!),
-            turn,
-            vertex,
-          );
-        }
-        if (sharp.length === 2)
-          return limitSubdivisionRingUnit(
-            limitSubdivisionRingCross(
-              AutoMovieEngineCurveMath64.sub(edge(lead), edge(trail)),
-              crossTangent(ring, lead, trail),
-            ),
-            vertex,
-          );
-        const a: number[] = AutoMovieEngineCurveMath64.sub(edge(lead), centre);
-        const b: number[] = AutoMovieEngineCurveMath64.sub(edge(trail), centre);
-        const normal: number[] = limitSubdivisionRingCross(a, b);
-        if (length(normal) <= 1e-9 * length(a) * length(b))
-          return limitSubdivisionRingUnit(turn, vertex);
-        return oriented(normal, turn, vertex);
-      },
-    );
-    return { position, normals, sectors };
-  }
-
   /**
    * Report how every pair of a model's parts meets: crossing, contained,
    * touching or apart, with the least gap between their surfaces and how much
@@ -7689,7 +7599,9 @@ export namespace AutoMovieEngineGeometry {
       }
     }
 
-    const children: number[] = new Array<number>(topology.cornerEdges.length * 4);
+    const children: number[] = new Array<number>(
+      topology.cornerEdges.length * 4,
+    );
     for (let c: number = 0; c < topology.cornerEdges.length; ++c) {
       children[c * 4] = cornerUvs[c]!;
       children[c * 4 + 1] = edgeUvs[c]!;
@@ -7716,73 +7628,6 @@ export namespace AutoMovieEngineGeometry {
       sharpness: ring.sharpness.map(decaySubdivisionSharpness),
     };
   }
-
-  /* Bind the ring's topology and sharpness rules before reading coordinates. */
-  function prepareSubdivisionRingStep(
-    sharpness: readonly number[],
-    faceCount: number,
-  ): (ring: SubdivisionRingPoints) => SubdivisionRingPoints {
-    const edgeCount: number = sharpness.length;
-    const edgeRules = Array.from({ length: edgeCount }, (_, edge) => {
-      const smooth: number = subdivisionEdgeSmoothness(sharpness[edge]!);
-      return {
-        smooth,
-        crease: 1 - smooth,
-        previous: (edge + edgeCount - 1) % edgeCount,
-      };
-    });
-    const next: number[] = [];
-    for (let face: number = 0; face < faceCount; ++face)
-      next.push((face + 1) % edgeCount);
-    const mask: IAutoMovieSubdivisionVertexMask = subdivisionVertexMask(
-      sharpness,
-      faceCount,
-    );
-    return (ring: SubdivisionRingPoints): SubdivisionRingPoints => {
-      const diagonals: number[] = new Array<number>(faceCount * 3);
-      for (let i: number = 0; i < faceCount; ++i) {
-        const after: number = next[i]!;
-        for (let axis: number = 0; axis < 3; ++axis)
-          diagonals[i * 3 + axis] =
-            (ring.centre[axis]! +
-              ring.edges[i * 3 + axis]! +
-              ring.diagonals[i * 3 + axis]! +
-              ring.edges[after * 3 + axis]!) /
-            4;
-      }
-      const edges: number[] = new Array<number>(edgeCount * 3);
-      for (let i: number = 0; i < edgeCount; ++i) {
-        const { smooth, crease, previous } = edgeRules[i]!;
-        for (let axis: number = 0; axis < 3; ++axis) {
-          const ends: number = ring.centre[axis]! + ring.edges[i * 3 + axis]!;
-          edges[i * 3 + axis] =
-            smooth === 0
-              ? ends / 2
-              : smooth *
-                  ((ends +
-                    diagonals[previous * 3 + axis]! +
-                    diagonals[i * 3 + axis]!) /
-                    4) +
-                crease * (ends / 2);
-        }
-      }
-      const centre: number[] = [0, 0, 0];
-      for (let axis: number = 0; axis < 3; ++axis) {
-        let sum: number = mask.vertex * ring.centre[axis]!;
-        for (let i: number = 0; i < edgeCount; ++i)
-          sum += mask.edges[i]! * ring.edges[i * 3 + axis]!;
-        for (let i: number = 0; i < faceCount; ++i)
-          sum += mask.faces[i]! * diagonals[i * 3 + axis]!;
-        centre[axis] = sum;
-      }
-      return { centre, edges, diagonals };
-    };
-  }
-
-  type SubdivisionRingPoints = Pick<
-    IAutoMovieSubdivisionRing,
-    "centre" | "edges" | "diagonals"
-  >;
 
   /**
    * How much of the smooth Catmull-Clark edge rule an edge of the given
@@ -7816,76 +7661,6 @@ export namespace AutoMovieEngineGeometry {
       ring.sharpness,
       ring.diagonals.length / 3,
     )(ring);
-  }
-
-  type ISubdivisionRingEigenbasisReader = (
-    ring: SubdivisionRingPoints,
-  ) => IAutoMovieSubdivisionRingEigenbasis.IResult;
-
-  function prepareSubdivisionRingEigenbasis(
-    sharpness: readonly number[],
-    faces: number,
-  ): ISubdivisionRingEigenbasisReader {
-    const edgeCoordinates: number = 3 * sharpness.length;
-    const size: number = 1 + sharpness.length + faces;
-    const matrix: number[][] = [];
-    const step: (ring: SubdivisionRingPoints) => SubdivisionRingPoints =
-      prepareSubdivisionRingStep(sharpness, faces);
-    for (let j: number = 0; j < size; ++j) {
-      const unit: number[] = new Array<number>(size * 3).fill(0);
-      unit[j * 3] = 1;
-      const refined: SubdivisionRingPoints = step({
-        centre: unit.slice(0, 3),
-        edges: unit.slice(3, 3 + edgeCoordinates),
-        diagonals: unit.slice(3 + edgeCoordinates),
-      });
-      const column: number[] = [
-        ...refined.centre,
-        ...refined.edges,
-        ...refined.diagonals,
-      ];
-      for (let i: number = 0; i < size; ++i)
-        (matrix[i] ??= [])[j] = column[i * 3]!;
-    }
-    function times(w: readonly number[]): number[] {
-      const out: number[] = new Array<number>(size).fill(0);
-      for (let i: number = 0; i < size; ++i)
-        for (let j: number = 0; j < size; ++j) out[j]! += w[i]! * matrix[i]![j]!;
-      return out;
-    }
-
-    let limit: number[] = new Array<number>(size).fill(0);
-    limit[0] = 1;
-    let first: number[] = new Array<number>(size).fill(0);
-    let second: number[] = new Array<number>(size).fill(0);
-    first[0] = -1;
-    first[1] = 1;
-    second[0] = -1;
-    second[size - 1] = 1;
-    for (let step: number = 0; step < EIGEN_STEPS; ++step) {
-      limit = times(limit);
-      first = normalise(zeroSum(times(first)));
-      second = zeroSum(times(second));
-      const along: number = subdivisionRingEigenbasisDot(second, first);
-      second = normalise(
-        second.map((x: number, i: number): number => x - along * first[i]!),
-      );
-    }
-    return (
-      ring: SubdivisionRingPoints,
-    ): IAutoMovieSubdivisionRingEigenbasis.IResult => {
-      const points: number[] = [...ring.centre, ...ring.edges, ...ring.diagonals];
-      function apply(weights: readonly number[]): number[] {
-        return [0, 1, 2].map((axis: number): number =>
-          weights.reduce(
-            (sum: number, weight: number, i: number): number =>
-              sum + weight * points[i * 3 + axis]!,
-            0,
-          ),
-        );
-      }
-      return { limit: apply(limit), tangents: [apply(first), apply(second)] };
-    };
   }
 
   /**
@@ -8228,6 +8003,276 @@ export namespace AutoMovieEngineGeometry {
     if (result.physicalVertices !== undefined)
       AutoMovieEngineMath.resolveMeshPhysicalVertices(result);
     return result;
+  }
+
+  interface IFeatureEdgeReader {
+    convex: boolean;
+    distance: (point: IAutoMovieVector3) => number;
+  }
+
+  function prepareFeatureEdge(
+    edge: IAutoMovieMeasureFeatureEdges.IEdge,
+  ): IFeatureEdgeReader {
+    return {
+      convex: edge.convex,
+      distance: AutoMovieEngineMath.preparePointSegmentDistance(
+        { ...edge.a },
+        { ...edge.b },
+      ),
+    };
+  }
+
+  function readFeatureEdgeDistance(
+    list: readonly number[] | undefined,
+    reach: number,
+    triangle: number,
+    point: IAutoMovieVector3,
+    edgeAt: (index: number) => IFeatureEdgeReader,
+  ): IAutoMovieFeatureEdgeDistance.IResult {
+    if (list === undefined)
+      throw new Error(`feature edge triangle ${triangle} is not measured`);
+    let convex: number = reach;
+    let concave: number = reach;
+    for (const index of list) {
+      const edge: IFeatureEdgeReader = edgeAt(index);
+      const distance: number = edge.distance(point);
+      if (edge.convex) convex = Math.min(convex, distance);
+      else concave = Math.min(concave, distance);
+    }
+    return { convex, concave };
+  }
+
+  function readSubdivisionRingLimit(
+    ring: IAutoMovieSubdivisionRing,
+    vertex: number,
+    basisOf: (
+      ring: IAutoMovieSubdivisionRing,
+    ) => IAutoMovieSubdivisionRingEigenbasis.IResult,
+  ): IAutoMovieLimitSubdivisionRing.IResult {
+    const edgeCount: number = ring.sharpness.length;
+    const faceCount: number = ring.diagonals.length / 3;
+    const sharp: number[] = [];
+    ring.sharpness.forEach((s: number, i: number): void => {
+      if (s > 0) sharp.push(i);
+    });
+    if (sharp.length <= 1 && edgeCount < 3)
+      throw new Error(
+        `subdivision limit normal at vertex ${vertex} is undefined`,
+      );
+    if (sharp.length === 0) {
+      const smooth: ILimitSubdivisionRingSmooth = smoothLimit(ring);
+      return {
+        position: smooth.position,
+        normals: [limitSubdivisionRingUnit(smooth.normal, vertex)],
+        sectors: new Array<number>(faceCount).fill(0),
+      };
+    }
+    if (sharp.length === 1) {
+      const basis: ILimitSubdivisionRingBasis = basisOf(ring);
+      return {
+        position: basis.limit,
+        normals: [
+          oriented(
+            limitSubdivisionRingCross(basis.tangents[0]!, basis.tangents[1]!),
+            winding(ring, 0, edgeCount),
+            vertex,
+          ),
+        ],
+        sectors: new Array<number>(faceCount).fill(0),
+      };
+    }
+
+    const centre: number[] = ring.centre;
+    function edge(i: number): number[] {
+      return ring.edges.slice((i % edgeCount) * 3, (i % edgeCount) * 3 + 3);
+    }
+    let position: number[];
+    if (sharp.length === 2) {
+      const first: number[] = edge(sharp[0]!);
+      const last: number[] = edge(sharp[1]!);
+      position = centre.map(
+        (x: number, axis: number): number =>
+          (first[axis]! + 4 * x + last[axis]!) / 6,
+      );
+    } else position = centre.slice();
+    const bounds: Array<[number, number]> = [];
+    for (let t: number = 0; t + 1 < sharp.length; ++t)
+      bounds.push([sharp[t]!, sharp[t + 1]!]);
+    if (edgeCount === faceCount)
+      bounds.push([sharp[sharp.length - 1]!, sharp[0]! + edgeCount]);
+    const sectors: number[] = new Array<number>(faceCount).fill(0);
+    const normals: number[][] = bounds.map(
+      ([lead, trail]: [number, number], sector: number): number[] => {
+        for (let i: number = lead; i < trail; ++i)
+          sectors[i % edgeCount] = sector;
+        const turn: number[] = winding(ring, lead, trail);
+        if (sharp.length === 2 && trail - lead === 3) {
+          const basis: ILimitSubdivisionRingBasisShape =
+            basisOf(side(ring, lead, trail));
+          return oriented(
+            limitSubdivisionRingCross(basis.tangents[0]!, basis.tangents[1]!),
+            turn,
+            vertex,
+          );
+        }
+        if (sharp.length === 2)
+          return limitSubdivisionRingUnit(
+            limitSubdivisionRingCross(
+              AutoMovieEngineCurveMath64.sub(edge(lead), edge(trail)),
+              crossTangent(ring, lead, trail),
+            ),
+            vertex,
+          );
+        const a: number[] = AutoMovieEngineCurveMath64.sub(edge(lead), centre);
+        const b: number[] = AutoMovieEngineCurveMath64.sub(edge(trail), centre);
+        const normal: number[] = limitSubdivisionRingCross(a, b);
+        if (length(normal) <= 1e-9 * length(a) * length(b))
+          return limitSubdivisionRingUnit(turn, vertex);
+        return oriented(normal, turn, vertex);
+      },
+    );
+    return { position, normals, sectors };
+  }
+
+  /* Bind the ring's topology and sharpness rules before reading coordinates. */
+  function prepareSubdivisionRingStep(
+    sharpness: readonly number[],
+    faceCount: number,
+  ): (ring: SubdivisionRingPoints) => SubdivisionRingPoints {
+    const edgeCount: number = sharpness.length;
+    const edgeRules = Array.from({ length: edgeCount }, (_, edge) => {
+      const smooth: number = subdivisionEdgeSmoothness(sharpness[edge]!);
+      return {
+        smooth,
+        crease: 1 - smooth,
+        previous: (edge + edgeCount - 1) % edgeCount,
+      };
+    });
+    const next: number[] = [];
+    for (let face: number = 0; face < faceCount; ++face)
+      next.push((face + 1) % edgeCount);
+    const mask: IAutoMovieSubdivisionVertexMask = subdivisionVertexMask(
+      sharpness,
+      faceCount,
+    );
+    return (ring: SubdivisionRingPoints): SubdivisionRingPoints => {
+      const diagonals: number[] = new Array<number>(faceCount * 3);
+      for (let i: number = 0; i < faceCount; ++i) {
+        const after: number = next[i]!;
+        for (let axis: number = 0; axis < 3; ++axis)
+          diagonals[i * 3 + axis] =
+            (ring.centre[axis]! +
+              ring.edges[i * 3 + axis]! +
+              ring.diagonals[i * 3 + axis]! +
+              ring.edges[after * 3 + axis]!) /
+            4;
+      }
+      const edges: number[] = new Array<number>(edgeCount * 3);
+      for (let i: number = 0; i < edgeCount; ++i) {
+        const { smooth, crease, previous } = edgeRules[i]!;
+        for (let axis: number = 0; axis < 3; ++axis) {
+          const ends: number = ring.centre[axis]! + ring.edges[i * 3 + axis]!;
+          edges[i * 3 + axis] =
+            smooth === 0
+              ? ends / 2
+              : smooth *
+                  ((ends +
+                    diagonals[previous * 3 + axis]! +
+                    diagonals[i * 3 + axis]!) /
+                    4) +
+                crease * (ends / 2);
+        }
+      }
+      const centre: number[] = [0, 0, 0];
+      for (let axis: number = 0; axis < 3; ++axis) {
+        let sum: number = mask.vertex * ring.centre[axis]!;
+        for (let i: number = 0; i < edgeCount; ++i)
+          sum += mask.edges[i]! * ring.edges[i * 3 + axis]!;
+        for (let i: number = 0; i < faceCount; ++i)
+          sum += mask.faces[i]! * diagonals[i * 3 + axis]!;
+        centre[axis] = sum;
+      }
+      return { centre, edges, diagonals };
+    };
+  }
+
+  type SubdivisionRingPoints = Pick<
+    IAutoMovieSubdivisionRing,
+    "centre" | "edges" | "diagonals"
+  >;
+
+  type ISubdivisionRingEigenbasisReader = (
+    ring: SubdivisionRingPoints,
+  ) => IAutoMovieSubdivisionRingEigenbasis.IResult;
+
+  function prepareSubdivisionRingEigenbasis(
+    sharpness: readonly number[],
+    faces: number,
+  ): ISubdivisionRingEigenbasisReader {
+    const edgeCoordinates: number = 3 * sharpness.length;
+    const size: number = 1 + sharpness.length + faces;
+    const matrix: number[][] = [];
+    const step: (ring: SubdivisionRingPoints) => SubdivisionRingPoints =
+      prepareSubdivisionRingStep(sharpness, faces);
+    for (let j: number = 0; j < size; ++j) {
+      const unit: number[] = new Array<number>(size * 3).fill(0);
+      unit[j * 3] = 1;
+      const refined: SubdivisionRingPoints = step({
+        centre: unit.slice(0, 3),
+        edges: unit.slice(3, 3 + edgeCoordinates),
+        diagonals: unit.slice(3 + edgeCoordinates),
+      });
+      const column: number[] = [
+        ...refined.centre,
+        ...refined.edges,
+        ...refined.diagonals,
+      ];
+      for (let i: number = 0; i < size; ++i)
+        (matrix[i] ??= [])[j] = column[i * 3]!;
+    }
+    function times(w: readonly number[]): number[] {
+      const out: number[] = new Array<number>(size).fill(0);
+      for (let i: number = 0; i < size; ++i)
+        for (let j: number = 0; j < size; ++j) out[j]! += w[i]! * matrix[i]![j]!;
+      return out;
+    }
+
+    let limit: number[] = new Array<number>(size).fill(0);
+    limit[0] = 1;
+    let first: number[] = new Array<number>(size).fill(0);
+    let second: number[] = new Array<number>(size).fill(0);
+    first[0] = -1;
+    first[1] = 1;
+    second[0] = -1;
+    second[size - 1] = 1;
+    for (let step: number = 0; step < EIGEN_STEPS; ++step) {
+      limit = times(limit);
+      first = normalise(zeroSum(times(first)));
+      second = zeroSum(times(second));
+      const along: number = subdivisionRingEigenbasisDot(second, first);
+      second = normalise(
+        second.map((x: number, i: number): number => x - along * first[i]!),
+      );
+    }
+    return (
+      ring: SubdivisionRingPoints,
+    ): IAutoMovieSubdivisionRingEigenbasis.IResult => {
+      const points: number[] = [
+        ...ring.centre,
+        ...ring.edges,
+        ...ring.diagonals,
+      ];
+      function apply(weights: readonly number[]): number[] {
+        return [0, 1, 2].map((axis: number): number =>
+          weights.reduce(
+            (sum: number, weight: number, i: number): number =>
+              sum + weight * points[i * 3 + axis]!,
+            0,
+          ),
+        );
+      }
+      return { limit: apply(limit), tangents: [apply(first), apply(second)] };
+    };
   }
 }
 
@@ -8833,14 +8878,48 @@ function createSignedMeshQueryVisit(
         consider(point, triangle, vertexNormals, rim, best);
     return;
   }
-  const left: number = AutoMovieEngineGeometry.boundMeshQueryPoint(node.left, point);
-  const right: number = AutoMovieEngineGeometry.boundMeshQueryPoint(node.right, point);
+  const left: number = AutoMovieEngineGeometry.boundMeshQueryPoint(
+    node.left,
+    point,
+  );
+  const right: number = AutoMovieEngineGeometry.boundMeshQueryPoint(
+    node.right,
+    point,
+  );
   if (left <= right) {
-    createSignedMeshQueryVisit(node.left, left, point, vertexNormals, rim, best);
-    createSignedMeshQueryVisit(node.right, right, point, vertexNormals, rim, best);
+    createSignedMeshQueryVisit(
+      node.left,
+      left,
+      point,
+      vertexNormals,
+      rim,
+      best,
+    );
+    createSignedMeshQueryVisit(
+      node.right,
+      right,
+      point,
+      vertexNormals,
+      rim,
+      best,
+    );
   } else {
-    createSignedMeshQueryVisit(node.right, right, point, vertexNormals, rim, best);
-    createSignedMeshQueryVisit(node.left, left, point, vertexNormals, rim, best);
+    createSignedMeshQueryVisit(
+      node.right,
+      right,
+      point,
+      vertexNormals,
+      rim,
+      best,
+    );
+    createSignedMeshQueryVisit(
+      node.left,
+      left,
+      point,
+      vertexNormals,
+      rim,
+      best,
+    );
   }
 }
 
@@ -9225,10 +9304,7 @@ function prepareSegmentTriangleDistance(
     if (area > 0 && da * db <= 0 && da !== db) {
       const hit: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         a,
-        AutoMovieEngineVector3.scale(
-          segment.span,
-          da / (da - db),
-        ),
+        AutoMovieEngineVector3.scale(segment.span, da / (da - db)),
       );
       if (inside(hit)) return 0;
     }
@@ -10422,7 +10498,9 @@ function checkFormExpectationShape(
   }
 
   if (expectation.pieces !== undefined || expectation.genera !== undefined) {
-    const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineGeometry.measureMeshPieces(mesh);
+    const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineGeometry.measureMeshPieces(
+      mesh,
+    );
     if (
       expectation.pieces !== undefined &&
       pieces.length !== expectation.pieces
@@ -10497,9 +10575,12 @@ function pairs(
   expected: readonly IAutoMovieFormExpectation.IPair[],
   contact: number,
 ): IAutoMovieFormCheck.IFinding[] {
-  const report: IAutoMovieModelContact[] = AutoMovieEngineGeometry.measureModelContacts(model, {
-    contact,
-  });
+  const report: IAutoMovieModelContact[] = AutoMovieEngineGeometry.measureModelContacts(
+    model,
+    {
+      contact,
+    },
+  );
   const findings: IAutoMovieFormCheck.IFinding[] = [];
   for (const pair of expected) {
     // The report holds every unordered pair of distinct parts, and admission
@@ -10669,7 +10750,9 @@ function crossTangent(
     const weight: number = Math.sin(i * theta) + Math.sin((i + 1) * theta);
     add(
       tangent,
-      limitSubdivisionRingPoint(ring.diagonals, lead + i).map((x: number): number => weight * x),
+      limitSubdivisionRingPoint(ring.diagonals, lead + i).map(
+        (x: number): number => weight * x,
+      ),
     );
     if (i > 0)
       add(
@@ -10712,7 +10795,9 @@ function oriented(
   vertex: number,
 ): number[] {
   return limitSubdivisionRingUnit(
-    limitSubdivisionRingDot(normal, turn) < 0 ? normal.map((x: number): number => -x) : normal,
+    limitSubdivisionRingDot(normal, turn) < 0
+      ? normal.map((x: number): number => -x)
+      : normal,
     vertex,
   );
 }
@@ -10863,7 +10948,10 @@ function surveyed(
   label: string,
   mesh: IAutoMovieMesh,
 ): MeasureModelContactsIPlacedPart {
-  const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(mesh, label);
+  const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(
+    mesh,
+    label,
+  );
   if (indices.length === 0) throw new Error(`${label} has no triangle`);
   const p: number[] = mesh.positions;
   const low: number[] = [Infinity, Infinity, Infinity];
@@ -11341,7 +11429,9 @@ function tessellatePolygons(
 ): IAutoMovieTessellation {
   const positions: number[] = [];
   const indices: number[] = [];
-  const ground: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(surface);
+  const ground: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
+    surface,
+  );
   const vertexByPlan: Map<string, number> = new Map();
   function vertexOf(point: IAutoMovieVector3): number {
     const key: string = `${point.x}/${point.z}`;

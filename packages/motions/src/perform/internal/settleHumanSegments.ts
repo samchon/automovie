@@ -19,12 +19,11 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_PLANNED_LEAST } from "../../compose/internal/HUMAN_ARM_PLANNED_LEAST";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../compose/internal/ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryHumanElbowPathLimb } from "../../compose/internal/TrajectoryHumanElbowPathLimb";
 import type { TrajectoryLimbSwivelKnotsRates } from "../../compose/internal/TrajectoryLimbSwivelKnotsRates";
-import { trajectoryHumanElbowPathLaid } from "../../compose/internal/trajectoryHumanElbowPathLaid";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareTrajectoryHumanElbowPathSeed } from "../../compose/internal/prepareTrajectoryHumanElbowPathSeed";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
@@ -32,16 +31,17 @@ import {
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
 } from "../../compose/internal/prepareTrajectoryLimbSwivelKnotsRates";
+import { trajectoryHumanElbowPathLaid } from "../../compose/internal/trajectoryHumanElbowPathLaid";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { haltHumanMotion } from "./haltHumanMotion";
 import { carryHumanHolds } from "./carryHumanHolds";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
-import { humanCarriedGoal } from "./humanCarriedGoal";
-import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
 import { fitHumanSegment } from "./fitHumanSegment";
-import { prepareHumanCarry } from "./prepareHumanCarry";
+import { haltHumanMotion } from "./haltHumanMotion";
+import { humanCarriedGoal } from "./humanCarriedGoal";
 import { placeHumanDrivenProps } from "./placeHumanDrivenProps";
+import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
+import { prepareHumanCarry } from "./prepareHumanCarry";
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 

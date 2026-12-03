@@ -1,9 +1,9 @@
 import {
+  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   IAutoMovieAngleRange,
@@ -16,14 +16,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanArmTrajectoryEffectorEnd } from "./IHumanArmTrajectoryEffectorEnd";
 import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { prepareHumanArmTrajectoryDistal } from "./prepareHumanArmTrajectoryDistal";
+import { prepareHumanArmTrajectoryLiftTurn } from "./prepareHumanArmTrajectoryLiftTurn";
 import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
-import { prepareHumanArmTrajectoryDistal } from "./prepareHumanArmTrajectoryDistal";
-import { prepareHumanArmTrajectoryLiftTurn } from "./prepareHumanArmTrajectoryLiftTurn";
-import type { IHumanArmTrajectoryEffectorEnd } from "./IHumanArmTrajectoryEffectorEnd";
 
 /*
  * Prepare a straight wrist path in the shoulder parent's moving frame. A hand

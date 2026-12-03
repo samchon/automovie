@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { wardrobeHands } from "./wardrobeHands";
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 import type { IWardrobeFootPreparation } from "./IWardrobeFootPreparation";
 import { prepareWardrobeFoot } from "./prepareWardrobeFoot";
+import { wardrobeHands } from "./wardrobeHands";
 
 /** Read the natural clock of an admitted exchange. */
 export function measureWardrobeFoot(

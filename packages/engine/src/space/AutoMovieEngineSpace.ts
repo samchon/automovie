@@ -1,28 +1,27 @@
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { readSurfaceGround } from "./internal/readSurfaceGround";
-
 import {
+  IAutoMovieSurface,
+  IAutoMovieVector3,
   type AutoMovieRingPlacement,
+  type IAutoMovieAffordanceSupportContacts,
   type IAutoMovieFootprint,
   type IAutoMovieFootprintInteriorPoint,
   type IAutoMovieFootprintRing,
-  IAutoMovieSurface,
-  IAutoMovieVector3,
-  type IAutoMovieAffordanceSupportContacts,
-  type IAutoMovieSpace,
-  type IAutoMoviePreparedSpace,
-  type IAutoMoviePreparedSurface,
   type IAutoMovieHeightSurface,
   type IAutoMoviePlanarPoint,
+  type IAutoMoviePreparedSpace,
+  type IAutoMoviePreparedSurface,
+  type IAutoMovieSpace,
   type IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";
-import { AutoMovieEngineFootprintEpsilon } from "./AutoMovieEngineFootprintEpsilon";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { AutoMovieEnginePlanarRegion } from "../geometry/AutoMovieEnginePlanarRegion";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineFootprintEpsilon } from "./AutoMovieEngineFootprintEpsilon";
+import { readSurfaceGround } from "./internal/readSurfaceGround";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieEngineSpace {
@@ -194,7 +193,10 @@ export namespace AutoMovieEngineSpace {
             return "boundary";
         }
       }
-      return AutoMovieEnginePlanarGeometry.pointInPolygon({ x, y: z }, ring.plan)
+      return AutoMovieEnginePlanarGeometry.pointInPolygon(
+        { x, y: z },
+        ring.plan,
+      )
         ? "inside"
         : "outside";
     };
@@ -282,10 +284,8 @@ export namespace AutoMovieEngineSpace {
     ),
   ): (x: number, z: number) => number | null {
     const topmost: (x: number, z: number) => ITopmostSurface<boolean> | null =
-      prepareTopmostSurface(
-        prepared,
-        (surface: IAutoMovieSurface): boolean =>
-          space.walkable.includes(surface.id),
+      prepareTopmostSurface(prepared, (surface: IAutoMovieSurface): boolean =>
+        space.walkable.includes(surface.id),
       );
     return (x: number, z: number): number | null => {
       const top: ITopmostSurface<boolean> | null = topmost(x, z);

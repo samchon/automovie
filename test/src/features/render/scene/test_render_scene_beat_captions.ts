@@ -30,13 +30,24 @@ export function test_render_scene_beat_captions(): void {
     cast: [],
     beats: [],
     tree: [
-      { ...base, id: "act", parent: null, kind: "act", payload: { purpose: "setup" } },
+      {
+        ...base,
+        id: "act",
+        parent: null,
+        kind: "act",
+        payload: { purpose: "setup" },
+      },
       {
         ...base,
         id: "scene",
         parent: "act",
         kind: "scene",
-        payload: { interiorExterior: "INT", location: "Hall", timeOfDay: "night", description: null },
+        payload: {
+          interiorExterior: "INT",
+          location: "Hall",
+          timeOfDay: "night",
+          description: null,
+        },
       },
       {
         ...base,
@@ -54,11 +65,19 @@ export function test_render_scene_beat_captions(): void {
       },
     ],
   };
-  TestValidator.equals("indexed", [...AutoMovieRenderCaption.beatCaptions(script)], [
-    ["b1", { caption: "Hello", slug: "INT. HALL - NIGHT" }],
-    ["b2", { caption: null, slug: null }],
-  ]);
-  TestValidator.equals("none", AutoMovieRenderCaption.beatCaptions({ ...script, tree: null }).size, 0);
+  TestValidator.equals(
+    "indexed",
+    [...AutoMovieRenderCaption.beatCaptions(script)],
+    [
+      ["b1", { caption: "Hello", slug: "INT. HALL - NIGHT" }],
+      ["b2", { caption: null, slug: null }],
+    ],
+  );
+  TestValidator.equals(
+    "none",
+    AutoMovieRenderCaption.beatCaptions({ ...script, tree: null }).size,
+    0,
+  );
   TestValidator.equals(
     "absent",
     AutoMovieRenderCaption.beatCaptions({ logline: "l", theme: "t", cast: [], beats: [] }).size,

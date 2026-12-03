@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
@@ -10,6 +8,7 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
+import assert from "node:assert/strict";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";

@@ -1,23 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStageBladeFootwork,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMotionIntervalPrepared } from "../../compose/internal/IMotionIntervalPrepared";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { stageBladeFootworkSchedule } from "./stageBladeFootworkSchedule";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
 
 /*
  * Shift a performer's stance between two floor marks on a blade set. A fenced

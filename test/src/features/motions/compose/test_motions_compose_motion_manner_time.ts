@@ -1,13 +1,10 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
-import { motionMannerTime } from "../../../../../packages/motions/src/compose/internal/motionMannerTime";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionMannerTime } from "../../../../../packages/motions/src/compose/internal/motionMannerTime";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { throwsError } from "../../internal/throwsError";
-
-/** Rounding of a few products and sums of seconds. */
-const ROUNDING: number = 1e-12;
 
 /**
  * A manner retimes each clock span, named
@@ -78,11 +75,10 @@ export function test_motions_compose_motion_manner_time(): void {
   TestValidator.predicate(
     "a hold the clock lacks is refused",
     throwsError(() =>
-      motionMannerTime(
-        phrase,
-        { tempo: 0.5, hold: 2 },
-        { holds: ["pause"] },
-      ),
+      motionMannerTime(phrase, { tempo: 0.5, hold: 2 }, { holds: ["pause"] }),
     ),
   );
 }
+
+/** Rounding of a few products and sums of seconds. */
+const ROUNDING: number = 1e-12;

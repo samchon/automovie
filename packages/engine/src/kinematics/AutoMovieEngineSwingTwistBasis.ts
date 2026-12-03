@@ -38,7 +38,9 @@ export namespace AutoMovieEngineSwingTwistBasis {
   export function of(
     axes: IAutoMovieJointAxes,
   ): IAutoMovieSwingTwistBasis.IBasis {
-    return fromNormalized(jointAxes.normalizeJointAxes(axes, "swingTwistRange axes"));
+    return fromNormalized(
+      jointAxes.normalizeJointAxes(axes, "swingTwistRange axes"),
+    );
   }
 
   /**

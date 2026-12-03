@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+} from "@automovie/interface";
+
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareBaseClimbCourse as prepareCourse } from "./prepareBaseClimbCourse";

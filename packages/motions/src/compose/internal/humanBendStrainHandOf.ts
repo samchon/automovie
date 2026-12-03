@@ -1,5 +1,8 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import type { IHumanBendChain } from "./IHumanBendChain";

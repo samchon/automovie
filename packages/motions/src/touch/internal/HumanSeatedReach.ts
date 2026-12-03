@@ -16,8 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 
 /*
  * A seated reach with the trunk below the arm in task priority: the hand's
@@ -360,10 +360,7 @@ export namespace HumanSeatedReach {
     if (shoulder === undefined || entry === undefined || joints.length === 0)
       return prepareLean(role, joints, original);
     const read: ReturnType<typeof prepareHumanTrunkResolve> =
-      prepareHumanTrunkResolve(
-        role.body,
-        [shoulder],
-      );
+      prepareHumanTrunkResolve(role.body, [shoulder]);
     const posed: ReturnType<typeof preparePosed> = preparePosed(
       role.body,
       joints,

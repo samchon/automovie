@@ -11,22 +11,6 @@ import { hasPlantingSpacingOracle } from "../internal/hasPlantingSpacingOracle";
 import { namedFacts, nclose, qunit } from "../internal/predicates";
 import { plantingCluster, plantingRecipe } from "../internal/softFixtures";
 
-/** Smallest horizontal distance between any two accepted members. */
-function closestPair(
-  placements: readonly { translation: { x: number; z: number } }[],
-): number {
-  let closest: number = Infinity;
-  for (let a: number = 0; a < placements.length; ++a)
-    for (let b: number = a + 1; b < placements.length; ++b) {
-      const dx: number =
-        placements[a].translation.x - placements[b].translation.x;
-      const dz: number =
-        placements[a].translation.z - placements[b].translation.z;
-      closest = Math.min(closest, Math.sqrt(dx * dx + dz * dz));
-    }
-  return closest;
-}
-
 /**
  * Verify seeded cluster placement, counted spacing refusal, full transforms and
  * declared tree/leaf budgets, preserving the 4,000-member witness.
@@ -418,4 +402,20 @@ export function test_planting_cluster_arrangement(): void {
       jitterWidensTheBound: true,
     },
   );
+}
+
+/** Smallest horizontal distance between any two accepted members. */
+function closestPair(
+  placements: readonly { translation: { x: number; z: number } }[],
+): number {
+  let closest: number = Infinity;
+  for (let a: number = 0; a < placements.length; ++a)
+    for (let b: number = a + 1; b < placements.length; ++b) {
+      const dx: number =
+        placements[a].translation.x - placements[b].translation.x;
+      const dz: number =
+        placements[a].translation.z - placements[b].translation.z;
+      closest = Math.min(closest, Math.sqrt(dx * dx + dz * dz));
+    }
+  return closest;
 }

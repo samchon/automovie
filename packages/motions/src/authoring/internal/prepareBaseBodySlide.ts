@@ -24,7 +24,9 @@ export function prepareBaseBodySlide<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   const friction: number = AutoMovieMotionHumanRefusal.Bound.above(
-    "friction", props.friction, 0,
+    "friction",
+    props.friction,
+    0,
   );
   if (!(0 <= start && start < end && end <= phases.end))
     throw new AutoMovieMotionHumanRefusal({
@@ -64,7 +66,11 @@ export function prepareBaseBodySlide<Instant extends string>(
         rotation: entry.pose.root?.rotation ?? humanPostureHeading(pose),
       },
       surface: {
-        point: { x: pose.root.x, y: HumanSupportFrame.floor(body, entry), z: pose.root.z },
+        point: {
+          x: pose.root.x,
+          y: HumanSupportFrame.floor(body, entry),
+          z: pose.root.z,
+        },
         normal: { x: 0, y: 1, z: 0 },
         friction,
         resistance: 0,
@@ -97,15 +103,20 @@ export function prepareBaseBodySlide<Instant extends string>(
   };
   return prepareHumanPlan({
     end: phases.end,
-    events: [{ name: "slide", time: start }, { name: "stopped", time: slide.rest }],
-    contacts: [{
-      kind: "bear",
-      part: bearing.part,
-      support: bearing.support,
-      ...(bearing.region === undefined ? {} : { region: bearing.region }),
-      start: 0,
-      end: 1,
-    }],
+    events: [
+      { name: "slide", time: start },
+      { name: "stopped", time: slide.rest },
+    ],
+    contacts: [
+      {
+        kind: "bear",
+        part: bearing.part,
+        support: bearing.support,
+        ...(bearing.region === undefined ? {} : { region: bearing.region }),
+        start: 0,
+        end: 1,
+      },
+    ],
     base: part === "seat" ? { kind: "seated" } : { kind: "lying" },
     hands: ["left", "right"],
     posture(t): IAutoMovieMotionHumanPosture {

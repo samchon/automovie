@@ -1,7 +1,11 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import type { IHumanStandFoot } from "./IHumanStandFoot";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import type { IHumanStandFoot } from "./IHumanStandFoot";
 import type { IStandFootPlacement } from "./IStandFootPlacement";
 
 /*

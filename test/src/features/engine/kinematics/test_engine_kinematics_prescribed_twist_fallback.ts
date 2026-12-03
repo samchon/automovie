@@ -86,7 +86,8 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
   const turn: number = 0.02;
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.prepareAxisAngle(axes.twist)(turn),
-    AutoMovieEngineQuaternion.prepareAxisAngle(axes.abduction)(0.277 * degrees));
+    AutoMovieEngineQuaternion.prepareAxisAngle(axes.abduction)(0.277 * degrees),
+  );
   const fit: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =
     AutoMovieEngineMotionKinematics.prepareSeededChainFit({
       skeleton,
@@ -120,7 +121,8 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
   }
 
   let reads: number = 0;
-  const continued: IAutoMovieSeededChainFit = solve(target,
+  const continued: IAutoMovieSeededChainFit = solve(
+    target,
     { ...placed, twist: 0 },
     undefined,
     (): void => {
@@ -132,9 +134,7 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
     reads === 1 && twist(continued) === 0,
   );
 
-  const cold: number | null | undefined = twist(
-    solve(target, placed),
-  );
+  const cold: number | null | undefined = twist(solve(target, placed));
   const roundoff: number = 64 * Number.EPSILON * degrees;
   TestValidator.predicate(
     "no reference takes the full axial share of the demand",

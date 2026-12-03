@@ -3,6 +3,7 @@ import {
   type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";

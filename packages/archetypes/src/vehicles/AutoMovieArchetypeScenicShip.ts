@@ -1,12 +1,13 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ScenicShipRecipe } from "./internal/ScenicShipRecipe";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { ScenicShipRecipe } from "./internal/ScenicShipRecipe";
 
 /** Public operations for Auto Movie Archetype Scenic Ship. */
 export namespace AutoMovieArchetypeScenicShip {

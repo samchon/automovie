@@ -44,7 +44,9 @@ export namespace AutoMovieHumanWalkPart {
   export function create(
     input: IAutoMovieHumanWalkPart.IInput,
   ): IAutoMovieHumanSourceRealization {
-    const built: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> = source(input);
+    const built: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> = source(
+      input,
+    );
     return !built.success
       ? {
           part: null,
@@ -126,10 +128,7 @@ export namespace AutoMovieHumanWalkPart {
     const halves: number[] = metreHalves.map(
       (half: number): number => half * 1000,
     );
-    const runsResult = AutoMovieEngineViewAxis.runs(
-      centres,
-      halves,
-    );
+    const runsResult = AutoMovieEngineViewAxis.runs(centres, halves);
     if (!runsResult.success) return fail(runsResult.reason);
     const runs: typeof runsResult.value = runsResult.value;
 

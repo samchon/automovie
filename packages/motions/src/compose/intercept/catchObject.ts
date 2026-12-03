@@ -32,38 +32,38 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanBall } from "../../ballStrike/internal/prepareHumanBall";
 import { readHumanBone } from "../../body/internal/readHumanBone";
+import type { IHumanPalmOnSphereAxes } from "../../compose/internal/IHumanPalmOnSphereAxes";
+import type { IHumanPalmOnSpherePlace } from "../../compose/internal/IHumanPalmOnSpherePlace";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanPalmOnSphereAxes } from "../../compose/internal/humanPalmOnSphereAxes";
+import { humanPalmOnSphereResolutionOf } from "../../compose/internal/humanPalmOnSphereResolutionOf";
+import { motionClock } from "../../compose/internal/motionClock";
 import { prepareHumanArmMoveMove } from "../../compose/internal/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanHandTarget } from "../../posture/internal/prepareHumanHandTarget";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
-import { motionClock } from "../../compose/internal/motionClock";
+import { prepareHumanPalmOnSpherePlace } from "../../compose/internal/prepareHumanPalmOnSpherePlace";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanContactFreedomCone } from "../../posture/internal/prepareHumanContactFreedomCone";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanHandTarget } from "../../posture/internal/prepareHumanHandTarget";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanGlove } from "./HumanGlove";
 import { catchObjectApproach } from "./catchObjectApproach";
-import { prepareCatchObjectFingers } from "./prepareCatchObjectFingers";
 import { catchObjectSphereHands } from "./catchObjectSphereHands";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import type { IHumanPalmOnSpherePlace } from "../../compose/internal/IHumanPalmOnSpherePlace";
-import type { IHumanPalmOnSphereAxes } from "../../compose/internal/IHumanPalmOnSphereAxes";
-import { humanPalmOnSphereAxes } from "../../compose/internal/humanPalmOnSphereAxes";
-import { prepareHumanPalmOnSpherePlace } from "../../compose/internal/prepareHumanPalmOnSpherePlace";
-import { humanPalmOnSphereResolutionOf } from "../../compose/internal/humanPalmOnSphereResolutionOf";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareCatchObjectFingers } from "./prepareCatchObjectFingers";
 
 /*
  * Catching an object thrown by another action: the hands meet it where its path
@@ -583,7 +583,10 @@ export namespace catchObject {
       const optical: number = spherical ? opticalBand(side) : 0;
       const band: number | undefined =
         spherical && half !== undefined
-          ? Math.min((Math.asin(Math.min(1, half / reach)) * 180) / Math.PI, optical)
+          ? Math.min(
+              (Math.asin(Math.min(1, half / reach)) * 180) / Math.PI,
+              optical,
+            )
           : undefined;
       return {
         point: AutoMovieEngineVector3.add(
@@ -1221,7 +1224,11 @@ function prepareCarried(
   if (moving === undefined)
     return (point: IAutoMovieVector3): IAutoMovieVector3 => point;
   if (stance !== undefined) {
-    const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const turn = AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0,
+      y: 1,
+      z: 0,
+    });
     return (
       point: IAutoMovieVector3,
       t: number,

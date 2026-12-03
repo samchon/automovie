@@ -28,7 +28,11 @@ export function test_engine_film_validate_light_placement(): void {
     intensity: 0,
     direction: { x: 0, y: -1, z: 0 },
   };
-  AutoMovieEngineStaging.validateLightPlacementShape(key, "$input.lights[0]", out);
+  AutoMovieEngineStaging.validateLightPlacementShape(
+    key,
+    "$input.lights[0]",
+    out,
+  );
   AutoMovieEngineStaging.validateLightPlacementShape(
     { ...key, intensity: -1, direction: { x: 0, y: 0, z: 0 } },
     "$input.lights[1]",

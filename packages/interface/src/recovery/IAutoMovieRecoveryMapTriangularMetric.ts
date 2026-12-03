@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieRecoveryMapMetric,
-  IAutoMovieSimplexAtom,
-} from "..";
+import type { IAutoMovieRecoveryMapMetric, IAutoMovieSimplexAtom } from "..";
 
 /** One fixed arrowhead factor with an explicit pre-return whitening preflight. */
 export interface IAutoMovieRecoveryMapTriangularMetric extends IAutoMovieRecoveryMapMetric {

@@ -3,17 +3,18 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { useToolCycle } from "./useToolCycle";
+
 import type {
   IHumanMinimumJerkSplineDerivatives,
 } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
 import {
-  prepareHumanMinimumJerkSplineQuintic,
-} from "../../posture/internal/prepareHumanMinimumJerkSplineQuintic";
-import {
   humanMinimumJerkSplineCyclic,
 } from "../../posture/internal/humanMinimumJerkSplineCyclic";
+import {
+  prepareHumanMinimumJerkSplineQuintic,
+} from "../../posture/internal/prepareHumanMinimumJerkSplineQuintic";
 import type { IToolWork } from "./IToolWork";
+import type { useToolCycle } from "./useToolCycle";
 
 /*
  * A reader of the hand's complete grip goal at a second: the work's cycle at its stroke

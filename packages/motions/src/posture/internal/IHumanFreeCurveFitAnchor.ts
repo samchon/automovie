@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /*
  * Only primitive fit seeds and native quaternion observations survive a query.

@@ -22,25 +22,26 @@ import type {
   IAutoMovieMotionHumanWireFlight,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
-import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanTrunkPoseTilt } from "../../compose/internal/humanTrunkPoseTilt";
 import { motionClock } from "../../compose/internal/motionClock";
+import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
+import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
+import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
+import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { ReactionFeet } from "./ReactionFeet";
 import { prepareWireFlightRoute } from "./prepareWireFlightRoute";
 import { wireFlightRoute } from "./wireFlightRoute";
 import { wireFlightTouches } from "./wireFlightTouches";
 import { wrapReactionDegrees } from "./wrapReactionDegrees";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanTrunkPoseTilt } from "../../compose/internal/humanTrunkPoseTilt";
-import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
-import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
 /*
  * A wire flight along an authored route (`IAutoMovieMotionHumanWireFlight`).
@@ -166,7 +167,10 @@ export namespace wireFlight {
         at: (): IAutoMovieVector3 => entry.root,
       };
     }
-    const sampled: wireFlightRoute.IRoute = prepareWireFlightRoute(points, route);
+    const sampled: wireFlightRoute.IRoute = prepareWireFlightRoute(
+      points,
+      route,
+    );
     if (sampled.total <= 1e-6)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",

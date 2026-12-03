@@ -1,10 +1,14 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { prepareWalkReachSwing } from "./prepareWalkReachSwing";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
+
+import { WALK_REACH_EXTENSION } from "./WALK_REACH_EXTENSION";
+import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
 import { WALK_REACH_SHORT_KNEE } from "./WALK_REACH_SHORT_KNEE";
 import { WALK_REACH_STANCE_SIDE } from "./WALK_REACH_STANCE_SIDE";
-import { WALK_REACH_EXTENSION } from "./WALK_REACH_EXTENSION";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
-import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
+import { prepareWalkReachSwing } from "./prepareWalkReachSwing";
 
 /*
  * Prepare fixed body and foot geometry that hold a swinging foot inside its

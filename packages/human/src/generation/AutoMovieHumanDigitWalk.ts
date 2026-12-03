@@ -6,14 +6,14 @@ import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieHumanBendArc } from "./AutoMovieHumanBendArc";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanWalkPart } from "./AutoMovieHumanWalkPart";
-import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * A digit (a finger, the thumb, a toe) as one walk over its phalanges (#3049,

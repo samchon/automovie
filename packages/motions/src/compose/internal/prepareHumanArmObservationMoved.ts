@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { clearHumanLimbGoal } from "../../posture/internal/clearHumanLimbGoal";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

@@ -2,9 +2,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionPropHold,
 } from "@automovie/interface";
+
 import { prepareHumanGripFingers } from "../internal/prepareHumanGripFingers";
-import { type IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
+import { type IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
 
 /*
  * The holds the walk keeps: each carried prop stays in its hands with the

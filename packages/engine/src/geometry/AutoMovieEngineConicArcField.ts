@@ -180,8 +180,17 @@ export namespace AutoMovieEngineConicArcField {
     const a: IAutoMovieConicFieldJet.IJet = extents[ray.reverse ? 1 : 0];
     const b: IAutoMovieConicFieldJet.IJet = extents[ray.reverse ? 0 : 1];
     const geometry: IAutoMovieConicArcField.IGeometry<IAutoMovieConicFieldJet.IJet> =
-      evaluate(AutoMovieEngineConicFieldJet.AD, a, b, weight(AutoMovieEngineConicFieldJet.AD, shoulder), AutoMovieEngineConicFieldJet.AD.constant(ray.native));
-    return finish(orient(AutoMovieEngineConicFieldJet.AD, geometry, ray.reverse), ray);
+      evaluate(
+        AutoMovieEngineConicFieldJet.AD,
+        a,
+        b,
+        weight(AutoMovieEngineConicFieldJet.AD, shoulder),
+        AutoMovieEngineConicFieldJet.AD.constant(ray.native),
+      );
+    return finish(
+      orient(AutoMovieEngineConicFieldJet.AD, geometry, ray.reverse),
+      ray,
+    );
   }
 
   /*
@@ -238,20 +247,26 @@ export namespace AutoMovieEngineConicArcField {
 interface Basis<T> {
   /*
    * Normalized first extent.
-   */ a: T;
+   */
+  a: T;
   /*
    * Normalized second extent.
-   */ b: T;
+   */
+  b: T;
   /*
    * Frozen primal scaling gauge.
-   */ gauge: T;
+   */
+  gauge: T;
   /*
    * First coordinate numerator basis.
-   */ left: T;
+   */
+  left: T;
   /*
    * Second coordinate numerator basis.
-   */ right: T;
+   */
+  right: T;
   /*
    * Shared positive rational denominator.
-   */ denominator: T;
+   */
+  denominator: T;
 }

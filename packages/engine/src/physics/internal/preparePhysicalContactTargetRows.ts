@@ -11,11 +11,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
 import { preparePhysicalContactBindingRows } from "./preparePhysicalContactBindingRows";
 import { preparePhysicalGeometryQueries } from "./preparePhysicalGeometryQueries";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Prepare one body's geometry constraints against either its local pose map or
@@ -29,40 +29,46 @@ export function preparePhysicalContactTargetRows(
   scope?: Scope,
 ) => IPrepared {
   const profile: IAutoMoviePhysicalProfile = fixed.profiles[fixed.body]!;
-  const supportOf = defer(() => AutoMovieEnginePhysics.preparePhysicalContactSupportRows({
-    profile,
-    body: fixed.body,
-    geometry: fixed.geometry,
-    floor: fixed.floor,
-  }));
+  const supportOf = defer(() =>
+    AutoMovieEnginePhysics.preparePhysicalContactSupportRows({
+      profile,
+      body: fixed.body,
+      geometry: fixed.geometry,
+      floor: fixed.floor,
+    }),
+  );
   const selfOf = defer(() => prepareSelf(fixed, profile));
   return (moment, readInitial, scope): IPrepared => {
-  const input: Input = { ...fixed, ...moment };
-  const supportRows: Rows[] = supportOf()(input.supports ?? []);
-  const bounds: readonly IAutoMoviePhysicalPointBound[] =
+    const input: Input = { ...fixed, ...moment };
+    const supportRows: Rows[] = supportOf()(input.supports ?? []);
+    const bounds: readonly IAutoMoviePhysicalPointBound[] =
     input.pointBounds ?? [];
-  AutoMovieEnginePhysics.admitPhysicalPointBounds(
-    input.profiles,
-    input.body,
-    bounds,
-    input.bindings.map(
-      (binding: IAutoMoviePhysicalContactBinding): string => binding.id,
-    ),
-  );
-  const seed: Record<string, IAutoMovieRigidTransform> = readInitial();
-  const bindings: IAutoMoviePhysicalContactBinding[] = input.bindings.filter(
+    AutoMovieEnginePhysics.admitPhysicalPointBounds(
+      input.profiles,
+      input.body,
+      bounds,
+      input.bindings.map(
+        (binding: IAutoMoviePhysicalContactBinding): string => binding.id,
+      ),
+    );
+    const seed: Record<string, IAutoMovieRigidTransform> = readInitial();
+    const bindings: IAutoMoviePhysicalContactBinding[] = input.bindings.filter(
     (binding: IAutoMoviePhysicalContactBinding): boolean => binding.weight > 0,
   );
-  const key: (bone: string) => string =
+    const key: (bone: string) => string =
     scope?.key ?? ((bone: string): string => bone);
-  const relationships: IAutoMoviePhysicalContactBindingRows.IResult =
+    const relationships: IAutoMoviePhysicalContactBindingRows.IResult =
     scope === undefined
-      ? AutoMovieEnginePhysics.physicalContactBindingRows({ ...input, bindings, initial: seed })
+      ? AutoMovieEnginePhysics.physicalContactBindingRows({
+          ...input,
+          bindings,
+          initial: seed,
+        })
       : preparePhysicalContactBindingRows(
           { ...input, bindings, initial: seed },
           scope.resolve,
         );
-  const points: IPrepared["points"] = bounds.map(
+    const points: IPrepared["points"] = bounds.map(
     (bound: IAutoMoviePhysicalPointBound): IPrepared["points"][number] => {
       const sameBody: boolean = bound.reference.body === input.body;
       const peer: IPhysicalContactPoseReference | undefined = sameBody
@@ -119,13 +125,11 @@ export function preparePhysicalContactTargetRows(
       };
     },
   );
-  const fixedSelf: IFixedSelf = selfOf();
-  const self: Rows[] = fixedSelf.pairs.map((read) => read(key));
-  const supports: Rows[] =
-    scope === undefined
-      ? supportRows
-      : supportRows.map(scoped);
-  return {
+    const fixedSelf: IFixedSelf = selfOf();
+    const self: Rows[] = fixedSelf.pairs.map((read) => read(key));
+    const supports: Rows[] =
+    scope === undefined ? supportRows : supportRows.map(scoped);
+    return {
     initial: seed,
     rows: [
       ...relationships.map(
@@ -188,18 +192,19 @@ export function preparePhysicalContactTargetRows(
           ),
   };
 
-  function scoped(row: Rows): Rows {
-    return {
-      bones: row.bones.map(key),
-      rigidInvariant: row.rigidInvariant,
-      measure: (poses: IAutoMoviePoses): number[] =>
-        row.measure(scope!.local(poses)),
-      linearize: (poses: IAutoMoviePoses): PoseRead<number[]> => {
-        const model: PoseRead<number[]> = row.linearize(scope!.local(poses));
-        return (probe: IAutoMoviePoses): number[] => model(scope!.local(probe));
-      },
-    };
-  }
+    function scoped(row: Rows): Rows {
+      return {
+        bones: row.bones.map(key),
+        rigidInvariant: row.rigidInvariant,
+        measure: (poses: IAutoMoviePoses): number[] =>
+          row.measure(scope!.local(poses)),
+        linearize: (poses: IAutoMoviePoses): PoseRead<number[]> => {
+          const model: PoseRead<number[]> = row.linearize(scope!.local(poses));
+          return (probe: IAutoMoviePoses): number[] =>
+            model(scope!.local(probe));
+        },
+      };
+    }
   };
 }
 
@@ -238,9 +243,15 @@ function prepareSelf(
         continue;
       const geometryA = geometryAt(first);
       const geometryB = geometryAt(second);
-      const contact = preparePhysicalGeometryQueries.preparePhysicalGeometryContact(fixed.geometry, geometryA, geometryB);
+      const contact = preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
+        fixed.geometry,
+        geometryA,
+        geometryB,
+      );
       const linearize = AutoMovieEnginePhysics.prepareLinearizePhysicalSeparation(
-        fixed.geometry, geometryA.collider, geometryB.collider,
+        fixed.geometry,
+        geometryA.collider,
+        geometryB.collider,
       );
       pairs.push((key): Rows => {
         const left: string = key(a.bone);
@@ -249,13 +260,22 @@ function prepareSelf(
           bones: left === right ? [left] : [left, right],
           rigidInvariant: true,
           measure: (poses: IAutoMoviePoses): number[] => [
-            Math.min(0, contact(poses[left]!, poses[right]!, 0)?.separation ?? 0),
+            Math.min(
+              0,
+              contact(poses[left]!, poses[right]!, 0)?.separation ?? 0,
+            ),
           ],
           linearize: (poses: IAutoMoviePoses): PoseRead<number[]> => {
             const firstPose: IAutoMovieRigidTransform = poses[left]!;
             const secondPose: IAutoMovieRigidTransform = poses[right]!;
-            const model = linearize(firstPose, secondPose, contact(firstPose, secondPose, 0));
-            return (probe: IAutoMoviePoses): number[] => [model(probe[left]!, probe[right]!)];
+            const model = linearize(
+              firstPose,
+              secondPose,
+              contact(firstPose, secondPose, 0),
+            );
+            return (probe: IAutoMoviePoses): number[] => [
+              model(probe[left]!, probe[right]!),
+            ];
           },
         };
       });
@@ -268,7 +288,9 @@ function defer<Value>(prepare: () => Value): () => Value {
     const value: Value = prepare();
     return () => value;
   } catch (error) {
-    return () => { throw error; };
+    return () => {
+      throw error;
+    };
   }
 }
 type Input = IAutoMoviePlanPhysicalContactTargets.IInput;

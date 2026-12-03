@@ -1,15 +1,15 @@
 import { AutoMovieEngineTransform } from "@automovie/engine";
 import type {
+  IAutoMovieClampPose,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMoviePose,
-  IAutoMovieClampPose,
 } from "@automovie/interface";
 
-import { turnHumanPosture } from "./turnHumanPosture";
 import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
+import { turnHumanPosture } from "./turnHumanPosture";
 
 /*
  * The assembly of a posture, built from the assembly of another posture of the
@@ -96,4 +96,3 @@ export function prepareDeriveHumanPosture(
     };
   };
 }
-

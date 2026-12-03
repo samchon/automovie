@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import type { floorEntry } from "./floorEntry";
 
 export namespace lieDownPosedAt {

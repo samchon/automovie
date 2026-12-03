@@ -60,25 +60,6 @@ const CLOSING: IAutoMovieFilmTimelineSegment = segment({
   transitionOut: { kind: "cut" },
 });
 
-function measure(
-  props: Parameters<typeof measureCameraGeometry>[0],
-): ReturnType<typeof measureCameraGeometry> {
-  return measureCameraGeometry({
-    ...props,
-    timeline:
-      props.timeline === undefined
-        ? timeline([OPENING, CLOSING])
-        : props.timeline,
-  });
-}
-
-function at(value: IAutoMovieFilmTime): IAutoMovieGeometryQuery {
-  return {
-    query: "film-time",
-    at: value,
-  };
-}
-
 /**
  * Camera and film-time queries report hand-computable projection and frame
  * facts, and refuse what they cannot place.
@@ -412,4 +393,23 @@ export function test_engine_geometry_query_camera_film_time(): void {
     measure({ request: at(legacy as IAutoMovieFilmTime) }).globalFrame,
     12,
   );
+}
+
+function measure(
+  props: Parameters<typeof measureCameraGeometry>[0],
+): ReturnType<typeof measureCameraGeometry> {
+  return measureCameraGeometry({
+    ...props,
+    timeline:
+      props.timeline === undefined
+        ? timeline([OPENING, CLOSING])
+        : props.timeline,
+  });
+}
+
+function at(value: IAutoMovieFilmTime): IAutoMovieGeometryQuery {
+  return {
+    query: "film-time",
+    at: value,
+  };
 }

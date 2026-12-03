@@ -10,10 +10,10 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMeshPiece,
-  IAutoMovieMeshPhysicalSource,
-  IAutoMovieMeshRayCaster,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMeshPhysicalSource,
+  IAutoMovieMeshPiece,
+  IAutoMovieMeshRayCaster,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -86,16 +86,37 @@ export function prepareHumanMaterialSock<Instant extends string>(
       collider.kind === "body-capsule" && collider.actor === context.subject))
     refuse("opening", props.opening, "solve the sock independently of the wearer");
   const cuff: readonly number[] = readCuff(domain, marker);
-  const samples: ISockSample[] = prepareSamples(domain, material.sock.particles, offset, [0, ready, opening, clear, end]);
-  const atOpening: ISockSample = samples.find(({ time }): boolean => time === opening)!;
-  const rim: IAutoMovieVector3[] = cuff.map((index): IAutoMovieVector3 => atOpening.points[index]!);
-  const measured: IAutoMovieMotionHumanReach.IThreadOpening = measureHumanThreadOpening(rim);
-  const chamber: IAutoMovieVector3 = vector.subtract(vector.mean(atOpening.points), measured.centre);
+  const samples: ISockSample[] = prepareSamples(
+    domain,
+    material.sock.particles,
+    offset,
+    [0, ready, opening, clear, end],
+  );
+  const atOpening: ISockSample = samples.find(
+    ({ time }): boolean => time === opening,
+  )!;
+  const rim: IAutoMovieVector3[] = cuff.map(
+    (index): IAutoMovieVector3 => atOpening.points[index]!,
+  );
+  const measured: IAutoMovieMotionHumanReach.IThreadOpening = measureHumanThreadOpening(
+    rim,
+  );
+  const chamber: IAutoMovieVector3 = vector.subtract(
+    vector.mean(atOpening.points),
+    measured.centre,
+  );
   const axis: IAutoMovieVector3 = vector.dot(chamber, measured.normal) < 0
-    ? vector.scale(measured.normal, -1) : measured.normal;
+    ? vector.scale(measured.normal, -1)
+    : measured.normal;
   const edge: IAutoMovieVector3 = vector.subtract(rim[1]!, rim[0]!);
-  const tangent: IAutoMovieVector3 = vector.normalize(vector.addScaled(edge, axis, -vector.dot(edge, axis)));
-  const frame: IAutoMovieRigidTransform = frameHumanSurface(measured.centre, vector.cross(axis, tangent), axis);
+  const tangent: IAutoMovieVector3 = vector.normalize(
+    vector.addScaled(edge, axis, -vector.dot(edge, axis)),
+  );
+  const frame: IAutoMovieRigidTransform = frameHumanSurface(
+    measured.centre,
+    vector.cross(axis, tangent),
+    axis,
+  );
   const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
     AutoMovieEngineRigidTransform.prepareRelative(frame);
   const project: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
@@ -104,7 +125,9 @@ export function prepareHumanMaterialSock<Instant extends string>(
   let first: number = Infinity;
   let last: number = -Infinity;
   for (const { time, points } of samples) {
-    const outline: IAutoMovieVector3[] = cuff.map((index): IAutoMovieVector3 => points[index]!);
+    const outline: IAutoMovieVector3[] = cuff.map(
+      (index): IAutoMovieVector3 => points[index]!,
+    );
     const plane: number[] = outline.map(({ z }): number => z);
     first = Math.min(first, ...plane);
     last = Math.max(last, ...plane);
@@ -116,28 +139,44 @@ export function prepareHumanMaterialSock<Instant extends string>(
       refuse("opening", offset + time, "the sock folds behind the cuff into the approach");
   }
 
-  const home: IAutoMovieRigidTransform = preparePlacePreparedBone(body, `${side}Foot`)(entry.posture);
+  const home: IAutoMovieRigidTransform = preparePlacePreparedBone(body, `${side}Foot`)(
+    entry.posture,
+  );
   const { position: ankle, rotation } = home;
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
-  const readToe: SoleSite = prepareSoleSite(body, body.surfaces.sockets[`toe${suffix}`]);
-  const readHeel: SoleSite = prepareSoleSite(body, body.surfaces.sockets[`heel${suffix}`]);
+  const readToe: SoleSite = prepareSoleSite(
+    body,
+    body.surfaces.sockets[`toe${suffix}`],
+  );
+  const readHeel: SoleSite = prepareSoleSite(
+    body,
+    body.surfaces.sockets[`heel${suffix}`],
+  );
   const worldToe: IAutoMovieVector3 = readToe(entry.posture);
   const worldHeel: IAutoMovieVector3 = readHeel(entry.posture);
-  const toe: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(home)(worldToe);
+  const toe: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(home)(
+    worldToe,
+  );
   const forward: IAutoMovieVector3 = vector.subtract(worldToe, worldHeel);
   if (vector.dot(axis, forward) <= site)
     refuse("opening", props.opening, "stage the sock ahead of the seated toe");
   const probes: ISockProbe[] = prepareProbes(body, side, relative);
-  const foot: ISockProbe[] = probes.filter(({ part }): boolean => part !== "shin");
+  const foot: ISockProbe[] = probes.filter(
+    ({ part }): boolean => part !== "shin",
+  );
   if (!["shin", "foot", "toe"].every((part): boolean => probes.some((probe): boolean => probe.part === part)))
     refuse("limb", limb, "supply physical geometry for the foot, articulated toes and shin");
-  const initialFoot: IAutoMoviePropBox[] = foot.map((probe): IAutoMoviePropBox => probe.read(entry.posture).bounds);
+  const initialFoot: IAutoMoviePropBox[] = foot.map(
+    (probe): IAutoMoviePropBox => probe.read(entry.posture).bounds,
+  );
   const toeOffset: IAutoMovieVector3 = vector.subtract(worldToe, ankle);
   const initialToe: IAutoMovieVector3 = project(worldToe);
   const rear: number = first - Math.max(...initialFoot.map(({ max }): number => max.z)) + initialToe.z - 2 * site;
   const inside: number = last - Math.min(...initialFoot.map(({ min }): number => min.z)) + initialToe.z + 2 * site;
   const approach: number = initialToe.z > rear ? ready / 2 : 0;
-  const bend: IAutoMovieVector3 = preparePlacePreparedBone(body, `${side}LowerLeg`)(entry.posture).position;
+  const bend: IAutoMovieVector3 = preparePlacePreparedBone(body, `${side}LowerLeg`)(
+    entry.posture,
+  ).position;
   const targets: ISockTarget[] = [{ cue: "entry", time: 0, point: ankle }];
   if (approach > 0) targets.push({
     cue: "retreat", time: approach, point: vector.addScaled(ankle, axis, rear - initialToe.z),
@@ -159,25 +198,45 @@ export function prepareHumanMaterialSock<Instant extends string>(
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach") throw error;
     const key: string | undefined = /^keys\[(\d+)\]/u.exec(error.axis)?.[1];
-    const target: ISockTarget | undefined = key === undefined ? undefined : targets[Number(key)];
+    const target: ISockTarget | undefined = key === undefined
+      ? undefined
+      : targets[Number(key)];
     if (target === undefined) throw error;
     throw new AutoMovieMotionHumanRefusal({
-      kind: error.kind, axis: error.axis, value: target.point, feasible: error.feasible,
+      kind: error.kind,
+      axis: error.axis,
+      value: target.point,
+      feasible: error.feasible,
       reason: `${error.reason} at the sock ${target.cue} cue (film second ${offset + target.time})`,
       fix: error.fix,
     });
   }
-  verifyPassage(context, track, probes, samples, cuff, domain.indices,
-    { ready, opening, clear, approach, first, last, readToe, readHeel, project });
+  verifyPassage(context, track, probes, samples, cuff, domain.indices, {
+    ready,
+    opening,
+    clear,
+    approach,
+    first,
+    last,
+    readToe,
+    readHeel,
+    project,
+  });
   return prepareHumanPart({
     tracks: [track],
-    events: [{ name: "opening", time: opening }, { name: "clear", time: clear }],
+    events: [
+      { name: "opening", time: opening },
+      { name: "clear", time: clear },
+    ],
   });
 }
 
 /** Read the sole contact from its displayed owner, including toe articulation. */
 function prepareSoleSite(body: IAutoMovieMotionHumanBody, site: IAutoMovieHumanoidSurfaces.IFrame): SoleSite {
-  const place: ReturnType<typeof preparePlacePreparedBone> = preparePlacePreparedBone(body, site.bone);
+  const place: ReturnType<typeof preparePlacePreparedBone> = preparePlacePreparedBone(
+    body,
+    site.bone,
+  );
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
     AutoMovieEngineRigidTransform.preparePoint(place(posture))(site.point);
 }
@@ -185,13 +244,22 @@ function prepareSoleSite(body: IAutoMovieMotionHumanBody, site: IAutoMovieHumano
 /** The indexed material has one connected, capped chamber and one open edge loop. */
 function readCuff(domain: IAutoMovieMotionHumanProp.IIndexedSoftCloth, marker: number): readonly number[] {
   const vertices: number[] = domain.mass.map((_, index): number => index);
-  const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineGeometry.measureMeshPieces({
-    positions: domain.rest, indices: domain.indices, normals: null, uvs: null, skin: null,
-    physicalVertices: {
-      sources: vertices.map((id): IAutoMovieMeshPhysicalSource => ({ domain: domain.id, id })),
-      vertices,
+  const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineGeometry.measureMeshPieces(
+    {
+      positions: domain.rest,
+      indices: domain.indices,
+      normals: null,
+      uvs: null,
+      skin: null,
+      physicalVertices: {
+        sources: vertices.map(
+          (id): IAutoMovieMeshPhysicalSource => ({ domain: domain.id, id }),
+        ),
+        vertices,
+      },
     },
-  }, true);
+    true,
+  );
   const loops: number[][] | null | undefined = pieces[0]?.boundaryCycles;
   const cuff: number[] | undefined = loops?.[0];
   if (pieces.length !== 1 || loops?.length !== 1 || !cuff?.includes(marker))
@@ -215,7 +283,13 @@ function prepareSamples(
     const packed: readonly number[] = read(offset + time);
     return {
       time,
-      points: domain.mass.map((_, i): IAutoMovieVector3 => ({ x: packed[3 * i]!, y: packed[3 * i + 1]!, z: packed[3 * i + 2]! })),
+      points: domain.mass.map(
+        (_, i): IAutoMovieVector3 => ({
+          x: packed[3 * i]!,
+          y: packed[3 * i + 1]!,
+          z: packed[3 * i + 2]!,
+        }),
+      ),
     };
   });
 }
@@ -262,14 +336,21 @@ function verifyPassage(
   indices: number[],
   { ready, opening, clear, approach, first, last, readToe, readHeel, project }: ISockPassage,
 ): void {
-  const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(body, track);
-  const faces: number[][] = Array.from({ length: indices.length / 3 }, (_, index): number[] =>
-    indices.slice(index * 3, index * 3 + 3));
+  const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(
+    body,
+    track,
+  );
+  const faces: number[][] = Array.from(
+    { length: indices.length / 3 },
+    (_, index): number[] => indices.slice(index * 3, index * 3 + 3),
+  );
   function observe(time: number): ISockObservation {
     const posture: IAutoMovieMotionHumanPosture = lay(time, [], entry.posture);
     const front: IAutoMovieVector3 = project(readToe(posture));
     const back: IAutoMovieVector3 = project(readHeel(posture));
-    const solids: IPlacedSolid[] = probes.map(({ read }): IPlacedSolid => read(posture));
+    const solids: IPlacedSolid[] = probes.map(({ read }): IPlacedSolid =>
+      read(posture),
+    );
     if (time === opening && (vector.length(front) > site || back.z >= first))
       refuse("opening", offset + time, "the displayed toe must reach the cuff before the heel");
     for (const [index, probe] of probes.entries()) {
@@ -284,13 +365,24 @@ function verifyPassage(
   let previous: ISockSample = samples[0]!;
   let prior: ISockObservation = observe(previous.time);
   for (const sample of samples) {
-    const next: ISockObservation = sample === previous ? prior : observe(sample.time);
-    const times: number[] = sample === previous ? [] : [(previous.time + sample.time) / 2];
+    const next: ISockObservation = sample === previous
+      ? prior
+      : observe(sample.time);
+    const times: number[] = sample === previous
+      ? []
+      : [(previous.time + sample.time) / 2];
     if (previous.time < approach && approach < sample.time) times.push(approach);
     const observations: readonly ISockObservation[] = sample === previous
-      ? [next] : [prior, ...times.map(observe), next];
-    const occupied: IAutoMoviePropBox[] = probes.map((_, index): IAutoMoviePropBox =>
-      join(observations.map(({ solids }): IAutoMoviePropBox => solids[index]!.bounds)));
+      ? [next]
+      : [prior, ...times.map(observe), next];
+    const occupied: IAutoMoviePropBox[] = probes.map(
+      (_, index): IAutoMoviePropBox =>
+        join(
+          observations.map(
+            ({ solids }): IAutoMoviePropBox => solids[index]!.bounds,
+          ),
+        ),
+    );
     for (const [face, triangle] of faces.entries()) {
       const endpoints: IAutoMovieVector3[] = triangle.flatMap((index): IAutoMovieVector3[] =>
         [previous.points[index]!, sample.points[index]!]);
@@ -298,9 +390,12 @@ function verifyPassage(
       let cloth: IPlacedFace | undefined;
       for (const [index, box] of occupied.entries()) {
         const gap: number = Math.max(
-          sweep.min.x - box.max.x, box.min.x - sweep.max.x,
-          sweep.min.y - box.max.y, box.min.y - sweep.max.y,
-          sweep.min.z - box.max.z, box.min.z - sweep.max.z,
+          sweep.min.x - box.max.x,
+          box.min.x - sweep.max.x,
+          sweep.min.y - box.max.y,
+          box.min.y - sweep.max.y,
+          sweep.min.z - box.max.z,
+          box.min.z - sweep.max.z,
         );
         if (gap >= AutoMovieEngineFilmTolerance.REFINEMENT) continue;
         cloth ??= prepareSweptFace(endpoints);
@@ -308,7 +403,11 @@ function verifyPassage(
         for (const observation of observations) {
           const limb: IPlacedSolid = observation.solids[index]!;
           const distance: number = AutoMovieEnginePhysics.readShapePairContact(
-            probe.geometry, cloth.geometry, limb.pose, cloth.pose, [limb.bounds, cloth.bounds],
+            probe.geometry,
+            cloth.geometry,
+            limb.pose,
+            cloth.pose,
+            [limb.bounds, cloth.bounds],
           ).distance;
           if (distance < -AutoMovieEngineFilmTolerance.RIGID)
             refuse("opening", distance, `sock face ${face} leaves insufficient clearance for ${probe.bone}/${probe.id} at film second ${offset + sample.time}`);
@@ -316,10 +415,18 @@ function verifyPassage(
       }
     }
     if (sample.time >= clear) {
-      const rim: IAutoMovieVector3[] = cuff.map((index): IAutoMovieVector3 => sample.points[index]!);
-      const ray: IAutoMovieMeshRayCaster = AutoMovieEngineGeometry.createMeshRayCaster({
-        positions: sample.points.flatMap(vector.toTuple), indices, normals: null, uvs: null, skin: null,
-      });
+      const rim: IAutoMovieVector3[] = cuff.map(
+        (index): IAutoMovieVector3 => sample.points[index]!,
+      );
+      const ray: IAutoMovieMeshRayCaster = AutoMovieEngineGeometry.createMeshRayCaster(
+        {
+          positions: sample.points.flatMap(vector.toTuple),
+          indices,
+          normals: null,
+          uvs: null,
+          skin: null,
+        },
+      );
       // The cuff closes the shell for the membership test. A rearward ray
       // crosses that cap alone. A forward hit verifies the closed toe end.
       for (const point of [next.front, next.back, ...next.solids.flatMap(({ interior }, index): IAutoMovieVector3[] =>
@@ -341,37 +448,66 @@ function prepareSweptFace(endpoints: readonly IAutoMovieVector3[]): IPlacedFace 
   const centre: IAutoMovieVector3 = vector.mean(endpoints);
   const thickness: number = AutoMovieEngineFilmTolerance.REFINEMENT / 2;
   const axes: readonly IAutoMovieVector3[] = [
-    { x: thickness, y: 0, z: 0 }, { x: 0, y: thickness, z: 0 }, { x: 0, y: 0, z: thickness },
+    { x: thickness, y: 0, z: 0 },
+    { x: 0, y: thickness, z: 0 },
+    { x: 0, y: 0, z: thickness },
   ];
-  const points: IAutoMovieVector3[] = endpoints.flatMap((endpoint): IAutoMovieVector3[] => {
-    const point: IAutoMovieVector3 = vector.subtract(endpoint, centre);
-    return axes.flatMap((axis): IAutoMovieVector3[] => [vector.add(point, axis), vector.subtract(point, axis)]);
-  });
-  const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build(points);
+  const points: IAutoMovieVector3[] = endpoints.flatMap(
+    (endpoint): IAutoMovieVector3[] => {
+      const point: IAutoMovieVector3 = vector.subtract(endpoint, centre);
+      return axes.flatMap((axis): IAutoMovieVector3[] => [
+        vector.add(point, axis),
+        vector.subtract(point, axis),
+      ]);
+    },
+  );
+  const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build(
+    points,
+  );
   // Only the surface vertices are part of the admitted collider.
   const geometry: ShapeContact = AutoMovieEnginePhysics.prepareShapeContact({
-    id: "sock-face", material: "cloth", kind: "hull", transform: identity,
-    points: hull.vertices, hull: { ...hull, buried: 0 },
+    id: "sock-face",
+    material: "cloth",
+    kind: "hull",
+    transform: identity,
+    points: hull.vertices,
+    hull: { ...hull, buried: 0 },
   });
-  const pose: IAutoMovieRigidTransform = { position: centre, rotation: identity.rotation };
+  const pose: IAutoMovieRigidTransform = {
+    position: centre,
+    rotation: identity.rotation,
+  };
   return { geometry, pose, bounds: geometry.bounds(pose) };
 }
 
 /** Bound the endpoint triangles or observed solid boxes in the passage frame. */
 function enclose(points: readonly IAutoMovieVector3[]): IAutoMoviePropBox {
   return {
-    min: { x: Math.min(...points.map(({ x }): number => x)), y: Math.min(...points.map(({ y }): number => y)), z: Math.min(...points.map(({ z }): number => z)) },
-    max: { x: Math.max(...points.map(({ x }): number => x)), y: Math.max(...points.map(({ y }): number => y)), z: Math.max(...points.map(({ z }): number => z)) },
+    min: {
+      x: Math.min(...points.map(({ x }): number => x)),
+      y: Math.min(...points.map(({ y }): number => y)),
+      z: Math.min(...points.map(({ z }): number => z)),
+    },
+    max: {
+      x: Math.max(...points.map(({ x }): number => x)),
+      y: Math.max(...points.map(({ y }): number => y)),
+      z: Math.max(...points.map(({ z }): number => z)),
+    },
   };
 }
 
 function join(boxes: readonly IAutoMoviePropBox[]): IAutoMoviePropBox {
-  return enclose(boxes.flatMap(({ min, max }): IAutoMovieVector3[] => [min, max]));
+  return enclose(
+    boxes.flatMap(({ min, max }): IAutoMovieVector3[] => [min, max]),
+  );
 }
 
 function refuse(axis: string, value: string | number, reason: string): never {
   throw new AutoMovieMotionHumanRefusal({
-    kind: "affordance", axis, value, reason,
+    kind: "affordance",
+    axis,
+    value,
+    reason,
     fix: "stage a clear sock chamber with a separately held cuff",
   });
 }

@@ -1,8 +1,8 @@
 import { AutoMovieArchetypeScenicContainer } from "@automovie/archetypes";
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
@@ -13,17 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
 import { nclose } from "../../internal/predicates";
-
-/**
- * Tolerance for comparing computed model geometry with an authored coordinate,
- * in metres.
- */
-const TOLERANCE: number = 1e-8;
-
-/** Whether two lengths in metres agree to within the geometry tolerance. */
-function near(actual: number, expected: number): boolean {
-  return nclose(actual, expected, TOLERANCE);
-}
 
 /**
  * Scenic containers stand on the ground and expose a placement surface on a
@@ -243,6 +232,21 @@ export function test_archetype_scenic_container(): void {
   );
   TestValidator.error(
     "a scenic crate refuses an oversized fixed width",
-    (): unknown => AutoMovieArchetypeScenicContainer.create({ kind: "moldedCrate", width: 1 }),
+    (): unknown =>
+      AutoMovieArchetypeScenicContainer.create({
+        kind: "moldedCrate",
+        width: 1,
+      }),
   );
+}
+
+/**
+ * Tolerance for comparing computed model geometry with an authored coordinate,
+ * in metres.
+ */
+const TOLERANCE: number = 1e-8;
+
+/** Whether two lengths in metres agree to within the geometry tolerance. */
+function near(actual: number, expected: number): boolean {
+  return nclose(actual, expected, TOLERANCE);
 }

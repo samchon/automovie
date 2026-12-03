@@ -10,13 +10,14 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanFitBalanceBase } from "./HumanFitBalanceBase";
-import { prepareReadHumanFoot } from "./prepareReadHumanFoot";
-import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
-import { prepareHumanFitBalanceCentre } from "./prepareHumanFitBalanceCentre";
 import type { IHumanFitBalanceBaseCorner } from "./IHumanFitBalanceBaseCorner";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
+import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
+import { prepareHumanFitBalanceCentre } from "./prepareHumanFitBalanceCentre";
 import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
+import { prepareReadHumanFoot } from "./prepareReadHumanFoot";
 
 /*
  * The balance of a posed body.
@@ -49,10 +50,10 @@ export function prepareHumanFitBalance(
   ): IHumanFitBalanceReading => {
   // Each corner of the hull keeps the index of the bearing point it
   // projects, so it is known as the point that rides its bone.
-  const planes: ReturnType<typeof HumanFitBalanceBase> =
+    const planes: ReturnType<typeof HumanFitBalanceBase> =
     HumanFitBalanceBase(points);
-  const corners: IHumanFitBalanceBaseCorner[] = planes.corners;
-  return {
+    const corners: IHumanFitBalanceBaseCorner[] = planes.corners;
+    return {
     com,
     anchors: planes.anchors,
     normals: planes.normals,

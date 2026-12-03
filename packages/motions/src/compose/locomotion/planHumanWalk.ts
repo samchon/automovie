@@ -1,4 +1,3 @@
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -16,16 +15,18 @@ import type {
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import { WalkPath } from "./WalkPath";
-import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import { prepareWalkHeadingClosing } from "./prepareWalkHeadingClosing";
-import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
-import { prepareHumanWalkGround } from "./prepareHumanWalkGround";
+import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IPlannedWalk } from "./IPlannedWalk";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
+import { WalkPath } from "./WalkPath";
+import { prepareHumanWalkGround } from "./prepareHumanWalkGround";
+import { prepareWalkHeadingClosing } from "./prepareWalkHeadingClosing";
 
 /*
  * A walk's footfalls along a floor path in whole steps, ending with the feet
@@ -80,7 +81,9 @@ export function planHumanWalk(
     context.entry.posture.root,
   );
   const ground: ReturnType<typeof prepareHumanWalkGround> | undefined =
-    props.ground === undefined ? undefined : prepareHumanWalkGround(context, props.ground);
+    props.ground === undefined
+      ? undefined
+      : prepareHumanWalkGround(context, props.ground);
   const terrain: IHumanWalkPlan["ground"] = ground === undefined
     ? undefined
     : { entry: ground.height(floor), height: ground.height };
@@ -175,7 +178,10 @@ export function planHumanWalk(
       period,
       stride,
       end: (count + SWING) * period,
-      entered: [entered(context, lead, ground !== undefined), entered(context, other, ground !== undefined)],
+      entered: [
+        entered(context, lead, ground !== undefined),
+        entered(context, other, ground !== undefined),
+      ],
       ...(terrain === undefined ? {} : { ground: terrain }),
       steps,
     },

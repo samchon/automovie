@@ -45,8 +45,8 @@ export namespace AutoMovieEngineFlame {
       bindings: props.practicalLights ?? [],
     });
     if (out.items.length > 0) return undefined;
-    return props.flames.map(
-      (cue: IAutoMovieFlameCue): IAutoMovieFlameCue => structuredClone(cue),
+    return props.flames.map((cue: IAutoMovieFlameCue): IAutoMovieFlameCue =>
+      structuredClone(cue),
     );
   }
 
@@ -137,8 +137,8 @@ export namespace AutoMovieEngineFlame {
       .filter((time: number): boolean => time >= 0 && time <= duration)
       .sort((a: number, b: number): number => a - b);
     const flame: IPreparedFlame = prepareFlame(cue);
-    const areas: number[] = times.map(
-      (time: number): number => flame.readArea(time),
+    const areas: number[] = times.map((time: number): number =>
+      flame.readArea(time),
     );
     const inside: boolean[] = times.map((time: number): boolean =>
       cue.on === undefined ? true : cue.on.start <= time && time < cue.on.end,
@@ -234,6 +234,30 @@ export namespace AutoMovieEngineFlame {
       samplePreparedFlame(flame, height, seconds);
   }
 
+  /** The result of `compileAutoMovieFlameFlicker`. */
+  export interface ICompileAutoMovieFlameFlickerResult {
+    /** Strictly increasing key times, seconds. */
+    times: number[];
+
+    /** Silhouette area at each key, square metres. */
+    areas: number[];
+
+    /** Whether each key lies inside the cue's `[start, end)` interval. */
+    inside: boolean[];
+
+    /** Mean area over the keys inside the interval, square metres. */
+    mean: number;
+  }
+
+  /** The result of `sampleAutoMovieFlame`. */
+  export interface ISampleAutoMovieFlameResult {
+    /** Flame surface or ember disc in the emitter frame, `+Y` up the flame. */
+    mesh: IAutoMovieMesh;
+
+    /** Silhouette area at the sampled instant, square metres. */
+    area: number;
+  }
+
   /** Displace the prepared meridian and revolve it at one shot-local second. */
   function samplePreparedFlame(
     flame: IPreparedFlame,
@@ -241,9 +265,12 @@ export namespace AutoMovieEngineFlame {
     seconds: number,
   ): ISampleAutoMovieFlameResult {
     const profile: IAutoMovieProfilePoint[] = [];
-    const area: number = flame.readArea(seconds, (x: number, y: number): void => {
-      profile.push({ x, y });
-    });
+    const area: number = flame.readArea(
+      seconds,
+      (x: number, y: number): void => {
+        profile.push({ x, y });
+      },
+    );
     const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.revolveProfile({
       profile,
       segments: SEGMENTS,
@@ -312,7 +339,10 @@ export namespace AutoMovieEngineFlame {
       rate = puffingFrequency(size.diameter);
       const angularRate: number = 2 * Math.PI * rate;
       const phase: number = Math.PI * (1 + noise(0.5, 0.5, 7.5));
-      const height: number = heskestadFlameHeight(size.heatRelease, size.diameter);
+      const height: number = heskestadFlameHeight(
+        size.heatRelease,
+        size.diameter,
+      );
       const radius: number = size.diameter / 2;
       readHeight = (seconds: number): number =>
         height * (1 + PUFF_DEPTH * Math.sin(angularRate * seconds + phase));
@@ -358,30 +388,6 @@ export namespace AutoMovieEngineFlame {
         return area;
       },
     };
-  }
-
-  /** The result of `compileAutoMovieFlameFlicker`. */
-  export interface ICompileAutoMovieFlameFlickerResult {
-    /** Strictly increasing key times, seconds. */
-    times: number[];
-
-    /** Silhouette area at each key, square metres. */
-    areas: number[];
-
-    /** Whether each key lies inside the cue's `[start, end)` interval. */
-    inside: boolean[];
-
-    /** Mean area over the keys inside the interval, square metres. */
-    mean: number;
-  }
-
-  /** The result of `sampleAutoMovieFlame`. */
-  export interface ISampleAutoMovieFlameResult {
-    /** Flame surface or ember disc in the emitter frame, `+Y` up the flame. */
-    mesh: IAutoMovieMesh;
-
-    /** Silhouette area at the sampled instant, square metres. */
-    area: number;
   }
 
   /*

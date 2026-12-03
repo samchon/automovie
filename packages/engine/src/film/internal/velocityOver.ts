@@ -3,6 +3,7 @@ import {
   IAutoMovieSceneNode,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { prepareRootVelocityOfWorldRootAt } from "./prepareRootVelocityOfWorldRootAt";
 

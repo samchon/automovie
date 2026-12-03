@@ -10,16 +10,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { preparePlaceWalkPoleFrame } from "./preparePlaceWalkPoleFrame";
-import { walkPoleFrameWrite } from "./walkPoleFrameWrite";
-import { type IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
-import { WALK_FOOT_CLEARANCE } from "./WALK_FOOT_CLEARANCE";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
-import { prepareWalkPoleCarriageLine as prepareLine } from "./prepareWalkPoleCarriageLine";
+import { type IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
+import { WALK_FOOT_CLEARANCE } from "./WALK_FOOT_CLEARANCE";
 import { WALK_POLE_CARRIAGE_CARRY } from "./WALK_POLE_CARRIAGE_CARRY";
+import { preparePlaceWalkPoleFrame } from "./preparePlaceWalkPoleFrame";
+import { prepareWalkPoleCarriageLine as prepareLine } from "./prepareWalkPoleCarriageLine";
 import { walkPoleCarriageDegrees as degrees } from "./walkPoleCarriageDegrees";
+import { walkPoleFrameWrite } from "./walkPoleFrameWrite";
 
 /*
  * The posture with each holding hand's goal at a second of the walk: the

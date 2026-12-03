@@ -4,9 +4,9 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBuiltEnvironment } from "../AutoMovieEngineBuiltEnvironment";
 import { ObservationGeometry } from "./ObservationGeometry";
 import { builtSpaceSliceBoundary } from "./builtSpaceSliceBoundary";
-import { AutoMovieEngineBuiltEnvironment } from "../AutoMovieEngineBuiltEnvironment";
 
 /*
  * The placeable eye nearest `from` on the level segment from `from` toward

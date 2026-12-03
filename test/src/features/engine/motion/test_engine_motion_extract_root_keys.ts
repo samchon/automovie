@@ -1,5 +1,6 @@
 import { AutoMovieEngineMotionClip } from "@automovie/engine";
 import type { IAutoMovieClip } from "@automovie/interface";
+
 import { nclose } from "../../internal/nclose";
 
 /**

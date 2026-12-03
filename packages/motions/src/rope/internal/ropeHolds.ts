@@ -131,7 +131,9 @@ export namespace ropeHolds {
     steps: readonly IStep[],
     manner: IAutoMovieMotionManner | undefined,
   ): IClock {
-    const names: string[] = steps.map((step: IStep): string => step.stance.time);
+    const names: string[] = steps.map(
+      (step: IStep): string => step.stance.time,
+    );
     const phases: IAutoMovieMotionHumanPhases<string> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: steps.map(

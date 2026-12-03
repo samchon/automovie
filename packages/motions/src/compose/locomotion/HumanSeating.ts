@@ -5,8 +5,8 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -26,35 +26,35 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanArmPlannedTogether } from "../internal/humanArmPlannedTogether";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { motionManner } from "../../compose/internal/motionManner";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanMountOn } from "../../lexicon/internal/HumanMountOn";
-import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
-import { mapHumanActionPlan } from "../prepared/mapHumanActionPlan";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { prepareSeatedMaterial } from "../../everyday/internal/prepareSeatedMaterial";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { prepareSitBalance } from "../../everyday/internal/prepareSitBalance";
+import { prepareSitHandSpans } from "../../everyday/internal/prepareSitHandSpans";
+import { prepareSitHands } from "../../everyday/internal/prepareSitHands";
 import { prepareSitLowering } from "../../everyday/internal/prepareSitLowering";
 import { prepareSitWorkingFeet } from "../../everyday/internal/prepareSitWorkingFeet";
 import { seated } from "../../everyday/internal/seated";
 import { seatedHands } from "../../everyday/internal/seatedHands";
 import { seatedTrajectory } from "../../everyday/internal/seatedTrajectory";
 import { sitCarried } from "../../everyday/internal/sitCarried";
-import { prepareSitHandSpans } from "../../everyday/internal/prepareSitHandSpans";
 import { sitHandSpans } from "../../everyday/internal/sitHandSpans";
-import { prepareSitHands } from "../../everyday/internal/prepareSitHands";
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { HumanMountOn } from "../../lexicon/internal/HumanMountOn";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { humanArmPlannedTogether } from "../internal/humanArmPlannedTogether";
+import { mapHumanActionPlan } from "../prepared/mapHumanActionPlan";
 
 /*
  * Sitting down on a chair, bench or stool from standing in front of it: the
@@ -204,7 +204,9 @@ export namespace HumanSeating {
         : timing.seated - prefix;
     const peak: number = seatedTrajectory.flexion(r);
     const contact: number =
-      timing?.contact === undefined ? CONTACT * descent : timing.contact - prefix;
+      timing?.contact === undefined
+        ? CONTACT * descent
+        : timing.contact - prefix;
     if (timing !== undefined) {
       AutoMovieMotionHumanRefusal.Bound.above("seated", descent, 0, "s");
       AutoMovieMotionHumanRefusal.Bound.within(
@@ -220,7 +222,9 @@ export namespace HumanSeating {
     }
     const across: number = ACROSS * descent;
     const hold: number =
-      timing === undefined ? (context.params.hold ?? 1) : timing.end - timing.seated;
+      timing === undefined
+        ? (context.params.hold ?? 1)
+        : timing.end - timing.seated;
     AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const duration: number = descent + hold;
     const yaw0: number = context.entry.posture.yaw;
@@ -499,10 +503,8 @@ export namespace HumanSeating {
         base,
         posture: (t: number): IAutoMovieMotionHumanPosture => {
           const clamped: number = Math.min(duration, Math.max(0, t));
-          return hands(
-            supportAt(clamped),
-            (side: AutoMovieHumanSide): number =>
-              hanging && unbraced(side) ? 0 : spans[side].progress(clamped),
+          return hands(supportAt(clamped), (side: AutoMovieHumanSide): number =>
+            hanging && unbraced(side) ? 0 : spans[side].progress(clamped),
           );
         },
       };

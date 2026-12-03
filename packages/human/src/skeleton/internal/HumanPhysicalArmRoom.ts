@@ -100,7 +100,10 @@ function openArm(
             other.shapes.map((b: IAutoMoviePhysicalShape) => ({
               bone: limb.bone,
               other: poses[other.bone]!,
-              distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b),
+              distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                a,
+                b,
+              ),
             })),
           ),
     ),

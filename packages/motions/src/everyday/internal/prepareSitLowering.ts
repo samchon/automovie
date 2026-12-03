@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { seated } from "./seated";
-import { prepareSeatedLumbarTransfer } from "./prepareSeatedLumbarTransfer";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareSeatedLumbarTransfer } from "./prepareSeatedLumbarTransfer";
+import { seated } from "./seated";
 
 /*
  * Prepare a sit's descent: the seat socket travels back on the caller's
@@ -113,16 +113,14 @@ export function prepareSitLowering(
       tilt.joints.spine = [spine[0] - moved, spine[1], spine[2]];
       tilt.joints.chest = [chest[0] + moved, chest[1], chest[2]];
     }
-    return lower(
-      {
-        root,
-        yaw,
-        pitch: tilt.pitch,
-        roll: 0,
-        joints: tilt.joints,
-        limbs: props.legs(root, yaw, t),
-      },
-    );
+    return lower({
+      root,
+      yaw,
+      pitch: tilt.pitch,
+      roll: 0,
+      joints: tilt.joints,
+      limbs: props.legs(root, yaw, t),
+    });
   }
   function deltaTo(goal: IAutoMovieVector3): IAutoMovieVector3 {
     return {
@@ -153,7 +151,9 @@ export function prepareSitLowering(
       const lumbar: ReturnType<typeof prepareSeatedLumbarTransfer> =
         prepareSeatedLumbarTransfer(body);
       // Measure the transfer at contact, before any is given.
-      const transfer: number = lumbar(posed(contact, 1, 0, delta, pitch, finish));
+      const transfer: number = lumbar(
+        posed(contact, 1, 0, delta, pitch, finish),
+      );
       return (t: number, back: number): IAutoMovieMotionHumanPosture =>
         posed(t, back, transfer, delta, pitch, finish);
     }

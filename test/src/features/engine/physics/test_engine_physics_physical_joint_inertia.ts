@@ -1,14 +1,13 @@
-import { AutoMovieEngineXpbdBody, AutoMovieEngineXpbdWorld, AutoMovieEnginePhysics, AutoMovieEnginePhysicalSimulation } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineXpbdBody,
+  AutoMovieEngineXpbdWorld,
+} from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
-
-/**
- * How far a joint's effective inertia may stand from its closed form, kg m^2:
- * the native solver reads it in single precision, about 1e-7 of a unit.
- */
-const INERTIA: number = 1e-7;
 
 /**
  * A ninety-degree frame exchanges two unequal world inertia axes. Two free
@@ -66,3 +65,9 @@ export async function test_engine_physics_physical_joint_inertia(): Promise<void
       Math.abs(target.angularVelocity.y - 0.4) < PhysicalTolerance.ROUNDING,
   );
 }
+
+/**
+ * How far a joint's effective inertia may stand from its closed form, kg m^2:
+ * the native solver reads it in single precision, about 1e-7 of a unit.
+ */
+const INERTIA: number = 1e-7;

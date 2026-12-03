@@ -375,26 +375,34 @@ export namespace AutoMovieEngineConicArc {
 interface Inverse {
   /*
    * Selected native clock.
-   */ t: number;
+   */
+  t: number;
   /*
    * Selected chart reflection.
-   */ reverse: boolean;
+   */
+  reverse: boolean;
   /*
    * First physical extent.
-   */ first: number;
+   */
+  first: number;
   /*
    * Second physical extent.
-   */ second: number;
+   */
+  second: number;
   /*
    * Physical normalization scale.
-   */ scale: number;
+   */
+  scale: number;
   /*
    * First normalized extent.
-   */ x: number;
+   */
+  x: number;
   /*
    * Second normalized extent.
-   */ y: number;
+   */
+  y: number;
   /*
    * Positive rational weight.
-   */ w: number;
+   */
+  w: number;
 }

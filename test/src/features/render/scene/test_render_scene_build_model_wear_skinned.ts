@@ -7,10 +7,10 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 import {
-  AutoMovieRenderThreeKind,
-  type IAutoMovieRenderModelObject,
-  type IAutoMovieRenderMaterialShaderSource,
   AutoMovieRenderSceneLayout,
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderMaterialShaderSource,
+  type IAutoMovieRenderModelObject,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
@@ -59,7 +59,9 @@ export function test_render_scene_build_model_wear_skinned(): void {
       wear,
     }),
   );
-  const built: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(model);
+  const built: IAutoMovieRenderModelObject = AutoMovieRenderSceneLayout.buildModel(
+    model,
+  );
   let found: THREE.SkinnedMesh | null = null;
   built.object.traverse((object: THREE.Object3D): void => {
     if (AutoMovieRenderThreeKind.isSkinnedMesh(object)) found = object;
@@ -89,7 +91,9 @@ export function test_render_scene_build_model_wear_skinned(): void {
       reach: 0.02,
     });
   const material: THREE.Material = singleMaterial(mesh.material);
-  const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
+  const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(
+    material,
+  );
   const texture: THREE.DataTexture = shader.uniforms.uWearEdges!.value;
   const data: THREE.TypedArray | null = texture.image.data;
   if (data === null) throw new Error("Expected wear edge data");

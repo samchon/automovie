@@ -1,5 +1,5 @@
-import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
+import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { humanMersenneTwisterUniform01 } from "./humanMersenneTwisterUniform01";
 
 /*

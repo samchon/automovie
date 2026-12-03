@@ -2,22 +2,22 @@ import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieConstraintViolation,
-  type IAutoMovieHumanoidRetargetProps,
-  type IAutoMovieHumanoidRetargetResult,
-  type IAutoMovieHumanoidRigCharacterization,
   IAutoMovieJointAxes,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
+  IAutoMovieProfileBinding,
+  IAutoMovieSkeleton,
+  type IAutoMovieHumanoidRetargetProps,
+  type IAutoMovieHumanoidRetargetResult,
+  type IAutoMovieHumanoidRigCharacterization,
   type IAutoMovieMotionPreparationSuccess,
   type IAutoMoviePlantChain,
   type IAutoMoviePose,
   type IAutoMoviePreserveRetargetContacts,
-  IAutoMovieProfileBinding,
   type IAutoMovieResolvedBone,
   type IAutoMovieRestFrame,
   type IAutoMovieRetargetContactProps,
   type IAutoMovieRetargetHandContact,
-  IAutoMovieSkeleton,
   type IAutoMovieSkeletonTopology,
   type IAutoMovieValidation,
   type IAutoMovieVector3,
@@ -25,7 +25,6 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { prepareRetargetChains } from "./internal/prepareRetargetChains";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "../kinematics/AutoMovieEngineBoneNames";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
@@ -42,6 +41,7 @@ import { AutoMovieEngineMotionPlanting } from "./AutoMovieEngineMotionPlanting";
 import type { IAutoMovieEngineMotionRetargetChains } from "./IAutoMovieEngineMotionRetargetChains";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
+import { prepareRetargetChains } from "./internal/prepareRetargetChains";
 import { prepareSolveChainFit } from "./internal/prepareSolveChainFit";
 
 /** Public operations for Auto Movie Engine Motion Retargeting. */
@@ -153,24 +153,24 @@ export namespace AutoMovieEngineMotionRetargeting {
         "sourceMotion" | "retargeted"
       >,
     ): IAutoMovieMotion => {
-    const frames: IAutoMovieKeyframe[] = clip.retargeted.keyframes;
-    const sourceResolved: (IContactPoint | undefined)[][] =
+      const frames: IAutoMovieKeyframe[] = clip.retargeted.keyframes;
+      const sourceResolved: (IContactPoint | undefined)[][] =
       clip.sourceMotion.keyframes.map(
         (kf: IAutoMovieKeyframe): (IContactPoint | undefined)[] =>
           resolveSource(kf.pose),
       );
 
     // Per-frame contact pins, already mapped into target space.
-    const pins: IFramePin[][] = frames.map((): IFramePin[] => []);
+      const pins: IFramePin[][] = frames.map((): IFramePin[] => []);
     // Where each effector's pin stands in its frame's list, by the effector's
     // place.
-    const pinAt: (number | undefined)[][] = frames.map(
-      (): (number | undefined)[] => [],
-    );
-    for (const [index, { chain, window }] of windows.entries()) {
-      const place: number = places[index]!;
-      const { bone } = effectors[place]!;
-      const mask: boolean[] =
+      const pinAt: (number | undefined)[][] = frames.map(
+        (): (number | undefined)[] => [],
+      );
+      for (const [index, { chain, window }] of windows.entries()) {
+        const place: number = places[index]!;
+        const { bone } = effectors[place]!;
+        const mask: boolean[] =
         window === null
           ? AutoMovieEngineMotionPlanting.prepareContactMask({
               effector: chain.effector,
@@ -181,7 +181,7 @@ export namespace AutoMovieEngineMotionRetargeting {
               (kf: IAutoMovieKeyframe): boolean =>
                 kf.time >= window.start && kf.time <= window.end,
             );
-      mask.forEach((inContact: boolean, index: number): void => {
+        mask.forEach((inContact: boolean, index: number): void => {
         if (inContact === false) return;
         const pinned: IFramePin[] = pins[index]!;
         const pin: IFramePin = {
@@ -197,32 +197,32 @@ export namespace AutoMovieEngineMotionRetargeting {
           pinned.push(pin);
         } else pinned[at] = pin;
       });
-    }
+      }
 
     // Each effector's worst frame, in the order the effectors are first solved.
-    const worst: IWorstFrame[] = [];
-    const worstAt: (number | undefined)[] = [];
-    const keyframes: IAutoMovieKeyframe[] = [];
-    for (const [index, keyframe] of frames.entries()) {
-      const corrected: ICorrectedFrame = correctFrame({
-        keyframe,
-        pins: pins[index]!,
-        referencePose: keyframes.at(-1)?.pose,
-      });
-      keyframes.push(corrected.keyframe);
-      for (const { place, residual } of corrected.residuals) {
-        const at: number | undefined = worstAt[place];
-        if (at === undefined) {
-          worstAt[place] = worst.length;
-          worst.push({ place, residual, index });
-        } else if (residual > worst[at]!.residual)
+      const worst: IWorstFrame[] = [];
+      const worstAt: (number | undefined)[] = [];
+      const keyframes: IAutoMovieKeyframe[] = [];
+      for (const [index, keyframe] of frames.entries()) {
+        const corrected: ICorrectedFrame = correctFrame({
+          keyframe,
+          pins: pins[index]!,
+          referencePose: keyframes.at(-1)?.pose,
+        });
+        keyframes.push(corrected.keyframe);
+        for (const { place, residual } of corrected.residuals) {
+          const at: number | undefined = worstAt[place];
+          if (at === undefined) {
+            worstAt[place] = worst.length;
+            worst.push({ place, residual, index });
+          } else if (residual > worst[at]!.residual)
           worst[at] = { place, residual, index };
+        }
       }
-    }
 
-    for (const entry of worst) {
-      const { effector } = effectors[entry.place]!;
-      if (entry.residual > budget)
+      for (const entry of worst) {
+        const { effector } = effectors[entry.place]!;
+        if (entry.residual > budget)
         props.collector.warn(
           "physics",
           `$input.motion.keyframes[${entry.index}].pose.joints["${effector}"]`,
@@ -230,9 +230,9 @@ export namespace AutoMovieEngineMotionRetargeting {
           entry.residual,
           entry.residual - budget,
         );
-    }
+      }
 
-    return { ...clip.retargeted, keyframes };
+      return { ...clip.retargeted, keyframes };
     };
   }
 

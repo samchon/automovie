@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
-import { prepareHumanBaseAfter } from "../../../../../packages/motions/src/law/internal/prepareHumanBaseAfter";
 import { TestValidator } from "@nestia/e2e";
+
+import { prepareHumanBaseAfter } from "../../../../../packages/motions/src/law/internal/prepareHumanBaseAfter";
 
 /**
  * Check the entry base carried through a cut or a completed action.

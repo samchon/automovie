@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -20,6 +18,7 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
+import assert from "node:assert/strict";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
@@ -104,9 +103,15 @@ export async function test_motions_perform_indexed_soft_prop(): Promise<void> {
       id: "material",
       units: "meter",
       rest: [
-        socket.x - 0.001, socket.y, socket.z,
-        socket.x + 0.003, socket.y, socket.z,
-        socket.x, socket.y - 0.04, socket.z,
+        socket.x - 0.001,
+        socket.y,
+        socket.z,
+        socket.x + 0.003,
+        socket.y,
+        socket.z,
+        socket.x,
+        socket.y - 0.04,
+        socket.z,
       ],
       mass: [0.01, 0.01, 0.01],
       indices: [0, 1, 2],

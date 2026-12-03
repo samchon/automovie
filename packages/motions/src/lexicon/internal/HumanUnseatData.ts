@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanUnseat, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanUnseat,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export namespace HumanUnseatData {
   /*

@@ -9,12 +9,12 @@ import {
 import {
   AutoMovieSurfaceKind,
   IAutoMovieBuiltEnvironment,
-  type IAutoMovieFootprint,
   IAutoMovieHeightRule,
-  type IAutoMoviePropSupportFace,
   IAutoMovieQuantityFinding,
-  type IAutoMovieTessellation,
   IAutoMovieVector3,
+  type IAutoMovieFootprint,
+  type IAutoMoviePropSupportFace,
+  type IAutoMovieTessellation,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 

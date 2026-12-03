@@ -18,16 +18,17 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { planWalk } from "../../compose/locomotion/planWalk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountPush } from "../../lexicon/internal/HumanMountPush";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 import { HumanSupportStepData } from "./HumanSupportStepData";
 import { HumanSupportStepPlants } from "./HumanSupportStepPlants";
-import { planWalk } from "../../compose/locomotion/planWalk";
 
 /*
  * Step from one support to another, either of which may move: from a fixed
@@ -86,11 +87,16 @@ export function HumanSupportStep(
     start: number,
   ): IMaterial | undefined {
     if (prop === undefined || site === undefined) return undefined;
-    const frame: (t: number) => IAutoMovieRigidTransform = prepareFrame(prop, site);
+    const frame: (t: number) => IAutoMovieRigidTransform = prepareFrame(
+      prop,
+      site,
+    );
     const fixed: IAutoMovieRigidTransform | undefined =
       context.settled === true ? frame(start) : undefined;
     const unturn: IAutoMovieQuaternion | undefined =
-      fixed === undefined ? undefined : AutoMovieEngineQuaternion.inverse(fixed.rotation);
+      fixed === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.inverse(fixed.rotation);
     return {
       point: (t, point) => {
         if (start === t) return point;
@@ -654,4 +660,3 @@ function translate(dy: number): IAutoMovieMotionHumanSupportCarry.ICarry {
     yaw: 0,
   };
 }
-

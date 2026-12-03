@@ -5,10 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanClearancePath } from "../internal/prepareHumanClearancePath";
-import type { IHumanClearancePath } from "../internal/IHumanClearancePath";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import type { IHumanClearancePath } from "../internal/IHumanClearancePath";
+import { prepareHumanClearancePath } from "../internal/prepareHumanClearancePath";
 
 /*
  * Prepare a stair climb's swings (`climbStairs`): each swinging foot takes the

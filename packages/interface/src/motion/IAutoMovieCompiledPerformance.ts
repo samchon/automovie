@@ -1,5 +1,5 @@
-import type { IAutoMovieMotion } from "./IAutoMovieMotion";
 import type { IAutoMovieMaskedContent } from "./IAutoMovieMaskedContent";
+import type { IAutoMovieMotion } from "./IAutoMovieMotion";
 
 /**
  * CompilePerformance's actor-keyed clips and every channel removed by

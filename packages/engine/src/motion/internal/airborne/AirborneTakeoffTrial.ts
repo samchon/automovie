@@ -8,9 +8,9 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 import { AutoMovieEngineMotionAirborneTakeoff } from "../../AutoMovieEngineMotionAirborneTakeoff";
+import { MotionTrajectoryPartition } from "../trajectory/MotionTrajectoryPartition";
 import { isNativeAirborneHistory } from "./isNativeAirborneHistory";
 import { prepareAirborneTakeoffJacobian } from "./prepareAirborneTakeoffJacobian";
-import { MotionTrajectoryPartition } from "../trajectory/MotionTrajectoryPartition";
 
 /*
  * Physical shooting points and their call-local evaluator.
@@ -103,7 +103,10 @@ export namespace AirborneTakeoffTrial {
   ): AirborneTakeoffTrial.IOperation {
     const partition: MotionTrajectoryPartition.IPartition | undefined =
       props.integration !== undefined && isNativeAirborneHistory(props.history)
-        ? MotionTrajectoryPartition.prepareMotionTrajectoryPartition(props.start, props.end)
+        ? MotionTrajectoryPartition.prepareMotionTrajectoryPartition(
+            props.start,
+            props.end,
+          )
         : undefined;
     const readJacobian: (
       end: IAutoMovieSolveAirborneTakeoff.IAngles,

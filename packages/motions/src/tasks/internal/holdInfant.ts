@@ -21,21 +21,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { holdInfantBasis } from "./holdInfantBasis";
-import { holdInfantCrook } from "./holdInfantCrook";
-import { prepareHoldInfantCrook } from "./prepareHoldInfantCrook";
-import { holdInfantEvents } from "./holdInfantEvents";
-import { prepareHoldInfantSway } from "./prepareHoldInfantSway";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { holdInfantBasis } from "./holdInfantBasis";
+import { holdInfantCrook } from "./holdInfantCrook";
+import { holdInfantEvents } from "./holdInfantEvents";
+import { prepareHoldInfantCrook } from "./prepareHoldInfantCrook";
+import { prepareHoldInfantSway } from "./prepareHoldInfantSway";
 
 /*
  * Hold a taken-up infant (`IAutoMovieMotionHumanHoldInfant`). The infant is

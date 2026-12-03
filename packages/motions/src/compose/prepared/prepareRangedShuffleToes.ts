@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedLimb,
 } from "@automovie/interface";
+
 import {
   prepareReadPreparedRotation,
 } from "../../perform/internal/prepareReadPreparedRotation";
@@ -18,20 +19,29 @@ export function prepareRangedShuffleToes(
 ): IAutoMovieMotionHumanPreparedJoint {
   const bone = ranged.limb === "leftLeg" ? "leftToes" : "rightToes";
   const [flexion, abduction, twist] = context.entry.posture.joints[bone] ?? [0, 0, 0];
-  const flat: ReturnType<typeof prepareReadPreparedRotation> = prepareReadPreparedRotation(nominal.rotation);
-  const angled: ReturnType<typeof prepareReadPreparedRotation> = prepareReadPreparedRotation(ranged.rotation);
+  const flat: ReturnType<typeof prepareReadPreparedRotation> = prepareReadPreparedRotation(
+    nominal.rotation,
+  );
+  const angled: ReturnType<typeof prepareReadPreparedRotation> = prepareReadPreparedRotation(
+    ranged.rotation,
+  );
   return prepareHumanJointTrack({
     start: ranged.start,
     end: ranged.end,
     bone,
     blend: "replace",
-    angles: ranged.rotation.times.map((time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-      const extension: number = Math.max(0, humanFootPitch(flat(time)) - humanFootPitch(angled(time)));
-      return {
-        type: extension === 0 ? "stop" : "pass",
-        time,
-        value: { x: flexion + extension, y: abduction, z: twist },
-      };
-    }),
+    angles: ranged.rotation.times.map(
+      (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+        const extension: number = Math.max(
+          0,
+          humanFootPitch(flat(time)) - humanFootPitch(angled(time)),
+        );
+        return {
+          type: extension === 0 ? "stop" : "pass",
+          time,
+          value: { x: flexion + extension, y: abduction, z: twist },
+        };
+      },
+    ),
   });
 }

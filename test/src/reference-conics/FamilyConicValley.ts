@@ -63,16 +63,22 @@ export namespace FamilyConicValley {
       }
       return Math.abs(turn) > Math.PI;
     }
-    const owner: (number | null)[] = pierced.map((q: P | null): number | null => {
-      if (q === null) return null;
-      const k: number = chains.findIndex((chain: { points: P[]; closed: boolean }): boolean => chain.closed && holds(chain.points, q));
-      return k < 0 ? null : k;
-    });
+    const owner: (number | null)[] = pierced.map(
+      (q: P | null): number | null => {
+        if (q === null) return null;
+        const k: number = chains.findIndex(
+          (chain: { points: P[]; closed: boolean }): boolean => chain.closed && holds(chain.points, q),
+        );
+        return k < 0 ? null : k;
+      },
+    );
     const out: IPair[] = [];
     for (let i: number = 0; i + 1 < pierced.length; ++i) {
       const [qa, qb]: (P | null)[] = [pierced[i]!, pierced[i + 1]!];
       const [a, b]: (number | null)[] = [owner[i]!, owner[i + 1]!];
-      const span: number = qa === null || qb === null ? NaN : Math.hypot(qb![0] - qa![0], qb![1] - qa![1]);
+      const span: number = qa === null || qb === null
+        ? NaN
+        : Math.hypot(qb![0] - qa![0], qb![1] - qa![1]);
       if (qa === null || qb === null || a === null || b === null || a === undefined || b === undefined) {
         out.push({ kind: "open", span });
         continue;
@@ -91,7 +97,9 @@ export namespace FamilyConicValley {
       }
       const depths: [number, number] = [0, 0];
       for (const side of [0, 1]) {
-        const local: P[] = chains[a]!.points.filter((p: P): boolean => left(p) === (side === 0) && along(p) > -BEYOND && along(p) < 1 + BEYOND);
+        const local: P[] = chains[a]!.points.filter(
+          (p: P): boolean => left(p) === (side === 0) && along(p) > -BEYOND && along(p) < 1 + BEYOND,
+        );
         if (local.length < 2) continue;
         const hull: P[] = R.hull([...local, qa!, qb!]) as P[];
         function inside(p: P): number {

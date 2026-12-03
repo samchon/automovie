@@ -12,15 +12,15 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanClearancePath } from "../../compose/internal/prepareHumanClearancePath";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import type { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
 import type { stepOverPath } from "./stepOverPath";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 
 /*
  * A step over's swings (`stepOverPath`): the heights each sole must clear over

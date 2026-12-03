@@ -11,15 +11,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanDrinkingArmRead } from "../../compose/internal/prepareHumanDrinkingArmRead";
 import { prepareHumanTouchLaidBend } from "../../compose/internal/prepareHumanTouchLaidBend";
-import { prepareHumanTouchUprightTilt } from "../../compose/internal/prepareHumanTouchUprightTilt";
 import { prepareHumanTouchUpright } from "../../compose/internal/prepareHumanTouchUpright";
+import { prepareHumanTouchUprightTilt } from "../../compose/internal/prepareHumanTouchUprightTilt";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHeldEffector } from "./HumanHeldEffector";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 
 /*
  * An act performed with the prop the hand already holds: the prop's own point
@@ -276,4 +276,3 @@ type SteadiestContext = "body" | "entry" | "prop";
  * The alternatives of `SidesContext`'s site.
  */
 type SidesContext = "body" | "entry" | "prop";
-

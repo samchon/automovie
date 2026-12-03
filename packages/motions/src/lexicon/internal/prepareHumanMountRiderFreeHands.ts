@@ -8,10 +8,10 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HumanMountedPaths } from "./HumanMountedPaths";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { HumanMountRider } from "./HumanMountRider";
+import { HumanMountedPaths } from "./HumanMountedPaths";
 
 /*
  * The wrists as the posture shows them, before either grip is assigned: an arm
@@ -30,19 +30,21 @@ export function prepareHumanMountRiderFreeHands(
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => readonly (HumanMountRider.IFree | undefined)[] {
-  const wrists: IWrist[] = requested.map((bone: AutoMovieHumanoidBone): IWrist => {
-    const left: boolean = bone.startsWith("left");
-    return {
-      bone,
-      left,
-      index: AutoMovieEngineBoneIndex[bone],
-      elbow: left ? "leftLowerArm" : "rightLowerArm",
-      elbowIndex: left
-        ? AutoMovieEngineBoneIndex.leftLowerArm
-        : AutoMovieEngineBoneIndex.rightLowerArm,
-      resolve: prepareResolveHumanPosture(body, [bone]),
-    };
-  });
+  const wrists: IWrist[] = requested.map(
+    (bone: AutoMovieHumanoidBone): IWrist => {
+      const left: boolean = bone.startsWith("left");
+      return {
+        bone,
+        left,
+        index: AutoMovieEngineBoneIndex[bone],
+        elbow: left ? "leftLowerArm" : "rightLowerArm",
+        elbowIndex: left
+          ? AutoMovieEngineBoneIndex.leftLowerArm
+          : AutoMovieEngineBoneIndex.rightLowerArm,
+        resolve: prepareResolveHumanPosture(body, [bone]),
+      };
+    },
+  );
   // The posture resolved for every wrist asked for, where each is left to read.
   const resolveAll: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, requested);

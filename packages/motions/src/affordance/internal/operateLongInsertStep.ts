@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { planWalk } from "../../compose/locomotion/planWalk";
+import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

@@ -11,8 +11,8 @@ import {
   prepareHumanGroundClearance,
 } from "../../law/internal/prepareHumanGroundClearance";
 import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-import { prepareReadHumanFoot } from "./prepareReadHumanFoot";
 import { prepareHumanSupportPatchPoint } from "./prepareHumanSupportPatchPoint";
+import { prepareReadHumanFoot } from "./prepareReadHumanFoot";
 
 /*
  * A planted sole contributes its bearing outline, and a named region

@@ -6,18 +6,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanInteractionMeshStep } from "./HumanInteractionMeshStep";
-import { humanInteractionMeshShape } from "./humanInteractionMeshShape";
-import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
-import { prepareBalanceHumanInteractionMeshStep } from "./prepareBalanceHumanInteractionMeshStep";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
 import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
-import { humanInteractionMeshLaplacianRows } from "./humanInteractionMeshLaplacianRows";
+import { HumanInteractionMeshStep } from "./HumanInteractionMeshStep";
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
+import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
+import { humanInteractionMeshLaplacianRows } from "./humanInteractionMeshLaplacianRows";
+import { humanInteractionMeshShape } from "./humanInteractionMeshShape";
 import { humanInteractionMeshSideRecord } from "./humanInteractionMeshSideRecord";
-import { prepareHumanInteractionMeshSideValue } from "./prepareHumanInteractionMeshSideValue";
+import { prepareBalanceHumanInteractionMeshStep } from "./prepareBalanceHumanInteractionMeshStep";
 import { prepareHumanInteractionMeshSideGradient } from "./prepareHumanInteractionMeshSideGradient";
 import { prepareHumanInteractionMeshSideLimit } from "./prepareHumanInteractionMeshSideLimit";
+import { prepareHumanInteractionMeshSideValue } from "./prepareHumanInteractionMeshSideValue";
 
 /*
  * Adapt a key pose.

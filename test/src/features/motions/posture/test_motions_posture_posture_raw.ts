@@ -2,13 +2,13 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { createHumanPostureCurve } from "../../../../../packages/motions/src/posture/internal/createHumanPostureCurve";
 import { TestValidator } from "@nestia/e2e";
 
-import { vclose } from "../../internal/vclose";
+import { createHumanPostureCurve } from "../../../../../packages/motions/src/posture/internal/createHumanPostureCurve";
 import { humanPostureRawEligible } from "../../../../../packages/motions/src/posture/internal/humanPostureRawEligible";
-import { prepareHumanPostureRawTranslated } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureRawTranslated";
 import { humanPostureRawFree } from "../../../../../packages/motions/src/posture/internal/humanPostureRawFree";
+import { prepareHumanPostureRawTranslated } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureRawTranslated";
+import { vclose } from "../../internal/vclose";
 
 /** World coordinates stay below 3 m across one subtraction and one addition. */
 const TRANSLATION_ROUNDING: number = 6 * Number.EPSILON;

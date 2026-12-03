@@ -7,11 +7,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { preparePoseBones } from "../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+
 import {
   prepareStandPosture,
 } from "../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import { preparePoseBones } from "../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 
 /**
  * A typed synthetic audit motion for a unit test of one audit check: one person

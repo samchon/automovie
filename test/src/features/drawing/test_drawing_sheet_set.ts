@@ -1,15 +1,15 @@
 import { AutoMovieEngineDrawing } from "@automovie/engine";
 import {
-  type IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
   IAutoMovieDrawing,
+  IAutoMovieDrawingView,
+  type IAutoMovieBuiltElement,
   type IAutoMovieDrawingGap,
   type IAutoMovieDrawingLine,
   type IAutoMovieDrawingOpeningMark,
   type IAutoMovieDrawingRegion,
   type IAutoMovieDrawingSchedule,
   type IAutoMovieDrawingScheduleRow,
-  IAutoMovieDrawingView,
   type IAutoMovieQuantityFinding,
   type IAutoMovieQuantityReport,
 } from "@automovie/interface";

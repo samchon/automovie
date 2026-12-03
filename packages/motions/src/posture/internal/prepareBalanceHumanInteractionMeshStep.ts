@@ -21,6 +21,8 @@ export function prepareBalanceHumanInteractionMeshStep(
         to[row.index[j]!]! += row.slope * row.coef[j]!;
     }
     const squared: number = humanInteractionMeshStepDot(barrier, barrier);
-    return squared === 0 ? 0 : -humanInteractionMeshStepDot(barrier, elastic) / squared;
+    return squared === 0
+      ? 0
+      : -humanInteractionMeshStepDot(barrier, elastic) / squared;
   };
 }

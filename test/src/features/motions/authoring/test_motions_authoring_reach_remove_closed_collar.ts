@@ -54,24 +54,38 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_reach_remove_closed_collar(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { subject: ACTOR });
+  const rest: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { subject: ACTOR },
+  );
   const neck: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     region(rest, "nape"), region(rest, "throat"),
   )(0.5);
   const crown: IAutoMovieVector3 = region(rest, "crown");
-  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(crown, neck));
+  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(crown, neck),
+  );
   const frame: IAutoMovieRigidTransform = {
     position: neck,
     rotation: AutoMovieEngineMath.rotationBetween({ x: 0, y: 1, z: 0 }, up),
   };
-  const neckBone = body.poseResolution.prepareBones(["neck"]).map(rest.entry.pose)[AutoMovieEngineBoneIndex.neck]!;
+  const neckBone = body.poseResolution.prepareBones(["neck"]).map(
+    rest.entry.pose,
+  )[AutoMovieEngineBoneIndex.neck]!;
   const prop: IAutoMovieMotionHumanProp = {
     ...rigidCollar(frame),
     worn: { subject: ACTOR, bone: "neck", offset: AutoMovieEngineRigidTransform.prepareRelative(
       AutoMovieEngineRigidTransform.bone(neckBone),
     )(frame) },
   };
-  const request = { garment: COLLAR, limb: "head", opening: "opening", direction: "off", held: { hand: "right", site: "handle" } } as const;
+  const request = {
+    garment: COLLAR,
+    limb: "head",
+    opening: "opening",
+    direction: "off",
+    held: { hand: "right", site: "handle" },
+  } as const;
   const observation: { reader?: IAutoMovieMotionHumanPropReader } = {};
   const film = new AutoMovieMotionHumanPerformance({
     seed: "remove rigid collar",
@@ -108,25 +122,52 @@ export async function test_motions_authoring_reach_remove_closed_collar(): Promi
   const cleared: number = film.time({ of: "remove", event: "collarClear" });
   const read = film.prop(COLLAR);
   const wrist = film.preparePerformer(ACTOR).prepareBones(["rightHand"]);
-  assert.deepEqual(history.wearerAt?.(captured - 1e-5), { subject: ACTOR, bone: "neck" });
-  assert.deepEqual(history.wearerAt?.(captured), { subject: ACTOR, bone: "neck" });
+  assert.deepEqual(history.wearerAt?.(captured - 1e-5), {
+    subject: ACTOR,
+    bone: "neck",
+  });
+  assert.deepEqual(history.wearerAt?.(captured), {
+    subject: ACTOR,
+    bone: "neck",
+  });
   assert.equal(history.holderAt?.(captured), undefined);
   assert.equal(history.wearerAt?.(captured + 1e-5), undefined);
-  assert.deepEqual(history.holderAt?.(captured + 1e-5), { subject: ACTOR, side: "right" });
-  assert.ok(vclose(read(captured - 1e-5).position, read(captured + 1e-5).position, 1e-4));
-  assert.ok(vclose(read(captured).position, neck, AutoMovieEngineFilmTolerance.SITE));
+  assert.deepEqual(history.holderAt?.(captured + 1e-5), {
+    subject: ACTOR,
+    side: "right",
+  });
+  assert.ok(
+    vclose(read(captured - 1e-5).position, read(captured + 1e-5).position, 1e-4),
+  );
+  assert.ok(
+    vclose(read(captured).position, neck, AutoMovieEngineFilmTolerance.SITE),
+  );
   const capture = AutoMovieEngineRigidTransform.prepareRelative(AutoMovieEngineRigidTransform.bone(
     wrist(captured)[AutoMovieEngineBoneIndex.rightHand]!,
   ))(read(captured));
   const final: IAutoMovieRigidTransform = read(cleared);
-  const rise: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(final.position, read(captured).position);
+  const rise: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    final.position,
+    read(captured).position,
+  );
   const height: number = AutoMovieEngineVector3.dot(rise, up);
-  assert.ok(height > AutoMovieEngineVector3.distance(crown, neck) - AutoMovieEngineFilmTolerance.SITE);
-  assert.ok(vclose(rise, AutoMovieEngineVector3.scale(up, height), AutoMovieEngineFilmTolerance.SITE));
+  assert.ok(
+    height > AutoMovieEngineVector3.distance(crown, neck) - AutoMovieEngineFilmTolerance.SITE,
+  );
+  assert.ok(
+    vclose(
+      rise,
+      AutoMovieEngineVector3.scale(up, height),
+      AutoMovieEngineFilmTolerance.SITE,
+    ),
+  );
   // A stop-to-stop minimum-jerk segment has share 10u^3 - 15u^4 + 6u^5.
   // State the quarter, midpoint and three-quarter values independently. Take
   // them out of sequence and read the midpoint again after the late values.
-  const path = AutoMovieEngineVector3.prepareLerp(read(captured).position, final.position);
+  const path = AutoMovieEngineVector3.prepareLerp(
+    read(captured).position,
+    final.position,
+  );
   const angularTolerance: number =
     1 - Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 360);
   for (const [phase, share] of [
@@ -147,9 +188,15 @@ export async function test_motions_authoring_reach_remove_closed_collar(): Promi
     const hand: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
       wrist(time)[AutoMovieEngineBoneIndex.rightHand]!,
     );
-    const relative: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(hand)(shown);
+    const relative: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(hand)(
+      shown,
+    );
     assert.ok(
-      vclose(capture.position, relative.position, AutoMovieEngineFilmTolerance.SITE),
+      vclose(
+        capture.position,
+        relative.position,
+        AutoMovieEngineFilmTolerance.SITE,
+      ),
       `the collar slips in the hand at ${time} s`,
     );
     assert.ok(
@@ -166,16 +213,32 @@ export async function test_motions_authoring_reach_remove_closed_collar(): Promi
   assert.equal(removal.wears.length, 0);
 
   const wrong: IAutoMovieMotionHumanActionContext = {
-    ...rest, prop: () => ({ ...history, wearerAt: () => ({ subject: ACTOR, bone: "head" }) }),
+    ...rest,
+    prop: () => ({
+      ...history,
+      wearerAt: () => ({ subject: ACTOR, bone: "head" }),
+    }),
   };
-  const wrongBone = captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanReach.measureThread(wrong, request));
+  const wrongBone = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanReach.measureThread(wrong, request),
+  );
   assert.equal(wrongBone?.axis, "opening");
   const narrow: IAutoMovieMotionHumanActionContext = {
-    ...rest, prop: () => ({ ...history, prop: { ...prop, affordances: prop.affordances!.map(
-      (site: IAutoMovieAffordance): IAutoMovieAffordance => site.id === "opening" ? { ...site, width: 0.08 } : site,
-    ) } }),
+    ...rest,
+    prop: () => ({
+      ...history,
+      prop: {
+        ...prop,
+        affordances: prop.affordances!.map(
+          (site: IAutoMovieAffordance): IAutoMovieAffordance =>
+            site.id === "opening" ? { ...site, width: 0.08 } : site,
+        ),
+      },
+    }),
   };
-  const tooSmall = captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanReach.measureThread(narrow, request));
+  const tooSmall = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanReach.measureThread(narrow, request),
+  );
   assert.equal(tooSmall?.kind, "reach");
 }
 
@@ -184,35 +247,86 @@ function rigidCollar(frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanProp
   const height: number = 0.32;
   const rim: number = 0.008;
   const handle: IAutoMovieAffordance = {
-    id: "handle", kind: "handle", extent: null,
-    grip: "power", symmetry: "round", aperture: 0.026, length: 0.1,
-    frame: AutoMovieArchetypeFrame.facing({ x: -0.207, y: 0.058, z: 0.025 }, { x: -1, y: 0.25, z: 0 }, { x: 0, y: -0.35, z: -1 }),
+    id: "handle",
+    kind: "handle",
+    extent: null,
+    grip: "power",
+    symmetry: "round",
+    aperture: 0.026,
+    length: 0.1,
+    frame: AutoMovieArchetypeFrame.facing(
+      { x: -0.207, y: 0.058, z: 0.025 },
+      { x: -1, y: 0.25, z: 0 },
+      { x: 0, y: -0.35, z: -1 },
+    ),
   };
   const opening: IAutoMovieAffordance = {
-    id: "opening", kind: "aperture", extent: null, width, height,
-    frame: { translation: { x: 0, y: 0, z: height / 2 }, rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90), scale: { x: 1, y: 1, z: 1 } },
+    id: "opening",
+    kind: "aperture",
+    extent: null,
+    width,
+    height,
+    frame: {
+      translation: { x: 0, y: 0, z: height / 2 },
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        -90,
+      ),
+      scale: { x: 1, y: 1, z: 1 },
+    },
   };
-  const shapes: IAutoMoviePhysicalShape[] = [{
-    id: "bar", kind: "capsule", material: "plastic", radius: 0.013, halfLength: 0.05,
-    transform: { position: handle.frame.translation, rotation: AutoMovieEngineMath.rotationBetween(
-      { x: 0, y: 1, z: 0 }, AutoMovieArchetypeFrame.axis(handle.frame, "x"),
-    ) },
-  }];
+  const shapes: IAutoMoviePhysicalShape[] = [
+    {
+      id: "bar",
+      kind: "capsule",
+      material: "plastic",
+      radius: 0.013,
+      halfLength: 0.05,
+      transform: {
+        position: handle.frame.translation,
+        rotation: AutoMovieEngineMath.rotationBetween(
+          { x: 0, y: 1, z: 0 },
+          AutoMovieArchetypeFrame.axis(handle.frame, "x"),
+        ),
+      },
+    },
+  ];
   for (const sign of [-1, 1]) {
     shapes.push(
-      box(`edge${sign}`, { x: sign * (width / 2 + rim), y: 0, z: 0 }, { x: rim, y: rim, z: height / 2 + 2 * rim }),
-      box(`end${sign}`, { x: 0, y: 0, z: sign * (height / 2 + rim) }, { x: width / 2, y: rim, z: rim }),
+      box(
+        `edge${sign}`,
+        { x: sign * (width / 2 + rim), y: 0, z: 0 },
+        { x: rim, y: rim, z: height / 2 + 2 * rim },
+      ),
+      box(
+        `end${sign}`,
+        { x: 0, y: 0, z: sign * (height / 2 + rim) },
+        { x: width / 2, y: rim, z: rim },
+      ),
     );
   }
-  return { subject: COLLAR, frame, shapes, points: {}, affordances: [handle, opening] };
+  return {
+    subject: COLLAR,
+    frame,
+    shapes,
+    points: {},
+    affordances: [handle, opening],
+  };
 }
 
 function box(id: string, position: IAutoMovieVector3, halfExtents: IAutoMovieVector3): IAutoMoviePhysicalShape {
-  return { id, kind: "box", material: "plastic", halfExtents, transform: { ...IDENTITY, position } };
+  return {
+    id,
+    kind: "box",
+    material: "plastic",
+    halfExtents,
+    transform: { ...IDENTITY, position },
+  };
 }
 
 function region(context: IAutoMovieMotionHumanActionContext, site: string): IAutoMovieVector3 {
-  return AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", site } })(0).position;
+  return AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", site } })(
+    0,
+  ).position;
 }
 
 const ACTOR: string = "actor";

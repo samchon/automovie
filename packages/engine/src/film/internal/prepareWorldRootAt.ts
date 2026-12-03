@@ -1,4 +1,5 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
 import type { IPerformer } from "./IPerformer";

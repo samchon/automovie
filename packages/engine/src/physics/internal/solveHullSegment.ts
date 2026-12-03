@@ -31,8 +31,8 @@ export namespace solveHullSegment {
   ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
     if (!hull.faces.length)
       return () => {
-        throw new Error("A hull must span a volume");
-      };
+      throw new Error("A hull must span a volume");
+    };
     const vertices: readonly IAutoMovieVector3[] = hull.vertices;
     const centre: IAutoMovieVector3 = hull.centre;
     const limit: number = 2 * vertices.length + 1;
@@ -75,8 +75,7 @@ export namespace solveHullSegment {
       let parameter: number = first.end;
       for (let step: number = 0; step < limit; step++) {
         const vv: number = dot(v, v);
-        if (vv <= toleranceSquared)
-          return deepest(a, b) ?? parameter;
+        if (vv <= toleranceSquared) return deepest(a, b) ?? parameter;
         // Keep active support records intact while adding the fourth possible one.
         let free: number = 0;
         while ((used & (1 << free)) !== 0) ++free;
@@ -177,13 +176,16 @@ export namespace solveHullSegment {
 interface IVertex {
   /*
    * The difference, metres.
-   */ w: IAutoMovieVector3;
+   */
+  w: IAutoMovieVector3;
   /*
    * The hull vertex's index.
-   */ vertex: number;
+   */
+  vertex: number;
   /*
    * The segment end's parameter, 0 or 1.
-   */ end: number;
+   */
+  end: number;
   /* The support record's slot in this workspace. */
   slot: number;
 }

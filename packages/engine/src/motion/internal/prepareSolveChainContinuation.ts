@@ -8,10 +8,10 @@ import type {
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import type { IAutoMovieEngineChainContinuationObserver } from "../IAutoMovieEngineChainContinuationObserver";
 import { continueHingedOrientation } from "./continueHingedOrientation";
+import type { prepareChainFit } from "./prepareChainFit";
 import { prepareFitChainBend } from "./prepareFitChainBend";
 import { prepareFitHingedChainBend } from "./prepareFitHingedChainBend";
 import { prepareOrientChainBend } from "./prepareOrientChainBend";
-import type { prepareChainFit } from "./prepareChainFit";
 
 /*
  * A reader that solves one target of a deterministic constrained-curve owner. After original
@@ -38,7 +38,9 @@ export function prepareSolveChainContinuation({
     continueHingedOrientation.prepareContinueHingedOrientation(chain);
   const hingedBend: (
     props: IAutoMovieFitChainToTargetProps,
-  ) => prepareFitHingedChainBend.IFitHingedChainBendResult | null = prepareFitHingedChainBend(chain);
+  ) => prepareFitHingedChainBend.IFitHingedChainBendResult | null = prepareFitHingedChainBend(
+    chain,
+  );
   const fitBend: (
     props: IAutoMovieFitChainToTargetProps,
   ) => IAutoMovieSeededChainFit = prepareFitChainBend(chain);
@@ -63,11 +65,13 @@ export function prepareSolveChainContinuation({
       );
       if (oriented !== null) return oriented;
       observe?.("nearAttempt");
-      const candidate: prepareFitHingedChainBend.IFitHingedChainBendResult | null = hingedBend({
-        ...source,
-        target,
-        near,
-      });
+      const candidate: prepareFitHingedChainBend.IFitHingedChainBendResult | null = hingedBend(
+        {
+          ...source,
+          target,
+          near,
+        },
+      );
       if (candidate !== null && candidate.fitted !== null)
         return orientBend(near, candidate.fitted);
     }

@@ -20,17 +20,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { flinch } from "../../../../../packages/motions/src/reaction/internal/flinch";
-
-const CONTACT: number = 0.001;
-
-interface ITake {
-  performance: AutoMovieMotionHumanPerformance;
-  tip(t: number): IAutoMovieVector3;
-  wrist(t: number): IAutoMovieResolvedBone;
-  gap(t: number): number;
-}
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
  * A hand can follow observed prop motion without redirecting its prior reach.
@@ -59,7 +50,9 @@ export async function test_motions_touch_observed_prop(): Promise<void> {
   const origin: IAutoMovieVector3 = { x: -0.17, y: 0.98, z: 0.34 };
   const frame = body.surfaces.regions.indexTipRight;
   const placeTip =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      frame,
+    );
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function take(
     tracking: IAutoMovieMotionHumanTouch.IParams["tracking"],
@@ -130,7 +123,10 @@ export async function test_motions_touch_observed_prop(): Promise<void> {
       ],
       composition: chain.node,
     });
-    const bonesAt = performance.preparePerformer("actor").prepareBones([frame.bone, "rightHand"]);
+    const bonesAt = performance.preparePerformer("actor").prepareBones([
+      frame.bone,
+      "rightHand",
+    ]);
     const siteAt = performance.site("tote", "inside");
     const tip = (t: number): IAutoMovieVector3 =>
       placeTip(bonesAt(t)[AutoMovieEngineBoneIndex[frame.bone]]!).point;
@@ -192,7 +188,9 @@ export async function test_motions_touch_observed_prop(): Promise<void> {
     );
     const miss: number = scene.gap(contact(scene));
     if (miss > CONTACT) {
-      const expected: IAutoMovieResolvedBone = baseline.wrist(contact(baseline));
+      const expected: IAutoMovieResolvedBone = baseline.wrist(
+        contact(baseline),
+      );
       const actual: IAutoMovieResolvedBone = scene.wrist(contact(scene));
       const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         actual.worldPosition,
@@ -219,7 +217,11 @@ export async function test_motions_touch_observed_prop(): Promise<void> {
       "a backward seek reads no prop position after the sampled second",
       latestRead <= before,
     );
-    TestValidator.equals("approach before cue during a backward seek", beforeGap, 0);
+    TestValidator.equals(
+      "approach before cue during a backward seek",
+      beforeGap,
+      0,
+    );
 
     latestRead = -Infinity;
     const cueGap: number = AutoMovieEngineVector3.distance(
@@ -230,7 +232,10 @@ export async function test_motions_touch_observed_prop(): Promise<void> {
       "the approach reads no prop position after the authored cue",
       latestRead <= cue,
     );
-    TestValidator.predicate("approach at the cue stays within 1 mm", cueGap <= CONTACT);
+    TestValidator.predicate(
+      "approach at the cue stays within 1 mm",
+      cueGap <= CONTACT,
+    );
   }
 
   const earlyCut = take("observed", late, -1.1, "early");
@@ -263,4 +268,13 @@ export async function test_motions_touch_observed_prop(): Promise<void> {
     }
     TestValidator.predicate("a played unreachable contact refuses", refused);
   }
+}
+
+const CONTACT: number = 0.001;
+
+interface ITake {
+  performance: AutoMovieMotionHumanPerformance;
+  tip(t: number): IAutoMovieVector3;
+  wrist(t: number): IAutoMovieResolvedBone;
+  gap(t: number): number;
 }

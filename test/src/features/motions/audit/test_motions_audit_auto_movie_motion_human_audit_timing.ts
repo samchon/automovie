@@ -102,10 +102,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_timing(): void 
     ],
     [
       1.5,
-      [
-        "wave: ready at 0.5 s before relax at 1.5",
-        "wave: no event stroke",
-      ],
+      ["wave: ready at 0.5 s before relax at 1.5", "wave: no event stroke"],
       2,
     ],
   );

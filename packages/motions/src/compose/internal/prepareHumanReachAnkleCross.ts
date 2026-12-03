@@ -27,7 +27,9 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   props: IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   const { phases, side, target } = props;
-  const start: number = props.start === undefined ? 0 : phases.time(props.start);
+  const start: number = props.start === undefined
+    ? 0
+    : phases.time(props.start);
   const contact: number = phases.time(props.contact);
   const release: number = phases.time(props.release);
   const back: number = phases.time(props.back);
@@ -52,7 +54,9 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   AutoMovieMotionHumanRefusal.Bound.within("target.share", target.share, 0, 1);
   const ground: readonly IAutoMovieMotionHumanEntryState.ISupport[] =
     crossAnkleEntry(context, side);
-  const station: IAutoMovieRigidTransform = prepareHumanFrame(context, target)().at(contact);
+  const station: IAutoMovieRigidTransform = prepareHumanFrame(context, target)().at(
+    contact,
+  );
   if (
     target.face !== undefined &&
     AutoMovieEngineQuaternion.rotateVector(station.rotation, { x: 0, y: 1, z: 0 }).y <= 0
@@ -78,7 +82,9 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     outward,
     AutoMovieEngineFilmTolerance.SELF,
     station.position,
-    (detail) => { failure = detail; },
+    (detail) => {
+      failure = detail;
+    },
   );
   if (path === undefined)
     throw new AutoMovieMotionHumanRefusal({
@@ -95,14 +101,21 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     ({ part }): boolean => part === lifted,
   )!;
   const duration: number = phases.end;
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [{
-    part: lifted,
-    kind: "bear",
-    load: 0,
-    start: contact / duration,
-    end: release / duration,
-    support: { kind: "person", type: "bone", subject: context.subject, bone: upper },
-  }];
+  const contacts: IAutoMovieMotionHumanContactWindow[] = [
+    {
+      part: lifted,
+      kind: "bear",
+      load: 0,
+      start: contact / duration,
+      end: release / duration,
+      support: {
+        kind: "person",
+        type: "bone",
+        subject: context.subject,
+        bone: upper,
+      },
+    },
+  ];
   if (start === 0) contacts.unshift({ ...plant, start: 0, end: 0 });
   if (back === duration) contacts.push({ ...plant, start: 1, end: 1 });
 
@@ -119,34 +132,42 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   );
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return prepareHumanPart({
-    tracks: [{
-      type: "posture",
-      name: `reach.ankleCross.${side}.${start}`,
-      slot: 0,
-      start,
-      end: back,
-      over: true,
-      channels: [channel],
-      driven: [channel],
-      read(time: number): IAutoMovieMotionHumanPosture {
-        const ratio: number = time < contact
-          ? Math.max(0, (time - start) / (contact - start))
-          : time <= release ? 1 : Math.max(0, (back - time) / (back - release));
-        if (ratio === 0) return posture;
-        const key: number = ratio * segments.length;
-        const index: number = Math.min(segments.length - 1, Math.floor(key));
-        const { hip, knee } = segments[index]!(share(key - index));
-        return {
-          ...posture,
-          limbs,
-          joints: {
-            ...joints,
-            [hip.bone]: [hip.flexion ?? 0, hip.abduction ?? 0, hip.twist ?? 0],
-            [knee.bone]: [knee.flexion ?? 0, knee.abduction ?? 0, knee.twist ?? 0],
-          },
-        };
+    tracks: [
+      {
+        type: "posture",
+        name: `reach.ankleCross.${side}.${start}`,
+        slot: 0,
+        start,
+        end: back,
+        over: true,
+        channels: [channel],
+        driven: [channel],
+        read(time: number): IAutoMovieMotionHumanPosture {
+          const ratio: number = time < contact
+            ? Math.max(0, (time - start) / (contact - start))
+            : time <= release
+              ? 1
+              : Math.max(0, (back - time) / (back - release));
+          if (ratio === 0) return posture;
+          const key: number = ratio * segments.length;
+          const index: number = Math.min(segments.length - 1, Math.floor(key));
+          const { hip, knee } = segments[index]!(share(key - index));
+          return {
+            ...posture,
+            limbs,
+            joints: {
+              ...joints,
+              [hip.bone]: [hip.flexion ?? 0, hip.abduction ?? 0, hip.twist ?? 0],
+              [knee.bone]: [
+                knee.flexion ?? 0,
+                knee.abduction ?? 0,
+                knee.twist ?? 0,
+              ],
+            },
+          };
+        },
       },
-    }],
+    ],
     events: [
       { name: "ankleContact", time: contact },
       { name: "ankleRelease", time: release },

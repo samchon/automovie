@@ -3,9 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-/** Argument reduction for whole turns yields identical trigonometric inputs. */
-const PERIODIC_TOLERANCE: number = 0;
-
 /**
  * Significant height and heading admit a representable sea before sampling.
  *
@@ -54,3 +51,6 @@ export function test_archetypes_internal_sea_admission(): void {
       nclose(a.z, b.z, PERIODIC_TOLERANCE),
   );
 }
+
+/** Argument reduction for whole turns yields identical trigonometric inputs. */
+const PERIODIC_TOLERANCE: number = 0;

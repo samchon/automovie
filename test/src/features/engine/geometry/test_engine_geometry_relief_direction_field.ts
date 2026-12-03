@@ -65,19 +65,32 @@ export function test_engine_geometry_relief_direction_field(): void {
       kind: "shoulder",
       shoulder: {
         knots: [
-          { site: "bottom", station: 0, value: AutoMovieEngineViewSection.ELLIPSE },
-          { site: "top", station: 100, value: AutoMovieEngineViewSection.ELLIPSE },
+          {
+            site: "bottom",
+            station: 0,
+            value: AutoMovieEngineViewSection.ELLIPSE,
+          },
+          {
+            site: "top",
+            station: 100,
+            value: AutoMovieEngineViewSection.ELLIPSE,
+          },
         ],
       },
     },
     order: 16,
     samples: 16,
   };
-  const bare: IAutoMovieLoftChain | null = AutoMovieEngineViewLoft.create(cone).chain;
+  const bare: IAutoMovieLoftChain | null = AutoMovieEngineViewLoft.create(
+    cone,
+  ).chain;
   if (bare === null) throw new Error("the made cone did not loft");
   const at = (chain: IAutoMovieLoftChain, s: number, t: number): AutoMovieVector3Tuple =>
     AutoMovieEngineLoftPoint.point(chain, s, t) as AutoMovieVector3Tuple;
-  const centre = (s: number): AutoMovieVector3Tuple => scale(add(at(bare, s, 0), at(bare, s, Math.PI)), 0.5);
+  const centre = (s: number): AutoMovieVector3Tuple => scale(
+    add(at(bare, s, 0), at(bare, s, Math.PI)),
+    0.5,
+  );
 
   // 1.
   for (const s of [40, 50, 60])
@@ -90,7 +103,9 @@ export function test_engine_geometry_relief_direction_field(): void {
   const n: number = 13;
   const window = { start: -0.8, end: 0.8 };
   const a: AutoMovieVector3Tuple = unit(sub(at(bare, 50, 0), centre(50)));
-  const b: AutoMovieVector3Tuple = unit(sub(at(bare, 50, Math.PI / 2), centre(50)));
+  const b: AutoMovieVector3Tuple = unit(
+    sub(at(bare, 50, Math.PI / 2), centre(50)),
+  );
   for (const s of [40, 50, 60])
     for (const t of [-0.3, 0.2])
       TestValidator.predicate(
@@ -105,10 +120,13 @@ export function test_engine_geometry_relief_direction_field(): void {
   const path: AutoMovieVector3Tuple = unit(sub(centre(51), centre(50)));
   const side: number = Math.sign(dot(cross(a, b), path));
   const lean: number = -side * Math.atan(0.1);
-  const heights: number[] = Array.from({ length: n * n }, (_: unknown, k: number): number => {
-    const [i, j] = [Math.floor(k / n), k % n];
-    return i >= 3 && i <= n - 4 && j >= 3 && j <= n - 4 ? 1 : 0;
-  });
+  const heights: number[] = Array.from(
+    { length: n * n },
+    (_: unknown, k: number): number => {
+      const [i, j] = [Math.floor(k / n), k % n];
+      return i >= 3 && i <= n - 4 && j >= 3 && j <= n - 4 ? 1 : 0;
+    },
+  );
   const turns: number[] = Array.from(
     { length: n * n },
     (_: unknown, k: number): number => window.start + (((k % n) - 1) / (n - 3)) * (window.end - window.start),
@@ -125,7 +143,10 @@ export function test_engine_geometry_relief_direction_field(): void {
     heights,
   };
   const relieved: IAutoMovieLoftChain = { ...bare, reliefs: [fielded] };
-  const turned: IAutoMovieLoftChain = { ...bare, reliefs: [{ ...fielded, bearing: undefined }] };
+  const turned: IAutoMovieLoftChain = {
+    ...bare,
+    reliefs: [{ ...fielded, bearing: undefined }],
+  };
 
   // The distance of a point from the cone, in its meridian plane.
   const off = (q: AutoMovieVector3Tuple, s: number): number => {
@@ -142,7 +163,10 @@ export function test_engine_geometry_relief_direction_field(): void {
         scale(add(scale(a, Math.cos(t)), scale(b, Math.sin(t))), Math.cos(lean)),
         scale(cross(a, b), Math.sin(lean)),
       );
-      const moved: AutoMovieVector3Tuple = sub(at(relieved, s, t), at(bare, s, t));
+      const moved: AutoMovieVector3Tuple = sub(
+        at(relieved, s, t),
+        at(bare, s, t),
+      );
       TestValidator.predicate(
         `the field moves the wall along its closed form at station ${s} phase ${t}`,
         norm(sub(moved, expected)) < 1e-12,
@@ -158,7 +182,10 @@ export function test_engine_geometry_relief_direction_field(): void {
     }
 
   // 3.
-  TestValidator.predicate("the made cone carries jets", AutoMovieEngineLoftJet.carries(relieved));
+  TestValidator.predicate(
+    "the made cone carries jets",
+    AutoMovieEngineLoftJet.carries(relieved),
+  );
   const d: number = 1e-3;
   for (const [s, t] of [
     [30, -0.6],
@@ -166,17 +193,45 @@ export function test_engine_geometry_relief_direction_field(): void {
     [55, -0.1],
     [70, 0.5],
   ] as [number, number][]) {
-    const jet: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(relieved, s, t);
-    const p = (x: number, y: number): AutoMovieVector3Tuple => at(relieved, x, y);
+    const jet: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
+      relieved,
+      s,
+      t,
+    );
+    const p = (x: number, y: number): AutoMovieVector3Tuple => at(
+      relieved,
+      x,
+      y,
+    );
     const differences: [string, AutoMovieVector3Tuple, AutoMovieVector3Tuple][] = [
       ["s", jet.s, scale(sub(p(s + d, t), p(s - d, t)), 1 / (2 * d))],
       ["t", jet.t, scale(sub(p(s, t + d), p(s, t - d)), 1 / (2 * d))],
-      ["ss", jet.ss, scale(add(sub(p(s + d, t), scale(p(s, t), 2)), p(s - d, t)), 1 / (d * d))],
-      ["tt", jet.tt, scale(add(sub(p(s, t + d), scale(p(s, t), 2)), p(s, t - d)), 1 / (d * d))],
+      [
+        "ss",
+        jet.ss,
+        scale(
+          add(sub(p(s + d, t), scale(p(s, t), 2)), p(s - d, t)),
+          1 / (d * d),
+        ),
+      ],
+      [
+        "tt",
+        jet.tt,
+        scale(
+          add(sub(p(s, t + d), scale(p(s, t), 2)), p(s, t - d)),
+          1 / (d * d),
+        ),
+      ],
       [
         "st",
         jet.st,
-        scale(sub(sub(p(s + d, t + d), p(s + d, t - d)), sub(p(s - d, t + d), p(s - d, t - d))), 1 / (4 * d * d)),
+        scale(
+          sub(
+            sub(p(s + d, t + d), p(s + d, t - d)),
+            sub(p(s - d, t + d), p(s - d, t - d)),
+          ),
+          1 / (4 * d * d),
+        ),
       ],
     ];
     for (const [name, exact, approximate] of differences)
@@ -188,10 +243,23 @@ export function test_engine_geometry_relief_direction_field(): void {
 
   // 4.
   TestValidator.error("a field without its turn direction is refused", () =>
-    AutoMovieEngineLoftPoint.point({ ...bare, reliefs: [{ ...fielded, turn: undefined }] }, 50, 0),
+    AutoMovieEngineLoftPoint.point(
+      { ...bare, reliefs: [{ ...fielded, turn: undefined }] },
+      50,
+      0,
+    ),
   );
-  TestValidator.error("a field net of another size than the heights is refused", () =>
-    AutoMovieEngineLoftPoint.point({ ...bare, reliefs: [{ ...fielded, bearing: { turn: turns.slice(1) } }] }, 50, 0),
+  TestValidator.error(
+    "a field net of another size than the heights is refused",
+    () =>
+      AutoMovieEngineLoftPoint.point(
+        {
+          ...bare,
+          reliefs: [{ ...fielded, bearing: { turn: turns.slice(1) } }],
+        },
+        50,
+        0,
+      ),
   );
 }
 
@@ -212,7 +280,11 @@ function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
 }
 
 function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
 }
 
 function norm(a: AutoMovieVector3Tuple): number {

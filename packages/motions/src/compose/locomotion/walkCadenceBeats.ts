@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanWalkCadence,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
+
 import type { IWalkCadenceTrack } from "./IWalkCadenceTrack";
 
 /*

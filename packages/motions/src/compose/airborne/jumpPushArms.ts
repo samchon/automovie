@@ -1,8 +1,9 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanEntryState } from "@automovie/interface";
+
+import { STAND_ELBOW } from "../locomotion/STAND_ELBOW";
 import { jumpJoints } from "./jumpJoints";
 import type { jumpPush } from "./jumpPush";
-import { STAND_ELBOW } from "../locomotion/STAND_ELBOW";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 export namespace jumpPushArms {
   /*
@@ -55,7 +56,9 @@ export namespace jumpPushArms {
     const ruled: number = STAND_ELBOW + from / jumpJoints.JUMP_JOINTS_SHOULDER_PER_ELBOW;
     const bend: number = elbow === undefined ? 0 : elbow - ruled;
     const bending: number =
-      elbow === undefined ? 0 : elbowRate - rate / jumpJoints.JUMP_JOINTS_SHOULDER_PER_ELBOW;
+      elbow === undefined
+        ? 0
+        : elbowRate - rate / jumpJoints.JUMP_JOINTS_SHOULDER_PER_ELBOW;
     return {
       rate,
       arm: (phase: jumpPush.IJumpPushPhase): number =>

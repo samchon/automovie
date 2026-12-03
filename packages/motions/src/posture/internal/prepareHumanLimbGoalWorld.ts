@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "./preparePoseBones";
 import { humanLimbChain } from "./humanLimbChain";
+import { preparePoseBones } from "./preparePoseBones";
 
 /*
  * A limb goal in world terms: unchanged when it has no `on` bone, otherwise
@@ -128,14 +128,19 @@ function clearanceOnReader(
 ) => IAutoMovieMotionHumanColliders.IPlaced {
   const placed = new Map<IAutoMovieMotionHumanColliders.IPlaced, IAutoMovieMotionHumanColliders.IPlaced>();
   return (segment: IAutoMovieMotionHumanColliders.IPlaced): IAutoMovieMotionHumanColliders.IPlaced => {
-    const prior: IAutoMovieMotionHumanColliders.IPlaced | undefined = placed.get(segment);
+    const prior: IAutoMovieMotionHumanColliders.IPlaced | undefined = placed.get(
+      segment,
+    );
     if (prior !== undefined) return prior;
     const next: IAutoMovieMotionHumanColliders.IPlaced = {
       ...segment,
       pose: {
         position: place(segment.pose.position),
         rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(frame.worldRotation, segment.pose.rotation),
+          AutoMovieEngineQuaternion.multiply(
+            frame.worldRotation,
+            segment.pose.rotation,
+          ),
         ),
       },
     };

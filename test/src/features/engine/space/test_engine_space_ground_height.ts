@@ -5,12 +5,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 
 /**
- * Every axis projection and sample height in these axis-aligned fixtures is
- * dyadic.
- */
-const GROUND_ROUNDING: number = 0;
-
-/**
  * Ground height follows the top support across overlap and uses fallback
  * outside the footprint or where the top removes walkability.
  *
@@ -86,3 +80,9 @@ export function test_engine_space_ground_height(): void {
     ),
   );
 }
+
+/**
+ * Every axis projection and sample height in these axis-aligned fixtures is
+ * dyadic.
+ */
+const GROUND_ROUNDING: number = 0;

@@ -32,22 +32,22 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
-import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Handing a held prop to a receiver: the giver's half of a handover.
@@ -315,11 +315,11 @@ export namespace handOver {
     const returnShape:
       | ReturnType<typeof HumanPrehension.prepareShape>
       | undefined = opens
-      ? HumanPrehension.prepareShape(
-          { entry: released, open: relaxed, closed: relaxed },
-          1,
-        )
-      : undefined;
+        ? HumanPrehension.prepareShape(
+            { entry: released, open: relaxed, closed: relaxed },
+            1,
+          )
+        : undefined;
 
     // The body at a second with the held hand turned by a yaw, degrees,
     // about the world's up. The offer's rotation is shared with the

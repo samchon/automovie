@@ -125,9 +125,13 @@ export async function test_motions_dressing_wardrobe_template_plan_dress(): Prom
       };
       const helmet: AutoMovieMotionHumanRefusal | null = captureRefusal(
         AutoMovieMotionHumanRefusal,
-        () => AutoMovieMotionHumanWardrobe.dress(
-          motionActionContext(body, params, { ...options, props: [sidewalls] }),
-        ),
+        () =>
+          AutoMovieMotionHumanWardrobe.dress(
+            motionActionContext(body, params, {
+              ...options,
+              props: [sidewalls],
+            }),
+          ),
       );
       assert.equal(helmet?.kind, "affordance");
       assert.equal(helmet?.axis, "prop");

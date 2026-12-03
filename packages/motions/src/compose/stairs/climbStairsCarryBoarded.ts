@@ -9,6 +9,22 @@ import type {
  */
 
 /*
+ * Whether the body already stands on the moving prop at the climb's start, a
+ * rider on an escalator's steps rather than one boarding from the floor: its
+ * feet stand raised off the world floor, which only the prop beneath them
+ * holds up.
+ * Parameter context: The action's context.
+ * Returns: Whether the feet stand above the world floor.
+ */
+export function climbStairsCarryBoarded({
+  entry: { feet },
+  body,
+}: IClimbStairsCarryBoarding): boolean {
+  const floor: number = body.measure.ankleHeight + CLIMB_STAIRS_CARRY_FLOOR;
+  return feet.left.ankle.y > floor && feet.right.ankle.y > floor;
+}
+
+/*
  * What `boarded` reads: the entry ankles and the ankle's own height.
  */
 interface IClimbStairsCarryBoarding {
@@ -44,19 +60,3 @@ interface IClimbStairsCarryBoardingBody {
  * still stand on it, metres (provisional: a sole's give).
  */
 const CLIMB_STAIRS_CARRY_FLOOR: number = 0.02;
-
-/*
- * Whether the body already stands on the moving prop at the climb's start, a
- * rider on an escalator's steps rather than one boarding from the floor: its
- * feet stand raised off the world floor, which only the prop beneath them
- * holds up.
- * Parameter context: The action's context.
- * Returns: Whether the feet stand above the world floor.
- */
-export function climbStairsCarryBoarded({
-  entry: { feet },
-  body,
-}: IClimbStairsCarryBoarding): boolean {
-  const floor: number = body.measure.ankleHeight + CLIMB_STAIRS_CARRY_FLOOR;
-  return feet.left.ankle.y > floor && feet.right.ankle.y > floor;
-}

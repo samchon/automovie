@@ -1,5 +1,5 @@
-import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 import type { AutoMovieBernsteinGrid64 } from "./AutoMovieBernsteinGrid64";
+import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 
 /** Data and callback contracts shared by the LocalHermiteField64 operations. */
 export namespace IAutoMovieLocalHermiteField64 {

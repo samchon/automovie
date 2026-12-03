@@ -225,7 +225,9 @@ export namespace findCollisionWitness {
     const geometry: IAutoMovieSceneCollision.IPart["geometry"] | undefined = part?.geometry;
     if (geometry?.kind === "shape" && geometry.basis === "displayed") {
       const distance: (a: IAutoMovieVector3, b: IAutoMovieVector3) => number =
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(geometry.collider.shape)(geometry.collider.pose);
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(geometry.collider.shape)(
+          geometry.collider.pose,
+        );
       return {
         success: true,
         solid: {
@@ -278,8 +280,7 @@ function searchDirection(
       ? null
       : solid.bounds.clone().expandByScalar(solid.error + posed.error);
   function spend(cost: number): boolean {
-    if (budget.comparisons === 0 || !spendTriangles(budget, cost))
-      return false;
+    if (budget.comparisons === 0 || !spendTriangles(budget, cost)) return false;
     --budget.comparisons;
     return true;
   }

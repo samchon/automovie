@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { approach } from "../../everyday/internal/approach";
-
 import { AutoMovieMotionHumanGrapple } from "../../grappling/AutoMovieMotionHumanGrapple";
 import { clinch } from "../../grappling/internal/clinch";
 import { relayPass } from "../../handling/internal/relayPass";

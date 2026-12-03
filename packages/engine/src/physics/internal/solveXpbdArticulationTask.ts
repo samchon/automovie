@@ -3,14 +3,14 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
+import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
+import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import {
   readXpbdArticulationContactResponse,
 } from "./readXpbdArticulationContactResponse";
-import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
-import { solveXpbdSupportCascadeImplementation } from "./solveXpbdSupportCascadeImplementation";
-import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
+import { solveXpbdSupportCascadeImplementation } from "./solveXpbdSupportCascadeImplementation";
 
 /*
  * One articulated tree's support task (`solveXpbdArticulationContacts`): the
@@ -292,7 +292,12 @@ export namespace solveXpbdArticulationTask {
         warm,
       });
       if (x === null) return null;
-      return readXpbdArticulationContactResponse.combine(free, responses, x, set);
+      return readXpbdArticulationContactResponse.combine(
+        free,
+        responses,
+        x,
+        set,
+      );
     };
   }
 

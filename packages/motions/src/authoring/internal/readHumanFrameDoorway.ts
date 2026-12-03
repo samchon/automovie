@@ -7,18 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { humanTravelDoorWay } from "../../lexicon/internal/humanTravelDoorWay";
 import {
   prepareHumanTravelDoorWay,
 } from "../../lexicon/internal/prepareHumanTravelDoorWay";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-
-interface IOpeningCorner {
-  across: number;
-  along: number;
-}
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /** Read the sill on both sides of the opening through the obstacle footprint. */
 export function readHumanFrameDoorway(
@@ -41,7 +36,10 @@ export function readHumanFrameDoorway(
     const placeCorner: ReturnType<typeof prepareHumanFramePoint> | undefined =
       placement === undefined
         ? undefined
-        : prepareHumanFramePoint({ origin: placement.position, yaw: placement.yaw });
+        : prepareHumanFramePoint({
+            origin: placement.position,
+            yaw: placement.yaw,
+          });
     const rotation: IAutoMovieQuaternion = humanFrameTurn(
       (Math.atan2(along.x, along.z) * 180) / Math.PI,
     );
@@ -85,8 +83,14 @@ export function readHumanFrameDoorway(
       };
     return {
       success: true,
-      near: { position: AutoMovieEngineVector3.addScaled(at, along, near), rotation },
-      far: { position: AutoMovieEngineVector3.addScaled(at, along, far), rotation: { ...rotation } },
+      near: {
+        position: AutoMovieEngineVector3.addScaled(at, along, near),
+        rotation,
+      },
+      far: {
+        position: AutoMovieEngineVector3.addScaled(at, along, far),
+        rotation: { ...rotation },
+      },
       width,
       height,
     };
@@ -102,4 +106,9 @@ export function readHumanFrameDoorway(
       fix: error.fix,
     };
   }
+}
+
+interface IOpeningCorner {
+  across: number;
+  along: number;
 }

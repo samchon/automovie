@@ -1,8 +1,8 @@
 import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrajectory } from "../AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../AutoMovieArchetypeTrajectory";
 
 /*
  * A trajectory of legs planned by the engine's `AutoMovieEngineMotionTrajectoryPlanner`, its

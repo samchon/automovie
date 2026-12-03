@@ -1,6 +1,7 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { StreetFixtureDraw } from "./internal/StreetFixtureDraw";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Lamp Post. */
 export namespace AutoMovieArchetypeLampPost {

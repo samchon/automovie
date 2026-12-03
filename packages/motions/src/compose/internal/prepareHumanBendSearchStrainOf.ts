@@ -1,5 +1,7 @@
-import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
-import { AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,10 +10,11 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { prepareHumanBendChain } from "./prepareHumanBendChain";
-import { prepareHumanBendStrain } from "./prepareHumanBendStrain";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
+import { prepareHumanBendChain } from "./prepareHumanBendChain";
+import { prepareHumanBendStrain } from "./prepareHumanBendStrain";
+import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 
 /*
  * The strain `search` ranks an elbow place by, read from the rotations of
@@ -68,10 +71,7 @@ export function prepareHumanBendSearchStrainOf(
       _lower: IAutoMovieQuaternion,
       lowerWorld: IAutoMovieQuaternion,
     ): number =>
-      strained(
-        decompose(upper),
-        (): IAutoMovieQuaternion => lowerWorld,
-      );
+      strained(decompose(upper), (): IAutoMovieQuaternion => lowerWorld);
   };
 }
 

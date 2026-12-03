@@ -81,7 +81,11 @@ export namespace AutoMovieHumanF1Engineering {
         ratios.bust = 1 + sign * 1.645 * (82.7 / 946.9);
         ratios.neck = 1 + sign * 1.645 * (19.2 / 329.8);
       }
-      const fields: IAutoMovieHumanF1NativeLaw.IFields = fieldsAt(base, ratios, mode);
+      const fields: IAutoMovieHumanF1NativeLaw.IFields = fieldsAt(
+        base,
+        ratios,
+        mode,
+      );
       const target: number | null =
         baseline === null ? null : baseline.girths.bust * ratios.bust;
       const item: IAutoMovieHumanF1Engineering.IResolvedCase = {
@@ -200,7 +204,13 @@ export namespace AutoMovieHumanF1Engineering {
     return out;
   }
 
-  const ONE: IAutoMovieHumanF1Engineering.IRatios = { hip: 1, omphalion: 1, underbust: 1, bust: 1, neck: 1 };
+  const ONE: IAutoMovieHumanF1Engineering.IRatios = {
+    hip: 1,
+    omphalion: 1,
+    underbust: 1,
+    bust: 1,
+    neck: 1,
+  };
   const KEYS: readonly (keyof IAutoMovieHumanF1Engineering.IRatios)[] = [
     "hip",
     "omphalion",
@@ -262,31 +272,31 @@ export namespace AutoMovieHumanF1Engineering {
   ];
   function scale(size: IAutoMovieHumanF1NativeLaw.ISize, k: number): IAutoMovieHumanF1NativeLaw.ISize {
     return ({
-    depth: size.depth * k,
-    breadth: size.breadth * k,
-  });
+      depth: size.depth * k,
+      breadth: size.breadth * k,
+    });
   }
 
   function copy(f: IAutoMovieHumanF1NativeLaw.IFields): IAutoMovieHumanF1NativeLaw.IFields {
     return ({
-    ...f,
-    wall: { ...f.wall },
-    roots: { ...f.roots },
-    arm: { ...f.arm },
-    leg: { ...f.leg },
-    extremities: { ...f.extremities },
-    lengths: {
-      ...f.lengths,
-      phalanges: Object.fromEntries(
-        Object.entries(f.lengths.phalanges).map(
-          ([digit, bones]): [string, [number, number, number]] => [
-            digit,
-            [...bones],
-          ],
+      ...f,
+      wall: { ...f.wall },
+      roots: { ...f.roots },
+      arm: { ...f.arm },
+      leg: { ...f.leg },
+      extremities: { ...f.extremities },
+      lengths: {
+        ...f.lengths,
+        phalanges: Object.fromEntries(
+          Object.entries(f.lengths.phalanges).map(
+            ([digit, bones]): [string, [number, number, number]] => [
+              digit,
+              [...bones],
+            ],
+          ),
         ),
-      ),
-    },
-  });
+      },
+    });
   }
   /*
    * Segment-length falsifiers: each long bone, the hand, the foot and the fingers' bones at 0.9 and 1.1 of F1's own

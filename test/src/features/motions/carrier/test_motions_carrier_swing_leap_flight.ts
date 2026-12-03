@@ -1,12 +1,12 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import {
-  AutoMovieMotionHumanRefusal
+  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-import {
-  HumanSwingLeap
-} from "../../../../../packages/motions/src/carrier/internal/HumanSwingLeap";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  HumanSwingLeap,
+} from "../../../../../packages/motions/src/carrier/internal/HumanSwingLeap";
 import { nclose } from "../../internal/nclose";
 
 /** Eight binary64 rounding units cover the later root at the 1 s scale. */

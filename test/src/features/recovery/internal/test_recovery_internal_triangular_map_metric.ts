@@ -3,9 +3,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-/** The triangular rows and every scale and pivot are small dyadic numbers. */
-const EXACT_DYADIC_TOLERANCE: number = 0;
-
 /**
  * The point-first factor acts on camera-first physical coordinates.
  *
@@ -100,3 +97,6 @@ export function test_recovery_internal_triangular_map_metric(): void {
     singular.whiten(input),
   );
 }
+
+/** The triangular rows and every scale and pivot are small dyadic numbers. */
+const EXACT_DYADIC_TOLERANCE: number = 0;

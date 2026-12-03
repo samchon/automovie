@@ -20,7 +20,9 @@ import { TestValidator } from "@nestia/e2e";
 export function test_viewer_inspector_format_address(): void {
   TestValidator.equals(
     "the empty request",
-    AutoMovieViewerInspector.formatAddress(AutoMovieViewerInspector.readAddress("")),
+    AutoMovieViewerInspector.formatAddress(
+      AutoMovieViewerInspector.readAddress(""),
+    ),
     "",
   );
   const request: IAutoMovieCapturePlanRequest = AutoMovieViewerInspector.readAddress(

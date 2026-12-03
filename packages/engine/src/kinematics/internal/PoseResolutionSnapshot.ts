@@ -4,6 +4,7 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
+
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*

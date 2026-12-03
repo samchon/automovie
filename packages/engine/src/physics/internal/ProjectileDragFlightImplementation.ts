@@ -340,7 +340,9 @@ export namespace ProjectileDragFlightImplementation {
           },
         };
       }
-      return Object.defineProperty(flight, START_SEARCH, { value: startSearch });
+      return Object.defineProperty(flight, START_SEARCH, {
+        value: startSearch,
+      });
     }
     return unrestricted([launch]);
   }

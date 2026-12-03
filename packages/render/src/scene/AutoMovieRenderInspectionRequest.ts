@@ -437,7 +437,10 @@ function parseInspectionRequestGrid(
   text: string | null | undefined,
 ): IAutoMovieInspectionGrid | null {
   if (text === null || text === undefined) return null;
-  const read: IFloorText | null = parseInspectionRequestFloor(text, ["step", "y"]);
+  const read: IFloorText | null = parseInspectionRequestFloor(text, [
+    "step",
+    "y",
+  ]);
   const step: number = read?.options.get("step") ?? 1;
   if (
     read === null ||
@@ -482,10 +485,10 @@ function cornerUnderlay(
   colon: number,
 ): IAutoMovieInspectionUnderlayCorners {
   const name: string = text.slice(0, colon).trim();
-  const read: IFloorText | null = parseInspectionRequestFloor(text.slice(colon + 1), [
-    "y",
-    "opacity",
-  ]);
+  const read: IFloorText | null = parseInspectionRequestFloor(
+    text.slice(colon + 1),
+    ["y", "opacity"],
+  );
   const opacity: number = read?.options.get("opacity") ?? UNDERLAY_OPACITY;
   if (
     name === "" ||

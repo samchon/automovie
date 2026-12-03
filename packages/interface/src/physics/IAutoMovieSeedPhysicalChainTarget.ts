@@ -14,15 +14,21 @@ export namespace IAutoMovieSeedPhysicalChainTarget {
    * bounded coordinates only.
    */
   export interface IInput {
-    /** Admitted tree and coordinate bounds. */ profile: IAutoMoviePhysicalProfile;
-    /** Declared proximal-to-distal chain. */ chain: readonly string[];
-    /** Working motor goals, mutated only through rotate. */ targets: Record<
+    /** Admitted tree and coordinate bounds. */
+    profile: IAutoMoviePhysicalProfile;
+    /** Declared proximal-to-distal chain. */
+    chain: readonly string[];
+    /** Working motor goals, mutated only through rotate. */
+    targets: Record<
       string,
       IAutoMovieRigidTransform
     >;
-    /** Requested support endpoint. */ goal: IAutoMovieVector3;
-    /** Bone-local terminal endpoint, metres. */ localPoint?: IAutoMovieVector3;
-    /** Metre degeneracy threshold. */ tolerance: number;
+    /** Requested support endpoint. */
+    goal: IAutoMovieVector3;
+    /** Bone-local terminal endpoint, metres. */
+    localPoint?: IAutoMovieVector3;
+    /** Metre degeneracy threshold. */
+    tolerance: number;
     /**
      * The caller's range-limited subtree update.
      *
@@ -30,7 +36,8 @@ export namespace IAutoMovieSeedPhysicalChainTarget {
      * through the caller's ROM-limited subtree update. The callback owns
      * mutation of working targets, runs synchronously and is not retained;
      * exceptions abort seeding.
-     */ rotate: (
+     */
+    rotate: (
       joint: IAutoMoviePhysicalJoint,
       axis: IAutoMoviePhysicalJointAxis,
       request: number,

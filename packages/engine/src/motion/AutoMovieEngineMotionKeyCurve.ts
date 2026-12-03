@@ -218,8 +218,10 @@ export namespace AutoMovieEngineMotionKeyCurve {
   }
 
   /** Vector playback and closed-segment proof data. */
-  export interface IPreparedVector
-    extends IRead<IAutoMovieVector3, IAutoMovieVector3> {
+  export interface IPreparedVector extends IRead<
+    IAutoMovieVector3,
+    IAutoMovieVector3
+  > {
     readonly type: "vector";
     readonly times: readonly number[];
     readonly segments: readonly IVectorSegment[];
@@ -228,8 +230,10 @@ export namespace AutoMovieEngineMotionKeyCurve {
   }
 
   /** Rotation playback with parent-frame angular rates in radians per second. */
-  export interface IPreparedRotation
-    extends IRead<IAutoMovieQuaternion, IAutoMovieVector3 | undefined> {
+  export interface IPreparedRotation extends IRead<
+    IAutoMovieQuaternion,
+    IAutoMovieVector3 | undefined
+  > {
     readonly type: "rotation";
     readonly times: readonly number[];
     readonly segments: readonly ISegment[];

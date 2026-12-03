@@ -1,29 +1,18 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
-import { supportContactsByIdentity } from "./supportContactsByIdentity";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
-import type { ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
-import type { ISupportTrajectoryKey } from "./ISupportTrajectoryKey";
 import type { ISupportTrajectoryBearings } from "./ISupportTrajectoryBearings";
-import { prepareSupportTrajectoryFootHeading } from "./prepareSupportTrajectoryFootHeading";
+import type { ISupportTrajectoryKey } from "./ISupportTrajectoryKey";
+import type { ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
+import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
 import { isSupportTrajectoryFoot as foot } from "./isSupportTrajectoryFoot";
+import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
+import { prepareSupportTrajectoryFootHeading } from "./prepareSupportTrajectoryFootHeading";
+import { supportContactsByIdentity } from "./supportContactsByIdentity";
 import { supportTrajectorySide as side } from "./supportTrajectorySide";
-
-/*
- * A level contact and its flat-foot writer.
- */
-interface IPlacedBearing {
-  /*
-   * The bearing contact.
-   */
-  contact: ISupportContactPlaced;
-
-  /*
-   * Its writer.
-   */
-  write: SupportTrajectoryWrite;
-}
 
 /*
  * The flat-foot writers of the trajectory's level feet at every key and over
@@ -104,6 +93,21 @@ export function supportTrajectoryBearings(
       },
     ),
   };
+}
+
+/*
+ * A level contact and its flat-foot writer.
+ */
+interface IPlacedBearing {
+  /*
+   * The bearing contact.
+   */
+  contact: ISupportContactPlaced;
+
+  /*
+   * Its writer.
+   */
+  write: SupportTrajectoryWrite;
 }
 
 /*

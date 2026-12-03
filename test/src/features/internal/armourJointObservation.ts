@@ -41,12 +41,14 @@ export namespace armourJointObservation {
         throw new Error("A joint observation requires actual hull walls");
       output.set(
         shape.id,
-        shape.points.map(
-          (point: IAutoMovieVector3): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(
-              shape.transform.position,
-              AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, point),
+        shape.points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(
+            shape.transform.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              shape.transform.rotation,
+              point,
             ),
+          ),
         ),
       );
     }

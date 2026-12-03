@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -68,7 +71,10 @@ export namespace HumanMountedStride {
     if (grip.axis === undefined || metres === 0) return grip;
     return {
       ...grip,
-      point: AutoMovieEngineVector3.add(grip.point, AutoMovieEngineVector3.scale(grip.axis, metres)),
+      point: AutoMovieEngineVector3.add(
+        grip.point,
+        AutoMovieEngineVector3.scale(grip.axis, metres),
+      ),
     };
   }
 

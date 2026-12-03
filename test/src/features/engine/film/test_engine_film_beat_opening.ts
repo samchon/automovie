@@ -1,9 +1,9 @@
 import { AutoMovieEngineBeat } from "@automovie/engine";
 import {
-  type IAutoMovieBeatEndActorState,
   IAutoMovieMotion,
   IAutoMovieScene,
   IAutoMovieShot,
+  type IAutoMovieBeatEndActorState,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -89,12 +89,14 @@ const shot: IAutoMovieShot = {
  * @evidence contracts/development/testing.md#independent-expectations The fixture's displacement is x = 2t from the staged origin. The opening at local time zero stays at x = 0 and the half-second ending reaches x = 1, so exchanging those instants fails.
  */
 export function test_engine_film_beat_opening(): void {
-  const opening: IAutoMovieBeatEndActorState = AutoMovieEngineBeat.resolveBeatOpening({
-    beat: "beat-1",
-    scene,
-    shot,
-    motions: [walk],
-  }).actors[0]!;
+  const opening: IAutoMovieBeatEndActorState = AutoMovieEngineBeat.resolveBeatOpening(
+    {
+      beat: "beat-1",
+      scene,
+      shot,
+      motions: [walk],
+    },
+  ).actors[0]!;
   TestValidator.predicate(
     "opening sits at the clip start (x = 0)",
     vclose(opening.transform.translation, { x: 0, y: 0, z: 0 }),
@@ -104,10 +106,7 @@ export function test_engine_film_beat_opening(): void {
     nclose(opening.gaitPhase!, 0),
   );
   TestValidator.equals("opening names the walk clip", opening.motion, "walk");
-  TestValidator.predicate(
-    "opening local time is 0",
-    nclose(opening.time, 0),
-  );
+  TestValidator.predicate("opening local time is 0", nclose(opening.time, 0));
 
   const end: IAutoMovieBeatEndActorState = AutoMovieEngineBeat.resolveBeatEnd({
     beat: "beat-1",

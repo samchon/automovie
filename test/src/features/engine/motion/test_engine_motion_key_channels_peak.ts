@@ -138,7 +138,10 @@ export function test_engine_motion_key_channels_peak(): void {
     channels: [
       {
         type: "vector",
-        values: [{ x: 0, y: 0, z: 0 }, { x: 0.625, y: 0.625, z: 0 }],
+        values: [
+          { x: 0, y: 0, z: 0 },
+          { x: 0.625, y: 0.625, z: 0 },
+        ],
         interpolation: [{ type: "stop" }, { type: "stop" }],
       },
     ],

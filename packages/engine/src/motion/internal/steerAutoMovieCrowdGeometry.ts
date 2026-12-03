@@ -514,13 +514,6 @@ export namespace steerAutoMovieCrowdGeometry {
   }
 
   /*
-   * The earlier of two contacts, the first on a tie.
-   */
-  function earlier(best: IHit | null, hit: IHit | null): IHit | null {
-    return hit !== null && (best === null || hit.time < best.time) ? hit : best;
-  }
-
-  /*
    * A reader of the signed distance to a convex polygon, negative inside.
    * An optional output receives the outward unit normal at the nearest
    * feature. The first edge wins ties and an empty ring writes zero.
@@ -570,12 +563,6 @@ export namespace steerAutoMovieCrowdGeometry {
     pz: number,
     normal?: IFloorDirection,
   ) => number;
-
-  /** A direction in the world floor plane. */
-  interface IFloorDirection {
-    x: number;
-    z: number;
-  }
 
   /*
    * A reader of an obstacle's footprint in the world at a second: as given when still,
@@ -757,7 +744,12 @@ export namespace steerAutoMovieCrowdGeometry {
         }
         if (outside <= 0) {
           const n: IObstacleNormal = mitres[side]!.own;
-          return line((n.x * -outside) / step, (n.z * -outside) / step, n.x, n.z);
+          return line(
+            (n.x * -outside) / step,
+            (n.z * -outside) / step,
+            n.x,
+            n.z,
+          );
         }
 
         // The velocity obstacle's boundary: the scaled footprint's edges that
@@ -838,7 +830,10 @@ export namespace steerAutoMovieCrowdGeometry {
             }
             const t: number = Math.min(
               hi,
-              Math.max(lo, (ux - piece.ax) * piece.dx + (uz - piece.az) * piece.dz),
+              Math.max(
+                lo,
+                (ux - piece.ax) * piece.dx + (uz - piece.az) * piece.dz,
+              ),
             );
             const x: number = piece.ax + piece.dx * t;
             const z: number = piece.az + piece.dz * t;
@@ -880,6 +875,26 @@ export namespace steerAutoMovieCrowdGeometry {
     ): IAutoMovieSolveHalfPlaneProgram.ILine | null;
   }
 
+  /** The result of `follow`. */
+  export interface IFollowResult {
+    x: number;
+    z: number;
+    speed: number;
+  }
+
+  /*
+   * The earlier of two contacts, the first on a tie.
+   */
+  function earlier(best: IHit | null, hit: IHit | null): IHit | null {
+    return hit !== null && (best === null || hit.time < best.time) ? hit : best;
+  }
+
+  /** A direction in the world floor plane. */
+  interface IFloorDirection {
+    x: number;
+    z: number;
+  }
+
   /*
    * One corner of a footprint and how it moves as the footprint grows.
    */
@@ -894,13 +909,6 @@ export namespace steerAutoMovieCrowdGeometry {
      * The outward unit normal of the edge that leaves the corner.
      */
     own: IObstacleNormal;
-  }
-
-  /** The result of `follow`. */
-  export interface IFollowResult {
-    x: number;
-    z: number;
-    speed: number;
   }
 
   interface IPathSegment {

@@ -14,15 +14,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * The clock of a blade's attack, shared by the cut and the thrust: every

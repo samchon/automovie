@@ -9,12 +9,12 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineRigidTransform } from "../../math/AutoMovieEngineRigidTransform";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
 import { physicalShapeFrame } from "./physicalShapeFrame";
 import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementation";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Internal typed runtime implementations shared by the query entry modules.
@@ -94,7 +94,13 @@ function readShapePairDistance(
 ): number {
   const frameA: physicalShapeFrame.IFrame = a.frame(poseA);
   const frameB: physicalShapeFrame.IFrame = b.frame(poseB);
-  return readSide(b, a, frameB, frameA, readSide(a, b, frameA, frameB, Infinity));
+  return readSide(
+    b,
+    a,
+    frameB,
+    frameA,
+    readSide(a, b, frameA, frameB, Infinity),
+  );
 }
 
 /* Read one shape's wires against the other shape in their original order. */

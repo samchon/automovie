@@ -1,9 +1,9 @@
 import {
-  type AutoMovieArchetypeEquine,
   AutoMovieArchetypeEquineSpanishWalk,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeRide,
   AutoMovieArchetypeTrajectory,
+  type AutoMovieArchetypeEquine,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieModelPart,

@@ -63,7 +63,11 @@ export function test_motions_legged_refusals(): void {
       jerk: 2,
     });
   if (!capped.success) throw new Error(capped.reason);
-  axis("a jerk-capped trajectory", { ...base, trajectory: capped.plan }, "trajectory.jerk");
+  axis(
+    "a jerk-capped trajectory",
+    { ...base, trajectory: capped.plan },
+    "trajectory.jerk",
+  );
 
   const backward: IAutoMovieMotionTrajectory.IResult =
     AutoMovieEngineMotionTrajectoryPlanner.plan({

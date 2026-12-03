@@ -65,8 +65,8 @@ export namespace AutoMovieEngineLoftSectionConnect {
             | IAutoMovieLoftSectionBoundary.IBridge
             | IAutoMovieLoftViewSource.ISource
             | IAutoMovieLoftSectionSource.IEndpoint = native
-            ? span.native
-            : span.basis;
+              ? span.native
+              : span.basis;
           if (law.kind === "endpoint") field = law.field;
           else {
             const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =

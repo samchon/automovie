@@ -7,8 +7,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMesh,
   IAutoMovieMeshQueryBudget,
   IAutoMovieMeshSeparationQuery,
@@ -81,7 +81,9 @@ export function prepareHumanGloveStalls({
       return refuse(digit, "the oriented entrance does not cap a closed-ended cloth patch");
     }
   });
-  const entrances = new Map(pockets.map(({ bone, cap }) => [bone, cap] as const));
+  const entrances = new Map(
+    pockets.map(({ bone, cap }) => [bone, cap] as const),
+  );
   return {
     depth(place, minimum): number | undefined {
       let near: number = minimum;
@@ -198,7 +200,9 @@ export function prepareHumanGloveStalls({
     entrance: (bone: AutoMovieHumanoidBone) => IAutoMovieMeshSeparationQuery | undefined;
   } {
     const cloth: IAutoMovieMeshSeparationQuery =
-      AutoMovieEngineGeometry.createMeshSeparationQuery(mesh(positions, indices));
+      AutoMovieEngineGeometry.createMeshSeparationQuery(
+        mesh(positions, indices),
+      );
     const caps = new Map<AutoMovieHumanoidBone, IAutoMovieMeshSeparationQuery>();
     return {
       cloth,
@@ -257,13 +261,20 @@ interface IStallPassage {
 function capEntrance(seam: readonly number[], points: readonly IAutoMovieVector3[]): number[] {
   const { normal, centre } = measureHumanThreadOpening(points);
   const edge: IAutoMovieVector3 = vector.subtract(points[1]!, points[0]!);
-  const x: IAutoMovieVector3 = vector.normalize(vector.addScaled(edge, normal, -vector.dot(edge, normal)));
+  const x: IAutoMovieVector3 = vector.normalize(
+    vector.addScaled(edge, normal, -vector.dot(edge, normal)),
+  );
   const y: IAutoMovieVector3 = vector.cross(normal, x);
-  const ring: IAutoMoviePlanarPoint[] = points.map((point): IAutoMoviePlanarPoint => {
-    const q: IAutoMovieVector3 = vector.subtract(point, centre);
-    return { x: vector.dot(q, x), y: vector.dot(q, y) };
-  });
-  const region = AutoMovieEnginePlanarRegion.triangulate({ outer: ring }, "glove stall");
+  const ring: IAutoMoviePlanarPoint[] = points.map(
+    (point): IAutoMoviePlanarPoint => {
+      const q: IAutoMovieVector3 = vector.subtract(point, centre);
+      return { x: vector.dot(q, x), y: vector.dot(q, y) };
+    },
+  );
+  const region = AutoMovieEnginePlanarRegion.triangulate(
+    { outer: ring },
+    "glove stall",
+  );
   const cap: number[] = [];
   for (let at: number = 0; at < region.triangles.length; at += 3)
     for (const index of [at, at + 2, at + 1])
@@ -272,12 +283,21 @@ function capEntrance(seam: readonly number[], points: readonly IAutoMovieVector3
 }
 
 function mesh(positions: number[], indices: readonly number[]): IAutoMovieMesh {
-  return { positions, indices: [...indices], normals: null, uvs: null, skin: null };
+  return {
+    positions,
+    indices: [...indices],
+    normals: null,
+    uvs: null,
+    skin: null,
+  };
 }
 
 function refuse(value: string | number, reason: string): never {
   throw new AutoMovieMotionHumanRefusal({
-    kind: "affordance", axis: "opening", value, reason,
+    kind: "affordance",
+    axis: "opening",
+    value,
+    reason,
     fix: "stage five unobstructed stalls on the displayed digits' passage",
   });
 }

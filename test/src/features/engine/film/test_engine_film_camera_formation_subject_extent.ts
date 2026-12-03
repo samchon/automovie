@@ -6,8 +6,8 @@ import {
 import {
   IAutoMovieCompiledFormation,
   IAutoMovieFormationMotion,
-  type IAutoMovieResolvedCamera,
   IAutoMovieVector3,
+  type IAutoMovieResolvedCamera,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -87,50 +87,6 @@ function boxAt(
 
 const HALF_Y: number = Math.tan((40 * Math.PI) / 360);
 const ASPECT: number = 16 / 9;
-
-/** A camera at `position`, looking down world −Z (glTF identity). */
-function lens(position: IAutoMovieVector3): IAutoMovieResolvedCamera {
-  return {
-    position,
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  };
-}
-
-function sees(
-  camera: IAutoMovieResolvedCamera,
-  box: ReturnType<typeof AutoMovieEngineFraming.formationSubjectBox>,
-  far: number = 200,
-): boolean {
-  return AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
-    camera,
-    min: box.min,
-    max: box.max,
-    near: 0.1,
-    far,
-    halfY: HALF_Y,
-    aspect: ASPECT,
-  });
-}
-
-/** The old check: a 1.7 m segment standing at the unit's centroid. */
-function seesCentroid(
-  camera: IAutoMovieResolvedCamera,
-  far: number = 200,
-): boolean {
-  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
-    camera,
-    from: UNIT.centroid,
-    to: {
-      x: UNIT.centroid.x,
-      y: UNIT.centroid.y + AutoMovieEngineDefaultSubjectHeight,
-      z: UNIT.centroid.z,
-    },
-    near: 0.1,
-    far,
-    halfY: HALF_Y,
-    aspect: ASPECT,
-  });
-}
 
 /**
  * A formation is a subject with an extent: the box its members occupy, taken
@@ -307,4 +263,48 @@ export function test_engine_film_camera_formation_subject_extent(): void {
       widerThanTheLineAlone: true,
     },
   );
+}
+
+/** A camera at `position`, looking down world −Z (glTF identity). */
+function lens(position: IAutoMovieVector3): IAutoMovieResolvedCamera {
+  return {
+    position,
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+}
+
+function sees(
+  camera: IAutoMovieResolvedCamera,
+  box: ReturnType<typeof AutoMovieEngineFraming.formationSubjectBox>,
+  far: number = 200,
+): boolean {
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
+    camera,
+    min: box.min,
+    max: box.max,
+    near: 0.1,
+    far,
+    halfY: HALF_Y,
+    aspect: ASPECT,
+  });
+}
+
+/** The old check: a 1.7 m segment standing at the unit's centroid. */
+function seesCentroid(
+  camera: IAutoMovieResolvedCamera,
+  far: number = 200,
+): boolean {
+  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
+    camera,
+    from: UNIT.centroid,
+    to: {
+      x: UNIT.centroid.x,
+      y: UNIT.centroid.y + AutoMovieEngineDefaultSubjectHeight,
+      z: UNIT.centroid.z,
+    },
+    near: 0.1,
+    far,
+    halfY: HALF_Y,
+    aspect: ASPECT,
+  });
 }

@@ -12,10 +12,10 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "./motionHumanChannel";
-import { humanChannelClaims } from "./humanChannelClaims";
 import { HUMAN_CHANNEL_TURN } from "./HUMAN_CHANNEL_TURN";
+import { humanChannelClaims } from "./humanChannelClaims";
 import { humanChannelDigit } from "./humanChannelDigit";
+import { motionHumanChannel } from "./motionHumanChannel";
 
 /*
  * Prepare the immutable claim decisions of repeated posture merges. Actual

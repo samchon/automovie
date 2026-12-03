@@ -2,8 +2,9 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { ISupportContactStance } from "./ISupportContactStance";
+
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportContactStance } from "./ISupportContactStance";
 import { limbOf } from "./limbOf";
 
 /*

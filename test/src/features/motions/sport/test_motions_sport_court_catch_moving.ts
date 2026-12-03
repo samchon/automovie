@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanCourt as Court,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanCourt as Court,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -16,18 +16,6 @@ import { assertTakeClean } from "../../internal/assertTakeClean";
 import { ballPossessions } from "../../internal/ballPossessions";
 import { stockCourtPassFixture } from "../../internal/fixtures/stockCourtPassFixture";
 import { nclose } from "../../internal/nclose";
-
-/**
- * Seconds from the chest pass's release to the catch: the court pass fixture's
- * 0.4 s staging value, a 1.6 m pass at about 4 m/s.
- */
-const FLIGHT: number = 0.4;
-
-/**
- * A defender's reaction to the passer's release, seconds: a simple visual
- * reaction time of about 0.2 s (Welford 1980, Reaction Times, ch. 3).
- */
-const REACTION: number = 0.2;
 
 /**
  * A receiver running onto a chest pass catches it on the move, and a defender
@@ -155,3 +143,15 @@ export async function test_motions_sport_court_catch_moving(): Promise<void> {
   // 4.
   assertTakeClean("the moving catch and closeout", take);
 }
+
+/**
+ * Seconds from the chest pass's release to the catch: the court pass fixture's
+ * 0.4 s staging value, a 1.6 m pass at about 4 m/s.
+ */
+const FLIGHT: number = 0.4;
+
+/**
+ * A defender's reaction to the passer's release, seconds: a simple visual
+ * reaction time of about 0.2 s (Welford 1980, Reaction Times, ch. 3).
+ */
+const REACTION: number = 0.2;

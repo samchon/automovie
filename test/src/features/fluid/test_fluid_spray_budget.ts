@@ -32,36 +32,6 @@ const JET: IAutoMovieFluidSpray = {
 };
 
 /**
- * Borrow the supplied emitter list in the original raised 4x4 flat-water
- * domain; its authored nozzle position and dyadic clock make the ballistic
- * expectation hand-computable.
- */
-function misted(sprays: IAutoMovieFluidSpray[]): IAutoMovieFluidDomain {
-  return fluidDomain({
-    id: "jet-basin",
-    grid: {
-      columns: 4,
-      rows: 4,
-      cellX: 0.5,
-      cellZ: 0.5,
-      origin: { x: 2, y: 1, z: -3 },
-    },
-    solver: {
-      fixedStepDuration: 0.015625,
-      gravity: 8,
-      drag: 0,
-      dryDepth: 0,
-      referenceDepth: 1,
-      maxSteps: 5_000,
-    },
-    bed: new Array<number>(16).fill(0),
-    depth: new Array<number>(16).fill(0.5),
-    solid: new Array<boolean>(16).fill(false),
-    sprays,
-  });
-}
-
-/**
  * Observe CPU spray particles against the authored ballistic arc, selected
  * per-emitter cap and distance LOD, leaving the input water depths unchanged.
  *
@@ -372,6 +342,36 @@ export function test_fluid_spray_budget(): void {
   verifyPreparedSpray();
 }
 
+/**
+ * Borrow the supplied emitter list in the original raised 4x4 flat-water
+ * domain; its authored nozzle position and dyadic clock make the ballistic
+ * expectation hand-computable.
+ */
+function misted(sprays: IAutoMovieFluidSpray[]): IAutoMovieFluidDomain {
+  return fluidDomain({
+    id: "jet-basin",
+    grid: {
+      columns: 4,
+      rows: 4,
+      cellX: 0.5,
+      cellZ: 0.5,
+      origin: { x: 2, y: 1, z: -3 },
+    },
+    solver: {
+      fixedStepDuration: 0.015625,
+      gravity: 8,
+      drag: 0,
+      dryDepth: 0,
+      referenceDepth: 1,
+      maxSteps: 5_000,
+    },
+    bed: new Array<number>(16).fill(0),
+    depth: new Array<number>(16).fill(0.5),
+    solid: new Array<boolean>(16).fill(false),
+    sprays,
+  });
+}
+
 /** Compare a prepared reader with direct samples across out-of-order reads. */
 function verifyPreparedSpray(): void {
   const domain: IAutoMovieFluidDomain = misted([
@@ -452,9 +452,9 @@ function verifyPreparedSpray(): void {
   );
   TestValidator.predicate(
     "the reader names a foreign state domain",
-    throwsError(() => read({ ...first, domain: "other-basin" }), [
-      "jet-basin",
-      "other-basin",
-    ]),
+    throwsError(
+      () => read({ ...first, domain: "other-basin" }),
+      ["jet-basin", "other-basin"],
+    ),
   );
 }

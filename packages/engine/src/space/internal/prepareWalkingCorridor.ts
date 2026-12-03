@@ -20,23 +20,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 
-interface IStrip {
-  start: number;
-  end: number;
-  low: number;
-  high: number;
-}
-
-interface IPortal {
-  left: IAutoMovieVector3;
-  right: IAutoMovieVector3;
-}
-
-interface ICell {
-  min: { x: number; z: number };
-  max: { x: number; z: number };
-}
-
 /** Merge X-major partition cells into one ordered corridor when possible. */
 export function prepareWalkingCorridor(
   cells: readonly ICell[],
@@ -49,7 +32,12 @@ export function prepareWalkingCorridor(
       if (last.high !== cell.min.z) return null;
       last.high = cell.max.z;
     } else {
-      strips.push({ start: cell.min.x, end: cell.max.x, low: cell.min.z, high: cell.max.z });
+      strips.push({
+        start: cell.min.x,
+        end: cell.max.x,
+        low: cell.min.z,
+        high: cell.max.z,
+      });
     }
   }
   const portals: IPortal[] = [];
@@ -95,6 +83,23 @@ export function prepareWalkingCorridor(
     const path = funnel(start, crossed);
     return reverse ? path.reverse() : path;
   };
+}
+
+interface IStrip {
+  start: number;
+  end: number;
+  low: number;
+  high: number;
+}
+
+interface IPortal {
+  left: IAutoMovieVector3;
+  right: IAutoMovieVector3;
+}
+
+interface ICell {
+  min: { x: number; z: number };
+  max: { x: number; z: number };
 }
 
 /** Port of DetourNavMeshQuery.cpp findStraightPath, Recast 9f4ce64458df.

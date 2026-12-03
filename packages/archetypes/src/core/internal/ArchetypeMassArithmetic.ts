@@ -157,9 +157,8 @@ export namespace ArchetypeMassArithmetic {
       ? result
       : quotient(
           add(
-            values.map(
-              (value: number): IDyadic =>
-                AutoMovieEngineMath.decomposeFiniteBinary64(value),
+            values.map((value: number): IDyadic =>
+              AutoMovieEngineMath.decomposeFiniteBinary64(value),
             ),
           ),
           ONE,

@@ -48,10 +48,7 @@ export namespace AutoMovieHumanMassSource {
     const first: number = part.stations[0]!;
     const last: number = part.stations.at(-1)!;
     const outlineResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(
-        part.front.negative,
-        { top: last },
-      );
+      AutoMovieEngineViewOutline.create(part.front.negative, { top: last });
     if (!outlineResult.success) return fail(outlineResult.detail);
     const outline: IAutoMovieViewOutline.IOutline = outlineResult.value;
     function at(station: number): IAutoMovieResult<IGuideReading> {
@@ -70,7 +67,9 @@ export namespace AutoMovieHumanMassSource {
       if (chords.value.length !== 1)
         return fail("The lower source guide has no unique admitted parent chord");
       const boundary: IAutoMovieHumanGlutealParent.IBoundary =
-        connection.normal[0] > 0 ? chords.value[0]!.front : chords.value[0]!.back;
+        connection.normal[0] > 0
+          ? chords.value[0]!.front
+          : chords.value[0]!.back;
       return {
         success: true,
         value: {
@@ -408,7 +407,10 @@ export namespace AutoMovieHumanMassSource {
     };
   }
 
-  interface ISeedPrior { station: number; value: number }
+  interface ISeedPrior {
+    station: number;
+    value: number;
+  }
 }
 
 /*

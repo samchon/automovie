@@ -1,12 +1,13 @@
-import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { preparePoseBones } from "./preparePoseBones";
+
 import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationSource";
+import { preparePoseBones } from "./preparePoseBones";
 
 /*
  * Snapshot a placeable preparation's canonical source facts: its joints'

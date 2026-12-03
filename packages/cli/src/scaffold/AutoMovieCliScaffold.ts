@@ -182,7 +182,9 @@ export namespace AutoMovieCliScaffold {
       const answer: string = await terminal.question(
         `Project name (${AutoMovieCliScaffold.DEFAULT_PROJECT_NAME}): `,
       );
-      return answer.trim() === "" ? AutoMovieCliScaffold.DEFAULT_PROJECT_NAME : answer;
+      return answer.trim() === ""
+        ? AutoMovieCliScaffold.DEFAULT_PROJECT_NAME
+        : answer;
     } finally {
       terminal.close();
     }

@@ -8,21 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { drawingEnvironment } from "../../internal/drawingFixtures";
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of a rounded schedule dimension, metres. */
-const DIMENSION: number = 1e-9;
-
-/** The row of a kind, or null. */
-function row(
-  schedule: IAutoMovieDrawingSchedule,
-  kind: string,
-): IAutoMovieDrawingScheduleRow | null {
-  return (
-    schedule.rows.find(
-      (entry: IAutoMovieDrawingScheduleRow): boolean => entry.kind === kind,
-    ) ?? null
-  );
-}
-
 /**
  * `deriveDrawingSchedule` lists the openings (or the rooms, connectors) of a
  * built environment as rows of one kind, with their size.
@@ -91,5 +76,20 @@ export function test_engine_drawing_derive_schedule(): void {
       subject: "opening",
     }).digest,
     schedule.digest,
+  );
+}
+
+/** Rounding of a rounded schedule dimension, metres. */
+const DIMENSION: number = 1e-9;
+
+/** The row of a kind, or null. */
+function row(
+  schedule: IAutoMovieDrawingSchedule,
+  kind: string,
+): IAutoMovieDrawingScheduleRow | null {
+  return (
+    schedule.rows.find(
+      (entry: IAutoMovieDrawingScheduleRow): boolean => entry.kind === kind,
+    ) ?? null
   );
 }

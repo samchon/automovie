@@ -122,9 +122,7 @@ export namespace AutoMovieEngineMotionVehicle {
       speed,
       curvature,
     }: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number =>
-      Math.atan(
-        (speed * speed * curvature) / AutoMovieEngineGravity.STANDARD,
-      );
+      Math.atan((speed * speed * curvature) / AutoMovieEngineGravity.STANDARD);
     if (tyre === undefined)
       return (turn: Omit<IAutoMovieMotionVehicle.ILean, "tyre">): number =>
         (ideal(turn) + 0) / DEGREE;

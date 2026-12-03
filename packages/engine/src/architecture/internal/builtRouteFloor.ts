@@ -277,16 +277,11 @@ export namespace builtRouteFloor {
    * query reads them; an obstacle's rim is off it.
    */
   export function holds(floor: IFloor, point: IAutoMovieVector3): boolean {
-    if (floor.placeOuter(point.x, point.z) === "outside")
-      return false;
-    return floor.cuts.every(
-      (cut: builtRouteFloor.ICut): boolean => {
-        const placement: AutoMovieRingPlacement = cut.place(point.x, point.z);
-        return cut.rimmed
-          ? placement !== "inside"
-          : placement === "outside";
-      },
-    );
+    if (floor.placeOuter(point.x, point.z) === "outside") return false;
+    return floor.cuts.every((cut: builtRouteFloor.ICut): boolean => {
+      const placement: AutoMovieRingPlacement = cut.place(point.x, point.z);
+      return cut.rimmed ? placement !== "inside" : placement === "outside";
+    });
   }
 
   /*

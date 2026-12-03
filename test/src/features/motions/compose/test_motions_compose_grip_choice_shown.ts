@@ -58,8 +58,13 @@ export async function test_motions_compose_grip_choice_shown(): Promise<void> {
         ],
       },
     );
-    const target: IAutoMovieMotionHumanGrasp.ITarget = prepareHumanGraspTarget(context, "helmet", "hold")(context.offset);
-    const asked: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, "left")(target, 0);
+    const target: IAutoMovieMotionHumanGrasp.ITarget = prepareHumanGraspTarget(context, "helmet", "hold")(
+      context.offset,
+    );
+    const asked: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, "left")(
+      target,
+      0,
+    );
     const taken: IAutoMovieMotionHumanHand.IWrist = motionHumanGripChoice(
       context,
       { prop: "helmet", site: "hold", side: "left", time: 0 },

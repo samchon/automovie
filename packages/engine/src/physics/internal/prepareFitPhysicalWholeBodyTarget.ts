@@ -114,10 +114,7 @@ export function prepareFitPhysicalWholeBodyTarget(
               inverse,
               AutoMovieEngineVector3.subtract(support.point, held.position),
             ),
-            rotation: AutoMovieEngineQuaternion.multiply(
-              inverse,
-              frame,
-            ),
+            rotation: AutoMovieEngineQuaternion.multiply(inverse, frame),
           },
           axes,
         },
@@ -154,10 +151,17 @@ export function prepareFitPhysicalWholeBodyTarget(
       return [error.x, error.y, error.z, turned.x, turned.y, turned.z];
     }
     const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult =
-      AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({ profile, bones: moving })({ targets: {
-          ...authored,
-          [pivot]: { position: { ...support.point }, rotation: frame },
-        }, measure, iterations: input.iterations, tolerance: input.tolerance });
+      AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({ profile, bones: moving })(
+        {
+          targets: {
+            ...authored,
+            [pivot]: { position: { ...support.point }, rotation: frame },
+          },
+          measure,
+          iterations: input.iterations,
+          tolerance: input.tolerance,
+        },
+      );
     const rows: number[] = measure(solved.targets);
     const { [pivot]: _pivot, ...targets } = solved.targets;
     return {

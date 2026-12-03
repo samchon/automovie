@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeLadder, AutoMovieArchetypeTree } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeLadder,
+  AutoMovieArchetypeTree,
+} from "@automovie/archetypes";
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 import {
   AutoMovieMotionHumanLadderTreeClimb,
@@ -38,12 +41,17 @@ export async function test_motions_climbing_ladder_tree_courses_plan(): Promise<
     grips: "rails",
     seconds: 8,
   };
-  const entered = motionActionContext(body, rail, { props: [ladder], tempo: 1.5 });
+  const entered = motionActionContext(body, rail, {
+    props: [ladder],
+    tempo: 1.5,
+  });
   const climbing: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanLadderTreeClimb.climbLadder(entered);
   assert.equal(climbing.end, rail.seconds);
   assert.equal(climbing.ends?.kind, "hanging");
-  const grips = climbing.contacts.filter(({ end, kind }) => end === 1 && kind === "grip");
+  const grips = climbing.contacts.filter(
+    ({ end, kind }) => end === 1 && kind === "grip",
+  );
   assert.deepEqual(
     grips
       .map(({ part }) => part)
@@ -81,7 +89,9 @@ export async function test_motions_climbing_ladder_tree_courses_plan(): Promise<
     );
   assert.equal(ascending.end, branch.seconds);
   assert.equal(ascending.ends?.kind, "standing");
-  const plants = ascending.contacts.filter(({ end, kind }) => end === 1 && kind === "plant");
+  const plants = ascending.contacts.filter(
+    ({ end, kind }) => end === 1 && kind === "plant",
+  );
   assert.deepEqual(
     plants
       .map(({ part }) => part)

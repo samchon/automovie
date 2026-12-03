@@ -49,12 +49,11 @@ export namespace AutoMovieEngineConicHermiteField {
       throw new Error(
         "An interior G2 projective reading requires its log-odds clock",
       );
-    const raw: T[] = weights.map(
-      (weight: T, i: number): T =>
-        ops.add(
-          weight,
-          ops.constant((i === 1 || i === 2 ? Math.log(3) : 0) + i * clock),
-        ),
+    const raw: T[] = weights.map((weight: T, i: number): T =>
+      ops.add(
+        weight,
+        ops.constant((i === 1 || i === 2 ? Math.log(3) : 0) + i * clock),
+      ),
     );
     const primals: number[] = raw.map((value: T): number => ops.value(value));
     const maximum: number = Math.max(...primals);
@@ -155,7 +154,13 @@ export namespace AutoMovieEngineConicHermiteField {
         AutoMovieEngineConicFieldJet.AD.log(weight),
     );
     const reading: IAutoMovieConicHermiteField.IProjective<IAutoMovieConicFieldJet.IJet> =
-      projective(AutoMovieEngineConicFieldJet.AD, patch, weights, ray.clock, ray.position);
+      projective(
+        AutoMovieEngineConicFieldJet.AD,
+        patch,
+        weights,
+        ray.clock,
+        ray.position,
+      );
     const tangent: IAutoMovieConicHermiteField.IDirection<IAutoMovieConicFieldJet.IJet> =
       direction(AutoMovieEngineConicFieldJet.AD, patch, reading, ray.position);
     return AutoMovieEngineConicArcField.finish(

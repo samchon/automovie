@@ -1,5 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Copy original demands and apply one world-metre displacement per goal.
@@ -31,7 +34,10 @@ export function prepareHumanPostureRawTranslated(
   );
   return (root: IAutoMovieVector3): IAutoMovieMotionHumanPosture => {
     const out: IAutoMovieMotionHumanPosture = structuredClone(source);
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(root, source.root);
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      root,
+      source.root,
+    );
     out.root = { ...root };
     for (const { limb } of limbs) {
       const goal = out.limbs[limb]!;

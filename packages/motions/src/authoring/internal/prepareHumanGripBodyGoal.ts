@@ -17,6 +17,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_TURNS";
 import { humanReachTrajectoryOwn } from "../../compose/internal/humanReachTrajectoryOwn";
 import { prepareHumanReachTrajectoryArm } from "../../compose/internal/prepareHumanReachTrajectoryArm";
@@ -67,7 +68,9 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
     props.beneath === undefined
       ? context
       : { ...context, beneath: [...(context.beneath ?? []), props.beneath] };
-  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(beneath)(time);
+  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(beneath)(
+    time,
+  );
   const pose: IAutoMoviePose = beneath.beneath?.length
     ? prepareAssembleHumanPosture(body)(posture).pose
     : entry.pose;

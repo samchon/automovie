@@ -19,19 +19,19 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
+import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import { humanTrunkPoseBow } from "../../compose/internal/humanTrunkPoseBow";
 import {
   prepareHumanArmJointCarry,
 } from "../../compose/internal/prepareHumanArmJointCarry";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { gestureAdmit } from "./gestureAdmit";
 import { gestureHands } from "./gestureHands";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStroke } from "./gestureStroke";
 import { prepareHandGoals } from "./prepareHandGoals";
-import { humanTrunkPoseBow } from "../../compose/internal/humanTrunkPoseBow";
-import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 
 /*
  * The gesture stroke's prepared posture: the envelope that rises in the

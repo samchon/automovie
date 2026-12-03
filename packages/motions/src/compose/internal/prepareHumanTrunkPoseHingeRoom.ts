@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "./HUMAN_TRUNK_POSE_HIP_FLEXION";
-import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 import { prepareHumanTrunkPoseLevel } from "./prepareHumanTrunkPoseLevel";
+import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 
 /*
  * The hip flexion the legs leave the hinge, degrees: `pelvisLimit` over the

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { type IAutoMovieRenderModelObject } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
-import { Bone, Group, type Object3D, Vector3 } from "three";
+import { Bone, Group, Vector3, type Object3D } from "three";
 
 import { prepareApplyPose } from "../../../../../packages/render/src/scene/internal/prepareApplyPose";
 import { qclose, vclose } from "../../internal/predicates";

@@ -122,11 +122,7 @@ export function test_engine_motion_secondary_wind(): void {
   });
   TestValidator.predicate(
     "zero damping gives zero wind load",
-    vclose(
-      undamped.sample(2.75).segments[0]!.tip,
-      { x: 2, y: 2, z: 4 },
-      1e-10,
-    ),
+    vclose(undamped.sample(2.75).segments[0]!.tip, { x: 2, y: 2, z: 4 }, 1e-10),
   );
 
   function prepare(

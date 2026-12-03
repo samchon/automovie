@@ -5,13 +5,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { recoveryImageFixture } from "../../internal/recoveryImageFixture";
 
-/** An independently authored malformed pixel or camera input. */
-interface RecoveryImageMutation {
-  name: string;
-  make: (value: IAutoMovieRecoveryImageInput) => void;
-  reason: string;
-}
-
 /**
  * Fixed-background RGB observation preserves support and refuses unsupported
  * masks.
@@ -331,4 +324,11 @@ export function test_recovery_observation_observe_images(): void {
     }).type,
     "failed",
   );
+}
+
+/** An independently authored malformed pixel or camera input. */
+interface RecoveryImageMutation {
+  name: string;
+  make: (value: IAutoMovieRecoveryImageInput) => void;
+  reason: string;
 }

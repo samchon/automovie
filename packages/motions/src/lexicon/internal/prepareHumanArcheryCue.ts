@@ -1,4 +1,8 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionClock,
@@ -11,11 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { motionClock } from "../../compose/internal/motionClock";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Hand the staged arrow or bolt to a scene-authored animation carrier on the

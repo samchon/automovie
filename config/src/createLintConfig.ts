@@ -1,10 +1,6 @@
 import { evidence } from "@ttsc/evidence";
 import type { ITtscLintBoundariesElement, ITtscLintConfig } from "@ttsc/lint";
 
-interface ICreateLintConfigOptions {
-  documented: boolean;
-}
-
 /**
  * Builds the shared correctness and declaration lint rules for workspace source
  * files.
@@ -258,4 +254,8 @@ export function createLintConfig(
       "unicorn/prefer-node-protocol": "error",
     },
   };
+}
+
+interface ICreateLintConfigOptions {
+  documented: boolean;
 }

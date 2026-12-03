@@ -7,10 +7,10 @@ import {
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -23,6 +23,15 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import type {
+  IWalkHeadingSeparated,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkHeadingSeparated";
+import type {
+  IWalkStationPlan,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkStationPlan";
+import type {
+  IWalkTempoClock,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoClock";
 import { WalkTurn } from "../../../../../packages/motions/src/compose/locomotion/WalkTurn";
 import {
   prepareWalkHeadingAbout,
@@ -42,12 +51,6 @@ import {
 import {
   prepareWalkHeadingUncrossed,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingUncrossed";
-import type {
-  IWalkHeadingSeparated,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkHeadingSeparated";
-import type {
-  IWalkStationPlan,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkStationPlan";
 import {
   walkTempo,
 } from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
@@ -57,9 +60,6 @@ import {
 import {
   walkTempoStrikes,
 } from "../../../../../packages/motions/src/compose/locomotion/walkTempoStrikes";
-import type {
-  IWalkTempoClock,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoClock";
 import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -393,6 +393,32 @@ namespace part_walk_heading_footfalls {
 }
 
 /**
+ * `walk`'s unit contract: its turns, tempo, path, footfalls and lowered stance
+ * trajectory.
+ *
+ * Its parts, each documented with its own scenarios:
+ *
+ * - `walk_turn`: `WalkTurn` is a walk's heading through its knots as a monotone
+ *   cubic Hermite curve (Fritsch and Butland 1984):
+ * - `walk_tempo`: `walkTempo` takes a stepping plan's steps unevenly in time:
+ * - `walk_heading_footfalls`: `walkHeading`'s footfall rules:
+ * - `arrivalTurn`: Displayed foot and pelvis placement through an arrival turn.
+ * - `shortWalkRockers`: Displayed toe and heel contacts through a short walk.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Walk turns, step timing, footfalls and the displayed arrival turn follow their prepared controls.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls heading and tempo helpers on fixed knots and steps, then evaluates the stock walk through an arrival turn and a short walk cut in from standing.
+ * @evidence contracts/development/testing.md#independent-expectations Known knot derivatives, strike order and uneven intervals check each helper. The displayed arrival compares the pelvis with the destination plus the rig's rest offset at the requested yaw, within 2 cm and 3 degrees. Each rocker must hold its displayed world-space socket at the floor, and the forefoot rocker must lift the heel.
+ */
+export async function test_motions_actions_walk(): Promise<void> {
+  part_walk_turn.verify();
+  part_walk_tempo.verify();
+  part_walk_heading_footfalls.verify();
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  arrivalTurn(body);
+  shortWalkRockers(body);
+}
+
+/**
  * Displayed ankles remain reachable during a curved approach and turn.
  *
  * Scenarios:
@@ -430,7 +456,9 @@ function arrivalTurn(body: IAutoMovieMotionHumanBody): void {
       }).node,
     });
   const segment: IAutoMovieMotionHumanSegment = performance.segments("w0")[0]!;
-  const readBones: ReturnType<typeof performance.bones> = performance.bones("w0");
+  const readBones: ReturnType<typeof performance.bones> = performance.bones(
+    "w0",
+  );
   const ankles: Record<"left" | "right", (t: number) => IAutoMovieVector3> = {
     left: ankle("leftLeg"),
     right: ankle("rightLeg"),
@@ -473,7 +501,9 @@ function arrivalTurn(body: IAutoMovieMotionHumanBody): void {
         AutoMovieEngineVector3.distance(hip, knee) +
         AutoMovieEngineVector3.distance(knee, shown);
       const joint = miss > 0.002
-        ? performance.pose("w0")(seconds).joints.find(({ bone }) => bone === `${side}UpperLeg`)
+        ? performance.pose("w0")(seconds).joints.find(
+            ({ bone }) => bone === `${side}UpperLeg`,
+          )
         : undefined;
       TestValidator.predicate(
         `${e.name} keeps the ${side} ankle within 2 mm (miss ${miss} m at local ${local} s, target ${JSON.stringify(goal)}, shown ${JSON.stringify(shown)}, hip reach ${AutoMovieEngineVector3.distance(hip, goal)} of ${length} m, upper leg ${JSON.stringify(joint)})`,
@@ -562,7 +592,9 @@ function shortWalkRockers(body: IAutoMovieMotionHumanBody): void {
     kind: "toe" | "heel",
     u: number,
   ): IAutoMovieVector3 {
-    const side: "Left" | "Right" = contact.part === "leftFoot" ? "Left" : "Right";
+    const side: "Left" | "Right" = contact.part === "leftFoot"
+      ? "Left"
+      : "Right";
     const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["toeLeft"] =
       body.surfaces.sockets[`${kind}${side}`];
     const time: number = walk.offset +
@@ -574,7 +606,10 @@ function shortWalkRockers(body: IAutoMovieMotionHumanBody): void {
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.point),
     );
   }
-  for (const [kind, contact] of [["toe", toe], ["heel", heel]] as const) {
+  for (const [kind, contact] of [
+    ["toe", toe],
+    ["heel", heel],
+  ] as const) {
     const anchor: IAutoMovieVector3 = socket(contact, kind, 0);
     for (const u of [0.25, 0.5, 0.75, 0.99]) {
       const point: IAutoMovieVector3 = socket(contact, kind, u);
@@ -590,30 +625,4 @@ function shortWalkRockers(body: IAutoMovieMotionHumanBody): void {
     socket(toe, "heel", 0.75).y - socket(toe, "heel", 0).y >
       AutoMovieEngineFilmTolerance.SITE,
   );
-}
-
-/**
- * `walk`'s unit contract: its turns, tempo, path, footfalls and lowered stance
- * trajectory.
- *
- * Its parts, each documented with its own scenarios:
- *
- * - `walk_turn`: `WalkTurn` is a walk's heading through its knots as a monotone
- *   cubic Hermite curve (Fritsch and Butland 1984):
- * - `walk_tempo`: `walkTempo` takes a stepping plan's steps unevenly in time:
- * - `walk_heading_footfalls`: `walkHeading`'s footfall rules:
- * - `arrivalTurn`: Displayed foot and pelvis placement through an arrival turn.
- * - `shortWalkRockers`: Displayed toe and heel contacts through a short walk.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Walk turns, step timing, footfalls and the displayed arrival turn follow their prepared controls.
- * @evidence contracts/development/testing.md#behavioral-verification Calls heading and tempo helpers on fixed knots and steps, then evaluates the stock walk through an arrival turn and a short walk cut in from standing.
- * @evidence contracts/development/testing.md#independent-expectations Known knot derivatives, strike order and uneven intervals check each helper. The displayed arrival compares the pelvis with the destination plus the rig's rest offset at the requested yaw, within 2 cm and 3 degrees. Each rocker must hold its displayed world-space socket at the floor, and the forefoot rocker must lift the heel.
- */
-export async function test_motions_actions_walk(): Promise<void> {
-  part_walk_turn.verify();
-  part_walk_tempo.verify();
-  part_walk_heading_footfalls.verify();
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  arrivalTurn(body);
-  shortWalkRockers(body);
 }

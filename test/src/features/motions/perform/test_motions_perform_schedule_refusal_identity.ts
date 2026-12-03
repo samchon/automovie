@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import type { IAutoMovieMotionHumanPerformer } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
@@ -7,6 +5,7 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
+import assert from "node:assert/strict";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 

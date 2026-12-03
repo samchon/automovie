@@ -9,19 +9,6 @@ import { assertPatternGeneratedModuleRefusals } from "../internal/assertPatternG
 import { pattern, rectangle, zone } from "../internal/patternFixtures";
 import { namedFacts, throwsError } from "../internal/predicates";
 
-function refuses(
-  overrides: Partial<IAutoMovieSurfacePattern>,
-  message: string | readonly string[],
-): boolean {
-  return throwsError(
-    (): IAutoMovieSurfacePatternResult =>
-      AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
-        pattern: pattern(overrides),
-      }),
-    message,
-  );
-}
-
 /**
  * Representative invalid pattern declarations and their scalar/overlap boundary
  * controls are refused through the public pattern run.
@@ -355,5 +342,18 @@ export function test_architecture_surface_pattern_refusals(): void {
       ["lattice cells, above the", "cell limit"],
     ),
     true,
+  );
+}
+
+function refuses(
+  overrides: Partial<IAutoMovieSurfacePattern>,
+  message: string | readonly string[],
+): boolean {
+  return throwsError(
+    (): IAutoMovieSurfacePatternResult =>
+      AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+        pattern: pattern(overrides),
+      }),
+    message,
   );
 }

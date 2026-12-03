@@ -8,11 +8,11 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 
 /**
  * The meeting points of an intersection trace
@@ -283,9 +283,15 @@ export namespace AutoMovieEngineSolidTraceSolve {
       f = next.face;
       x = [p.s, p.phi, next.u, next.v];
     }
-    return AutoMovieSolidTraceObservation.fail(observation, "host-face-limit", x, f, {
-      budget: budget.left,
-    });
+    return AutoMovieSolidTraceObservation.fail(
+      observation,
+      "host-face-limit",
+      x,
+      f,
+      {
+        budget: budget.left,
+      },
+    );
   }
 
   /**
@@ -354,11 +360,13 @@ export namespace AutoMovieEngineSolidTraceSolve {
         (v: number, i: number): number =>
           v + current.rate[i]! * step + (current.rate2[i]! * step * step) / 2,
       ) as AutoMovieSolidChartVector4;
-      const predicted: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
-        [1, current.point],
-        [step, current.tangent],
-        [(step * step) / 2, current.second],
-      ]);
+      const predicted: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine(
+        [
+          [1, current.point],
+          [step, current.tangent],
+          [(step * step) / 2, current.second],
+        ],
+      );
       const t: number =
         Math.abs(target - current.t - step) === 0 ? target : current.t + step;
       if (t === current.t) return null;
@@ -372,7 +380,9 @@ export namespace AutoMovieEngineSolidTraceSolve {
         tolerance,
         observation,
       );
-      const length: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(predicted, current.point));
+      const length: number = AutoMovieEngineSolidVector.norm(
+        AutoMovieEngineSolidVector.sub(predicted, current.point),
+      );
 
       /*
        * The unchanged world-space predictor allowance, in mm.
@@ -384,7 +394,11 @@ export namespace AutoMovieEngineSolidTraceSolve {
        * defect norm.
        */
       const defect: number =
-        next === null ? Infinity : AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(next.point, predicted));
+        next === null
+          ? Infinity
+          : AutoMovieEngineSolidVector.norm(
+              AutoMovieEngineSolidVector.sub(next.point, predicted),
+            );
       if (next !== null && defect <= allowance) {
         current = next;
         halvings = 0;
@@ -506,7 +520,10 @@ export namespace AutoMovieEngineSolidTraceSolve {
       bj: IAutoMovieSolidSurface.IJet,
       xs: AutoMovieSolidChartVector4,
     ): number[] {
-      return [...AutoMovieEngineSolidVector.sub(aj.p, bj.p), law.g(aj.p, xs[1], t)];
+      return [
+        ...AutoMovieEngineSolidVector.sub(aj.p, bj.p),
+        law.g(aj.p, xs[1], t),
+      ];
     }
     function size(r: number[]): number {
       return Math.hypot(...r);
@@ -575,7 +592,14 @@ export namespace AutoMovieEngineSolidTraceSolve {
           b = by.jet;
           r = ry;
           gap = size(ry);
-          AutoMovieSolidTraceObservation.hold(observation, gap, r, a, b, budget.left);
+          AutoMovieSolidTraceObservation.hold(
+            observation,
+            gap,
+            r,
+            a,
+            b,
+            budget.left,
+          );
           moved = true;
           break;
         }
@@ -612,7 +636,11 @@ export namespace AutoMovieEngineSolidTraceSolve {
         x[2] + polish[2]!,
         x[3] + polish[3]!,
       ];
-      const ay: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(part, y[0], y[1]);
+      const ay: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
+        part,
+        y[0],
+        y[1],
+      );
       if (ay !== null) {
         const by: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
           host,
@@ -719,8 +747,14 @@ export namespace AutoMovieEngineSolidTraceSolve {
       return AutoMovieSolidTraceObservation.fail(observation, "singular-second-rate", x, face);
 
     // The angle between the tangent planes from the normals' cross product.
-    const na: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a.u, a.v);
-    const nb: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(b.u, b.v);
+    const na: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      a.u,
+      a.v,
+    );
+    const nb: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+      b.u,
+      b.v,
+    );
     const sine: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.cross(na, nb)) / (AutoMovieEngineSolidVector.norm(na) * AutoMovieEngineSolidVector.norm(nb));
 
     return {

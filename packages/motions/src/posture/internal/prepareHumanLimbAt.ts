@@ -10,12 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { mirrorHumanJoint } from "./mirrorHumanJoint";
 import { HumanArmMirror } from "./HumanArmMirror";
 import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
-import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
+import { mirrorHumanJoint } from "./mirrorHumanJoint";
 import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
+import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
 
 /*
  * One limb of one pose placed toward any point of one goal at a prescribed
@@ -92,11 +92,6 @@ function preparePlaced(
         ? null
         : {
             ...posed,
-            pose: merge(
-              pose,
-              read.view,
-              read.image.joints,
-              posed.pose.joints,
-            ),
+            pose: merge(pose, read.view, read.image.joints, posed.pose.joints),
           };
 }

@@ -17,8 +17,6 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
 import { prepareHumanReachTrajectoryArm } from "../../compose/internal/prepareHumanReachTrajectoryArm";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
@@ -31,9 +29,9 @@ import {
 } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-
-type Joints = IAutoMovieMotionHumanPosture["joints"];
 
 /**
  * Fit the open palm once and carry the arm and its fingers on one out-and-back path.
@@ -113,7 +111,10 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
   );
   const palm: ReturnType<typeof HumanHand.preparePoint> =
     HumanHand.preparePoint(body, side, "palm", "flat");
-  const gap: number = AutoMovieEngineVector3.distance(palm(bones(offer)), frame.position);
+  const gap: number = AutoMovieEngineVector3.distance(
+    palm(bones(offer)),
+    frame.position,
+  );
   if (gap > AutoMovieEngineFilmTolerance.SITE)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -181,6 +182,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     ),
   });
 }
+
+type Joints = IAutoMovieMotionHumanPosture["joints"];
 
 /** The offering side's shoulder, elbow, wrist and digits. */
 function armJoints(

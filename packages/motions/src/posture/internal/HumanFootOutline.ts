@@ -111,11 +111,10 @@ function shapePoints(
 }
 
 function round(middle: IAutoMovieVector3, radius: number): IAutoMovieVector3[] {
-  return ROUND.map(
-    (axis: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        middle,
-        AutoMovieEngineVector3.scale(axis, radius),
-      ),
+  return ROUND.map((axis: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      middle,
+      AutoMovieEngineVector3.scale(axis, radius),
+    ),
   );
 }

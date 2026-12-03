@@ -35,9 +35,9 @@ export function prepareSolveHumanArmShoulder(
       );
     const scale: number = k > most ? most / k : 1;
     return placed({
-        x: (c[0]! * scale) / HUMAN_ARM_CHART_SCALE,
-        y: (c[1]! * scale) / HUMAN_ARM_CHART_SCALE,
-        twist: c[2]!,
+      x: (c[0]! * scale) / HUMAN_ARM_CHART_SCALE,
+      y: (c[1]! * scale) / HUMAN_ARM_CHART_SCALE,
+      twist: c[2]!,
     });
   };
 }

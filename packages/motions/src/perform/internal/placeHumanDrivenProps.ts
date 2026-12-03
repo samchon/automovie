@@ -1,4 +1,3 @@
-import { isFixedWorldFrameTarget } from "../../authoring/internal/isFixedWorldFrameTarget";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
@@ -11,6 +10,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { isFixedWorldFrameTarget } from "../../authoring/internal/isFixedWorldFrameTarget";
 import {
   prepareExternalHumanFrame,
 } from "../../authoring/internal/prepareExternalHumanFrame";
@@ -22,18 +23,6 @@ import { prepareHumanDrivenBasePosture } from "./prepareHumanDrivenBasePosture";
 import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { refuseHumanMissing } from "./refuseHumanMissing";
-
-type State = IAutoMovieMotionHumanPerformanceState.IPropState;
-
-type Action = Pick<
-  IAutoMovieMotionHumanSegment,
-  "context" | "motion" | "offset" | "entryTime" | "end" | "transition"
->;
-
-interface IPropWrites {
-  state: State;
-  spans: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[];
-}
 
 /** Bind an action's prop tracks before preparing the body's live inputs. */
 export function placeHumanDrivenProps(
@@ -68,7 +57,10 @@ export function placeHumanDrivenProps(
         "the prop's root path blends with another owner",
         "supply an unweighted root path",
       );
-    const span: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan = prepareSpan(action, track);
+    const span: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan = prepareSpan(
+      action,
+      track,
+    );
     const same: IPropWrites | undefined = writes.find(
       (write: IPropWrites): boolean => write.state === state,
     );
@@ -86,6 +78,18 @@ export function placeHumanDrivenProps(
   }
 }
 
+type State = IAutoMovieMotionHumanPerformanceState.IPropState;
+
+type Action = Pick<
+  IAutoMovieMotionHumanSegment,
+  "context" | "motion" | "offset" | "entryTime" | "end" | "transition"
+>;
+
+interface IPropWrites {
+  state: State;
+  spans: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[];
+}
+
 function prepareSpan(
   action: Action,
   track: IAutoMovieMotionHumanPreparedProp,
@@ -94,7 +98,9 @@ function prepareSpan(
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
     track.source === undefined ? undefined : action.motion.inputs[track.source];
   const fixed: IAutoMovieMotionFrameTarget | undefined =
-    input !== undefined && isFixedWorldFrameTarget(input.target) ? input.target : undefined;
+    input !== undefined && isFixedWorldFrameTarget(input.target)
+      ? input.target
+      : undefined;
   const roots: readonly string[] | undefined =
     fixed === undefined && input !== undefined
       ? rootSources(input.target, action.context.subject)
@@ -189,7 +195,8 @@ function rootSources(
     case "between": {
       const a: readonly string[] | undefined = rootSources(target.a, actor);
       const b: readonly string[] | undefined = rootSources(target.b, actor);
-      return a === undefined || b === undefined ? undefined
+      return a === undefined || b === undefined
+        ? undefined
         : [...a, ...b, ...(target.axes === "root" ? [actor] : [])];
     }
     case "aimed":

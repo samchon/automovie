@@ -50,7 +50,9 @@ export function spotEquineTakeoff(
   const push: number = at(candidate.push);
   const window: number =
     push - Math.max(unflown.clock.start, plan.when(request.start));
-  const timing: AutoMovieArchetypeQuadrupedGait.ITiming = unflown.clock.timing[gait](push);
+  const timing: AutoMovieArchetypeQuadrupedGait.ITiming = unflown.clock.timing[gait](
+    push,
+  );
   const shifts: number[] = [0];
   if (window > 0 && timing.deviation > 0 && timing.stride > timing.deviation)
     for (const sign of [-1, 1]) {

@@ -1,6 +1,6 @@
 import {
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,

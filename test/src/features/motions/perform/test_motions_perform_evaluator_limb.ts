@@ -153,8 +153,17 @@ function closes(name: string, body: IAutoMovieMotionHumanBody): void {
           nclose(angle, posture.joints[bone]![axis]!),
         ),
       );
-    for (const bone of ["rightUpperArm", "rightLowerArm", "rightHand"] as const) {
-      const restAngles: IAutoMovieJointPose = body.projection.values(bone, 0, 0, 0);
+    for (const bone of [
+      "rightUpperArm",
+      "rightLowerArm",
+      "rightHand",
+    ] as const) {
+      const restAngles: IAutoMovieJointPose = body.projection.values(
+        bone,
+        0,
+        0,
+        0,
+      );
       const angles: readonly [number, number, number] = leg.joints[bone]!;
       TestValidator.predicate(
         `${label}: ${bone} stays at projected rest`,
@@ -180,11 +189,10 @@ function closes(name: string, body: IAutoMovieMotionHumanBody): void {
   );
   const ankle: IAutoMovieVector3 =
     bonesAt(readLow(0, []))[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-  near(
-    `${name}: out of reach, straight toward the target`,
-    ankle,
-    { ...hip, y: ankle.y },
-  );
+  near(`${name}: out of reach, straight toward the target`, ankle, {
+    ...hip,
+    y: ankle.y,
+  });
 
   const aim: IAutoMovieMotionFrameSample = tray(0.5);
   const head: IAutoMovieResolvedBone = bonesAt(

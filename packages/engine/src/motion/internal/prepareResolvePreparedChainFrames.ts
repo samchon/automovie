@@ -8,8 +8,8 @@ import type {
 
 import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
 import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
+import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
 
 /*
  * Readers of a fitted chain's mid and effector frames without walking unrelated
@@ -139,8 +139,7 @@ function prepareRead(
     // already admitted every unchanged non-chain record, so this scan must
     // still admit every possibly changed chain record in the original order.
     for (const joint of joints)
-      if (joint.bone === chain.upper)
-        upperArticulation = composeUpper(joint);
+      if (joint.bone === chain.upper) upperArticulation = composeUpper(joint);
       else if (joint.bone === chain.lower)
         lowerArticulation = composeLower(joint);
       else if (joint.bone === chain.effector)

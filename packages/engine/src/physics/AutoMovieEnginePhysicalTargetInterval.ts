@@ -57,11 +57,6 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
     return prepareFractionAt(plan.start, plan.step / rate - plan.start);
   }
 
-  function prepareFractionAt(start: number, duration: number): (t: number) => number {
-    return (t: number): number =>
-      Math.max(0, Math.min(1, (t - start) / duration));
-  }
-
   /**
    * Prepare every selected bone's interpolation over the plan, which reads their
    * goals at `t`. Derivatives use the same remaining interval as the
@@ -76,7 +71,40 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
     selected?: readonly string[],
   ) => Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
     const duration = plan.step / rate - plan.start;
-    return prepareSamplers(plan, duration, prepareFractionAt(plan.start, duration), selection);
+    return prepareSamplers(
+      plan,
+      duration,
+      prepareFractionAt(plan.start, duration),
+      selection,
+    );
+  }
+
+  /** Rebuild a fitted interval's readers when it is fitted or restored. */
+  export function prepare<Plan extends IAutoMoviePhysicalTargetInterval.IPlan>(
+    plan: Plan,
+    rate: number,
+  ): IPrepared<Plan> {
+    const duration = plan.step / rate - plan.start;
+    const fraction = prepareFractionAt(plan.start, duration);
+    return {
+      plan,
+      fraction,
+      sample: prepareSamplers(plan, duration, fraction),
+    };
+  }
+
+  /** One serializable fitted plan and its transient interpolation readers. */
+  export interface IPrepared<
+    Plan extends IAutoMoviePhysicalTargetInterval.IPlan,
+  > {
+    plan: Plan;
+    fraction: ReturnType<typeof prepareFraction>;
+    sample: ReturnType<typeof prepareSample>;
+  }
+
+  function prepareFractionAt(start: number, duration: number): (t: number) => number {
+    return (t: number): number =>
+      Math.max(0, Math.min(1, (t - start) / duration));
   }
 
   function prepareSamplers(
@@ -117,27 +145,6 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
         ),
       );
     };
-  }
-
-  /** Rebuild a fitted interval's readers when it is fitted or restored. */
-  export function prepare<Plan extends IAutoMoviePhysicalTargetInterval.IPlan>(
-    plan: Plan,
-    rate: number,
-  ): IPrepared<Plan> {
-    const duration = plan.step / rate - plan.start;
-    const fraction = prepareFractionAt(plan.start, duration);
-    return {
-      plan,
-      fraction,
-      sample: prepareSamplers(plan, duration, fraction),
-    };
-  }
-
-  /** One serializable fitted plan and its transient interpolation readers. */
-  export interface IPrepared<Plan extends IAutoMoviePhysicalTargetInterval.IPlan> {
-    plan: Plan;
-    fraction: ReturnType<typeof prepareFraction>;
-    sample: ReturnType<typeof prepareSample>;
   }
 
   /** One bone's goal over the plan by its share. */

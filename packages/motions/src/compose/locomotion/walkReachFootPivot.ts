@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
+
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
-import { walkReachWeight } from "./walkReachWeight";
 import { walkReachPivot as pivot } from "./walkReachPivot";
+import { walkReachWeight } from "./walkReachWeight";
 
 /*
  * One scheduled foot's toe pivot, in degrees. Contact classification only

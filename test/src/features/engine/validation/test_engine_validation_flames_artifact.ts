@@ -1,9 +1,10 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  appendFlamesArtifact
-} from "../../../../../packages/engine/src/validation/internal/appendFlamesArtifact";
 import type { IAutoMovieFlameCue } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  appendFlamesArtifact,
+} from "../../../../../packages/engine/src/validation/internal/appendFlamesArtifact";
 
 /**
  * A flame resolves its own emitter, physical size and emission contract.

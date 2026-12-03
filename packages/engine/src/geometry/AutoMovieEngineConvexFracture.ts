@@ -146,7 +146,9 @@ function supportPlane(
       throw new Error("Convex fracture requires planar supporting faces.");
     return plane;
   }
-  throw new Error("Convex fracture requires supporting faces of positive area.");
+  throw new Error(
+    "Convex fracture requires supporting faces of positive area.",
+  );
 }
 
 function clipCell(
@@ -220,7 +222,11 @@ function clipVertices(
       keep(corners[i]!);
   for (let i: number = 0; i < planes.length; i++)
     for (let j: number = i + 1; j < planes.length; j++) {
-      const point: IPoint | undefined = intersect(plane, planes[i]!, planes[j]!);
+      const point: IPoint | undefined = intersect(
+        plane,
+        planes[i]!,
+        planes[j]!,
+      );
       if (point === undefined) continue;
       if (
         planes.every((boundary: IPlane): boolean => side(boundary, point) <= 0)
@@ -288,11 +294,19 @@ function subtract(a: IPoint, b: IPoint): IPoint {
 }
 
 function exactPoint(point: IAutoMovieVector3): IPoint {
-  return { x: Exact.from(point.x), y: Exact.from(point.y), z: Exact.from(point.z) };
+  return {
+    x: Exact.from(point.x),
+    y: Exact.from(point.y),
+    z: Exact.from(point.z),
+  };
 }
 
 function roundedPoint(point: IPoint): IAutoMovieVector3 {
-  return { x: Exact.round(point.x), y: Exact.round(point.y), z: Exact.round(point.z) };
+  return {
+    x: Exact.round(point.x),
+    y: Exact.round(point.y),
+    z: Exact.round(point.z),
+  };
 }
 
 function pointKey({ x, y, z }: IPoint): string {

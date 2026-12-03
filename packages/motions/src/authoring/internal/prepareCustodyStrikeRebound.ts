@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -12,11 +15,6 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
-
-interface IRebound {
-  frame: IAutoMovieRigidTransform;
-  velocity: IAutoMovieVector3;
-}
 
 /** Resolve a prop's authored bounce from one incoming approach and contact normal. */
 export function prepareCustodyStrikeRebound(
@@ -36,7 +34,12 @@ export function prepareCustodyStrikeRebound(
       reason: "the prop has no normal restitution",
       fix: "give the deflection or the prop a restitution between zero and one",
     });
-  AutoMovieMotionHumanRefusal.Bound.within("aim.restitution", restitution, 0, 1);
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "aim.restitution",
+    restitution,
+    0,
+    1,
+  );
   const film: number = context.offset + time;
   const span: number = Math.min(film / 2, 1e-4);
   const approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
@@ -50,10 +53,15 @@ export function prepareCustodyStrikeRebound(
       fix: "place the strike while an earlier launch is still in flight",
     });
   const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(approach.frame.position, approach.before.position),
+    AutoMovieEngineVector3.subtract(
+      approach.frame.position,
+      approach.before.position,
+    ),
     1 / span,
   );
-  const under: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(context);
+  const under: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(
+    context,
+  );
   const impact: IAutoMovieRigidTransform =
     prepareHumanFrame(context, effectorTarget(effector))(under).at(time);
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -74,9 +82,16 @@ export function prepareCustodyStrikeRebound(
   return {
     frame: approach.frame,
     velocity: AutoMovieEngineVector3.addScaled(
-      velocity, normal, -(1 + restitution) * toward,
+      velocity,
+      normal,
+      -(1 + restitution) * toward,
     ),
   };
+}
+
+interface IRebound {
+  frame: IAutoMovieRigidTransform;
+  velocity: IAutoMovieVector3;
 }
 
 /** Name the surface on the same posed frame the motion reads elsewhere. */
@@ -98,13 +113,18 @@ function effectorTarget(
     case "pelvis":
       return {
         type: "site",
-        site: effector.point === "leftHip" ? "hipLeft" :
-          effector.point === "rightHip" ? "hipRight" : "seat",
+        site: effector.point === "leftHip"
+          ? "hipLeft"
+          : effector.point === "rightHip"
+            ? "hipRight"
+            : "seat",
       };
     case "head":
       return {
         type: "site",
-        site: effector.point === "back" ? "headBack" : effector.point ?? "forehead",
+        site: effector.point === "back"
+          ? "headBack"
+          : (effector.point ?? "forehead"),
       };
     case "back":
       return { type: "site", site: "upperBack" };

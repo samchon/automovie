@@ -30,7 +30,11 @@ const LIMBS: readonly IAutoMovieGaitTable.ILimb<Foot, Pair>[] = [
   { effector: "left-rear", pair: "rear", side: "left" },
   { effector: "right-rear", pair: "rear", side: "right" },
 ];
-const FIRST_TRIPOD: readonly Foot[] = ["left-front", "right-middle", "left-rear"];
+const FIRST_TRIPOD: readonly Foot[] = [
+  "left-front",
+  "right-middle",
+  "left-rear",
+];
 const ROTATION: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const BALL: IAutoMovieJointSpherical = {
   type: "spherical",
@@ -129,7 +133,10 @@ export function test_motions_legged_named_pairs(): void {
     for (const foot of planted) {
       const a: IAutoMovieVector3 = first.effectors[foot]!.position;
       const b: IAutoMovieVector3 = last.effectors[foot]!.position;
-      TestValidator.predicate(`${foot} stays on the floor`, Math.abs(a.y) < tolerance);
+      TestValidator.predicate(
+        `${foot} stays on the floor`,
+        Math.abs(a.y) < tolerance,
+      );
       TestValidator.predicate(
         `${foot} stays at its plant while the chassis advances`,
         Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < tolerance,
@@ -202,7 +209,12 @@ export function test_motions_legged_named_pairs(): void {
 
 function fixture(constrained?: Link): IAutoMovieEntity<Link> {
   const bones: IAutoMovieArticulatedRig.IBone<Link>[] = [
-    { bone: "chassis", parent: null, rest: at(0, 0, 0), joint: { type: "fixed" } },
+    {
+      bone: "chassis",
+      parent: null,
+      rest: at(0, 0, 0),
+      joint: { type: "fixed" },
+    },
   ];
   const effectors: IAutoMovieEntity<Link>["effectors"] = [];
   for (const { effector, pair, side } of LIMBS) {
@@ -217,7 +229,10 @@ function fixture(constrained?: Link): IAutoMovieEntity<Link> {
         parent: mount,
         rest: at(0, -0.24, 0.14),
         joint: knee === constrained
-          ? { ...BALL, limit: { type: "cone", swing: 120, twist: { min: -90, max: 90 } } }
+          ? {
+              ...BALL,
+              limit: { type: "cone", swing: 120, twist: { min: -90, max: 90 } },
+            }
           : BALL,
       },
       { bone: effector, parent: knee, rest: at(0, -0.22, -0.14), joint: BALL },

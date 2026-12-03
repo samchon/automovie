@@ -1,4 +1,7 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -12,18 +15,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanDrinkingArmNearer } from "./prepareHumanDrinkingArmNearer";
+import { HUMAN_TOUCH_DRINK_LEAN } from "./HUMAN_TOUCH_DRINK_LEAN";
+import { HUMAN_TOUCH_DRINK_LEAN_STEP } from "./HUMAN_TOUCH_DRINK_LEAN_STEP";
+import type { IHumanDrinkingPool } from "./IHumanDrinkingPool";
 import { humanDrinkingArmRefused } from "./humanDrinkingArmRefused";
-import { prepareHumanDrinkingLeanLeast } from "./prepareHumanDrinkingLeanLeast";
 import { humanDrinkingLeanMisses } from "./humanDrinkingLeanMisses";
+import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";
+import { prepareHumanDrinkingArmNearer } from "./prepareHumanDrinkingArmNearer";
+import { prepareHumanDrinkingLeanLeast } from "./prepareHumanDrinkingLeanLeast";
 import { prepareHumanTouchEffectorAxis } from "./prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 import { prepareHumanTouchUprightFacings } from "./prepareHumanTouchUprightFacings";
-import type { IHumanDrinkingPool } from "./IHumanDrinkingPool";
-import { HUMAN_TOUCH_DRINK_LEAN_STEP } from "./HUMAN_TOUCH_DRINK_LEAN_STEP";
-import { HUMAN_TOUCH_DRINK_LEAN } from "./HUMAN_TOUCH_DRINK_LEAN";
-import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";
 
 /*
  * The facing and the lean the arm brings the vessel at: the least lean toward

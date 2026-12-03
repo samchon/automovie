@@ -13,14 +13,12 @@ import type {
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovieEngineKinematicsChains";
-
 import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
-
-import { prepareOrientChainEffector } from "./prepareOrientChainEffector";
-import { prepareChainFitRig } from "./prepareChainFitRig";
-import { prepareBoneMap } from "./prepareBoneMap";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
+import { prepareBoneMap } from "./prepareBoneMap";
+import { prepareChainFitRig } from "./prepareChainFitRig";
+import { prepareOrientChainEffector } from "./prepareOrientChainEffector";
 
 /*
  * Prepare the unchanged dependencies of several target fits for one chain. The

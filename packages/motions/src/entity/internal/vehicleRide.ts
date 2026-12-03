@@ -45,12 +45,6 @@ export namespace vehicleRide {
     t: number,
   ) => ISupport;
 
-  /* The body's placement and the residuals when its struts use them. */
-  interface ISupport {
-    placement: IAutoMovieTransform;
-    residuals?: readonly number[];
-  }
-
   /*
    * Probe the fixed support points once and fit them to the surface at each time.
    * A strut uses the ordered residual pass, including heights at earlier contacts.
@@ -177,6 +171,12 @@ export namespace vehicleRide {
         z: state.acceleration * travel.z + turn * left.z,
       },
     };
+  }
+
+  /* The body's placement and the residuals when its struts use them. */
+  interface ISupport {
+    placement: IAutoMovieTransform;
+    residuals?: readonly number[];
   }
 
   /* The vehicle's forward axis. */

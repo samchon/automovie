@@ -216,7 +216,10 @@ export namespace motionProfileTransferRoots {
 
   /** Evaluate descending polynomial coefficients in Horner form. */
   export function evaluate(coefficients: readonly number[], x: number): number {
-    return coefficients.reduce((value, coefficient) => value * x + coefficient, 0);
+    return coefficients.reduce(
+      (value, coefficient) => value * x + coefficient,
+      0,
+    );
   }
 
   /** Differentiate descending polynomial coefficients. */
@@ -227,7 +230,9 @@ export namespace motionProfileTransferRoots {
 
   /** Differentiate a monic polynomial and divide by the original degree. */
   export function monicDerivative(coefficients: readonly number[]): number[] {
-    return motionProfileTransferRoots.derivative(coefficients).map((value) => value / (coefficients.length - 1));
+    return motionProfileTransferRoots.derivative(coefficients).map(
+      (value) => value / (coefficients.length - 1),
+    );
   }
 
   /** Refine an already bracketed isolated real root. */

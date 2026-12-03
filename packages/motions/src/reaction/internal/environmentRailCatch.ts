@@ -20,13 +20,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { planSupport } from "../../compose/locomotion/planSupport";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Brace a hand on a named rail after a lost foot: the hand closes on the bar's

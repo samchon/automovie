@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
 import { staggerKnots } from "./staggerKnots";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The entry geometry a stagger's pendulum starts from (`StaggerPendulum`),

@@ -1,10 +1,11 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type { IWalkStationPlan } from "./IWalkStationPlan";
-import { WALK_TEMPO_HOLD } from "./WALK_TEMPO_HOLD";
 import type { IWalkTempoClock } from "./IWalkTempoClock";
+import { WALK_TEMPO_HOLD } from "./WALK_TEMPO_HOLD";
 import { makeWalkTempoClock as makeClock } from "./makeWalkTempoClock";
-import { walkTempoStrikes } from "./walkTempoStrikes";
 import { retimeWalk } from "./retimeWalk";
+import { walkTempoStrikes } from "./walkTempoStrikes";
 
 /*
  * A stepping plan with its steps taken a little unevenly in time, as a person's
@@ -78,4 +79,7 @@ function warped(
   return clock === undefined ? plan : retimeWalk(plan, clock);
 }
 
-interface IWalkTempoLimp { side: AutoMovieHumanSide; share: number }
+interface IWalkTempoLimp {
+  side: AutoMovieHumanSide;
+  share: number;
+}

@@ -1,8 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionContactFreedom, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanContactFreedomTwisted } from "./prepareHumanContactFreedomTwisted";
-import { prepareHumanContactFreedomCone } from "./prepareHumanContactFreedomCone";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
+import { prepareHumanContactFreedomCone } from "./prepareHumanContactFreedomCone";
+import { prepareHumanContactFreedomTwisted } from "./prepareHumanContactFreedomTwisted";
 
 /*
  * The site's point moved by the hand's free slide: what the contact's miss
@@ -29,8 +37,8 @@ export function prepareHumanContactFreedomPoint(
     return (): IAutoMovieVector3 => site;
   if (freedom.type === "path")
     return (): IAutoMovieVector3 => {
-      throw humanContactFreedomUnresolved();
-    };
+    throw humanContactFreedomUnresolved();
+  };
   if (freedom.type === "sphere" && freedom.round !== undefined) {
     const wanted: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       asked,

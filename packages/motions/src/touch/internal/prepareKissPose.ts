@@ -51,16 +51,8 @@ export function prepareKissPose(
       ...leaned,
       joints: {
         ...leaned.joints,
-        neck: [
-          neck[0] + head.neck![0],
-          neck[1],
-          neck[2] + turn.neck![2],
-        ],
-        head: [
-          crown[0] + head.head![0],
-          crown[1],
-          crown[2] + turn.head![2],
-        ],
+        neck: [neck[0] + head.neck![0], neck[1], neck[2] + turn.neck![2]],
+        head: [crown[0] + head.head![0], crown[1], crown[2] + turn.head![2]],
       },
     };
   };

@@ -55,7 +55,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_handling_handshake_offer_entry(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   const standBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
@@ -112,7 +115,10 @@ export async function test_motions_handling_handshake_offer_entry(): Promise<voi
     kind: "handshake",
     frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
     contacts: { initiator: site, responder: site },
-    normals: { initiator: { x: 1, y: 0, z: 0 }, responder: { x: -1, y: 0, z: 0 } },
+    normals: {
+      initiator: { x: 1, y: 0, z: 0 },
+      responder: { x: -1, y: 0, z: 0 },
+    },
     instants: {
       ready: offset + approach,
       stroke: offset + approach,
@@ -142,7 +148,9 @@ export async function test_motions_handling_handshake_offer_entry(): Promise<voi
         if (item.kind === "fit" && item.operation === "fitHumanLimb") ++fits;
       },
     };
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handshake(context);
+    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handshake(
+      context,
+    );
     TestValidator.equals("one fit of the offered hand", fits, 1);
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -176,15 +184,26 @@ export async function test_motions_handling_handshake_offer_entry(): Promise<voi
       motion.end * (1 - Number.EPSILON),
     ];
     for (const time of seconds) {
-      const at: IAutoMovieMotionHumanPosture = read(time, [], undefined, posture);
-      const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(at));
+      const at: IAutoMovieMotionHumanPosture = read(
+        time,
+        [],
+        undefined,
+        posture,
+      );
+      const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+        display(at),
+      );
       TestValidator.predicate(
         `the ring clears its own thigh at ${time} s`,
         clearance(at, time)[0]!.distance >= -AutoMovieEngineFilmTolerance.SELF,
       );
       TestValidator.predicate(
         `the passive wrist stays entered at ${time} s`,
-        vclose(position(bones, "leftHand"), position(initial, "leftHand"), POSITION_ERROR),
+        vclose(
+          position(bones, "leftHand"),
+          position(initial, "leftHand"),
+          POSITION_ERROR,
+        ),
       );
       if (time === seconds[0] || time === seconds.at(-1))
         for (const bone of ["rightHand", "rightRingDistal"] as const)
@@ -211,39 +230,61 @@ export async function test_motions_handling_handshake_offer_entry(): Promise<voi
   }
 
   const other: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExchange.IHandshakeParams> =
-    motionActionContext(body, { partner: "offerer", outcome: "refuse" }, {
-      subject: "refuser",
-      offset,
-      posture: standing.entry.posture,
-      pose: standing.entry.pose,
-      meeting: () => meeting,
-    });
-  const refusal: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handshake(other);
+    motionActionContext(
+      body,
+      { partner: "offerer", outcome: "refuse" },
+      {
+        subject: "refuser",
+        offset,
+        posture: standing.entry.posture,
+        pose: standing.entry.pose,
+        meeting: () => meeting,
+      },
+    );
+  const refusal: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExchange.handshake(
+    other,
+  );
   checkRole(refusal);
   const still: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanEvaluator
     .prepareRead(body, refusal)(approach, [], undefined, other.entry.posture);
-  TestValidator.predicate("the refusal keeps the entered wrist", vclose(
-    position(body.poseResolution.resolveMap(display(still)), "rightHand"),
-    position(standBones, "rightHand"),
-    POSITION_ERROR,
-  ));
+  TestValidator.predicate(
+    "the refusal keeps the entered wrist",
+    vclose(
+      position(body.poseResolution.resolveMap(display(still)), "rightHand"),
+      position(standBones, "rightHand"),
+      POSITION_ERROR,
+    ),
+  );
 
   function checkRole(motion: IAutoMovieMotionHumanPrepared): void {
-    TestValidator.equals("the cues name only the declined offer", motion.events.map(({ name }) => name), [
-      "ready",
-      "relax",
-    ]);
+    TestValidator.equals(
+      "the cues name only the declined offer",
+      motion.events.map(({ name }) => name),
+      ["ready", "relax"],
+    );
     TestValidator.predicate(
       "the shared clock stays in film seconds",
       nclose(offset + motion.events[0]!.time, meeting.instants.stroke, 1e-9) &&
         nclose(offset + motion.events[1]!.time, meeting.instants.relax, 1e-9) &&
         nclose(motion.end, 2 * approach + hold, 1e-9),
     );
-    TestValidator.equals("both feet stay planted and neither role grips",
-      motion.contacts.map(({ part, kind, support }) => [part, kind, support.kind]),
-      [["leftFoot", "plant", "ground"], ["rightFoot", "plant", "ground"]],
+    TestValidator.equals(
+      "both feet stay planted and neither role grips",
+      motion.contacts.map(({ part, kind, support }) => [
+        part,
+        kind,
+        support.kind,
+      ]),
+      [
+        ["leftFoot", "plant", "ground"],
+        ["rightFoot", "plant", "ground"],
+      ],
     );
-    TestValidator.equals("there is no decisive grip", motion.decisive, undefined);
+    TestValidator.equals(
+      "there is no decisive grip",
+      motion.decisive,
+      undefined,
+    );
   }
 }
 

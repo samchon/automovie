@@ -1,11 +1,12 @@
 import { TestValidator } from "@nestia/e2e";
-import { nclose } from "../../internal/nclose";
-import {
-  prepareClimbStairsPrintsHeelOnTread,
-} from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsPrintsHeelOnTread";
+
 import type {
   IClimbStairsPrintsRun,
 } from "../../../../../packages/motions/src/compose/stairs/IClimbStairsPrintsRun";
+import {
+  prepareClimbStairsPrintsHeelOnTread,
+} from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsPrintsHeelOnTread";
+import { nclose } from "../../internal/nclose";
 
 /** Sixteen rounding units cover the tread offsets at the largest expected span. */
 const ROUNDING: number = 16 * Number.EPSILON * 1.5;

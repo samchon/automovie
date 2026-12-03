@@ -71,7 +71,14 @@ export namespace prepareHumanFlightBounce {
       cursor += 2 * rise;
       touchdowns.push(cursor);
       const depth: number = deflection(h);
-      cosine(depth, (Math.PI / 2) * (depth / speed), Math.PI / 2, depth, 0, -Math.PI / 2);
+      cosine(
+        depth,
+        (Math.PI / 2) * (depth / speed),
+        Math.PI / 2,
+        depth,
+        0,
+        -Math.PI / 2,
+      );
       if (k + 1 < count) {
         h = Math.min(apex, keep * h + push);
         speed = Math.sqrt(2 * g * h);

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -8,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanMountRider } from "./HumanMountRider";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { HumanMountRider } from "./HumanMountRider";
 
 /*
  * A mounted rider's seat response to the carrier's own pitch and roll: the
@@ -110,10 +113,7 @@ export function prepareRespondHumanMounted(
     const leant: IAutoMovieMotionHumanPosture = { ...posture, joints };
     return reach === 0
       ? leant
-      : HumanMountRider.leant(
-          leant,
-          reach * reachLean(leant, grips),
-        );
+      : HumanMountRider.leant(leant, reach * reachLean(leant, grips));
   };
 }
 /*

@@ -12,12 +12,6 @@ import { sourceHumanLayers } from "../../../../../packages/motions/src/perform/i
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**
- * How far a placed instant may stand from its closed form, seconds: a share of
- * a duration plus an offset, far above their rounding.
- */
-const INSTANT: number = 1e-12;
-
-/**
  * `HumanPerformanceLayers.instant` resolves a scheduled instant: a second as
  * given, a cue track's or a placed layer's named instant, or an anchored
  * action's start, event or end; `window` places a scheduled layer between two
@@ -316,6 +310,12 @@ export async function test_motions_perform_layers(): Promise<void> {
       }).end === 3,
   );
 }
+
+/**
+ * How far a placed instant may stand from its closed form, seconds: a share of
+ * a duration plus an offset, far above their rounding.
+ */
+const INSTANT: number = 1e-12;
 
 /** Whether a second is the expected one. */
 function near(actual: number, expected: number): boolean {

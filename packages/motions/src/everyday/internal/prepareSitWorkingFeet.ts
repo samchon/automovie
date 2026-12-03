@@ -12,21 +12,22 @@ import type {
   IAutoMovieMotionHumanSit,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { prepareUnloadedFoot } from "../../carrier/internal/prepareUnloadedFoot";
-import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { seated } from "./seated";
-import { sitPlace } from "./sitPlace";
-import { prepareWalkFootSwing } from "../../compose/locomotion/prepareWalkFootSwing";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { prepareWalkFootSwing } from "../../compose/locomotion/prepareWalkFootSwing";
+import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { seated } from "./seated";
+import { sitPlace } from "./sitPlace";
 
 /*
  * A fixed work seat may need a short stance adjustment before lowering. Find

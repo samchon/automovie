@@ -27,11 +27,11 @@ import { prepareHumanHandFingers } from "../../compose/internal/prepareHumanHand
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanWornItem } from "./HumanWornItem";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * Clearance of both grip shapes against the recipient's upper body.
@@ -284,7 +284,9 @@ function prepareShape(
   return {
     min: { x: min.x - padding, y: min.y - padding, z: min.z - padding },
     max: { x: max.x + padding, y: max.y + padding, z: max.z + padding },
-    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
+    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+      pose,
+    ),
   };
 }
 
@@ -311,11 +313,7 @@ const SHOULDERS: readonly AutoMovieHumanoidBone[] = [
 /*
  * The head, neck and shoulders that bracket the whole descent.
  */
-const UPPER: readonly AutoMovieHumanoidBone[] = [
-  ...SHOULDERS,
-  "neck",
-  "head",
-];
+const UPPER: readonly AutoMovieHumanoidBone[] = [...SHOULDERS, "neck", "head"];
 
 /*
  * The tangle model's own hand and digit probes in the wrist's frame.

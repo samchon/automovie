@@ -128,8 +128,7 @@ export namespace EquineRecumbency {
     const blend: ReturnType<typeof prepareEquineBlend<Id, D>> =
       prepareEquineBlend(halt.archetype, halt.archetype);
     function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
-      if (t <= cue.from || t >= end)
-        return ride.at(Math.min(t, ride.duration));
+      if (t <= cue.from || t >= end) return ride.at(Math.min(t, ride.duration));
       const share: number = eased(
         t < cue.from + cue.down
           ? (t - cue.from) / cue.down

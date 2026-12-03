@@ -3,8 +3,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { ArchetypeMassPrimitive } from "./ArchetypeMassPrimitive";
 import type { AutoMovieArchetypeConvexCell } from "../AutoMovieArchetypeConvexCell";
+import { ArchetypeMassPrimitive } from "./ArchetypeMassPrimitive";
 
 /*
  * Read primitive or explicitly declared convex-cell local mass data.

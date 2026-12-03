@@ -157,35 +157,6 @@ const shot: IAutoMovieCompiledShotSource = {
   effects: [],
 };
 
-function measure(
-  actor: string,
-  target: { x: number; y: number; z: number },
-  time?: number,
-): Record<string, number | string | boolean> {
-  const request: IAutoMovieGeometryQuery = {
-    query: "reach",
-    actor,
-    shot: "reach",
-    target: { kind: "point", position: target },
-    ...(time === undefined ? {} : { time }),
-  };
-  const result: ReturnType<typeof AutoMovieEngineGeometryObservation.measure> =
-    AutoMovieEngineGeometryObservation.measure({
-      request,
-      design: {
-        production: null,
-        world: null,
-        formations: new Map(),
-        shots: new Map(),
-      },
-      compiled: new Map([["reach", shot]]),
-      timeline: null,
-    });
-  if (result.kind !== "measurement")
-    throw new Error("reach answers a measurement");
-  return result.values;
-}
-
 /**
  * A reach query answers each arm's gap from its own rest chain, in the actor's
  * model space, and refuses an actor that has no arm to measure.
@@ -420,4 +391,33 @@ export function test_engine_geometry_query_reach(): void {
     ]),
     { flatX: true, flatY: true, flatZ: true, noSkeleton: true, noArms: true },
   );
+}
+
+function measure(
+  actor: string,
+  target: { x: number; y: number; z: number },
+  time?: number,
+): Record<string, number | string | boolean> {
+  const request: IAutoMovieGeometryQuery = {
+    query: "reach",
+    actor,
+    shot: "reach",
+    target: { kind: "point", position: target },
+    ...(time === undefined ? {} : { time }),
+  };
+  const result: ReturnType<typeof AutoMovieEngineGeometryObservation.measure> =
+    AutoMovieEngineGeometryObservation.measure({
+      request,
+      design: {
+        production: null,
+        world: null,
+        formations: new Map(),
+        shots: new Map(),
+      },
+      compiled: new Map([["reach", shot]]),
+      timeline: null,
+    });
+  if (result.kind !== "measurement")
+    throw new Error("reach answers a measurement");
+  return result.values;
 }

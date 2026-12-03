@@ -68,8 +68,7 @@ export namespace AutoMovieMotionHumanAuditMotion {
           held && contact.end >= 1 - 1e-9
             ? Math.max(span.end, motion.end)
             : Math.min(span.end, span.offset + contact.end * actionEnd);
-        if (end >= start)
-          out.push({ action: span.name, contact, start, end });
+        if (end >= start) out.push({ action: span.name, contact, start, end });
       }
     }
     return out;
@@ -326,10 +325,12 @@ function prepareGround(
   if (support.kind !== "ground") return null;
   if (support.frame === undefined) return support.height ?? 0;
   const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
-  return [{
-    clearance: prepareHumanGroundClearance(frame),
-    pose: AutoMovieEngineRigidTransform.prepareRelative(frame),
-  }];
+  return [
+    {
+      clearance: prepareHumanGroundClearance(frame),
+      pose: AutoMovieEngineRigidTransform.prepareRelative(frame),
+    },
+  ];
 }
 
 /** Keep candidate planes and collapse equal or entirely horizontal floors. */

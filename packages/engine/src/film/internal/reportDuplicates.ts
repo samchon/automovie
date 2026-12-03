@@ -1,4 +1,5 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
+
 import type { IRegistryRecord } from "./IRegistryRecord";
 
 /*

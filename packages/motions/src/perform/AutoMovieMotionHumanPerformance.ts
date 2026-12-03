@@ -38,17 +38,17 @@ import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
 import { HumanPerformanceLayers } from "./internal/HumanPerformanceLayers";
 import { HumanPerformanceObject } from "./internal/HumanPerformanceObject";
 import { HumanPerformanceRead } from "./internal/HumanPerformanceRead";
-import { refuseHumanMissing } from "./internal/refuseHumanMissing";
 import { HumanPerformanceSimulation } from "./internal/HumanPerformanceSimulation";
-import { prepareHumanPerformanceSite } from "./internal/prepareHumanPerformanceSite";
 import { HumanPerformanceSoft } from "./internal/HumanPerformanceSoft";
 import { HumanPerformanceState } from "./internal/HumanPerformanceState";
 import { HumanPerformanceTether } from "./internal/HumanPerformanceTether";
 import { HumanPropFlight } from "./internal/HumanPropFlight";
 import { HumanSegmentClock } from "./internal/HumanSegmentClock";
-import { fractureHumanPerformanceProp } from "./internal/fractureHumanPerformanceProp";
 import { findHumanPerson } from "./internal/findHumanPerson";
 import { findHumanProp } from "./internal/findHumanProp";
+import { fractureHumanPerformanceProp } from "./internal/fractureHumanPerformanceProp";
+import { prepareHumanPerformanceSite } from "./internal/prepareHumanPerformanceSite";
+import { refuseHumanMissing } from "./internal/refuseHumanMissing";
 
 /**
  * Resolves an authored performance and reads its people and props at film

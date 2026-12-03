@@ -1,13 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
 import type { IWalkSwingPelvis } from "./IWalkSwingPelvis";
+import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
 
 /*
  * Prepare the reading of a leg's thigh flexion, the bound a backward swing
@@ -25,9 +29,7 @@ export function prepareWalkReachSwingPrepareFlexion(
   const behind: (reach: number) => number =
     prepareWalkLegBehind(body);
   const hipOf: (settled: IWalkSwingPelvis) => IAutoMovieVector3 =
-    side === "left"
-      ? ({ hips }) => hips.left
-      : ({ hips }) => hips.right;
+    side === "left" ? ({ hips }) => hips.left : ({ hips }) => hips.right;
   return (settled: IWalkSwingPelvis, ankle: IAutoMovieVector3): number => {
     const frame: IAutoMovieQuaternion =
       settled.pelvis ??

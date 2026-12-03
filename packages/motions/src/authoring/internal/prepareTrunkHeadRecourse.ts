@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -51,9 +54,17 @@ export function prepareTrunkHeadRecourse(
     for (const mode of order) {
       const limit: number = mode === "rise" ? 35 : 0.12;
       const resolution: number = resolutions[mode];
-      const shift = mode === "rise" ? prepareHumanRiseLift(body, stance) : undefined;
+      const shift = mode === "rise"
+        ? prepareHumanRiseLift(body, stance)
+        : undefined;
       const legs = mode === "rise"
-        ? prepareHumanRiseLegs({ body, stance, start: 0, end: limit, degrees: (value) => value })
+        ? prepareHumanRiseLegs({
+            body,
+            stance,
+            start: 0,
+            end: limit,
+            degrees: (value) => value,
+          })
         : undefined;
       function at(amount: number): T {
         if (legs === undefined || shift === undefined)

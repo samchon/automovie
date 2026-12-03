@@ -19,16 +19,6 @@ import { throwsError } from "../../internal/throwsError";
  */
 const TRIANGLES: number = 2 * (5 * BOX_TRIANGLES + 12 * BOX_TRIANGLES);
 
-/** The finding of a metric. */
-function finding(
-  report: IAutoMovieRenderReport,
-  metric: IAutoMovieRenderFinding["metric"],
-): IAutoMovieRenderFinding {
-  return report.findings.find(
-    (entry: IAutoMovieRenderFinding): boolean => entry.metric === metric,
-  )!;
-}
-
 /**
  * `evaluateRenderBudget` sets a measured inventory against a budget's limits,
  * one finding for each metric.
@@ -120,4 +110,14 @@ export function test_engine_render_evaluate_budget(): void {
         "contributor bound",
       ),
   );
+}
+
+/** The finding of a metric. */
+function finding(
+  report: IAutoMovieRenderReport,
+  metric: IAutoMovieRenderFinding["metric"],
+): IAutoMovieRenderFinding {
+  return report.findings.find(
+    (entry: IAutoMovieRenderFinding): boolean => entry.metric === metric,
+  )!;
 }

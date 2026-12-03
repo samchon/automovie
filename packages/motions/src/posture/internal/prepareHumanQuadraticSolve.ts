@@ -276,8 +276,9 @@ function prepareSteps({ lo, hi, weight }: Bounds): (base: number) => ISteps {
           ? EQUALITY * base
           : base,
     );
-    const thresholds: Float64Array = rho.map((step: number, r: number): number =>
-      weight[r]! < 0 ? 0 : weight[r]! / step,
+    const thresholds: Float64Array = rho.map(
+      (step: number, r: number): number =>
+        weight[r]! < 0 ? 0 : weight[r]! / step,
     );
     return {
       rho,

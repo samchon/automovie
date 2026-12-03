@@ -1,11 +1,12 @@
 import type { IAutoMoviePose } from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
 import {
-  galleryCaseFist
+  galleryCaseFist,
 } from "../../../../../packages/motions/src/executable/cases/internal/galleryCaseFist";
 import {
-  galleryCaseZero
+  galleryCaseZero,
 } from "../../../../../packages/motions/src/executable/cases/internal/galleryCaseZero";
-import { TestValidator } from "@nestia/e2e";
 
 /**
  * The gallery's clinical poses: every bone at zero but those set, and a fist.

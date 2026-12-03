@@ -14,9 +14,14 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareFitClearArmPose } from "../../compose/internal/prepareFitClearArmPose";
 import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { prepareFitClearArmPose } from "../../compose/internal/prepareFitClearArmPose";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
@@ -25,14 +30,10 @@ import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingSupport } from "../../striking/internal/StrikingSupport";
 import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
 import { PrecisionStrokeFormsFeed } from "./PrecisionStrokeFormsFeed";
-import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
-import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
-import { prepareHoldPrecisionSwing } from "./prepareHoldPrecisionSwing";
 import { precisionStrokeTool } from "./precisionStrokeTool";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
+import { prepareHoldPrecisionSwing } from "./prepareHoldPrecisionSwing";
+import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
 
 /*
  * The precision stroke families: each row's fixed geometry, registered as the

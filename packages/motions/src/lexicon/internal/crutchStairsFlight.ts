@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { crutchHeldLeg } from "./crutchHeldLeg";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { crutchHeldLeg } from "./crutchHeldLeg";
 
 /*
  * The crutch stair climb's flight and clock, shared by the law's plan and the
@@ -96,7 +96,10 @@ export namespace crutchStairsFlight {
     hipHeight: number | undefined,
     footLength: number | undefined,
   ): IClimb {
-    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", params.count);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "count",
+      params.count,
+    );
     const riser: number = params.riser ?? 0.17;
     const tread: number = params.tread ?? 0.28;
     if (hipHeight !== undefined)
@@ -208,20 +211,18 @@ export namespace crutchStairsFlight {
     }
     // Each move's window, its two levels and the frame its crutch rests in
     // after it.
-    const legs: readonly ILeg[] = climb.moves.map(
-      (move: IMove): ILeg => {
-        const a: IAutoMovieVector3 = level(climb, move.level);
-        const b: IAutoMovieVector3 = level(climb, move.level + 1);
-        return {
-          start: move.start,
-          end: move.end,
-          duration: move.end - move.start,
-          a,
-          run: b.z - a.z,
-          rested: place(b),
-        };
-      },
-    );
+    const legs: readonly ILeg[] = climb.moves.map((move: IMove): ILeg => {
+      const a: IAutoMovieVector3 = level(climb, move.level);
+      const b: IAutoMovieVector3 = level(climb, move.level + 1);
+      return {
+        start: move.start,
+        end: move.end,
+        duration: move.end - move.start,
+        a,
+        run: b.z - a.z,
+        rested: place(b),
+      };
+    });
     const planted: IAutoMovieRigidTransform = place(level(climb, 0));
     const lift: number = climb.riser + LIFT;
     const holding: ReturnType<
@@ -254,19 +255,6 @@ export namespace crutchStairsFlight {
   }
 
   /*
-   * One crutch move: its window, its first level, the run to its second and
-   * the frame after it.
-   */
-  interface ILeg {
-    start: number;
-    end: number;
-    duration: number;
-    a: IAutoMovieVector3;
-    run: number;
-    rested: IAutoMovieRigidTransform;
-  }
-
-  /*
    * How many treads the sound foot stands past for a plant window opening at a
    * second: the window of a tread opens when the foot is set down there, after
    * its step's foot stance begins (each step's start going up, its middle going
@@ -284,6 +272,19 @@ export namespace crutchStairsFlight {
       opens.length,
       (index: number): number => opens[index]!,
     );
+  }
+
+  /*
+   * One crutch move: its window, its first level, the run to its second and
+   * the frame after it.
+   */
+  interface ILeg {
+    start: number;
+    end: number;
+    duration: number;
+    a: IAutoMovieVector3;
+    run: number;
+    rested: IAutoMovieRigidTransform;
   }
 }
 

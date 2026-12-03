@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * A standing bodyweight exercise counted in repetitions: the squat, the forward

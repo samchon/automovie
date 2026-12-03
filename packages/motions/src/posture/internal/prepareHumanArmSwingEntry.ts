@@ -27,7 +27,14 @@ export function prepareHumanArmSwingEntry(
         cleared.write(posture, resolved, undefined, hinted, baseline);
     },
     read(posture, entered): IAutoMovieMotionHumanPosture {
-      return cleared.write(posture, undefined, undefined, undefined, undefined, entered);
+      return cleared.write(
+        posture,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        entered,
+      );
     },
   };
 }

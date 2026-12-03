@@ -70,17 +70,26 @@ export async function test_motions_authoring_custody_depth(): Promise<void> {
   );
   TestValidator.predicate(
     "the centred site's depth is the box's half-height",
-    nclose(AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "wear" }), 0.18),
+    nclose(
+      AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "wear" }),
+      0.18,
+    ),
   );
   TestValidator.predicate(
     "the turned site's depth includes the offset and the farther solid",
-    nclose(AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "side" }), 0.38),
+    nclose(
+      AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "side" }),
+      0.38,
+    ),
   );
   TestValidator.equals(
     "no solids along -Y gives zero",
     [
       AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "clear" }),
-      AutoMovieMotionHumanCustody.depth(context, { prop: "empty", site: "wear" }),
+      AutoMovieMotionHumanCustody.depth(context, {
+        prop: "empty",
+        site: "wear",
+      }),
     ],
     [0, 0],
   );

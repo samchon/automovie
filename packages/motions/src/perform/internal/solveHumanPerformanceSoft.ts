@@ -3,17 +3,27 @@ import {
   AutoMovieEngineSoftBody,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPerformanceSoft, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieSoftAnchor, IAutoMovieSoftBodyBoundarySample, IAutoMovieSoftBodyObserver, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPerformanceSoft,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieSoftAnchor,
+  IAutoMovieSoftBodyBoundarySample,
+  IAutoMovieSoftBodyObserver,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { collectHumanGrips } from "./collectHumanGrips";
+import { HumanPerformanceSoft } from "./HumanPerformanceSoft";
 import { HumanPerformanceSoftBoundary } from "./HumanPerformanceSoftBoundary";
-import { prepareHumanPerformanceSoftBoundary } from "./prepareHumanPerformanceSoftBoundary";
 import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
+import { collectHumanGrips } from "./collectHumanGrips";
 import { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
+import { prepareHumanPerformanceSoftBoundary } from "./prepareHumanPerformanceSoftBoundary";
 import { prepareHumanPerformanceSoftRims } from "./prepareHumanPerformanceSoftRims";
 import { refuseRigidHumanPerformanceProp as refuseRigid } from "./refuseRigidHumanPerformanceProp";
 import { uniqueHumanPerformanceSoftHands as hands } from "./uniqueHumanPerformanceSoftHands";
-import { HumanPerformanceSoft } from "./HumanPerformanceSoft";
 
 /*
  * Solve a soft prop over the placed performance: what the performance prepares
@@ -31,11 +41,7 @@ export function solveHumanPerformanceSoft(
     prop;
   if (domain === undefined) throw refuseRigid(state, subject);
   const dt: number = domain.solver.fixedStepDuration;
-  const count: number = HumanPerformanceSoftBudget(
-    subject,
-    domain,
-    state.end,
-  );
+  const count: number = HumanPerformanceSoftBudget(subject, domain, state.end);
   const { seed, spans }: ReturnType<typeof HumanPerformanceSoftBoundary.seed> =
     HumanPerformanceSoftBoundary.seed(state, domain, span, count);
   const rims: ReturnType<typeof prepareHumanPerformanceSoftRims> =
@@ -65,7 +71,14 @@ export function solveHumanPerformanceSoft(
   const handoff: ReturnType<typeof prepareHumanPerformanceCuffHandoff> | undefined =
     "lattice" in seed || seed.cuffHandoff === undefined
       ? undefined
-      : prepareHumanPerformanceCuffHandoff(state, subject, seed, seed.cuffHandoff, rims, windows);
+      : prepareHumanPerformanceCuffHandoff(
+          state,
+          subject,
+          seed,
+          seed.cuffHandoff,
+          rims,
+          windows,
+        );
 
   // The displayed bones of every person the domain or a grip names, read
   // before integrating (`HumanPerformanceSoftBoundary.prepareBones`).

@@ -10,10 +10,10 @@ import { AutoMovieMotionHumanAuditPartner } from "../../../../packages/motions/s
 import { AutoMovieMotionHumanAuditRange } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
 import { AutoMovieMotionHumanAuditSpin } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSpin";
 import { AutoMovieMotionHumanAuditTiming } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTiming";
+import { HUMAN_FOOT_BEARING } from "../../../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
 import type { motionHumanLaw } from "./motionHumanLaw";
 import type { motionHumanLawSweep } from "./motionHumanLawSweep";
 import { motionHumanRepeat } from "./motionHumanRepeat";
-import { HUMAN_FOOT_BEARING } from "../../../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
 
 /**
  * Perform a staged sweep cell and report timing, motion, contact, range, spin
@@ -60,8 +60,7 @@ export function motionHumanLawSweepCell(
     const faults: string[] = AutoMovieMotionHumanAuditTiming.faults(
       film.segments(who),
     );
-    for (const fault of faults)
-      say(who, `timing ${fault}`);
+    for (const fault of faults) say(who, `timing ${fault}`);
     const report: IAutoMovieMotionHumanAudit.IReport =
       AutoMovieMotionHumanAudit.run(film, who, one.body, {
         limits: airborne

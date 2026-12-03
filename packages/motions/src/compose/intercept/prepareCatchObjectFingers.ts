@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
@@ -8,12 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import {
   prepareHumanHandMovingTarget,
 } from "../../posture/internal/prepareHumanHandMovingTarget";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Rank the palm rolls for one catching hand by the displayed arm's strain.
@@ -55,14 +58,19 @@ export function prepareCatchObjectFingers(
     });
     const strainOf = AutoMovieMotionHumanBend.prepareStrain({ body, side });
     // Negating the left rolls gives equivalent turns in mirrored order.
-    const degrees = rolls.map((roll) => side === "left" && roll !== 0 ? -roll : roll);
+    const degrees = rolls.map((roll) =>
+      side === "left" && roll !== 0 ? -roll : roll,
+    );
     return (
       outward: IAutoMovieVector3,
       meet: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
       const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         up,
-        AutoMovieEngineVector3.scale(outward, AutoMovieEngineVector3.dot(up, outward)),
+        AutoMovieEngineVector3.scale(
+          outward,
+          AutoMovieEngineVector3.dot(up, outward),
+        ),
       );
       const first: IAutoMovieVector3 =
         AutoMovieEngineVector3.length(across) > 1e-6

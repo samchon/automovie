@@ -15,18 +15,20 @@ import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
 export function prepareHumanPartContacts(
   model: IAutoMovieMotionHumanAuditTangleModel.IModel,
 ): (first: number, second: number) => IHumanPartContact {
-  const geometry: readonly (readonly Shape[])[] = model.parts.map(({ shapes }) =>
-    shapes.map(AutoMovieEnginePhysics.prepareShapeContact),
+  const geometry: readonly (readonly Shape[])[] = model.parts.map(
+    ({ shapes }) => shapes.map(AutoMovieEnginePhysics.prepareShapeContact),
   );
   const rest: readonly IPlacedPart[] = place(model.rest);
   const stance: readonly IPlacedPart[] = place(model.stance);
   function place(
     parts: IAutoMovieMotionHumanAuditTangleModel.IModel["rest"],
   ): (IPlacedPart)[] {
-    return parts.map(({ pose }, i): IPlacedPart => ({
-      pose,
-      bounds: geometry[i]!.map((shape: Shape): Box => shape.bounds(pose)),
-    }));
+    return parts.map(
+      ({ pose }, i): IPlacedPart => ({
+        pose,
+        bounds: geometry[i]!.map((shape: Shape): Box => shape.bounds(pose)),
+      }),
+    );
   }
   return (first: number, second: number): IHumanPartContact => {
     const a: readonly Shape[] = geometry[first]!;
@@ -50,7 +52,13 @@ export function prepareHumanPartContacts(
             if (gap > 0 && gap >= (least?.distance ?? below)) continue;
           }
           const found: IAutoMoviePhysicalShapePairContact =
-            AutoMovieEnginePhysics.readShapePairContact(one, two, poseA, poseB, boxes);
+            AutoMovieEnginePhysics.readShapePairContact(
+              one,
+              two,
+              poseA,
+              poseB,
+              boxes,
+            );
           if (found.distance < (least?.distance ?? below)) least = found;
         }
       return least;

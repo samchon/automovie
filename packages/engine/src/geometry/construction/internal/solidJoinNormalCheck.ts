@@ -60,7 +60,10 @@ export function solidJoinNormalCheck(
         c.end,
         w,
       ).first;
-      const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(along, first);
+      const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+        along,
+        first,
+      );
       if (previous !== null) {
         const alignment: number = AutoMovieEngineSolidVector.dot(previous, n);
         if (alignment <= 0) {

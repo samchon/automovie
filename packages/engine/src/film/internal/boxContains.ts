@@ -1,4 +1,5 @@
 import { IAutoMoviePropBox } from "@automovie/interface";
+
 import { PLACEMENT_EPSILON } from "./PLACEMENT_EPSILON";
 
 export function boxContains(

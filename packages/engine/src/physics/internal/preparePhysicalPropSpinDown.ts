@@ -104,7 +104,9 @@ export function preparePhysicalPropSpinDown(
   const initialHeight: number = radius * Math.sin(alpha0) + half * Math.cos(alpha0);
   const initialRotation: IAutoMovieQuaternion = pitch(tilt);
   const restingRotation: IAutoMovieQuaternion =
-    flat === Infinity ? Quaternion.identity() : yaw(axialCorrection(duration) / Quaternion.DEG2RAD);
+    flat === Infinity
+      ? Quaternion.identity()
+      : yaw(axialCorrection(duration) / Quaternion.DEG2RAD);
   return {
     success: true,
     value: {

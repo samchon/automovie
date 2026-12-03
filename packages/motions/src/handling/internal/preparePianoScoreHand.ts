@@ -4,8 +4,8 @@ import {
 } from "@automovie/engine";
 
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
-import { type resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 import type { pianoScoreHand } from "./pianoScoreHand";
+import { type resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 
 /*
  * Find the current voicing or the destination of the hand's transport.

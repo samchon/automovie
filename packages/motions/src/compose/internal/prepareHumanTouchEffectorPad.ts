@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -11,12 +10,13 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieResolvedBone,
-  IAutoMovieVector3,
   IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
 import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
 

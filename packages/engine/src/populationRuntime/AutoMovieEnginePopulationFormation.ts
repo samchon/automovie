@@ -1,40 +1,40 @@
 import {
   IAutoMovieCompiledFormationLod,
+  IAutoMovieFormationDesign,
+  IAutoMovieFormationLayout,
+  IAutoMovieFormationMotion,
+  IAutoMovieFormationSlotMotion,
+  IAutoMovieFormationSlotState,
+  IAutoMovieVector3,
+  IAutoMovieWorldSurface,
   type IAutoMovieFormationBounds,
   type IAutoMovieFormationCadenceSegment,
-  IAutoMovieFormationDesign,
   type IAutoMovieFormationGroundRelief,
   type IAutoMovieFormationGrounding,
-  IAutoMovieFormationLayout,
   type IAutoMovieFormationLodInput,
   type IAutoMovieFormationLodSelection,
-  IAutoMovieFormationMotion,
   type IAutoMovieFormationMotionState,
   type IAutoMovieFormationPlacement,
   type IAutoMovieFormationReform,
   type IAutoMovieFormationSlot,
-  IAutoMovieFormationSlotMotion,
   type IAutoMovieFormationSlotPlacement,
   type IAutoMovieFormationSlotRecord,
-  IAutoMovieFormationSlotState,
   type IAutoMovieFormationStageMarkSet,
   type IAutoMovieGroundQueryPoint,
   type IAutoMoviePlaceFormationSlot,
   type IAutoMovieSampledFormationMotion,
   type IAutoMovieTransform,
-  IAutoMovieVector3,
-  IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
 import { IAutoMovieEngineIdentityFormationSlotState } from "../constants/IAutoMovieEngineIdentityFormationSlotState";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
+import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { prepareReadGroundHeight } from "../space/world/internal/prepareReadGroundHeight";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 
 /** Public operations for Auto Movie Engine Population Formation. */
 export namespace AutoMovieEnginePopulationFormation {
@@ -160,7 +160,11 @@ export namespace AutoMovieEnginePopulationFormation {
     motion: IAutoMovieFormationMotionState,
   ) => IAutoMovieTransform {
     const turn = AutoMovieEngineQuaternion.prepareAxisAngle(UP);
-    const place = prepareTransformFormationPoint(base.translation, anchor, baseFacingDeg);
+    const place = prepareTransformFormationPoint(
+      base.translation,
+      anchor,
+      baseFacingDeg,
+    );
     const inverse = AutoMovieEngineQuaternion.inverse(base.rotation);
     return (source, motion): IAutoMovieTransform => ({
       translation: AutoMovieEngineVector3.add(
@@ -476,120 +480,10 @@ export namespace AutoMovieEnginePopulationFormation {
   export function prepareFormationSlotPosition(
     formation: IAutoMovieFormationPlacement,
   ): (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3 {
-    return prepareFormationPlacement(formation, prepareGroundedFormationPoint(formation));
-  }
-
-  function prepareGroundedFormationPoint(
-    formation: IAutoMovieFormationPlacement,
-  ): (point: ILocalPoint) => IAutoMovieVector3 {
-    const ground = formation.ground;
-    const height = ground === undefined || ground.length === 0
-      ? undefined
-      : prepareReadGroundHeight(ground);
-    const datum = height?.(formation.anchor) ?? null;
-    return prepareWorldFormationPoint(formation, (point): number => {
-      if (datum === null) return 0;
-      const here = height!(point);
-      return here === null ? 0 : here - datum;
-    });
-  }
-
-  function prepareWorldFormationPoint(
-    formation: IAutoMovieFormationPlacement,
-    relief: (point: IAutoMovieGroundQueryPoint) => number,
-  ): (point: ILocalPoint) => IAutoMovieVector3 {
-    const radians: number = (formation.facingDeg * Math.PI) / 180;
-    const cosine: number = Math.cos(radians);
-    const sine: number = Math.sin(radians);
-    return (point) => {
-      const x: number = formation.anchor.x + point.x * cosine + point.z * sine;
-      const z: number = formation.anchor.z - point.x * sine + point.z * cosine;
-      return { x, y: formation.anchor.y + relief({ x, z }), z };
-    };
-  }
-
-  function prepareFormationPlacement(
-    formation: IAutoMovieFormationPlacement,
-    world: (point: ILocalPoint) => IAutoMovieVector3,
-  ): (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3 {
-    const block = formation.blocks !== undefined && formation.blocks.length !== 0
-      ? prepareBlockPoint(formation, formation.blocks)
-      : undefined;
-    return (slot, reform = null): IAutoMovieVector3 => {
-      assertFormationSlot(formation, slot);
-      // Blocks place the slot in the design's frame before heading and terrain.
-      const blocked = block?.(slot) ?? null;
-      const origin: ILocalPoint = blocked ?? localFormationPoint(
-        formation,
-        slot,
-        reform?.fromLayout ?? formation.layout,
-      );
-      const point = reform === null || blocked !== null
-        ? origin
-        : blendLocalPoints(
-            origin,
-            localFormationPoint(formation, slot, reform.layout),
-            reform.progress,
-          );
-      return world(point);
-    };
-  }
-
-  function prepareReformSlots(
-    formation: IAutoMovieFormationPlacement,
-    reforms: readonly Pick<IAutoMovieFormationReform, "fromLayout" | "layout">[],
-  ): IFormationSlots {
-    const world = prepareGroundedFormationPoint(formation);
-    const rest = prepareFormationPlacement(formation, world);
-    if (reforms.length === 0 || (formation.blocks?.length ?? 0) > 0)
-      return { rest, prepareMember: (_slot, point) => () => point };
-
-    const layouts: IAutoMovieFormationLayout[] = [];
-    function index(layout: IAutoMovieFormationLayout): number {
-      const at = layouts.indexOf(layout);
-      return at === -1 ? layouts.push(layout) - 1 : at;
-    }
-    const pairs = reforms.map(({ fromLayout, layout }) => ({
-      from: index(fromLayout ?? formation.layout),
-      to: index(layout),
-    }));
-    const dressed = layouts.flatMap((layout) =>
-      layout.kind === "scatter" || layout.dressing === undefined ? [] : [layout.dressing],
+    return prepareFormationPlacement(
+      formation,
+      prepareGroundedFormationPoint(formation),
     );
-    const lateral = dressed.some((item) => item.lateral !== 0);
-    const depth = dressed.some((item) => item.depth !== 0);
-
-    return {
-      rest,
-      prepareMember: (slot, resting) => {
-        const dressing: IDressedFormationPointDressing = {
-          lateral: lateral ? AutoMovieEngineMath.seededValue(formation.seed, slot, 0x64726573) * 2 - 1 : 0,
-          depth: depth ? AutoMovieEngineMath.seededValue(formation.seed, slot, 0x73646570) * 2 - 1 : 0,
-        };
-        const points = layouts.map((layout) =>
-          localFormationPoint(formation, slot, layout, dressing),
-        );
-        const readers = pairs.map(({ from, to }) => {
-          const a = points[from]!;
-          const b = points[to]!;
-          const x = AutoMovieEngineEnvelope.prepareLerp(a.x, b.x);
-          const z = AutoMovieEngineEnvelope.prepareLerp(a.z, b.z);
-          const starting = world({ x: x(0), z: z(0) });
-          const settled = world({ x: x(1), z: z(1) });
-          return (progress: number): IAutoMovieVector3 =>
-            progress === 0 ? starting : progress === 1 ? settled : world({ x: x(progress), z: z(progress) });
-        });
-        return (sample) =>
-          sample === null ? resting : readers[sample.index]!(sample.progress);
-      },
-    };
-  }
-
-  function assertFormationSlot(formation: IAutoMovieFormationPlacement, slot: number): void {
-    if (slot < 0 || slot >= formation.count)
-      throw new RangeError(
-        `Formation "${formation.id}" slot ${slot} is outside 0..${formation.count - 1}.`,
-      );
   }
 
   /**
@@ -703,9 +597,10 @@ export namespace AutoMovieEnginePopulationFormation {
   ): (motion: IAutoMovieFormationMotionState) => IAutoMovieFormationBounds {
     const place = prepareFormationFrame(anchor, baseFacingDeg);
     const corners: IAutoMovieVector3[] = [bounds.min.x, bounds.max.x].flatMap(
-      (x) => [bounds.min.y, bounds.max.y].flatMap(
-        (y) => [bounds.min.z, bounds.max.z].map((z) => place.local({ x, y, z })),
-      ),
+      (x) =>
+        [bounds.min.y, bounds.max.y].flatMap((y) =>
+          [bounds.min.z, bounds.max.z].map((z) => place.local({ x, y, z })),
+        ),
     );
     return (motion): IAutoMovieFormationBounds => {
       const moved = corners.map(place.at(motion).point);
@@ -748,55 +643,6 @@ export namespace AutoMovieEnginePopulationFormation {
     };
   }
 
-  interface IFormationFrame {
-    point: (point: IAutoMovieVector3) => IAutoMovieVector3;
-    offset: (offset: IAutoMovieVector3) => IAutoMovieVector3;
-  }
-
-  function prepareFormationFrame(
-    anchor: IAutoMovieVector3,
-    baseFacingDeg: number,
-  ): {
-    local: (point: IAutoMovieVector3) => IAutoMovieVector3;
-    at: (motion: IAutoMovieFormationMotionState) => IFormationFrame;
-  } {
-    const baseRadians: number = (baseFacingDeg * Math.PI) / 180;
-    const baseCosine: number = Math.cos(baseRadians);
-    const baseSine: number = Math.sin(baseRadians);
-    const local = (point: IAutoMovieVector3): IAutoMovieVector3 => {
-      const deltaX: number = point.x - anchor.x;
-      const deltaZ: number = point.z - anchor.z;
-      return {
-        x: deltaX * baseCosine - deltaZ * baseSine,
-        y: point.y,
-        z: deltaX * baseSine + deltaZ * baseCosine,
-      };
-    };
-    const at = (motion: IAutoMovieFormationMotionState): IFormationFrame => {
-      const radians: number =
-        ((baseFacingDeg + motion.facingOffsetDeg) * Math.PI) / 180;
-      const cosine: number = Math.cos(radians);
-      const sine: number = Math.sin(radians);
-      return {
-        point: (point): IAutoMovieVector3 => {
-          const localX: number = point.x * motion.spacingScale.lateral;
-          const localZ: number = point.z * motion.spacingScale.depth;
-          return {
-            x: anchor.x + motion.translation.x + localX * cosine + localZ * sine,
-            y: point.y + motion.translation.y,
-            z: anchor.z + motion.translation.z - localX * sine + localZ * cosine,
-          };
-        },
-        offset: (offset): IAutoMovieVector3 => ({
-          x: offset.x * cosine + offset.z * sine,
-          y: offset.y,
-          z: -offset.x * sine + offset.z * cosine,
-        }),
-      };
-    };
-    return { local, at };
-  }
-
   /**
    * Sample one formation's authored cue sequence at finite absolute seconds.
    * Matching cues sort by start and code-unit id; the first active cue wins.
@@ -825,7 +671,10 @@ export namespace AutoMovieEnginePopulationFormation {
     const initial: IAutoMovieSampledFormationMotion = cues.length === 0
       ? identity
       : { ...cues[0]!.from, reform: null };
-    let retained: IFormationMotionSample = { motion: initial, arrangement: null };
+    let retained: IFormationMotionSample = {
+      motion: initial,
+      arrangement: null,
+    };
     const layouts: Pick<IAutoMovieFormationReform, "fromLayout" | "layout">[] = [];
     const segments = cues.map((cue) => {
       const ratio = prepareCueRatio(cue);
@@ -1011,6 +860,218 @@ export namespace AutoMovieEnginePopulationFormation {
     return (slot) => readers.get(slot) ?? identity;
   }
 
+  /**
+   * Select automatic formation LOD from distance and projected contribution.
+   *
+   * Twenty-four projected pixels are neutral. A prior tier retains a 10%
+   * boundary deadband so camera jitter cannot thrash instance buffers. The
+   * caller supplies an ordered admitted tier list, distance/pixel values and an
+   * optional fractional hysteresis. Returned lod aliases that list.
+   */
+  export function selectFormationLod(
+    input: IAutoMovieFormationLodInput,
+  ): IAutoMovieFormationLodSelection {
+    if (input.lod.length === 0)
+      throw new Error("A compiled formation requires at least one LOD tier.");
+    const projectedPixels: number = Math.max(1, input.projectedPixels);
+    const effectiveDistance: number = input.distance * (24 / projectedPixels);
+    const matchedIndex: number = input.lod.findIndex(
+      (lod: IAutoMovieCompiledFormationLod): boolean =>
+        lod.maxDistance === null || effectiveDistance <= lod.maxDistance,
+    );
+    const desiredIndex: number =
+      matchedIndex < 0 ? input.lod.length - 1 : matchedIndex;
+    const previousIndex: number = input.lod.findIndex(
+      (lod: IAutoMovieCompiledFormationLod): boolean =>
+        lod.tier === input.previous,
+    );
+    if (previousIndex < 0 || previousIndex === desiredIndex)
+      return { lod: input.lod[desiredIndex]!, effectiveDistance };
+    const hysteresis: number = input.hysteresis ?? 0.1;
+    if (desiredIndex > previousIndex) {
+      const boundary: number = input.lod[previousIndex]!.maxDistance!;
+      if (effectiveDistance <= boundary * (1 + hysteresis))
+        return { lod: input.lod[previousIndex]!, effectiveDistance };
+    } else {
+      const boundary: number = input.lod[desiredIndex]!.maxDistance!;
+      if (effectiveDistance >= boundary * (1 - hysteresis))
+        return { lod: input.lod[previousIndex]!, effectiveDistance };
+    }
+    return { lod: input.lod[desiredIndex]!, effectiveDistance };
+  }
+
+  function prepareGroundedFormationPoint(
+    formation: IAutoMovieFormationPlacement,
+  ): (point: ILocalPoint) => IAutoMovieVector3 {
+    const ground = formation.ground;
+    const height = ground === undefined || ground.length === 0
+      ? undefined
+      : prepareReadGroundHeight(ground);
+    const datum = height?.(formation.anchor) ?? null;
+    return prepareWorldFormationPoint(formation, (point): number => {
+      if (datum === null) return 0;
+      const here = height!(point);
+      return here === null ? 0 : here - datum;
+    });
+  }
+
+  function prepareWorldFormationPoint(
+    formation: IAutoMovieFormationPlacement,
+    relief: (point: IAutoMovieGroundQueryPoint) => number,
+  ): (point: ILocalPoint) => IAutoMovieVector3 {
+    const radians: number = (formation.facingDeg * Math.PI) / 180;
+    const cosine: number = Math.cos(radians);
+    const sine: number = Math.sin(radians);
+    return (point) => {
+      const x: number = formation.anchor.x + point.x * cosine + point.z * sine;
+      const z: number = formation.anchor.z - point.x * sine + point.z * cosine;
+      return { x, y: formation.anchor.y + relief({ x, z }), z };
+    };
+  }
+
+  function prepareFormationPlacement(
+    formation: IAutoMovieFormationPlacement,
+    world: (point: ILocalPoint) => IAutoMovieVector3,
+  ): (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3 {
+    const block = formation.blocks !== undefined && formation.blocks.length !== 0
+      ? prepareBlockPoint(formation, formation.blocks)
+      : undefined;
+    return (slot, reform = null): IAutoMovieVector3 => {
+      assertFormationSlot(formation, slot);
+      // Blocks place the slot in the design's frame before heading and terrain.
+      const blocked = block?.(slot) ?? null;
+      const origin: ILocalPoint = blocked ?? localFormationPoint(
+        formation,
+        slot,
+        reform?.fromLayout ?? formation.layout,
+      );
+      const point = reform === null || blocked !== null
+        ? origin
+        : blendLocalPoints(
+            origin,
+            localFormationPoint(formation, slot, reform.layout),
+            reform.progress,
+          );
+      return world(point);
+    };
+  }
+
+  function prepareReformSlots(
+    formation: IAutoMovieFormationPlacement,
+    reforms: readonly Pick<IAutoMovieFormationReform, "fromLayout" | "layout">[],
+  ): IFormationSlots {
+    const world = prepareGroundedFormationPoint(formation);
+    const rest = prepareFormationPlacement(formation, world);
+    if (reforms.length === 0 || (formation.blocks?.length ?? 0) > 0)
+      return { rest, prepareMember: (_slot, point) => () => point };
+
+    const layouts: IAutoMovieFormationLayout[] = [];
+    function index(layout: IAutoMovieFormationLayout): number {
+      const at = layouts.indexOf(layout);
+      return at === -1 ? layouts.push(layout) - 1 : at;
+    }
+    const pairs = reforms.map(({ fromLayout, layout }) => ({
+      from: index(fromLayout ?? formation.layout),
+      to: index(layout),
+    }));
+    const dressed = layouts.flatMap((layout) =>
+      layout.kind === "scatter" || layout.dressing === undefined
+        ? []
+        : [layout.dressing],
+    );
+    const lateral = dressed.some((item) => item.lateral !== 0);
+    const depth = dressed.some((item) => item.depth !== 0);
+
+    return {
+      rest,
+      prepareMember: (slot, resting) => {
+        const dressing: IDressedFormationPointDressing = {
+          lateral: lateral
+            ? AutoMovieEngineMath.seededValue(formation.seed, slot, 0x64726573) * 2 - 1
+            : 0,
+          depth: depth
+            ? AutoMovieEngineMath.seededValue(formation.seed, slot, 0x73646570) * 2 - 1
+            : 0,
+        };
+        const points = layouts.map((layout) =>
+          localFormationPoint(formation, slot, layout, dressing),
+        );
+        const readers = pairs.map(({ from, to }) => {
+          const a = points[from]!;
+          const b = points[to]!;
+          const x = AutoMovieEngineEnvelope.prepareLerp(a.x, b.x);
+          const z = AutoMovieEngineEnvelope.prepareLerp(a.z, b.z);
+          const starting = world({ x: x(0), z: z(0) });
+          const settled = world({ x: x(1), z: z(1) });
+          return (progress: number): IAutoMovieVector3 =>
+            progress === 0
+              ? starting
+              : progress === 1
+                ? settled
+                : world({ x: x(progress), z: z(progress) });
+        });
+        return (sample) =>
+          sample === null ? resting : readers[sample.index]!(sample.progress);
+      },
+    };
+  }
+
+  function assertFormationSlot(formation: IAutoMovieFormationPlacement, slot: number): void {
+    if (slot < 0 || slot >= formation.count)
+      throw new RangeError(
+        `Formation "${formation.id}" slot ${slot} is outside 0..${formation.count - 1}.`,
+      );
+  }
+
+  interface IFormationFrame {
+    point: (point: IAutoMovieVector3) => IAutoMovieVector3;
+    offset: (offset: IAutoMovieVector3) => IAutoMovieVector3;
+  }
+
+  function prepareFormationFrame(
+    anchor: IAutoMovieVector3,
+    baseFacingDeg: number,
+  ): {
+    local: (point: IAutoMovieVector3) => IAutoMovieVector3;
+    at: (motion: IAutoMovieFormationMotionState) => IFormationFrame;
+  } {
+    const baseRadians: number = (baseFacingDeg * Math.PI) / 180;
+    const baseCosine: number = Math.cos(baseRadians);
+    const baseSine: number = Math.sin(baseRadians);
+    const local = (point: IAutoMovieVector3): IAutoMovieVector3 => {
+      const deltaX: number = point.x - anchor.x;
+      const deltaZ: number = point.z - anchor.z;
+      return {
+        x: deltaX * baseCosine - deltaZ * baseSine,
+        y: point.y,
+        z: deltaX * baseSine + deltaZ * baseCosine,
+      };
+    };
+    const at = (motion: IAutoMovieFormationMotionState): IFormationFrame => {
+      const radians: number =
+        ((baseFacingDeg + motion.facingOffsetDeg) * Math.PI) / 180;
+      const cosine: number = Math.cos(radians);
+      const sine: number = Math.sin(radians);
+      return {
+        point: (point): IAutoMovieVector3 => {
+          const localX: number = point.x * motion.spacingScale.lateral;
+          const localZ: number = point.z * motion.spacingScale.depth;
+          return {
+            x: anchor.x + motion.translation.x + localX * cosine + localZ * sine,
+            y: point.y + motion.translation.y,
+            z: anchor.z + motion.translation.z - localX * sine + localZ * cosine,
+          };
+        },
+        offset: (offset): IAutoMovieVector3 => ({
+          x: offset.x * cosine + offset.z * sine,
+          y: offset.y,
+          z: -offset.x * sine + offset.z * cosine,
+        }),
+      };
+    };
+    return { local, at };
+  }
+
   function compareFormationSlotCues(
     left: IAutoMovieFormationSlotMotion,
     right: IAutoMovieFormationSlotMotion,
@@ -1024,7 +1085,10 @@ export namespace AutoMovieEnginePopulationFormation {
   ): IHeldSegment<IAutoMovieFormationSlotState> {
     const ratio = prepareCueRatio(cue);
     const offset = prepareVectorBlend(cue.from.offset, cue.to.offset);
-    const facing = AutoMovieEngineEnvelope.prepareLerp(cue.from.facingOffsetDeg, cue.to.facingOffsetDeg);
+    const facing = AutoMovieEngineEnvelope.prepareLerp(
+      cue.from.facingOffsetDeg,
+      cue.to.facingOffsetDeg,
+    );
     return {
       start: cue.start,
       end: cue.end,
@@ -1097,7 +1161,9 @@ export namespace AutoMovieEnginePopulationFormation {
         ease(Math.max(0, Math.min(1, (t - start) / duration)));
     } catch (error) {
       // A malformed cue used to fail only when a reader entered it.
-      return (): never => { throw error; };
+      return (): never => {
+        throw error;
+      };
     }
   }
 
@@ -1108,46 +1174,6 @@ export namespace AutoMovieEnginePopulationFormation {
     distance: number;
     turn: number;
     ratio: (t: number) => number;
-  }
-
-  /**
-   * Select automatic formation LOD from distance and projected contribution.
-   *
-   * Twenty-four projected pixels are neutral. A prior tier retains a 10%
-   * boundary deadband so camera jitter cannot thrash instance buffers. The
-   * caller supplies an ordered admitted tier list, distance/pixel values and an
-   * optional fractional hysteresis. Returned lod aliases that list.
-   */
-  export function selectFormationLod(
-    input: IAutoMovieFormationLodInput,
-  ): IAutoMovieFormationLodSelection {
-    if (input.lod.length === 0)
-      throw new Error("A compiled formation requires at least one LOD tier.");
-    const projectedPixels: number = Math.max(1, input.projectedPixels);
-    const effectiveDistance: number = input.distance * (24 / projectedPixels);
-    const matchedIndex: number = input.lod.findIndex(
-      (lod: IAutoMovieCompiledFormationLod): boolean =>
-        lod.maxDistance === null || effectiveDistance <= lod.maxDistance,
-    );
-    const desiredIndex: number =
-      matchedIndex < 0 ? input.lod.length - 1 : matchedIndex;
-    const previousIndex: number = input.lod.findIndex(
-      (lod: IAutoMovieCompiledFormationLod): boolean =>
-        lod.tier === input.previous,
-    );
-    if (previousIndex < 0 || previousIndex === desiredIndex)
-      return { lod: input.lod[desiredIndex]!, effectiveDistance };
-    const hysteresis: number = input.hysteresis ?? 0.1;
-    if (desiredIndex > previousIndex) {
-      const boundary: number = input.lod[previousIndex]!.maxDistance!;
-      if (effectiveDistance <= boundary * (1 + hysteresis))
-        return { lod: input.lod[previousIndex]!, effectiveDistance };
-    } else {
-      const boundary: number = input.lod[desiredIndex]!.maxDistance!;
-      if (effectiveDistance >= boundary * (1 - hysteresis))
-        return { lod: input.lod[previousIndex]!, effectiveDistance };
-    }
-    return { lod: input.lod[desiredIndex]!, effectiveDistance };
   }
 
   interface ICompileFormationStageMarksSlotsEntry {
@@ -1172,7 +1198,11 @@ export namespace AutoMovieEnginePopulationFormation {
     blocks: NonNullable<IAutoMovieFormationPlacement["blocks"]>,
   ): (slot: number) => ILocalPoint {
     const rows = blocks.map((block) => {
-      const local = { ...formation, count: block.count, seed: block.seed ?? formation.seed };
+      const local = {
+        ...formation,
+        count: block.count,
+        seed: block.seed ?? formation.seed,
+      };
       const radians = ((block.facing ?? 0) * Math.PI) / 180;
       const cosine = Math.cos(radians);
       const sine = Math.sin(radians);
@@ -1270,27 +1300,45 @@ export namespace AutoMovieEnginePopulationFormation {
         layout.kind === "line"
           ? slot % layout.files
           : Math.floor(slot / layout.ranks);
-      return dressedFormationPoint(formation, slot, layout, {
-        x: (file - (layout.files - 1) / 2) * layout.spacing.lateral,
-        z: rank * layout.spacing.depth,
-      }, ratios);
+      return dressedFormationPoint(
+        formation,
+        slot,
+        layout,
+        {
+          x: (file - (layout.files - 1) / 2) * layout.spacing.lateral,
+          z: rank * layout.spacing.depth,
+        },
+        ratios,
+      );
     }
     if (layout.kind === "wedge") {
       const row: number = Math.floor(Math.sqrt(slot));
       const column: number = slot - row * row - row;
-      return dressedFormationPoint(formation, slot, layout, {
-        x: column * layout.spacing.lateral,
-        z: row * layout.spacing.depth,
-      }, ratios);
+      return dressedFormationPoint(
+        formation,
+        slot,
+        layout,
+        {
+          x: column * layout.spacing.lateral,
+          z: row * layout.spacing.depth,
+        },
+        ratios,
+      );
     }
     if (layout.kind === "arc") {
       const ratio: number =
         formation.count === 1 ? 0.5 : slot / (formation.count - 1);
       const radians: number = ((ratio - 0.5) * layout.arcDegrees * Math.PI) / 180;
-      return dressedFormationPoint(formation, slot, layout, {
-        x: Math.sin(radians) * layout.radius,
-        z: Math.cos(radians) * layout.radius,
-      }, ratios);
+      return dressedFormationPoint(
+        formation,
+        slot,
+        layout,
+        {
+          x: Math.sin(radians) * layout.radius,
+          z: Math.cos(radians) * layout.radius,
+        },
+        ratios,
+      );
     }
     const radius: number =
       Math.sqrt(

@@ -3,6 +3,7 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
 } from "@automovie/interface";
+
 import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeAngles";
 import type { IHumanArmReachJointsRanges } from "./IHumanArmReachJointsRanges";
 

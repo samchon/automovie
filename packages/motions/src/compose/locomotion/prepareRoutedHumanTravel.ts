@@ -8,15 +8,16 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { WALK_FROUDE } from "./WALK_FROUDE";
-import { runGait } from "./runGait";
-import { walkWalking } from "./walkWalking";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
+import { WALK_FROUDE } from "./WALK_FROUDE";
 import { planHumanGait } from "./planHumanGait";
-import { runningHumanTravel as running } from "./runningHumanTravel";
 import { prepareStoodHumanTravel as prepareStood } from "./prepareStoodHumanTravel";
+import { runGait } from "./runGait";
+import { runningHumanTravel as running } from "./runningHumanTravel";
+import { walkWalking } from "./walkWalking";
 
 /*
  * A route's walk or run as the gait law plans it from the entry, or from the
@@ -64,8 +65,8 @@ export function prepareRoutedHumanTravel(
       ? props.facing
       : undefined;
   return (t: number): IHumanPlan => {
-  const arrival: IAutoMovieRigidTransform = arrivalAt(t);
-  const ahead: IAutoMovieVector3 | undefined =
+    const arrival: IAutoMovieRigidTransform = arrivalAt(t);
+    const ahead: IAutoMovieVector3 | undefined =
     props.arrivalFacing === "path"
       ? undefined
       : AutoMovieEngineQuaternion.rotateVector(arrival.rotation, {
@@ -73,14 +74,14 @@ export function prepareRoutedHumanTravel(
           y: 0,
           z: 1,
         });
-  const via: IAutoMovieVector3[] | undefined = viaAt?.map(
-    (read): IAutoMovieVector3 => read(t).position,
-  );
-  const facing: IAutoMovieMotionHumanWalkParams["facing"] =
+    const via: IAutoMovieVector3[] | undefined = viaAt?.map(
+      (read): IAutoMovieVector3 => read(t).position,
+    );
+    const facing: IAutoMovieMotionHumanWalkParams["facing"] =
     toward === undefined
       ? held
       : { type: "toward", toward: toward(t).position };
-  const common: Omit<IAutoMovieMotionHumanWalkParams, "pace" | "facing"> = {
+    const common: Omit<IAutoMovieMotionHumanWalkParams, "pace" | "facing"> = {
     to: arrival.position,
     ...(ahead === undefined
       ? {}
@@ -96,26 +97,26 @@ export function prepareRoutedHumanTravel(
   };
   // A walking pace walks in its own gait and a running pace runs in its own,
   // a styled gait's fields laid over either.
-  const params: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = {
+    const params: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = {
     ...common,
     ...(facing === undefined || (pace !== undefined && running(pace))
       ? {}
       : { facing }),
   };
-  return planHumanAction(
-    planHumanGait(
-      {
-        ...context,
-        ...(stance === undefined ? {} : { entry: stance }),
-        offset: context.offset + t,
-        params,
-      },
-      {
-        gait: { ...gait, ...props.gait },
-        ...(props.on === undefined ? {} : { on: props.on }),
-      },
-    ),
-    context,
-  );
+    return planHumanAction(
+      planHumanGait(
+        {
+          ...context,
+          ...(stance === undefined ? {} : { entry: stance }),
+          offset: context.offset + t,
+          params,
+        },
+        {
+          gait: { ...gait, ...props.gait },
+          ...(props.on === undefined ? {} : { on: props.on }),
+        },
+      ),
+      context,
+    );
   };
 }

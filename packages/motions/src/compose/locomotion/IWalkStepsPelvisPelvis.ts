@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { type IWalkStepFootStep } from "./IWalkStepFootStep";
+
 import { type IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
+import { type IWalkStepFootStep } from "./IWalkStepFootStep";
 
 /*
  * The feet's schedules and the pelvis's path.

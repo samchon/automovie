@@ -9,14 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { modelsFixture, sceneFixture } from "../../internal/renderFixtures";
 import { throwsError } from "../../internal/throwsError";
 
-/** The five-node tower scene with its box models. */
-function subject(): IAutoMovieRenderSubject {
-  return {
-    scene: sceneFixture(),
-    models: modelsFixture(),
-  };
-}
-
 /**
  * `deriveSemanticMask` gives every drawable of a render subject its own colour
  * under its own id, so a pixel can be read back as the thing it shows.
@@ -83,4 +75,12 @@ export function test_engine_render_derive_semantic_mask(): void {
       "two claimants",
     ),
   );
+}
+
+/** The five-node tower scene with its box models. */
+function subject(): IAutoMovieRenderSubject {
+  return {
+    scene: sceneFixture(),
+    models: modelsFixture(),
+  };
 }

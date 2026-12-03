@@ -15,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootSockets } from "../posture/internal/prepareHumanFootSockets";
 import { prepareHumanCollidersDistance } from "../posture/internal/prepareHumanCollidersDistance";
+import { prepareHumanFootSockets } from "../posture/internal/prepareHumanFootSockets";
 
 /**
  * The kinematic readings of an act's signature: what human-movement studies
@@ -214,25 +214,6 @@ export namespace AutoMovieMotionHumanSignature {
     return side === "left"
       ? prepareFlexion(reader, "leftUpperArm", "leftLowerArm", "leftHand")
       : prepareFlexion(reader, "rightUpperArm", "rightLowerArm", "rightHand");
-  }
-
-  /*
-   * The flexion at the middle of three joints of the performer.
-   */
-  function prepareFlexion(
-    reader: IAutoMovieMotionHumanSignature.IBones,
-    proximal: AutoMovieHumanoidBone,
-    centre: AutoMovieHumanoidBone,
-    distal: AutoMovieHumanoidBone,
-  ): (t: number) => number {
-    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
-    const above: Placed = preparePlaced(proximal);
-    const middle: Placed = preparePlaced(centre);
-    const below: Placed = preparePlaced(distal);
-    return (t: number): number => {
-      const posed: IAutoMovieResolvedBones = bones(t);
-      return flexion(above(posed), middle(posed), below(posed));
-    };
   }
 
   /**
@@ -553,6 +534,25 @@ export namespace AutoMovieMotionHumanSignature {
     return (
       ts.reduce((s: number, t: number): number => s + read(t), 0) / ts.length
     );
+  }
+
+  /*
+   * The flexion at the middle of three joints of the performer.
+   */
+  function prepareFlexion(
+    reader: IAutoMovieMotionHumanSignature.IBones,
+    proximal: AutoMovieHumanoidBone,
+    centre: AutoMovieHumanoidBone,
+    distal: AutoMovieHumanoidBone,
+  ): (t: number) => number {
+    const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
+    const above: Placed = preparePlaced(proximal);
+    const middle: Placed = preparePlaced(centre);
+    const below: Placed = preparePlaced(distal);
+    return (t: number): number => {
+      const posed: IAutoMovieResolvedBones = bones(t);
+      return flexion(above(posed), middle(posed), below(posed));
+    };
   }
 }
 

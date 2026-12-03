@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionClockInstant } from "@automovie/interface";
+
 import { SURFACE_SWIM_CYCLE_PULL } from "./SURFACE_SWIM_CYCLE_PULL";
 
 export function surfaceSwimCycleInstants(

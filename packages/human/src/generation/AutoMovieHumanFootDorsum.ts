@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineViewOutline,
   AutoMovieEngineSolidVector,
+  AutoMovieEngineViewOutline,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanFootDorsum,
@@ -40,17 +40,20 @@ export namespace AutoMovieHumanFootDorsum {
     const bottom: number = input.part.stations[0]!;
     const top: number = input.part.stations.at(-1)!;
     const originalResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(
-        input.part.front.positive,
-        { bottom, top },
-      );
+      AutoMovieEngineViewOutline.create(input.part.front.positive, {
+        bottom,
+        top,
+      });
     if (!originalResult.success) throw new Error(originalResult.detail);
     const original: IAutoMovieViewOutline.IOutline = originalResult.value;
     const knots: IAutoMovieViewPart.IKnot[] = [
       { site: "bottom pole", station: bottom, value: 0 },
     ];
     for (const [index, point] of input.ankle.points.entries()) {
-      const station: number = AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(point, input.heel), input.along);
+      const station: number = AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(point, input.heel),
+        input.along,
+      );
       if (station <= knots.at(-1)!.station || station >= input.length / 2)
         throw new Error(
           "Actual ankle sagittal contacts must rise between heel and half foot length",

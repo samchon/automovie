@@ -1,5 +1,3 @@
-
-
 /**
  * Bind the sinusoidal stance from Heck and Uylings (2011), "A jump forwards
  * with mathematics and physics", section "Hopping upward".

@@ -25,7 +25,6 @@ import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import { AutoMovieEngineMotionTrajectoryFailure } from "./AutoMovieEngineMotionTrajectoryFailure";
 import { AirborneMomentumDefect } from "./internal/airborne/AirborneMomentumDefect";
-import { prepareAirborneRotationFlight } from "./internal/airborne/prepareAirborneRotationFlight";
 import { AirborneShapeHistory } from "./internal/airborne/AirborneShapeHistory";
 import { AirborneShapeInertia } from "./internal/airborne/AirborneShapeInertia";
 import { AirborneShapeReduction } from "./internal/airborne/AirborneShapeReduction";
@@ -33,6 +32,7 @@ import type { IAirborneOwnedInstant } from "./internal/airborne/IAirborneOwnedIn
 import { airborneInstantFactor } from "./internal/airborne/airborneInstantFactor";
 import { constantAirborneFactor } from "./internal/airborne/constantAirborneFactor";
 import { isNativeAirborneHistory } from "./internal/airborne/isNativeAirborneHistory";
+import { prepareAirborneRotationFlight } from "./internal/airborne/prepareAirborneRotationFlight";
 import { solveAirborneInvariant } from "./internal/solveAirborneInvariant";
 import { tabulateAirborneShapeKnots } from "./internal/tabulateAirborneShapeKnots";
 

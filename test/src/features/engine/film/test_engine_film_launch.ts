@@ -4,12 +4,12 @@ import {
   AutoMovieEnginePerformance,
 } from "@automovie/engine";
 import {
-  type AutoMovieInteractionEventKind,
   IAutoMovieInteractionEvent,
   IAutoMovieLaunchAction,
-  type IAutoMovieLaunchResult,
   IAutoMovieReactAction,
   IAutoMovieVector3,
+  type AutoMovieInteractionEventKind,
+  type IAutoMovieLaunchResult,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -19,28 +19,6 @@ import {
   throwsError,
   vclose,
 } from "../../internal/predicates";
-
-/**
- * Build the original launch action with caller overrides applied last.
- *
- * Speed 20, release .5 and participant names are authored defaults, with
- * explicit per-case overrides. The owning test performs every solve and
- * assertion.
- */
-function launch(
-  over: Partial<IAutoMovieLaunchAction> = {},
-): IAutoMovieLaunchAction {
-  return {
-    verb: "launch",
-    actor: "archer",
-    projectile: "arrow",
-    at: { kind: "node", node: "foe" },
-    speed: 20,
-    start: 0.5,
-    duration: "auto",
-    ...over,
-  };
-}
 
 /**
  * `compileLaunch`: compose the `launch` verb's primitives into a projectile
@@ -269,12 +247,14 @@ export function test_engine_film_launch(): void {
   );
 
   // 4. no onHit → no scheduled reaction
-  const quiet: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
-    action: launch(),
-    origin,
-    target,
-    targetNode: "foe",
-  })!;
+  const quiet: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch(
+    {
+      action: launch(),
+      origin,
+      target,
+      targetNode: "foe",
+    },
+  )!;
   TestValidator.equals("no onHit → no react", quiet.react, null);
 
   TestValidator.equals(
@@ -303,12 +283,14 @@ export function test_engine_film_launch(): void {
     listedActor.events[0]!.actor,
     "archer",
   );
-  const emptyActor: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
-    action: launch({ actor: [] }),
-    origin,
-    target,
-    targetNode: "foe",
-  })!;
+  const emptyActor: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch(
+    {
+      action: launch({ actor: [] }),
+      origin,
+      target,
+      targetNode: "foe",
+    },
+  )!;
   TestValidator.equals(
     "empty actor-list launch events record no initiator",
     emptyActor.events[0]!.actor,
@@ -316,12 +298,14 @@ export function test_engine_film_launch(): void {
   );
 
   // 4b. A literal aim without onHit still flies and records contact only.
-  const pointed: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
-    action: launch({ at: { kind: "point", point: target } }),
-    origin,
-    target,
-    targetNode: null,
-  })!;
+  const pointed: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch(
+    {
+      action: launch({ at: { kind: "point", point: target } }),
+      origin,
+      target,
+      targetNode: null,
+    },
+  )!;
   TestValidator.equals("a nodeless target → no react", pointed.react, null);
   TestValidator.equals(
     "a point target records contact but no node hit",
@@ -358,19 +342,23 @@ export function test_engine_film_launch(): void {
     );
 
   // 5. the high arc flies longer than the direct arc to the same target
-  const direct: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
-    action: launch(),
-    origin,
-    target,
-    targetNode: "foe",
-  })!;
-  const high: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
-    action: launch(),
-    origin,
-    target,
-    targetNode: "foe",
-    arc: "high",
-  })!;
+  const direct: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch(
+    {
+      action: launch(),
+      origin,
+      target,
+      targetNode: "foe",
+    },
+  )!;
+  const high: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch(
+    {
+      action: launch(),
+      origin,
+      target,
+      targetNode: "foe",
+      arc: "high",
+    },
+  )!;
   TestValidator.predicate(
     "the high arc flies longer than the direct arc",
     high.hitTime > direct.hitTime,
@@ -396,13 +384,15 @@ export function test_engine_film_launch(): void {
   // g = 8 → apex 100/16 = 6.25 m (all exact in float), where the projectile
   // arrives with zero velocity. The incoming direction degenerates, so `from`
   // falls back to the sightline (straight up), one meter below the target.
-  const apex: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
-    action: launch({ speed: 10, onHit: { force: 0.5 } }),
-    origin: { x: 0, y: 0, z: 0 },
-    target: { x: 0, y: 6.25, z: 0 },
-    targetNode: "foe",
-    gravity: { x: 0, y: -8, z: 0 },
-  })!;
+  const apex: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch(
+    {
+      action: launch({ speed: 10, onHit: { force: 0.5 } }),
+      origin: { x: 0, y: 0, z: 0 },
+      target: { x: 0, y: 6.25, z: 0 },
+      targetNode: "foe",
+      gravity: { x: 0, y: -8, z: 0 },
+    },
+  )!;
   TestValidator.predicate(
     "the apex lob lands on the target",
     vclose(apex.hitPoint, { x: 0, y: 6.25, z: 0 }, 1e-6),
@@ -469,4 +459,26 @@ export function test_engine_film_launch(): void {
         nclose(event.time, 0.5 + led.hitTime),
     ),
   );
+}
+
+/**
+ * Build the original launch action with caller overrides applied last.
+ *
+ * Speed 20, release .5 and participant names are authored defaults, with
+ * explicit per-case overrides. The owning test performs every solve and
+ * assertion.
+ */
+function launch(
+  over: Partial<IAutoMovieLaunchAction> = {},
+): IAutoMovieLaunchAction {
+  return {
+    verb: "launch",
+    actor: "archer",
+    projectile: "arrow",
+    at: { kind: "node", node: "foe" },
+    speed: 20,
+    start: 0.5,
+    duration: "auto",
+    ...over,
+  };
 }

@@ -157,11 +157,11 @@ export namespace AutoMovieHumanToeVertical {
         second: number,
       ): IAutoMovieViewPart.IKnot {
         return ({
-        site,
-        station,
-        value,
-        jet: { first: first * Math.PI, second: second * Math.PI * Math.PI },
-      });
+          site,
+          station,
+          value,
+          jet: { first: first * Math.PI, second: second * Math.PI * Math.PI },
+        });
       }
       heightKnots.push(
         knot(

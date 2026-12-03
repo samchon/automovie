@@ -1,9 +1,12 @@
 import { AutoMovieArchetypeWaterPoloBall } from "@automovie/archetypes";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropLaunch,
@@ -19,16 +22,6 @@ import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/pe
 import { stageCatch } from "../../../../../packages/motions/src/throwing/internal/stageCatch";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { vclose } from "../../internal/vclose";
-
-/** The launch's film second, inside the launcher's first one-second action. */
-const LAUNCH: number = 0.5;
-
-/** The ball's speed, metres per second: fast enough to drop 1.2 mm per 0.1 m. */
-const SPEED: number = 20;
-
-/** How far before the hand the ball starts, and past it it is read, metres. */
-const RUN: number = 1;
-const PAST: number = 0.3;
 
 /**
  * A catch reads the flight it is about to take with its own hands left out.
@@ -58,7 +51,10 @@ const PAST: number = 0.3;
 export async function test_motions_perform_prop_flight_reserved_hands(): Promise<void> {
   const ball = AutoMovieMotionHumanObject.prop(
     "ball",
-    AutoMovieArchetypeWaterPoloBall.create({ circumference: 0.7, mass: 0.42 }, 3),
+    AutoMovieArchetypeWaterPoloBall.create(
+      { circumference: 0.7, mass: 0.42 },
+      3,
+    ),
     { at: { x: 0, y: 0.1, z: 3 }, yaw: 0 },
   );
   const { state } = await standingPerformanceState([ball]);
@@ -183,3 +179,13 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
       vclose(planned.frame.position, free, 1e-9),
   );
 }
+
+/** The launch's film second, inside the launcher's first one-second action. */
+const LAUNCH: number = 0.5;
+
+/** The ball's speed, metres per second: fast enough to drop 1.2 mm per 0.1 m. */
+const SPEED: number = 20;
+/** How far before the hand the ball starts, and past it it is read, metres. */
+const RUN: number = 1;
+
+const PAST: number = 0.3;

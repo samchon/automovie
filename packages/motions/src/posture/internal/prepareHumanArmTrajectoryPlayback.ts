@@ -4,10 +4,10 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { prepareHumanArmBranch } from "./prepareHumanArmBranch";
-import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
-import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
+import { prepareHumanArmBranch } from "./prepareHumanArmBranch";
+import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
 
 /*
  * One arm's reader of a trajectory's knots: the arm at any second, the knots'

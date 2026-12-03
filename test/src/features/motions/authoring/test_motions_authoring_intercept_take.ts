@@ -43,14 +43,6 @@ import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
 
-type Instant = "approach" | "intercept" | "start" | "end";
-
-const OFFSET: number = 2;
-const RELEASE: number = 0.45;
-const CONTACT: number = 0.8;
-const TAIL: number = 0.6;
-const SPEED: number = 0.3;
-
 /**
  * Take a tennis ball in a rotated frame from the original spherical launch.
  *
@@ -277,30 +269,49 @@ export async function test_motions_authoring_intercept_take(): Promise<void> {
   assert.equal(work.length, completed);
 
   assert.throws(
-    () => AutoMovieMotionHumanIntercept.take(context, {
-      ...props, meeting: { ...meeting, time: CONTACT + 0.001 },
-    }),
+    () =>
+      AutoMovieMotionHumanIntercept.take(context, {
+        ...props,
+        meeting: { ...meeting, time: CONTACT + 0.001 },
+      }),
     refusal("parameter", "at"),
   );
   assert.throws(
-    () => AutoMovieMotionHumanIntercept.take(
-      { ...context, entry: { ...context.entry, holds: { right: "another-ball" } } },
-      props,
-    ),
+    () =>
+      AutoMovieMotionHumanIntercept.take(
+        {
+          ...context,
+          entry: { ...context.entry, holds: { right: "another-ball" } },
+        },
+        props,
+      ),
     refusal("channel", "sides[0]"),
   );
   assert.throws(
-    () => AutoMovieMotionHumanIntercept.take(context, { ...props, sides: ["left", "right"] }),
+    () =>
+      AutoMovieMotionHumanIntercept.take(context, {
+        ...props,
+        sides: ["left", "right"],
+      }),
     refusal("affordance", "prop"),
   );
   assert.throws(
-    () => AutoMovieMotionHumanIntercept.take(
-      { ...context, prop: () => ({ ...reader, frame: () => reseated }) },
-      props,
-    ),
+    () =>
+      AutoMovieMotionHumanIntercept.take(
+        { ...context, prop: () => ({ ...reader, frame: () => reseated }) },
+        props,
+      ),
     refusal("reach", "prop"),
   );
 }
+
+type Instant = "approach" | "intercept" | "start" | "end";
+const OFFSET: number = 2;
+const RELEASE: number = 0.45;
+const CONTACT: number = 0.8;
+const TAIL: number = 0.6;
+
+const SPEED: number = 0.3;
 
 /** Match a refusal by its public fields. */
 function refusal(

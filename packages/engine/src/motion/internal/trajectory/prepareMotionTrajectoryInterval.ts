@@ -42,4 +42,3 @@ export namespace prepareMotionTrajectoryInterval {
     u: number;
   }
 }
-

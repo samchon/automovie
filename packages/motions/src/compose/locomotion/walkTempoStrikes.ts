@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
 } from "@automovie/interface";
+
 import type { IWalkTempoStrike } from "./IWalkTempoStrike";
 
 /*

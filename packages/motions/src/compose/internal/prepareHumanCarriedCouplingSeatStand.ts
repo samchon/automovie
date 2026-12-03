@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -29,12 +32,11 @@ export function prepareHumanCarriedCouplingSeatStand(): (
     return {
       rotation,
       position: humanCarriedCouplingSeatMean(
-        seats.map(
-          (seat: IPlacedSeat): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.subtract(
-              seat.placed,
-              AutoMovieEngineQuaternion.rotateVector(rotation, seat.point),
-            ),
+        seats.map((seat: IPlacedSeat): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.subtract(
+            seat.placed,
+            AutoMovieEngineQuaternion.rotateVector(rotation, seat.point),
+          ),
         ),
       ),
     };

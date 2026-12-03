@@ -13,5 +13,12 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The sum of squares of the nonzero case is 169, whose square root is 13.
  */
 export function test_recovery_internal_len(): void {
-  TestValidator.equals("lengths", [AutoMovieRecoveryGeometry.len([3, 4, 12]), AutoMovieRecoveryGeometry.len([0, 0, 0])], [13, 0]);
+  TestValidator.equals(
+    "lengths",
+    [
+      AutoMovieRecoveryGeometry.len([3, 4, 12]),
+      AutoMovieRecoveryGeometry.len([0, 0, 0]),
+    ],
+    [13, 0],
+  );
 }

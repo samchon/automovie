@@ -17,8 +17,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Turn over while lying. The body turns about its own long axis
@@ -89,7 +89,12 @@ export function turnOver(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanTurnOver = context.params;
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 0, 0, "s");
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+    "hold",
+    p.hold ?? 0,
+    0,
+    "s",
+  );
   if (context.entry.base.kind !== "lying")
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -99,7 +104,9 @@ export function turnOver(
       fix: "lie down first",
     });
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const from: IAutoMovieMotionHumanPose.ILying = AutoMovieMotionHumanPose.lain(entry);
+  const from: IAutoMovieMotionHumanPose.ILying = AutoMovieMotionHumanPose.lain(
+    entry,
+  );
   const delta: number = toward(from.turn, TURNS[p.to], p.via ?? "left") - from.turn;
   const quarters: number = Math.max(1, Math.ceil(Math.abs(delta) / 90 - 1e-6));
   const instants: string[] = Array.from(

@@ -5,8 +5,9 @@ import type {
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
-import { AutoMovieEngineViewSection } from "./AutoMovieEngineViewSection";
+
 import { AutoMovieEngineViewOutlineRead } from "./AutoMovieEngineViewOutlineRead";
+import { AutoMovieEngineViewSection } from "./AutoMovieEngineViewSection";
 
 /**
  * Original scalar values and qualified physical jets for native view

@@ -24,27 +24,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { HumanBall } from "../../ballStrike/internal/HumanBall";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
 import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareThrowObjectCurve } from "../../throwing/internal/prepareThrowObjectCurve";
 import { prepareAdmitPuckContact } from "./prepareAdmitPuckContact";
 import { stickBallClock } from "./stickBallClock";
 import { stickBallModel } from "./stickBallModel";
 import { stickBallPoint } from "./stickBallPoint";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * A hockey blade push or a lacrosse pocket exchange. The carrier owns the foot

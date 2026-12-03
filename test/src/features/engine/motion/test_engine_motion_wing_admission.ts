@@ -39,7 +39,10 @@ export function test_engine_motion_wing_admission(): void {
   requireRefusal({ duty: 1.01 }, "duty", "duty");
   requireRefusal({ mode: "flapBound", duty: 0 }, "duty", "duty");
   const bound = AutoMovieEngineMotionWing.prepare({
-    ...props, mode: "flapBound", frequency: 2, duty: 0.5,
+    ...props,
+    mode: "flapBound",
+    frequency: 2,
+    duty: 0.5,
   });
   TestValidator.predicate(
     "bounding spreads on the downstroke and holds the completed upstroke folded",

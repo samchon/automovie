@@ -22,7 +22,10 @@ export function frameHumanLimbPose(
     root: {
       ...pose.root,
       translation: frameHumanLimbPoint(frame, pose.root.translation),
-      rotation: AutoMovieEngineQuaternion.multiply(frame.into, pose.root.rotation),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        frame.into,
+        pose.root.rotation,
+      ),
     },
   };
 }

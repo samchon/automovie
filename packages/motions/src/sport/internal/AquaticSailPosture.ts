@@ -19,13 +19,13 @@ import type {
 
 import { prepareUnloadedFoot } from "../../carrier/internal/prepareUnloadedFoot";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
 import { AquaticSailBounds } from "./AquaticSailBounds";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
  * The tack's posture by time: the crew crouched below the boom or standing back

@@ -13,15 +13,6 @@ import { PartConicTypes as T } from "./PartConicTypes";
 
 /** Read source bone metadata and one original family per part, then validate exact native midplanes. */
 export namespace PartConicInput {
-  /** Original station wrapper; all frame vectors are full-precision saved values. */
-  interface Station {
-    station: number;
-    originMm: T.V;
-    u: T.V;
-    v: T.V;
-    normal: T.V;
-    loops: { kind: string; curve: C.Curve; quality: { status: string } }[];
-  }
   /** Load and validate two original source-bone intervals without reading generated Human geometry. */
   export async function load(root: string): Promise<T.Input> {
     const started: number = performance.now();
@@ -275,20 +266,6 @@ export namespace PartConicInput {
       }, 0) / 2
     );
   }
-  /** Exact-ray parity selects the cut enclosing the registered bone point, independently of other sliced limbs. */
-  function contains(points: readonly T.P[]): boolean {
-    let inside: boolean = false;
-    for (let i: number = 0; i < points.length; ++i) {
-      const a: T.P = points[i]!;
-      const b: T.P = points[(i + 1) % points.length]!;
-      if (
-        a[1] > 0 !== b[1] > 0 &&
-        0 < a[0] + ((b[0] - a[0]) * -a[1]) / (b[1] - a[1])
-      )
-        inside = !inside;
-    }
-    return inside;
-  }
   /** Dot product in the fixed registered world frame. */
   export function dot(a: T.V, b: T.V): number {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -308,5 +285,28 @@ export namespace PartConicInput {
       a[2] * b[0] - a[0] * b[2],
       a[0] * b[1] - a[1] * b[0],
     ];
+  }
+  /** Original station wrapper; all frame vectors are full-precision saved values. */
+  interface Station {
+    station: number;
+    originMm: T.V;
+    u: T.V;
+    v: T.V;
+    normal: T.V;
+    loops: { kind: string; curve: C.Curve; quality: { status: string } }[];
+  }
+  /** Exact-ray parity selects the cut enclosing the registered bone point, independently of other sliced limbs. */
+  function contains(points: readonly T.P[]): boolean {
+    let inside: boolean = false;
+    for (let i: number = 0; i < points.length; ++i) {
+      const a: T.P = points[i]!;
+      const b: T.P = points[(i + 1) % points.length]!;
+      if (
+        a[1] > 0 !== b[1] > 0 &&
+        0 < a[0] + ((b[0] - a[0]) * -a[1]) / (b[1] - a[1])
+      )
+        inside = !inside;
+    }
+    return inside;
   }
 }

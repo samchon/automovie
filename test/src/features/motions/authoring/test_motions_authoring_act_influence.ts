@@ -38,17 +38,32 @@ export async function test_motions_authoring_act_influence(): Promise<void> {
     ],
   });
   const base = preparedMotion.part({
-    tracks: [{
-      type: "joint", bone: "neck", start: 0, end: 2, blend: "replace",
-      angles: preparedCurve.held(20, 0, 0),
-    }],
+    tracks: [
+      {
+        type: "joint",
+        bone: "neck",
+        start: 0,
+        end: 2,
+        blend: "replace",
+        angles: preparedCurve.held(20, 0, 0),
+      },
+    ],
   });
   function neck(peak: number) {
     const added = AutoMovieMotionHumanPose.add(context, {
-      phases, start: "move", end: "rest", rise: 0.25, fall: 0.25, peak,
+      phases,
+      start: "move",
+      end: "rest",
+      rise: 0.25,
+      fall: 0.25,
+      peak,
       angles: { neck: [10, 0, 0] },
     });
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [added] });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [added],
+    });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time: number) => read(time, []).joints.neck![0];
   }
@@ -58,7 +73,10 @@ export async function test_motions_authoring_act_influence(): Promise<void> {
   for (let i = 0; i < 960; ++i) {
     const time = i / 480;
     const value = moving(time);
-    TestValidator.predicate("zero influence preserves the base", nclose(quiet(time), 20, 1e-9));
+    TestValidator.predicate(
+      "zero influence preserves the base",
+      nclose(quiet(time), 20, 1e-9),
+    );
     if (time <= 0.5 || time >= 1.5)
       TestValidator.predicate("outside the window the base holds", nclose(value, 20, 1e-9));
     else if (time >= 0.75 && time <= 1.25)

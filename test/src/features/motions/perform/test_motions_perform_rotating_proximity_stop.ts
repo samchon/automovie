@@ -56,7 +56,9 @@ export async function test_motions_perform_rotating_proximity_stop(): Promise<vo
   });
   const freeSeat = proximityDisplayFixture.seat(free, actor.subject);
   const origin: IAutoMovieVector3 = freeSeat(0);
-  const pivot: IAutoMovieVector3 = free.pose(actor.subject)(0).root!.translation;
+  const pivot: IAutoMovieVector3 = free.pose(actor.subject)(
+    0,
+  ).root!.translation;
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     origin,
     pivot,

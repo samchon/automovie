@@ -7,5 +7,10 @@ export function graspPlacement(
   tilt: number,
   wrist: IAutoMovieMotionHumanHand.IWrist,
 ): IHumanGraspPlacement {
-  return { turn, tilt, wrist, preference: 0.01 * (Math.abs(turn) + Math.abs(tilt)) };
+  return {
+    turn,
+    tilt,
+    wrist,
+    preference: 0.01 * (Math.abs(turn) + Math.abs(tilt)),
+  };
 }

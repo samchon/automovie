@@ -25,7 +25,10 @@ import { motionActionContext } from "../../internal/motionActionContext";
  */
 export async function test_motions_exercise_trampoline_template_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const height: number = standing.entry.feet.left.ankle.y -
     body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
   const params: IAutoMovieMotionHumanFlight.IBed = {
@@ -37,14 +40,16 @@ export async function test_motions_exercise_trampoline_template_plan(): Promise<
     count: 2,
   };
   const entry = {
-    props: [{
-      subject: "bed",
-      frame: {
-        position: { x: 0, y: height, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
+    props: [
+      {
+        subject: "bed",
+        frame: {
+          position: { x: 0, y: height, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        points: {},
       },
-      points: {},
-    }],
+    ],
   };
   const staged = motionActionContext(body, params, entry);
   const { duration }: IAutoMovieMotionHumanFlight.IBounced =
@@ -56,13 +61,19 @@ export async function test_motions_exercise_trampoline_template_plan(): Promise<
   assert.equal(plan.decisive, "relax");
   assert.equal(plan.events.find(({ name }) => name === "relax")?.time, seconds);
   assert.equal(plan.end, seconds);
-  const flights = plan.events.filter(({ name }) => /^(takeoff|apex|touchdown)/.test(name));
-  assert.deepEqual(flights.map(({ name }) => name), [
-    "takeoff0", "apex0", "touchdown0", "takeoff1", "apex1", "touchdown1",
-  ]);
+  const flights = plan.events.filter(({ name }) =>
+    /^(takeoff|apex|touchdown)/.test(name),
+  );
+  assert.deepEqual(
+    flights.map(({ name }) => name),
+    ["takeoff0", "apex0", "touchdown0", "takeoff1", "apex1", "touchdown1"],
+  );
   assert.ok(flights.at(-1)!.time < seconds);
   assert.deepEqual(
-    plan.contacts.filter(({ end }) => end === 1).map(({ part, support }) => [part, support]),
+    plan.contacts.filter(({ end }) => end === 1).map(({ part, support }) => [
+      part,
+      support,
+    ]),
     [
       ["leftFoot", { kind: "prop", subject: "bed" }],
       ["rightFoot", { kind: "prop", subject: "bed" }],

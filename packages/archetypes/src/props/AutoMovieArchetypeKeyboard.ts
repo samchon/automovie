@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 import { KeyboardHardware } from "./internal/KeyboardHardware";
 import { KeyboardRecipe } from "./internal/KeyboardRecipe";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { createLaptop } from "./internal/createLaptop";
 
 /** Public operations for Auto Movie Archetype Keyboard. */

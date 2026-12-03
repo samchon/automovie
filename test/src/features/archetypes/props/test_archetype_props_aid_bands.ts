@@ -9,15 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** BLUNT's stick umbrellas. */
-const BLUNT: string = "BLUNT Classic and Exec";
-
-/** Provita's infusion stand. */
-const PROVITA: string = "Provita I-PRE003 / I-PRE013";
-
-/** Drive Medical's cane and walker. */
-const DRIVE: string = "Drive Medical offset cane and walker 10210-1";
-
 /**
  * Umbrellas and walking aids stay inside their cited dimensions for every seed,
  * measured on the produced thing, and an umbrella's canopy is there only when
@@ -266,3 +257,12 @@ export function test_archetype_props_aid_bands(): void {
   }
   TestValidator.equals("umbrellas and aids stay in their bands", findings, []);
 }
+
+/** BLUNT's stick umbrellas. */
+const BLUNT: string = "BLUNT Classic and Exec";
+
+/** Provita's infusion stand. */
+const PROVITA: string = "Provita I-PRE003 / I-PRE013";
+
+/** Drive Medical's cane and walker. */
+const DRIVE: string = "Drive Medical offset cane and walker 10210-1";

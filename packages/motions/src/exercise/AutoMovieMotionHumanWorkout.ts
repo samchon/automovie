@@ -351,7 +351,12 @@ export namespace AutoMovieMotionHumanWorkout {
       phases: [
         {
           name: "settle",
-          length: AutoMovieMotionHumanRefusal.Bound.above("approach", approach, 0, "s"),
+          length: AutoMovieMotionHumanRefusal.Bound.above(
+            "approach",
+            approach,
+            0,
+            "s",
+          ),
           event: false,
           fixed: true,
         },
@@ -369,10 +374,19 @@ export namespace AutoMovieMotionHumanWorkout {
       base: AutoMovieMotionHumanBase.support(context, {
         phases,
         contacts: [
-          { effector: { type: "hand", side: "left", surface: "palm" }, target: palms.left },
-          { effector: { type: "hand", side: "right", surface: "palm" }, target: palms.right },
+          {
+            effector: { type: "hand", side: "left", surface: "palm" },
+            target: palms.left,
+          },
+          {
+            effector: { type: "hand", side: "right", surface: "palm" },
+            target: palms.right,
+          },
           { effector: { type: "foot", side: "left", point }, target: feet.left },
-          { effector: { type: "foot", side: "right", point }, target: feet.right },
+          {
+            effector: { type: "foot", side: "right", point },
+            target: feet.right,
+          },
         ],
         ends: "leaning",
       }),
@@ -446,8 +460,20 @@ const DANCE: Readonly<Record<
   AutoMovieMotionHumanWorkout.IDance["kind"],
   IAutoMovieMotionHumanFoot.IPattern<string>["pattern"]
 >> = {
-  stepTouch: [[true, -1, 0], [false, -1, 0], [false, 0, 0], [true, 0, 0]],
-  boxStep: [[true, 0, 1], [false, 1, 1], [true, 1, 1], [false, 1, 0], [true, 0, 0], [false, 0, 0]],
+  stepTouch: [
+    [true, -1, 0],
+    [false, -1, 0],
+    [false, 0, 0],
+    [true, 0, 0],
+  ],
+  boxStep: [
+    [true, 0, 1],
+    [false, 1, 1],
+    [true, 1, 1],
+    [false, 1, 0],
+    [true, 0, 0],
+    [false, 0, 0],
+  ],
 };
 
 const UPPER_BODY: readonly AutoMovieMotionHumanChannel[] = [
@@ -457,7 +483,12 @@ const UPPER_BODY: readonly AutoMovieMotionHumanChannel[] = [
 ];
 const BOTH_FEET: readonly AutoMovieHumanSide[] = ["left", "right"];
 const RELAX_CUT: readonly IAutoMovieMotionHumanInterruptRow[] = [
-  { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"] },
+  {
+    window: { start: "relax", end: 1 },
+    kind: "inertialize",
+    entry: 0,
+    keep: ["stanceFoot"],
+  },
 ];
 const STANDING_CUTS: IAutoMovieMotionHumanPreparedCuts = {
   stand: RELAX_CUT,
@@ -507,7 +538,13 @@ function pitched(
   neck: number,
   joints: IAutoMovieMotionHumanJoints.Angles,
 ): IAutoMovieMotionHumanExerciseKey.IKey {
-  return { yaw: 0, pitch, roll: 0, lift: 0, joints: { neck: [neck, 0, 0], ...joints } };
+  return {
+    yaw: 0,
+    pitch,
+    roll: 0,
+    lift: 0,
+    joints: { neck: [neck, 0, 0], ...joints },
+  };
 }
 
 /** State the first beat and the two arrivals of a reciprocating row. */
@@ -532,7 +569,10 @@ const REST: IAutoMovieMotionHumanExerciseKey.IKey = upright({});
 const SQUAT_RACK: IAutoMovieMotionHumanJoints.Angles = arms([20, 60, 0], 140);
 const FRONT_RACK: IAutoMovieMotionHumanJoints.Angles = arms([85, 5, 0], 145);
 const GOBLET_RACK: IAutoMovieMotionHumanJoints.Angles = arms([35, 5, 0], 135);
-const GOOD_MORNING_RACK: IAutoMovieMotionHumanJoints.Angles = arms([20, 80, 0], 140);
+const GOOD_MORNING_RACK: IAutoMovieMotionHumanJoints.Angles = arms(
+  [20, 80, 0],
+  140,
+);
 const ROCK_ARMS: IAutoMovieMotionHumanJoints.Angles = arms([20, 15, 0], 70);
 const CHEST_STRETCH: IAutoMovieMotionHumanExerciseKey.IKey = upright({
   chest: [-10, 0, 0],

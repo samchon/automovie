@@ -12,12 +12,12 @@ import type { IHumanPathParameterizationTimed } from "./IHumanPathParameterizati
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 import { floorHumanKnotTiming } from "./floorHumanKnotTiming";
-import { prepareHumanKnotTimingExcess } from "./prepareHumanKnotTimingExcess";
-import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
-import { prepareHumanQuinticSegmentState } from "./prepareHumanQuinticSegmentState";
 import { parametrizeHumanPath } from "./parametrizeHumanPath";
+import { prepareHumanKnotTimingExcess } from "./prepareHumanKnotTimingExcess";
+import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
+import { prepareHumanQuinticSegmentState } from "./prepareHumanQuinticSegmentState";
 import { timeHumanPath } from "./timeHumanPath";
 
 /*
@@ -100,7 +100,9 @@ export function parametrizeHumanKnots(
       ),
     );
   const at = prepareHumanLastAtOrBelow(stations, path.length - 1);
-  const states = path.map((segment) => prepareHumanQuinticSegmentState(segment));
+  const states = path.map((segment) =>
+    prepareHumanQuinticSegmentState(segment),
+  );
   const excess = path.map(prepareHumanKnotTimingExcess);
   function curve(s: number): IHumanQuinticSegmentState {
     const j: number = at(s);

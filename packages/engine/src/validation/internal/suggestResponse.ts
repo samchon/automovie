@@ -1,14 +1,15 @@
 import {
-  type IAutoMovieCollisionResponse,
   IAutoMovieVector3,
+  type IAutoMovieCollisionResponse,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { FALLBACK_NORMAL } from "./FALLBACK_NORMAL";
-import { impactBody } from "./impactBody";
 import type { IPenetration } from "./IPenetration";
 import type { ISuggestResponseProps } from "./ISuggestResponseProps";
+import { impactBody } from "./impactBody";
 import { velocity } from "./velocity";
 
 export function suggestResponse(

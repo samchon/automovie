@@ -5,9 +5,6 @@ import { TestValidator } from "@nestia/e2e";
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
 
-/** A millimetre, the tolerance of #3368 for a placed contact. */
-const MM: number = 1e-3;
-
 /**
  * Ice hockey sticks, field hockey sticks and cricket bats stand at their rules'
  * limits, gripped along their shafts and striking with their faces.
@@ -116,3 +113,6 @@ export function test_archetype_sticks(): void {
   }
   TestValidator.equals("sticks and bats stand at their rules", findings, []);
 }
+
+/** A millimetre, the tolerance of #3368 for a placed contact. */
+const MM: number = 1e-3;

@@ -97,10 +97,14 @@ export function test_engine_physics_physical_icp_planner_cmps(): void {
     x: 0.3,
     z: 0.2,
   });
-  near("chicken 0.25", cmps.prepareBetween(left, { ...p, chicken: 0.25 })(right), {
-    x: 0.075,
-    z: 0.05,
-  });
+  near(
+    "chicken 0.25",
+    cmps.prepareBetween(left, { ...p, chicken: 0.25 })(right),
+    {
+      x: 0.075,
+      z: 0.05,
+    },
+  );
 
   // 6. A point foot.
   near(

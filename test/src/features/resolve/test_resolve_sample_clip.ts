@@ -3,8 +3,8 @@ import {
   AutoMovieMotionLoop,
   IAutoMovieChannel,
   IAutoMovieClip,
-  type IAutoMovieSampledChannel,
   IAutoMovieTrack,
+  type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -24,41 +24,6 @@ const PTR: IAutoMovieChannel = {
   pointer: "/x",
   valueType: "scalar",
 };
-
-function track(
-  channel: IAutoMovieChannel,
-  times: number[],
-  values: number[],
-  interpolation: IAutoMovieTrack["interpolation"],
-): IAutoMovieTrack {
-  return { channel, times, values, interpolation };
-}
-
-function clip(
-  tracks: IAutoMovieTrack[],
-  duration: number,
-  loop: AutoMovieMotionLoop = "none",
-): IAutoMovieClip {
-  return { id: "c", name: null, duration, loop, tracks };
-}
-
-function val(
-  clip: AutoMovieEngineSequence.ISampleClip,
-  t: number,
-  key: string,
-): number[] {
-  const hit: IAutoMovieSampledChannel | undefined =
-    clip.sample(t)[clip.keys.indexOf(key)];
-  if (hit === undefined) throw new Error(`${key} missing`);
-  return hit.value;
-}
-
-function close(a: number[], b: number[], eps: number = 1e-6): boolean {
-  return (
-    a.length === b.length &&
-    a.every((v: number, i: number): boolean => nclose(v, b[i]!, eps))
-  );
-}
 
 /**
  * Sample existing linear, step and cubic tracks across scalar, vector,
@@ -497,5 +462,40 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "negative nonlooping seconds hold the first key",
     close(val(held, -1.5, translation), [-extreme, extreme, 0], 0),
+  );
+}
+
+function track(
+  channel: IAutoMovieChannel,
+  times: number[],
+  values: number[],
+  interpolation: IAutoMovieTrack["interpolation"],
+): IAutoMovieTrack {
+  return { channel, times, values, interpolation };
+}
+
+function clip(
+  tracks: IAutoMovieTrack[],
+  duration: number,
+  loop: AutoMovieMotionLoop = "none",
+): IAutoMovieClip {
+  return { id: "c", name: null, duration, loop, tracks };
+}
+
+function val(
+  clip: AutoMovieEngineSequence.ISampleClip,
+  t: number,
+  key: string,
+): number[] {
+  const hit: IAutoMovieSampledChannel | undefined =
+    clip.sample(t)[clip.keys.indexOf(key)];
+  if (hit === undefined) throw new Error(`${key} missing`);
+  return hit.value;
+}
+
+function close(a: number[], b: number[], eps: number = 1e-6): boolean {
+  return (
+    a.length === b.length &&
+    a.every((v: number, i: number): boolean => nclose(v, b[i]!, eps))
   );
 }

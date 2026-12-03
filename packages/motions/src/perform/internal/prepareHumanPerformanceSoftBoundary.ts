@@ -1,9 +1,27 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanObject, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieSoftAnchor, IAutoMovieSoftAnchorBinding, IAutoMovieSoftBodyBoundarySample, IAutoMovieSoftBodyResolvedCapsule, IAutoMovieSoftCollider, IAutoMovieSoftColliderBodyCapsule, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSoftAnchor,
+  IAutoMovieSoftAnchorBinding,
+  IAutoMovieSoftBodyBoundarySample,
+  IAutoMovieSoftBodyResolvedCapsule,
+  IAutoMovieSoftCollider,
+  IAutoMovieSoftColliderBodyCapsule,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import type { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
 import { HumanPerformanceSoftBoundary } from "./HumanPerformanceSoftBoundary";
 import { placeHumanSoftBoundaryAnchor as place } from "./placeHumanSoftBoundaryAnchor";
+import type { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
 
 /*
  * Sample each fixed boundary once. Each integration span supplies its
@@ -86,7 +104,9 @@ export function prepareHumanPerformanceSoftBoundary(
           particle,
           binding,
         );
-        const target: IAutoMovieVector3 | undefined = handoff?.targets.get(particle);
+        const target: IAutoMovieVector3 | undefined = handoff?.targets.get(
+          particle,
+        );
         const samples: IPlaced[] = [];
         if (target === undefined || handoff === undefined)
           read = (k, t, spanEnds) => (samples[k] ??= prior(k, t, spanEnds));

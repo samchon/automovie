@@ -1,4 +1,8 @@
-import { AutoMovieArchetypePadelCourt, AutoMovieArchetypeSquashCourt, AutoMovieArchetypeTableTennisTable } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypePadelCourt,
+  AutoMovieArchetypeSquashCourt,
+  AutoMovieArchetypeTableTennisTable,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

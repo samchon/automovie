@@ -56,11 +56,17 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_step_follow_timed_link(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const leader = motionActionContext(body, {}, { subject: "leader", offset: 8 });
-  const leaderPhases = AutoMovieMotionHumanPhases.sequence(leader, { phases: [
-    { name: "wait", length: 0.5, fixed: true },
-    { name: "walk", length: 3, fixed: true },
-  ] });
+  const leader = motionActionContext(
+    body,
+    {},
+    { subject: "leader", offset: 8 },
+  );
+  const leaderPhases = AutoMovieMotionHumanPhases.sequence(leader, {
+    phases: [
+      { name: "wait", length: 0.5, fixed: true },
+      { name: "walk", length: 3, fixed: true },
+    ],
+  });
   const leaderBase = AutoMovieMotionHumanStep.locomote(leader, {
     phases: leaderPhases,
     mode: "walk",
@@ -77,24 +83,44 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
   const arm = AutoMovieMotionHumanPose.keys(leader, {
     phases: leaderPhases,
     channels: ["leftArm"],
-    keys: [{ time: "start", posture: raised }, { time: "end", posture: raised }],
+    keys: [
+      { time: "start", posture: raised },
+      { time: "end", posture: raised },
+    ],
   });
   const leaderMotion = AutoMovieMotionHumanAuthoring.prepare(leader, {
-    phases: leaderPhases, base: leaderBase, parts: [arm],
+    phases: leaderPhases,
+    base: leaderBase,
+    parts: [arm],
   });
   const placed: IAutoMovieMotionHumanPlacedAction = {
-    subject: leader.subject, name: "walk", family: "walk", params: {},
-    motion: leaderMotion, offset: leader.offset, entryTime: leader.offset,
+    subject: leader.subject,
+    name: "walk",
+    family: "walk",
+    params: {},
+    motion: leaderMotion,
+    offset: leader.offset,
+    entryTime: leader.offset,
     end: leader.offset + leaderMotion.end,
   };
-  const readLeader = AutoMovieMotionHumanEvaluator.prepareRead(body, leaderMotion);
+  const readLeader = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    leaderMotion,
+  );
   const display = motionActionContext.prepareDisplay(body);
   function leaderAt(t: number): IAutoMovieMotionHumanPosture {
-    return readLeader(Math.min(t, leaderMotion.end - 1e-9), [], undefined, leader.entry.posture);
+    return readLeader(
+      Math.min(t, leaderMotion.end - 1e-9),
+      [],
+      undefined,
+      leader.entry.posture,
+    );
   }
   function palm(at: IAutoMovieMotionHumanPosture, side: "left" | "right"): IAutoMovieVector3 {
     const bone = display(at).bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-    const region: "palmLeft" | "palmRight" = side === "left" ? "palmLeft" : "palmRight";
+    const region: "palmLeft" | "palmRight" = side === "left"
+      ? "palmLeft"
+      : "palmRight";
     return AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.bone(bone))(
       body.surfaces.regions[region].point,
     );
@@ -108,31 +134,57 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
     across: number,
     ahead: number,
   ): IAutoMovieMotionHumanActionContext {
-    return motionActionContext(body, {}, {
-      subject: "follower",
-      offset: 8.25,
-      at: {
-        x: target.x - restShoulder.x + outside * across,
-        y: 0,
-        z: target.z - restShoulder.z + ahead,
+    return motionActionContext(
+      body,
+      {},
+      {
+        subject: "follower",
+        offset: 8.25,
+        at: {
+          x: target.x - restShoulder.x + outside * across,
+          y: 0,
+          z: target.z - restShoulder.z + ahead,
+        },
+        actions: { walk: placed },
+        partners: [
+          {
+            subject: leader.subject,
+            body,
+            plan: {
+              end: placed.end,
+              events: [],
+              contacts: [],
+              posture: (film: number): IAutoMovieMotionHumanPosture =>
+                leaderAt(film - leader.offset),
+            },
+          },
+        ],
       },
-      actions: { walk: placed },
-      partners: [{ subject: leader.subject, body, plan: {
-        end: placed.end, events: [], contacts: [],
-        posture: (film: number): IAutoMovieMotionHumanPosture => leaderAt(film - leader.offset),
-      } }],
-    });
+    );
   }
   const follower: IAutoMovieMotionHumanActionContext = followerAt(0.09, 0.025);
   const delay: number = 0.125;
-  const phases = AutoMovieMotionHumanPhases.sequence(follower, { phases: [
-    { name: "wait", length: 0.25, fixed: true },
-    { name: "link", length: 3, fixed: true },
-    { name: "settle", length: 0.5, fixed: true },
-  ] });
+  const phases = AutoMovieMotionHumanPhases.sequence(follower, {
+    phases: [
+      { name: "wait", length: 0.25, fixed: true },
+      { name: "link", length: 3, fixed: true },
+      { name: "settle", length: 0.5, fixed: true },
+    ],
+  });
   const props = {
-    phases, partner: leader.subject, anchor: "walk", delay, role: "follow", start: "link",
-    holds: [{ kind: "bear", effector: { type: "hand", side: "right" }, on: { type: "site", site: "palmLeft" } }],
+    phases,
+    partner: leader.subject,
+    anchor: "walk",
+    delay,
+    role: "follow",
+    start: "link",
+    holds: [
+      {
+        kind: "bear",
+        effector: { type: "hand", side: "right" },
+        on: { type: "site", site: "palmLeft" },
+      },
+    ],
   } as const;
   const beyond = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanMeeting.link(followerAt(0.18, -0.12), props),
@@ -194,11 +246,20 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
     },
   });
   const linked = AutoMovieMotionHumanAuthoring.over(follower, [approach]);
-  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanMeeting.link(linked, props);
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanMeeting.link(
+    linked,
+    props,
+  );
   const base = AutoMovieMotionHumanBase.entered(follower, { phases });
-  const motion = AutoMovieMotionHumanAuthoring.prepare(follower, { phases, base, parts: [approach, part] });
+  const motion = AutoMovieMotionHumanAuthoring.prepare(follower, {
+    phases,
+    base,
+    parts: [approach, part],
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-  const frames = motion.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(follower, { target }));
+  const frames = motion.inputs.map(({ target }) =>
+    AutoMovieMotionHumanFrame.prepareSample(follower, { target }),
+  );
   const marks: readonly IAutoMovieMotionEvent[] = leaderMotion.events.filter(
     ({ name }): boolean => /(?:ToeOff|HeelStrike)\d+$/.test(name),
   );
@@ -210,7 +271,10 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
       ),
     )),
   );
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(follower.entry.posture.root, leaderOpening.root);
+  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    follower.entry.posture.root,
+    leaderOpening.root,
+  );
   const footfalls: readonly number[] = marks.flatMap(({ time }): number[] => {
     const local: number = time + leader.offset - follower.offset;
     return [local, local + delay];
@@ -231,87 +295,173 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
     );
   }
   for (const t of [2.4, 0.29, 1.4, 3.5, 0.42, phases.end, 1.4]) {
-    const at: IAutoMovieMotionHumanPosture = read(t, frames.map((frame) => frame(t)), undefined, follower.entry.posture);
-    const leaderTime: number = t + follower.offset - leader.offset;
-    const source: IAutoMovieMotionHumanPosture = leaderAt(Math.max(0.5, leaderTime - delay));
-    TestValidator.predicate(`the stance follows the delayed root at ${t} s`,
-      vclose(at.root, AutoMovieEngineVector3.add(source.root, shift), AutoMovieEngineFilmTolerance.REFINEMENT),
+    const at: IAutoMovieMotionHumanPosture = read(
+      t,
+      frames.map((frame) => frame(t)),
+      undefined,
+      follower.entry.posture,
     );
-    TestValidator.predicate(`the palm stays on the current leader at ${t} s`,
-      vclose(palm(at, "right"), palm(leaderAt(leaderTime), "left"), AutoMovieEngineFilmTolerance.SITE),
+    const leaderTime: number = t + follower.offset - leader.offset;
+    const source: IAutoMovieMotionHumanPosture = leaderAt(
+      Math.max(0.5, leaderTime - delay),
+    );
+    TestValidator.predicate(
+      `the stance follows the delayed root at ${t} s`,
+      vclose(
+        at.root,
+        AutoMovieEngineVector3.add(source.root, shift),
+        AutoMovieEngineFilmTolerance.REFINEMENT,
+      ),
+    );
+    TestValidator.predicate(
+      `the palm stays on the current leader at ${t} s`,
+      vclose(
+        palm(at, "right"),
+        palm(leaderAt(leaderTime), "left"),
+        AutoMovieEngineFilmTolerance.SITE,
+      ),
     );
   }
   const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanMeeting.link(linked, { ...props, end: "settle" }),
   );
-  TestValidator.predicate("release must admit the delayed ending plant",
+  TestValidator.predicate(
+    "release must admit the delayed ending plant",
     early?.kind === "parameter" && early.axis === "end",
   );
 
-  const leaderPairedClock = AutoMovieMotionHumanPhases.sequence(leader, { phases: [
-    { name: "wait", length: 0.5, fixed: true },
-    { name: "walk", length: 3, fixed: true },
-    { name: "settle", length: 0.5, fixed: true },
-  ] });
+  const leaderPairedClock = AutoMovieMotionHumanPhases.sequence(leader, {
+    phases: [
+      { name: "wait", length: 0.5, fixed: true },
+      { name: "walk", length: 3, fixed: true },
+      { name: "settle", length: 0.5, fixed: true },
+    ],
+  });
   const pairedWalk = AutoMovieMotionHumanStep.locomote(leader, {
-    phases: leaderPairedClock, mode: "walk", path: [{ x: 0, y: 0, z: 1.25 }],
-    armSwing: 0, start: "walk", end: "settle",
+    phases: leaderPairedClock,
+    mode: "walk",
+    path: [{ x: 0, y: 0, z: 1.25 }],
+    armSwing: 0,
+    start: "walk",
+    end: "settle",
   });
   const pairedArm = AutoMovieMotionHumanPose.keys(leader, {
-    phases: leaderPairedClock, channels: ["leftArm"],
-    keys: [{ time: "start", posture: raised }, { time: "end", posture: raised }],
+    phases: leaderPairedClock,
+    channels: ["leftArm"],
+    keys: [
+      { time: "start", posture: raised },
+      { time: "end", posture: raised },
+    ],
   });
-  const followerPairedClock = AutoMovieMotionHumanPhases.sequence(follower, { phases: [
-    { name: "wait", length: 0.25, fixed: true },
-    { name: "link", length: 0.25, fixed: true },
-    { name: "releaseEarly", length: 2.75, fixed: true },
-    { name: "settle", length: 0.5, fixed: true },
-  ] });
+  const followerPairedClock = AutoMovieMotionHumanPhases.sequence(follower, {
+    phases: [
+      { name: "wait", length: 0.25, fixed: true },
+      { name: "link", length: 0.25, fixed: true },
+      { name: "releaseEarly", length: 2.75, fixed: true },
+      { name: "settle", length: 0.5, fixed: true },
+    ],
+  });
   const preload: number = 0.012;
   const pairInput: IAutoMovieMotionHumanMeeting.ILinkPair<"wait" | "link" | "settle" | "releaseEarly" | "start" | "end"> = {
-    leader: { context: AutoMovieMotionHumanAuthoring.over(leader, [pairedArm]), phases: leaderPairedClock, walk: pairedWalk },
-    follower: { context: linked, phases: followerPairedClock, start: "link", end: "end", holds: props.holds },
+    leader: {
+      context: AutoMovieMotionHumanAuthoring.over(leader, [pairedArm]),
+      phases: leaderPairedClock,
+      walk: pairedWalk,
+    },
+    follower: {
+      context: linked,
+      phases: followerPairedClock,
+      start: "link",
+      end: "end",
+      holds: props.holds,
+    },
     compliance: { delay, frequency: 1, damping: 1 },
     restOffset: { x: shift.x + preload, y: 0, z: shift.z },
   };
-  const tooShort = captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanMeeting.prepareLinkPair({
-    ...pairInput, follower: { ...pairInput.follower, end: "releaseEarly" },
-  }));
-  TestValidator.predicate("compliance refuses a hold shorter than its delayed gait",
+  const tooShort = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanMeeting.prepareLinkPair({
+      ...pairInput,
+      follower: { ...pairInput.follower, end: "releaseEarly" },
+    }),
+  );
+  TestValidator.predicate(
+    "compliance refuses a hold shorter than its delayed gait",
     tooShort?.kind === "parameter" && tooShort.axis === "end",
   );
 
   const pair = AutoMovieMotionHumanMeeting.prepareLinkPair(pairInput);
   const coupledLeader = AutoMovieMotionHumanAuthoring.prepare(leader, {
-    phases: leaderPairedClock, base: AutoMovieMotionHumanMeeting.link(leader, { pair }), parts: [],
+    phases: leaderPairedClock,
+    base: AutoMovieMotionHumanMeeting.link(leader, { pair }),
+    parts: [],
   });
-  const coupledLeaderRead = AutoMovieMotionHumanEvaluator.prepareRead(body, coupledLeader);
+  const coupledLeaderRead = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    coupledLeader,
+  );
   const nominalLeader = AutoMovieMotionHumanAuthoring.prepare(leader, {
-    phases: leaderPairedClock, base: pairedWalk, parts: [pairedArm],
+    phases: leaderPairedClock,
+    base: pairedWalk,
+    parts: [pairedArm],
   });
-  const nominalLeaderRead = AutoMovieMotionHumanEvaluator.prepareRead(body, nominalLeader);
-  const pairedContext = motionActionContext(body, {}, {
-    subject: follower.subject,
-    offset: follower.offset,
-    posture: follower.entry.posture,
-    pose: follower.entry.pose,
-    partners: [{ subject: leader.subject, body, plan: {
-      end: leader.offset + coupledLeader.end, events: [], contacts: [],
-      posture: (film: number): IAutoMovieMotionHumanPosture => coupledLeaderRead(film - leader.offset, [], undefined, leader.entry.posture),
-    } }],
-  });
+  const nominalLeaderRead = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    nominalLeader,
+  );
+  const pairedContext = motionActionContext(
+    body,
+    {},
+    {
+      subject: follower.subject,
+      offset: follower.offset,
+      posture: follower.entry.posture,
+      pose: follower.entry.pose,
+      partners: [
+        {
+          subject: leader.subject,
+          body,
+          plan: {
+            end: leader.offset + coupledLeader.end,
+            events: [],
+            contacts: [],
+            posture: (film: number): IAutoMovieMotionHumanPosture =>
+              coupledLeaderRead(
+                film - leader.offset,
+                [],
+                undefined,
+                leader.entry.posture,
+              ),
+          },
+        },
+      ],
+    },
+  );
   const coupledFollower = AutoMovieMotionHumanAuthoring.prepare(pairedContext, {
-    phases: followerPairedClock, base: AutoMovieMotionHumanMeeting.link(pairedContext, { pair }), parts: [],
+    phases: followerPairedClock,
+    base: AutoMovieMotionHumanMeeting.link(pairedContext, { pair }),
+    parts: [],
   });
-  const coupledFollowerRead = AutoMovieMotionHumanEvaluator.prepareRead(body, coupledFollower);
-  const coupledFrames = coupledFollower.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(pairedContext, { target }));
+  const coupledFollowerRead = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    coupledFollower,
+  );
+  const coupledFrames = coupledFollower.inputs.map(({ target }) =>
+    AutoMovieMotionHumanFrame.prepareSample(pairedContext, { target }),
+  );
   function pairedFollowerAt(t: number): IAutoMovieMotionHumanPosture {
-    return coupledFollowerRead(t, coupledFrames.map((sample) => sample(t)), undefined, follower.entry.posture);
+    return coupledFollowerRead(
+      t,
+      coupledFrames.map((sample) => sample(t)),
+      undefined,
+      follower.entry.posture,
+    );
   }
   function pairedLeaderAt(t: number): IAutoMovieMotionHumanPosture {
     return coupledLeaderRead(t, [], undefined, leader.entry.posture);
   }
-  const coupledMarks = coupledFollower.events.filter(({ name }) => /(?:ToeOff|HeelStrike)\d+$/.test(name));
+  const coupledMarks = coupledFollower.events.filter(({ name }) =>
+    /(?:ToeOff|HeelStrike)\d+$/.test(name),
+  );
   TestValidator.predicate("compliance preserves every toe-off and heel-strike on the delayed clock",
     coupledMarks.length === marks.length && marks.every(({ name, time }) => coupledMarks.some((mark) =>
       name === mark.name && nclose(mark.time + follower.offset, time + leader.offset + delay, 1e-9),
@@ -320,10 +470,20 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
   const angular: number = 2 * Math.PI;
   for (const t of [1.4, 0.25, 0.9, 2.7, followerPairedClock.end, 1.4]) {
     const leadTime: number = t + follower.offset - leader.offset;
-    const before = nominalLeaderRead(leadTime, [], undefined, leader.entry.posture);
+    const before = nominalLeaderRead(
+      leadTime,
+      [],
+      undefined,
+      leader.entry.posture,
+    );
     const after = pairedLeaderAt(leadTime);
     const followerAtTime = pairedFollowerAt(t);
-    const nominalFollow = nominalLeaderRead(Math.max(0.5, leadTime - delay), [], undefined, leader.entry.posture);
+    const nominalFollow = nominalLeaderRead(
+      Math.max(0.5, leadTime - delay),
+      [],
+      undefined,
+      leader.entry.posture,
+    );
     const s = angular * (t - followerPairedClock.time("link"));
     const expected = preload * (1 - (1 + s) * Math.exp(-s)) / 2;
     const first = after.root.x - before.root.x;
@@ -332,17 +492,31 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
       nclose(first, -expected, AutoMovieEngineFilmTolerance.REFINEMENT) &&
       nclose(second, expected, AutoMovieEngineFilmTolerance.REFINEMENT) && nclose(first + second, 0, 1e-8),
     );
-    TestValidator.predicate(`the coupled palms remain joined at ${t} s`,
-      vclose(palm(followerAtTime, "right"), palm(after, "left"), AutoMovieEngineFilmTolerance.SITE),
+    TestValidator.predicate(
+      `the coupled palms remain joined at ${t} s`,
+      vclose(
+        palm(followerAtTime, "right"),
+        palm(after, "left"),
+        AutoMovieEngineFilmTolerance.SITE,
+      ),
     );
     const footError = (original: IAutoMovieMotionHumanPosture, coupled: IAutoMovieMotionHumanPosture, displacement: IAutoMovieVector3): boolean => {
       const originalBones = display(original).bones;
       const coupledBones = display(coupled).bones;
-      return [AutoMovieEngineBoneIndex.leftFoot, AutoMovieEngineBoneIndex.rightFoot].every((bone): boolean =>
-        vclose(coupledBones[bone]!.worldPosition, AutoMovieEngineVector3.add(originalBones[bone]!.worldPosition, displacement), AutoMovieEngineFilmTolerance.SLIP),
+      return [AutoMovieEngineBoneIndex.leftFoot, AutoMovieEngineBoneIndex.rightFoot].every(
+        (bone): boolean =>
+          vclose(
+            coupledBones[bone]!.worldPosition,
+            AutoMovieEngineVector3.add(
+              originalBones[bone]!.worldPosition,
+              displacement,
+            ),
+            AutoMovieEngineFilmTolerance.SLIP,
+          ),
       );
     };
-    TestValidator.predicate(`the spring does not drag either performer's feet at ${t} s`,
+    TestValidator.predicate(
+      `the spring does not drag either performer's feet at ${t} s`,
       footError(before, after, { x: 0, y: 0, z: 0 }) && footError(nominalFollow, followerAtTime, shift),
     );
   }
@@ -354,15 +528,22 @@ export async function test_motions_authoring_step_follow_timed_link(): Promise<v
     for (const socket of ["heel", "toe"] as const) {
       const plant = motion.contacts.find((contact) => contact.socket === socket &&
         contact.start > followerPairedClock.time("link") / motion.end && contact.end > contact.start);
-      TestValidator.predicate(`${role} publishes a grounded ${socket} rocker while walking`,
+      TestValidator.predicate(
+        `${role} publishes a grounded ${socket} rocker while walking`,
         plant?.support.kind === "ground",
       );
       if (plant === undefined) continue;
-      const side: "Left" | "Right" = plant.part === "leftFoot" ? "Left" : "Right";
+      const side: "Left" | "Right" = plant.part === "leftFoot"
+        ? "Left"
+        : "Right";
       const local = body.surfaces.sockets[`${socket}${side}`];
       function pointAt(time: number): IAutoMovieVector3 {
-        const bone = display(sample(time)).bones[AutoMovieEngineBoneIndex[local.bone]]!;
-        return AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.bone(bone))(local.point);
+        const bone = display(
+          sample(time),
+        ).bones[AutoMovieEngineBoneIndex[local.bone]]!;
+        return AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.bone(bone))(
+          local.point,
+        );
       }
       const opening = pointAt(plant.start * motion.end);
       const middle = pointAt((plant.start + plant.end) * motion.end / 2);

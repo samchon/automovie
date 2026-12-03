@@ -14,8 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { kneel } from "../../compose/floor/kneel";
 import { CrawlData } from "../../compose/floor/CrawlData";
 import { crawlContacts } from "../../compose/floor/crawlContacts";
 import { crawlDown } from "../../compose/floor/crawlDown";
@@ -27,10 +25,12 @@ import { crawlNominal } from "../../compose/floor/crawlNominal";
 import { crawlPosed } from "../../compose/floor/crawlPosed";
 import { crawlSolvedPitch } from "../../compose/floor/crawlSolvedPitch";
 import { crawlUnder } from "../../compose/floor/crawlUnder";
+import { kneel } from "../../compose/floor/kneel";
 import { prepareDryKneeSupport } from "../../compose/floor/prepareDryKneeSupport";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
@@ -93,9 +93,17 @@ export function prepareBaseCrawlDescent<Instant extends string>(
   const localOf = prepareHumanFrameLocal(measured);
   const local = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
     localOf(bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition);
-  const nominal = crawlNominal({ under: crawlUnder({ local, wrists }), local, knee });
+  const nominal = crawlNominal({
+    under: crawlUnder({ local, wrists }),
+    local,
+    knee,
+  });
   const { frame, tucks } = crawlFeet.planted(
-    body, standing, measured, { left: nominal.leftKnee, right: nominal.rightKnee }, 0,
+    body,
+    standing,
+    measured,
+    { left: nominal.leftKnee, right: nominal.rightKnee },
+    0,
   );
   const point = prepareHumanFramePoint(frame);
   const first: Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3> = {
@@ -111,7 +119,10 @@ export function prepareBaseCrawlDescent<Instant extends string>(
     forward,
     nominal,
     separation: AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(local("leftUpperLeg"), local("rightUpperLeg")),
+      AutoMovieEngineVector3.subtract(
+        local("leftUpperLeg"),
+        local("rightUpperLeg"),
+      ),
     ),
     pitch,
     posed,
@@ -149,7 +160,11 @@ export function prepareBaseCrawlDescent<Instant extends string>(
   const plan = prepareDryKneeSupport(context, {
     end: descent.end,
     posture: (time) =>
-      time <= 0 ? standing : time >= descent.end ? settled : descent.write(standing, time),
+      time <= 0
+        ? standing
+        : time >= descent.end
+          ? settled
+          : descent.write(standing, time),
     contacts,
     events: [],
     base: { kind: "crouched" },
@@ -162,6 +177,9 @@ export function prepareBaseCrawlDescent<Instant extends string>(
       { time: end, source: descent.end },
     ],
     phases.end,
-    [{ name: "palms", time: palms }, { name: "down", time: end }],
+    [
+      { name: "palms", time: palms },
+      { name: "down", time: end },
+    ],
   );
 }

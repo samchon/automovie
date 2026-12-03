@@ -412,8 +412,7 @@ export class WalkPace {
     const firstClosing: (share: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
         latest - 2,
-        (index: number): number =>
-          travel(opening + (index + 2 + boundary) * T),
+        (index: number): number => travel(opening + (index + 2 + boundary) * T),
       );
     const steps: number = 2 + firstClosing(complete);
     return new WalkPace({ ...props, steps, longest });

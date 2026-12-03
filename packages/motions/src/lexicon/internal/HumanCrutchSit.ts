@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareCrutchSitDown } from "./prepareCrutchSitDown";
 import { crutchSitKit } from "./crutchSitKit";
+import { prepareCrutchSitDown } from "./prepareCrutchSitDown";
 import { prepareCrutchSitKit } from "./prepareCrutchSitKit";
 import { prepareCrutchSitUp } from "./prepareCrutchSitUp";
 

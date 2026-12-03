@@ -13,5 +13,8 @@ import { meetingLinkArmBearing } from "./internal/meetingLinkArmBearing";
  * @evidence contracts/development/testing.md#independent-expectations Places fixed body frames from the measured region points and offsets the separate case by twice the film site's tolerance.
  */
 export async function test_motions_authoring_meeting_link_forearm(): Promise<void> {
-  meetingLinkArmBearing.verifyBearing(await humanFixtureBody("m-average"), "forearm");
+  meetingLinkArmBearing.verifyBearing(
+    await humanFixtureBody("m-average"),
+    "forearm",
+  );
 }

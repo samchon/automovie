@@ -1,8 +1,9 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
+
+import { type IHumanKeyTrack } from "./IHumanKeyTrack";
 import { polynomialThroughReads } from "./polynomialThroughReads";
 import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
-import { type IHumanKeyTrack } from "./IHumanKeyTrack";
 import { prepareRelateHumanRotation } from "./prepareRelateHumanRotation";
 
 /*

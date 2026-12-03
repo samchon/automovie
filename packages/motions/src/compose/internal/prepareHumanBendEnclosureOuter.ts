@@ -1,10 +1,10 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
+import { HUMAN_BEND_ENCLOSURE_DEGREES } from "./HUMAN_BEND_ENCLOSURE_DEGREES";
 import { HUMAN_BEND_ENCLOSURE_FLOOR } from "./HUMAN_BEND_ENCLOSURE_FLOOR";
 import { HUMAN_BEND_ENCLOSURE_SLACK } from "./HUMAN_BEND_ENCLOSURE_SLACK";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
-import { HUMAN_BEND_ENCLOSURE_DEGREES } from "./HUMAN_BEND_ENCLOSURE_DEGREES";
 
 /*
  * An outer angle `turn · atan2(y, x)` over `[low, high]` of its parameter.
@@ -35,7 +35,10 @@ export function prepareHumanBendEnclosureOuter(
     const angle: number = Math.atan2(vy, vx) * HUMAN_BEND_ENCLOSURE_DEGREES;
     const spread: number =
       Math.min(Math.PI, (width * slope) / reach) * HUMAN_BEND_ENCLOSURE_DEGREES + HUMAN_BEND_ENCLOSURE_SLACK;
-    const ends: IHumanBendEnclosureInterval = [turn * (angle - spread), turn * (angle + spread)];
+    const ends: IHumanBendEnclosureInterval = [
+      turn * (angle - spread),
+      turn * (angle + spread),
+    ];
     return [Math.min(ends[0], ends[1]), Math.max(ends[0], ends[1])];
   };
 }

@@ -15,12 +15,12 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFormation } from "./HumanFormation";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import {
   prepareFindEnteredHumanSegment,
 } from "../../perform/internal/prepareFindEnteredHumanSegment";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { HumanFormation } from "./HumanFormation";
 
 /*
  * Background members handed to the instanced population layer: their places as
@@ -372,16 +372,10 @@ function prepareTravelled(
  */
 type ICycleNextS = { time: number; side: string };
 
-
-
 /*
  * The record of `ICycleStrikesB`'s site.
  */
 type ICycleStrikesB = { time: number };
-
-
-
-
 
 /*
  * The record of `IDesignResult`'s site.

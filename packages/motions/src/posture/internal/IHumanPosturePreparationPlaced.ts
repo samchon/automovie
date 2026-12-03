@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+} from "@automovie/interface";
+
 import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationSource";
 
 /*

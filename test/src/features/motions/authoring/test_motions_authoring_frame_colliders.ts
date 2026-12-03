@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { humanFrameScope } from "../../../../../packages/motions/src/authoring/internal/humanFrameScope";
 import {
   prepareStandPosture,
@@ -16,9 +17,6 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
-
-/** The partner's walking speed along +X, metres per second. */
-const SPEED: number = 0.8;
 
 /**
  * The frame scope places a performer's body colliders as closure solids where
@@ -121,3 +119,6 @@ export async function test_motions_authoring_frame_colliders(): Promise<void> {
     ),
   );
 }
+
+/** The partner's walking speed along +X, metres per second. */
+const SPEED: number = 0.8;

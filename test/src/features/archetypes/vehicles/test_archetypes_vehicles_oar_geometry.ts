@@ -1,8 +1,8 @@
-import {
-  BoatOars
-} from "../../../../../packages/archetypes/src/vehicles/internal/BoatOars";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  BoatOars,
+} from "../../../../../packages/archetypes/src/vehicles/internal/BoatOars";
 import { nclose } from "../../internal/nclose";
 
 /** Angle-to-height arithmetic at the fixture's metre scale. */

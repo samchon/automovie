@@ -24,54 +24,6 @@ const model: IAutoMovieModel = {
   asset: null,
 };
 
-/** A static occupied box with explicit world-space corners. */
-function box(
-  id: string,
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieWorldBlock {
-  return {
-    id,
-    kind: "building",
-    model,
-    node: {
-      id,
-      model: model.id,
-      transform: {
-        translation: {
-          x: (min.x + max.x) / 2,
-          y: (min.y + max.y) / 2,
-          z: (min.z + max.z) / 2,
-        },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-        scale: { x: 1, y: 1, z: 1 },
-      },
-      motion: null,
-      pose: null,
-    },
-    bounds: { min, max },
-  };
-}
-
-/** A flat, square support centered at (3, 3) in the world XZ plane. */
-function surface(
-  id: string,
-  half: number,
-  height: number,
-): IAutoMovieWorldSurface {
-  return {
-    id,
-    polygon: [
-      { x: 3 - half, z: 3 - half },
-      { x: 3 + half, z: 3 - half },
-      { x: 3 + half, z: 3 + half },
-      { x: 3 - half, z: 3 + half },
-    ],
-    height: { kind: "constant", value: height },
-    walkable: true,
-  };
-}
-
 /**
  * World placement checks the support of box bases, route clearance, and
  * landmark access through either walkable terrain or a route.
@@ -203,4 +155,52 @@ export function test_engine_space_assert_world_placements(): void {
       `the invalid placement ${input.blocks[0]?.id ?? input.landmarks[0]?.id} ${error}`,
       throwsError(() => AutoMovieEngineWorld.assertPlacements(input), error),
     );
+}
+
+/** A static occupied box with explicit world-space corners. */
+function box(
+  id: string,
+  min: IAutoMovieVector3,
+  max: IAutoMovieVector3,
+): IAutoMovieWorldBlock {
+  return {
+    id,
+    kind: "building",
+    model,
+    node: {
+      id,
+      model: model.id,
+      transform: {
+        translation: {
+          x: (min.x + max.x) / 2,
+          y: (min.y + max.y) / 2,
+          z: (min.z + max.z) / 2,
+        },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      motion: null,
+      pose: null,
+    },
+    bounds: { min, max },
+  };
+}
+
+/** A flat, square support centered at (3, 3) in the world XZ plane. */
+function surface(
+  id: string,
+  half: number,
+  height: number,
+): IAutoMovieWorldSurface {
+  return {
+    id,
+    polygon: [
+      { x: 3 - half, z: 3 - half },
+      { x: 3 + half, z: 3 - half },
+      { x: 3 + half, z: 3 + half },
+      { x: 3 - half, z: 3 + half },
+    ],
+    height: { kind: "constant", value: height },
+    walkable: true,
+  };
 }

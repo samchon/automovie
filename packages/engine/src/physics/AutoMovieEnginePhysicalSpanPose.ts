@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
@@ -15,7 +16,6 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /** The span's play and the leg fit's budget. */
 export namespace AutoMovieEnginePhysicalSpanPose {
@@ -103,7 +103,10 @@ export namespace AutoMovieEnginePhysicalSpanPose {
         out[joint.child] = { ...out[joint.child]!, pose };
       }
       for (const { limb, joint, endpoint, fit } of limbs) {
-        const place: IAutoMovieVector3 | undefined = Object.hasOwn(sample.feet, limb.bone)
+        const place: IAutoMovieVector3 | undefined = Object.hasOwn(
+          sample.feet,
+          limb.bone,
+        )
           ? sample.feet[limb.bone]
           : undefined;
         if (!place || !joint || !out[joint.parent]) continue;
@@ -337,7 +340,10 @@ export namespace AutoMovieEnginePhysicalSpanPose {
         state.offsets,
       );
       for (const { limb, endpoint } of limbs) {
-        const place: IAutoMovieVector3 | undefined = Object.hasOwn(last.feet, limb.bone)
+        const place: IAutoMovieVector3 | undefined = Object.hasOwn(
+          last.feet,
+          limb.bone,
+        )
           ? last.feet[limb.bone]
           : undefined;
         const goal: IAutoMovieSamplePhysicalTarget.IResult | undefined =

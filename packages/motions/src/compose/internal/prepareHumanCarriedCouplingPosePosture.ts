@@ -17,9 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 
 /*

@@ -1,7 +1,7 @@
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanMassSource } from "./IAutoMovieHumanMassSource";
 import type { IAutoMovieHumanGlutealParent } from "./IAutoMovieHumanGlutealParent";
+import type { IAutoMovieHumanMassSource } from "./IAutoMovieHumanMassSource";
 
 /**
  * Original trunk and breast dimensions with the admitted parent source and

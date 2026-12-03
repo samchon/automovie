@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
+
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { lieDownPoses } from "./lieDownPoses";
 
@@ -53,6 +54,35 @@ export namespace getUpPoses {
   };
 
   /*
+   * The half-kneeling key with the given leading foot; the other knee bears.
+   * The same key seeds transfers onto a raised knee.
+   * Parameter lead: The leading foot's side.
+   * Returns: The key, the authored right-leading one or its mirror.
+   */
+  export function halfKneeling(
+    lead: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanLieDown.IPose {
+    return lead === "left"
+      ? {
+          pitch: 5,
+          roll: 0,
+          joints: {
+            ...HumanHandShape("right", "relaxed"),
+            ...HumanHandShape("left", "relaxed"),
+            leftUpperLeg: [90, 5, 0],
+            leftLowerLeg: [90, 0, 0],
+            leftFoot: [0, 0, 0],
+            rightUpperLeg: [0, 5, 0],
+            rightLowerLeg: [95, 0, 0],
+            rightFoot: [-30, 0, 0],
+            rightUpperArm: [20, 10, 0],
+            leftUpperArm: [20, 10, 0],
+          },
+        }
+      : POSES.halfKneel;
+  }
+
+  /*
    * Symmetric limb angles of a keyed floor posture, degrees.
    */
   interface IKeyedAngles {
@@ -85,34 +115,5 @@ export namespace getUpPoses {
       rightLowerArm: [10, 0, 0],
     };
     return { pitch, roll: 0, joints };
-  }
-
-  /*
-   * The half-kneeling key with the given leading foot; the other knee bears.
-   * The same key seeds transfers onto a raised knee.
-   * Parameter lead: The leading foot's side.
-   * Returns: The key, the authored right-leading one or its mirror.
-   */
-  export function halfKneeling(
-    lead: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanLieDown.IPose {
-    return lead === "left"
-      ? {
-          pitch: 5,
-          roll: 0,
-          joints: {
-            ...HumanHandShape("right", "relaxed"),
-            ...HumanHandShape("left", "relaxed"),
-            leftUpperLeg: [90, 5, 0],
-            leftLowerLeg: [90, 0, 0],
-            leftFoot: [0, 0, 0],
-            rightUpperLeg: [0, 5, 0],
-            rightLowerLeg: [95, 0, 0],
-            rightFoot: [-30, 0, 0],
-            rightUpperArm: [20, 10, 0],
-            leftUpperArm: [20, 10, 0],
-          },
-        }
-      : POSES.halfKneel;
   }
 }

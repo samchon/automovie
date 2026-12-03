@@ -74,7 +74,9 @@ export namespace StrikingStroke {
       begin = d.via.end - d.via.overlap;
     }
     const u: number = impactShare(d.speed);
-    const s: number = AutoMovieEngineMotionSampling.prepareMinimumJerk().share(u);
+    const s: number = AutoMovieEngineMotionSampling.prepareMinimumJerk().share(
+      u,
+    );
     let span: number = d.contact - begin;
     if (span <= 0) throw new Error("A strike's delivery ends after it begins");
     const length: number = AutoMovieEngineVector3.distance(d.impact, from);

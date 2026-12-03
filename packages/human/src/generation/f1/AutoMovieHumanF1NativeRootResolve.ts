@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePeriodicCubic,
-  AutoMovieEngineLoftViewFullSource,
   AutoMovieEngineConstructionPortCurve,
+  AutoMovieEngineLoftViewFullSource,
+  AutoMovieEnginePeriodicCubic,
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
@@ -31,21 +31,29 @@ export namespace AutoMovieHumanF1NativeRootResolve {
     input: IInput,
   ): IAutoMovieHumanF1NativeRoot.IRootSpec {
     const { original, parent, scale, reader, candidate, placement }: IInput = input;
-    const child: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(candidate);
-    const cut: IAutoMovieHumanF1NativeRoot.ILevelResult = AutoMovieHumanF1NativeRootLevel.create({
-      original,
-      prepared: original.level,
-      parent,
-      reader,
+    const child: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
       candidate,
-      scale,
-      footprint: placement?.loop,
-    });
+    );
+    const cut: IAutoMovieHumanF1NativeRoot.ILevelResult = AutoMovieHumanF1NativeRootLevel.create(
+      {
+        original,
+        prepared: original.level,
+        parent,
+        reader,
+        candidate,
+        scale,
+        footprint: placement?.loop,
+      },
+    );
     const rails: number[] = placement === undefined
       ? [...original.input.rails]
-      : original.input.rails.map((station): number => station + placement.stationAdvance);
+      : original.input.rails.map(
+          (station): number => station + placement.stationAdvance,
+        );
     const periodic: IAutoMoviePeriodicCubic.IPrepared | undefined =
-      rails.length === 1 ? undefined : AutoMovieEnginePeriodicCubic.create(rails);
+      rails.length === 1
+        ? undefined
+        : AutoMovieEnginePeriodicCubic.create(rails);
     const range: readonly [number, number] =
       periodic === undefined ? [rails[0]!, rails[0]!] : periodic.range();
     if (range[0] < child.domain[0] || range[1] > child.domain[1])
@@ -62,16 +70,22 @@ export namespace AutoMovieHumanF1NativeRootResolve {
       try {
         return ring(phase);
       } catch (error: unknown) {
-        throw refusal(error, candidate.name, stage, child.domain, station, phase);
+        throw refusal(
+          error,
+          candidate.name,
+          stage,
+          child.domain,
+          station,
+          phase,
+        );
       }
     }
     const chart: [number, number][] = AutoMovieEngineConstructionPortCurve.chart(
       cut.loop,
       original.input.count,
     ).addresses;
-    const points: V[] = chart.map(
-      ([s, t]: [number, number]): V =>
-        point(reader, parent.name, "published-parent-chart", s, t),
+    const points: V[] = chart.map(([s, t]: [number, number]): V =>
+      point(reader, parent.name, "published-parent-chart", s, t),
     );
     const surface: IAutoMovieSolidSurface = {
       name: candidate.name,
@@ -105,9 +119,8 @@ export namespace AutoMovieHumanF1NativeRootResolve {
         Object.is(v, original.parent[k]![j]),
       ),
     );
-    const childPoints: V[] = phases.map(
-      (phase: number): V =>
-        childPoint("issued-child-rail", railAt(phase), phase),
+    const childPoints: V[] = phases.map((phase: number): V =>
+      childPoint("issued-child-rail", railAt(phase), phase),
     );
     const unchanged: boolean =
       scale[0] === 1 &&
@@ -120,17 +133,18 @@ export namespace AutoMovieHumanF1NativeRootResolve {
             Object.is(v, original.child[k]![j]),
           ),
       );
-    const wall: V[] = original.charts.map(
-      ([s, t]: [number, number]): V =>
-        point(reader, parent.name, "discarded-target-original-address", s, t),
+    const wall: V[] = original.charts.map(([s, t]: [number, number]): V =>
+      point(reader, parent.name, "discarded-target-original-address", s, t),
     );
-    const diagnostic: IAutoMovieHumanF1NativeRoot.ICurves = AutoMovieHumanF1NativeRootControl.targets({
-      parent: original.parent,
-      child: original.child,
-      wall,
-      basis: original.input.basis,
-      scale,
-    });
+    const diagnostic: IAutoMovieHumanF1NativeRoot.ICurves = AutoMovieHumanF1NativeRootControl.targets(
+      {
+        parent: original.parent,
+        child: original.child,
+        wall,
+        basis: original.input.basis,
+        scale,
+      },
+    );
     const clockParent: ReturnType<typeof AutoMovieHumanF1NativeRootClock.vectorJet> = AutoMovieHumanF1NativeRootClock.vectorJet(
       diagnostic.parent,
     );
@@ -178,7 +192,9 @@ export namespace AutoMovieHumanF1NativeRootResolve {
     const inspect: IAutoMovieHumanF1NativeRoot.IRootSpec["inspect"] = (
       part: IAutoMovieViewPart,
     ): IAutoMovieHumanF1NativeRoot.IInspection[] => {
-      const final: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(part);
+      const final: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
+        part,
+      );
       return rows.map(
         (
           row: IAutoMovieHumanF1NativeRoot.IRootRow,
@@ -266,7 +282,9 @@ export namespace AutoMovieHumanF1NativeRootResolve {
         throw new Error("original seed window must be ordered");
       const before: IAutoMovieLoftViewFullSource.IReader =
         AutoMovieEngineLoftViewFullSource.create(beforePart);
-      const after: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(afterPart);
+      const after: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(
+        afterPart,
+      );
       const controls: IAutoMovieHumanF1NativeRoot.ISeedTransport["controls"] = [
         old.from,
         (old.from + old.to) / 2,

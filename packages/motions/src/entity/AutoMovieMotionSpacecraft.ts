@@ -25,8 +25,9 @@ export namespace AutoMovieMotionSpacecraft {
   }
 
   /** An orbital coast described by the craft's state at entry. */
-  export interface IStateOrbit<Link extends string>
-    extends Omit<IOrbit<Link>, "course"> {
+  export interface IStateOrbit<
+    Link extends string,
+  > extends Omit<IOrbit<Link>, "course"> {
     /** The film second when the entry state holds. */
     epoch: number;
 

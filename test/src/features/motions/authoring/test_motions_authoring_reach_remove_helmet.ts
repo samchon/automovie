@@ -59,11 +59,17 @@ import { wardrobeTemplatePlanFixtures } from "../dressing/wardrobeTemplatePlanFi
  */
 export async function test_motions_authoring_reach_remove_helmet(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { subject: ACTOR });
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { subject: ACTOR },
+  );
   const crown: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(entry, {
     target: { type: "site", site: "crown" },
   })(0);
-  const stage: IAutoMovieMotionHumanProp = wardrobeTemplatePlanFixtures.stagedWardrobeHelmet(crown);
+  const stage: IAutoMovieMotionHumanProp = wardrobeTemplatePlanFixtures.stagedWardrobeHelmet(
+    crown,
+  );
   const wear = stage.affordances!.find(({ id }): boolean => id === "wear")!;
   const seated: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareParent({
     position: wear.frame.translation,
@@ -72,7 +78,9 @@ export async function test_motions_authoring_reach_remove_helmet(): Promise<void
     position: crown.position,
     rotation: AutoMovieEngineQuaternion.multiply(crown.rotation, { x: 0, y: 0, z: 1, w: 0 }),
   });
-  const head = body.poseResolution.prepareBones(["head"]).map(entry.entry.pose)[AutoMovieEngineBoneIndex.head]!;
+  const head = body.poseResolution.prepareBones(["head"]).map(
+    entry.entry.pose,
+  )[AutoMovieEngineBoneIndex.head]!;
   const helmet: IAutoMovieMotionHumanProp = {
     ...stage,
     worn: {
@@ -83,7 +91,11 @@ export async function test_motions_authoring_reach_remove_helmet(): Promise<void
       )(seated),
     },
   };
-  const input = { prop: helmet.subject, wear: "wear", direction: "off" } as const;
+  const input = {
+    prop: helmet.subject,
+    wear: "wear",
+    direction: "off",
+  } as const;
   const observations: {
     reader?: IAutoMovieMotionHumanPropReader;
     holds?: IAutoMovieMotionHumanActionContext["entry"]["holds"];
@@ -149,8 +161,14 @@ export async function test_motions_authoring_reach_remove_helmet(): Promise<void
   }
 
   const blocked: IAutoMoviePhysicalShape = {
-    kind: "sphere", id: "blocked-cavity", material: "plastic",
-    radius: 0.05, transform: { position: wear.frame.translation, rotation: stage.frame.rotation },
+    kind: "sphere",
+    id: "blocked-cavity",
+    material: "plastic",
+    radius: 0.05,
+    transform: {
+      position: wear.frame.translation,
+      rotation: stage.frame.rotation,
+    },
   };
   const collider: IAutoMovieMotionHumanColliders.ISegment = body.colliders.segments.find(
     ({ bone }): boolean => bone === "head",
@@ -176,7 +194,9 @@ export async function test_motions_authoring_reach_remove_helmet(): Promise<void
   assert.equal(capture, 1);
   assert.equal(clear, 2);
   assert.equal(carried, 2.5);
-  const segment = film.segments(ACTOR).find(({ name }): boolean => name === action)!;
+  const segment = film.segments(ACTOR).find(
+    ({ name }): boolean => name === action,
+  )!;
   assert.deepEqual(segment.motion.wears, []);
   const grips = segment.motion.contacts.filter(
     (contact): contact is IAutoMovieMotionHumanPreparedContact & { support: { kind: "prop" } } =>
@@ -204,7 +224,9 @@ export async function test_motions_authoring_reach_remove_helmet(): Promise<void
 
   const prepared: number = work.length;
   assert.ok(prepared > 0);
-  const show: (t: number) => IAutoMovieRigidTransform = film.prop(helmet.subject);
+  const show: (t: number) => IAutoMovieRigidTransform = film.prop(
+    helmet.subject,
+  );
   const bones: (t: number) => IAutoMovieResolvedBones = film.bones(ACTOR);
   const registered: IAutoMovieRigidTransform = show(capture);
   assert.ok(vclose(registered.position, seated.position, SITE));
@@ -212,13 +234,27 @@ export async function test_motions_authoring_reach_remove_helmet(): Promise<void
   assert.ok(vclose(show(before).position, registered.position, 1e-6));
   assert.ok(vclose(show(after).position, registered.position, 1e-6));
   const raised: IAutoMovieRigidTransform = show(clear);
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(crown.rotation, { x: 0, y: 1, z: 0 });
-  const rise: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(raised.position, registered.position);
+  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    crown.rotation,
+    { x: 0, y: 1, z: 0 },
+  );
+  const rise: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    raised.position,
+    registered.position,
+  );
   const height: number = AutoMovieEngineVector3.dot(rise, up);
   assert.ok(height >= 0.12, "the helmet's 12 cm cavity clears the crown");
   assert.ok(vclose(rise, AutoMovieEngineVector3.scale(up, height), SITE));
   const mid: number = (capture + clear) / 2;
-  assert.ok(vclose(show(mid).position, AutoMovieEngineVector3.prepareLerp(registered.position, raised.position)(0.5), 1e-6));
+  assert.ok(
+    vclose(
+      show(mid).position,
+      AutoMovieEngineVector3.prepareLerp(registered.position, raised.position)(
+        0.5,
+      ),
+      1e-6,
+    ),
+  );
 
   const closing: IAutoMovieResolvedBones = bones(capture);
   const local = SIDES.map(([side, id]) => {
@@ -226,13 +262,26 @@ export async function test_motions_authoring_reach_remove_helmet(): Promise<void
     const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
       closing[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
     );
-    const wall: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(registered)(site.frame.translation);
+    const wall: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(registered)(
+      site.frame.translation,
+    );
     return {
-      side, id, point: AutoMovieEngineRigidTransform.prepareLocalPoint(wrist)(wall),
-      site: site.frame.translation, rotation: AutoMovieEngineRigidTransform.prepareRelative(registered)(wrist).rotation,
+      side,
+      id,
+      point: AutoMovieEngineRigidTransform.prepareLocalPoint(wrist)(wall),
+      site: site.frame.translation,
+      rotation: AutoMovieEngineRigidTransform.prepareRelative(registered)(wrist).rotation,
     };
   });
-  for (const t of [segment.end + 1e-5, mid, capture, clear, capture + 0.25, carried, mid]) {
+  for (const t of [
+    segment.end + 1e-5,
+    mid,
+    capture,
+    clear,
+    capture + 0.25,
+    carried,
+    mid,
+  ]) {
     const shell: IAutoMovieRigidTransform = show(t);
     const shown: IAutoMovieResolvedBones = bones(t);
     assert.ok(qclose(shell.rotation, seated.rotation, 1e-6));
@@ -241,9 +290,16 @@ export async function test_motions_authoring_reach_remove_helmet(): Promise<void
       const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
         shown[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
       );
-      const material: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(shell)(site);
-      const hand: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wrist)(point);
-      assert.ok(vclose(material, hand, SITE), `${side} grip slips off ${id} at ${t} s`);
+      const material: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(shell)(
+        site,
+      );
+      const hand: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wrist)(
+        point,
+      );
+      assert.ok(
+        vclose(material, hand, SITE),
+        `${side} grip slips off ${id} at ${t} s`,
+      );
       assert.ok(
         AutoMovieEngineQuaternion.angle(
           wrist.rotation, AutoMovieEngineQuaternion.multiply(shell.rotation, rotation),
@@ -265,7 +321,10 @@ function checkClearance(
   captured: boolean,
   lifted: boolean,
 ): void {
-  const nearest: Record<AutoMovieHumanSide, number> = { left: Infinity, right: Infinity };
+  const nearest: Record<AutoMovieHumanSide, number> = {
+    left: Infinity,
+    right: Infinity,
+  };
   for (const segment of body.colliders.segments) {
     const { bone }: IAutoMovieMotionHumanColliders.ISegment = segment;
     const head: boolean = bone === "head";
@@ -277,8 +336,13 @@ function checkClearance(
     )({ position: segment.offset, rotation: segment.rotation });
     for (const shape of segment.shapes)
       for (const rigid of helmet.shapes!) {
-        const gap: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, rigid)(frame, shell);
-        const bound: number = head && lifted ? 0 : -AutoMovieEngineFilmTolerance.RIGID;
+        const gap: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, rigid)(
+          frame,
+          shell,
+        );
+        const bound: number = head && lifted
+          ? 0
+          : -AutoMovieEngineFilmTolerance.RIGID;
         assert.ok(gap >= bound, `${bone} and ${rigid.id} have gap ${gap} m`);
         if (head && captured && rigid.id === "shell")
           assert.ok(Math.abs(gap) <= 1e-6, `the shell starts against the crown, gap ${gap} m`);
@@ -294,5 +358,6 @@ const ACTOR: string = "wearer";
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const SITE: number = AutoMovieEngineFilmTolerance.SITE;
 const SIDES: readonly (readonly [AutoMovieHumanSide, string])[] = [
-  ["left", "brace"], ["right", "hold"],
+  ["left", "brace"],
+  ["right", "hold"],
 ];

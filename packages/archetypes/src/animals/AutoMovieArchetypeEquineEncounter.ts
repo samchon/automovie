@@ -202,9 +202,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
     if (retreat === undefined) return ride;
     const after: AutoMovieArchetypeEquineEncounterCue.IRetreat<Id, D> = retreat;
     function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
-      return t < after.from
-        ? ride.at(t)
-        : after.ride.at(t - after.from);
+      return t < after.from ? ride.at(t) : after.ride.at(t - after.from);
     }
     return {
       plan: ride.plan,

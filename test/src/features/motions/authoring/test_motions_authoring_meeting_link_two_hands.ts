@@ -41,7 +41,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_meeting_link_two_hands(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const open: IAutoMovieMotionHumanPosture = {
     ...standing.entry.posture,
     joints: {
@@ -56,8 +59,12 @@ export async function test_motions_authoring_meeting_link_two_hands(): Promise<v
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
   ): IAutoMovieVector3 {
-    const bone = hands.map(display(posture))[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-    const region = body.surfaces.regions[side === "left" ? "palmLeft" : "palmRight"];
+    const bone = hands.map(
+      display(posture),
+    )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    const region = body.surfaces.regions[side === "left"
+      ? "palmLeft"
+      : "palmRight"];
     return AutoMovieEngineRigidTransform.preparePoint(
       AutoMovieEngineRigidTransform.bone(bone),
     )(region.point);
@@ -77,37 +84,56 @@ export async function test_motions_authoring_meeting_link_two_hands(): Promise<v
     ),
   };
   const reads: number[] = [];
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    offset: 2,
-    posture: open,
-    partners: [{
-      subject: "partner",
-      body,
-      plan: {
-        end: 4,
-        events: [],
-        contacts: [],
-        posture(film: number): IAutoMovieMotionHumanPosture {
-          reads.push(film);
-          return partner;
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      offset: 2,
+      posture: open,
+      partners: [
+        {
+          subject: "partner",
+          body,
+          plan: {
+            end: 4,
+            events: [],
+            contacts: [],
+            posture(film: number): IAutoMovieMotionHumanPosture {
+              reads.push(film);
+              return partner;
+            },
+          },
         },
-      },
-    }],
-  });
-  const phases = AutoMovieMotionHumanPhases.sequence(context, { phases: [
-    { name: "hold", length: 0.4, fixed: true },
-    { name: "settle", length: 0.4, fixed: true },
-  ] });
-  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanMeeting.link(context, {
-    role: "lead",
-    partner: "partner",
-    phases,
-    start: "hold",
-    holds: [
-      { kind: "bear", effector: { type: "hand", side: "left" }, on: { type: "site", site: "palmRight" } },
-      { kind: "bear", effector: { type: "hand", side: "right" }, on: { type: "site", site: "palmLeft" } },
+      ],
+    },
+  );
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "hold", length: 0.4, fixed: true },
+      { name: "settle", length: 0.4, fixed: true },
     ],
   });
+  const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanMeeting.link(
+    context,
+    {
+      role: "lead",
+      partner: "partner",
+      phases,
+      start: "hold",
+      holds: [
+        {
+          kind: "bear",
+          effector: { type: "hand", side: "left" },
+          on: { type: "site", site: "palmRight" },
+        },
+        {
+          kind: "bear",
+          effector: { type: "hand", side: "right" },
+          on: { type: "site", site: "palmLeft" },
+        },
+      ],
+    },
+  );
   const expectedReads: readonly number[] = [2, 2.4, 2.8];
   TestValidator.predicate("both hands share each prepared partner pose",
     reads.length === expectedReads.length &&
@@ -115,14 +141,23 @@ export async function test_motions_authoring_meeting_link_two_hands(): Promise<v
   );
 
   const base = AutoMovieMotionHumanBase.entered(context, { phases });
-  const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [part] });
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [part],
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-  const frames = motion.inputs.map(({ target }) => AutoMovieMotionHumanFrame.prepareSample(context, { target }));
+  const frames = motion.inputs.map(({ target }) =>
+    AutoMovieMotionHumanFrame.prepareSample(context, { target }),
+  );
   const left: IAutoMovieVector3 = palm(partner, "right");
   const right: IAutoMovieVector3 = palm(partner, "left");
   for (const t of [0.6, 0, 0.2, phases.end, 0.6]) {
     const shown: IAutoMovieMotionHumanPosture = read(
-      t, frames.map((frame) => frame(t)), undefined, context.entry.posture,
+      t,
+      frames.map((frame) => frame(t)),
+      undefined,
+      context.entry.posture,
     );
     TestValidator.predicate(`both palms keep their own contact at ${t} s`,
       vclose(palm(shown, "left"), left, 1e-6) &&

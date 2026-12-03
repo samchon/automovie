@@ -81,8 +81,12 @@ export function readHumanPushImpulse(
   const within = HumanForce.prepareWithin(pushes, subject);
   for (const push of within(from, until)) {
     const site = push.at;
-    const frame = site.type === "region" ? body.surfaces.regions[site.region] : site;
-    const ownBones = other === undefined ? preparePoseBones(body, [frame.bone]) : undefined;
+    const frame = site.type === "region"
+      ? body.surfaces.regions[site.region]
+      : site;
+    const ownBones = other === undefined
+      ? preparePoseBones(body, [frame.bone])
+      : undefined;
     const memberBones = other?.prepareBones([frame.bone]);
     function height(t: number): number {
       const bones: IAutoMovieResolvedBones =
@@ -103,17 +107,29 @@ export function readHumanPushImpulse(
     const force = push.force;
     const opened: number = Math.max(from, push.start);
     const closed: number = Math.min(until, push.end);
-    const integral: number[] = AutoMovieEngineMotionAirborneTakeoff.prepareQuadrature({
-      start: opened,
-      end: closed,
-      read: (t: number): readonly number[] => {
-        const value: IAutoMovieVector3 = force.type === "constant" ? force.value : force.read(t);
-        const size: number = AutoMovieEngineVector3.length(value);
-        return [value.x, value.y, value.z, size, size === 0 ? 0 : size * height(t)];
+    const integral: number[] = AutoMovieEngineMotionAirborneTakeoff.prepareQuadrature(
+      {
+        start: opened,
+        end: closed,
+        read: (t: number): readonly number[] => {
+          const value: IAutoMovieVector3 = force.type === "constant"
+            ? force.value
+            : force.read(t);
+          const size: number = AutoMovieEngineVector3.length(value);
+          return [
+            value.x,
+            value.y,
+            value.z,
+            size,
+            size === 0 ? 0 : size * height(t),
+          ];
+        },
+        tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
+        prepareError: () => ({
+          error: (parts: readonly number[]): number => Math.max(...parts),
+        }),
       },
-      tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
-      prepareError: () => ({ error: (parts: readonly number[]): number => Math.max(...parts) }),
-    });
+    );
     impulse = AutoMovieEngineVector3.add(impulse, force.type === "constant"
       ? AutoMovieEngineVector3.scale(force.value, closed - opened)
       : { x: integral[0]!, y: integral[1]!, z: integral[2]! });

@@ -11,8 +11,8 @@ import { admitHumanForces } from "./admitHumanForces";
 import { admitHumanInputs } from "./admitHumanInputs";
 import { admitHumanLimits } from "./admitHumanLimits";
 import { admitHumanModifiers } from "./admitHumanModifiers";
-import { admitHumanWeaponModifiers } from "./admitHumanWeaponModifiers";
 import { admitHumanTools } from "./admitHumanTools";
+import { admitHumanWeaponModifiers } from "./admitHumanWeaponModifiers";
 import { admitHumanWeapons } from "./admitHumanWeapons";
 
 /*

@@ -53,7 +53,10 @@ export function test_engine_motion_flock_zones(): void {
     { at: { x: 4, y: 3, z: 0 }, velocity: facing },
   ];
   const expected = [{ x: 0.8, y: 0.6, z: 0 }, facing];
-  for (const order of [[0, 1], [1, 0]]) {
+  for (const order of [
+    [0, 1],
+    [1, 0],
+  ]) {
     const result = Crowd.flock({
       ...base,
       vision: 90,

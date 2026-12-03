@@ -7,11 +7,6 @@ import * as THREE from "three";
 import { createViewerCameraState } from "../../../../../packages/viewer/src/display/internal/createViewerCameraState";
 import { nclose } from "../../internal/predicates";
 
-/** A native camera's crop window, as its snapshot holds it. */
-type IViewerCropWindow = NonNullable<
-  AutoMovieViewerDisplay.ICameraStateSnapshot["view"]
->;
-
 /**
  * Native camera transfer preserves film/view-offset lenses and transforms,
  * refusing invalid or unsupported state before resident mutation. These cases
@@ -201,28 +196,32 @@ export async function test_viewer_root_create_camera_state(): Promise<void> {
     owner.restore(whole);
     assertState(wholeExpected);
     camera.matrixAutoUpdate = false;
-    assert.throws(
-      (): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture(),
+    assert.throws((): AutoMovieViewerDisplay.ICameraStateSnapshot =>
+      owner.capture(),
     );
     assert.throws((): void => owner.restore(state));
     camera.matrixAutoUpdate = true;
     camera.matrixWorldAutoUpdate = false;
-    assert.throws(
-      (): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture(),
+    assert.throws((): AutoMovieViewerDisplay.ICameraStateSnapshot =>
+      owner.capture(),
     );
     camera.matrixWorldAutoUpdate = true;
     new THREE.Group().add(camera);
-    assert.throws(
-      (): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture(),
+    assert.throws((): AutoMovieViewerDisplay.ICameraStateSnapshot =>
+      owner.capture(),
     );
     camera.removeFromParent();
     camera.projectionMatrix.elements[0] += 1;
-    assert.throws(
-      (): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture(),
+    assert.throws((): AutoMovieViewerDisplay.ICameraStateSnapshot =>
+      owner.capture(),
     );
   }
-  assert.throws(
-    (): AutoMovieViewerDisplay.ICameraStateSnapshot =>
-      createViewerCameraState({ camera: new THREE.Camera() }).capture(),
+  assert.throws((): AutoMovieViewerDisplay.ICameraStateSnapshot =>
+    createViewerCameraState({ camera: new THREE.Camera() }).capture(),
   );
 }
+
+/** A native camera's crop window, as its snapshot holds it. */
+type IViewerCropWindow = NonNullable<
+  AutoMovieViewerDisplay.ICameraStateSnapshot["view"]
+>;

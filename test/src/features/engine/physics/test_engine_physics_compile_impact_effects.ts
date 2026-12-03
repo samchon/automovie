@@ -1,4 +1,7 @@
-import { AutoMovieEngineEffect, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineEffect,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieEffectRecipe,

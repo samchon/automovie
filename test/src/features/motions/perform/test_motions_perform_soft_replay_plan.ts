@@ -71,7 +71,10 @@ export async function test_motions_perform_soft_replay_plan(): Promise<void> {
   };
   const left: IAutoMovieVector3 = socket("left", 2 * dt);
   const right: IAutoMovieVector3 = socket("right", 2 * dt);
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(right, left);
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    right,
+    left,
+  );
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     left,
     AutoMovieEngineVector3.scale(across, 0.5),
@@ -154,7 +157,11 @@ export async function test_motions_perform_soft_replay_plan(): Promise<void> {
     solverPreparations,
     2,
   );
-  TestValidator.equals("one capsule preparation for the settlement", capsuleReads, 1);
+  TestValidator.equals(
+    "one capsule preparation for the settlement",
+    capsuleReads,
+    1,
+  );
 
   ticks = 0;
   const simultaneous: IAutoMovieMotionHumanPerformanceSoft.ISolved =
@@ -185,7 +192,11 @@ export async function test_motions_perform_soft_replay_plan(): Promise<void> {
     ticks,
     count + 2,
   );
-  TestValidator.equals("a new settlement prepares its own capsule", capsuleReads, 2);
+  TestValidator.equals(
+    "a new settlement prepares its own capsule",
+    capsuleReads,
+    2,
+  );
 }
 
 /** Read one particle from row-major positions. */

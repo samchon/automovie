@@ -28,12 +28,12 @@ import { HumanMountedSeats } from "./HumanMountedSeats";
 import { HumanMountedStirrups } from "./HumanMountedStirrups";
 import { HumanMountedStride } from "./HumanMountedStride";
 import { type HumanMountedTimeline } from "./HumanMountedTimeline";
-import { prepareHumanMountedTimeline } from "./prepareHumanMountedTimeline";
-import { prepareHumanMountedTransfer } from "./prepareHumanMountedTransfer";
 import { HumanMountedWhip } from "./HumanMountedWhip";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { admitHumanMountedFigure } from "./admitHumanMountedFigure";
+import { prepareHumanMountedTimeline } from "./prepareHumanMountedTimeline";
+import { prepareHumanMountedTransfer } from "./prepareHumanMountedTransfer";
 
 /*
  * Plan a mounted performance on a moving carrier

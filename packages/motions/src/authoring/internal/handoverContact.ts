@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanMeeting, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Require the local grip key to use the meeting's contact second. */

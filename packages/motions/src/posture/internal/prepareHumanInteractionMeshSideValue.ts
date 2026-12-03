@@ -1,8 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
-import { prepareHumanInteractionMeshSideAt } from "./prepareHumanInteractionMeshSideAt";
 import { humanInteractionMeshSideTriple } from "./humanInteractionMeshSideTriple";
+import { prepareHumanInteractionMeshSideAt } from "./prepareHumanInteractionMeshSideAt";
 
 /*
  * A side's oriented determinant divided by the reference face area.

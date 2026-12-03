@@ -5,12 +5,12 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
+import { HUMAN_REACTION_BANDS } from "../../compose/internal/HUMAN_REACTION_BANDS";
+import { prepareHumanReactionDraw } from "../../compose/internal/prepareHumanReactionDraw";
 import {
   HUMAN_ATTRIBUTE_EFFECT_READERS,
 } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECT_READERS";
 import { HumanSkill } from "./HumanSkill";
-import { HUMAN_REACTION_BANDS } from "../../compose/internal/HUMAN_REACTION_BANDS";
-import { prepareHumanReactionDraw } from "../../compose/internal/prepareHumanReactionDraw";
 
 /*
  * How long a person takes to answer a cue it was waiting for: a spoken command,

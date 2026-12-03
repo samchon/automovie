@@ -256,28 +256,6 @@ export namespace crutchSitKit {
   }
 
   /*
-   * The reader of the angles' mix between two sets on a share.
-   */
-  type IMix = (s: number) => [number, number, number];
-
-  /*
-   * Prepare the mix of three angles with their three differences.
-   */
-  function prepareMix(
-    a: readonly [number, number, number],
-    b: readonly [number, number, number],
-  ): IMix {
-    const d0: number = b[0] - a[0];
-    const d1: number = b[1] - a[1];
-    const d2: number = b[2] - a[2];
-    return (s: number): [number, number, number] => [
-      a[0] + d0 * s,
-      a[1] + d1 * s,
-      a[2] + d2 * s,
-    ];
-  }
-
-  /*
    * A heading's level unit vector to one side, world.
    * Parameter yaw: The heading, degrees about +Y.
    * Parameter side: The side.
@@ -300,5 +278,27 @@ export namespace crutchSitKit {
   export function forward(yaw: number): IAutoMovieVector3 {
     const r: number = (yaw * Math.PI) / 180;
     return { x: Math.sin(r), y: 0, z: Math.cos(r) };
+  }
+
+  /*
+   * The reader of the angles' mix between two sets on a share.
+   */
+  type IMix = (s: number) => [number, number, number];
+
+  /*
+   * Prepare the mix of three angles with their three differences.
+   */
+  function prepareMix(
+    a: readonly [number, number, number],
+    b: readonly [number, number, number],
+  ): IMix {
+    const d0: number = b[0] - a[0];
+    const d1: number = b[1] - a[1];
+    const d2: number = b[2] - a[2];
+    return (s: number): [number, number, number] => [
+      a[0] + d0 * s,
+      a[1] + d1 * s,
+      a[2] + d2 * s,
+    ];
   }
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -68,7 +71,10 @@ export async function test_motions_authoring_grip_freedom(): Promise<void> {
           id: "handle",
           kind: "box",
           material: "wood",
-          transform: { position: handle.frame.translation, rotation: Q.identity() },
+          transform: {
+            position: handle.frame.translation,
+            rotation: Q.identity(),
+          },
           halfExtents: { x: 0.015, y: 0.2, z: 0.015 },
         },
         {
@@ -118,7 +124,11 @@ export async function test_motions_authoring_grip_freedom(): Promise<void> {
       nclose(held.slide.back, held.slide.ahead, 0) &&
       held.slide.back > 0 &&
       held.slide.back < 0.2;
-    const moved: IAutoMovieMotionContactFreedom = freedom(turned, side, "handle");
+    const moved: IAutoMovieMotionContactFreedom = freedom(
+      turned,
+      side,
+      "handle",
+    );
     invariant &&=
       held.type === "cylinder" &&
       moved.type === "cylinder" &&
@@ -135,7 +145,12 @@ export async function test_motions_authoring_grip_freedom(): Promise<void> {
   );
 
   // 3. A hook and a precision grip on the same handle.
-  const hook: IAutoMovieMotionContactFreedom = freedom(still, "right", "handle", "hook");
+  const hook: IAutoMovieMotionContactFreedom = freedom(
+    still,
+    "right",
+    "handle",
+    "hook",
+  );
   TestValidator.predicate(
     "a hook grip lets the bar lie 45 degrees off square",
     hook.type === "hook" && hook.diagonal === 45,

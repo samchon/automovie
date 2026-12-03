@@ -34,9 +34,12 @@ export function prepareHumanHandSurface(
   turn: IAutoMovieQuaternion,
 ): (at: IAutoMovieVector3) => IAutoMovieMotionHumanHand.IWrist {
   const rotation: IAutoMovieQuaternion = { ...turn };
-  const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    ...local,
-  });
+  const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      ...local,
+    },
+  );
   return (at: IAutoMovieVector3): IAutoMovieMotionHumanHand.IWrist =>
     placed(at, { ...rotation }, shift);
 }

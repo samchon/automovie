@@ -217,7 +217,9 @@ export function fitSeatedAnkleCross(
           fixed.bounds,
           moving.bounds,
         );
-        const gap = separated > 0 ? separated : pairClearance(index, moving, sweep);
+        const gap = separated > 0
+          ? separated
+          : pairClearance(index, moving, sweep);
         if (report !== undefined && gap < nearest) {
           clearanceMoving = moving.bone;
           clearanceFixed = fixed.bone;
@@ -267,9 +269,7 @@ export function fitSeatedAnkleCross(
   function prepareAt(target: IAutoMovieVector3) {
     const aimed = swivelOf.target(target, geometry.range);
     const branches = aimed.branches();
-    const branch = branches?.find(
-      ({ shortfall }) => shortfall <= fitGap,
-    );
+    const branch = branches?.find(({ shortfall }) => shortfall <= fitGap);
     if (branch === undefined && report !== undefined && furthest < 1)
       record(1, `the knee hinge cannot reach ${JSON.stringify(target)} (shortfall ${
         branches?.length ? Math.min(...branches.map(({ shortfall }) => shortfall)) : "unavailable"
@@ -370,7 +370,10 @@ export function fitSeatedAnkleCross(
           const part = clearanceMoving === undefined
             ? "raised knee side"
             : `${clearanceMoving} against ${clearanceFixed ?? "the floor"}`;
-          record(stage, `${motion} at progress ${middle} gives ${gap} m for ${part} with a ${allowance} m swept bound`);
+          record(
+            stage,
+            `${motion} at progress ${middle} gives ${gap} m for ${part} with a ${allowance} m swept bound`,
+          );
         }
         return false;
       }

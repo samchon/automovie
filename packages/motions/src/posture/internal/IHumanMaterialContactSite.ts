@@ -1,5 +1,6 @@
 import type { AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
+
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 
 /*

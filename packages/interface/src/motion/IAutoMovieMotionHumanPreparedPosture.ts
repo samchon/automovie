@@ -65,7 +65,6 @@ export interface IAutoMovieMotionHumanPreparedPosture
   /** Prepare a channel demand for reads of the posture. */
   prepareRead?: IAutoMovieMotionHumanActionPlan["preparePosture"];
 
-
   /** The base plan's balance window, or null when it disables balance. */
   balanceWindow?: IAutoMovieMotionHumanActionPlan["balanceWindow"];
 

@@ -14,16 +14,13 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
 import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
-import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanStrokeAt";
 import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
+import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanStrokeAt";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
-
-/** The nod's neck flexion at each cycle's turn, degrees. */
-const NOD: number = 15;
 
 /**
  * `AutoMovieMotionHumanRepeat` nods a head by a joint stroke, paces a stroke
@@ -80,10 +77,11 @@ export async function test_motions_authoring_repeat_joint(): Promise<void> {
     end: "rest",
     events: "nod",
   });
-  const plan = AutoMovieMotionHumanAuthoring.prepare(
-    context,
-    { phases, base, parts: [part] },
-  );
+  const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [part],
+  });
   const clock: IHumanStrokeClock = humanStrokeClock(context, {
     count: 3,
     start: 0.4,
@@ -207,3 +205,6 @@ export async function test_motions_authoring_repeat_joint(): Promise<void> {
       ),
   );
 }
+
+/** The nod's neck flexion at each cycle's turn, degrees. */
+const NOD: number = 15;

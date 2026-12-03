@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
+
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 
 export namespace CrutchHeldLegData {
@@ -28,5 +29,10 @@ export namespace CrutchHeldLegData {
   /*
    * The leg's segments the held leg's trajectory keeps clear, by bone suffix.
    */
-  export const LEG_BONES: readonly string[] = ["UpperLeg", "LowerLeg", "Foot", "Toes"];
+  export const LEG_BONES: readonly string[] = [
+    "UpperLeg",
+    "LowerLeg",
+    "Foot",
+    "Toes",
+  ];
 }

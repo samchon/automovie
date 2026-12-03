@@ -133,21 +133,30 @@ export class AutoMovieEngineXpbdCollider {
       this.translation(),
       AutoMovieEngineQuaternion.rotateVector(rotation, this.box.centre),
     );
-    const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
-    const y: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
-    const z: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 1,
+        y: 0,
+        z: 0,
+      },
+    );
+    const y: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
+    const z: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const h: IAutoMovieVector3 = this.box.half;
     const half: IAutoMovieVector3 = {
       x: Math.abs(x.x) * h.x + Math.abs(y.x) * h.y + Math.abs(z.x) * h.z,
@@ -234,7 +243,13 @@ function enclose(shape: IAutoMoviePhysicalShape): AutoMovieEngineXpbdCollider.IB
     max.z = Math.max(max.z, p.z);
   }
   return {
-    centre: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(min, max), 0.5),
-    half: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(max, min), 0.5),
+    centre: AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(min, max),
+      0.5,
+    ),
+    half: AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(max, min),
+      0.5,
+    ),
   };
 }

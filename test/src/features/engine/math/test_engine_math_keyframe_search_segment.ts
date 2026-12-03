@@ -22,7 +22,11 @@ export function test_engine_math_keyframe_search_segment(): void {
   const timeAt: (index: number) => number = (index: number): number =>
     keys[index]!;
   const preceding: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(keys.length, timeAt, "previous");
+    AutoMovieEngineKeyframeSearch.prepareSegment(
+      keys.length,
+      timeAt,
+      "previous",
+    );
   const following: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareSegment(keys.length, timeAt, "next");
   const times: readonly number[] = [-1, 0, 1, 1.5, 2, 3, 5];

@@ -114,7 +114,11 @@ export async function test_motions_everyday_conversation_group_take(): Promise<v
     turns: [turns[0]!, reply],
     random: seeded,
   }).filter((glance: Glance): boolean => glance.start >= 3);
-  TestValidator.equals("anchored glance count", preceded.length, isolated.length);
+  TestValidator.equals(
+    "anchored glance count",
+    preceded.length,
+    isolated.length,
+  );
   for (const [i, glance] of isolated.entries()) {
     const replay: Glance = preceded[i]!;
     TestValidator.predicate(

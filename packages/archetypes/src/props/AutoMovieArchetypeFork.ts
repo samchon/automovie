@@ -1,7 +1,8 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { HandToolDraw } from "./internal/HandToolDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { HandToolDraw } from "./internal/HandToolDraw";
 
 /** Constructs a steel fork with a precision grip and axial tines contact. */
 export namespace AutoMovieArchetypeFork {

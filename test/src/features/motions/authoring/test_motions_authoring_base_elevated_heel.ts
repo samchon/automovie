@@ -63,22 +63,31 @@ export async function test_motions_authoring_base_elevated_heel(): Promise<void>
       leftFoot: [-6, 0, 0],
     },
   };
-  const display = AutoMovieMotionHumanPosture.prepareDisplay(body, standing.entry.pose);
+  const display = AutoMovieMotionHumanPosture.prepareDisplay(
+    body,
+    standing.entry.pose,
+  );
   const heel = surface(body.surfaces.sockets.heelLeft);
   const floor = surface(body.surfaces.sockets.heelRight);
   const raisedPose = display(raised);
   const entryHeel = heel(raisedPose);
-  const support = heel(display({
-    ...raised,
-    joints: { ...raised.joints, leftFoot: [6, 0, 0] },
-  }));
+  const support = heel(
+    display({
+      ...raised,
+      joints: { ...raised.joints, leftFoot: [6, 0, 0] },
+    }),
+  );
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const outward = AutoMovieEngineVector3.scale(support.normal, -1);
-  const opposition = -Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180);
+  const opposition = -Math.cos(
+    AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180,
+  );
   assert.ok(support.point.y > 0.025, "the station is elevated");
   const entryAlignment = AutoMovieEngineVector3.dot(entryHeel.normal, outward);
-  assert.ok(entryAlignment > opposition,
-    `the entry heel requires an attitude adjustment (normal dot ${entryAlignment})`);
+  assert.ok(
+    entryAlignment > opposition,
+    `the entry heel requires an attitude adjustment (normal dot ${entryAlignment})`,
+  );
   const fixture: IAutoMovieMotionHumanProp = {
     subject: "heelPad",
     fixed: true,
@@ -87,17 +96,19 @@ export async function test_motions_authoring_base_elevated_heel(): Promise<void>
       rotation: AutoMovieEngineQuaternion.identity(),
     },
     points: { face: { point: support.point, normal: outward } },
-    affordances: [{
-      id: "face",
-      kind: "surface",
-      width: 0.06,
-      depth: 0.06,
-      extent: null,
-      frame: AutoMovieEngineTransform.of(
-        support.point,
-        AutoMovieEngineMath.rotationBetween(up, outward),
-      ),
-    }],
+    affordances: [
+      {
+        id: "face",
+        kind: "surface",
+        width: 0.06,
+        depth: 0.06,
+        extent: null,
+        frame: AutoMovieEngineTransform.of(
+          support.point,
+          AutoMovieEngineMath.rotationBetween(up, outward),
+        ),
+      },
+    ],
   };
   const contact: IAutoMovieMotionHumanSupport.IContact = {
     part: "leftFoot",
@@ -115,31 +126,44 @@ export async function test_motions_authoring_base_elevated_heel(): Promise<void>
   ];
   const context = scene(fixture);
   const base = AutoMovieMotionHumanBase.support(context, { stances });
-  assert.deepEqual(base.contacts.find(({ part }) => part === "leftFoot"), {
-    part: "leftFoot",
-    kind: "plant",
-    socket: "heel",
-    start: 0.5,
-    end: 1,
-    support: { kind: "prop", subject: "heelPad", point: "face" },
-  });
+  assert.deepEqual(
+    base.contacts.find(({ part }) => part === "leftFoot"),
+    {
+      part: "leftFoot",
+      kind: "plant",
+      socket: "heel",
+      start: 0.5,
+      end: 1,
+      support: { kind: "prop", subject: "heelPad", point: "face" },
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "stance", length: 1, fixed: true, event: false }],
   });
-  const plan = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [],
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
   const floorEntry = floor(raisedPose).point;
   for (let frame = 24; frame >= 12; --frame) {
     const time = frame / 24;
     const pose = display(read(time, [], undefined, context.entry.posture));
     const shownHeel = heel(pose);
-    const shownToe = body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex.leftToes]!;
+    const shownToe = body.poseResolution.resolveMap(
+      pose,
+    )[AutoMovieEngineBoneIndex.leftToes]!;
     assert.ok(AutoMovieEngineVector3.distance(shownHeel.point, support.point) <=
       AutoMovieEngineFilmTolerance.SITE, `heel on the fixture at ${time} s`);
-    assert.ok(AutoMovieEngineVector3.dot(shownHeel.normal, outward) <= opposition,
-      `heel opposes the fixture normal at ${time} s`);
-    assert.ok(AutoMovieEngineVector3.distance(shownToe.worldPosition, support.point) > 0.05,
-      `toe joint is clear of the heel station at ${time} s`);
+    assert.ok(
+      AutoMovieEngineVector3.dot(shownHeel.normal, outward) <= opposition,
+      `heel opposes the fixture normal at ${time} s`,
+    );
+    assert.ok(
+      AutoMovieEngineVector3.distance(shownToe.worldPosition, support.point) > 0.05,
+      `toe joint is clear of the heel station at ${time} s`,
+    );
     assert.ok(AutoMovieEngineVector3.distance(floor(pose).point, floorEntry) <=
       AutoMovieEngineFilmTolerance.SLIP, `opposite floor foot holds at ${time} s`);
   }
@@ -150,14 +174,19 @@ export async function test_motions_authoring_base_elevated_heel(): Promise<void>
   };
   for (const unsuitable of [{ ...fixture, affordances: [] }, moving]) {
     const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      AutoMovieMotionHumanBase.support(scene(unsuitable), { stances }));
+      AutoMovieMotionHumanBase.support(scene(unsuitable), { stances }),
+    );
     assert.equal(refusal?.kind, "affordance");
     assert.equal(refusal?.axis, "stances.heel");
   }
   const replacement = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanBase.support(context, {
-      stances: [stances[0]!, { contacts: [planted, { ...contact, step: true }] }],
-    }));
+      stances: [
+        stances[0]!,
+        { contacts: [planted, { ...contact, step: true }] },
+      ],
+    }),
+  );
   assert.equal(replacement?.kind, "parameter");
   assert.equal(replacement?.axis, "stances.heel");
 
@@ -169,14 +198,17 @@ export async function test_motions_authoring_base_elevated_heel(): Promise<void>
     })),
   };
   const inherited = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    AutoMovieMotionHumanBase.support(scene(inheritedFace, true), { stances }));
+    AutoMovieMotionHumanBase.support(scene(inheritedFace, true), { stances }),
+  );
   assert.equal(inherited?.kind, "reach");
   assert.equal(inherited?.axis, "stances.heel");
 
   function surface(site: IAutoMovieHumanoidSurfaces.IFrame):
       (pose: IAutoMoviePose) => IAutoMovieHumanoidSurfaces.IPlaceResult {
     const index = AutoMovieEngineBoneIndex[site.bone];
-    const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(site);
+    const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      site,
+    );
     return (pose) => place(body.poseResolution.resolveMap(pose)[index]!);
   }
 
@@ -184,21 +216,25 @@ export async function test_motions_authoring_base_elevated_heel(): Promise<void>
     prop: IAutoMovieMotionHumanProp,
     inherited: boolean = false,
   ): IAutoMovieMotionHumanActionContext {
-    const staged = motionActionContext(body, {}, {
-      props: [prop],
-      posture: raised,
-      pose: raisedPose,
-      supports: [
-        { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
-        {
-          part: "leftFoot",
-          kind: "plant",
-          support: inherited
-            ? { kind: "prop", subject: prop.subject, point: "face" }
-            : { kind: "ground" },
-        },
-      ],
-    });
+    const staged = motionActionContext(
+      body,
+      {},
+      {
+        props: [prop],
+        posture: raised,
+        pose: raisedPose,
+        supports: [
+          { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
+          {
+            part: "leftFoot",
+            kind: "plant",
+            support: inherited
+              ? { kind: "prop", subject: prop.subject, point: "face" }
+              : { kind: "ground" },
+          },
+        ],
+      },
+    );
     return {
       ...staged,
       prop: (subject) => ({

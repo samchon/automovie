@@ -1,6 +1,6 @@
 import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { solveXpbdSupportLevels } from "./solveXpbdSupportLevels";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import { solveXpbdSupportLevels } from "./solveXpbdSupportLevels";
 
 export function solveXpbdSupportCascadeImplementation(
   input: AutoMovieEngineXpbdSupportRows.IInput,
@@ -192,12 +192,7 @@ function prepareCascade(
     ];
     const zero: number[] = new Array<number>(count).fill(0);
     const hold: number[] | null = relaxed
-      ? solveLevel(
-          weigh(count, held, count),
-          zero,
-          equalities,
-          [],
-        )
+      ? solveLevel(weigh(count, held, count), zero, equalities, [])
       : [];
     if (hold === null) return null;
     const fixed: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = relaxed

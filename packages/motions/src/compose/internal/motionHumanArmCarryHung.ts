@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
+
 import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
+import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { prepareHumanArmCarryHungEntering } from "./prepareHumanArmCarryHungEntering";
 import { prepareHumanArmCarryHungRested } from "./prepareHumanArmCarryHungRested";
 

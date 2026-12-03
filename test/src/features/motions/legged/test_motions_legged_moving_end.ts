@@ -1,9 +1,9 @@
 import {
-  type AutoMovieArchetype,
   AutoMovieArchetypeDog,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeQuadruped,
   AutoMovieArchetypeQuadrupedEntity,
+  type AutoMovieArchetype,
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,

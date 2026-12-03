@@ -72,7 +72,10 @@ export function solveUnitPolynomialRoots<T>(
     let selected: number = 0;
     let width: F.IMotionKeyFraction = F.zero;
     for (const [index, interval] of intervals.entries()) {
-      const size: F.IMotionKeyFraction = F.subtract(interval.high, interval.low);
+      const size: F.IMotionKeyFraction = F.subtract(
+        interval.high,
+        interval.low,
+      );
       if (F.compare(size, width) > 0) {
         selected = index;
         width = size;

@@ -1,9 +1,12 @@
-import type { IAutoMovieMotionHumanTiming, IAutoMovieMotionHumanTimingSpanSource } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanTiming,
+  IAutoMovieMotionHumanTimingSpanSource,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_TIMING_PAUSES } from "./HUMAN_TIMING_PAUSES";
 import { humanTimingTransport } from "./humanTimingTransport";
 import { prepareHumanTimingAimed } from "./prepareHumanTimingAimed";
-import { HUMAN_TIMING_PAUSES } from "./HUMAN_TIMING_PAUSES";
 
 /*
  * The seconds of a span.
@@ -22,7 +25,12 @@ export function humanTimingSeconds(input: IAutoMovieMotionHumanTiming.Span): num
         ? humanTimingTransport(span.distance)
         : prepareHumanTimingAimed(span.width)(span.distance);
     case "scaledPause":
-      AutoMovieMotionHumanRefusal.Bound.within("pause.scale", span.scale, 0.5, 1.5);
+      AutoMovieMotionHumanRefusal.Bound.within(
+        "pause.scale",
+        span.scale,
+        0.5,
+        1.5,
+      );
       return HUMAN_TIMING_PAUSES[span.pause] * span.scale;
     case "seconds":
       if (span.source.trim() === "")

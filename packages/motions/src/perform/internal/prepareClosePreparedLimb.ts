@@ -12,8 +12,8 @@ import type {
 
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
-import { prepareClampPreparedJoint } from "./prepareClampPreparedJoint";
 import { posePreparedLimb } from "./posePreparedLimb";
+import { prepareClampPreparedJoint } from "./prepareClampPreparedJoint";
 import { preparePreparedLimbGeometry } from "./preparePreparedLimbGeometry";
 import { preparePreparedLimbMiddle } from "./preparePreparedLimbMiddle";
 
@@ -87,7 +87,12 @@ export function prepareClosePreparedLimb(
               goal.rotation,
             ),
           )
-        : body.projection.values(chain.effector, goal.wrist.x, goal.wrist.y, goal.wrist.z),
+        : body.projection.values(
+            chain.effector,
+            goal.wrist.x,
+            goal.wrist.y,
+            goal.wrist.z,
+          ),
     };
   };
 }

@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -13,13 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 // Keep the unused neck, roll and frontal hip axes out of the sagittal fit.
 const SET_VARIABLES: typeof HUMAN_FIT_VARIABLES_BODY =

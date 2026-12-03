@@ -21,18 +21,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsMat } from "./GymnasticsMat";
 import { GymnasticsTakeoff } from "./GymnasticsTakeoff";
-import { planTakeoff } from "./planTakeoff";
 import { highJumpBar } from "./highJumpBar";
 import { highJumpFlight } from "./highJumpFlight";
+import { planTakeoff } from "./planTakeoff";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * A high jump in the Fosbury flop: a one-foot take-off, a half turn that puts

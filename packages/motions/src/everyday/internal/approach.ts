@@ -6,23 +6,23 @@ import type {
   IAutoMovieMotionHumanApproach,
 } from "@automovie/interface";
 
-import { planWalkApproach } from "../../compose/locomotion/planWalkApproach";
 import {
   WALK_APPROACH_CLEARANCE,
 } from "../../compose/locomotion/WALK_APPROACH_CLEARANCE";
 import { WALK_APPROACH_HORIZON } from "../../compose/locomotion/WALK_APPROACH_HORIZON";
-import {
-  WALK_APPROACH_REST_STEP,
-} from "../../compose/locomotion/WALK_APPROACH_REST_STEP";
+import { WALK_APPROACH_LAG } from "../../compose/locomotion/WALK_APPROACH_LAG";
 import {
   WALK_APPROACH_REST_MOVE,
 } from "../../compose/locomotion/WALK_APPROACH_REST_MOVE";
 import {
+  WALK_APPROACH_REST_STEP,
+} from "../../compose/locomotion/WALK_APPROACH_REST_STEP";
+import {
   WALK_APPROACH_REST_TURN,
 } from "../../compose/locomotion/WALK_APPROACH_REST_TURN";
-import { WALK_APPROACH_LAG } from "../../compose/locomotion/WALK_APPROACH_LAG";
-import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
+import { planWalkApproach } from "../../compose/locomotion/planWalkApproach";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
 
 /*
  * Register the common chest-relative approach with the walk's cuts and yields.

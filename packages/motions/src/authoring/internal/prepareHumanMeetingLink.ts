@@ -46,8 +46,6 @@ import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanMeetingBearing } from "./prepareHumanMeetingBearing";
 import { prepareStepFollowWindow } from "./prepareStepFollowWindow";
 
-const COMMAND: string = "AutoMovieMotionHumanMeeting.link";
-
 /**
  * Prepare one-way hand constraints or a staged segment bearing contact.
  *
@@ -63,7 +61,9 @@ export function prepareHumanMeetingLink<Instant extends string>(
   const { phases, partner, holds }: IAutoMovieMotionHumanMeeting.ILink<Instant> =
     props;
   const start: number = phases.time(props.start);
-  const end: number = props.end === undefined ? phases.end : phases.time(props.end);
+  const end: number = props.end === undefined
+    ? phases.end
+    : phases.time(props.end);
   if (start < 0 || end <= start || end > phases.end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -97,7 +97,10 @@ export function prepareHumanMeetingLink<Instant extends string>(
       reason: "spring compliance needs a base that can replan both performers' foot plants",
       fix: "prepare both roles with AutoMovieMotionHumanMeeting.prepareLinkPair",
     });
-  const other: IAutoMovieMotionHumanPerformerReader = readPartner(context, partner);
+  const other: IAutoMovieMotionHumanPerformerReader = readPartner(
+    context,
+    partner,
+  );
   const first: IAutoMovieMotionHumanMeeting.ILinkHold = holds[0]!;
   if (
     (first.effector.type === "elbow" || first.effector.type === "forearm" || first.effector.type === "chest") &&
@@ -135,10 +138,12 @@ export function prepareHumanMeetingLink<Instant extends string>(
   );
   const beneath: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(
-      follow === undefined ? context : {
-        ...context,
-        beneath: [...(context.beneath ?? []), follow.part],
-      },
+      follow === undefined
+        ? context
+        : {
+            ...context,
+            beneath: [...(context.beneath ?? []), follow.part],
+          },
       phases.end,
     );
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
@@ -152,23 +157,29 @@ export function prepareHumanMeetingLink<Instant extends string>(
   );
   const resolve: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
-    admitted.flatMap(({ effector: { side }, bone }): AutoMovieHumanoidBone[] => [
-      `${side}UpperArm`,
-      `${side}LowerArm`,
-      bone,
-    ]),
+    admitted.flatMap(
+      ({ effector: { side }, bone }): AutoMovieHumanoidBone[] => [
+        `${side}UpperArm`,
+        `${side}LowerArm`,
+        bone,
+      ],
+    ),
   );
   const receiving: (film: number) => IAutoMovieResolvedBones = other.prepareBones(
     [...new Set(admitted.map(({ surface }) => surface.bone))],
   );
-  const sites: readonly ILinkSite[] = admitted.map(({ surface }): ILinkSite => ({
-    bone: AutoMovieEngineBoneIndex[surface.bone],
-    place: humanFrameScope.prepareSurfaced(surface),
-  }));
+  const sites: readonly ILinkSite[] = admitted.map(
+    ({ surface }): ILinkSite => ({
+      bone: AutoMovieEngineBoneIndex[surface.bone],
+      place: humanFrameScope.prepareSurfaced(surface),
+    }),
+  );
   const keys: readonly ILinkKey[] = times.map((time: number): ILinkKey => {
     const posture: IAutoMovieMotionHumanPosture = beneath(time);
     const { pose }: ReturnType<typeof assemble> = assemble(posture);
-    const partnerBones: IAutoMovieResolvedBones = receiving(context.offset + time);
+    const partnerBones: IAutoMovieResolvedBones = receiving(
+      context.offset + time,
+    );
     return {
       time,
       posture,
@@ -217,6 +228,8 @@ export function prepareHumanMeetingLink<Instant extends string>(
     }),
   ]);
 }
+
+const COMMAND: string = "AutoMovieMotionHumanMeeting.link";
 
 /** Collect the hold boundaries and the phase and gait keys inside them. */
 function linkTimes(
@@ -271,16 +284,23 @@ function prepareLinkedFollow<Instant extends string>(
       })
     : undefined;
   const delay: number = AutoMovieMotionHumanRefusal.Bound.within(
-    "delay", props.delay ?? response!.delay, 0, Infinity, "s",
+    "delay",
+    props.delay ?? response!.delay,
+    0,
+    Infinity,
+    "s",
   );
-  const part: IAutoMovieMotionHumanPreparedPart = prepareStepFollowWindow(context, {
-    partner: props.partner,
-    anchor: props.anchor,
-    start,
-    delay,
-    holdEnd: end,
-    actionEnd: props.phases.end,
-  });
+  const part: IAutoMovieMotionHumanPreparedPart = prepareStepFollowWindow(
+    context,
+    {
+      partner: props.partner,
+      anchor: props.anchor,
+      start,
+      delay,
+      holdEnd: end,
+      actionEnd: props.phases.end,
+    },
+  );
   return {
     part: {
       ...part,

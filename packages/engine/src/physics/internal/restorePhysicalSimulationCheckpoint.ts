@@ -51,8 +51,7 @@ export function restorePhysicalSimulationCheckpoint(
     for (let index: number = 0; index < (control.ownershipCount ?? 0); index++)
       cache.ownership.push(previous.cache.ownership[index]!);
     for (const entry of previous.cache.supportWrenches)
-      if (entry.time <= through)
-        cache.supportWrenches.push(entry);
+      if (entry.time <= through) cache.supportWrenches.push(entry);
 
     const episodes = new Map(
       control.episodes.map((episode) => [episode.receipt.id, episode] as const),
@@ -73,8 +72,7 @@ export function restorePhysicalSimulationCheckpoint(
       );
     }
     for (const entry of previous.tracking)
-      if (entry.time <= through)
-        diagnostics.push(structuredClone(entry));
+      if (entry.time <= through) diagnostics.push(structuredClone(entry));
 
     // Finish every fallible prefix copy before building the world.
     // The caller receives sole disposal ownership immediately on return.

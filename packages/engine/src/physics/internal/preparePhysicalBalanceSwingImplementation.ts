@@ -21,32 +21,35 @@ export function preparePhysicalBalanceSwingImplementation(
 ) => AutoMovieEnginePhysicalBalance.ISwingResult {
   const limbs: ISwingLimb[] = fixed.limbs.map(
     (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): ISwingLimb => ({
-      read: AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg(fixed.profile, limb),
+      read: AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg(
+        fixed.profile,
+        limb,
+      ),
       rigid: fixed.segments[physicalSegmentIndex(fixed.profile, limb.bone)]!,
     }),
   );
   return (
     input: AutoMovieEnginePhysicalBalance.ISwingInput,
   ): AutoMovieEnginePhysicalBalance.ISwingResult => {
-  const { sense } = input;
-  const state: IAutoMoviePhysicalRecoveryState = input.state;
-  const goals: Record<string, IAutoMovieVector3> = Object.create(null);
-  const drives: AutoMovieEnginePhysicalBalance.IDrive[] = [];
-  const lifted: AutoMovieEnginePhysicalBalance.ILimbStep[] = input.steps.filter(
+    const { sense } = input;
+    const state: IAutoMoviePhysicalRecoveryState = input.state;
+    const goals: Record<string, IAutoMovieVector3> = Object.create(null);
+    const drives: AutoMovieEnginePhysicalBalance.IDrive[] = [];
+    const lifted: AutoMovieEnginePhysicalBalance.ILimbStep[] = input.steps.filter(
     ({ step }: AutoMovieEnginePhysicalBalance.ILimbStep): boolean =>
       !state.seating?.[step.bone],
   );
-  if (lifted.length === 0) return { state, goals, drives };
-  const paths: IPhysicalBalanceSwingImplementationPath[] = [];
-  for (const { limb: place, step: swing } of lifted) {
-    const { read, rigid }: ISwingLimb = limbs[place]!;
+    if (lifted.length === 0) return { state, goals, drives };
+    const paths: IPhysicalBalanceSwingImplementationPath[] = [];
+    for (const { limb: place, step: swing } of lifted) {
+      const { read, rigid }: ISwingLimb = limbs[place]!;
 
     // The swinging limb's effective mass at its endpoint: the reaction its
     // path's acceleration asks of the stance (`AutoMovieEnginePhysicalStanceBalance`
     // `.swingMass`).
-    const carried: number = read(sense.segments).mass;
-    const duration: number = swing.end - swing.start;
-    const rise: number =
+      const carried: number = read(sense.segments).mass;
+      const duration: number = swing.end - swing.start;
+      const rise: number =
       swing.to.clearance > 0
         ? swing.to.clearance
         : AutoMovieEnginePhysicalStanceSwing.clearance(
@@ -56,7 +59,7 @@ export function preparePhysicalBalanceSwingImplementation(
             sense.gravity,
             sense.policy.height,
           );
-    const motion: IAutoMovieSamplePhysicalRecoveryGoal.IResult =
+      const motion: IAutoMovieSamplePhysicalRecoveryGoal.IResult =
       AutoMovieEnginePhysics.prepareSamplePhysicalRecoveryGoal({
         swing,
         height: rise,
@@ -65,42 +68,42 @@ export function preparePhysicalBalanceSwingImplementation(
         velocity: sense.velocities?.[swing.bone] ?? { x: 0, y: 0, z: 0 },
         time: sense.time,
       });
-    const lowered: number = sense.hang(place);
-    const point: IAutoMovieVector3 = {
-      ...motion.point,
-      y: motion.point.y + lowered,
-    };
-    goals[swing.bone] = point;
-    paths.push({ height: rise, hang: lowered });
-    const position: IAutoMovieVector3 = sense.actual(place);
-    const force: IAutoMovieVector3 =
+      const lowered: number = sense.hang(place);
+      const point: IAutoMovieVector3 = {
+        ...motion.point,
+        y: motion.point.y + lowered,
+      };
+      goals[swing.bone] = point;
+      paths.push({ height: rise, hang: lowered });
+      const position: IAutoMovieVector3 = sense.actual(place);
+      const force: IAutoMovieVector3 =
       AutoMovieEnginePhysicalStanceSwing.swingForce({
         mass: carried,
         gravity: sense.gravity,
         acceleration: motion.acceleration,
       });
-    drives.push({ limb: place, point: position, force });
-    input.trace?.push({
-      kind: "swing",
-      seconds: sense.time,
-      bone: swing.bone,
-      progress: (sense.time - swing.start) / duration,
-      duration,
-      rise,
-      hang: lowered,
-      goal: { ...point },
-      at: { ...position },
-      goalVelocity: { ...motion.velocity },
-      velocity: rigid.velocityAtPoint(position),
-      force: { ...force },
-    });
-  }
-  return {
-    state,
-    goals,
-    drives,
-    path: { ...paths[0]!, ...(paths[1] ? { pair: paths[1] } : {}) },
-  };
+      drives.push({ limb: place, point: position, force });
+      input.trace?.push({
+        kind: "swing",
+        seconds: sense.time,
+        bone: swing.bone,
+        progress: (sense.time - swing.start) / duration,
+        duration,
+        rise,
+        hang: lowered,
+        goal: { ...point },
+        at: { ...position },
+        goalVelocity: { ...motion.velocity },
+        velocity: rigid.velocityAtPoint(position),
+        force: { ...force },
+      });
+    }
+    return {
+      state,
+      goals,
+      drives,
+      path: { ...paths[0]!, ...(paths[1] ? { pair: paths[1] } : {}) },
+    };
   };
 }
 

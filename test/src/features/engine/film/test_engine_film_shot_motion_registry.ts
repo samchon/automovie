@@ -189,5 +189,9 @@ export function test_engine_film_shot_motion_registry(): void {
     "other subjects do not block the actor on either camera key",
     result.realization.camera.every(({ passed }) => passed),
   );
-  TestValidator.equals("each unrelated id is inspected once", unusedIdReads, unusedCount);
+  TestValidator.equals(
+    "each unrelated id is inspected once",
+    unusedIdReads,
+    unusedCount,
+  );
 }

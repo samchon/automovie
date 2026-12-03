@@ -21,10 +21,6 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../compose/internal/ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryLimbSwivelKnotsRates } from "../../compose/internal/TrajectoryLimbSwivelKnotsRates";
 import {
@@ -33,6 +29,10 @@ import {
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
 } from "../../compose/internal/prepareTrajectoryLimbSwivelKnotsRates";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Arms that hold a moving control (a tiller, a scull's handle) through a span,
@@ -289,6 +289,25 @@ export namespace AquaticHeld {
   }
 
   /*
+   * A posture with each held arm's goal carrying its seed; an arm the posture
+   * writes no goal for is left as it is.
+   * Parameter posture: The posture.
+   * Parameter seeds: The seeds (`IHeld.seeds`).
+   * Returns: The posture.
+   */
+  export function seeded(
+    posture: IAutoMovieMotionHumanPosture,
+    seeds: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>,
+  ): IAutoMovieMotionHumanPosture {
+    const goals: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+    if (seeds.leftArm !== undefined && goals.leftArm !== undefined)
+      goals.leftArm = { ...goals.leftArm, seed: seeds.leftArm };
+    if (seeds.rightArm !== undefined && goals.rightArm !== undefined)
+      goals.rightArm = { ...goals.rightArm, seed: seeds.rightArm };
+    return { ...posture, limbs: goals };
+  }
+
+  /*
    * The seeds at a second between the fitted knots: the first knot's before it
    * and the last's after it.
    */
@@ -318,25 +337,6 @@ export namespace AquaticHeld {
         ? knots[i]!.seeds
         : intervals[i]!(t);
     };
-  }
-
-  /*
-   * A posture with each held arm's goal carrying its seed; an arm the posture
-   * writes no goal for is left as it is.
-   * Parameter posture: The posture.
-   * Parameter seeds: The seeds (`IHeld.seeds`).
-   * Returns: The posture.
-   */
-  export function seeded(
-    posture: IAutoMovieMotionHumanPosture,
-    seeds: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>,
-  ): IAutoMovieMotionHumanPosture {
-    const goals: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    if (seeds.leftArm !== undefined && goals.leftArm !== undefined)
-      goals.leftArm = { ...goals.leftArm, seed: seeds.leftArm };
-    if (seeds.rightArm !== undefined && goals.rightArm !== undefined)
-      goals.rightArm = { ...goals.rightArm, seed: seeds.rightArm };
-    return { ...posture, limbs: goals };
   }
 
   /*

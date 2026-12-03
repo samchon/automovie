@@ -10,20 +10,21 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+
+import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
+import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
+import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
+import { walkLegDorsal } from "../locomotion/walkLegDorsal";
+import { HUMAN_FOOT_RELAX_PASSES } from "./HUMAN_FOOT_RELAX_PASSES";
 import { HUMAN_FOOT_RELAX_ROLL_LEAST } from "./HUMAN_FOOT_RELAX_ROLL_LEAST";
 import { HUMAN_FOOT_RELAX_ROLL_MOST } from "./HUMAN_FOOT_RELAX_ROLL_MOST";
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { walkLegDorsal } from "../locomotion/walkLegDorsal";
-import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
-import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
-import { HUMAN_FOOT_RELAX_PASSES } from "./HUMAN_FOOT_RELAX_PASSES";
 
 /*
  * The placement a foot bearing a share of the weight can hold.

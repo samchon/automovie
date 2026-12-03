@@ -8,8 +8,6 @@ import path from "node:path";
 
 import { repositoryRoot } from "../internal/repositoryRoot";
 
-type ScaffoldFiles = Partial<Record<string, string>>;
-
 /**
  * Scaffold generation selects the installation's layers and expands its name
  * and skill links.
@@ -127,3 +125,5 @@ export function test_template_create_scaffold(): void {
     [true, true, false, false],
   );
 }
+
+type ScaffoldFiles = Partial<Record<string, string>>;

@@ -18,12 +18,12 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareBaseRopeStations } from "../../authoring/internal/prepareBaseRopeStations";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareRopeFastSlide } from "./prepareRopeFastSlide";
 import { prepareRopeRappel } from "./prepareRopeRappel";
 import { ropeHolds } from "./ropeHolds";
 import { ropeLine } from "./ropeLine";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * Climbs and descents of an upright rope on the hang base: a climb moves one
@@ -106,7 +106,9 @@ export namespace ropeSupport {
         : undefined;
     const rise: number = p.kind === "climb" ? Math.max(0, p.rise) : 0;
     const top: number =
-      p.kind === "climb" ? start + rise : Math.max(hands!.left.y, hands!.right.y);
+      p.kind === "climb"
+        ? start + rise
+        : Math.max(hands!.left.y, hands!.right.y);
     if (top > line.high.y)
       throw ropeLine.refusal(
         p.kind === "climb" ? "rise" : "line",
@@ -266,7 +268,9 @@ export namespace ropeSupport {
       let right: number = hands!.right.y;
       let left: number = hands!.left.y;
       // The feet's holds of the last stance, the left then the right.
-      let feet: IAutoMovieMotionHumanBase.IHold[] = locked(Math.min(right, left));
+      let feet: IAutoMovieMotionHumanBase.IHold[] = locked(
+        Math.min(right, left),
+      );
       steps.push(
         stance(
           "onRope",
@@ -313,7 +317,12 @@ export namespace ropeSupport {
         ),
         stance(
           "floor",
-          [ground("left"), ground("right"), hand("right", right), hand("left", left)],
+          [
+            ground("left"),
+            ground("right"),
+            hand("right", right),
+            hand("left", left),
+          ],
           undefined,
           duration,
           true,

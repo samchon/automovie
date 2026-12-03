@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ScenicBasketRecipe } from "./internal/ScenicBasketRecipe";
-import { type createScenicContainer } from "./internal/createScenicContainer";
 import { ScenicContainerConstruction } from "./internal/ScenicContainerConstruction";
+import { type createScenicContainer } from "./internal/createScenicContainer";
 
 /** Constructs a lidded coil basket or an open, flared fish basket. */
 export namespace AutoMovieArchetypeScenicBasket {

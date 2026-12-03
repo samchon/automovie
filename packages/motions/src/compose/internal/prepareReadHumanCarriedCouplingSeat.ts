@@ -10,12 +10,12 @@ import type {
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
+import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
+import { humanCarriedCouplingSeatMean } from "./humanCarriedCouplingSeatMean";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCouplingPoseRegion";
 import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCouplingPoseStood";
-import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
 import { prepareHumanCarriedCouplingSeatReach } from "./prepareHumanCarriedCouplingSeatReach";
-import { humanCarriedCouplingSeatMean } from "./humanCarriedCouplingSeatMean";
 
 /*
  * The key pose placed on the first bearer's locked hands.

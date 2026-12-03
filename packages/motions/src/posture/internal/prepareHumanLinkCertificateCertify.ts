@@ -1,6 +1,6 @@
 import {
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 
 /*

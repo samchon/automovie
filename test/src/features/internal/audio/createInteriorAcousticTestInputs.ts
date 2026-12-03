@@ -6,29 +6,6 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Existing mutable room-response input constructors borrowed by portable audio
- * units.
- */
-interface IInteriorAcousticTestInputs {
-  /** Declared matching revision string, not a recomputed physical-input digest. */
-  digest: string;
-
-  /** The supported bounded Sabine profile. */
-  profile: IAutoMovieAcousticResponseProfile;
-
-  /**
-   * Fresh 100 cubic metre room requests with caller-selected dimensionless
-   * absorption.
-   */
-  request: (absorption?: number) => IAutoMovieAcousticRequest;
-
-  /** One native sample frame carrying the optionally supplied room response. */
-  soundPlan: (
-    acousticResponse?: IAutoMovieProductionAcousticResponse,
-  ) => IAutoMovieProductionSoundPlan;
-}
-
-/**
  * Supply the existing room-response arrangements without predicting an output.
  *
  * Consumers call real derivation, PCM application and native-rate mixing
@@ -114,4 +91,27 @@ export function createInteriorAcousticTestInputs(): IInteriorAcousticTestInputs 
   }
 
   return { digest, profile, request, soundPlan };
+}
+
+/**
+ * Existing mutable room-response input constructors borrowed by portable audio
+ * units.
+ */
+interface IInteriorAcousticTestInputs {
+  /** Declared matching revision string, not a recomputed physical-input digest. */
+  digest: string;
+
+  /** The supported bounded Sabine profile. */
+  profile: IAutoMovieAcousticResponseProfile;
+
+  /**
+   * Fresh 100 cubic metre room requests with caller-selected dimensionless
+   * absorption.
+   */
+  request: (absorption?: number) => IAutoMovieAcousticRequest;
+
+  /** One native sample frame carrying the optionally supplied room response. */
+  soundPlan: (
+    acousticResponse?: IAutoMovieProductionAcousticResponse,
+  ) => IAutoMovieProductionSoundPlan;
 }

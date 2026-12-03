@@ -21,7 +21,10 @@ export function test_viewer_inspector_create_state(): void {
   TestValidator.equals(
     "a readable address",
     AutoMovieViewerInspector.createState("at=1&parts=a"),
-    { request: AutoMovieViewerInspector.readAddress("at=1&parts=a"), error: null },
+    {
+      request: AutoMovieViewerInspector.readAddress("at=1&parts=a"),
+      error: null,
+    },
   );
   const refused: IAutoMovieViewerInspectorState =
     AutoMovieViewerInspector.createState("colour=1");

@@ -15,66 +15,97 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStep,
-  IAutoMovieVector3,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { prepareSwungArms } from "../../carrier/internal/prepareSwungArms";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import type {
+  IHumanFramePrepared,
+} from "../../posture/internal/IHumanFramePrepared";
 import {
   humanPostureHeading,
 } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import {
+  prepareHumanFootOffset,
+} from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import {
   prepareLowerHumanPosture,
 } from "../../posture/internal/prepareLowerHumanPosture";
 import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
 import { humanBaseStill } from "../internal/humanBaseStill";
-import type { IHumanPlan } from "../prepared/IHumanPlan";
-import { planHumanAction } from "../prepared/planHumanAction";
 import { motionClock } from "../internal/motionClock";
-import { prepareClimbStairsCarry } from "./prepareClimbStairsCarry";
-import { climbStairsCarryBoarded } from "./climbStairsCarryBoarded";
-import { prepareClimbStairsFeet } from "./prepareClimbStairsFeet";
-import { type IClimbStairsFeetFoot } from "./IClimbStairsFeetFoot";
-import { prepareClimbStairsPelvis } from "./prepareClimbStairsPelvis";
-import { climbStairsPlants } from "./climbStairsPlants";
-import { prepareClimbStairsProfile } from "./prepareClimbStairsProfile";
-import { prepareClimbStairsRail } from "./prepareClimbStairsRail";
-import { prepareClimbStairsRocker } from "./prepareClimbStairsRocker";
-import { prepareClimbStairsSwing } from "./prepareClimbStairsSwing";
-import { prepareClimbStairsToes } from "./prepareClimbStairsToes";
-import { preparePlaceClimbStairsToes } from "./preparePlaceClimbStairsToes";
-import { type IClimbStairsToesFrame } from "./IClimbStairsToesFrame";
-import { prepareClimbStairsWeight } from "./prepareClimbStairsWeight";
-import {
-  prepareHumanFootOffset,
-} from "../../posture/internal/prepareHumanFootOffset";
-import { climbStairsPrintsSchedule } from "./climbStairsPrintsSchedule";
-import { prepareClimbStairsPrints } from "./prepareClimbStairsPrints";
-import { type IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
-import { type IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
-import { type IClimbStairsPrintsPrints } from "./IClimbStairsPrintsPrints";
-import { type IClimbStairsPrintsStep } from "./IClimbStairsPrintsStep";
-import { standFootprints } from "../locomotion/standFootprints";
-import type { IStandFootprints } from "../locomotion/IStandFootprints";
-import {
-  prepareClimbStairsFlightFlight,
-} from "./prepareClimbStairsFlightFlight";
 import {
   prepareHumanTrunkPoseIncline,
 } from "../internal/prepareHumanTrunkPoseIncline";
 import {
   prepareHumanTrunkPosePivot,
 } from "../internal/prepareHumanTrunkPosePivot";
+import type { IStandFootprints } from "../locomotion/IStandFootprints";
+import { WALK_LEAN } from "../locomotion/WALK_LEAN";
 import { prepareStandRoot } from "../locomotion/prepareStandRoot";
+import { standFootprints } from "../locomotion/standFootprints";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
+import { planHumanAction } from "../prepared/planHumanAction";
 import {
   CLIMB_STAIRS_BOUNDS_EDGE_MARGIN,
 } from "./CLIMB_STAIRS_BOUNDS_EDGE_MARGIN";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import type {
-  IHumanFramePrepared,
-} from "../../posture/internal/IHumanFramePrepared";
-import { WALK_LEAN } from "../locomotion/WALK_LEAN";
+import { type IClimbStairsFeetFoot } from "./IClimbStairsFeetFoot";
+import { type IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
+import { type IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
+import { type IClimbStairsPrintsPrints } from "./IClimbStairsPrintsPrints";
+import { type IClimbStairsPrintsStep } from "./IClimbStairsPrintsStep";
+import { type IClimbStairsToesFrame } from "./IClimbStairsToesFrame";
+import { climbStairsCarryBoarded } from "./climbStairsCarryBoarded";
+import { climbStairsPlants } from "./climbStairsPlants";
+import { climbStairsPrintsSchedule } from "./climbStairsPrintsSchedule";
+import { prepareClimbStairsCarry } from "./prepareClimbStairsCarry";
+import { prepareClimbStairsFeet } from "./prepareClimbStairsFeet";
+import {
+  prepareClimbStairsFlightFlight,
+} from "./prepareClimbStairsFlightFlight";
+import { prepareClimbStairsPelvis } from "./prepareClimbStairsPelvis";
+import { prepareClimbStairsPrints } from "./prepareClimbStairsPrints";
+import { prepareClimbStairsProfile } from "./prepareClimbStairsProfile";
+import { prepareClimbStairsRail } from "./prepareClimbStairsRail";
+import { prepareClimbStairsRocker } from "./prepareClimbStairsRocker";
+import { prepareClimbStairsSwing } from "./prepareClimbStairsSwing";
+import { prepareClimbStairsToes } from "./prepareClimbStairsToes";
+import { prepareClimbStairsWeight } from "./prepareClimbStairsWeight";
+import { preparePlaceClimbStairsToes } from "./preparePlaceClimbStairsToes";
+
+/*
+ * The climb's motion: its root, trunk, legs and arms over the whole act, the
+ * feet's plant windows, the rail's grip window and the steps' events, less
+ * those the phases name.
+ * Parameter context: The occurrence's context.
+ * Parameter props: The flight, the pattern, the lead, the prop and the rail.
+ * Parameter values: The defaults read.
+ * Returns: The plan.
+ * When the flight refuses the stairs, or the rail is absent or out of reach.
+ */
+export function planHumanClimb<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanStep.IClimb<Instant>,
+  values: IClimbStairsStepValues,
+): IHumanPlan {
+  const plan: IHumanPlan = planHumanAction(
+    climb(context, props, values),
+    context,
+  );
+  const own: readonly string[] = props.phases
+    .events()
+    .map((event: IAutoMovieMotionEvent): string => event.name);
+  return {
+    ...plan,
+    events: plan.events.filter(
+      (event: IAutoMovieMotionEvent): boolean => !own.includes(event.name),
+    ),
+  };
+}
 
 /*
  * The defaults a climb reads, as the owner read them.
@@ -111,33 +142,6 @@ interface IClimbStairsStepValues {
    * the time to the arrival in these proportions.
    */
   durations: readonly number[];
-}
-
-/*
- * The climb's motion: its root, trunk, legs and arms over the whole act, the
- * feet's plant windows, the rail's grip window and the steps' events, less
- * those the phases name.
- * Parameter context: The occurrence's context.
- * Parameter props: The flight, the pattern, the lead, the prop and the rail.
- * Parameter values: The defaults read.
- * Returns: The plan.
- * When the flight refuses the stairs, or the rail is absent or out of reach.
- */
-export function planHumanClimb<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanStep.IClimb<Instant>,
-  values: IClimbStairsStepValues,
-): IHumanPlan {
-  const plan: IHumanPlan = planHumanAction(climb(context, props, values), context);
-  const own: readonly string[] = props.phases
-    .events()
-    .map((event: IAutoMovieMotionEvent): string => event.name);
-  return {
-    ...plan,
-    events: plan.events.filter(
-      (event: IAutoMovieMotionEvent): boolean => !own.includes(event.name),
-    ),
-  };
 }
 
 /*
@@ -457,7 +461,10 @@ function scheduleClimbStairs(
   duration: number,
 ): IClimbStairsSchedule {
   const weights: readonly number[] = values.durations;
-  const total: number = weights.reduce((a: number, b: number): number => a + b, 0);
+  const total: number = weights.reduce(
+    (a: number, b: number): number => a + b,
+    0,
+  );
   const moves: IClimbStairsPrintsMove[] = [];
   const instants: IAutoMovieMotionClockInstant[] = [];
   let landed: number = 0;

@@ -1,6 +1,13 @@
 import type {
+  IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltSpace,
   IAutoMovieFluidBudget,
   IAutoMovieFluidDomain,
+  IAutoMovieFluidDrain,
+  IAutoMovieFluidSource,
+  IAutoMovieFluidSpray,
+  IAutoMovieFluidSprayParticle,
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
@@ -10,32 +17,25 @@ import type {
   IAutoMovieValidateFluidDomain,
   IAutoMovieValidateWaterFeatures,
   IAutoMovieValidation,
-  IAutoMovieWaterFeatureFrame,
   IAutoMovieVector3,
-  IAutoMovieFluidSpray,
-  IAutoMovieFluidSprayParticle,
   IAutoMovieViolationCollector,
-  IAutoMovieFluidSource,
-  IAutoMovieFluidDrain,
-  IAutoMovieBuiltSpace,
-  IAutoMovieBuiltEnvironment,
-  IAutoMovieBuiltBoundary,
   IAutoMovieWaterFeature,
+  IAutoMovieWaterFeatureFrame,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineFluidMaxCells } from "./AutoMovieEngineFluidMaxCells";
-import { AutoMovieEngineFluidMaxSteps } from "./AutoMovieEngineFluidMaxSteps";
 import { AutoMovieEngineFluidMaxFlows } from "./AutoMovieEngineFluidMaxFlows";
-import { AutoMovieEngineFluidMaxSprays } from "./AutoMovieEngineFluidMaxSprays";
 import { AutoMovieEngineFluidMaxSprayParticles } from "./AutoMovieEngineFluidMaxSprayParticles";
+import { AutoMovieEngineFluidMaxSprays } from "./AutoMovieEngineFluidMaxSprays";
+import { AutoMovieEngineFluidMaxSteps } from "./AutoMovieEngineFluidMaxSteps";
 import { emitFluidSpray } from "./internal/emitFluidSpray";
 import { prepareFluidSprayEmitter } from "./internal/prepareFluidSprayEmitter";
 import { prepareFluidSurfaceGrid } from "./internal/prepareFluidSurfaceGrid";
 import { sampleFluidSurfaceGrid } from "./internal/sampleFluidSurfaceGrid";
-import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
 
 /** Canonical diagnostics for deterministic shallow-water domains. */
 export namespace AutoMovieEngineFluid {
@@ -817,20 +817,22 @@ export namespace AutoMovieEngineFluid {
       AutoMovieEngineFluidMaxFlows,
     );
     const drainIds: Set<string> = new Set<string>();
-    domain.drains.forEach((drain: IAutoMovieFluidDrain, index: number): void => {
-      const path: string = `${root}.drains[${index}]`;
-      identity(out, path, "drain", drain.id, drainIds);
-      site(out, path, domain, drain.column, drain.row);
-      AutoMovieEngineValidation.validateRange(
-        drain.flowRate,
-        `${path}.flowRate`,
-        0,
-        Infinity,
-        "drain flow rate",
-        out.items,
-      );
-      window(out, path, drain.start, drain.end);
-    });
+    domain.drains.forEach(
+      (drain: IAutoMovieFluidDrain, index: number): void => {
+        const path: string = `${root}.drains[${index}]`;
+        identity(out, path, "drain", drain.id, drainIds);
+        site(out, path, domain, drain.column, drain.row);
+        AutoMovieEngineValidation.validateRange(
+          drain.flowRate,
+          `${path}.flowRate`,
+          0,
+          Infinity,
+          "drain flow rate",
+          out.items,
+        );
+        window(out, path, drain.start, drain.end);
+      },
+    );
 
     count(
       out,
@@ -1171,7 +1173,15 @@ function positive(
   label: string,
   value: number,
 ): void {
-  return AutoMovieEngineValidation.validateRange(value, path, 0, Infinity, label, out.items, false);
+  return AutoMovieEngineValidation.validateRange(
+    value,
+    path,
+    0,
+    Infinity,
+    label,
+    out.items,
+    false,
+  );
 }
 
 /*
@@ -1326,7 +1336,14 @@ function window(
     out.items,
   );
   if (end === null) return;
-  AutoMovieEngineValidation.validateRange(end, `${path}.end`, 0, Infinity, "activity end", out.items);
+  AutoMovieEngineValidation.validateRange(
+    end,
+    `${path}.end`,
+    0,
+    Infinity,
+    "activity end",
+    out.items,
+  );
   if (end <= start)
     out.push(
       "range",

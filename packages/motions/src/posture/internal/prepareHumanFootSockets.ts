@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -5,10 +9,6 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
 
 /*
  * A foot's three sole sockets on displayed bones, heel first, each placed on

@@ -1,7 +1,8 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
+
+import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 import type { IAutoMovieMeshCrossingSnapshot } from "./IAutoMovieMeshCrossingSnapshot";
 import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
-import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 
 /*
  * Internal geometry ownership for immutable crossing snapshots and refits. The
@@ -17,7 +18,10 @@ export namespace AutoMovieMeshCrossingGeometry {
   ): IAutoMovieMeshCrossingTriangle[] {
     return read(
       mesh.positions,
-      AutoMovieEngineGeometry.triangleIndicesOf(mesh, "Mesh crossings (complete triangle buffers)"),
+      AutoMovieEngineGeometry.triangleIndicesOf(
+        mesh,
+        "Mesh crossings (complete triangle buffers)",
+      ),
     );
   }
 

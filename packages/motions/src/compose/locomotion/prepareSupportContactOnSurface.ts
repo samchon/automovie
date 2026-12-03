@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

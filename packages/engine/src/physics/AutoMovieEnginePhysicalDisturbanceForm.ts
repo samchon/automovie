@@ -104,7 +104,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
       AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(foot.frame);
     return foot.polygon.map(
-      (p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalIcpPlannerTools.IFloor => world(p),
+      (p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalIcpPlannerTools.IFloor =>
+        world(p),
     );
   }
 
@@ -388,7 +389,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
       }),
     );
     function at(u: number): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-      let c: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = particular(start + u);
+      let c: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = particular(
+        start + u,
+      );
       for (const error of errors)
         c = add(c, error.b, error.gain * Math.exp(-error.rate * u));
       return c;
@@ -413,11 +416,25 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     const length: number = Math.hypot(motion.x, motion.z);
     if (length <= AutoMovieEnginePhysicalIcpPlannerTools.EPSILON)
       return [{ b: error, rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal, gain: AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal }];
-    const u: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = scaled(motion, 1 / length);
-    const along: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = scaled(u, error.x * u.x + error.z * u.z);
+    const u: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = scaled(
+      motion,
+      1 / length,
+    );
+    const along: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = scaled(
+      u,
+      error.x * u.x + error.z * u.z,
+    );
     return [
-      { b: along, rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpParallel, gain: AutoMovieEnginePhysicalIcpController.ZULU.kpParallel },
-      { b: add(error, along, -1), rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal, gain: AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal },
+      {
+        b: along,
+        rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpParallel,
+        gain: AutoMovieEnginePhysicalIcpController.ZULU.kpParallel,
+      },
+      {
+        b: add(error, along, -1),
+        rate: omega * AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal,
+        gain: AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal,
+      },
     ];
   }
 
@@ -450,8 +467,20 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     }
     return (start: number): IForm => {
       const u: number = start - origin;
-      const x: [number, number, number, number] = axis(u, a0.x, a1.x, a2.x, a3.x);
-      const z: [number, number, number, number] = axis(u, a0.z, a1.z, a2.z, a3.z);
+      const x: [number, number, number, number] = axis(
+        u,
+        a0.x,
+        a1.x,
+        a2.x,
+        a3.x,
+      );
+      const z: [number, number, number, number] = axis(
+        u,
+        a0.z,
+        a1.z,
+        a2.z,
+        a3.z,
+      );
       return {
         kind: "poly",
         start,
@@ -463,39 +492,6 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
         ],
       };
     };
-  }
-
-  /*
-   * The frame a double-support plan's end rides on.
-   */
-  function attached(
-    attachment: AutoMovieEnginePhysicalIcpPlanner.IAttachment,
-    middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
-    soles: AutoMovieEnginePhysicalIcpPlanner.ISoles,
-  ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
-    return attachment === "midFeet"
-      ? middle
-      : attachment === "left"
-        ? soles.left
-        : soles.right;
-  }
-
-  /*
-   * The index of the form of a reference in force at a time.
-   */
-  function prepareFormIndex(reference: IReference): (t: number) => number {
-    const after: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-        reference.length,
-        (index: number): number => reference[index]!.start,
-      );
-    return (t: number): number => Math.max(0, after(t) - 1);
-  }
-
-  interface ICenterError {
-    b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
-    rate: number;
-    gain: number;
   }
 
   /** The `ZULU`. */
@@ -555,6 +551,39 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
     rate: number;
 
     /** Zulu's ICP gain for the part, parallel or orthogonal. */
+    gain: number;
+  }
+
+  /*
+   * The frame a double-support plan's end rides on.
+   */
+  function attached(
+    attachment: AutoMovieEnginePhysicalIcpPlanner.IAttachment,
+    middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
+    soles: AutoMovieEnginePhysicalIcpPlanner.ISoles,
+  ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
+    return attachment === "midFeet"
+      ? middle
+      : attachment === "left"
+        ? soles.left
+        : soles.right;
+  }
+
+  /*
+   * The index of the form of a reference in force at a time.
+   */
+  function prepareFormIndex(reference: IReference): (t: number) => number {
+    const after: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        reference.length,
+        (index: number): number => reference[index]!.start,
+      );
+    return (t: number): number => Math.max(0, after(t) - 1);
+  }
+
+  interface ICenterError {
+    b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
+    rate: number;
     gain: number;
   }
 }

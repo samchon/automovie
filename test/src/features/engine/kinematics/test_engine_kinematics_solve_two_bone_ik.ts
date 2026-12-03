@@ -5,9 +5,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
-/** Rounding of one law-of-cosines `acos`. */
-const ROUNDING: number = 1e-9;
-
 /**
  * `prepareSolveTwoBoneIK` prepares a reader that gives the joint bend and the lift of the upper bone for a
  * two-bone chain reaching a distance, by the law of cosines, clamping the
@@ -53,6 +50,12 @@ export function test_engine_kinematics_solve_two_bone_ik(): void {
   );
   TestValidator.predicate(
     "a zero bone",
-    throwsError(() => AutoMovieEngineKinematics.prepareSolveTwoBoneIK(0, 4), "upper length must be > 0"),
+    throwsError(
+      () => AutoMovieEngineKinematics.prepareSolveTwoBoneIK(0, 4),
+      "upper length must be > 0",
+    ),
   );
 }
+
+/** Rounding of one law-of-cosines `acos`. */
+const ROUNDING: number = 1e-9;

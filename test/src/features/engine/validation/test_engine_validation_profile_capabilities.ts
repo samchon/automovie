@@ -9,44 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { createModel } from "../../internal/createModel";
 import { namedFacts } from "../../internal/namedFacts";
 
-function profile(): IAutoMovieProfile {
-  return {
-    id: "carriage",
-    name: "Carriage",
-    drivers: [],
-    limits: [],
-    traits: [
-      {
-        kind: "destructible",
-        durability: 10,
-        impactBody: {
-          mass: 80,
-          restitution: 0.1,
-          hardness: 1,
-          penetrability: 1,
-        },
-      },
-    ],
-  };
-}
-
-function violations(
-  value: IAutoMovieValidation,
-): IAutoMovieConstraintViolation[] {
-  return value.success ? [] : value.violations;
-}
-
-function failsAt(
-  profiles: readonly IAutoMovieProfile[],
-  fragment: string,
-): boolean {
-  return violations(
-    AutoMovieEngineModelValidation.validateProfileCapabilities({ profiles }),
-  ).some((violation: IAutoMovieConstraintViolation): boolean =>
-    violation.path.includes(fragment),
-  );
-}
-
 /**
  * Typed capability data is one engine contract for direct and production
  * consumers.
@@ -150,5 +112,43 @@ export function test_engine_validation_profile_capabilities(): void {
         return failsAt([invalid], fragment);
       },
     ),
+  );
+}
+
+function profile(): IAutoMovieProfile {
+  return {
+    id: "carriage",
+    name: "Carriage",
+    drivers: [],
+    limits: [],
+    traits: [
+      {
+        kind: "destructible",
+        durability: 10,
+        impactBody: {
+          mass: 80,
+          restitution: 0.1,
+          hardness: 1,
+          penetrability: 1,
+        },
+      },
+    ],
+  };
+}
+
+function violations(
+  value: IAutoMovieValidation,
+): IAutoMovieConstraintViolation[] {
+  return value.success ? [] : value.violations;
+}
+
+function failsAt(
+  profiles: readonly IAutoMovieProfile[],
+  fragment: string,
+): boolean {
+  return violations(
+    AutoMovieEngineModelValidation.validateProfileCapabilities({ profiles }),
+  ).some((violation: IAutoMovieConstraintViolation): boolean =>
+    violation.path.includes(fragment),
   );
 }

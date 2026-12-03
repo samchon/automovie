@@ -14,16 +14,16 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
-import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
-import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
-import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
-import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
-import { prepareTrajectoryHumanElbowPathSeed } from "./prepareTrajectoryHumanElbowPathSeed";
+import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanArmChainBlend } from "./prepareHumanArmChainBlend";
+import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
+import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
+import { prepareTrajectoryHumanElbowPathSeed } from "./prepareTrajectoryHumanElbowPathSeed";
+import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
+import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
 
 /*
  * A law's arm goals fitted along the action's trajectory, each instant's fit

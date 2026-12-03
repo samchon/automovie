@@ -25,7 +25,7 @@ export function prepareInterpolateAffordanceTravel(
 
   // IEEE 754 binary64 loses relative precision below the least normal
   // magnitude, even when dividing later would recover a normal result.
-  if (
+    if (
     widthMagnitude !== Infinity &&
     (span === 0 ||
       (productMagnitude >= LEAST_NORMAL && productMagnitude !== Infinity))
@@ -33,19 +33,19 @@ export function prepareInterpolateAffordanceTravel(
     return outputFrom + product / width;
 
   // An overflowing signed width is representable at half scale.
-  const fraction: number =
+    const fraction: number =
     widthMagnitude !== Infinity
       ? distance / width
       : (query * 0.5 - halfStart) / halfWidth;
-  if (blend !== undefined) return blend(fraction);
+    if (blend !== undefined) return blend(fraction);
 
   // A subnormal fraction loses accuracy before a large output span can
   // restore it. Divide the span first in that case.
-  const offset: number =
+    const offset: number =
     fraction >= LEAST_NORMAL || widthMagnitude === Infinity
       ? span * fraction
       : (span / width) * distance;
-  return outputFrom + offset;
+    return outputFrom + offset;
   };
 }
 

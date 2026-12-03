@@ -12,22 +12,18 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import { HUMAN_BONES_HEAD } from "../../posture/internal/HUMAN_BONES_HEAD";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { WALK_ROOT_REFERENCE_HIP } from "./WALK_ROOT_REFERENCE_HIP";
-import { STAND_UPRIGHT_COLUMN } from "./STAND_UPRIGHT_COLUMN";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { STAND_UPRIGHT_BASE } from "./STAND_UPRIGHT_BASE";
+import { STAND_UPRIGHT_COLUMN } from "./STAND_UPRIGHT_COLUMN";
+import { STAND_UPRIGHT_EARLY_HIP_AHEAD } from "./STAND_UPRIGHT_EARLY_HIP_AHEAD";
+import { STAND_UPRIGHT_HEAD_RANGE } from "./STAND_UPRIGHT_HEAD_RANGE";
+import { STAND_UPRIGHT_LOW } from "./STAND_UPRIGHT_LOW";
 import { STAND_UPRIGHT_NECK } from "./STAND_UPRIGHT_NECK";
 import { STAND_UPRIGHT_TRUNK } from "./STAND_UPRIGHT_TRUNK";
-import { STAND_UPRIGHT_HEAD_RANGE } from "./STAND_UPRIGHT_HEAD_RANGE";
-import { STAND_UPRIGHT_EARLY_HIP_AHEAD } from "./STAND_UPRIGHT_EARLY_HIP_AHEAD";
-import { STAND_UPRIGHT_LOW } from "./STAND_UPRIGHT_LOW";
-
-interface IBisectClosed {
-  low: number;
-  high: number;
-}
+import { WALK_ROOT_REFERENCE_HIP } from "./WALK_ROOT_REFERENCE_HIP";
 
 /*
  * Solve a body's alignment: the plumb-line trunk and neck, the level head,
@@ -116,6 +112,11 @@ export function standUprightAlign(
     STAND_UPRIGHT_EARLY_HIP_AHEAD *
     (body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP);
   return { joints, lean: ahead - (hips - ankles) };
+}
+
+interface IBisectClosed {
+  low: number;
+  high: number;
 }
 
 /*

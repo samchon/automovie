@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { WALK_REACH_SHORT_KNEE } from "./WALK_REACH_SHORT_KNEE";
 

@@ -14,58 +14,6 @@ import { IDENTITY_TRANSFORM } from "../../internal/fixtures";
 import { swingClip } from "../../internal/swingClip";
 import { yQuat } from "../../internal/yQuat";
 
-function placement(id: string, model: string = id): IAutoMovieSceneNode {
-  return { id, model, transform: IDENTITY_TRANSFORM, motion: null, pose: null };
-}
-interface IAdmission {
-  props?: readonly IAutoMoviePropSpec[];
-  nodes?: IAutoMovieSceneNode[];
-}
-function gate(
-  clips: readonly IAutoMovieClip[],
-  override: IAdmission = {},
-): IAutoMovieConstraintViolation[] {
-  const input: IAutoMovieObjectMotionGate = {
-    scene: {
-      id: "hall",
-      name: null,
-      nodes: [
-        placement("keeper"),
-        placement("tag"),
-        ...(override.nodes ?? [
-          placement("doorway", "door"),
-          placement("panel"),
-        ]),
-      ],
-      cameras: [],
-      lights: [],
-    },
-    props: override.props ?? [createDoorPropSpec()],
-    clips,
-    baked: [swingClip("attach:tag", "tag", 0)],
-    performed: new Set(["keeper"]),
-    duration: 2,
-    path: "$input.objectMotions",
-  };
-  return AutoMovieEngineGate.gateAuthoredObjectMotions(input);
-}
-function rejects(
-  clips: readonly IAutoMovieClip[],
-  expected: string,
-  override: IAdmission = {},
-): void {
-  const violations: IAutoMovieConstraintViolation[] = gate(clips, override);
-  assert.ok(
-    violations.some(
-      (v: IAutoMovieConstraintViolation): boolean =>
-        v.severity === "error" &&
-        v.path.startsWith("$input.objectMotions") &&
-        v.expected.includes(expected),
-    ),
-    JSON.stringify(violations),
-  );
-}
-
 /**
  * Object motion admission validates addresses, clocks and channel authority.
  *
@@ -216,4 +164,56 @@ export function test_engine_film_motion_object_admission(): void {
   );
   assert.equal(breaches.length, 1);
   assert.deepEqual(gate([swingClip("inside", joint, 109)]), []);
+}
+function placement(id: string, model: string = id): IAutoMovieSceneNode {
+  return { id, model, transform: IDENTITY_TRANSFORM, motion: null, pose: null };
+}
+interface IAdmission {
+  props?: readonly IAutoMoviePropSpec[];
+  nodes?: IAutoMovieSceneNode[];
+}
+function gate(
+  clips: readonly IAutoMovieClip[],
+  override: IAdmission = {},
+): IAutoMovieConstraintViolation[] {
+  const input: IAutoMovieObjectMotionGate = {
+    scene: {
+      id: "hall",
+      name: null,
+      nodes: [
+        placement("keeper"),
+        placement("tag"),
+        ...(override.nodes ?? [
+          placement("doorway", "door"),
+          placement("panel"),
+        ]),
+      ],
+      cameras: [],
+      lights: [],
+    },
+    props: override.props ?? [createDoorPropSpec()],
+    clips,
+    baked: [swingClip("attach:tag", "tag", 0)],
+    performed: new Set(["keeper"]),
+    duration: 2,
+    path: "$input.objectMotions",
+  };
+  return AutoMovieEngineGate.gateAuthoredObjectMotions(input);
+}
+
+function rejects(
+  clips: readonly IAutoMovieClip[],
+  expected: string,
+  override: IAdmission = {},
+): void {
+  const violations: IAutoMovieConstraintViolation[] = gate(clips, override);
+  assert.ok(
+    violations.some(
+      (v: IAutoMovieConstraintViolation): boolean =>
+        v.severity === "error" &&
+        v.path.startsWith("$input.objectMotions") &&
+        v.expected.includes(expected),
+    ),
+    JSON.stringify(violations),
+  );
 }

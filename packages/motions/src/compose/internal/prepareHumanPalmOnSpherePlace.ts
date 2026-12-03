@@ -1,8 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
 import type { IHumanPalmOnSphereAxes } from "./IHumanPalmOnSphereAxes";
+import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
 
 /*
  * The place moved round the sphere by two turns of its contact direction.
@@ -34,10 +40,7 @@ export function prepareHumanPalmOnSpherePlace(
       at.point,
       AutoMovieEngineVector3.scale(facing, radius),
     );
-    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      facing,
-      -1,
-    );
+    const outward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(facing, -1);
     const turns: IHumanPalmOnSphereAxes = named ?? defaults(outward, at.forward);
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.prepareAxisAngle(turns.second)(second),

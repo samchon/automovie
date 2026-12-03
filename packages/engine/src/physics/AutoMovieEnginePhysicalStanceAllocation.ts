@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
-import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
  * The stance's centre-of-pressure law and its allocation of the support between
@@ -90,6 +90,67 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
     const clip: ReturnType<typeof AutoMovieEnginePhysicalStanceSupport.prepareClip> =
       AutoMovieEnginePhysicalStanceSupport.prepareClip();
     return (input: IAllocateInput): IAllocateResult => allocateOn(clip, input);
+  }
+
+  /** The `bias` argument of `law`. */
+  export interface ILawBias {
+    /** The integral's bias along world x, metres. */
+    x: number;
+
+    /** The integral's bias along world z, metres. */
+    z: number;
+  }
+
+  /** The `input` argument of `allocate`. */
+  export interface IAllocateInput {
+    /** The capture point with the body's spin, world metres. */
+    capture: IAutoMovieVector3;
+
+    /** The capture point's reference, world metres. */
+    reference: IAutoMovieVector3;
+
+    /** The law's command `u_law`, world metres (`law`). */
+    command: IAutoMovieVector3;
+
+    /** The trunk's offset delta from the pivot, metres. */
+    offset: IAutoMovieVector3;
+
+    /** The shrunken support polygon, world metres. */
+    shrunken: readonly IAutoMovieVector3[];
+
+    /** The support polygon, world metres. */
+    support: readonly IAutoMovieVector3[];
+
+    /**
+     * The hip strategy's signed pivot offset along an outward direction,
+     * metres, or undefined for none.
+     */
+    hip?: (direction: IAutoMovieVector3) => number | undefined;
+
+    /**
+     * The farthest the pivot may lie from the centre of pressure along a
+     * horizontal unit direction, metres; absent for no bound.
+     */
+    bound?: (direction: IAutoMovieVector3) => number;
+  }
+
+  /** The result of `allocate`. */
+  export interface IAllocateResult {
+    /** The centre of pressure p, on the support, world metres. */
+    pressure: IAutoMovieVector3;
+
+    /** The centroidal moment pivot u, world metres. */
+    pivot: IAutoMovieVector3;
+
+    /** Whether the pivot was trimmed from the law's command. */
+    clamped: boolean;
+
+    /**
+     * The outward unit direction along which the stance hips release the trunk,
+     * present only when the hip strategy took the step past the support's
+     * edge.
+     */
+    strategy?: IAutoMovieVector3;
   }
 
   /*
@@ -246,67 +307,6 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
           )
         : pivot,
     );
-  }
-
-  /** The `bias` argument of `law`. */
-  export interface ILawBias {
-    /** The integral's bias along world x, metres. */
-    x: number;
-
-    /** The integral's bias along world z, metres. */
-    z: number;
-  }
-
-  /** The `input` argument of `allocate`. */
-  export interface IAllocateInput {
-    /** The capture point with the body's spin, world metres. */
-    capture: IAutoMovieVector3;
-
-    /** The capture point's reference, world metres. */
-    reference: IAutoMovieVector3;
-
-    /** The law's command `u_law`, world metres (`law`). */
-    command: IAutoMovieVector3;
-
-    /** The trunk's offset delta from the pivot, metres. */
-    offset: IAutoMovieVector3;
-
-    /** The shrunken support polygon, world metres. */
-    shrunken: readonly IAutoMovieVector3[];
-
-    /** The support polygon, world metres. */
-    support: readonly IAutoMovieVector3[];
-
-    /**
-     * The hip strategy's signed pivot offset along an outward direction,
-     * metres, or undefined for none.
-     */
-    hip?: (direction: IAutoMovieVector3) => number | undefined;
-
-    /**
-     * The farthest the pivot may lie from the centre of pressure along a
-     * horizontal unit direction, metres; absent for no bound.
-     */
-    bound?: (direction: IAutoMovieVector3) => number;
-  }
-
-  /** The result of `allocate`. */
-  export interface IAllocateResult {
-    /** The centre of pressure p, on the support, world metres. */
-    pressure: IAutoMovieVector3;
-
-    /** The centroidal moment pivot u, world metres. */
-    pivot: IAutoMovieVector3;
-
-    /** Whether the pivot was trimmed from the law's command. */
-    clamped: boolean;
-
-    /**
-     * The outward unit direction along which the stance hips release the trunk,
-     * present only when the hip strategy took the step past the support's
-     * edge.
-     */
-    strategy?: IAutoMovieVector3;
   }
 
   interface IAllocateResultShape {

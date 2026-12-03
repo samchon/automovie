@@ -44,11 +44,13 @@ export function test_engine_space_ground_imprint_outline_grid_vertices(): void {
         end: 2,
         load: 1.4,
         outline: (): IAutoMovieVector3[] =>
-          outline.map(([x, z]): IAutoMovieVector3 => ({
-            x: x * spacing,
-            y: 1,
-            z: z * spacing,
-          })),
+          outline.map(
+            ([x, z]): IAutoMovieVector3 => ({
+              x: x * spacing,
+              y: 1,
+              z: z * spacing,
+            }),
+          ),
       },
     ],
   });

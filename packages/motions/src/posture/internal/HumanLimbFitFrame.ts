@@ -25,11 +25,14 @@ export function HumanLimbFitFrame(
     goal.rests !== undefined
   )
     return null;
-  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(pose.root.rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    pose.root.rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   const heading: number = (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
   return {
     x: pose.root.translation.x,

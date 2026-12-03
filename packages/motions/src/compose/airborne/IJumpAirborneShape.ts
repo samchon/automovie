@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+
 import type { IJumpStateState } from "./IJumpStateState";
 
 /*

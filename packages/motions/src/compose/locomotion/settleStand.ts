@@ -6,17 +6,18 @@ import type {
   IAutoMovieMotionHumanStandUpright,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
+import { STAND_SWAY } from "./STAND_SWAY";
 import { prepareStandClearArms } from "./prepareStandClearArms";
 import { prepareStandFeet } from "./prepareStandFeet";
-import { prepareStandRoot } from "./prepareStandRoot";
 import { prepareStandFeetOffset } from "./prepareStandFeetOffset";
+import { prepareStandRoot } from "./prepareStandRoot";
 import { prepareWriteStandFeet } from "./prepareWriteStandFeet";
-import { STAND_SWAY } from "./STAND_SWAY";
 
 /*
  * A quiet stance's geometry from its entry, fitted once as data: where each

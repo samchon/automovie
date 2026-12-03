@@ -2,39 +2,11 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanKnot } from "../../../../../packages/motions/src/posture/internal/IHumanKnot";
 import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingLimit";
+import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
 import { nclose } from "../../internal/nclose";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
-import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
-
-/** The grid's chord error, the coordinate's units: toppra's `maxErrThreshold`. */
-const PRECISION: number = 1e-4;
-
-/**
- * The requirement between TOPP-RA's gridpoints, a hundredth of a limit
- * (`IHumanKnotTimingProblem.overshoot`), which the grid's refinement
- * guarantees.
- */
-const OVERSHOOT: number = 0.01;
-
-/**
- * How far the speed read at the bisected crossing of a knot may exceed the
- * knot's limit, units per second: the knot is a gridpoint where TOPP-RA holds
- * the limit exactly, and the crossing is found to 1e-9 s, over which the speed
- * changes by its acceleration, about 1 unit/s², times that.
- */
-const KNOT: number = 1e-6;
-
-/** The step of the central difference a rate is checked by, seconds. */
-const H: number = 1e-6;
-
-/**
- * Agreement of a central difference with the read velocity, units per second:
- * the difference's truncation, h² over six of the jerk, and its rounding, ε
- * over h, are both far below it.
- */
-const DIFFERENCE: number = 1e-4;
 
 /**
  * `prepareHumanKnotTrajectory` with optimal timing: each rest-to-rest piece between
@@ -149,10 +121,12 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
   );
 
   // 5. A knot's own limit.
-  const line: IHumanKnot[] = [0, 1, 2].map((p: number): IHumanKnot => ({
-    position: [p],
-    dwell: 0,
-  }));
+  const line: IHumanKnot[] = [0, 1, 2].map(
+    (p: number): IHumanKnot => ({
+      position: [p],
+      dwell: 0,
+    }),
+  );
   const free: IPrepareHumanKnotTrajectoryTrajectory =
     prepareHumanKnotTrajectory(line, {
       kind: "optimal",
@@ -181,3 +155,31 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
       slowed.end > free.end,
   );
 }
+
+/** The grid's chord error, the coordinate's units: toppra's `maxErrThreshold`. */
+const PRECISION: number = 1e-4;
+
+/**
+ * The requirement between TOPP-RA's gridpoints, a hundredth of a limit
+ * (`IHumanKnotTimingProblem.overshoot`), which the grid's refinement
+ * guarantees.
+ */
+const OVERSHOOT: number = 0.01;
+
+/**
+ * How far the speed read at the bisected crossing of a knot may exceed the
+ * knot's limit, units per second: the knot is a gridpoint where TOPP-RA holds
+ * the limit exactly, and the crossing is found to 1e-9 s, over which the speed
+ * changes by its acceleration, about 1 unit/s², times that.
+ */
+const KNOT: number = 1e-6;
+
+/** The step of the central difference a rate is checked by, seconds. */
+const H: number = 1e-6;
+
+/**
+ * Agreement of a central difference with the read velocity, units per second:
+ * the difference's truncation, h² over six of the jerk, and its rounding, ε
+ * over h, are both far below it.
+ */
+const DIFFERENCE: number = 1e-4;

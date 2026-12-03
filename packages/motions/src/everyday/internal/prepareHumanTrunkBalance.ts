@@ -17,12 +17,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { humanFootBones } from "../../posture/internal/humanFootBones";
-import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanFootBones } from "../../posture/internal/humanFootBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
 import { prepareReadHumanJacobian } from "../../posture/internal/prepareReadHumanJacobian";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Tilt a supported trunk only enough to put its centre over its actual foot
@@ -63,11 +63,8 @@ export function prepareHumanTrunkBalance(
   );
   const pointsOf: readonly ReturnType<
     typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPoint
-  >[] = model.segments.map(
-    (segment: IAutoMovieResolveCenterOfMass.ISegment) =>
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPoint(
-        segment,
-      ),
+  >[] = model.segments.map((segment: IAutoMovieResolveCenterOfMass.ISegment) =>
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPoint(segment),
   );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, names);

@@ -8,41 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts, throwsError, vclose } from "../internal/predicates";
 
-function set(
-  input: Partial<IAutoMovieInstanceSetDesign> &
-    Pick<IAutoMovieInstanceSetDesign, "layout" | "count">,
-): IAutoMovieInstanceSetDesign {
-  return {
-    id: "field",
-    model: "field-model",
-    anchor: { x: 0, y: 0, z: 0 },
-    facingDeg: 0,
-    seed: 11,
-    variation: { scale: { min: 1, max: 1 }, palette: ["#808080"], traits: [] },
-    ...input,
-  };
-}
-
-function bounded(
-  design: IAutoMovieInstanceSetDesign,
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-  prototypeBounds: {
-    min: { x: number; y: number; z: number };
-    max: { x: number; y: number; z: number };
-  } = {
-    min: { x: 0, y: 0, z: 0 },
-    max: { x: 0, y: 0, z: 0 },
-  },
-): boolean {
-  const measured: IAutoMovieSubjectBox =
-    AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
-      design,
-      prototypeBounds,
-    );
-  return vclose(measured.min, min) && vclose(measured.max, max);
-}
-
 /**
  * Bound each supported compact placement law, including incomplete rows,
  * prototype extents and variation.
@@ -457,4 +422,39 @@ export function test_architecture_built_population_placement_bounds(): void {
     ),
     true,
   );
+}
+
+function set(
+  input: Partial<IAutoMovieInstanceSetDesign> &
+    Pick<IAutoMovieInstanceSetDesign, "layout" | "count">,
+): IAutoMovieInstanceSetDesign {
+  return {
+    id: "field",
+    model: "field-model",
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg: 0,
+    seed: 11,
+    variation: { scale: { min: 1, max: 1 }, palette: ["#808080"], traits: [] },
+    ...input,
+  };
+}
+
+function bounded(
+  design: IAutoMovieInstanceSetDesign,
+  min: IAutoMovieVector3,
+  max: IAutoMovieVector3,
+  prototypeBounds: {
+    min: { x: number; y: number; z: number };
+    max: { x: number; y: number; z: number };
+  } = {
+    min: { x: 0, y: 0, z: 0 },
+    max: { x: 0, y: 0, z: 0 },
+  },
+): boolean {
+  const measured: IAutoMovieSubjectBox =
+    AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
+      design,
+      prototypeBounds,
+    );
+  return vclose(measured.min, min) && vclose(measured.max, max);
 }

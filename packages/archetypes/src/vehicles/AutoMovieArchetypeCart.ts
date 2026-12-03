@@ -3,13 +3,21 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeEquine } from "../animals/AutoMovieArchetypeEquine";
+import { EquineHarness } from "../animals/equine/EquineHarness";
+import { HORSE_BANDS } from "../animals/equine/HORSE_BANDS";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFriction";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import type { AutoMovieArchetypeSpan } from "../core/AutoMovieArchetypeSpan";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
+import { towingAxle } from "../core/internal/towingAxle";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -18,21 +26,13 @@ import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
 import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
-import { AutoMovieArchetypeEquine } from "../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
-import type { AutoMovieArchetypeSpan } from "../core/AutoMovieArchetypeSpan";
 import type { ICartAxleWheels } from "./internal/ICartAxleWheels";
-import type { ICartModels } from "./internal/ICartModels";
-import type { ICartRest } from "./internal/ICartRest";
-import { HORSE_BANDS } from "../animals/equine/HORSE_BANDS";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { spreadCartFigures } from "./internal/spreadCartFigures";
 import type { ICartCarriage } from "./internal/ICartCarriage";
 import type { ICartLimber } from "./internal/ICartLimber";
+import type { ICartModels } from "./internal/ICartModels";
+import type { ICartRest } from "./internal/ICartRest";
 import type { ICartWagon } from "./internal/ICartWagon";
-import { towingAxle } from "../core/internal/towingAxle";
-import { EquineHarness } from "../animals/equine/EquineHarness";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { spreadCartFigures } from "./internal/spreadCartFigures";
 
 /** Constructs the cart archetype from its recipe. */
 export namespace AutoMovieArchetypeCart {
@@ -831,18 +831,8 @@ export namespace AutoMovieArchetypeCart {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = {
     trolley: {
-      length: AutoMovieArchetypeBand.metres(
-        1.15,
-        1.15,
-        SOURCES.trolley,
-        true,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.61,
-        0.61,
-        SOURCES.trolley,
-        true,
-      ),
+      length: AutoMovieArchetypeBand.metres(1.15, 1.15, SOURCES.trolley, true),
+      width: AutoMovieArchetypeBand.metres(0.61, 0.61, SOURCES.trolley, true),
       handleHeight: AutoMovieArchetypeBand.metres(
         35 * AutoMovieArchetypeUnits.INCH,
         1.03,
@@ -927,11 +917,7 @@ export namespace AutoMovieArchetypeCart {
         `${SOURCES.rickshaw}: the 1882 rule's and the Edo rickshaw's wheels, borrowed by the records that give none`,
         true,
       ),
-      gripHeight: AutoMovieArchetypeBand.metres(
-        0.793,
-        0.846,
-        SOURCES.wrist,
-      ),
+      gripHeight: AutoMovieArchetypeBand.metres(0.793, 0.846, SOURCES.wrist),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         40,
@@ -941,32 +927,16 @@ export namespace AutoMovieArchetypeCart {
       ),
     },
     chariot: {
-      wheelDiameter: AutoMovieArchetypeBand.metres(
-        0.9,
-        0.97,
-        SOURCES.chariot,
-      ),
+      wheelDiameter: AutoMovieArchetypeBand.metres(0.9, 0.97, SOURCES.chariot),
       track: AutoMovieArchetypeBand.metres(1.57, 1.8, SOURCES.chariot),
-      floorWidth: AutoMovieArchetypeBand.metres(
-        0.92,
-        1.11,
-        SOURCES.chariot,
-      ),
-      floorDepth: AutoMovieArchetypeBand.metres(
-        0.39,
-        0.54,
-        SOURCES.chariot,
-      ),
+      floorWidth: AutoMovieArchetypeBand.metres(0.92, 1.11, SOURCES.chariot),
+      floorDepth: AutoMovieArchetypeBand.metres(0.39, 0.54, SOURCES.chariot),
       railHeight: AutoMovieArchetypeBand.metres(
         ...spreadCartFigures("chariot", "railHeight"),
         `${SOURCES.chariot}: Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none`,
         true,
       ),
-      poleLength: AutoMovieArchetypeBand.metres(
-        2.43,
-        2.6,
-        SOURCES.chariot,
-      ),
+      poleLength: AutoMovieArchetypeBand.metres(2.43, 2.6, SOURCES.chariot),
       withersHeight: HORSE_BANDS.withersHeight,
       mass: AutoMovieArchetypeBand.of(
         "kg",

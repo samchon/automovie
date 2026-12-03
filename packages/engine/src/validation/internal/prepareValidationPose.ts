@@ -13,7 +13,9 @@ export function prepareValidationPose(
   topology: IAutoMovieSkeletonTopology,
 ): (t: number) => IAutoMovieResolvedBone[] {
   try {
-    const sample = AutoMovieEngineMotionSampling.prepareSamplePose(actor.motion);
+    const sample = AutoMovieEngineMotionSampling.prepareSamplePose(
+      actor.motion,
+    );
     const resolve = AutoMovieEngineKinematics.prepareResolvePose(
       actor.skeleton,
       actor.jointAxes,
@@ -24,6 +26,8 @@ export function prepareValidationPose(
   } catch (error) {
     // Structural validation can skip a motion entirely. Refuse it only when
     // that validation reaches the first pose sample.
-    return (): never => { throw error; };
+    return (): never => {
+      throw error;
+    };
   }
 }

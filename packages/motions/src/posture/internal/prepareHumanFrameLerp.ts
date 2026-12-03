@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanFrame, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * Prepare a local segment under one fixed heading, then transform each actual

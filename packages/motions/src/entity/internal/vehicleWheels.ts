@@ -6,8 +6,8 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieJoint,
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
+  IAutoMovieMotionTrajectory,
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,

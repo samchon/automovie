@@ -25,10 +25,9 @@
  * SOFTWARE.
  */
 import type { AutoMovieEngineMotionProfile as Profile } from "../AutoMovieEngineMotionProfile";
-
+import { buildTransferSolution } from "./buildTransferSolution";
 import { durationTransferProfile } from "./durationTransferProfile";
 import { extremalTransferProfiles } from "./extremalTransferProfiles";
-import { buildTransferSolution } from "./buildTransferSolution";
 
 interface ITransferInterval {
   left: buildTransferSolution.ITransferSolution;
@@ -71,8 +70,10 @@ export namespace motionProfileTransfer {
     }
     const count = profiles.length;
     if (count === 0 || count > 5) return undefined;
-    const sorted = profiles.reduce((min, profile, i) =>
-      profile.end < profiles[min].end ? i : min, 0);
+    const sorted = profiles.reduce(
+      (min, profile, i) => profile.end < profiles[min].end ? i : min,
+      0,
+    );
     const fastest = profiles[sorted];
     const other = (offset: number): buildTransferSolution.ITransferSolution =>
       profiles[(sorted + offset) % count];
@@ -83,9 +84,12 @@ export namespace motionProfileTransfer {
     if (count === 3) return { fastest, blocked: [interval(other(1), other(2))] };
     if (count === 5) {
       const [a, b, c, d] = [other(1), other(2), other(3), other(4)];
-      return { fastest, blocked: a.direction === b.direction
-        ? [interval(a, b), interval(c, d)]
-        : [interval(a, d), interval(b, c)] };
+      return {
+        fastest,
+        blocked: a.direction === b.direction
+          ? [interval(a, b), interval(c, d)]
+          : [interval(a, d), interval(b, c)],
+      };
     }
     return undefined;
   }
@@ -95,7 +99,10 @@ export namespace motionProfileTransfer {
     blocks: readonly motionProfileTransfer.ITransferBlock[],
     least: number,
   ): number {
-    let time = blocks.reduce((latest, block) => Math.max(latest, block.fastest.end), least);
+    let time = blocks.reduce(
+      (latest, block) => Math.max(latest, block.fastest.end),
+      least,
+    );
     const intervals = blocks.flatMap((block) => block.blocked)
       .sort((a, b) => a.left.end - b.left.end);
     for (const { left, right } of intervals)
@@ -132,7 +139,15 @@ function constantTransfer(
   duration: number,
 ): buildTransferSolution.ITransferSolution | undefined {
   return buildTransferSolution(
-    joint, [0, 0, 0, duration, 0, 0, 0], "UDDU", "NONE", 0,
-    joint.rate, -joint.rate, joint.acceleration, -joint.acceleration, duration,
+    joint,
+    [0, 0, 0, duration, 0, 0, 0],
+    "UDDU",
+    "NONE",
+    0,
+    joint.rate,
+    -joint.rate,
+    joint.acceleration,
+    -joint.acceleration,
+    duration,
   );
 }

@@ -10,9 +10,9 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeometry";
-import { tagPhysicalMotionAnchor } from "./internal/tagPhysicalMotionAnchor";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { preparePhysicalGeometryQueries } from "./internal/preparePhysicalGeometryQueries";
+import { tagPhysicalMotionAnchor } from "./internal/tagPhysicalMotionAnchor";
 
 /**
  * Reusable finite-sample motion audit over the exact consumer state. Callers
@@ -96,11 +96,14 @@ export namespace AutoMovieEngineMotionAudit {
     const firstOwner: string | undefined = pieces[0]?.owner.id;
     const shapes = pieces.some(({ owner }) => owner.id !== firstOwner)
       ? pieces.map(({ owner, bone, shape }) =>
-          preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, {
-            body: owner.id,
-            bone,
-            shape,
-          }),
+          preparePhysicalGeometryQueries.preparePhysicalGeometryShape(
+            geometry,
+            {
+              body: owner.id,
+              bone,
+              shape,
+            },
+          ),
         )
       : [];
     const pairs: readonly IRunPair[] = pieces.flatMap((a, i) =>
@@ -302,7 +305,9 @@ export namespace AutoMovieEngineMotionAudit {
     if (input.end < input.start || input.rate <= 0)
       throw new Error("Invalid motion audit sampling interval or population");
     for (const [index, body] of input.bodies.entries()) {
-      const geometry: IAutoMovieMotionGeometry = AutoMovieEngineMotionAudit.geometry(body);
+      const geometry: IAutoMovieMotionGeometry = AutoMovieEngineMotionAudit.geometry(
+        body,
+      );
       if (
         !body.id.trim() ||
         input.bodies

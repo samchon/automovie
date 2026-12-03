@@ -3,7 +3,12 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
 import { readStagedHangHold } from "../../compose/internal/readStagedHangHold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
@@ -34,31 +39,45 @@ export function prepareHumanPerformanceSite(
     findHumanProp(self, subject);
   if (state === undefined)
     return (): never => {
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "support",
-        value: subject,
-        reason: `no prop ${subject} is in the performance`,
-        fix: "name a prop of the performance",
-      });
-    };
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "support",
+      value: subject,
+      reason: `no prop ${subject} is in the performance`,
+      fix: "name a prop of the performance",
+    });
+  };
   const frame: IAutoMovieMotionHumanPropReader["frame"] =
     HumanPerformanceRead.prepareProp(self, subject);
-  const staged: ReturnType<typeof readStagedHangHold> = readStagedHangHold(subject, id);
+  const staged: ReturnType<typeof readStagedHangHold> = readStagedHangHold(
+    subject,
+    id,
+  );
   if (staged === undefined) return prepareHumanPropSite(state, frame, id);
 
   const base: ReturnType<typeof prepareHumanPropSite> =
     prepareHumanPropSite(state, frame, staged.of.site);
   const { transform, axes } = staged;
-  return prepareHumanPropSite(state, frame, id, (t): IAutoMovieRigidTransform => {
-    const here: IAutoMovieRigidTransform = base(t);
-    return axes === "world"
-      ? {
-          position: AutoMovieEngineVector3.add(here.position, transform.position),
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(here.rotation, transform.rotation),
-          ),
-        }
-      : AutoMovieEngineRigidTransform.prepareCompose(here)(transform);
-  });
+  return prepareHumanPropSite(
+    state,
+    frame,
+    id,
+    (t): IAutoMovieRigidTransform => {
+      const here: IAutoMovieRigidTransform = base(t);
+      return axes === "world"
+        ? {
+            position: AutoMovieEngineVector3.add(
+              here.position,
+              transform.position,
+            ),
+            rotation: AutoMovieEngineQuaternion.normalize(
+              AutoMovieEngineQuaternion.multiply(
+                here.rotation,
+                transform.rotation,
+              ),
+            ),
+          }
+        : AutoMovieEngineRigidTransform.prepareCompose(here)(transform);
+    },
+  );
 }

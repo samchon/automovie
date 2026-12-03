@@ -1,15 +1,16 @@
-import { prepareHumanFitGoalsSlopes } from "./prepareHumanFitGoalsSlopes";
-import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
-import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
+import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
 import { prepareHumanFitBalanceVelocities } from "./prepareHumanFitBalanceVelocities";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { prepareHumanFitGoalsSlopes } from "./prepareHumanFitGoalsSlopes";
 
 /*
  * The angle and centre equalities, appended using the row owner's builder.

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "./prepareLiveHumanLegGoal";

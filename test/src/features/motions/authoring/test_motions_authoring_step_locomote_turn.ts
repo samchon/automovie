@@ -44,7 +44,9 @@ export async function test_motions_authoring_step_locomote_turn(): Promise<void>
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const subject: string = "walker";
   const begin: IAutoMovieMotionHumanStep.IMeasureLocomote = {
-    mode: "walk", path: [{ x: 0, y: 0, z: 7 }], turn: "step",
+    mode: "walk",
+    path: [{ x: 0, y: 0, z: 7 }],
+    turn: "step",
   };
   const scene = {
     seed: "moving-turn",
@@ -66,12 +68,17 @@ export async function test_motions_authoring_step_locomote_turn(): Promise<void>
   const source: IAutoMovieMotionHumanSegment = original.segments(subject)[0]!;
   const bones: ReturnType<typeof original.bones> = original.bones(subject);
   const ratio: number | undefined = flatSingleFootShare(body, source, bones);
-  assert.ok(ratio !== undefined, "source displays a flat left single-foot stance while travelling");
+  assert.ok(
+    ratio !== undefined,
+    "source displays a flat left single-foot stance while travelling",
+  );
   const cut: number = source.offset + ratio * source.motion.end;
   const at: IAutoMovieVector3 = original.posture(subject)(cut).root;
   const destination: IAutoMovieVector3 = { x: at.x + 1.5, y: 0, z: at.z + 3 };
   const request: IAutoMovieMotionHumanStep.IMeasureLocomote = {
-    mode: "walk", entry: "moving", turn: "step",
+    mode: "walk",
+    entry: "moving",
+    turn: "step",
     path: [{ x: at.x, y: 0, z: at.z + 1.5 }, destination],
   };
   const take: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
@@ -84,24 +91,54 @@ export async function test_motions_authoring_step_locomote_turn(): Promise<void>
   const turned: IAutoMovieMotionHumanSegment = take.segments(subject)[1]!;
   assert.ok(Math.abs(turned.entryTime - cut) <= 1e-9);
   assert.ok(turned.context.entry.velocity.linear.z > 0);
-  assert.ok(turned.context.entry.feet.left.planted && !turned.context.entry.feet.right.planted);
+  assert.ok(
+    turned.context.entry.feet.left.planted && !turned.context.entry.feet.right.planted,
+  );
   const display: ReturnType<typeof take.bones> = take.bones(subject);
-  const leftBefore: IAutoMovieVector3 = sole(body, display(cut - 1e-4), "left", "ball");
-  const leftAfter: IAutoMovieVector3 = sole(body, display(cut + 1e-4), "left", "ball");
-  assert.ok(AutoMovieEngineVector3.distance(leftBefore, leftAfter) <= AutoMovieEngineFilmTolerance.SLIP);
+  const leftBefore: IAutoMovieVector3 = sole(
+    body,
+    display(cut - 1e-4),
+    "left",
+    "ball",
+  );
+  const leftAfter: IAutoMovieVector3 = sole(
+    body,
+    display(cut + 1e-4),
+    "left",
+    "ball",
+  );
+  assert.ok(
+    AutoMovieEngineVector3.distance(leftBefore, leftAfter) <= AutoMovieEngineFilmTolerance.SLIP,
+  );
   const finish = take.posture(subject)(take.end);
-  assert.ok(Math.abs(finish.yaw - 45) <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE);
-  const report = AutoMovieMotionHumanVerdicts.read(take, 60, { start: cut - 0.075, end: cut + 0.075 });
-  assert.ok(report.findings.every(({ check }): boolean => check !== "jump" && check !== "slip" && check !== "skate"),
-    AutoMovieMotionHumanVerdicts.describe(report));
+  assert.ok(
+    Math.abs(finish.yaw - 45) <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+  );
+  const report = AutoMovieMotionHumanVerdicts.read(take, 60, {
+    start: cut - 0.075,
+    end: cut + 0.075,
+  });
+  assert.ok(
+    report.findings.every(
+      ({ check }): boolean => check !== "jump" && check !== "slip" && check !== "skate",
+    ),
+    AutoMovieMotionHumanVerdicts.describe(report),
+  );
 
   const context: IAutoMovieMotionHumanActionContext = turned.context;
-  const missing = AutoMovieMotionHumanStep.measureLocomote({
-    ...context, entry: { ...context.entry, supports: [] },
-  }, request);
-  assert.ok(!missing.success && missing.kind === "cut" && missing.axis === "support");
+  const missing = AutoMovieMotionHumanStep.measureLocomote(
+    {
+      ...context,
+      entry: { ...context.entry, supports: [] },
+    },
+    request,
+  );
+  assert.ok(
+    !missing.success && missing.kind === "cut" && missing.axis === "support",
+  );
   const backwards = AutoMovieMotionHumanStep.measureLocomote(context, {
-    ...request, path: [{ x: at.x, y: 0, z: at.z - 2 }],
+    ...request,
+    path: [{ x: at.x, y: 0, z: at.z - 2 }],
   });
   assert.ok(!backwards.success && backwards.axis === "entry");
 }
@@ -160,11 +197,16 @@ function locomote(
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanStep.locomote(context, {
-      ...context.params, phases, start: "start", end: "end",
+      ...context.params,
+      phases,
+      start: "start",
+      end: "end",
     }),
     parts: [],
     interrupts: AutoMovieMotionHumanCut.table({
-      rows: [{ target: "turn", window: "anytime", blend: 0.1, keep: ["stanceFoot"] }],
+      rows: [
+        { target: "turn", window: "anytime", blend: 0.1, keep: ["stanceFoot"] },
+      ],
     }),
   });
 }

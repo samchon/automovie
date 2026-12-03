@@ -1,4 +1,7 @@
-import { AutoMovieEngineSwivelArcs, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineSwivelArcs,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanSwivelBound,
   IAutoMovieSwivelArcs,

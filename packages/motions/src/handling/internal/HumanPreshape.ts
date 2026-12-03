@@ -7,10 +7,10 @@ import type {
   IAutoMovieMotionHumanPreshape,
 } from "@automovie/interface";
 
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
-import { HumanPrehension } from "./HumanPrehension";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { HumanPrehension } from "./HumanPrehension";
 
 /*
  * The open hand a reach carries toward a grasp: the pre-shape whose thumb-index

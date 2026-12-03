@@ -5,15 +5,16 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
-import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
+
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import type { ISteppingFootStep as IStep } from "./ISteppingFootStep";
-import { prepareRangeSteppingFootStep as prepareStep } from "./prepareRangeSteppingFootStep";
-import { prepareRangeSteppingFootHip as prepareHip } from "./prepareRangeSteppingFootHip";
 import type { ISteppingFootSide as ISide } from "./ISteppingFootSide";
+import type { ISteppingFootStep as IStep } from "./ISteppingFootStep";
+import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
+import { prepareRangeSteppingFootHip as prepareHip } from "./prepareRangeSteppingFootHip";
 import { prepareRangeSteppingFootSide as prepareSide } from "./prepareRangeSteppingFootSide";
+import { prepareRangeSteppingFootStep as prepareStep } from "./prepareRangeSteppingFootStep";
+import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
 
 /*
  * Keep the forefoot on its authored path as the heel rises within the ankle's

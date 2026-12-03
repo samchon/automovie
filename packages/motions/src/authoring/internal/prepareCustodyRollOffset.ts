@@ -37,7 +37,9 @@ export function prepareCustodyRollOffset(
     });
   const { side, frame }: IAutoMovieMotionHumanHeld.IHeld = held;
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
-  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(start);
+  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+    start,
+  );
   const wrist: IAutoMovieRigidTransform =
     humanFrameScope.prepareLink(context.body, `${side}Hand`)(posture);
   const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
@@ -46,19 +48,27 @@ export function prepareCustodyRollOffset(
     HumanHand.prepareOffset(context.body, side, "grip")().point;
   function point(name: string): IAutoMovieVector3 {
     return AutoMovieEngineVector3.subtract(
-      local(humanFrameScope.prepareSite(context.body, `${name}${suffix}`)(posture).position),
+      local(
+        humanFrameScope.prepareSite(context.body, `${name}${suffix}`)(posture).position,
+      ),
       grip,
     );
   }
   const index: IAutoMovieVector3 = point("indexPad");
   const little: IAutoMovieVector3 = point("littlePad");
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(little, index);
+  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    little,
+    index,
+  );
   const distance: number = AutoMovieEngineVector3.length(shift);
   const normal: IAutoMovieVector3 =
     HumanHand.prepareOffset(context.body, side, "palm")().normal;
   const centre: IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.preparePoint(frame)(site.frame.translation);
-  const spoke: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre, index);
+  const spoke: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    centre,
+    index,
+  );
   const spin: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, spoke);
   const travel: number = AutoMovieEngineVector3.dot(spin, shift);
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;

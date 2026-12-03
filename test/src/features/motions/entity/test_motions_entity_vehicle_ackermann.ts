@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
   IAutoMovieMotionPose,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
 } from "@automovie/interface";
 import { AutoMovieMotionVehicle } from "@automovie/motions";
@@ -216,10 +216,12 @@ export function test_motions_entity_vehicle_ackermann(): void {
     "a curvature step at speed is refused",
     !stepped.success && stepped.axis.startsWith("trajectory"),
   );
-  const easedTrajectory: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
-    ...joined,
-    transition: 4,
-  });
+  const easedTrajectory: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan(
+    {
+      ...joined,
+      transition: 4,
+    },
+  );
   const eased: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,

@@ -2,26 +2,30 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareWalkHeadingAround } from "./prepareWalkHeadingAround";
-import { prepareWalkHeadingSeparated } from "./prepareWalkHeadingSeparated";
-import { prepareWalkHeadingLeaned } from "./prepareWalkHeadingLeaned";
-import { WALK_HEADING_ROLL } from "./WALK_HEADING_ROLL";
-import { type IWalkHeadingSeparated } from "./IWalkHeadingSeparated";
-import type { IWalkStrideFlight } from "./IWalkStrideFlight";
-import { WALK_FOOT_STANCE_WALKING_SWING } from "./WALK_FOOT_STANCE_WALKING_SWING";
-import { type IWalkStepFootStep } from "./IWalkStepFootStep";
-import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import type { IWalkStepsFootprintsScope } from "./IWalkStepsFootprintsScope";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { type IWalkHeadingSeparated } from "./IWalkHeadingSeparated";
+import { type IWalkStepFootStep } from "./IWalkStepFootStep";
 import type { IWalkStepsFootprintsFootprints } from "./IWalkStepsFootprintsFootprints";
 import type { IWalkStepsFootprintsHeading } from "./IWalkStepsFootprintsHeading";
+import type { IWalkStepsFootprintsScope } from "./IWalkStepsFootprintsScope";
+import type { IWalkStrideFlight } from "./IWalkStrideFlight";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { WALK_FOOT_STANCE_WALKING_SWING } from "./WALK_FOOT_STANCE_WALKING_SWING";
+import { WALK_HEADING_ROLL } from "./WALK_HEADING_ROLL";
+import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
+import { prepareWalkHeadingAround } from "./prepareWalkHeadingAround";
+import { prepareWalkHeadingLeaned } from "./prepareWalkHeadingLeaned";
+import { prepareWalkHeadingSeparated } from "./prepareWalkHeadingSeparated";
 
 /*
  * A walk's footprints (`walkSteps.plan`): each footfall's side, heel strike,

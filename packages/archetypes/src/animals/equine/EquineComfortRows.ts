@@ -126,10 +126,7 @@ export namespace EquineComfortRows {
     const tip: (ratio: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareSlerp({ x: 0, y: 0, z: 0, w: 1 }, toe);
     function tipped(share: number): IAutoMovieVector3 {
-      return AutoMovieEngineQuaternion.rotateVector(
-        tip(share),
-        flat,
-      );
+      return AutoMovieEngineQuaternion.rotateVector(tip(share), flat);
     }
     const from: IAutoMovieVector3 = start.anchors[resting];
     const to: IAutoMovieVector3 = AutoMovieEngineVector3.add(

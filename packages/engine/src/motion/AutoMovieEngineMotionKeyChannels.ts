@@ -30,7 +30,8 @@ export namespace AutoMovieEngineMotionKeyChannels {
    */
   export interface IProps<
     Channels extends readonly IChannel[] = readonly IChannel[],
-  > extends Curve.IPeakOptions {
+  >
+    extends Curve.IPeakOptions {
     readonly times: readonly number[];
     readonly channels: Channels;
   }
@@ -50,13 +51,6 @@ export namespace AutoMovieEngineMotionKeyChannels {
   export interface IReadSelection {
     readonly channel: number;
     readonly demand: ReadDemand;
-  }
-
-  interface IReadValues<Channel extends IPreparedChannel> {
-    readonly value: ReturnType<Channel["at"]>;
-    readonly rate: ReturnType<Channel["rate"]>;
-    readonly incomingRate: ReturnType<Channel["rateBefore"]>;
-    readonly sample: ReturnType<Channel["sample"]>;
   }
 
   /** Read results in selection order with each slot's own value and rate types. */
@@ -171,6 +165,13 @@ export namespace AutoMovieEngineMotionKeyChannels {
       },
     };
     return { success: true, value: Object.freeze(prepared) };
+  }
+
+  interface IReadValues<Channel extends IPreparedChannel> {
+    readonly value: ReturnType<Channel["at"]>;
+    readonly rate: ReturnType<Channel["rate"]>;
+    readonly incomingRate: ReturnType<Channel["rateBefore"]>;
+    readonly sample: ReturnType<Channel["sample"]>;
   }
 
   type Compiled =

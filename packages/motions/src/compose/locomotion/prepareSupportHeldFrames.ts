@@ -14,15 +14,16 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { prepareSupportLimbSeed } from "./prepareSupportLimbSeed";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import type { SupportContactForm } from "./SupportContactForm";
-import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IPrepareSupportHeldFramesHeld } from "./IPrepareSupportHeldFramesHeld";
 import type { IPrepareSupportHeldFramesHeldFrames } from "./IPrepareSupportHeldFramesHeldFrames";
+import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
+import type { SupportContactForm } from "./SupportContactForm";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { prepareSupportLimbSeed } from "./prepareSupportLimbSeed";
 
 /*
  * Read the held joints and contact datums at the two solved support keys.

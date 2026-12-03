@@ -17,17 +17,6 @@ import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";
 
 /**
- * How far a line's end, length or pulled place may stand from its closed form,
- * metres: a few sums and a reel's product, far above their rounding.
- */
-const LINE: number = 1e-12;
-
-/** A point. */
-function P(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
-}
-
-/**
  * Prepared tether readers show a line's ends, length, tautness and drawn
  * points. A prepared pull draws a resting far prop to its lines' lengths.
  * Each far prop records its incoming lines in declaration order.
@@ -262,6 +251,17 @@ export async function test_motions_perform_tether(): Promise<void> {
       refused(() => span("line", 0.5, blind), "butt") &&
       refused(() => span("line", 0.5, none), 0),
   );
+}
+
+/**
+ * How far a line's end, length or pulled place may stand from its closed form,
+ * metres: a few sums and a reel's product, far above their rounding.
+ */
+const LINE: number = 1e-12;
+
+/** A point. */
+function P(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
 }
 
 /** Whether two points agree within the line bound. */

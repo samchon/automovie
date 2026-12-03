@@ -1,5 +1,11 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieAngleRange, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieAngleRange,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieMotionHumanQuadraticProgram,
+} from "@automovie/interface";
+
 import { humanFitVariablesReach } from "./humanFitVariablesReach";
 import { humanFitVariablesUnit } from "./humanFitVariablesUnit";
 

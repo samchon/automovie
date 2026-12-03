@@ -2,6 +2,7 @@ import {
   AutoMovieEngineMath,
   AutoMovieEngineMotionBound,
 } from "@automovie/engine";
+
 import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGroupTranslationCell";
 
 function bound(
@@ -26,7 +27,11 @@ function bound(
       if (next === undefined) return undefined;
       rate = next;
     }
-    const next: number | undefined = AutoMovieEngineMotionBound.chainSpeed(total, [1], [rate]);
+    const next: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+      total,
+      [1],
+      [rate],
+    );
     if (next === undefined) return undefined;
     total = next;
   }

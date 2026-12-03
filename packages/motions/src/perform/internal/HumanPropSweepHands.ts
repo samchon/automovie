@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { collectHumanGrips } from "./collectHumanGrips";
 import type { HumanPropSweep } from "./HumanPropSweep";
+import { collectHumanGrips } from "./collectHumanGrips";
 
 /*
  * The hands a prop's flight sweep reads (`HumanPropSweep`): a collider read

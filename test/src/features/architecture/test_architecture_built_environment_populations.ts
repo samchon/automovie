@@ -20,228 +20,6 @@ import { TestValidator } from "@nestia/e2e";
 import { makeProp, primitivePart } from "../internal/fixtures";
 import { namedFacts, nclose, vclose } from "../internal/predicates";
 
-function place(x: number, y: number, z: number): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
-function box(
-  id: string,
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieConvexSpaceCell {
-  return {
-    id,
-    planes: [
-      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
-      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
-      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
-      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
-      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
-      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
-    ],
-  };
-}
-
-function unitBox(id: string): IAutoMovieModel {
-  return {
-    ...makeProp([
-      primitivePart("block", { type: "box", width: 1, height: 1, depth: 1 }),
-    ]),
-    id,
-  };
-}
-
-/** One compact field laid on a whole-metre grid, so every bound is arithmetic. */
-function field(input: {
-  id: string;
-  space: string;
-  anchor: IAutoMovieVector3;
-  columns: number;
-  rows: number;
-  count: number;
-  spacing: { x: number; z: number };
-}): IAutoMovieBuiltPopulation {
-  return {
-    space: input.space,
-    prototypeBounds: {
-      min: { x: -0.5, y: 0, z: -0.5 },
-      max: { x: 0.5, y: 1, z: 0.5 },
-    },
-    set: {
-      id: input.id,
-      model: `${input.id}-model`,
-      count: input.count,
-      layout: {
-        kind: "grid",
-        rows: input.rows,
-        columns: input.columns,
-        spacing: input.spacing,
-      },
-      anchor: input.anchor,
-      facingDeg: 0,
-      seed: 7,
-      variation: {
-        scale: { min: 1, max: 1 },
-        palette: ["#808080"],
-        traits: [],
-      },
-    } satisfies IAutoMovieInstanceSetDesign,
-  };
-}
-
-/**
- * A residence whose rooms are furnished by populations as much as by elements.
- *
- * Every population is a whole-metre grid centred on its own anchor, so each
- * expected box is hand arithmetic over `(column - (columns - 1) / 2) *
- * spacing.x` and `row * spacing.z` rather than a transcript of what the query
- * printed.
- */
-function residence(): IAutoMovieBuiltEnvironment {
-  return {
-    version: 1,
-    id: "residence",
-    units: "meter",
-    buildings: [
-      { id: "residence-unit", element: "residence-root", space: "residence" },
-    ],
-    models: [unitBox("stone")],
-    modelReferences: [],
-    elements: [
-      {
-        id: "residence-root",
-        kind: "building",
-        parent: null,
-        transform: place(0, 0, 0),
-        model: null,
-        space: "residence",
-      },
-      {
-        id: "hall-table",
-        kind: "furniture",
-        parent: "residence-root",
-        transform: place(5, 0.5, 4),
-        model: "stone",
-        space: "great-hall",
-      },
-      {
-        id: "solar-chest",
-        kind: "furniture",
-        parent: "residence-root",
-        transform: place(15, 0.5, 4),
-        model: "stone",
-        space: "solar",
-      },
-    ],
-    populations: [
-      // The hall's own flagging: 3 columns by 2 rows about (5, 0, 2), so
-      // x runs 5 - 2 .. 5 + 2 and z runs 2 .. 2 + 2.
-      field({
-        id: "hall-flags",
-        space: "great-hall",
-        anchor: { x: 5, y: 0, z: 2 },
-        columns: 3,
-        rows: 2,
-        count: 6,
-        spacing: { x: 2, z: 2 },
-      }),
-      // The undercroft holds nothing but casks: the boundary case where a room
-      // is furnished entirely by a population.
-      field({
-        id: "undercroft-casks",
-        space: "undercroft",
-        anchor: { x: 2, y: -2.5, z: 3 },
-        columns: 2,
-        rows: 2,
-        count: 4,
-        spacing: { x: 1.5, z: 1.5 },
-      }),
-      // The slate covers the whole work, so it names the building's own space
-      // rather than any one room beneath it.
-      field({
-        id: "roof-slate",
-        space: "residence",
-        anchor: { x: 10, y: 9, z: 0 },
-        columns: 4,
-        rows: 3,
-        count: 12,
-        spacing: { x: 5, z: 5 },
-      }),
-      // One authored paving run crossing a room boundary, declared as the two
-      // populations it actually is.
-      field({
-        id: "paving-hall",
-        space: "great-hall",
-        anchor: { x: 3, y: 0, z: 6 },
-        columns: 2,
-        rows: 2,
-        count: 4,
-        spacing: { x: 2, z: 2 },
-      }),
-      field({
-        id: "paving-porch",
-        space: "porch",
-        anchor: { x: 3, y: 0, z: 10 },
-        columns: 2,
-        rows: 2,
-        count: 4,
-        spacing: { x: 2, z: 2 },
-      }),
-    ],
-    spaces: [
-      { id: "residence", kind: "building", parent: null, cells: [] },
-      {
-        id: "great-hall",
-        kind: "hall",
-        parent: "residence",
-        cells: [
-          box("great-hall-cell", { x: 0, y: 0, z: 0 }, { x: 10, y: 5, z: 8 }),
-        ],
-      },
-      {
-        id: "undercroft",
-        kind: "cellar",
-        parent: "residence",
-        cells: [
-          box("undercroft-cell", { x: 0, y: -3, z: 0 }, { x: 10, y: 0, z: 8 }),
-        ],
-      },
-      {
-        id: "solar",
-        kind: "room",
-        parent: "residence",
-        cells: [
-          box("solar-cell", { x: 12, y: 0, z: 0 }, { x: 20, y: 5, z: 8 }),
-        ],
-      },
-      {
-        id: "porch",
-        kind: "porch",
-        parent: "residence",
-        cells: [
-          box("porch-cell", { x: 0, y: 0, z: 8 }, { x: 10, y: 5, z: 12 }),
-        ],
-      },
-    ],
-    boundaries: [],
-    openings: [],
-    connectors: [],
-    surfaces: [],
-    walkable: [],
-  };
-}
-
-/** The same work with its populations removed, for the regression comparison. */
-function unpopulated(): IAutoMovieBuiltEnvironment {
-  const bare: IAutoMovieBuiltEnvironment = residence();
-  delete bare.populations;
-  return bare;
-}
-
 /**
  * Fold compact population membership into room content bounds, node identities
  * and lowered sets without per-member expansion.
@@ -589,4 +367,226 @@ export function test_architecture_built_environment_populations(): void {
       );
     })(),
   );
+}
+
+function place(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
+
+function box(
+  id: string,
+  min: IAutoMovieVector3,
+  max: IAutoMovieVector3,
+): IAutoMovieConvexSpaceCell {
+  return {
+    id,
+    planes: [
+      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
+      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
+      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
+      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
+      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
+      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
+    ],
+  };
+}
+
+function unitBox(id: string): IAutoMovieModel {
+  return {
+    ...makeProp([
+      primitivePart("block", { type: "box", width: 1, height: 1, depth: 1 }),
+    ]),
+    id,
+  };
+}
+
+/** One compact field laid on a whole-metre grid, so every bound is arithmetic. */
+function field(input: {
+  id: string;
+  space: string;
+  anchor: IAutoMovieVector3;
+  columns: number;
+  rows: number;
+  count: number;
+  spacing: { x: number; z: number };
+}): IAutoMovieBuiltPopulation {
+  return {
+    space: input.space,
+    prototypeBounds: {
+      min: { x: -0.5, y: 0, z: -0.5 },
+      max: { x: 0.5, y: 1, z: 0.5 },
+    },
+    set: {
+      id: input.id,
+      model: `${input.id}-model`,
+      count: input.count,
+      layout: {
+        kind: "grid",
+        rows: input.rows,
+        columns: input.columns,
+        spacing: input.spacing,
+      },
+      anchor: input.anchor,
+      facingDeg: 0,
+      seed: 7,
+      variation: {
+        scale: { min: 1, max: 1 },
+        palette: ["#808080"],
+        traits: [],
+      },
+    } satisfies IAutoMovieInstanceSetDesign,
+  };
+}
+
+/**
+ * A residence whose rooms are furnished by populations as much as by elements.
+ *
+ * Every population is a whole-metre grid centred on its own anchor, so each
+ * expected box is hand arithmetic over `(column - (columns - 1) / 2) *
+ * spacing.x` and `row * spacing.z` rather than a transcript of what the query
+ * printed.
+ */
+function residence(): IAutoMovieBuiltEnvironment {
+  return {
+    version: 1,
+    id: "residence",
+    units: "meter",
+    buildings: [
+      { id: "residence-unit", element: "residence-root", space: "residence" },
+    ],
+    models: [unitBox("stone")],
+    modelReferences: [],
+    elements: [
+      {
+        id: "residence-root",
+        kind: "building",
+        parent: null,
+        transform: place(0, 0, 0),
+        model: null,
+        space: "residence",
+      },
+      {
+        id: "hall-table",
+        kind: "furniture",
+        parent: "residence-root",
+        transform: place(5, 0.5, 4),
+        model: "stone",
+        space: "great-hall",
+      },
+      {
+        id: "solar-chest",
+        kind: "furniture",
+        parent: "residence-root",
+        transform: place(15, 0.5, 4),
+        model: "stone",
+        space: "solar",
+      },
+    ],
+    populations: [
+      // The hall's own flagging: 3 columns by 2 rows about (5, 0, 2), so
+      // x runs 5 - 2 .. 5 + 2 and z runs 2 .. 2 + 2.
+      field({
+        id: "hall-flags",
+        space: "great-hall",
+        anchor: { x: 5, y: 0, z: 2 },
+        columns: 3,
+        rows: 2,
+        count: 6,
+        spacing: { x: 2, z: 2 },
+      }),
+      // The undercroft holds nothing but casks: the boundary case where a room
+      // is furnished entirely by a population.
+      field({
+        id: "undercroft-casks",
+        space: "undercroft",
+        anchor: { x: 2, y: -2.5, z: 3 },
+        columns: 2,
+        rows: 2,
+        count: 4,
+        spacing: { x: 1.5, z: 1.5 },
+      }),
+      // The slate covers the whole work, so it names the building's own space
+      // rather than any one room beneath it.
+      field({
+        id: "roof-slate",
+        space: "residence",
+        anchor: { x: 10, y: 9, z: 0 },
+        columns: 4,
+        rows: 3,
+        count: 12,
+        spacing: { x: 5, z: 5 },
+      }),
+      // One authored paving run crossing a room boundary, declared as the two
+      // populations it actually is.
+      field({
+        id: "paving-hall",
+        space: "great-hall",
+        anchor: { x: 3, y: 0, z: 6 },
+        columns: 2,
+        rows: 2,
+        count: 4,
+        spacing: { x: 2, z: 2 },
+      }),
+      field({
+        id: "paving-porch",
+        space: "porch",
+        anchor: { x: 3, y: 0, z: 10 },
+        columns: 2,
+        rows: 2,
+        count: 4,
+        spacing: { x: 2, z: 2 },
+      }),
+    ],
+    spaces: [
+      { id: "residence", kind: "building", parent: null, cells: [] },
+      {
+        id: "great-hall",
+        kind: "hall",
+        parent: "residence",
+        cells: [
+          box("great-hall-cell", { x: 0, y: 0, z: 0 }, { x: 10, y: 5, z: 8 }),
+        ],
+      },
+      {
+        id: "undercroft",
+        kind: "cellar",
+        parent: "residence",
+        cells: [
+          box("undercroft-cell", { x: 0, y: -3, z: 0 }, { x: 10, y: 0, z: 8 }),
+        ],
+      },
+      {
+        id: "solar",
+        kind: "room",
+        parent: "residence",
+        cells: [
+          box("solar-cell", { x: 12, y: 0, z: 0 }, { x: 20, y: 5, z: 8 }),
+        ],
+      },
+      {
+        id: "porch",
+        kind: "porch",
+        parent: "residence",
+        cells: [
+          box("porch-cell", { x: 0, y: 0, z: 8 }, { x: 10, y: 5, z: 12 }),
+        ],
+      },
+    ],
+    boundaries: [],
+    openings: [],
+    connectors: [],
+    surfaces: [],
+    walkable: [],
+  };
+}
+
+/** The same work with its populations removed, for the regression comparison. */
+function unpopulated(): IAutoMovieBuiltEnvironment {
+  const bare: IAutoMovieBuiltEnvironment = residence();
+  delete bare.populations;
+  return bare;
 }

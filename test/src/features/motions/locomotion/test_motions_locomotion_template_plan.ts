@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanInterruptRow,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -195,8 +195,18 @@ export async function test_motions_locomotion_template_plan(): Promise<void> {
     AutoMovieMotionHumanLocomotion.routeWithStop(context);
   const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
     AutoMovieMotionHumanEvaluator.prepareRead(body, stopped);
-  const before: IAutoMovieVector3 = read(7, [], undefined, context.entry.posture).root;
-  const resumed: IAutoMovieVector3 = read(8, [], undefined, context.entry.posture).root;
+  const before: IAutoMovieVector3 = read(
+    7,
+    [],
+    undefined,
+    context.entry.posture,
+  ).root;
+  const resumed: IAutoMovieVector3 = read(
+    8,
+    [],
+    undefined,
+    context.entry.posture,
+  ).root;
   TestValidator.predicate(
     "the body waits on both feet until the fixed restart cue",
     nclose(second(stopped, "resume"), 8, 1e-9) &&
@@ -347,8 +357,9 @@ function fixedWindow(
 function refuses(label: string, axis: string, prepare: () => unknown): void {
   const failure: AutoMovieMotionHumanRefusal | null =
     captureRefusal(AutoMovieMotionHumanRefusal, prepare);
-  TestValidator.equals(label, [failure?.kind, failure?.axis], [
-    "parameter",
-    axis,
-  ]);
+  TestValidator.equals(
+    label,
+    [failure?.kind, failure?.axis],
+    ["parameter", axis],
+  );
 }

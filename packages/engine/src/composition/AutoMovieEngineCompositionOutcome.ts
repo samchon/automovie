@@ -1,7 +1,7 @@
 import type {
   IAutoMovieAuditOutcome,
-  IAutoMovieResolveOutcome,
   IAutoMovieIntent,
+  IAutoMovieResolveOutcome,
 } from "@automovie/interface";
 
 /** Public operations for Auto Movie Engine Composition Outcome. */

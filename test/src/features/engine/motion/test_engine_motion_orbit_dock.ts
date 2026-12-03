@@ -118,7 +118,10 @@ export function test_engine_motion_orbit_dock(): void {
   );
   TestValidator.equals<typeof crossing.value.instants>(
     "contact instant belongs to the final approach",
-    [{ time: 12, label: "corridor" }, { time: 14, label: "contact" }],
+    [
+      { time: 12, label: "corridor" },
+      { time: 14, label: "contact" },
+    ],
     crossing.value.instants,
   );
 }

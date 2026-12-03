@@ -12,10 +12,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRate";
 import { humanArmObservationArcSamples } from "./humanArmObservationArcSamples";
 

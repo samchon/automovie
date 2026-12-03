@@ -17,13 +17,14 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { floorEntry } from "../../compose/floor/floorEntry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { floorEntry } from "../../compose/floor/floorEntry";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Move a prone entry through a low aperture with alternating palm support. The
@@ -159,7 +160,9 @@ export function planProneOpening(
     const hand: ISupport = side === "left" ? leftHand : rightHand;
     const contactFrom: number = (index + 0.5 - BEAR / 2) / strokes;
     const contactTo: number = (index + 0.5 + BEAR / 2) / strokes;
-    const shoulder: IAutoMovieVector3 = frame.local(hand.shoulder.worldPosition);
+    const shoulder: IAutoMovieVector3 = frame.local(
+      hand.shoulder.worldPosition,
+    );
     const point: IAutoMovieVector3 = frame.point({
       x: shoulder.x - from.x + from.x * (1 - (index + 0.5) / strokes),
       y: 0,
@@ -174,7 +177,10 @@ export function planProneOpening(
       side,
       hand,
       wrist,
-      rotation: AutoMovieEngineQuaternion.prepareSlerp(hand.hand.worldRotation, wrist.rotation),
+      rotation: AutoMovieEngineQuaternion.prepareSlerp(
+        hand.hand.worldRotation,
+        wrist.rotation,
+      ),
     });
     contacts.push({
       part: `${side}Hand`,

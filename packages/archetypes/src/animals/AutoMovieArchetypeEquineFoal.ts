@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeEquineLiberty } from "./AutoMovieArchetypeEquineLiberty";
@@ -180,8 +180,7 @@ export namespace AutoMovieArchetypeEquineFoal {
         at: (t: number): IAutoMovieVector3 => udder(mare.at(t)),
       },
       around: {
-        at: (t: number): AutoMovieArchetypeRide.IPose<Id, D> =>
-          mare.at(t),
+        at: (t: number): AutoMovieArchetypeRide.IPose<Id, D> => mare.at(t),
       },
     };
   }
@@ -242,10 +241,7 @@ export namespace AutoMovieArchetypeEquineFoal {
     ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
       const shown: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, Dimension> =
         clip.sample(
-          Math.min(
-            clip.duration,
-            down + Math.max(0, t - timing.delivery),
-          ),
+          Math.min(clip.duration, down + Math.max(0, t - timing.delivery)),
         );
       return {
         archetype: shown.animal,

@@ -60,4 +60,3 @@ function angles(
 ): readonly [number, number, number] {
   return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
 }
-

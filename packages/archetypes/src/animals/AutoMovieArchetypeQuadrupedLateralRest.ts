@@ -213,11 +213,7 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
         );
       if (t < start || t >= sternal) {
         const original: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, D> =
-          rest.sample(
-            t < start
-              ? t
-              : Math.min(rest.duration, t - extended),
-          );
+          rest.sample(t < start ? t : Math.min(rest.duration, t - extended));
         const placement: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
           x: 0,
           y: 0,

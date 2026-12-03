@@ -14,24 +14,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
-import { HUMAN_BALANCE_TOLERANCE } from "../internal/HUMAN_BALANCE_TOLERANCE";
-import { prepareHumanBalanceShift } from "../internal/prepareHumanBalanceShift";
-import { prepareHumanBalanceCentre } from "../internal/prepareHumanBalanceCentre";
-import { kneelKeys } from "./kneelKeys";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { HUMAN_BALANCE_TOLERANCE } from "../internal/HUMAN_BALANCE_TOLERANCE";
+import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
+import { prepareHumanBalanceCentre } from "../internal/prepareHumanBalanceCentre";
+import { prepareHumanBalanceShift } from "../internal/prepareHumanBalanceShift";
 import type { ICrawlDownProps } from "./ICrawlDownProps";
 import { crawlDownTiming } from "./crawlDownTiming";
 import { crawlFeet } from "./crawlFeet";
 import { crawlFrame } from "./crawlFrame";
+import { kneelKeys } from "./kneelKeys";
 import { prepareCrawlDownResolution } from "./prepareCrawlDownResolution";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 
 /*
  * Build the way down.
@@ -339,15 +339,14 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
 
     // The time shared by how far the limbs' joints travel.
     const stood: IAutoMovieMotionHumanPosture = armed(S, 0);
-    const sitting: IAutoMovieMotionHumanPosture = heldKneeling(base, satBack, 0);
+    const sitting: IAutoMovieMotionHumanPosture = heldKneeling(
+      base,
+      satBack,
+      0,
+    );
     const ends: number[] = crawlDownTiming(
       body,
-      [
-        stood,
-        armed(sitting, 0),
-        leant,
-        crawling,
-      ],
+      [stood, armed(sitting, 0), leant, crawling],
       props.sit,
     );
     return {
@@ -369,12 +368,17 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
   // stay planted, so the joint and bend endpoints hold for both.
   const s: IStates = solve(S);
   const jointsAt = prepareHumanShapeBlend(S.joints, s.sitting.joints);
-  const hipsAt = AutoMovieEngineVector3.prepareLerp(standingHips, hipsOf(s.sitting));
+  const hipsAt = AutoMovieEngineVector3.prepareLerp(
+    standingHips,
+    hipsOf(s.sitting),
+  );
   const leftBend = AutoMovieEngineVector3.prepareLerp(
-    S.limbs.leftLeg!.bend, s.sitting.limbs.leftLeg!.bend,
+    S.limbs.leftLeg!.bend,
+    s.sitting.limbs.leftLeg!.bend,
   );
   const rightBend = AutoMovieEngineVector3.prepareLerp(
-    S.limbs.rightLeg!.bend, s.sitting.limbs.rightLeg!.bend,
+    S.limbs.rightLeg!.bend,
+    s.sitting.limbs.rightLeg!.bend,
   );
   const bends = { left: leftBend, right: rightBend };
 
@@ -408,7 +412,9 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
       ...tilted,
       root: rootFor(
         tilted,
-        fixed ? hipsAt(u) : AutoMovieEngineVector3.prepareLerp(standingHips, hipsOf(to))(u),
+        fixed
+          ? hipsAt(u)
+          : AutoMovieEngineVector3.prepareLerp(standingHips, hipsOf(to))(u),
       ),
     };
     for (const side of sides) {

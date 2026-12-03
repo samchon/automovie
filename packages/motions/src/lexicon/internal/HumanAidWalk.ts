@@ -18,16 +18,17 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { planSupport } from "../../compose/locomotion/planSupport";
+import {
+  prepareSupportContactOnFloors,
+} from "../../compose/locomotion/prepareSupportContactOnFloors";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountRider } from "./HumanMountRider";
 import { humanAidWalkGrip } from "./humanAidWalkGrip";
 import { humanAidWalkSteps } from "./humanAidWalkSteps";
 import { prepareHumanAidWalkSteps } from "./prepareHumanAidWalkSteps";
-import {
-  prepareSupportContactOnFloors,
-} from "../../compose/locomotion/prepareSupportContactOnFloors";
-import { planSupport } from "../../compose/locomotion/planSupport";
 
 /*
  * A floor-aid gait with an explicit prop curve and body fitting on the same

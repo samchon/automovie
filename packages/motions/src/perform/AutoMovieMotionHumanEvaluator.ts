@@ -17,13 +17,13 @@ import type { IPreparedPostureLaid } from "./internal/IPreparedPostureLaid";
 import { prepareClosePreparedPosture } from "./internal/prepareClosePreparedPosture";
 import { prepareLayPreparedAim } from "./internal/prepareLayPreparedAim";
 import { prepareLayPreparedCompression } from "./internal/prepareLayPreparedCompression";
-import { prepareWritePreparedJoint } from "./internal/prepareWritePreparedJoint";
 import { prepareLayPreparedLevel } from "./internal/prepareLayPreparedLevel";
 import { prepareLayPreparedLimb } from "./internal/prepareLayPreparedLimb";
 import { prepareLayPreparedPosture } from "./internal/prepareLayPreparedPosture";
 import { prepareLayPreparedRoot } from "./internal/prepareLayPreparedRoot";
 import { preparePlantPreparedPosture } from "./internal/preparePlantPreparedPosture";
 import { prepareReadsPreparedTrack } from "./internal/prepareReadsPreparedTrack";
+import { prepareWritePreparedJoint } from "./internal/prepareWritePreparedJoint";
 
 /**
  * Reads prepared motions. It is the one place a motion is evaluated, so no

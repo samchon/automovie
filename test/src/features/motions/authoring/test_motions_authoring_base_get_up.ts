@@ -5,17 +5,20 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPose";
+import { lieDownPoses } from "../../../../../packages/motions/src/compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { lieDownPoses } from "../../../../../packages/motions/src/compose/floor/lieDownPoses";
 
 /**
  * The rise transition carries a body lying on its back up through sitting and
@@ -61,11 +64,16 @@ export async function test_motions_authoring_base_get_up(): Promise<void> {
     { stage: "squat", time: "squatting" },
     { stage: "stood", time: "standing" },
   ];
-  const base = AutoMovieMotionHumanBase.getUp(
-    context,
-    { phases, start: "rising", route },
-  );
-  const risen = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const base = AutoMovieMotionHumanBase.getUp(context, {
+    phases,
+    start: "rising",
+    route,
+  });
+  const risen = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [],
+  });
   const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, risen);
   const posture = (time: number) => evaluate(time, [], undefined, lying);
   TestValidator.predicate(

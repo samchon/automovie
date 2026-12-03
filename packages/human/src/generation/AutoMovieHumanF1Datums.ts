@@ -1,9 +1,10 @@
-import { AutoMovieHumanSkinDatum } from "./AutoMovieHumanSkinDatum";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
+
+import { AutoMovieHumanSkinDatum } from "./AutoMovieHumanSkinDatum";
 
 /**
  * f1's datums that the native path moved by the trunk's tissue field (`AutoMovieHumanF1NativeBuild` `skinPoint`), each declared as a bone
@@ -50,7 +51,12 @@ export namespace AutoMovieHumanF1Datums {
   export function ear(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, wall: AutoMovieHumanSkinDatum.IWall): readonly IAutoMovieHumanSegmentJoint[] {
     const ear: IAutoMovieHumanSegmentFrame | undefined = frames.get("ear");
     if (ear === undefined) throw new Error("the ear's attachment needs the ear's frame");
-    return AutoMovieHumanSkinDatum.attach(chain, frames, "ear", AutoMovieHumanSkinDatum.skin(ear.origin, wall));
+    return AutoMovieHumanSkinDatum.attach(
+      chain,
+      frames,
+      "ear",
+      AutoMovieHumanSkinDatum.skin(ear.origin, wall),
+    );
   }
 
   /**
@@ -74,6 +80,8 @@ export namespace AutoMovieHumanF1Datums {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given point or one new point.
    */
   export function point(name: string, placed: AutoMovieVector3Tuple, wall: AutoMovieHumanSkinDatum.IWall): AutoMovieVector3Tuple {
-    return SKIN[name] === undefined ? placed : AutoMovieHumanSkinDatum.skin(placed, wall);
+    return SKIN[name] === undefined
+      ? placed
+      : AutoMovieHumanSkinDatum.skin(placed, wall);
   }
 }

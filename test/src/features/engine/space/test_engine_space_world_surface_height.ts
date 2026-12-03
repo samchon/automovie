@@ -245,22 +245,27 @@ export function test_engine_space_world_surface_height(): void {
       emptyHeight(origin) === null,
   );
 
-  checkHits([step, ramp], [
-    ["first surface at an overlapping edge", { x: 2, z: 2 }, 1.5, 0, 0],
-  ]);
-  checkHits([ramp, step], [
-    ["reversed order at the same edge", { x: 2, z: 2 }, 2, 0, 0.5],
-  ]);
-  checkHits([asymmetric], [
+  checkHits(
+    [step, ramp],
+    [["first surface at an overlapping edge", { x: 2, z: 2 }, 1.5, 0, 0]],
+  );
+  checkHits(
+    [ramp, step],
+    [["reversed order at the same edge", { x: 2, z: 2 }, 2, 0, 0.5]],
+  );
+  checkHits(
+    [asymmetric],
     [
-      "bilinear partials at the cell centre",
-      { x: 1, z: -1 },
-      3.75,
-      0.35,
-      0.65,
+      [
+        "bilinear partials at the cell centre",
+        { x: 1, z: -1 },
+        3.75,
+        0.35,
+        0.65,
+      ],
+      ["constant extension over a clamped X axis", { x: -5, z: -1 }, 2, 0, 0.4],
     ],
-    ["constant extension over a clamped X axis", { x: -5, z: -1 }, 2, 0, 0.4],
-  ]);
+  );
 
   const seamed: IAutoMovieWorldSurface = {
     ...asymmetric,
@@ -276,12 +281,15 @@ export function test_engine_space_world_surface_height(): void {
       samples: [0, 2, 8, 2, 4, 10],
     },
   };
-  checkHits([seamed], [
-    ["the cell before the seam", { x: -3, z: -5 }, 2, 1, 1],
-    ["the selected cell at the seam", { x: -2, z: -5 }, 3, 3, 1],
-    ["the interior normal at the lattice edge", { x: 0, z: -5 }, 9, 3, 1],
-    ["the constant extension beyond that edge", { x: 1, z: -5 }, 9, 0, 1],
-  ]);
+  checkHits(
+    [seamed],
+    [
+      ["the cell before the seam", { x: -3, z: -5 }, 2, 1, 1],
+      ["the selected cell at the seam", { x: -2, z: -5 }, 3, 3, 1],
+      ["the interior normal at the lattice edge", { x: 0, z: -5 }, 9, 3, 1],
+      ["the constant extension beyond that edge", { x: 1, z: -5 }, 9, 0, 1],
+    ],
+  );
 
   const worldRounded: IAutoMovieWorldSurface = {
     ...rounded,
@@ -292,15 +300,18 @@ export function test_engine_space_world_surface_height(): void {
       { x: coarseOrigin, z: coarseOrigin + 10 },
     ],
   };
-  checkHits([worldRounded], [
+  checkHits(
+    [worldRounded],
     [
-      "partials use represented widths",
-      { x: coarseOrigin + 2, z: coarseOrigin + 2 },
-      6,
-      3,
-      3,
+      [
+        "partials use represented widths",
+        { x: coarseOrigin + 2, z: coarseOrigin + 2 },
+        6,
+        3,
+        3,
+      ],
     ],
-  ]);
+  );
 
   const extremeSample: ReturnType<
     typeof AutoMovieEngineWorld.prepareGroundSample

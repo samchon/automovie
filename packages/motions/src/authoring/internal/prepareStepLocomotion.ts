@@ -16,10 +16,10 @@ import type {
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
-import { planHumanGait } from "../../compose/locomotion/planHumanGait";
-import { runGait } from "../../compose/locomotion/runGait";
 import { WALK_FACING_BACKWARD } from "../../compose/locomotion/WALK_FACING_BACKWARD";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { runGait } from "../../compose/locomotion/runGait";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanGait } from "../../lexicon/internal/HumanGait";
@@ -31,13 +31,6 @@ import { prepareStepLocomotionTurn } from "./prepareStepLocomotionTurn";
 import { prepareStepMedium } from "./prepareStepMedium";
 
 export namespace prepareStepLocomotion {
-  type Facing = IAutoMovieMotionHumanWalkParams["facing"];
-
-  interface IRouteLeg {
-    to: IAutoMovieVector3;
-    via: IAutoMovieVector3[];
-  }
-
   /** The stepped schedule in seconds relative to its opening. */
   export interface IStepLocomotion {
     end: number;
@@ -101,7 +94,9 @@ export namespace prepareStepLocomotion {
 
     AutoMovieMotionHumanEntry.base(context, ["standing"]);
     const certify: ReturnType<typeof prepareStepLocomotionTurn.prepare> | undefined =
-      moving ? prepareStepLocomotionTurn.prepare(context, first, opening ?? 0) : undefined;
+      moving
+        ? prepareStepLocomotionTurn.prepare(context, first, opening ?? 0)
+        : undefined;
     if (!moving) AutoMovieMotionHumanEntry.planted(context);
     const support: IAutoMovieMotionHumanEntryState.ISupport | undefined =
       context.entry.supports.find(
@@ -133,7 +128,11 @@ export namespace prepareStepLocomotion {
       props.profile === undefined
         ? undefined
         : AutoMovieMotionHumanVariation.profile(context, props.profile);
-    const gait: IAutoMovieMotionHumanWalkGait = travelGait(context, props, profile);
+    const gait: IAutoMovieMotionHumanWalkGait = travelGait(
+      context,
+      props,
+      profile,
+    );
     const turning: IAutoMovieMotionHumanWalkGait =
       gait.swing <= 1 ? gait : walkWalking(WALK_FROUDE.normal);
     const through: ReturnType<typeof prepareStepMedium> =
@@ -141,7 +140,9 @@ export namespace prepareStepLocomotion {
     const stages: placeStepLocomotion.IStepLocomotionStage[] = [];
     const offset: number = context.offset + (opening ?? 0);
     const successor: ReturnType<typeof placeStepLocomotion.prepareStepLocomotionEntry> | undefined =
-      route.length > 1 ? placeStepLocomotion.prepareStepLocomotionEntry(context.body) : undefined;
+      route.length > 1
+        ? placeStepLocomotion.prepareStepLocomotionEntry(context.body)
+        : undefined;
     let entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
     let at: number = 0;
     function stage(
@@ -174,7 +175,9 @@ export namespace prepareStepLocomotion {
       const firstStage: boolean = stages.length === 0;
       if (firstStage) certify?.(plan);
       const result: placeStepLocomotion.IStepLocomotionStage = {
-        start: at, plan, ...(firstStage && moving ? { moving: true } : {}),
+        start: at,
+        plan,
+        ...(firstStage && moving ? { moving: true } : {}),
       };
       stages.push(result);
       at += plan.end;
@@ -210,13 +213,23 @@ export namespace prepareStepLocomotion {
     return { end: at, stages, ...(profile === undefined ? {} : { profile }) };
   }
 
+  type Facing = IAutoMovieMotionHumanWalkParams["facing"];
+
+  interface IRouteLeg {
+    to: IAutoMovieVector3;
+    via: IAutoMovieVector3[];
+  }
+
   /** Continue the entered upper-body pose through the gait's initiation. */
   function enterGait(
     plan: IAutoMovieMotionHumanActionPlan,
     entry: IAutoMovieMotionHumanEntryState,
   ): IAutoMovieMotionHumanActionPlan {
     const release: number = plan.events.find(({ name }) => /ToeOff\d+$/.test(name))?.time ?? 0;
-    const initiated: (t: number) => number = prepareMotionIntervalProgress(0, release);
+    const initiated: (t: number) => number = prepareMotionIntervalProgress(
+      0,
+      release,
+    );
     const passive: AutoMovieMotionHumanChannel[] = ["head"];
     for (const side of ["left", "right"] as const)
       if (!plan.hands?.includes(side) && !plan.contacts.some(({ part }) => part === `${side}Hand`))
@@ -228,17 +241,30 @@ export namespace prepareStepLocomotion {
       const held: IAutoMovieMotionHumanPosture["joints"] = {};
       const arms: IEnteredArm[] = [];
       for (const joint of entry.pose.joints) {
-        const channel: AutoMovieMotionHumanChannel = motionHumanChannel(joint.bone);
+        const channel: AutoMovieMotionHumanChannel = motionHumanChannel(
+          joint.bone,
+        );
         if (channels !== undefined && !channels.includes(channel)) continue;
-        const angles: IEnteredArm["angles"] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+        const angles: IEnteredArm["angles"] = [
+          joint.flexion ?? 0,
+          joint.abduction ?? 0,
+          joint.twist ?? 0,
+        ];
         if (passive.includes(channel)) held[joint.bone] = angles;
         else if (channel === "leftArm" || channel === "rightArm")
           arms.push({ bone: joint.bone, angles });
       }
       if (Object.keys(held).length === 0 && arms.length === 0) return read;
       return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
-        const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints, ...held };
+        const posture: IAutoMovieMotionHumanPosture = read(
+          t,
+          projection,
+          evaluation,
+        );
+        const joints: IAutoMovieMotionHumanPosture["joints"] = {
+          ...posture.joints,
+          ...held,
+        };
         if (t < release && arms.length !== 0) {
           const share: number = initiated(t);
           for (const { bone, angles } of arms) {
@@ -256,7 +282,8 @@ export namespace prepareStepLocomotion {
     return {
       ...plan,
       posture: bind(plan.posture),
-      preparePosture: (channels) => bind(plan.preparePosture?.(channels) ?? plan.posture, channels),
+      preparePosture: (channels) =>
+        bind(plan.preparePosture?.(channels) ?? plan.posture, channels),
     };
   }
 
@@ -293,8 +320,7 @@ export namespace prepareStepLocomotion {
       const a: IAutoMovieVector3 = points[i - 1]!;
       const b: IAutoMovieVector3 = points[i]!;
       const c: IAutoMovieVector3 = points[i + 1]!;
-      if ((b.x - a.x) * (c.x - b.x) + (b.z - a.z) * (c.z - b.z) >= 0)
-        continue;
+      if ((b.x - a.x) * (c.x - b.x) + (b.z - a.z) * (c.z - b.z) >= 0) continue;
       legs.push({ to: b, via: points.slice(from, i) });
       from = i + 1;
     }
@@ -325,7 +351,9 @@ export namespace prepareStepLocomotion {
     if (facing === undefined) return undefined;
     if (facing.type === "yaw") return facing.yaw;
     const point: IAutoMovieVector3 = facing.toward;
-    return root.x === point.x && root.z === point.z ? yaw : heading(root, point);
+    return root.x === point.x && root.z === point.z
+      ? yaw
+      : heading(root, point);
   }
 
   /** Horizontal heading about +Y in degrees. */
@@ -360,7 +388,10 @@ export namespace prepareStepLocomotion {
     if (typeof pace !== "number") {
       if (run) return running;
       return profile !== undefined && pace !== undefined
-        ? { ...walking, froude: walking.froude * WALK_FROUDE[pace] / WALK_FROUDE.normal }
+        ? {
+            ...walking,
+            froude: walking.froude * WALK_FROUDE[pace] / WALK_FROUDE.normal,
+          }
         : walking;
     }
     const maximum: number = run

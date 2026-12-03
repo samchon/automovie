@@ -9,11 +9,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { planJump } from "../../compose/airborne/planJump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsTakeoffData } from "./GymnasticsTakeoffData";
 import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
-import { planJump } from "../../compose/airborne/planJump";
 
 /*
  * Plan a take-off at the velocity a law asks for.

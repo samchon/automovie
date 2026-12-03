@@ -124,11 +124,11 @@ export function test_motions_entity_fixture_conveyor(): void {
     const refused:
       | IAutoMovieMotionFixture.IConveyor<"frame" | "flight">
       | IAutoMovieMotionFixture.IFailure = AutoMovieMotionFixture.conveyor({
-      ...props,
-      kind,
-      incline,
-      speed,
-    });
+        ...props,
+        kind,
+        incline,
+        speed,
+      });
     TestValidator.predicate(
       `${kind} at ${incline} degrees and ${speed} m/s is refused`,
       !refused.success &&

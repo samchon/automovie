@@ -39,29 +39,40 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
    * direction carried to world and the approach direction.
    */
   export interface IInput {
-    /** Admitted fixed-pivot tree. */ profile: IAutoMoviePhysicalProfile;
-    /** Current world pose of every segment. */ targets: Readonly<
+    /** Admitted fixed-pivot tree. */
+    profile: IAutoMoviePhysicalProfile;
+    /** Current world pose of every segment. */
+    targets: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;
-    /** The held support and its bounded turn about the contact normal. */ support: IInputSupport;
+    /** The held support and its bounded turn about the contact normal. */
+    support: IInputSupport;
     /**
      * Segments whose joint toward the old root may move: the support chain, the
      * trunk and the reaching chain.
-     */ bones: readonly string[];
-    /** The endpoint goal. */ goal: IInputGoal;
-    /** Positive update budget, at most 64. */ iterations: number;
-    /** Positive residual early-out, metres. */ tolerance: number;
+     */
+    bones: readonly string[];
+    /** The endpoint goal. */
+    goal: IInputGoal;
+    /** Positive update budget, at most 64. */
+    iterations: number;
+    /** Positive residual early-out, metres. */
+    tolerance: number;
   }
 
   /** The goal object of {@link IInput}. */
   export interface IInputGoal {
-    /** Segment carrying the endpoint. */ bone: string;
-    /** Endpoint in that segment's frame, metres. */ localPoint: IAutoMovieVector3;
-    /** World goal point, metres. */ point: IAutoMovieVector3;
+    /** Segment carrying the endpoint. */
+    bone: string;
+    /** Endpoint in that segment's frame, metres. */
+    localPoint: IAutoMovieVector3;
+    /** World goal point, metres. */
+    point: IAutoMovieVector3;
     /**
      * Optional arrival direction: the segment's local direction should point
      * along it.
-     */ approach?: IInputGoalApproach;
+     */
+    approach?: IInputGoalApproach;
   }
 
   /**
@@ -69,17 +80,25 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
    * world direction, priced as residual metres.
    */
   export interface IInputGoalApproach {
-    /** Unit direction in the segment's frame. */ localDirection: IAutoMovieVector3;
-    /** Unit world direction. */ direction: IAutoMovieVector3;
-    /** Metres of residual per unit of direction difference; positive. */ weight: number;
+    /** Unit direction in the segment's frame. */
+    localDirection: IAutoMovieVector3;
+    /** Unit world direction. */
+    direction: IAutoMovieVector3;
+    /** Metres of residual per unit of direction difference; positive. */
+    weight: number;
   }
 
   /** The support object of {@link IInput}. */
   export interface IInputSupport {
-    /** Held segment. */ bone: string;
-    /** World contact point, metres. */ point: IAutoMovieVector3;
-    /** Unit world contact normal the support may turn about. */ normal: IAutoMovieVector3;
-    /** Lower turn, radians. */ minimum: number;
-    /** Upper turn, radians. */ maximum: number;
+    /** Held segment. */
+    bone: string;
+    /** World contact point, metres. */
+    point: IAutoMovieVector3;
+    /** Unit world contact normal the support may turn about. */
+    normal: IAutoMovieVector3;
+    /** Lower turn, radians. */
+    minimum: number;
+    /** Upper turn, radians. */
+    maximum: number;
   }
 }

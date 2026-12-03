@@ -26,8 +26,12 @@ import type {
   IAutoMovieMotionHumanHandSites,
   IAutoMovieMotionHumanHandVoiced,
   IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedDrive,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionInfluence,
   IAutoMoviePhysicalShape,
@@ -37,46 +41,42 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanMeasureFailure,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedJoint,
-  IAutoMovieMotionHumanPreparedDrive,
 } from "@automovie/interface";
 
+import { HumanTypingPassage } from "../compose/internal/HumanTypingPassage";
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
+import { prepareCloseHumanGrip } from "../compose/internal/prepareCloseHumanGrip";
+import { typeTextTiming } from "../compose/internal/typeTextTiming";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { retimeHumanPart } from "../compose/prepared/retimeHumanPart";
-import { HumanTypingPassage } from "../compose/internal/HumanTypingPassage";
-import { prepareCloseHumanGrip } from "../compose/internal/prepareCloseHumanGrip";
 import { heldDigits } from "../handling/internal/heldDigits";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanColliderPlacement } from "../posture/internal/prepareHumanColliderPlacement";
-import { prepareFitHumanDigits } from "../posture/internal/prepareFitHumanDigits";
 import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { typeTextTiming } from "../compose/internal/typeTextTiming";
+import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
+import type { IHumanTypingFinger } from "../posture/internal/IHumanTypingFinger";
+import { humanTypingFinger } from "../posture/internal/humanTypingFinger";
+import { prepareFitHumanDigits } from "../posture/internal/prepareFitHumanDigits";
+import { prepareHumanColliderPlacement } from "../posture/internal/prepareHumanColliderPlacement";
+import { prepareSolveHumanHandDirection } from "../posture/internal/prepareSolveHumanHandDirection";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { fingerSites } from "./internal/fingerSites";
-import { humanFrameScope } from "./internal/humanFrameScope";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
-import { prepareHumanLimbBeneath } from "./internal/prepareHumanLimbBeneath";
+import { fingerSites } from "./internal/fingerSites";
+import { humanFrameScope } from "./internal/humanFrameScope";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { measureHumanHandVoice } from "./internal/measureHumanHandVoice";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanHandFasten } from "./internal/prepareHumanHandFasten";
 import { prepareHumanHandSequence } from "./internal/prepareHumanHandSequence";
 import { prepareHumanHandVoice } from "./internal/prepareHumanHandVoice";
+import { prepareHumanLimbBeneath } from "./internal/prepareHumanLimbBeneath";
 import { prepareHumanSeparatingZip } from "./internal/prepareHumanSeparatingZip";
 import { prepareInstrumentDigitFits } from "./internal/prepareInstrumentDigitFits";
-import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
-import { HumanHandShape } from "../posture/internal/HumanHandShape";
-import { prepareSolveHumanHandDirection } from "../posture/internal/prepareSolveHumanHandDirection";
-import type { IHumanTypingFinger } from "../posture/internal/IHumanTypingFinger";
-import { humanTypingFinger } from "../posture/internal/humanTypingFinger";
 
 type DigitAngles = NonNullable<IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone]>;
 
@@ -560,9 +560,7 @@ export namespace AutoMovieMotionHumanHand {
   ): IAutoMovieMotionHumanPreparedPart {
     const start: number = props.phases.time(props.start);
     const end: number =
-      props.end === undefined
-        ? props.phases.end
-        : props.phases.time(props.end);
+      props.end === undefined ? props.phases.end : props.phases.time(props.end);
     const influence: IAutoMovieMotionInfluence =
       props.end === undefined
         ? {
@@ -705,9 +703,7 @@ export namespace AutoMovieMotionHumanHand {
     );
     const closed: number = props.phases.time(props.start);
     const opened: number =
-      props.end === undefined
-        ? props.phases.end
-        : props.phases.time(props.end);
+      props.end === undefined ? props.phases.end : props.phases.time(props.end);
     const start: number = Math.max(0, closed - closure.value);
     // A declared aperture opens the hand from its instant to its shape before
     // the closure, the path a grip's own approach takes.
@@ -1370,7 +1366,10 @@ export namespace AutoMovieMotionHumanHand {
       "keys",
       undefined,
       "AutoMovieMotionHumanHand.chord",
-      { digits, axis: (digit: AutoMovieHumanDigit): string => `keys[${used.get(digit)!}].target` },
+      {
+        digits,
+        axis: (digit: AutoMovieHumanDigit): string => `keys[${used.get(digit)!}].target`,
+      },
     );
   }
 
@@ -1434,8 +1433,7 @@ export namespace AutoMovieMotionHumanHand {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IFingering<Instant>,
   ): readonly IAutoMovieMotionHumanHand.IAssignment[] {
-    if (props.type === "sites")
-      return fingerContacts(context, props);
+    if (props.type === "sites") return fingerContacts(context, props);
     if (props.type === "typing")
       return props.keystrokes.map(
         (
@@ -1537,10 +1535,7 @@ function pressWristReader(
         fix: "press with a digit the hand has",
       });
     const drop: number = props.hover + press.travel;
-    const slope: number = AutoMovieEngineVector3.dot(
-      digit.along,
-      press.normal,
-    );
+    const slope: number = AutoMovieEngineVector3.dot(digit.along, press.normal);
     const tangentSquared: number =
       drop * drop * Math.max(0, 1 - slope * slope);
     const advance: number =
@@ -1607,14 +1602,18 @@ function fingerContacts(
     );
     const first: IContactPress | undefined = hand[0];
     if (first === undefined) continue;
-    const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing({
-      side,
-      from: context.entry.posture.root,
-      point: first.point,
-      normal: first.normal,
-    });
+    const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing(
+      {
+        side,
+        from: context.entry.posture.root,
+        point: first.point,
+        normal: first.normal,
+      },
+    );
     const straight: readonly IStraightDigit[] = straightDigits(
-      context.body, side, rotation,
+      context.body,
+      side,
+      rotation,
     );
     const free: readonly IAutoMovieMotionHumanHand.DigitSurface[] = TIPS.filter(
       (tip: IAutoMovieMotionHumanHand.DigitSurface): boolean =>
@@ -1943,12 +1942,14 @@ function digitTracks(
   const fit: ReturnType<typeof prepareFitHumanDigits> = prepareFitHumanDigits(
     context.body,
   );
-  const fitted: IAutoMoviePose[] = keys.map((key: IDigitKey): IAutoMoviePose => {
-    context.work?.({ kind: "fit", operation: "fitHumanDigits", command });
-    const pose: IAutoMoviePose = fit(context.entry.pose, key.digits);
-    audit?.(key, pose);
-    return pose;
-  });
+  const fitted: IAutoMoviePose[] = keys.map(
+    (key: IDigitKey): IAutoMoviePose => {
+      context.work?.({ kind: "fit", operation: "fitHumanDigits", command });
+      const pose: IAutoMoviePose = fit(context.entry.pose, key.digits);
+      audit?.(key, pose);
+      return pose;
+    },
+  );
   // Each fitted pose's joints by their bones, read once where the fit gives
   // them.
   const jointsOf: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointPose>>[] =
@@ -2129,7 +2130,9 @@ function pressing<Instant extends string>(
       }),
     };
   });
-  const audit = chord === undefined ? undefined : prepareInstrumentDigitFits.prepare(context, props.side, chord.digits);
+  const audit = chord === undefined
+    ? undefined
+    : prepareInstrumentDigitFits.prepare(context, props.side, chord.digits);
   const poses: IAutoMoviePose[] = [];
   const tracks: IAutoMovieMotionHumanPreparedJoint[] = digitTracks(
       context,
@@ -2200,7 +2203,9 @@ function straightDigits(
   side: AutoMovieHumanSide,
   rotation: IAutoMovieQuaternion,
 ): IStraightDigit[] {
-  const hand: AutoMovieHumanoidBone = side === "left" ? "leftHand" : "rightHand";
+  const hand: AutoMovieHumanoidBone = side === "left"
+    ? "leftHand"
+    : "rightHand";
   const wrist: IAutoMovieVector3 | undefined =
     body.rest[
       side === "left"

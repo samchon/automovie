@@ -20,14 +20,15 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { createHumanPostureRotation } from "../../posture/internal/createHumanPostureRotation";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { stuntFallPose } from "./stuntFallPose";
 import { vehicleFront } from "./vehicleFront";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * Plan a pedestrian struck by a moving car. The pedestrian stands until the

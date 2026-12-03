@@ -1,12 +1,12 @@
-import type { IAutoMovieMotionHumanPhasesCueTrack } from "./IAutoMovieMotionHumanPhasesCueTrack";
-import type { IAutoMovieMotionHumanPhasesTempo } from "./IAutoMovieMotionHumanPhasesTempo";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
-import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
 import type { IAutoMovieMotionHumanPhasesAimed } from "./IAutoMovieMotionHumanPhasesAimed";
-import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHumanPhasesTransport";
+import type { IAutoMovieMotionHumanPhasesCueTrack } from "./IAutoMovieMotionHumanPhasesCueTrack";
 import type { IAutoMovieMotionHumanPhasesRanged } from "./IAutoMovieMotionHumanPhasesRanged";
 import type { IAutoMovieMotionHumanPhasesScaled } from "./IAutoMovieMotionHumanPhasesScaled";
+import type { IAutoMovieMotionHumanPhasesTempo } from "./IAutoMovieMotionHumanPhasesTempo";
+import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHumanPhasesTransport";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
 
 /**
  * The phases of a person's action laid out on one action clock, at the
@@ -109,8 +109,10 @@ export namespace IAutoMovieMotionHumanPhases {
    * @template Name The phases' names.
    * @template Alias The names the phases add for their instants.
    */
-  export interface ISequence<Name extends string = string, Alias extends string = never>
-    extends IAutoMovieMotionPhases.ISequence<Name, IPhase<Name>> {
+  export interface ISequence<
+    Name extends string = string,
+    Alias extends string = never,
+  > extends IAutoMovieMotionPhases.ISequence<Name, IPhase<Name>> {
     /** The performer's manner, which varies the moving phases; none when absent. */
     manner?: IAutoMovieMotionManner;
 
@@ -147,8 +149,9 @@ export namespace IAutoMovieMotionHumanPhases {
    *
    * @template Name The phase's name.
    */
-  export interface IPhase<Name extends string = string>
-    extends IAutoMovieMotionPhases.IPhase<Name, Length> {
+  export interface IPhase<
+    Name extends string = string,
+  > extends IAutoMovieMotionPhases.IPhase<Name, Length> {
     /**
      * Whether the phase is still (a wait or a hold), which keeps its length
      * under the manner's variation; moving when absent.

@@ -72,9 +72,7 @@ export async function test_motions_actions_walk_backward_swing(): Promise<void> 
   const segment = performance.segments("w0")[0]!;
   const at = (name: string): number | undefined => {
     const event = segment.motion.events.find((e) => e.name === name);
-    return event === undefined
-      ? undefined
-      : segment.offset + event.time;
+    return event === undefined ? undefined : segment.offset + event.time;
   };
   let swings: number = 0;
   for (const event of segment.motion.events) {

@@ -14,5 +14,8 @@ import { meetingLinkArmBearing } from "./internal/meetingLinkArmBearing";
  * @evidence contracts/development/testing.md#independent-expectations Aligns the staged sternum and upper back using their published surface frames, reads their world displacement against the authored affine rate, and measures the shell gap independently of the contact.
  */
 export async function test_motions_authoring_meeting_link_moving_chest(): Promise<void> {
-  meetingLinkArmBearing.verifyMovingBearing(await humanFixtureBody("m-average"), "chest");
+  meetingLinkArmBearing.verifyMovingBearing(
+    await humanFixtureBody("m-average"),
+    "chest",
+  );
 }

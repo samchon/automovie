@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineAir,
-  AutoMovieEngineMotionBallistic as Ballistic,
   AutoMovieEngineStage,
+  AutoMovieEngineMotionBallistic as Ballistic,
 } from "@automovie/engine";
 import type {
   IAutoMovieModel,
@@ -140,20 +140,31 @@ export function test_engine_motion_ballistic_staged_contact(): void {
   assert.ok(nclose(hit.time, 0.5, 1e-14));
   assert.ok(nclose(hit.point.x, 0.25, 1e-14));
   assert.ok(nclose(hit.normal.x, 1, 1e-14));
-  const tangent: Ballistic.ISceneHit | null = Ballistic.touch(flight, "tangent", {
-    start: 0.25,
-    end: 1,
-  });
+  const tangent: Ballistic.ISceneHit | null = Ballistic.touch(
+    flight,
+    "tangent",
+    {
+      start: 0.25,
+      end: 1,
+    },
+  );
   assert.ok(tangent && nclose(tangent.time, (Math.sqrt(13) - 1) / 4, 1e-14));
   assert.deepEqual([nodeReads, modelReads], [4, 4]);
 
   const outcome = { kind: "bounce", restitution: 0.5, friction: 0 } as const;
-  const rebound: Ballistic.ISceneRebound = Ballistic.rebound(flight, hit, outcome);
+  const rebound: Ballistic.ISceneRebound = Ballistic.rebound(
+    flight,
+    hit,
+    outcome,
+  );
   assert.ok(nclose(rebound.start, 10.5, 1e-14));
   const at = Ballistic.prepareReboundAt(rebound);
   assert.ok(nclose(at(10.625).position.x, 0.65625, 1e-14));
   assert.ok(nclose(at(10.5).velocity.x, 1.5, 1e-14));
-  assert.throws(() => Ballistic.rebound(flight, { ...hit }, outcome), TypeError);
+  assert.throws(
+    () => Ballistic.rebound(flight, { ...hit }, outcome),
+    TypeError,
+  );
   assert.throws(
     () => Ballistic.rebound(Ballistic.prepareSceneFlight(input), hit, outcome),
     TypeError,
@@ -164,7 +175,8 @@ export function test_engine_motion_ballistic_staged_contact(): void {
     TypeError,
   );
   assert.throws(
-    () => Ballistic.prepareSceneFlight({ ...input, colliders: ["post", "post"] }),
+    () =>
+      Ballistic.prepareSceneFlight({ ...input, colliders: ["post", "post"] }),
     { name: "TypeError", message: /distinct staged collider ids/ },
   );
   assert.throws(
@@ -195,7 +207,13 @@ export function test_engine_motion_ballistic_staged_contact(): void {
     { name: "TypeError", message: /requires a staged round prop for ball/ },
   );
   assert.throws(
-    () => Ballistic.contact(flight, ["offstage"], { start: 0, end: 1 }, { thickness: 1 }),
+    () =>
+      Ballistic.contact(
+        flight,
+        ["offstage"],
+        { start: 0, end: 1 },
+        { thickness: 1 },
+      ),
     TypeError,
   );
 
@@ -205,7 +223,9 @@ export function test_engine_motion_ballistic_staged_contact(): void {
     "post",
     2,
   );
-  assert.ok(aim.success && nclose(aim.value.time, Math.hypot(1.5, 0.5) / 2, 1e-14));
+  assert.ok(
+    aim.success && nclose(aim.value.time, Math.hypot(1.5, 0.5) / 2, 1e-14),
+  );
 
   const dragFlight: Ballistic.ISceneFlight = Ballistic.prepareSceneFlight({
     ...noGravity,
@@ -239,15 +259,15 @@ export function test_engine_motion_ballistic_staged_contact(): void {
   for (const seconds of [2, 0.75, 1.75, 2]) {
     const elapsed: number = seconds - impact;
     const state = dragAt(10 + seconds);
-    assert.ok(nclose(
-      state.position.x,
-      0.5 + Math.log1p(k * outgoing * elapsed) / k,
-      2e-6,
-    ));
-    assert.ok(nclose(
-      state.velocity.x,
-      outgoing / (1 + k * outgoing * elapsed),
-      2e-6,
-    ));
+    assert.ok(
+      nclose(
+        state.position.x,
+        0.5 + Math.log1p(k * outgoing * elapsed) / k,
+        2e-6,
+      ),
+    );
+    assert.ok(
+      nclose(state.velocity.x, outgoing / (1 + k * outgoing * elapsed), 2e-6),
+    );
   }
 }

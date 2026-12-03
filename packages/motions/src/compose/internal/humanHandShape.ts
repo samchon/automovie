@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
 import { prepareHumanHandFingers } from "./prepareHumanHandFingers";
 
 /*

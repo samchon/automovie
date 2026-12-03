@@ -6,13 +6,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { supportContactOnFloor } from "./supportContactOnFloor";
-import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { SupportFloorLaid } from "./SupportFloorLaid";
 import { prepareSupportContactOnFloors } from "./prepareSupportContactOnFloors";
 import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
-import type { SupportFloorLaid } from "./SupportFloorLaid";
+import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*
  * Identify inherited support at entry and record unnamed floor placements.

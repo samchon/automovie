@@ -3,6 +3,7 @@ import {
   IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import { OUTLINE_TOLERANCE } from "./OUTLINE_TOLERANCE";
 import { segmentsMeet } from "./segmentsMeet";
 

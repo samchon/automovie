@@ -2,6 +2,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshQueryHierarchy,
 } from "@automovie/interface";
+
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineGeometry } from "../AutoMovieEngineGeometry";
 
@@ -72,7 +73,10 @@ export namespace measureMeshGap {
    * without triangles.
    */
   export function surface(mesh: IAutoMovieMesh, label: string): ISurface {
-    const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(mesh, label);
+    const indices: number[] = AutoMovieEngineGeometry.triangleIndicesOf(
+      mesh,
+      label,
+    );
     if (indices.length === 0)
       throw new Error(`${label} needs at least one triangle`);
     const triangles: ITriangle[] = [];

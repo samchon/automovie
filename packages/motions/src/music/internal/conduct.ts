@@ -21,20 +21,20 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { prepareDanceBeats } from "../../exercise/internal/prepareDanceBeats";
 import { writeWith } from "../../handling/internal/writeWith";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { ConductData } from "./ConductData";
 import { conductFigure } from "./conductFigure";
 import { conductTip } from "./conductTip";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 
 /*
  * Beat time with a held baton. Register as `conduct`.

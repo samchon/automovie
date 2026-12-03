@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -8,66 +9,25 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import {
-  prepareHumanShapeBlend,
-} from "../../posture/internal/prepareHumanShapeBlend";
-import {
-  prepareResolveHumanPosture,
-} from "../../posture/internal/prepareResolveHumanPosture";
-import { floorEntry } from "./floorEntry";
 import {
   prepareHumanFramePoint,
 } from "../../posture/internal/prepareHumanFramePoint";
+import {
+  prepareHumanShapeBlend,
+} from "../../posture/internal/prepareHumanShapeBlend";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import {
+  prepareResolveHumanPosture,
+} from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";
 import { HUMAN_ROLL_SAMPLES } from "./HUMAN_ROLL_SAMPLES";
-
-/*
- * The negated minimum over every bone-origin height of a posture, metres.
- */
-function prepareHeight(
-  body: IAutoMovieMotionHumanBody,
-): (posture: IAutoMovieMotionHumanPosture) => number {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const every: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  return (posture: IAutoMovieMotionHumanPosture): number => {
-    const pose: IAutoMoviePose = resolve(posture).pose;
-    const bones: IAutoMovieResolvedBones = every(pose);
-    let lowest: number = Infinity;
-    for (const bone of bones)
-      if (bone !== undefined) lowest = Math.min(lowest, bone.worldPosition.y);
-    return -lowest;
-  };
-}
-
-/*
- * The middle of a posture's two ankles.
- */
-function prepareAnkleMid(
-  body: IAutoMovieMotionHumanBody,
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const feet: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    body,
-    HUMAN_BONES_FEET,
-  );
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
-    const bones: IAutoMovieResolvedBones = feet(resolve(posture).pose);
-    const l: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-    const r: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
-    return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
-  };
-}
+import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";
+import { floorEntry } from "./floorEntry";
 
 /*
  * Plan a roll.
@@ -253,5 +213,46 @@ export function planHumanRoll<Instant extends string>(
       if (held < rollAt) return rolled(360 * turnRatio(held));
       return rising(1 - riseRatio(held));
     },
+  };
+}
+
+/*
+ * The negated minimum over every bone-origin height of a posture, metres.
+ */
+function prepareHeight(
+  body: IAutoMovieMotionHumanBody,
+): (posture: IAutoMovieMotionHumanPosture) => number {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const every: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  return (posture: IAutoMovieMotionHumanPosture): number => {
+    const pose: IAutoMoviePose = resolve(posture).pose;
+    const bones: IAutoMovieResolvedBones = every(pose);
+    let lowest: number = Infinity;
+    for (const bone of bones)
+      if (bone !== undefined) lowest = Math.min(lowest, bone.worldPosition.y);
+    return -lowest;
+  };
+}
+
+/*
+ * The middle of a posture's two ankles.
+ */
+function prepareAnkleMid(
+  body: IAutoMovieMotionHumanBody,
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const feet: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    HUMAN_BONES_FEET,
+  );
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
+    const bones: IAutoMovieResolvedBones = feet(resolve(posture).pose);
+    const l: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const r: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+    return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
   };
 }

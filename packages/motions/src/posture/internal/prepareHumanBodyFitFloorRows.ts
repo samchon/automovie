@@ -1,8 +1,8 @@
-import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
-import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
+import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
+import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 
 /*

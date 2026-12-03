@@ -21,18 +21,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanClaspCandidateFrames } from "./prepareHumanClaspCandidateFrames";
+import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { HumanClaspClearance } from "./HumanClaspClearance";
-import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
-import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanClaspCandidateFrames } from "./prepareHumanClaspCandidateFrames";
 
 /*
  * Two people's hands clasping each other, palm on palm: the open hand each
@@ -284,8 +284,18 @@ export namespace HumanClasp {
           }),
         );
       }
-      const aAdmitted: IAdmitted[] = admitted(a, framesOne(a), digitsOne, forearmOne);
-      const bAdmitted: IAdmitted[] = admitted(b, framesTwo(b), digitsTwo, forearmTwo);
+      const aAdmitted: IAdmitted[] = admitted(
+        a,
+        framesOne(a),
+        digitsOne,
+        forearmOne,
+      );
+      const bAdmitted: IAdmitted[] = admitted(
+        b,
+        framesTwo(b),
+        digitsTwo,
+        forearmTwo,
+      );
       let best: IChooseBest | undefined;
       for (const x of aAdmitted)
         for (const y of bAdmitted) {

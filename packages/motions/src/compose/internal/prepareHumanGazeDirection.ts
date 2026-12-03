@@ -11,6 +11,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanGazeBones } from "./prepareHumanGazeBones";
 
 /*

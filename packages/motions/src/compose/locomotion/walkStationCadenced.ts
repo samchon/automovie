@@ -6,12 +6,13 @@ import type {
   IAutoMovieMotionHumanWalkStation,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { WalkPath } from "./WalkPath";
-import { walkStationRests } from "./walkStationRests";
-import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
+
 import { WALK_STATION_FASTEST } from "./WALK_STATION_FASTEST";
-import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
 import { WALK_STATION_TICK } from "./WALK_STATION_TICK";
+import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
+import { WalkPath } from "./WalkPath";
+import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
+import { walkStationRests } from "./walkStationRests";
 
 /*
  * A cadenced walk's way on its station: the share of its way its pelvis has

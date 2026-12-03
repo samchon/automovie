@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanProxemics, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanProxemics,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*

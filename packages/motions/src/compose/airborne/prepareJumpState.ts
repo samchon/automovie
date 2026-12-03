@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,17 +7,17 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import {
   prepareFitHumanPlants,
 } from "../../posture/internal/prepareFitHumanPlants";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../../posture/internal/prepareResolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IJumpStateState } from "./IJumpStateState";
 import type { IJumpStateLeg } from "./IJumpStateLeg";
+import type { IJumpStateState } from "./IJumpStateState";
 
 /*
  * Read a jump phase's achieved canonical endpoint, including its ordinary final

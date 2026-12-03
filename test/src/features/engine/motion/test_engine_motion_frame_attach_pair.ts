@@ -47,7 +47,10 @@ export function test_engine_motion_frame_attach_pair(): void {
       for (const t of [1, 0.25, 0.75, 0.25]) {
         const sample = prepared.value.sample(t);
         const shorter: number = angle < 180 ? angle : angle - 360;
-        const expected: IAutoMovieRigidTransform = frame(t + 1, 45 * t + shorter / 2);
+        const expected: IAutoMovieRigidTransform = frame(
+          t + 1,
+          45 * t + shorter / 2,
+        );
         TestValidator.predicate(
           `common travel and shorter arc at ${t} for ${sign}, ${angle}`,
           vclose(sample.transform.position, expected.position, 1e-12) &&
@@ -67,7 +70,11 @@ export function test_engine_motion_frame_attach_pair(): void {
       child: () => fixed,
       time: 0,
       parents: [
-        { frame: () => fixed, offset: fixed, weight: (t: number): number => 1 - t },
+        {
+          frame: () => fixed,
+          offset: fixed,
+          weight: (t: number): number => 1 - t,
+        },
         { frame: () => half, offset: fixed, weight: (t: number): number => t },
       ],
     });

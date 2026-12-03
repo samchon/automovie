@@ -1,46 +1,46 @@
 import {
+  type AutoMovieSoftAnalysisStatus,
+  type IAutoMovieBuiltSpace,
+  type IAutoMovieFluidDomain,
   type IAutoMovieLowerPlantingInstallation,
   type IAutoMoviePlantingArrangement,
   type IAutoMoviePlantingBranch,
   type IAutoMoviePlantingBudget,
   type IAutoMoviePlantingBudgetInput,
+  type IAutoMoviePlantingChild,
   type IAutoMoviePlantingCluster,
   type IAutoMoviePlantingDomain,
+  type IAutoMoviePlantingFoliage,
   type IAutoMoviePlantingFrame,
+  type IAutoMoviePlantingInstallation,
+  type IAutoMoviePlantingIrrigation,
   type IAutoMoviePlantingLeaf,
+  type IAutoMoviePlantingPlacement,
   type IAutoMoviePlantingState,
+  type IAutoMoviePlantingStructure,
+  type IAutoMoviePlantingSupport,
   type IAutoMoviePruningEnvelope,
   type IAutoMovieQuaternion,
+  type IAutoMovieSoftAnalysis,
   type IAutoMovieSoftBounds,
   type IAutoMovieValidatePlantingCluster,
   type IAutoMovieValidatePlantingDomain,
   type IAutoMovieValidatePlantingInstallations,
   type IAutoMovieValidation,
   type IAutoMovieVector3,
-  type IAutoMoviePlantingPlacement,
-  type IAutoMoviePlantingFoliage,
-  type IAutoMoviePlantingStructure,
-  type IAutoMoviePlantingChild,
-  type AutoMovieSoftAnalysisStatus,
-  type IAutoMovieSoftAnalysis,
   type IAutoMovieViolationCollector,
-  type IAutoMovieFluidDomain,
-  type IAutoMovieBuiltSpace,
-  type IAutoMoviePlantingInstallation,
-  type IAutoMoviePlantingSupport,
-  type IAutoMoviePlantingIrrigation,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEnginePlantingMaxMembers } from "./AutoMovieEnginePlantingMaxMembers";
-import { AutoMovieEnginePlantingMaxAttempts } from "./AutoMovieEnginePlantingMaxAttempts";
-import { AutoMovieEnginePlantingMaxLevels } from "./AutoMovieEnginePlantingMaxLevels";
-import { AutoMovieEnginePlantingMaxChildren } from "./AutoMovieEnginePlantingMaxChildren";
-import { AutoMovieEnginePlantingMaxBranches } from "./AutoMovieEnginePlantingMaxBranches";
-import { AutoMovieEnginePlantingMaxLeaves } from "./AutoMovieEnginePlantingMaxLeaves";
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEnginePlantingMaxAttempts } from "./AutoMovieEnginePlantingMaxAttempts";
+import { AutoMovieEnginePlantingMaxBranches } from "./AutoMovieEnginePlantingMaxBranches";
+import { AutoMovieEnginePlantingMaxChildren } from "./AutoMovieEnginePlantingMaxChildren";
+import { AutoMovieEnginePlantingMaxLeaves } from "./AutoMovieEnginePlantingMaxLeaves";
+import { AutoMovieEnginePlantingMaxLevels } from "./AutoMovieEnginePlantingMaxLevels";
+import { AutoMovieEnginePlantingMaxMembers } from "./AutoMovieEnginePlantingMaxMembers";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 const SALT_PLACE_X: number = 0x706c6378;
@@ -229,11 +229,7 @@ export namespace AutoMovieEnginePlanting {
         y: props.base.y + props.axis.y * length,
         z: props.base.z + props.axis.z * length,
       };
-      const cut: number | null = prune(
-        props.base,
-        props.axis,
-        length,
-      );
+      const cut: number | null = prune(props.base, props.axis, length);
       const end: IGrowPlantingEnd =
         cut === null
           ? tip
@@ -419,7 +415,9 @@ export namespace AutoMovieEnginePlanting {
       level *= children;
       reach *= structure.lengthRatio * spread;
     }
-    const members: number = props.cluster === undefined ? 1 : props.cluster.count;
+    const members: number = props.cluster === undefined
+      ? 1
+      : props.cluster.count;
     return {
       domain: domain.id,
       worstCaseBranches,
@@ -510,27 +508,6 @@ export namespace AutoMovieEnginePlanting {
     return preparePlantingContainsPoint(envelope)(point);
   }
 
-  function preparePlantingContainsPoint(
-    envelope: IAutoMoviePruningEnvelope,
-  ): (point: IAutoMovieVector3) => boolean {
-    if (envelope.kind === "none") return () => true;
-    if (envelope.kind === "box") return (point) =>
-        point.x >= envelope.min.x &&
-        point.x <= envelope.max.x &&
-        point.y >= envelope.min.y &&
-        point.y <= envelope.max.y &&
-        point.z >= envelope.min.z &&
-        point.z <= envelope.max.z;
-    const { center, radius } = envelope;
-    const squared = radius * radius;
-    return (point) => {
-      const dx = point.x - center.x;
-      const dy = point.y - center.y;
-      const dz = point.z - center.z;
-      return dx * dx + dy * dy + dz * dz <= squared;
-    };
-  }
-
   /**
    * Find the forward distance where an inside-base unit-axis segment leaves an
    * authored box or sphere, or null when the exit is not before the segment
@@ -543,43 +520,6 @@ export namespace AutoMovieEnginePlanting {
     length: number,
   ): number | null {
     return preparePlantingPruningDistance(envelope)(base, axis, length);
-  }
-
-  function preparePlantingPruningDistance(
-    envelope: IAutoMoviePruningEnvelope,
-  ): (
-    base: IAutoMovieVector3,
-    axis: IAutoMovieVector3,
-    length: number,
-  ) => number | null {
-    if (envelope.kind === "none") return () => null;
-    if (envelope.kind === "box") {
-      const low: number[] = [envelope.min.x, envelope.min.y, envelope.min.z];
-      const high: number[] = [envelope.max.x, envelope.max.y, envelope.max.z];
-      return (base, axis, length) => {
-        let exit: number = Infinity;
-        const from: number[] = [base.x, base.y, base.z];
-        const direction: number[] = [axis.x, axis.y, axis.z];
-        for (let at: number = 0; at < 3; ++at) {
-          if (direction[at] === 0) continue;
-          const bound: number = direction[at] > 0 ? high[at] : low[at];
-          const distance: number = (bound - from[at]) / direction[at];
-          if (distance < exit) exit = distance;
-        }
-        return exit < length ? exit : null;
-      };
-    }
-    const { center, radius } = envelope;
-    const squared = radius * radius;
-    return (base, axis, length) => {
-      const ox = base.x - center.x;
-      const oy = base.y - center.y;
-      const oz = base.z - center.z;
-      const b = ox * axis.x + oy * axis.y + oz * axis.z;
-      const c = ox * ox + oy * oy + oz * oz - squared;
-      const exit = -b + Math.sqrt(b * b - c);
-      return exit < length ? exit : null;
-    };
   }
 
   /**
@@ -684,7 +624,11 @@ export namespace AutoMovieEnginePlanting {
       1,
       AutoMovieEnginePlantingMaxMembers,
     );
-    AutoMovieEngineSoftBody.validateSoftVector(out, `${root}.anchor`, cluster.anchor);
+    AutoMovieEngineSoftBody.validateSoftVector(
+      out,
+      `${root}.anchor`,
+      cluster.anchor,
+    );
     AutoMovieEngineSoftBody.validateSoftNumeric(
       out,
       `${root}.extent.x`,
@@ -899,7 +843,15 @@ export namespace AutoMovieEnginePlanting {
           childIds.slice(0, index),
         );
         direction(out, `${path}.direction`, "child direction", child.direction);
-        AutoMovieEngineSoftBody.validateSoftNumeric(out, `${path}.offset`, "child offset", child.offset, 0, false, 1);
+        AutoMovieEngineSoftBody.validateSoftNumeric(
+          out,
+          `${path}.offset`,
+          "child offset",
+          child.offset,
+          0,
+          false,
+          1,
+        );
       },
     );
 
@@ -932,8 +884,16 @@ export namespace AutoMovieEnginePlanting {
       );
 
     if (domain.pruning.kind === "box") {
-      AutoMovieEngineSoftBody.validateSoftVector(out, `${root}.pruning.min`, domain.pruning.min);
-      AutoMovieEngineSoftBody.validateSoftVector(out, `${root}.pruning.max`, domain.pruning.max);
+      AutoMovieEngineSoftBody.validateSoftVector(
+        out,
+        `${root}.pruning.min`,
+        domain.pruning.min,
+      );
+      AutoMovieEngineSoftBody.validateSoftVector(
+        out,
+        `${root}.pruning.max`,
+        domain.pruning.max,
+      );
       for (const axis of ["x", "y", "z"] as const)
         if (domain.pruning.max[axis] <= domain.pruning.min[axis])
           out.push(
@@ -943,7 +903,11 @@ export namespace AutoMovieEnginePlanting {
             domain.pruning.max[axis],
           );
     } else if (domain.pruning.kind === "sphere") {
-      AutoMovieEngineSoftBody.validateSoftVector(out, `${root}.pruning.center`, domain.pruning.center);
+      AutoMovieEngineSoftBody.validateSoftVector(
+        out,
+        `${root}.pruning.center`,
+        domain.pruning.center,
+      );
       AutoMovieEngineSoftBody.validateSoftNumeric(
         out,
         `${root}.pruning.radius`,
@@ -1352,6 +1316,64 @@ export namespace AutoMovieEnginePlanting {
     );
 
     return out.toValidation();
+  }
+
+  function preparePlantingContainsPoint(
+    envelope: IAutoMoviePruningEnvelope,
+  ): (point: IAutoMovieVector3) => boolean {
+    if (envelope.kind === "none") return () => true;
+    if (envelope.kind === "box") return (point) =>
+        point.x >= envelope.min.x &&
+        point.x <= envelope.max.x &&
+        point.y >= envelope.min.y &&
+        point.y <= envelope.max.y &&
+        point.z >= envelope.min.z &&
+        point.z <= envelope.max.z;
+    const { center, radius } = envelope;
+    const squared = radius * radius;
+    return (point) => {
+      const dx = point.x - center.x;
+      const dy = point.y - center.y;
+      const dz = point.z - center.z;
+      return dx * dx + dy * dy + dz * dz <= squared;
+    };
+  }
+
+  function preparePlantingPruningDistance(
+    envelope: IAutoMoviePruningEnvelope,
+  ): (
+    base: IAutoMovieVector3,
+    axis: IAutoMovieVector3,
+    length: number,
+  ) => number | null {
+    if (envelope.kind === "none") return () => null;
+    if (envelope.kind === "box") {
+      const low: number[] = [envelope.min.x, envelope.min.y, envelope.min.z];
+      const high: number[] = [envelope.max.x, envelope.max.y, envelope.max.z];
+      return (base, axis, length) => {
+        let exit: number = Infinity;
+        const from: number[] = [base.x, base.y, base.z];
+        const direction: number[] = [axis.x, axis.y, axis.z];
+        for (let at: number = 0; at < 3; ++at) {
+          if (direction[at] === 0) continue;
+          const bound: number = direction[at] > 0 ? high[at] : low[at];
+          const distance: number = (bound - from[at]) / direction[at];
+          if (distance < exit) exit = distance;
+        }
+        return exit < length ? exit : null;
+      };
+    }
+    const { center, radius } = envelope;
+    const squared = radius * radius;
+    return (base, axis, length) => {
+      const ox = base.x - center.x;
+      const oy = base.y - center.y;
+      const oz = base.z - center.z;
+      const b = ox * axis.x + oy * axis.y + oz * axis.z;
+      const c = ox * ox + oy * oy + oz * oz - squared;
+      const exit = -b + Math.sqrt(b * b - c);
+      return exit < length ? exit : null;
+    };
   }
 }
 

@@ -7,6 +7,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { BaseRopeTranslationMotion as Motion } from "./BaseRopeTranslationMotion";
 import {
@@ -25,7 +26,12 @@ export function prepareBaseRopeTranslation(
       fix: "give metres per second along X and Z, with zero Y",
     });
   const { position, rotation } = frame;
-  const norm: number = Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w);
+  const norm: number = Math.hypot(
+    rotation.x,
+    rotation.y,
+    rotation.z,
+    rotation.w,
+  );
   if (!Object.values(position).every(Number.isFinite) || !(norm > 0 && Number.isFinite(norm)))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter", axis: "frame", value: frame,

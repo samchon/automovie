@@ -1,8 +1,8 @@
 import {
+  AutoMovieEngineVector3,
   AutoMovieEngineXpbdBody,
   AutoMovieEngineXpbdJoint,
   AutoMovieEngineXpbdWorld,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
@@ -145,7 +145,9 @@ export async function test_engine_physics_xpbd_articulated_motor(): Promise<void
 
   /** A gravity-free arm hanging along -y from a base at the origin. */
   function build(free: boolean): IArm {
-    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(origin());
+    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
+      origin(),
+    );
     world.timestep = h;
     const base: AutoMovieEngineXpbdBody = world.createBody(free, {
       position: origin(),

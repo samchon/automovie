@@ -26,30 +26,15 @@ import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-
-interface IWindow {
-  start: number;
-  end: number;
-  closed?: number;
-  open?: number;
-}
-
-interface ITurn {
-  measure: IAutoMovieMotionHumanFlightRotated;
-  closed: number;
-  apex: number;
-  open: number;
-  read: (time: number) => IAutoMovieMotionHumanPosture;
-}
 
 /**
  * Shoot the joint-dependent take-off with the existing Yeadon, Atha and Hales
@@ -63,7 +48,9 @@ export function prepareHumanFlightRotation(
 ): ITurn {
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const start: number = window?.start ?? 0;
-  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(start);
+  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+    start,
+  );
   const { velocity }: IAutoMovieMotionHumanFlight.IMeasureRotate = props;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const target: IAutoMovieVector3 | undefined = props.land === undefined
@@ -74,7 +61,11 @@ export function prepareHumanFlightRotation(
     prepareAssembleHumanPosture(body);
   const bonesAt: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const flat: IAutoMovieMotionHumanPosture = {
-    ...entry, root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0,
+    ...entry,
+    root: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
   };
   const first: IAutoMovieResolvedBones = bonesAt(assemble(flat).pose);
   const firstCentre: IAutoMovieVector3 =
@@ -129,7 +120,10 @@ export function prepareHumanFlightRotation(
   const initial: IAutoMovieIntegrateAirborneRotation.IHistory | undefined =
     props.shape === "straight"
       ? AutoMovieEngineMotionAirborneRotation.prepareFixed(
-          body.massModel, body.skeleton, first, { start, end },
+          body.massModel,
+          body.skeleton,
+          first,
+          { start, end },
         )
       : undefined;
   const intervalCount: number = Math.max(4, Math.ceil(duration * 120));
@@ -188,14 +182,16 @@ export function prepareHumanFlightRotation(
   const centre: (time: number) => IAutoMovieVector3 =
     centres.length === 0
       ? (): IAutoMovieVector3 => firstCentre
-      : prepareReadPreparedVector(prepareHumanCurve({
-          type: "vector",
-          keys: centres.map((value: IAutoMovieVector3, i: number) => ({
-            time: i === centres.length - 1 ? end : start + i * step,
-            type: "pass",
-            value,
-          })),
-        }));
+      : prepareReadPreparedVector(
+          prepareHumanCurve({
+            type: "vector",
+            keys: centres.map((value: IAutoMovieVector3, i: number) => ({
+              time: i === centres.length - 1 ? end : start + i * step,
+              type: "pass",
+              value,
+            })),
+          }),
+        );
   return {
     measure: {
       success: true,
@@ -231,7 +227,10 @@ export function prepareHumanFlightRotation(
       q0,
       frame === undefined
         ? turn
-        : multiply(multiply(frame, turn), AutoMovieEngineQuaternion.inverse(frame)),
+        : multiply(
+            multiply(frame, turn),
+            AutoMovieEngineQuaternion.inverse(frame),
+          ),
     );
   }
 
@@ -240,7 +239,8 @@ export function prepareHumanFlightRotation(
     for (const side of ["leftFoot", "rightFoot"] as const) {
       const index: number = AutoMovieEngineBoneIndex[side];
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        first[index]!.worldPosition, firstCentre,
+        first[index]!.worldPosition,
+        firstCentre,
       );
       lowest = Math.min(
         lowest,
@@ -252,7 +252,9 @@ export function prepareHumanFlightRotation(
 
   function prepareJoints(): (time: number) => IAutoMovieMotionHumanPosture["joints"] {
     if (props.shape === "straight") return () => ({ ...entry.joints });
-    const key: ReturnType<typeof ExerciseKey.prepareFrom> = ExerciseKey.prepareFrom(body);
+    const key: ReturnType<typeof ExerciseKey.prepareFrom> = ExerciseKey.prepareFrom(
+      body,
+    );
     const shape: IAutoMovieMotionHumanExerciseKey.IKey = props.shape === "arch"
       // AutoMovie eb9a001caed3a263b994c92a27c0cd49d8ac988f,
       // sport/internal/AutoMovieMotionHumanHighJump.ts, arched.
@@ -260,17 +262,22 @@ export function prepareHumanFlightRotation(
           { hip: -20, knee: 80, ankle: -20, shoulder: 10, raise: 15, elbow: 20 })
       : key({}, SHAPES[props.shape]);
     const blend: ReturnType<typeof prepareHumanShapeBlend> =
-      prepareHumanShapeBlend(entry.joints, { ...entry.joints, ...shape.joints });
+      prepareHumanShapeBlend(entry.joints, {
+        ...entry.joints,
+        ...shape.joints,
+      });
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const closingRate: number = 1 / (closed - start);
     const openingRate: number = 1 / (end - open);
     return (time: number): IAutoMovieMotionHumanPosture["joints"] =>
-      blend(time < closed
-        ? share((time - start) * closingRate)
-        : time <= open
-          ? 1
-          : share((end - time) * openingRate));
+      blend(
+        time < closed
+          ? share((time - start) * closingRate)
+          : time <= open
+            ? 1
+            : share((end - time) * openingRate),
+      );
   }
 
   function refuseLanding(value: number): never {
@@ -282,6 +289,21 @@ export function prepareHumanFlightRotation(
       fix: "choose a landing on the ballistic path or change the take-off velocity",
     });
   }
+}
+
+interface IWindow {
+  start: number;
+  end: number;
+  closed?: number;
+  open?: number;
+}
+
+interface ITurn {
+  measure: IAutoMovieMotionHumanFlightRotated;
+  closed: number;
+  apex: number;
+  open: number;
+  read: (time: number) => IAutoMovieMotionHumanPosture;
 }
 
 const SOMERSAULT: (degrees: number) => IAutoMovieQuaternion =

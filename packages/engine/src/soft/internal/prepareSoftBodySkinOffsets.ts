@@ -23,16 +23,16 @@ export function prepareSoftBodySkinOffsets(
   rest: ArrayLike<number>,
   skin: IAutoMovieSoftSkin,
 ): (bind: IAutoMovieResolvedBones) => number[] {
-  const weights: IWeight[] = skin.particles.flatMap(
-    (entry): IWeight[] => {
-      const at = entry.particle * 3;
-      const point = { x: rest[at], y: rest[at + 1], z: rest[at + 2] };
-      return entry.weights.map((weight): IWeight => ({
+  const weights: IWeight[] = skin.particles.flatMap((entry): IWeight[] => {
+    const at = entry.particle * 3;
+    const point = { x: rest[at], y: rest[at + 1], z: rest[at + 2] };
+    return entry.weights.map(
+      (weight): IWeight => ({
         bone: AutoMovieEngineBoneIndex[weight.bone],
         rest: point,
-      }));
-    },
-  );
+      }),
+    );
+  });
   return (bind: IAutoMovieResolvedBones): number[] =>
     weights.flatMap((weight: IWeight): number[] => {
       const bone: IAutoMovieResolvedBone = bind[weight.bone]!;

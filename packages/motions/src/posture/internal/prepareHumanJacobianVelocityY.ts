@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanJacobian, AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /*
  * The world-Y component of velocity for a caller that needs height alone. It

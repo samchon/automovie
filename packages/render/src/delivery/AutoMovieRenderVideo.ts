@@ -89,7 +89,10 @@ export namespace AutoMovieRenderVideo {
     outputPath: string,
     adapters: IAutoMovieRenderAdapters,
   ): Promise<IAutoMovieRenderResult> {
-    const times: number[] = AutoMovieRenderScrub.frameTimes(spec.frameFormat.fps, durationSeconds);
+    const times: number[] = AutoMovieRenderScrub.frameTimes(
+      spec.frameFormat.fps,
+      durationSeconds,
+    );
     if (times.length === 0)
       throw new Error(
         `renderVideo requires at least one frame; fps ${spec.frameFormat.fps} and duration ${durationSeconds} produced zero frames`,
@@ -180,13 +183,15 @@ export namespace AutoMovieRenderVideo {
       : subject.sound === undefined
         ? props.audio
         : `${props.frameDir}/soundtrack.wav`;
-    const plan: ReturnType<typeof AutoMovieRenderVideo.planVideoEncoding> = AutoMovieRenderVideo.planVideoEncoding({
-      spec,
-      durationSeconds: subject.durationSeconds,
-      frameDir: props.frameDir,
-      outputPath: props.outputPath,
-      audio: soundtrack,
-    });
+    const plan: ReturnType<typeof AutoMovieRenderVideo.planVideoEncoding> = AutoMovieRenderVideo.planVideoEncoding(
+      {
+        spec,
+        durationSeconds: subject.durationSeconds,
+        frameDir: props.frameDir,
+        outputPath: props.outputPath,
+        audio: soundtrack,
+      },
+    );
 
     // The sound list is mixed before any frame is drawn, so a refused receipt
     // or a missing file costs no drawing. A transparent layer writes no
@@ -230,7 +235,10 @@ export namespace AutoMovieRenderVideo {
 
     // The cut is mapped onto the very instants the frames are drawn at, before
     // any is drawn, so a malformed cut costs no drawing.
-    const times: number[] = AutoMovieRenderScrub.frameTimes(subject.fps, subject.durationSeconds);
+    const times: number[] = AutoMovieRenderScrub.frameTimes(
+      subject.fps,
+      subject.durationSeconds,
+    );
     const cut: IAutoMovieDeliveredCutEntry[] | undefined =
       subject.cut === undefined
         ? undefined
@@ -279,7 +287,10 @@ export namespace AutoMovieRenderVideo {
             throw new Error(
               `Inspection diagnostics do not match output frame ${index} at ${seconds} s.`,
             );
-          packets.push({ ...diagnostics, time: { ...time, outputFrame: index } });
+          packets.push({
+            ...diagnostics,
+            time: { ...time, outputFrame: index },
+          });
         }
         const file: string = `${props.frameDir}/${AutoMovieRenderMedia.frameName(index)}`;
         await observeDrawActivity(
@@ -307,7 +318,9 @@ export namespace AutoMovieRenderVideo {
     } catch (cause) {
       if (props.incompleteAudit !== undefined && packets.length !== 0) {
         try {
-          props.incompleteAudit(AutoMovieRenderInspectionMarks.reduceEpisodes(packets, times.length));
+          props.incompleteAudit(
+            AutoMovieRenderInspectionMarks.reduceEpisodes(packets, times.length),
+          );
         } catch (auditFailure) {
           throw new AggregateError(
             [cause, auditFailure],
@@ -460,7 +473,9 @@ export namespace AutoMovieRenderVideo {
     const frameRate = AutoMovieRenderVideo.frameRate(fps);
     const [numerator, denominator] = frameRate;
     const rate =
-      denominator === 1 ? String(numerator) : [numerator, denominator].join("/");
+      denominator === 1
+        ? String(numerator)
+        : [numerator, denominator].join("/");
     const base: string[] = ffmpegArgs(
       props.spec,
       `${props.frameDir}/${framePattern()}`,

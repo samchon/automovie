@@ -45,9 +45,9 @@ const PROFILE: IAutoMovieProfile = {
  * @evidence contracts/development/testing.md#independent-expectations The limit introduces a. The copy adds b and repeats a. The pointer-driven output adds c while the pointer introduces no semantic node. The resulting order is a, b, c.
  */
 export function test_engine_resolve_profile_semantic_keys(): void {
-  TestValidator.equals("ordered distinct nodes", AutoMovieEngineResolve.profileSemanticKeys(PROFILE), [
-    "a",
-    "b",
-    "c",
-  ]);
+  TestValidator.equals(
+    "ordered distinct nodes",
+    AutoMovieEngineResolve.profileSemanticKeys(PROFILE),
+    ["a", "b", "c"],
+  );
 }

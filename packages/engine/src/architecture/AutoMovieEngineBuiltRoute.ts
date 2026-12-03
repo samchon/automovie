@@ -1,35 +1,36 @@
 import type {
-  IAutoMovieBuiltEnvironment,
-  IAutoMovieBuiltRoute,
-  IAutoMovieVector3,
+  IAutoMovieBuiltBoundary,
   IAutoMovieBuiltConnector,
-  IAutoMovieBuiltRouteOffFloor,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltOpening,
+  IAutoMovieBuiltRoute,
   IAutoMovieBuiltRouteCramped,
-  IAutoMovieBuiltRouteUnavailable,
-  IAutoMovieBuiltRouteLowHeadroom,
-  IAutoMovieBuiltRouteLandingOffFloor,
   IAutoMovieBuiltRouteCrampedLanding,
-  IAutoMovieBuiltRouteUnavailableLanding,
+  IAutoMovieBuiltRouteLandingOffFloor,
+  IAutoMovieBuiltRouteLowHeadroom,
   IAutoMovieBuiltRouteLowLanding,
+  IAutoMovieBuiltRouteOffFloor,
+  IAutoMovieBuiltRouteOpeningWithoutConnector,
+  IAutoMovieBuiltRouteUnavailable,
+  IAutoMovieBuiltRouteUnavailableLanding,
+  IAutoMovieBuiltRouteUnreachable,
   IAutoMovieBuiltSpace,
   IAutoMovieBuiltSurface,
-  IAutoMovieSurface,
-  IAutoMovieConnectorState,
   IAutoMovieConnectorSectionAt,
-  IAutoMovieBuiltRouteUnreachable,
-  IAutoMovieBuiltBoundary,
-  IAutoMovieBuiltOpening,
-  IAutoMovieBuiltRouteOpeningWithoutConnector,
+  IAutoMovieConnectorState,
+  IAutoMovieSurface,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { builtRouteFloor } from "./internal/builtRouteFloor";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { readSurfaceGround } from "../space/internal/readSurfaceGround";
-import { builtRouteSimplify } from "./internal/builtRouteSimplify";
+
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { builtRouteHeap } from "./internal/builtRouteHeap";
-import { builtRouteFloorSearch } from "./internal/builtRouteFloorSearch";
-import { AutoMovieEngineBuiltEnvironmentWorkflow } from "./AutoMovieEngineBuiltEnvironmentWorkflow";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineBuiltEnvironmentWorkflow } from "./AutoMovieEngineBuiltEnvironmentWorkflow";
+import { builtRouteFloor } from "./internal/builtRouteFloor";
+import { builtRouteFloorSearch } from "./internal/builtRouteFloorSearch";
+import { builtRouteHeap } from "./internal/builtRouteHeap";
+import { builtRouteSimplify } from "./internal/builtRouteSimplify";
 
 /*
  * Height above a floor beyond which a connector run counts as raised over
@@ -475,7 +476,9 @@ function floorReader(
     prepared.set(space, floors);
     const surfaces = surfacesBySpace.get(space);
     if (surfaces === undefined) return floors;
-    const bounded: boolean = AutoMovieEngineBuiltEnvironment.spaceStatesVolume(record);
+    const bounded: boolean = AutoMovieEngineBuiltEnvironment.spaceStatesVolume(
+      record,
+    );
     const contains = bounded && AutoMovieEngineBuiltEnvironment.prepareSpaceContainsPoint(record);
     const obstacles = obstaclesBySpace.get(space) ?? [];
     const serving = connectorsBySpace.get(space) ?? [];
@@ -491,7 +494,8 @@ function floorReader(
         surface,
         ground,
         flights: serving.flatMap(
-          (route: IConnectorGeometry): IAutoMovieVector3[][] => flights(route, ground),
+          (route: IConnectorGeometry): IAutoMovieVector3[][] =>
+            flights(route, ground),
         ),
         obstacles,
         radius: props.radius,
@@ -975,7 +979,9 @@ function unreachable(
    * Does the connector lead from a reached space to an unreached one?
    */
   function frontier(connector: IAutoMovieBuiltConnector): boolean {
-    const stops: string[] = AutoMovieEngineBuiltEnvironment.connectorStops(connector);
+    const stops: string[] = AutoMovieEngineBuiltEnvironment.connectorStops(
+      connector,
+    );
     return (
       stops.some((space: string): boolean => reached(space)) &&
       stops.some((space: string): boolean => !reached(space))
@@ -985,7 +991,9 @@ function unreachable(
    * May the run be travelled from some reached stop to some unreached one?
    */
   function leadsOut(connector: IAutoMovieBuiltConnector): boolean {
-    const stops: string[] = AutoMovieEngineBuiltEnvironment.connectorStops(connector);
+    const stops: string[] = AutoMovieEngineBuiltEnvironment.connectorStops(
+      connector,
+    );
     return stops.some(
       (here: string, from: number): boolean =>
         reached(here) &&

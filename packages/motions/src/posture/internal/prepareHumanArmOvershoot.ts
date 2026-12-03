@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmOvershootRoom } from "./prepareHumanArmOvershootRoom";
-import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
-import { prepareHumanShapeFramingBeyond } from "./prepareHumanShapeFramingBeyond";
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
+import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
+import { prepareHumanArmOvershootRoom } from "./prepareHumanArmOvershootRoom";
+import { prepareHumanShapeFramingBeyond } from "./prepareHumanShapeFramingBeyond";
 
 /*
  * How far a forearm lies inside the room it needs, as degrees of upper arm
@@ -153,7 +153,9 @@ function prepareCandidates(
   const shapes: readonly IShapeReader[] = room.shapes.map(
     (shape: IHumanArmOvershootRoomShape): IShapeReader => ({
       shape,
-      distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose),
+      distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(
+        shape.pose,
+      ),
       beyond: prepareHumanShapeFramingBeyond(shape.framed),
     }),
   );

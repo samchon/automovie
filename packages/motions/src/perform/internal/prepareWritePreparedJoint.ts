@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";

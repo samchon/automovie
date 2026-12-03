@@ -10,8 +10,8 @@ import type {
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
 import { isPhysicalActuatorChain } from "./isPhysicalActuatorChain";
-import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTargetBones";
 import { physicalSupportIdentity } from "./physicalSupportIdentity";
+import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTargetBones";
 
 /*
  * Index the scene once and prepare only the bodies whose target rows an owner

@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
+import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 import { planWalk } from "../../compose/locomotion/planWalk";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
-import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 
 /* The base law for the named walk rows. */
 export const walk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWalkParams> =

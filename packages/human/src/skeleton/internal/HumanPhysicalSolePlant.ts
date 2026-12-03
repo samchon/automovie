@@ -55,7 +55,9 @@ export namespace HumanPhysicalSolePlant {
     axis: IAutoMovieVector3,
   ): IAutoMovieRigidTransform | undefined {
     const heel: IVertex[] = own.filter((point) => point.region === "heel");
-    const forefoot: IVertex[] = own.filter((point) => point.region === "forefoot");
+    const forefoot: IVertex[] = own.filter(
+      (point) => point.region === "forefoot",
+    );
     function at(
       placed: IAutoMovieRigidTransform,
       points: readonly IVertex[],

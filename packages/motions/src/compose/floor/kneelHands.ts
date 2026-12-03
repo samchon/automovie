@@ -8,12 +8,12 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
-import { humanArmPlannedTogether } from "../internal/humanArmPlannedTogether";
-import { prepareBendFloorHand } from "../../everyday/internal/prepareBendFloorHand";
 import { braceOnThigh } from "../../everyday/internal/braceOnThigh";
-import type { kneelPhaseTable } from "./kneelPhaseTable";
+import { prepareBendFloorHand } from "../../everyday/internal/prepareBendFloorHand";
+import { humanArmPlannedTogether } from "../internal/humanArmPlannedTogether";
+import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
 import { prepareMotionClock } from "../internal/prepareMotionClock";
+import type { kneelPhaseTable } from "./kneelPhaseTable";
 
 /*
  * A kneel's hands (`kneel.plan`): onto the thighs while the hips lower and off
@@ -44,7 +44,9 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
     firstUp === undefined
       ? undefined
       : prepareMotionClock(clock, firstUp.name, "end");
-  const armEnd: number = firstUp === undefined ? clock.time("settled") : duration;
+  const armEnd: number = firstUp === undefined
+    ? clock.time("settled")
+    : duration;
   const armSpan: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: clock.time("lowering"),
     ready: clock.time(contact),

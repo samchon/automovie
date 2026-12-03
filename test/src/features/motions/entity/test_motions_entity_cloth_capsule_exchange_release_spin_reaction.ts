@@ -45,7 +45,10 @@ export function test_motions_entity_cloth_capsule_exchange_release_spin_reaction
   const first: number = props.start + 1 / 4;
   const second: number = props.start + 1 / 2;
   const tolerance: number = 1e-12;
-  const [firstA, firstB]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(plan, first);
+  const [firstA, firstB]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(
+    plan,
+    first,
+  );
   const contact: ISample = plan.at(first);
   TestValidator.predicate(
     "the first turned segment projects the free particle and slows the prop",
@@ -56,7 +59,10 @@ export function test_motions_entity_cloth_capsule_exchange_release_spin_reaction
       nclose(contact.velocities[2]!, 1 / 4, tolerance) &&
       vclose(contact.propVelocity, { x: 0, y: 0, z: 1 / 2 }, tolerance),
   );
-  const [secondA, secondB]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(plan, second);
+  const [secondA, secondB]: readonly [IAutoMovieVector3, IAutoMovieVector3] = poles(
+    plan,
+    second,
+  );
   const next: IAutoMovieRigidTransform = plan.prop.pose(second).root;
   TestValidator.predicate(
     "the axial impulse adds a quarter turn to the next release-rate quarter turn",
@@ -67,5 +73,9 @@ export function test_motions_entity_cloth_capsule_exchange_release_spin_reaction
       qclose(plan.prop.pose(second - 1e-9).root.rotation, plan.prop.pose(first).root.rotation, tolerance) &&
       nclose(plan.at(second - 1e-9).positions[2]!, 1 / 16, tolerance),
   );
-  refuses({ ...props, playback: "clear-fixed-axis" }, "$input.playback", "capsule contact projection");
+  refuses(
+    { ...props, playback: "clear-fixed-axis" },
+    "$input.playback",
+    "capsule contact projection",
+  );
 }

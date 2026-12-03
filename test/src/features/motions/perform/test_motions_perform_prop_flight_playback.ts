@@ -57,11 +57,13 @@ const QUARTER: IAutoMovieQuaternion = {
  * @evidence contracts/development/testing.md#independent-expectations At speed 2 m/s the first flight advances 0.5 and 1 m by 1.25 and 1.5 s. Its rotated local offset puts display Z at 0.25 m. The second launch wins at 2 s, the approach needs both timestamps on one flight in order, and the contact frame wins exactly at 3 s.
  */
 export async function test_motions_perform_prop_flight_playback(): Promise<void> {
-  const { state } = await standingPerformanceState([{
-    subject: "ball",
-    frame: { position: { x: 0, y: 1, z: 0.25 }, rotation: QUARTER },
-    points: {},
-  }]);
+  const { state } = await standingPerformanceState([
+    {
+      subject: "ball",
+      frame: { position: { x: 0, y: 1, z: 0.25 }, rotation: QUARTER },
+      points: {},
+    },
+  ]);
   const segment: IAutoMovieMotionHumanSegment =
     state.people[0]!.segments[0]!;
   const source: IAutoMovieMotionHumanPropFlight.IFlight["source"] = {
@@ -122,11 +124,13 @@ export async function test_motions_perform_prop_flight_playback(): Promise<void>
   const flights = [first, tied, second];
   const self: IAutoMovieMotionHumanPerformanceState = {
     ...state,
-    props: [{
-      ...state.props[0]!,
-      activeFlight: prepareSelectHumanFlight(flights, true),
-      flights: () => flights,
-    }],
+    props: [
+      {
+        ...state.props[0]!,
+        activeFlight: prepareSelectHumanFlight(flights, true),
+        flights: () => flights,
+      },
+    ],
   };
   const active = HumanPropFlight.prepareActive(self, "ball");
   TestValidator.predicate(

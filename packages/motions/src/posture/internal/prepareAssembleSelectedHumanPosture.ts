@@ -31,21 +31,21 @@ export function prepareAssembleSelectedHumanPosture(
     posture: IAutoMovieMotionHumanPosture,
     base?: IAutoMoviePose,
   ): ISelected => {
-  const kept: (IAutoMovieJointPose | undefined)[] = [];
-  for (const joint of base?.joints ?? [])
+    const kept: (IAutoMovieJointPose | undefined)[] = [];
+    for (const joint of base?.joints ?? [])
     kept[AutoMovieEngineBoneIndex[joint.bone]] = joint;
 
   // The turn first, so a goal the turn refuses is refused before any clamp.
-  const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
+    const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
     turnHumanPosture(posture);
-  const root: NonNullable<IAutoMoviePose["root"]> = AutoMovieEngineTransform.of(
-    { ...turned.position },
-    turned.rotation,
-  );
+    const root: NonNullable<IAutoMoviePose["root"]> = AutoMovieEngineTransform.of(
+      { ...turned.position },
+      turned.rotation,
+    );
 
   // A direct joint's clamped record is made from its three angles; a base
   // record and a joint left at zero go through the record clamp.
-  const joints: IAutoMovieJointPose[] = bones.map(
+    const joints: IAutoMovieJointPose[] = bones.map(
     ({ bone, index }: IDirect): IAutoMovieJointPose => {
       const set: readonly [number, number, number] | undefined =
         posture.joints[bone];
@@ -56,16 +56,19 @@ export function prepareAssembleSelectedHumanPosture(
         : projection.values(bone, set[0], set[1], set[2]);
     },
   );
-  return {
-    posture,
-    pose: { skeleton, root, joints },
-    limbs: turned.limbs,
-    ...(base === undefined ? {} : { base }),
-  };
+    return {
+      posture,
+      pose: { skeleton, root, joints },
+      limbs: turned.limbs,
+      ...(base === undefined ? {} : { base }),
+    };
   };
 }
 
-interface ISelected extends Omit<IAutoMovieMotionHumanPosture.IAssembled, "pose"> {
+interface ISelected extends Omit<
+  IAutoMovieMotionHumanPosture.IAssembled,
+  "pose"
+> {
   /* The root and clamped direct joints of the selected bones. */
   pose: IAutoMoviePose;
 }

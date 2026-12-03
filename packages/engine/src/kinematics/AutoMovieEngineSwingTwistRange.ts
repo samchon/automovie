@@ -326,7 +326,9 @@ export namespace AutoMovieEngineSwingTwistRange {
     ) => IAutoMovieSwingTwistRange.IReading = prepareRead(joint);
     const radius: (azimuth: number) => number = prepareRadius(joint);
     const alias: (angle: number) => number =
-      AutoMovieEngineMath.prepareNearestAngleAlias(constraint.swingTwist!.twist);
+      AutoMovieEngineMath.prepareNearestAngleAlias(
+        constraint.swingTwist!.twist,
+      );
     return (q: IAutoMovieQuaternion): IAutoMovieSwingTwistChartPosition => {
       const reading: IAutoMovieSwingTwistRange.IReading = read(q);
       const k: number = reading.swing / radius(reading.azimuth);
@@ -426,7 +428,6 @@ export namespace AutoMovieEngineSwingTwistRange {
     };
   }
 }
-
 
 /*
  * The twist `swingTwist` gives where the projection vanishes: the identity.

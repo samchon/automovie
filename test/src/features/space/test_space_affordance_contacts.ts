@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineSpace } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
 import {
   IAutoMovieAffordance,
   IAutoMovieQuaternion,
@@ -59,10 +62,12 @@ export function test_space_affordance_contacts(): void {
     scale: UNIT,
   };
 
-  const contacts: IAutoMovieVector3[] = AutoMovieEngineSpace.affordanceSupportContacts({
-    affordance: top,
-    parentWorld,
-  });
+  const contacts: IAutoMovieVector3[] = AutoMovieEngineSpace.affordanceSupportContacts(
+    {
+      affordance: top,
+      parentWorld,
+    },
+  );
   TestValidator.equals("one contact per extent corner", contacts.length, 4);
   SQUARE.forEach((corner: IAutoMovieVector3, i: number): void => {
     TestValidator.predicate(
@@ -71,10 +76,12 @@ export function test_space_affordance_contacts(): void {
     );
   });
 
-  const lofted: IAutoMovieVector3[] = AutoMovieEngineSpace.affordanceSupportContacts({
-    affordance: { ...top, extent: [{ x: 0.5, y: 7, z: 0.5 }, ...SQUARE] },
-    parentWorld,
-  });
+  const lofted: IAutoMovieVector3[] = AutoMovieEngineSpace.affordanceSupportContacts(
+    {
+      affordance: { ...top, extent: [{ x: 0.5, y: 7, z: 0.5 }, ...SQUARE] },
+      parentWorld,
+    },
+  );
   TestValidator.predicate(
     "extent corner y is ignored",
     vclose(lofted[0]!, { x: 2.5, y: 0.5, z: 0.5 }),

@@ -3,14 +3,9 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
+
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
-/** The supports under the standing entry's two feet. */
-interface IBaseFootSupports {
-  left: IAutoMovieMotionHumanContactWindow.ISupport;
-  right: IAutoMovieMotionHumanContactWindow.ISupport;
-}
 
 /** Admit only supports that can retain world-space plants when time is remapped. */
 export function admitBasePhaseSupport(
@@ -65,4 +60,10 @@ export function admitBasePhaseSupport(
       fix: "use a stationary support for both feet",
     });
   }
+}
+
+/** The supports under the standing entry's two feet. */
+interface IBaseFootSupports {
+  left: IAutoMovieMotionHumanContactWindow.ISupport;
+  right: IAutoMovieMotionHumanContactWindow.ISupport;
 }

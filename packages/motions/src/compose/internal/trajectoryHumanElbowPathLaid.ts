@@ -3,12 +3,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
+
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
-import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
-import type { ITrajectoryHumanElbowPathTrajectory } from "./ITrajectoryHumanElbowPathTrajectory";
 import type { ITrajectoryHumanElbowPathStretch } from "./ITrajectoryHumanElbowPathStretch";
-import { trajectoryHumanElbowPath } from "./trajectoryHumanElbowPath";
+import type { ITrajectoryHumanElbowPathTrajectory } from "./ITrajectoryHumanElbowPathTrajectory";
+import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { prepareTrajectoryHumanElbowPathStretch } from "./prepareTrajectoryHumanElbowPathStretch";
+import { trajectoryHumanElbowPath } from "./trajectoryHumanElbowPath";
 
 /*
  * The stretch, the arm's side and its seed of `trajectoryHumanElbowPath`.
@@ -39,8 +40,7 @@ export function trajectoryHumanElbowPathLaid<Knot>(trajectory: ITrajectoryHumanE
     try {
       out.push(i === 0 ? trajectory.first() : trajectory.next(i, out[i - 1]!));
     } catch (error: unknown) {
-      if (i === 0 || !(error instanceof HumanLimbVanishedRefusal))
-        throw error;
+      if (i === 0 || !(error instanceof HumanLimbVanishedRefusal)) throw error;
       const limb: TrajectoryHumanElbowPathLimb = error.value as TrajectoryHumanElbowPathLimb;
       const { from, to }: ITrajectoryHumanElbowPathStretch = prepareTrajectoryHumanElbowPathStretch(
         stops,

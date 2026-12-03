@@ -8,12 +8,12 @@ import {
   IAutoMovieCompiledFormationLod,
   IAutoMovieDeliveryCrop,
   IAutoMovieFormationChunk,
-  type IAutoMovieFormationReform,
   IAutoMovieFormationSlot,
   IAutoMovieFormationSlotMotion,
   IAutoMovieFormationSlotState,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  type IAutoMovieFormationReform,
 } from "@automovie/interface";
 import * as THREE from "three";
 

@@ -43,9 +43,9 @@ export function prepareHumanLimbBeneathGoal(
     prepareReadPreparedLimbFrame(track);
   if (beneath.input === undefined)
     return (t: number): IHumanLimbBeneathGoal => {
-      const { position: point, rotation }: IAutoMovieRigidTransform = read(t);
-      return { point, rotation, world: point };
-    };
+    const { position: point, rotation }: IAutoMovieRigidTransform = read(t);
+    return { point, rotation, world: point };
+  };
   const at: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
     context,
     beneath.input.target,

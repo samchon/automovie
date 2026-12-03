@@ -36,25 +36,47 @@ export async function test_motions_authoring_custody_wrist_attachment(): Promise
   const { pose } = motionActionContext(body, {}).entry;
   for (const side of ["left", "right"] as readonly AutoMovieHumanSide[]) {
     const wrist = `${side}Hand` as const;
-    const socket = body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
-    const bones = body.poseResolution.prepareBones([wrist, socket.bone]).map(pose);
+    const socket = body.surfaces.sockets[side === "left"
+      ? "gripLeft"
+      : "gripRight"];
+    const bones = body.poseResolution.prepareBones([wrist, socket.bone]).map(
+      pose,
+    );
     const socketBone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[socket.bone]]!;
     const socketFrame: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(socketBone),
+      position: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+        socketBone,
+      ),
       rotation: socketBone.worldRotation,
     };
-    const wristFrame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(bones[AutoMovieEngineBoneIndex[wrist]]!);
+    const wristFrame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+      bones[AutoMovieEngineBoneIndex[wrist]]!,
+    );
     const rotate: IAutoMovieRigidTransform = {
       position: { x: 0.012, y: -0.004, z: 0.018 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        90,
+      ),
     };
     const local: IAutoMovieVector3 = { x: 0.03, y: -0.01, z: 0.04 };
-    const world: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wristFrame)(local);
-    const socketLocal: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.inverse(socketFrame))(world);
-    const attachment: IAutoMovieMotionHumanCustody.IWristAttachment = AutoMovieMotionHumanCustody.prepareWristAttachment(body, side)(pose);
+    const world: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wristFrame)(
+      local,
+    );
+    const socketLocal: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.inverse(socketFrame))(
+      world,
+    );
+    const attachment: IAutoMovieMotionHumanCustody.IWristAttachment = AutoMovieMotionHumanCustody.prepareWristAttachment(body, side)(
+      pose,
+    );
     const fromSocket = AutoMovieEngineRigidTransform.preparePoint(socketFrame);
-    const actual: IAutoMovieVector3 = fromSocket(AutoMovieEngineRigidTransform.preparePoint(attachment.displacement(rotate))(socketLocal));
-    const expected: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wristFrame)(AutoMovieEngineRigidTransform.preparePoint(rotate)(local));
+    const actual: IAutoMovieVector3 = fromSocket(
+      AutoMovieEngineRigidTransform.preparePoint(attachment.displacement(rotate))(
+        socketLocal,
+      ),
+    );
+    const expected: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wristFrame)(
+      AutoMovieEngineRigidTransform.preparePoint(rotate)(local),
+    );
     assert.ok(vclose(actual, expected, 1e-6));
   }
 }

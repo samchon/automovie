@@ -23,6 +23,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
@@ -425,8 +426,7 @@ function preparePlacedBody(
   const bones: (t: number) => IAutoMovieResolvedBones = reader.prepareBones();
   return {
     body: reader.body,
-    bones: (t: number): IAutoMovieResolvedBones =>
-      bones(offset + t - delay),
+    bones: (t: number): IAutoMovieResolvedBones => bones(offset + t - delay),
   };
 }
 

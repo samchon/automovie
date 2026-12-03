@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
-  AutoMovieEngineFilmTolerance,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -13,34 +13,35 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkReachGround } from "../../compose/locomotion/prepareWalkReachGround";
+
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareFitHumanLegSwivel } from "../../posture/internal/prepareFitHumanLegSwivel";
-import { preparePlaceHumanLeg } from "../../posture/internal/preparePlaceHumanLeg";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
-import { staggerBounds } from "./staggerBounds";
-import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
-import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
-import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
-import { staggerKnots } from "./staggerKnots";
-import { staggerLean } from "./staggerLean";
-import { staggerRecover } from "./staggerRecover";
-import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReachPelvis";
-import { walkReachPrepareSwing } from "../../compose/locomotion/walkReachPrepareSwing";
-import type { IWalkReachGround } from "../../compose/locomotion/IWalkReachGround";
-import { WALK_REACH_EXTENSION } from "../../compose/locomotion/WALK_REACH_EXTENSION";
-import { prepareWalkLegTrailing } from "../../compose/locomotion/prepareWalkLegTrailing";
-import { prepareWalkLegClearanceExcess } from "../../compose/locomotion/prepareWalkLegClearanceExcess";
-import { prepareWalkLegCapsules } from "../../compose/locomotion/prepareWalkLegCapsules";
-import type {
-  IWalkLegCapsulesPrepared,
-} from "../../compose/locomotion/IWalkLegCapsulesPrepared";
+import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
 import type {
   IWalkLegCapsulesCapsule,
 } from "../../compose/locomotion/IWalkLegCapsulesCapsule";
-import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
+import type {
+  IWalkLegCapsulesPrepared,
+} from "../../compose/locomotion/IWalkLegCapsulesPrepared";
+import type { IWalkReachGround } from "../../compose/locomotion/IWalkReachGround";
+import { WALK_REACH_EXTENSION } from "../../compose/locomotion/WALK_REACH_EXTENSION";
+import { prepareWalkLegCapsules } from "../../compose/locomotion/prepareWalkLegCapsules";
+import { prepareWalkLegClearanceExcess } from "../../compose/locomotion/prepareWalkLegClearanceExcess";
+import { prepareWalkLegTrailing } from "../../compose/locomotion/prepareWalkLegTrailing";
+import { prepareWalkReachGround } from "../../compose/locomotion/prepareWalkReachGround";
+import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReachPelvis";
+import { walkReachPrepareSwing } from "../../compose/locomotion/walkReachPrepareSwing";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareFitHumanLegSwivel } from "../../posture/internal/prepareFitHumanLegSwivel";
+import { preparePlaceHumanLeg } from "../../posture/internal/preparePlaceHumanLeg";
+import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
+import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
+import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
+import { staggerBounds } from "./staggerBounds";
+import { staggerKnots } from "./staggerKnots";
+import { staggerLean } from "./staggerLean";
+import { staggerRecover } from "./staggerRecover";
 
 /*
  * Prepare whether a stagger's legs hold its recovery at the given instants
@@ -142,15 +143,21 @@ export function prepareStaggerAdmission(
       ? undefined
       : prepareApart(poles, thigh, shank, clearance.capsules);
   const excess: ReturnType<typeof prepareWalkLegClearanceExcess> | undefined =
-    clearance === undefined ? undefined : prepareWalkLegClearanceExcess(clearance);
-  const fit = clearance === undefined ? undefined : {
-    left: prepareFitHumanLegSwivel(body, "left"),
-    right: prepareFitHumanLegSwivel(body, "right"),
-  };
-  const place = clearance === undefined ? undefined : {
-    left: preparePlaceHumanLeg(body, "left"),
-    right: preparePlaceHumanLeg(body, "right"),
-  };
+    clearance === undefined
+      ? undefined
+      : prepareWalkLegClearanceExcess(clearance);
+  const fit = clearance === undefined
+    ? undefined
+    : {
+        left: prepareFitHumanLegSwivel(body, "left"),
+        right: prepareFitHumanLegSwivel(body, "right"),
+      };
+  const place = clearance === undefined
+    ? undefined
+    : {
+        left: preparePlaceHumanLeg(body, "left"),
+        right: preparePlaceHumanLeg(body, "right"),
+      };
   return (walk: IStaggerAdmissionWalk) => {
     const lean: ReturnType<typeof staggerLean> = staggerLean(
       body,
@@ -232,13 +239,7 @@ export function prepareStaggerAdmission(
           // The knee's flexion by the cosine law: 180 degrees less the angle
           // between the thigh and the shank at the knee.
           const inner: number = Math.acos(
-            Math.min(
-              1,
-              Math.max(
-                -1,
-                (squaredReach - reach ** 2) / scale,
-              ),
-            ),
+            Math.min(1, Math.max(-1, (squaredReach - reach ** 2) / scale)),
           );
           if (180 - (inner * 180) / Math.PI > flexion[side]) return false;
           if (
@@ -292,12 +293,7 @@ export function prepareStaggerAdmission(
                 foot.rotation,
               );
             const posed: IAutoMovieMotionHumanLegChain.IPosed | null =
-              place[side](
-                pelvis,
-                ground.hips[side],
-                foot.ankle,
-                swivel,
-              );
+              place[side](pelvis, ground.hips[side], foot.ankle, swivel);
             if (posed === null) return false;
             legs.push({ ...posed, side, rotation: foot.rotation });
           }
@@ -368,11 +364,7 @@ function prepareApart(
         Math.max(-thigh, (lengths + d ** 2) / (2 * d)),
       );
       const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        poles[side](
-          ground.root,
-          ground.yaw,
-          humanFootHeading(foot.rotation),
-        ),
+        poles[side](ground.root, ground.yaw, humanFootHeading(foot.rotation)),
         hip,
       );
       const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

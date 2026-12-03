@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionProfileJerkLimited,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { nclose } from "../../internal/nclose";
 
 /**

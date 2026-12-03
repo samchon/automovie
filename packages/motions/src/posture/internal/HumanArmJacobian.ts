@@ -19,14 +19,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
+import { prepareHumanJacobianTwist } from "./prepareHumanJacobianTwist";
+import { prepareReadHumanJacobian } from "./prepareReadHumanJacobian";
 import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
-import { prepareReadHumanJacobian } from "./prepareReadHumanJacobian";
-import { prepareHumanJacobianTwist } from "./prepareHumanJacobianTwist";
 
 /*
  * The analytic Jacobian of the arm planner's coordinates: for each free
@@ -95,75 +95,75 @@ export namespace HumanArmJacobian {
       placed: IAutoMovieMotionHumanArmJacobian.IChain,
     ) => IAutoMovieMotionHumanArmJacobian.IColumn[]) => {
     // The upper arm's world rotation with one coordinate a hair either side.
-    function world(
+      function world(
       c: readonly number[],
       d: number,
       sign: number,
     ): IAutoMovieQuaternion {
-      return AutoMovieEngineQuaternion.multiply(
-        at.parent.rotation,
-        AutoMovieEngineQuaternion.multiply(
-          setup.rest.upper.rotation,
-          shoulder(
-            c.map((v: number, i: number): number =>
-              i === d ? v + sign * STEP : v,
+        return AutoMovieEngineQuaternion.multiply(
+          at.parent.rotation,
+          AutoMovieEngineQuaternion.multiply(
+            setup.rest.upper.rotation,
+            shoulder(
+              c.map((v: number, i: number): number =>
+                i === d ? v + sign * STEP : v,
+              ),
             ),
           ),
-        ),
-      );
-    }
-    return (
+        );
+      }
+      return (
       c: readonly number[],
       placed: IAutoMovieMotionHumanArmJacobian.IChain,
     ): IAutoMovieMotionHumanArmJacobian.IColumn[] => {
-      const bones: (IAutoMovieChainBone | undefined)[] = [];
-      bones[upperIndex] = {
+        const bones: (IAutoMovieChainBone | undefined)[] = [];
+        bones[upperIndex] = {
         worldPosition: placed.shoulder,
         worldRotation: placed.upper,
       };
-      bones[lowerIndex] = {
+        bones[lowerIndex] = {
         worldPosition: placed.elbow,
         worldRotation: placed.lower,
       };
-      bones[handIndex] = {
+        bones[handIndex] = {
         worldPosition: placed.wrist,
         worldRotation: placed.hand,
       };
-      const posture: IAutoMovieMotionHumanPosture = {
-        root: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        pitch: 0,
-        roll: 0,
-        joints: {
-          [lower]: [c[3]!, c[4]!, c[5]!],
-          [hand]: [c[6]!, c[7]!, c[8]!],
-        },
-        limbs: {},
-      };
-      const reading: ReturnType<typeof jacobian.read> = jacobian.read(
-        posture,
-        bones,
-      );
-      const lowerJoint: IAutoMovieJointPose = reading.clamped[0]!;
-      const handJoint: IAutoMovieJointPose = reading.clamped[1]!;
+        const posture: IAutoMovieMotionHumanPosture = {
+          root: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          pitch: 0,
+          roll: 0,
+          joints: {
+            [lower]: [c[3]!, c[4]!, c[5]!],
+            [hand]: [c[6]!, c[7]!, c[8]!],
+          },
+          limbs: {},
+        };
+        const reading: ReturnType<typeof jacobian.read> = jacobian.read(
+          posture,
+          bones,
+        );
+        const lowerJoint: IAutoMovieJointPose = reading.clamped[0]!;
+        const handJoint: IAutoMovieJointPose = reading.clamped[1]!;
       // The elbow's and the wrist's angles as forward kinematics keeps them.
-      const kept: readonly number[] = [
-        lowerJoint.flexion ?? 0,
-        lowerJoint.abduction ?? 0,
-        lowerJoint.twist ?? 0,
-        handJoint.flexion ?? 0,
-        handJoint.abduction ?? 0,
-        handJoint.twist ?? 0,
-      ];
-      const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        placed.elbow,
-        placed.shoulder,
-      );
-      const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        placed.wrist,
-        placed.shoulder,
-      );
-      return free.map((d: number): IAutoMovieMotionHumanArmJacobian.IColumn => {
+        const kept: readonly number[] = [
+          lowerJoint.flexion ?? 0,
+          lowerJoint.abduction ?? 0,
+          lowerJoint.twist ?? 0,
+          handJoint.flexion ?? 0,
+          handJoint.abduction ?? 0,
+          handJoint.twist ?? 0,
+        ];
+        const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          placed.elbow,
+          placed.shoulder,
+        );
+        const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          placed.wrist,
+          placed.shoulder,
+        );
+        return free.map((d: number): IAutoMovieMotionHumanArmJacobian.IColumn => {
         if (d >= 3) {
           // Past its limit an angle is clamped by forward kinematics, so it
           // moves nothing.
@@ -196,7 +196,7 @@ export namespace HumanArmJacobian {
           },
         };
       });
-    };
+      };
     };
   }
   /*

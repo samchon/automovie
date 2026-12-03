@@ -79,7 +79,11 @@ export function test_motions_entity_vehicle_wheel_tracks(): void {
   const result = AutoMovieMotionVehicle.imprint(props);
   if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
   const { at, prints, sunk } = result.value;
-  TestValidator.equals("pair presses follow the drive's clock", prints.map(({ time }) => time), [2, 2, 3, 3]);
+  TestValidator.equals(
+    "pair presses follow the drive's clock",
+    prints.map(({ time }) => time),
+    [2, 2, 3, 3],
+  );
   TestValidator.predicate("the second sections appear at their authored start",
     at(1.999).height(0.75, 2) === 0 && at(2.999).height(0.75, 3) === 0 &&
     nclose(at(3).height(0.75, 3), -0.006, 1e-12),
@@ -101,7 +105,8 @@ export function test_motions_entity_vehicle_wheel_tracks(): void {
     ...props,
     material: { ...material, compliance: 0 },
   });
-  TestValidator.predicate("rigid road remains unchanged",
+  TestValidator.predicate(
+    "rigid road remains unchanged",
     rigid.success && rigid.value.at(5) === ground && rigid.value.prints.length === 0,
   );
 
@@ -113,7 +118,8 @@ export function test_motions_entity_vehicle_wheel_tracks(): void {
   ];
   for (const [field, invalid] of refused) {
     const outcome = AutoMovieMotionVehicle.imprint(invalid);
-    TestValidator.predicate(`contact refusal on ${field}`,
+    TestValidator.predicate(
+      `contact refusal on ${field}`,
       !outcome.success && outcome.type === "contact" && outcome.axis === `contacts[0].${field}`,
     );
   }

@@ -22,21 +22,6 @@ import {
   makePose,
 } from "../../internal/fixtures";
 
-function observe(
-  clip: IAutoMovieClip,
-  seconds: number,
-  expected: readonly number[],
-): void {
-  const { keys, sample } = AutoMovieEngineSequence.prepareSampleClip(clip);
-  const point: number[] =
-    sample(seconds)[keys.indexOf("node:marker:translation")]!.value;
-  assert.ok(
-    point.every(
-      (v: number, i: number): boolean => Math.abs(v - expected[i]!) <= 1e-9,
-    ),
-    JSON.stringify({ point, expected }),
-  );
-}
 /**
  * Attachment sampling follows staged world placement and the active rest frame.
  *
@@ -112,11 +97,32 @@ export function test_engine_film_motion_attachment_frames(): void {
   };
   observe(AutoMovieEngineCoupling.compileAttach(raw), 0.5, [1, 1.4, 2.35]);
   observe(
-    AutoMovieEngineCoupling.compileAttach({ ...raw, restFrames: AutoMovieEngineHumanoidRestFrame }),
+    AutoMovieEngineCoupling.compileAttach({
+      ...raw,
+      restFrames: AutoMovieEngineHumanoidRestFrame,
+    }),
     0.5,
     [1, 1.95, 1.8],
   );
-  assert.throws(() => AutoMovieEngineCoupling.compileAttach({ ...args, duration: 0 }), /duration/);
+  assert.throws(
+    () => AutoMovieEngineCoupling.compileAttach({ ...args, duration: 0 }),
+    /duration/,
+  );
   for (const fps of [0, -1])
     assert.throws(() => AutoMovieEngineCoupling.compileAttach({ ...args, fps }), /fps|sample rate/i);
+}
+function observe(
+  clip: IAutoMovieClip,
+  seconds: number,
+  expected: readonly number[],
+): void {
+  const { keys, sample } = AutoMovieEngineSequence.prepareSampleClip(clip);
+  const point: number[] =
+    sample(seconds)[keys.indexOf("node:marker:translation")]!.value;
+  assert.ok(
+    point.every(
+      (v: number, i: number): boolean => Math.abs(v - expected[i]!) <= 1e-9,
+    ),
+    JSON.stringify({ point, expected }),
+  );
 }

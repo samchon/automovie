@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -71,7 +71,9 @@ export async function test_motions_authoring_pose(): Promise<void> {
   );
   function reader(part: IAutoMovieMotionHumanPreparedPart) {
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: preparedMotion.part(), parts: [part],
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time: number) => read(time, [], undefined, entry);
@@ -215,7 +217,10 @@ export async function test_motions_authoring_pose(): Promise<void> {
       keys: [
         {
           time: "start",
-          root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          root: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
         },
         {
           time: "end",

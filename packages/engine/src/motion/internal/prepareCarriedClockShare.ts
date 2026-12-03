@@ -10,8 +10,8 @@ export function prepareCarriedClockShare(
 ): (t: number) => number {
   if (duration <= 0)
     return (): never => {
-      throw new Error(`A carried ${term} needs a positive duration`);
-    };
+    throw new Error(`A carried ${term} needs a positive duration`);
+  };
   if (duration === Infinity) return (): number => 1;
   return (t: number): number => Math.max(0, (duration - t) / duration);
 }

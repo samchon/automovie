@@ -180,8 +180,7 @@ export function driveAckermann<Link extends string>(
       const residuals: readonly number[] | undefined = supported?.residuals;
       if (residuals !== undefined)
         axles.forEach((axle: IAxle<Link>, i: number): void => {
-          if (axle.strut !== undefined)
-            travels[axle.strut] = residuals[i]!;
+          if (axle.strut !== undefined) travels[axle.strut] = residuals[i]!;
         });
       const gain: number = state.acceleration + load(state.speed);
       const standing: boolean = state.speed === 0 && state.acceleration === 0;

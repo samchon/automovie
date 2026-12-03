@@ -210,7 +210,12 @@ export async function test_motions_authoring_water_entry(): Promise<void> {
   );
 
   const markers = [
-    "hips", "head", "leftHand", "rightHand", "leftFoot", "rightFoot",
+    "hips",
+    "head",
+    "leftHand",
+    "rightHand",
+    "leftFoot",
+    "rightFoot",
   ] as const;
   const lineUp: number = props.release + duration / 2;
   const impact: number = props.release + duration;
@@ -338,13 +343,11 @@ export async function test_motions_authoring_water_entry(): Promise<void> {
         event.name === "immersionStopped" && event.time === stop,
       ),
   );
-  const early = captureRefusal(
-    AutoMovieMotionHumanRefusal,
-    () => prepared.prepareImmersion({ phases, start: "start", stop: "stopped" }),
+  const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    prepared.prepareImmersion({ phases, start: "start", stop: "stopped" }),
   );
-  const short = captureRefusal(
-    AutoMovieMotionHumanRefusal,
-    () => prepared.prepareImmersion({ phases, start: "linedUp", stop: "shallowStop" }),
+  const short = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    prepared.prepareImmersion({ phases, start: "linedUp", stop: "shallowStop" }),
   );
   TestValidator.equals(
     "line-up and minimum-depth refusals identify their axes",
@@ -352,11 +355,9 @@ export async function test_motions_authoring_water_entry(): Promise<void> {
     ["start", "immersion duration"],
   );
 
-  TestValidator.equals(
-    "the support is read once at film origin",
-    reads,
-    [offset],
-  );
+  TestValidator.equals("the support is read once at film origin", reads, [
+    offset,
+  ]);
 
   const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
@@ -386,6 +387,9 @@ export async function test_motions_authoring_water_entry(): Promise<void> {
   );
 
   function rate(from: IAutoMovieVector3, to: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(to, from), 1 / eps);
+    return AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(to, from),
+      1 / eps,
+    );
   }
 }

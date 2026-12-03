@@ -10,16 +10,6 @@ import {
 
 import { throwsError } from "../../internal/predicates";
 
-/** A generated geometry carrying two resident XYZ vertices. */
-function geometry(): BufferGeometry {
-  const result: BufferGeometry = new BufferGeometry();
-  result.setAttribute(
-    "position",
-    new BufferAttribute(new Float32Array([0, 0, 0, 1, 2, 3]), 3),
-  );
-  return result;
-}
-
 /**
  * Render geometry owns copies of generated physical source incidence and reads
  * imported incidence in the accessor's component order.
@@ -89,7 +79,8 @@ export function test_render_scene_geometry_physical_vertices(): void {
   TestValidator.predicate(
     "owned update refuses imported storage",
     throwsError(
-      () => AutoMovieRenderGeometryPhysicalVertices.writeOwned(imported, expected),
+      () =>
+        AutoMovieRenderGeometryPhysicalVertices.writeOwned(imported, expected),
       "metadata is readonly",
     ),
   );
@@ -97,4 +88,14 @@ export function test_render_scene_geometry_physical_vertices(): void {
     "unchanged imported accessor",
     imported.getAttribute("_automovie_physical_source") === wire,
   );
+}
+
+/** A generated geometry carrying two resident XYZ vertices. */
+function geometry(): BufferGeometry {
+  const result: BufferGeometry = new BufferGeometry();
+  result.setAttribute(
+    "position",
+    new BufferAttribute(new Float32Array([0, 0, 0, 1, 2, 3]), 3),
+  );
+  return result;
 }

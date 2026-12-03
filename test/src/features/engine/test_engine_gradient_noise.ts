@@ -4,9 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 import { makeRng } from "../internal/makeRng";
 import { namedFacts, throwsError } from "../internal/predicates";
 
-/** One noise sampler, either dimension, taking a point as an array. */
-type Sampler = (point: readonly number[]) => number;
-
 /**
  * Seeded gradient noise in two and three dimensions, and its fractal sum, is
  * deterministic, bounded, zero on the lattice, continuous, aperiodic over 256
@@ -245,3 +242,6 @@ export function test_engine_gradient_noise(): void {
     },
   );
 }
+
+/** One noise sampler, either dimension, taking a point as an array. */
+type Sampler = (point: readonly number[]) => number;

@@ -4,14 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 import { substance } from "../internal/materialFixtures";
 import { hasViolation, namedFacts } from "../internal/predicates";
 
-function judge(
-  overrides: Parameters<typeof substance>[1],
-): ReturnType<typeof AutoMovieEngineArchitecture.validateMaterialSubstance> {
-  return AutoMovieEngineArchitecture.validateMaterialSubstance({
-    substance: substance("brick-fired", overrides),
-  });
-}
-
 /**
  * A substance record is the production's to fill and the engine's to bound.
  *
@@ -183,4 +175,12 @@ export function test_architecture_material_substance_bounds(): void {
       serviceLifeZero: true,
     },
   );
+}
+
+function judge(
+  overrides: Parameters<typeof substance>[1],
+): ReturnType<typeof AutoMovieEngineArchitecture.validateMaterialSubstance> {
+  return AutoMovieEngineArchitecture.validateMaterialSubstance({
+    substance: substance("brick-fired", overrides),
+  });
 }

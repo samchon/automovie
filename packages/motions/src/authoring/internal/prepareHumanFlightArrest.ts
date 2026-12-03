@@ -28,7 +28,9 @@ export function prepareHumanFlightArrest<Instant extends string>(
   const g: number = AutoMovieEngineGravity.STANDARD;
   const bound: number = props.deceleration ?? 2 * g;
   const hold: number = props.hold ?? 0.4;
-  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(start);
+  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+    start,
+  );
   const stopMaximum: number = entry.root.y - drop;
   const room: number = stopMaximum - stop;
   const above: typeof AutoMovieMotionHumanRefusal.Bound.above =
@@ -51,7 +53,13 @@ export function prepareHumanFlightArrest<Instant extends string>(
 
   const speed: number = Math.sqrt(2 * g * drop);
   const braking: number = (g * drop) / room;
-  AutoMovieMotionHumanRefusal.Bound.within("deceleration", braking, 0, bound, "m/s²");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "deceleration",
+    braking,
+    0,
+    bound,
+    "m/s²",
+  );
   const caught: number = start + speed / g;
   const stopped: number = caught + speed / braking;
   const lowering: number = stopped + hold;
@@ -70,20 +78,31 @@ export function prepareHumanFlightArrest<Instant extends string>(
   // Flash and Hogan (1985), minimum jerk between two stops. Express the
   // quintic in seconds, in the same power basis as the fall and brake.
   const rate: number = 1 / (end - lowering);
-  segment(stop, 0, 0, -10 * stop * rate ** 3, 15 * stop * rate ** 4, -6 * stop * rate ** 5);
+  segment(
+    stop,
+    0,
+    0,
+    -10 * stop * rate ** 3,
+    15 * stop * rate ** 4,
+    -6 * stop * rate ** 5,
+  );
 
   const land: number = end / phases.end;
   return prepareHumanPart({
-    tracks: [{
-      type: "root",
-      start,
-      end,
-      position: { times, width: 3, degree: 5, coefficients },
-      rotation: prepareHumanCurve({
-        type: "rotation",
-        keys: [{ time: start, type: "stop", value: humanPostureHeading(entry) }],
-      }),
-    }],
+    tracks: [
+      {
+        type: "root",
+        start,
+        end,
+        position: { times, width: 3, degree: 5, coefficients },
+        rotation: prepareHumanCurve({
+          type: "rotation",
+          keys: [
+            { time: start, type: "stop", value: humanPostureHeading(entry) },
+          ],
+        }),
+      },
+    ],
     events: [
       { name: "caught", time: caught },
       { name: "stopped", time: stopped },

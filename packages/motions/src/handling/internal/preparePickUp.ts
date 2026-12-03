@@ -24,11 +24,11 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { planPickUpGrasp } from "./planPickUpGrasp";
-import { resolvePickUpLift } from "./resolvePickUpLift";
-import type { IPickUpLift } from "./IPickUpLift";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import type { IPickUpLift } from "./IPickUpLift";
+import { planPickUpGrasp } from "./planPickUpGrasp";
+import { resolvePickUpLift } from "./resolvePickUpLift";
 
 /*
  * Reaching for a prop's grip, grasping it, lifting it clear and bringing it in

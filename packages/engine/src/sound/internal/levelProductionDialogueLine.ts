@@ -21,7 +21,9 @@ import { AutoMovieEngineSound } from "../AutoMovieEngineSound";
 export function levelProductionDialogueLine(
   props: ILevelProductionDialogueLineProps,
 ): ILevelProductionDialogueLineResult {
-  const meter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(2);
+  const meter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(
+    2,
+  );
   const placed: Float32Array = new Float32Array(props.samples.length * 2);
   for (let index: number = 0; index < props.samples.length; ++index) {
     const value: number = props.samples[index]! * props.fade(index);

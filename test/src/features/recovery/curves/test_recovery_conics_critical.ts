@@ -6,8 +6,8 @@ import type {
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
 import {
-  AutoMovieRecoveryConicApproximation as C,
   AutoMovieRecoveryConicApproximation,
+  AutoMovieRecoveryConicApproximation as C,
 } from "@automovie/recovery";
 
 const approximate = AutoMovieRecoveryConicApproximation.approximateAhn;

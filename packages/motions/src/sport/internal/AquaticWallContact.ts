@@ -17,16 +17,16 @@ import type {
 
 import { HumanSupportStepPlants } from "../../carrier/internal/HumanSupportStepPlants";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { AquaticPosture } from "./AquaticPosture";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { AquaticPosture } from "./AquaticPosture";
 
 /*
  * The two contacts are fitted and checked independently in the wall frame.

@@ -12,12 +12,12 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
+import { prepareHumanFootEdge } from "../../posture/internal/prepareHumanFootEdge";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { prepareHumanFootEdge } from "../../posture/internal/prepareHumanFootEdge";
 
 /*
  * A wheel's bearing windows (`GymnasticsWheel`) with each foot's edge declared

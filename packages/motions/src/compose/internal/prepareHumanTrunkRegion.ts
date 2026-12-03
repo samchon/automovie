@@ -6,8 +6,8 @@ import type {
 
 import type { IHumanTrunkRegionInput } from "./IHumanTrunkRegionInput";
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
-import { prepareHumanTrunkSurfaceOf } from "./prepareHumanTrunkSurfaceOf";
 import { prepareHumanTrunkBones } from "./prepareHumanTrunkBones";
+import { prepareHumanTrunkSurfaceOf } from "./prepareHumanTrunkSurfaceOf";
 
 /*
  * One region's world point and unit outward normal on a posture's trunk. Use

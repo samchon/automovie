@@ -16,17 +16,23 @@ import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 export function prepareReadPreparedLimbFrame(
   { position, rotation, pivot }: IAutoMovieMotionHumanPreparedLimb,
 ): (t: number) => IAutoMovieRigidTransform {
-  const point: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(position);
-  const turn: (t: number) => IAutoMovieQuaternion = prepareReadPreparedRotation(rotation);
+  const point: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(
+    position,
+  );
+  const turn: (t: number) => IAutoMovieQuaternion = prepareReadPreparedRotation(
+    rotation,
+  );
   return (t: number): IAutoMovieRigidTransform => {
     const rotation: IAutoMovieQuaternion = turn(t);
     const at: IAutoMovieVector3 = point(t);
     return {
       rotation,
-      position: pivot === undefined ? at : AutoMovieEngineVector3.subtract(
-        at,
-        AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
-      ),
+      position: pivot === undefined
+        ? at
+        : AutoMovieEngineVector3.subtract(
+            at,
+            AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+          ),
     };
   };
 }

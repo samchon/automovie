@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanToolWork,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanToolWork } from "./HumanToolWork";
 import type { IToolWork } from "./IToolWork";
 

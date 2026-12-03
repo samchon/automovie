@@ -1,22 +1,23 @@
 import {
-  type IAutoMovieSoftFurnishingFrame,
-  type IAutoMovieLowerSoftFurnishing,
-  type IAutoMovieValidation,
-  type IAutoMovieSoftFurnishing,
-  type IAutoMovieValidateSoftFurnishings,
   type AutoMovieSoftAnalysisStatus,
+  type IAutoMovieBuiltSpace,
+  type IAutoMovieLowerSoftFurnishing,
   type IAutoMovieSoftAnalysis,
+  type IAutoMovieSoftBodyDomain,
   type IAutoMovieSoftBodyState,
   type IAutoMovieSoftBodySurface,
+  type IAutoMovieSoftFurnishing,
+  type IAutoMovieSoftFurnishingFrame,
   type IAutoMovieSoftNamedState,
+  type IAutoMovieValidateSoftFurnishings,
+  type IAutoMovieValidation,
   type IAutoMovieViolationCollector,
-  type IAutoMovieBuiltSpace,
-  type IAutoMovieSoftBodyDomain,
 } from "@automovie/interface";
-import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
+
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 /** Public operations for Auto Movie Engine Soft Furnishing. */
 export namespace AutoMovieEngineSoftFurnishing {
@@ -67,7 +68,9 @@ export namespace AutoMovieEngineSoftFurnishing {
       return stateless(
         `soft furnishing "${furnishing.id}" draws soft body "${furnishing.domain}", not the supplied "${domain.id}"`,
       );
-    const validation: IAutoMovieValidation = AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
+    const validation: IAutoMovieValidation = AutoMovieEngineSoftBody.validateSoftBodyDomain(
+      { domain },
+    );
     if (validation.success === false)
       return stateless(
         `soft body "${domain.id}" did not validate, so no state was computed`,
@@ -106,15 +109,16 @@ export namespace AutoMovieEngineSoftFurnishing {
         const prepared = frame(report, simulate(0));
         return () => structuredClone(prepared);
       } catch (error) {
-        return (): never => { throw error; };
+        return (): never => {
+          throw error;
+        };
       }
     }
     if (domain.selfCollision && (domain.contact ?? null) === null) {
       const reason: string = `soft body "${domain.id}" needs contact thickness and friction to compute self-contact`;
       return held(analysis("unsupported", reason, ["self-collision"]));
     }
-    if (furnishing.mode === "rest")
-      return held(analysis("rest", null));
+    if (furnishing.mode === "rest") return held(analysis("rest", null));
     return (t: number): IAutoMovieSoftFurnishingFrame => {
       const step: number = stepAt(t);
       if (step > domain.solver.maxSteps)

@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
+
 import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 
 /*
  * The race walk: a walk driven to a run's speed without a flight. World

@@ -44,7 +44,9 @@ export function test_engine_motion_oscillator_pair(): void {
     nclose(pair.extensionBound, Math.sqrt(5), tolerance),
   );
   for (const t of [1.2, 0, 2 / 3, 0.2, 1.2]) {
-    const { first, second }: IAutoMovieMotionOscillator.IPairSample = pair.at(t);
+    const { first, second }: IAutoMovieMotionOscillator.IPairSample = pair.at(
+      t,
+    );
     const error: number = (1 + 3 * t) * Math.exp(-t);
     const relativeRate: number = (2 - 3 * t) * Math.exp(-t);
     const centreX: number = 3.25 + 2.5 * t;
@@ -82,10 +84,11 @@ export function test_engine_motion_oscillator_pair(): void {
   TestValidator.predicate(
     "a spring end must have positive mass",
     throwsError(
-      () => AutoMovieEngineMotionOscillator.preparePair({
-        ...props,
-        second: { ...props.second, mass: 0 },
-      }),
+      () =>
+        AutoMovieEngineMotionOscillator.preparePair({
+          ...props,
+          second: { ...props.second, mass: 0 },
+        }),
       "both spring masses must be positive",
     ),
   );

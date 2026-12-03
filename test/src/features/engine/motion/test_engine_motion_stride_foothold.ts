@@ -99,7 +99,11 @@ export function test_engine_motion_stride_foothold(): void {
   const carrierCount: number = carrierReads;
   const y: number = 0.2 + 0.004 * gradient;
   for (const plan of [cyclic.value, authored.value]) {
-    TestValidator.equals("keeps exactly two timed stances", plan.stances.length, 2);
+    TestValidator.equals(
+      "keeps exactly two timed stances",
+      plan.stances.length,
+      2,
+    );
     for (const [index, window] of stances.entries()) {
       const stance: IAutoMovieMotionStride.IStance = plan.stances[index]!;
       TestValidator.predicate(
@@ -123,8 +127,16 @@ export function test_engine_motion_stride_foothold(): void {
       );
     }
   }
-  TestValidator.equals("sampling never reads terrain", groundReads, groundCount);
-  TestValidator.equals("sampling never reads the carrier", carrierReads, carrierCount);
+  TestValidator.equals(
+    "sampling never reads terrain",
+    groundReads,
+    groundCount,
+  );
+  TestValidator.equals(
+    "sampling never reads the carrier",
+    carrierReads,
+    carrierCount,
+  );
 
   const fixed: IAutoMovieMotionStride.IFootholdSearch = {
     ...foothold,
@@ -146,7 +158,12 @@ export function test_engine_motion_stride_foothold(): void {
       ...base,
       carrier: (t: number): IAutoMovieTransform => ({
         ...carrier(t),
-        rotation: { x: 0, y: 0, z: Math.sin(Math.PI / 12), w: Math.cos(Math.PI / 12) },
+        rotation: {
+          x: 0,
+          y: 0,
+          z: Math.sin(Math.PI / 12),
+          w: Math.cos(Math.PI / 12),
+        },
       }),
       ground: {
         height: (): number => 0.2,

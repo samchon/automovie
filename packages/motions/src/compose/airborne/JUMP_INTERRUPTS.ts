@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
+
 import { JUMP_BLEND } from "./JUMP_BLEND";
 
 /*

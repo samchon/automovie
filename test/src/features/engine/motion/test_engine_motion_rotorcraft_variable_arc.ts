@@ -52,7 +52,9 @@ export function test_engine_motion_rotorcraft_variable_arc(): void {
       },
     ],
   };
-  const result: ReturnType<typeof Rotorcraft.prepare> = Rotorcraft.prepare(props);
+  const result: ReturnType<typeof Rotorcraft.prepare> = Rotorcraft.prepare(
+    props,
+  );
   if (!result.success) throw new Error(result.fix);
   const plan: Rotorcraft.IPlan = result.value;
   plan.at(1).transform.position.y = -100;
@@ -132,7 +134,9 @@ function checkBankAndThrust(): void {
       { time: 1, position: { ...ZERO, x: 4 }, velocity: { ...ZERO, x: 9 } },
     ],
   };
-  const result: ReturnType<typeof Rotorcraft.prepare> = Rotorcraft.prepare(props);
+  const result: ReturnType<typeof Rotorcraft.prepare> = Rotorcraft.prepare(
+    props,
+  );
   if (!result.success) throw new Error(result.fix);
   const plan: Rotorcraft.IPlan = result.value;
   const expected = (t: number, arm: number): number => {

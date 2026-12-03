@@ -1,3 +1,10 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -9,15 +16,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
 import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
 
 /*
  * Bind two body exteriors. Read the nearest actual solids from their
@@ -137,24 +138,18 @@ export function prepareHumanMaterialContactPair(
               supported: AutoMovieHumanoidBone,
               receiving: IAutoMovieResolvedBone,
             ): IAutoMovieMotionHumanContactWindow.IMaterial {
-              const inverse: IAutoMovieRigidTransform["rotation"] =
+        const inverse: IAutoMovieRigidTransform["rotation"] =
                 AutoMovieEngineQuaternion.inverse(receiving.worldRotation);
-              return {
-                bone: supported,
-                point: AutoMovieEngineQuaternion.rotateVector(
-                  inverse,
-                  AutoMovieEngineVector3.subtract(
-                    point,
-                    receiving.worldPosition,
-                  ),
-                ),
-                normal: AutoMovieEngineQuaternion.rotateVector(
-                  inverse,
-                  normal,
-                ),
-                clearance: gap,
-              };
-            }
+        return {
+          bone: supported,
+          point: AutoMovieEngineQuaternion.rotateVector(
+            inverse,
+            AutoMovieEngineVector3.subtract(point, receiving.worldPosition),
+          ),
+          normal: AutoMovieEngineQuaternion.rotateVector(inverse, normal),
+          clearance: gap,
+        };
+      }
             pair = {
               first: contact(
                 receiving.point,

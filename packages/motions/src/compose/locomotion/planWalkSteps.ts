@@ -11,40 +11,41 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { type IRunStanceStance } from "./IRunStanceStance";
+import { type IWalkStepsFootprintsFootprints } from "./IWalkStepsFootprintsFootprints";
+import type { IWalkStepsOpening } from "./IWalkStepsOpening";
+import { type IWalkStepsPelvisPelvis } from "./IWalkStepsPelvisPelvis";
+import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
+import { type IWalkStrideFlight } from "./IWalkStrideFlight";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { WALK_FOOT_STANCE_HEEL_SHARE } from "./WALK_FOOT_STANCE_HEEL_SHARE";
+import { WALK_HEADING_CLOSING } from "./WALK_HEADING_CLOSING";
+import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
+import { WALK_ROOT_LOADING } from "./WALK_ROOT_LOADING";
+import { WALK_STEPS_WIDTH } from "./WALK_STEPS_WIDTH";
 import { WalkPace } from "./WalkPace";
 import { WalkPath } from "./WalkPath";
 import { WalkTurn } from "./WalkTurn";
+import { preparePlanRunStance } from "./preparePlanRunStance";
+import { prepareWalkHeadingAbout } from "./prepareWalkHeadingAbout";
+import { prepareWalkHeadingCapped } from "./prepareWalkHeadingCapped";
+import { prepareWalkHeadingClosing } from "./prepareWalkHeadingClosing";
+import { prepareWalkHeadingOpening } from "./prepareWalkHeadingOpening";
+import { prepareWalkHeadingUncrossed } from "./prepareWalkHeadingUncrossed";
+import { walkFootStanceLanding } from "./walkFootStanceLanding";
+import { walkStepFootWindows } from "./walkStepFootWindows";
 import { walkStepsFootprints } from "./walkStepsFootprints";
-import { type IWalkStepsFootprintsFootprints } from "./IWalkStepsFootprintsFootprints";
 import { walkStepsPelvis } from "./walkStepsPelvis";
-import { type IWalkStepsPelvisPelvis } from "./IWalkStepsPelvisPelvis";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 import { walkStrideFlight } from "./walkStrideFlight";
 import { walkStridePace } from "./walkStridePace";
-import { type IWalkStrideFlight } from "./IWalkStrideFlight";
-import { prepareWalkHeadingUncrossed } from "./prepareWalkHeadingUncrossed";
-import { prepareWalkHeadingOpening } from "./prepareWalkHeadingOpening";
-import { prepareWalkHeadingClosing } from "./prepareWalkHeadingClosing";
-import { prepareWalkHeadingCapped } from "./prepareWalkHeadingCapped";
-import { prepareWalkHeadingAbout } from "./prepareWalkHeadingAbout";
-import { WALK_HEADING_CLOSING } from "./WALK_HEADING_CLOSING";
-import { walkFootStanceLanding } from "./walkFootStanceLanding";
-import { WALK_FOOT_STANCE_HEEL_SHARE } from "./WALK_FOOT_STANCE_HEEL_SHARE";
-import { preparePlanRunStance } from "./preparePlanRunStance";
-import { type IRunStanceStance } from "./IRunStanceStance";
-import { walkStepFootWindows } from "./walkStepFootWindows";
-import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
-import { WALK_ROOT_LOADING } from "./WALK_ROOT_LOADING";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import type { IWalkStepsOpening } from "./IWalkStepsOpening";
-import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
-import { WALK_STEPS_WIDTH } from "./WALK_STEPS_WIDTH";
 
 /*
  * Plan the footsteps of a walk.

@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionHumanBallet,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
@@ -19,12 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { ExerciseKey } from "./ExerciseKey";
 import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 
 /*
  * Ballet's five positions of the feet and what the legs do in them. Each foot

@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkLegLeanGeometry as prepareGeometry } from "./prepareWalkLegLeanGeometry";
+
 import type { IWalkLegLeanGeometry as IGeometry } from "./IWalkLegLeanGeometry";
+import { prepareWalkLegLeanGeometry as prepareGeometry } from "./prepareWalkLegLeanGeometry";
 
 /*
  * Prepare the measured two-bone geometry of a stepping shank.

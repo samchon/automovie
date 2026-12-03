@@ -73,10 +73,6 @@ const models: Map<string, IAutoMovieModel> = new Map<string, IAutoMovieModel>([
   ["tree", { ...createModel(null), id: "tree" }],
 ]);
 
-function nodeDigest(value: unknown): string {
-  return `sha256:${createHash("sha256").update(AutoMovieEngineCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
-}
-
 /**
  * An instance set compiles to a compact record that keeps its laws, its route
  * snapshot and one resolved prototype table, with repeatable selected digests.
@@ -460,4 +456,8 @@ export function test_engine_compiled_instance_set_runtime(): void {
       vclose(folded.chunks[1]!.centroid, { x: 2.5, y: 5, z: -2.5 }, 1e-12) &&
       vclose(folded.chunks[2]!.centroid, { x: 4, y: 8, z: -4 }, 1e-12),
   );
+}
+
+function nodeDigest(value: unknown): string {
+  return `sha256:${createHash("sha256").update(AutoMovieEngineCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
 }

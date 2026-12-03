@@ -195,12 +195,16 @@ export function test_engine_geometry_query_formation(): void {
     });
     return [groundViolations, slotsRead, sharedEasingRead, unselectedEasingRead];
   });
-  TestValidator.equals("shared cue prepares once for two measured members", queries, [
-    [1, 1, 1, 0],
-    [3, 1, 1, 0],
-    [3, 1, 1, 0],
-    [1, 1, 1, 0],
-  ]);
+  TestValidator.equals(
+    "shared cue prepares once for two measured members",
+    queries,
+    [
+      [1, 1, 1, 0],
+      [3, 1, 1, 0],
+      [3, 1, 1, 0],
+      [1, 1, 1, 0],
+    ],
+  );
 
   const fromBehind: ReturnType<typeof measure> = measure({
     compiled: new Map([

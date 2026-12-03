@@ -4,10 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
 
-type Input = Parameters<typeof AutoMovieEngineMath.solveBoundedDisplacement>[0];
-type Result = ReturnType<typeof AutoMovieEngineMath.solveBoundedDisplacement>;
-type Condition = { row: IAutoMovieQuadraticRow; group: number };
-
 /**
  * `solveBoundedDisplacement` finds the least mass-weighted travel in [0, upper]
  * meeting every affine contact row, adding grouped rows round by round while
@@ -203,3 +199,7 @@ export function test_engine_geometry_bounded_displacement(): void {
     travels("valid survives", solve(base), [0, 0]);
   }
 }
+type Input = Parameters<typeof AutoMovieEngineMath.solveBoundedDisplacement>[0];
+type Result = ReturnType<typeof AutoMovieEngineMath.solveBoundedDisplacement>;
+
+type Condition = { row: IAutoMovieQuadraticRow; group: number };

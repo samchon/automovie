@@ -115,7 +115,10 @@ export async function test_motions_perform_flight_rotation(): Promise<void> {
     y: 0,
     z: 0,
   });
-  for (const [t, degrees] of [[QUARTER, 90], [1.5, 180]] as const) {
+  for (const [t, degrees] of [
+    [QUARTER, 90],
+    [1.5, 180],
+  ] as const) {
     TestValidator.predicate(
       `the displayed somersault reaches ${degrees} degrees`,
       AutoMovieEngineQuaternion.angle(
@@ -219,7 +222,12 @@ function stage(
 function flight(
   context: IAutoMovieMotionHumanActionContext,
 ): IAutoMovieMotionHumanPrepared {
-  const wait = { name: "wait", length: START, fixed: true, event: false } as const;
+  const wait = {
+    name: "wait",
+    length: START,
+    fixed: true,
+    event: false,
+  } as const;
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       wait,

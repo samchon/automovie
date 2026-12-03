@@ -3,8 +3,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
@@ -13,10 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { ExerciseKey } from "./ExerciseKey";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { ExerciseKey } from "./ExerciseKey";
 
 /*
  * A line dance's eight counts: a grapevine right (side, behind, side, close)
@@ -152,23 +152,19 @@ export namespace groupDanceLine {
         "ball",
       )()(home);
       asked.left.push(
-        step(
-          c + 7,
-          home,
-          (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
-            const s: number = share(
-              Math.max(0, Math.min(1, (t - turnStart) / span)),
-            );
-            return s <= 0
-              ? home
-              : pivot(
-                  ball,
-                  f.yaw + 90 * s,
-                  -PIVOT * Math.sin(Math.PI * s),
-                  PIVOT * Math.sin(Math.PI * s),
-                );
-          },
-        ),
+        step(c + 7, home, (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
+          const s: number = share(
+            Math.max(0, Math.min(1, (t - turnStart) / span)),
+          );
+          return s <= 0
+            ? home
+            : pivot(
+                ball,
+                f.yaw + 90 * s,
+                -PIVOT * Math.sin(Math.PI * s),
+                PIVOT * Math.sin(Math.PI * s),
+              );
+        }),
       );
       const next: IAutoMovieMotionHumanFrame.IFloor =
         AutoMovieMotionHumanFrame.floor(origin, f.yaw + 90);

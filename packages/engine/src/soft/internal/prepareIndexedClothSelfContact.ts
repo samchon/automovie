@@ -7,18 +7,6 @@ import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFil
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 
-type Feature = readonly number[];
-type Moment = Pick<Cloth.IProps, "position" | "predicted" | "inverseMass">;
-type Stencil = readonly [number, number, number, number];
-
-interface IIndexedContact {
-  count: number;
-  triangles: readonly [number, number, number][];
-  edges: readonly [number, number][];
-  thickness: number;
-  friction: number;
-}
-
 /**
  * Prepare swept face and edge bounds and mass-weighted contact stencils over
  * admitted indexed features.
@@ -40,8 +28,14 @@ export function prepareIndexedClothSelfContact({
   );
   const gap: number = 2 * thickness;
   const tolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
-  const prepareFaces: (moment: Moment) => SweptQuery = prepareSweptTree(triangles, gap);
-  const prepareEdges: (moment: Moment) => SweptQuery = prepareSweptTree(edges, gap);
+  const prepareFaces: (moment: Moment) => SweptQuery = prepareSweptTree(
+    triangles,
+    gap,
+  );
+  const prepareEdges: (moment: Moment) => SweptQuery = prepareSweptTree(
+    edges,
+    gap,
+  );
 
   return (moment: Moment): Cloth.IResult => {
     const queryFaces: SweptQuery = prepareFaces(moment);
@@ -51,12 +45,11 @@ export function prepareIndexedClothSelfContact({
     function project(ids: Stencil, split: 1 | 2): void {
       const { position, predicted, inverseMass }: Moment = moment;
       if (ids.every((id: number): boolean => inverseMass[id] === 0)) return;
-      const start: Vector[] = ids.map(
-        (id: number): Vector => read(position, id),
+      const start: Vector[] = ids.map((id: number): Vector =>
+        read(position, id),
       );
-      const delta: Vector[] = ids.map(
-        (id: number, at: number): Vector =>
-          V.subtract(read(predicted, id), start[at]!),
+      const delta: Vector[] = ids.map((id: number, at: number): Vector =>
+        V.subtract(read(predicted, id), start[at]!),
       );
       let time: number = 0;
       for (;;) {
@@ -139,6 +132,18 @@ export function prepareIndexedClothSelfContact({
     }
     return result;
   };
+}
+type Feature = readonly number[];
+type Moment = Pick<Cloth.IProps, "position" | "predicted" | "inverseMass">;
+
+type Stencil = readonly [number, number, number, number];
+
+interface IIndexedContact {
+  count: number;
+  triangles: readonly [number, number, number][];
+  edges: readonly [number, number][];
+  thickness: number;
+  friction: number;
 }
 
 type SweptQuery = (

@@ -4,8 +4,8 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 import { prepareHumanReactionSeconds } from "./prepareHumanReactionSeconds";
+import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 
 /*
  * A reaction time drawn from one stream.

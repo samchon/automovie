@@ -108,10 +108,7 @@ export async function test_render_scene_assembly_groups(): Promise<void> {
 
   // 2.
   boom.rotation.z = 0.3;
-  const articulated: string[][] = [
-    ["shell", "cockpit", "sheet"],
-    ["boom"],
-  ];
+  const articulated: string[][] = [["shell", "cockpit", "sheet"], ["boom"]];
   TestValidator.equals("articulated group order", groups(model), articulated);
   const turned: string[] = pairs();
   TestValidator.predicate(

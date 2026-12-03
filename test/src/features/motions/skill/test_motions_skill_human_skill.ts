@@ -7,6 +7,7 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
@@ -21,18 +22,6 @@ const ROUNDING: number = 64 * Number.EPSILON * 4;
 /** The indexed engine stream supplies unused members of the controlled draws. */
 const STREAM: IAutoMovieRandom =
   AutoMovieEngineRandom.createRandom("0000000000000000");
-
-/** Supply the exact fractions used in each independent distribution oracle. */
-function indexed(samples: readonly number[]): IAutoMovieRandom {
-  return {
-    ...STREAM,
-    float: (index: number): number => {
-      const sample: number | undefined = samples[index];
-      if (sample === undefined) throw new Error(`Unexpected draw ${index}`);
-      return sample;
-    },
-  };
-}
 
 /**
  * Check skill overrides and deterministic distribution replay.
@@ -58,7 +47,11 @@ export function test_motions_skill_human_skill(): void {
     "take",
   );
   const trained: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { type: "level", level: "trained", axes: { timing: 0, path: 0.25, power: 1 } },
+    {
+      type: "level",
+      level: "trained",
+      axes: { timing: 0, path: 0.25, power: 1 },
+    },
     "take",
   );
   TestValidator.equals("named skill fills each absent axis", trained, {
@@ -210,4 +203,16 @@ export function test_motions_skill_human_skill(): void {
     jitter(indexed([]), 0),
     0,
   );
+}
+
+/** Supply the exact fractions used in each independent distribution oracle. */
+function indexed(samples: readonly number[]): IAutoMovieRandom {
+  return {
+    ...STREAM,
+    float: (index: number): number => {
+      const sample: number | undefined = samples[index];
+      if (sample === undefined) throw new Error(`Unexpected draw ${index}`);
+      return sample;
+    },
+  };
 }

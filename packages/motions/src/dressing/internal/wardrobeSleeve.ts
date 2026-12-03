@@ -37,7 +37,9 @@ export function wardrobeSleeve(
   );
   const placed: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
     AutoMovieEngineRigidTransform.prepareCompose(model);
-  const middle: IAutoMovieRigidTransform = placed(wardrobeHands.middle(opening));
+  const middle: IAutoMovieRigidTransform = placed(
+    wardrobeHands.middle(opening),
+  );
   const exit: IAutoMovieRigidTransform = placed(
     wardrobeHands.frame(
       wardrobeHands.site(reader.prop, name + "Exit", "socket"),
@@ -127,11 +129,14 @@ export function wardrobeSleeve(
         rotations,
         "the hand cannot pass this sleeve within its posed reach",
       )
-    : selectRoll([
-        before,
-        AutoMovieEngineVector3.prepareLerp(before, after)(crossing),
-        after,
-      ], rotations);
+    : selectRoll(
+        [
+          before,
+          AutoMovieEngineVector3.prepareLerp(before, after)(crossing),
+          after,
+        ],
+        rotations,
+      );
   return {
     before: { position: before, rotation },
     after: { position: after, rotation },

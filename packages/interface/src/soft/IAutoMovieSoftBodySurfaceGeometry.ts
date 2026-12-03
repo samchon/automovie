@@ -1,6 +1,6 @@
+import type { IAutoMovieIndexedSoftCloth } from "./IAutoMovieIndexedSoftCloth";
 import type { IAutoMovieSoftBodyDomain } from "./IAutoMovieSoftBodyDomain";
 import type { IAutoMovieSoftBodyState } from "./IAutoMovieSoftBodyState";
-import type { IAutoMovieIndexedSoftCloth } from "./IAutoMovieIndexedSoftCloth";
 
 /** Material topology and particle snapshot used for cloth surface extraction. */
 export namespace IAutoMovieSoftBodySurfaceGeometry {

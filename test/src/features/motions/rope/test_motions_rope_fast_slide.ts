@@ -54,17 +54,26 @@ export async function test_motions_rope_fast_slide(): Promise<void> {
     },
     points: {},
     fixed: true,
-    affordances: [testAffordance(
-      "line", "bar", line,
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-      { length: 3.4 },
-    )],
+    affordances: [
+      testAffordance(
+        "line",
+        "bar",
+        line,
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+        { length: 3.4 },
+      ),
+    ],
   };
   const subject: string = "climber";
   const distance: number = 0.06;
   const speed: number = 0.4;
   const params: IAutoMovieMotionHumanRopeDescend = {
-    kind: "descend", rope: rope.subject, line: "line", style: "fastRope", speed, distance,
+    kind: "descend",
+    rope: rope.subject,
+    line: "line",
+    style: "fastRope",
+    speed,
+    distance,
   };
   const take: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
     seed: "paired-slide",
@@ -112,7 +121,9 @@ export async function test_motions_rope_fast_slide(): Promise<void> {
   assert.equal(next.context.entry.base.kind, "hanging");
   assert.equal(slide.motion.contacts.length, 4);
   assert.deepEqual(
-    slide.motion.contacts.map(({ part }) => part).sort(AutoMovieEngineText.compareCodeUnits),
+    slide.motion.contacts.map(({ part }) => part).sort(
+      AutoMovieEngineText.compareCodeUnits,
+    ),
     ["leftFoot", "leftHand", "rightFoot", "rightHand"],
   );
   assert.ok(slide.motion.contacts.every((contact): boolean =>
@@ -122,7 +133,9 @@ export async function test_motions_rope_fast_slide(): Promise<void> {
     contact.support.carries === false,
   ));
   assert.equal(next.context.entry.supports.length, 4);
-  assert.ok(next.context.entry.supports.every(({ kind }): boolean => kind === "bear"));
+  assert.ok(
+    next.context.entry.supports.every(({ kind }): boolean => kind === "bear"),
+  );
 
   const bones: (t: number) => IAutoMovieResolvedBones = take.bones(subject);
   const pose: (t: number) => IAutoMoviePose = take.pose(subject);
@@ -142,7 +155,9 @@ export async function test_motions_rope_fast_slide(): Promise<void> {
     for (const palm of actual.slice(1, 3))
       if (Math.hypot(palm.x - line.x, palm.z - line.z) > tolerance)
         failures.push(`a displayed grip misses the bar at ${ratio}`);
-    const lock: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(actual[3]!, actual[4]!)(0.5);
+    const lock: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(actual[3]!, actual[4]!)(
+      0.5,
+    );
     if (Math.hypot(lock.x - line.x, lock.z - line.z) > tolerance)
       failures.push(`the foot lock misses the bar at ${ratio}`);
     if (!(actual[3]!.y > tolerance && actual[4]!.y > tolerance))
@@ -153,7 +168,9 @@ export async function test_motions_rope_fast_slide(): Promise<void> {
   const mid: number = slide.offset + end / 2;
   const measured: number = (stations(mid - dt)[0]!.y - stations(mid + dt)[0]!.y) / (2 * dt);
   assert.ok(nclose(measured, speed, 1e-5));
-  assert.ok(AutoMovieEngineVector3.length(next.context.entry.velocity.linear) < 1e-4);
+  assert.ok(
+    AutoMovieEngineVector3.length(next.context.entry.velocity.linear) < 1e-4,
+  );
   const terminal: IAutoMovieVector3[] = stations(next.offset);
   stations(next.offset + 0.2).forEach((point, index): void => {
     assert.ok(vclose(point, terminal[index]!, 1e-6));

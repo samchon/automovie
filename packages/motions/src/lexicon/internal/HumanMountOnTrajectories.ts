@@ -9,8 +9,8 @@ import type {
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import type { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
-import { seatedHands } from "../../everyday/internal/seatedHands";
 import { prepareSitHandMeet } from "../../everyday/internal/prepareSitHandMeet";
+import { seatedHands } from "../../everyday/internal/seatedHands";
 import { sitHandMeet } from "../../everyday/internal/sitHandMeet";
 import { HumanSwungLeg } from "./HumanSwungLeg";
 
@@ -92,7 +92,8 @@ export function HumanMountOnTrajectories(
   const bearing: IAutoMovieMotionHumanActionPlan = {
     ...swung,
     posture: prepareBearing(swung.posture),
-    preparePosture: (channels) => prepareBearing(swung.preparePosture?.(channels) ?? swung.posture),
+    preparePosture: (channels) =>
+      prepareBearing(swung.preparePosture?.(channels) ?? swung.posture),
   };
   const disc: number = 0.25 * body.measure.thigh;
   // Each hand comes to its own thigh on its own side of the trunk, so the

@@ -17,18 +17,6 @@ import { everydayVerdicts } from "../../../../../packages/motions/src/executable
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** An affordance's world point on a placed prop. */
-function world(prop: IAutoMovieMotionHumanProp, id: string): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    prop.frame.position,
-    AutoMovieEngineQuaternion.rotateVector(
-      prop.frame.rotation,
-      prop.affordances!.find((c: IAutoMovieAffordance): boolean => c.id === id)!
-        .frame.translation,
-    ),
-  );
-}
-
 /**
  * The everyday capture families' own staging and verdicts.
  *
@@ -115,5 +103,17 @@ export function test_motions_executable_everyday_cases(): void {
     "over the limit",
     everydayVerdicts.within("rom", 2, 1, "deg"),
     { name: "rom", passed: false, detail: "2.00 deg (limit 1.00 deg)" },
+  );
+}
+
+/** An affordance's world point on a placed prop. */
+function world(prop: IAutoMovieMotionHumanProp, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    prop.frame.position,
+    AutoMovieEngineQuaternion.rotateVector(
+      prop.frame.rotation,
+      prop.affordances!.find((c: IAutoMovieAffordance): boolean => c.id === id)!
+        .frame.translation,
+    ),
   );
 }

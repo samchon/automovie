@@ -1,16 +1,16 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
+import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import type { IHumanQuinticSegmentBoundary } from "./IHumanQuinticSegmentBoundary";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
-import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
-import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
+import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
 import {
   prepareHumanMinimumJerkSplineDerivatives,
 } from "./prepareHumanMinimumJerkSplineDerivatives";
+import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
 
 /*
  * An arms' trajectory optimised on few knots and constrained on the whole frame
@@ -91,41 +91,6 @@ export namespace HumanArmTrajectoryKnots {
         { knot: i + 1, block: 2, weight: segment.accelerationAfter * h5! },
       ].filter((w: IWeight): boolean => w.weight !== 0);
     };
-  }
-
-  /*
-   * A segment between two knots as its weights read it.
-   */
-  interface ISegmentWeights {
-    /*
-     * Its first knot's second.
-     */
-    start: number;
-
-    /*
-     * Its length, seconds.
-     */
-    h: number;
-
-    /*
-     * Its first knot's velocity's factor.
-     */
-    velocityBefore: number;
-
-    /*
-     * Its first knot's acceleration's factor.
-     */
-    accelerationBefore: number;
-
-    /*
-     * Its last knot's velocity's factor.
-     */
-    velocityAfter: number;
-
-    /*
-     * Its last knot's acceleration's factor.
-     */
-    accelerationAfter: number;
   }
 
   /*
@@ -357,6 +322,7 @@ export namespace HumanArmTrajectoryKnots {
       ];
     };
   }
+
   /*
    * Every arm's coordinates at the grid instants: on the knots' own quintics
    * where their rates are given, else on the minimum-jerk spline through the
@@ -446,28 +412,11 @@ export namespace HumanArmTrajectoryKnots {
       for (const { row, gains } of joins)
         played.forEach((arm: number[][], a: number): void => {
           const own: number[] = arm[row]!;
-          for (let d: number = 0; d < own.length; ++d)
-            own[d]! += gains[a]![d]!;
+          for (let d: number = 0; d < own.length; ++d) own[d]! += gains[a]![d]!;
         });
       return played;
     };
   }
-
-  /*
-   * What joining a repair to the original curve adds at one of its frames.
-   */
-  interface IJoin {
-    /*
-     * The frame's row in the repair.
-     */
-    row: number;
-
-    /*
-     * Each arm's gain of each coordinate.
-     */
-    gains: readonly (readonly number[])[];
-  }
-
   /*
    * A grid subproblem carried onto the knots' steps.
    * Parameter c: The knots' context; the grid's has the same arms and coordinates.
@@ -613,6 +562,56 @@ export namespace HumanArmTrajectoryKnots {
       return { n: vars, band, p, q, rows };
     };
   }
+
+  /*
+   * A segment between two knots as its weights read it.
+   */
+  interface ISegmentWeights {
+    /*
+     * Its first knot's second.
+     */
+    start: number;
+
+    /*
+     * Its length, seconds.
+     */
+    h: number;
+
+    /*
+     * Its first knot's velocity's factor.
+     */
+    velocityBefore: number;
+
+    /*
+     * Its first knot's acceleration's factor.
+     */
+    accelerationBefore: number;
+
+    /*
+     * Its last knot's velocity's factor.
+     */
+    velocityAfter: number;
+
+    /*
+     * Its last knot's acceleration's factor.
+     */
+    accelerationAfter: number;
+  }
+
+  /*
+   * What joining a repair to the original curve adds at one of its frames.
+   */
+  interface IJoin {
+    /*
+     * The frame's row in the repair.
+     */
+    row: number;
+
+    /*
+     * Each arm's gain of each coordinate.
+     */
+    gains: readonly (readonly number[])[];
+  }
 }
 
 /*
@@ -625,33 +624,33 @@ export namespace HumanArmTrajectoryKnots {
 function prepareBasis(order: 0 | 1 | 2): (u: number) => number[] {
   if (order === 0)
     return (u: number): number[] => {
-      const u2: number = u * u;
-      const u3: number = u2 * u;
-      const u4: number = u3 * u;
-      const u5: number = u4 * u;
-      return [
-        1 - 10 * u3 + 15 * u4 - 6 * u5,
-        u - 6 * u3 + 8 * u4 - 3 * u5,
-        0.5 * u2 - 1.5 * u3 + 1.5 * u4 - 0.5 * u5,
-        10 * u3 - 15 * u4 + 6 * u5,
-        -4 * u3 + 7 * u4 - 3 * u5,
-        0.5 * u3 - u4 + 0.5 * u5,
-      ];
-    };
+    const u2: number = u * u;
+    const u3: number = u2 * u;
+    const u4: number = u3 * u;
+    const u5: number = u4 * u;
+    return [
+      1 - 10 * u3 + 15 * u4 - 6 * u5,
+      u - 6 * u3 + 8 * u4 - 3 * u5,
+      0.5 * u2 - 1.5 * u3 + 1.5 * u4 - 0.5 * u5,
+      10 * u3 - 15 * u4 + 6 * u5,
+      -4 * u3 + 7 * u4 - 3 * u5,
+      0.5 * u3 - u4 + 0.5 * u5,
+    ];
+  };
   if (order === 1)
     return (u: number): number[] => {
-      const u2: number = u * u;
-      const u3: number = u2 * u;
-      const u4: number = u3 * u;
-      return [
-        -30 * u2 + 60 * u3 - 30 * u4,
-        1 - 18 * u2 + 32 * u3 - 15 * u4,
-        u - 4.5 * u2 + 6 * u3 - 2.5 * u4,
-        30 * u2 - 60 * u3 + 30 * u4,
-        -12 * u2 + 28 * u3 - 15 * u4,
-        1.5 * u2 - 4 * u3 + 2.5 * u4,
-      ];
-    };
+    const u2: number = u * u;
+    const u3: number = u2 * u;
+    const u4: number = u3 * u;
+    return [
+      -30 * u2 + 60 * u3 - 30 * u4,
+      1 - 18 * u2 + 32 * u3 - 15 * u4,
+      u - 4.5 * u2 + 6 * u3 - 2.5 * u4,
+      30 * u2 - 60 * u3 + 30 * u4,
+      -12 * u2 + 28 * u3 - 15 * u4,
+      1.5 * u2 - 4 * u3 + 2.5 * u4,
+    ];
+  };
   return (u: number): number[] => {
     const u2: number = u * u;
     const u3: number = u2 * u;

@@ -1,5 +1,11 @@
+import type {
+  IAutoMovieHumanPostureRotation,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTurnHumanPosture,
+} from "@automovie/interface";
+
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
-import type { IAutoMovieHumanPostureRotation, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTurnHumanPosture } from "@automovie/interface";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { turnHumanPosture } from "./turnHumanPosture";
 
@@ -28,12 +34,12 @@ export function prepareHumanPosturePreparationTurned(
       return (
         rotation: IAutoMovieHumanPostureRotation,
       ): IHumanPosturePreparationPlaced => {
-        const posture: IAutoMovieMotionHumanPosture = {
-          ...placed.posture,
-          rotation,
-        };
-        return { posture, source, solved: resolve(posture) };
+      const posture: IAutoMovieMotionHumanPosture = {
+        ...placed.posture,
+        rotation,
       };
+      return { posture, source, solved: resolve(posture) };
+    };
     return (
       rotation: IAutoMovieHumanPostureRotation,
     ): IHumanPosturePreparationPlaced => {

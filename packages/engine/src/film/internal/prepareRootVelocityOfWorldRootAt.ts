@@ -3,6 +3,7 @@ import {
   IAutoMovieSceneNode,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
 

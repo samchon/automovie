@@ -37,19 +37,26 @@ export function prepareWardrobeFootArmRoom(
     obstacles.flatMap(({ index: other }) =>
       related[arm]?.[other] === true
         ? []
-        : [{
-            arm,
-            other,
-            distance: segments[arm]!.shapes.flatMap((first) =>
-              segments[other]!.shapes.map((second) =>
-                AutoMovieEnginePhysics.preparePhysicalShapePairDistance(first, second),
+        : [
+            {
+              arm,
+              other,
+              distance: segments[arm]!.shapes.flatMap((first) =>
+                segments[other]!.shapes.map((second) =>
+                  AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                    first,
+                    second,
+                  ),
+                ),
               ),
-            ),
-          }],
+            },
+          ],
     ),
   );
   return (bones) => {
-    const frames = new Map(place(bones).map(({ prepared, pose }) => [prepared, pose]));
+    const frames = new Map(
+      place(bones).map(({ prepared, pose }) => [prepared, pose]),
+    );
     let room: number = Infinity;
     for (const pair of pairs) {
       const arm = frames.get(pair.arm);

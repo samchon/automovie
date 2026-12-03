@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionProp } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { fixtureEntities } from "../../internal/fixtureEntities";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

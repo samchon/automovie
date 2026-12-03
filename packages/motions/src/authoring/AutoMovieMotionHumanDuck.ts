@@ -27,24 +27,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../compose/internal/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
+import { prepareHumanTrunkPoseCrouch } from "../compose/internal/prepareHumanTrunkPoseCrouch";
+import { prepareHumanTrunkPoseCrouched } from "../compose/internal/prepareHumanTrunkPoseCrouched";
+import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
-import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { prepareHumanCollidersPlaced } from "../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
-import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "../posture/internal/prepareHumanCollidersPlaced";
-import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../compose/internal/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
-import { prepareHumanTrunkPoseCrouch } from "../compose/internal/prepareHumanTrunkPoseCrouch";
-import { prepareHumanTrunkPoseCrouched } from "../compose/internal/prepareHumanTrunkPoseCrouched";
 
 /**
  * Lowers the head under an overhead edge (a lintel, a car's roof rail, a low
@@ -406,8 +406,8 @@ function sunk(
 ): IAutoMovieMotionHumanPreparedTrack[] {
   const resolve: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     AutoMovieMotionHumanPose.prepareResolve(context, context.entry.pose);
-  const poses: IAutoMoviePose[] = keys.map(
-    (key: IKey): IAutoMoviePose => resolve(key.posture),
+  const poses: IAutoMoviePose[] = keys.map((key: IKey): IAutoMoviePose =>
+    resolve(key.posture),
   );
   const root: IAutoMovieMotionHumanPreparedTrack = prepareHumanRootTrack({
     ...window,
@@ -491,9 +491,8 @@ function prepareClearance(
       body,
       HEAD,
       (segment: IAutoMovieMotionHumanColliders.ISegment): readonly Span[] =>
-        segment.shapes.map(
-          (shape: IAutoMoviePhysicalShape): Span =>
-            AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+        segment.shapes.map((shape: IAutoMoviePhysicalShape): Span =>
+          AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
         ),
     );
   const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
@@ -571,4 +570,3 @@ function flexion(bone: AutoMovieHumanoidBone): number {
     AutoMovieEngineKinematics.getConstraint(bone, null)?.flexion?.max ?? 0
   );
 }
-

@@ -294,7 +294,11 @@ export namespace AutoMovieMotionHumanGait {
           { target: "approach", window: "anytime", blend: "deliberate" },
           { target: "jump", window: "anytime", blend: 0.15 },
           { target: "look", window: { start: 1, end: 1 }, blend: "deliberate" },
-          { target: "gesture", window: { start: 1, end: 1 }, blend: "deliberate" },
+          {
+            target: "gesture",
+            window: { start: 1, end: 1 },
+            blend: "deliberate",
+          },
           { target: "rest", window: { start: 1, end: 1 }, blend: "deliberate" },
           { target: "sit", window: { start: 1, end: 1 }, blend: "deliberate" },
         ],

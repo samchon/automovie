@@ -3,12 +3,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanWalkFoot,
 } from "@automovie/interface";
-import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
+
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IWalkReachPelvis } from "./IWalkReachPelvis";
-import { walkReachWeight } from "./walkReachWeight";
-import { walkReachPivot as pivot } from "./walkReachPivot";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
+import { walkReachPivot as pivot } from "./walkReachPivot";
+import { walkReachWeight } from "./walkReachWeight";
 
 /*
  * Read the pelvis heading and stance pivots before any root or hip placement.

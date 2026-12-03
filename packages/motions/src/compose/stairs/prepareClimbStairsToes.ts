@@ -3,17 +3,18 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HUMAN_ARM_TRAJECTORY_STEP,
-} from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+
 import {
   prepareHumanSampledTracks,
 } from "../../posture/internal/prepareHumanSampledTracks";
+import {
+  HUMAN_ARM_TRAJECTORY_STEP,
+} from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { walkLegDorsal } from "../locomotion/walkLegDorsal";
 import type { IClimbStairsFeetFoot } from "./IClimbStairsFeetFoot";
 import type { IClimbStairsRockerFoot } from "./IClimbStairsRockerFoot";
-import { walkLegDorsal } from "../locomotion/walkLegDorsal";
-import type { IClimbStairsToesScope } from "./IClimbStairsToesScope";
 import type { IClimbStairsToesFrame } from "./IClimbStairsToesFrame";
+import type { IClimbStairsToesScope } from "./IClimbStairsToesScope";
 
 /*
  * A stair climb's toe extension at each second: as the other foot takes the

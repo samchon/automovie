@@ -26,8 +26,8 @@ import {
 import { AutoMovieMotionHumanRefusal } from "../law";
 import { AutoMovieMotionHumanCourt } from "./AutoMovieMotionHumanCourt";
 import type { IStrideSportBallThrow } from "./internal/IStrideSportBallThrow";
-import { prepareStrideSportBallThrow } from "./internal/prepareStrideSportBallThrow";
 import type { IStyledSportBallThrow } from "./internal/IStyledSportBallThrow";
+import { prepareStrideSportBallThrow } from "./internal/prepareStrideSportBallThrow";
 import { prepareStyledSportBallThrow } from "./internal/prepareStyledSportBallThrow";
 
 /** Standing can take over the delivery once the ball leaves. */
@@ -101,7 +101,11 @@ export namespace AutoMovieMotionHumanThrowing {
     if (ball === undefined)
       AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
     else {
-      AutoMovieMotionHumanEntry.held(context, { prop: ball, side, axis: "ball" });
+      AutoMovieMotionHumanEntry.held(context, {
+        prop: ball,
+        side,
+        axis: "ball",
+      });
       if (AutoMovieMotionHumanEntry.holding(context, ball).length > 1)
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",

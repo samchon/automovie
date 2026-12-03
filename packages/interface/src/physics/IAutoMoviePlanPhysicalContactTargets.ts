@@ -20,23 +20,33 @@ export namespace IAutoMoviePlanPhysicalContactTargets {
    * successful contact.
    */
   export interface IInput {
-    /** Source scene identity. */ body: string;
-    /** Exact source and receiver profiles. */ profiles: Readonly<
+    /** Source scene identity. */
+    body: string;
+    /** Exact source and receiver profiles. */
+    profiles: Readonly<
       Record<string, IAutoMoviePhysicalProfile>
     >;
-    /** Authored motor placements, borrowed without mutation. */ targets: IAutoMoviePoses;
-    /** One simultaneous actual scene snapshot. */ actual: Readonly<
+    /** Authored motor placements, borrowed without mutation. */
+    targets: IAutoMoviePoses;
+    /** One simultaneous actual scene snapshot. */
+    actual: Readonly<
       Record<string, IAutoMoviePoses>
     >;
-    /** Explicit relationships for this cached interval. */ bindings: readonly IAutoMoviePhysicalContactBinding[];
+    /** Explicit relationships for this cached interval. */
+    bindings: readonly IAutoMoviePhysicalContactBinding[];
     /**
      * Candidate-relative projection corridors, sharing the admitted
      * relationship budgets.
-     */ pointBounds?: readonly IAutoMoviePhysicalPointBound[];
-    /** Profile-wide collision avoidance without anatomical selectors. */ selfAvoidance?: IInputSelfAvoidance;
-    /** Original XYZ endpoints and optional provider-owned support patches. */ supports?: readonly IAutoMoviePhysicalContactSupportRows.ISupport[];
-    /** Initialized no-dynamics convex queries. */ geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
-    /** World floor lower bound in metres. */ floor: number;
+     */
+    pointBounds?: readonly IAutoMoviePhysicalPointBound[];
+    /** Profile-wide collision avoidance without anatomical selectors. */
+    selfAvoidance?: IInputSelfAvoidance;
+    /** Original XYZ endpoints and optional provider-owned support patches. */
+    supports?: readonly IAutoMoviePhysicalContactSupportRows.ISupport[];
+    /** Initialized no-dynamics convex queries. */
+    geometry: IAutoMoviePreparePhysicalGeometry.IQueries;
+    /** World floor lower bound in metres. */
+    floor: number;
   }
 
   /** The selfAvoidance object of {@link IInput}. */

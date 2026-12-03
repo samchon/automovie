@@ -14,14 +14,14 @@ import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
 import { HUMAN_TARGET_GRID_NUDGE } from "./HUMAN_TARGET_GRID_NUDGE";
-import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
+import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
+import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 import { humanVariationDrawBasis } from "./humanVariationDrawBasis";
+import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
+import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
 import { prepareHumanVariationDrawCell } from "./prepareHumanVariationDrawCell";
 import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
-import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
-import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
-import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 
 /*
  * The seeded offset of a place of the air: where a hand arrives within what its
@@ -95,18 +95,16 @@ export function prepareVaryHumanVariationPlace(
     source.series(key),
   );
   return (record, travel) => {
-  const miss: number =
-    travel === undefined
-      ? 0
-      : scatter(travel.distance, travel.duration) / arm;
-  const spreads: number[] = [
+    const miss: number =
+    travel === undefined ? 0 : scatter(travel.distance, travel.duration) / arm;
+    const spreads: number[] = [
     1,
     HUMAN_VARIATION_ACROSS,
     HUMAN_VARIATION_ACROSS,
   ].map(
     (a: number): number => variation * Math.hypot(intent, a * miss),
   );
-  const axes: IAutoMovieVector3[] = humanVariationDrawBasis({
+    const axes: IAutoMovieVector3[] = humanVariationDrawBasis({
     x: travel?.direction?.out ?? 0,
     y: travel?.direction?.up ?? 0,
     z:
@@ -114,7 +112,7 @@ export function prepareVaryHumanVariationPlace(
   });
   // Each axis's bound in arm lengths: out, up, forward. A place on the
   // floor has no room upward or downward.
-  const bounds: IAutoMovieVector3 = {
+    const bounds: IAutoMovieVector3 = {
     x:
       (lateralCell(sign * (record.lateral ?? 0)) * m.shoulderHalfWidth) / arm,
     y:
@@ -123,11 +121,11 @@ export function prepareVaryHumanVariationPlace(
   };
   // Each axis's own factor: 1 while the offset at `TRUNCATE` fits its
   // bound, the share that fits otherwise, and 0 with no room.
-  function fit(reach: number, bound: number): number {
-    const room: number = Math.min(HUMAN_TARGET_GRID_NUDGE, bound);
-    return room <= 0 ? 0 : reach > room ? room / reach : 1;
-  }
-  const reach: IAutoMovieVector3 = axes.reduce(
+    function fit(reach: number, bound: number): number {
+      const room: number = Math.min(HUMAN_TARGET_GRID_NUDGE, bound);
+      return room <= 0 ? 0 : reach > room ? room / reach : 1;
+    }
+    const reach: IAutoMovieVector3 = axes.reduce(
     (
       sum: IAutoMovieVector3,
       e: IAutoMovieVector3,
@@ -139,20 +137,20 @@ export function prepareVaryHumanVariationPlace(
     }),
     { x: 0, y: 0, z: 0 },
   );
-  const drawn: IAutoMovieVector3 = axes.reduce(
-    (sum: IAutoMovieVector3, e: IAutoMovieVector3, i: number) =>
-      AutoMovieEngineVector3.add(
-        sum,
-        AutoMovieEngineVector3.scale(e, spreads[i]! * z[i]!),
-      ),
-    { x: 0, y: 0, z: 0 },
-  );
-  const offset: IAutoMovieVector3 = {
-    x: drawn.x * fit(HUMAN_VARIATION_DRAW_TRUNCATE * reach.x, bounds.x),
-    y: drawn.y * fit(HUMAN_VARIATION_DRAW_TRUNCATE * reach.y, bounds.y),
-    z: drawn.z * fit(HUMAN_VARIATION_DRAW_TRUNCATE * reach.z, bounds.z),
-  };
-  return {
+    const drawn: IAutoMovieVector3 = axes.reduce(
+      (sum: IAutoMovieVector3, e: IAutoMovieVector3, i: number) =>
+        AutoMovieEngineVector3.add(
+          sum,
+          AutoMovieEngineVector3.scale(e, spreads[i]! * z[i]!),
+        ),
+      { x: 0, y: 0, z: 0 },
+    );
+    const offset: IAutoMovieVector3 = {
+      x: drawn.x * fit(HUMAN_VARIATION_DRAW_TRUNCATE * reach.x, bounds.x),
+      y: drawn.y * fit(HUMAN_VARIATION_DRAW_TRUNCATE * reach.y, bounds.y),
+      z: drawn.z * fit(HUMAN_VARIATION_DRAW_TRUNCATE * reach.z, bounds.z),
+    };
+    return {
     ...record,
     height: record.height + (offset.y * arm) / m.stature,
     range: record.range + offset.z,

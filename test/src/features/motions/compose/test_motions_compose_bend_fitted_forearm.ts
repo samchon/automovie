@@ -14,8 +14,8 @@ import type {
 import { AutoMovieMotionHumanPose } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanBendSearchStrained } from "../../../../../packages/motions/src/compose/internal/humanBendSearchStrained";
 import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchCandidate";
+import { humanBendSearchStrained } from "../../../../../packages/motions/src/compose/internal/humanBendSearchStrained";
 import { prepareSearchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/prepareSearchHumanBendSearch";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -96,10 +96,7 @@ export async function test_motions_compose_bend_fitted_forearm(): Promise<void> 
     "the fitted forearm is the forearm the search read",
     worst <= 1e-6,
   );
-  TestValidator.predicate(
-    "the grid holds places the fit takes",
-    compared > 0,
-  );
+  TestValidator.predicate("the grid holds places the fit takes", compared > 0);
 }
 
 /** Wrist offsets from the right shoulder, world metres. */

@@ -16,9 +16,9 @@ import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { PoseResolutionSnapshot } from "./PoseResolutionSnapshot";
+import { composePoseFrames } from "./composePoseFrames";
 import { prepareAdmitPreparedAngles } from "./prepareAdmitPreparedAngles";
 import { prepareAdmitPreparedJoint } from "./prepareAdmitPreparedJoint";
-import { composePoseFrames } from "./composePoseFrames";
 import { prepareJointConvention } from "./prepareJointConvention";
 import { prepareWriteArticulation } from "./prepareWriteArticulation";
 

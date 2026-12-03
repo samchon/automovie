@@ -50,8 +50,9 @@ export namespace AutoMovieMotionRail {
   }
 
   /** A train's poses on one clock, read together in consist order. */
-  export interface IConsist<Link extends string>
-    extends Pick<IAutoMovieMotionEntityPlan<Link>, "start" | "end" | "instants"> {
+  export interface IConsist<
+    Link extends string,
+  > extends Pick<IAutoMovieMotionEntityPlan<Link>, "start" | "end" | "instants"> {
     /** The cars, ordered exactly as in the call to `train`. */
     entities: readonly IAutoMovieEntity<Link>[];
 

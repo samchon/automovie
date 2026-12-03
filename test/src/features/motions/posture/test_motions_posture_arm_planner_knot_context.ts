@@ -1,11 +1,11 @@
 import { TestValidator } from "@nestia/e2e";
 
+import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { HumanArmTrajectoryStretch } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryStretch";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryStretch } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryStretch";
 import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
 
 /**
@@ -27,7 +27,10 @@ export function test_motions_posture_arm_planner_knot_context(): void {
   const fixture = syntheticArmPath(grid);
   const arm = fixture.problem.arms[0]!;
   const site = fixture.site(arm.rest);
-  const displaced = { ...site, point: { ...site.point, z: site.point.z + 0.04 } };
+  const displaced = {
+    ...site,
+    point: { ...site.point, z: site.point.z + 0.04 },
+  };
   const sites = [undefined, undefined, site, site, displaced, site];
   const reading: HumanArmTrajectoryStretch.Reading = (times) => {
     const indices = times.map((time) => grid.indexOf(time));
@@ -48,9 +51,11 @@ export function test_motions_posture_arm_planner_knot_context(): void {
     fine: contextOf(reading(grid)),
   };
   const knots = HumanArmTrajectoryStretch.prepareSnap(grid)([0.51, 0.98]);
-  TestValidator.equals("knots snap to the selected frame indices", knots, [
-    0, 2, 4, 5,
-  ]);
+  TestValidator.equals(
+    "knots snap to the selected frame indices",
+    knots,
+    [0, 2, 4, 5],
+  );
   const on = HumanArmTrajectoryStretch.on(whole, knots);
   TestValidator.predicate(
     "the knot context reuses the selected frames",

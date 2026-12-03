@@ -1,4 +1,8 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineMath, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineMath,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -47,13 +51,13 @@ export namespace AutoMovieHumanF1NativeRootLevel {
             input.loop.sense * input.loop.semi.phaseRadians * Math.sin(c),
           ),
         );
-        derivatives.push(AutoMovieEngineSolidVector.dot(field.gradient(points[k]!), ray));
+        derivatives.push(
+          AutoMovieEngineSolidVector.dot(field.gradient(points[k]!), ray),
+        );
         unavailable.push(null);
       } catch (error: unknown) {
         derivatives.push(null);
-        unavailable.push(
-          error instanceof Error ? error.message : String(error),
-        );
+        unavailable.push(error instanceof Error ? error.message : String(error));
       }
     });
     return { metric, levels, derivatives, unavailable };
@@ -149,7 +153,11 @@ export namespace AutoMovieHumanF1NativeRootLevel {
       };
       try {
         function at(q: number): [number, number] {
-          return AutoMovieEngineConstruction.constructionPortAddress(oldLoop, c, q);
+          return AutoMovieEngineConstruction.constructionPortAddress(
+            oldLoop,
+            c,
+            q,
+          );
         }
         function value(q: number, stage: string): number {
           observation.stage = stage;
@@ -172,7 +180,11 @@ export namespace AutoMovieHumanF1NativeRootLevel {
         if (footprint !== undefined) {
           const q: number = footprint.shape?.[k] ?? 1;
           const address: [number, number] =
-            AutoMovieEngineConstruction.constructionPortAddress(footprint, c, q);
+            AutoMovieEngineConstruction.constructionPortAddress(
+              footprint,
+              c,
+              q,
+            );
           const jet: IAutoMovieSolidSurface.IJet = reader.jet(...address);
           const ray: V = AutoMovieEngineSolidVector.add(
             AutoMovieEngineSolidVector.scale(jet.u, ds),

@@ -14,36 +14,37 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMoviePose,
-  IAutoMovieSwivelSeed,
   IAutoMovieSkeletonPoseResolution,
+  IAutoMovieSwivelSeed,
 } from "@automovie/interface";
+
+import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
 import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import {
   prepareSwingHumanArmTrajectory,
 } from "../../posture/internal/prepareSwingHumanArmTrajectory";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
-import { prepareSupportInterval } from "./prepareSupportInterval";
-import { prepareSupportStationInterval } from "./prepareSupportStationInterval";
-import { supportBalance } from "./supportBalance";
-import { prepareSupportHeldSocket } from "./prepareSupportHeldSocket";
-import { prepareSupportLimbSeed } from "./prepareSupportLimbSeed";
-import { supportWindows } from "./supportWindows";
-import { supportTrajectoryCarried } from "./supportTrajectoryCarried";
-import { supportTrajectoryBearings } from "./supportTrajectoryBearings";
-import { prepareSupportTrajectoryApply } from "./prepareSupportTrajectoryApply";
-import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
-import { type ISupportTrajectoryLeg } from "./ISupportTrajectoryLeg";
-import { type SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
-import { type ISupportTrajectoryBearings } from "./ISupportTrajectoryBearings";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
-import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
-import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
 import type { ISupportInterval } from "./ISupportInterval";
+import type { ISupportPlanKey } from "./ISupportPlanKey";
+import { type ISupportTrajectoryBearings } from "./ISupportTrajectoryBearings";
+import { type ISupportTrajectoryLeg } from "./ISupportTrajectoryLeg";
+import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
+import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
 import type { SupportHelperFollow } from "./SupportHelperFollow";
 import type { SupportHelperRead } from "./SupportHelperRead";
-import type { ISupportPlanKey } from "./ISupportPlanKey";
+import { type SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
+import { prepareSupportHeldSocket } from "./prepareSupportHeldSocket";
+import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
+import { prepareSupportInterval } from "./prepareSupportInterval";
+import { prepareSupportLimbSeed } from "./prepareSupportLimbSeed";
+import { prepareSupportStationInterval } from "./prepareSupportStationInterval";
+import { prepareSupportTrajectoryApply } from "./prepareSupportTrajectoryApply";
+import { supportBalance } from "./supportBalance";
+import { supportTrajectoryBearings } from "./supportTrajectoryBearings";
+import { supportTrajectoryCarried } from "./supportTrajectoryCarried";
+import { supportWindows } from "./supportWindows";
 
 /*
  * Build the plan from solved keys.
@@ -135,9 +136,10 @@ export function supportPlan(
   const rightSeed: ReturnType<typeof prepareSupportLimbSeed> =
     prepareSupportLimbSeed(body, "rightLeg");
   const poses: readonly (IAutoMoviePose | undefined)[] = keys.map(
-    (key, index) => key.legs.length > 0 || (keys[index + 1]?.legs.length ?? 0) > 0
-      ? resolve(key.posture).pose
-      : undefined,
+    (key, index) =>
+      key.legs.length > 0 || (keys[index + 1]?.legs.length ?? 0) > 0
+        ? resolve(key.posture).pose
+        : undefined,
   );
   const swung: SupportTrajectoryWrite[] = spans.map(
     ({ a, b }: ISpan, index: number): SupportTrajectoryWrite => {
@@ -302,7 +304,11 @@ export function supportPlan(
             (!right && channel === "rightArm"),
         );
       return (t, projection): IAutoMovieMotionHumanPosture => {
-        const carried: IAutoMovieMotionHumanPosture = interval(t, followAt, projection);
+        const carried: IAutoMovieMotionHumanPosture = interval(
+          t,
+          followAt,
+          projection,
+        );
         return swings ? swing(carried, undefined, arms?.(t)) : carried;
       };
     };

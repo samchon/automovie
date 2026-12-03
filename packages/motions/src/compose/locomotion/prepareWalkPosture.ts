@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -6,28 +7,28 @@ import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStandUpright,
+  IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
-import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
-import { standAbduction } from "./standAbduction";
-import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
+
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanTrunkPoseIncline } from "../internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
 import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
-import type { IWalkStepFootFlight } from "./IWalkStepFootFlight";
-import type { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";
-import { WALK_REACH_SIDES } from "./WALK_REACH_SIDES";
-import { type IWalkReachGround } from "./IWalkReachGround";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IWalkPostureSettled } from "./IWalkPostureSettled";
-import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
 import type { IWalkPostureReached } from "./IWalkPostureReached";
+import type { IWalkPostureSettled } from "./IWalkPostureSettled";
+import { type IWalkReachGround } from "./IWalkReachGround";
+import type { IWalkStepFootFlight } from "./IWalkStepFootFlight";
+import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
+import { WALK_REACH_SIDES } from "./WALK_REACH_SIDES";
+import type { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";
+import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
+import { standAbduction } from "./standAbduction";
 
 /*
  * Prepare one stepping take's standing alignment and assemble its posture
@@ -124,48 +125,48 @@ export function prepareWalkPosture(
             0,
             -WALK_POSTURE_PELVIS * swing,
           ],
-      };
-      if (swinging) {
+        };
+        if (swinging) {
         // The arms hang their standing clearance out from the body plus the
         // pelvis's tilt: the trunk tilts with the pelvis while the planted feet
         // hold the legs, so a stance thigh swings out toward the hanging hand by
         // up to that angle about its hip. The tilt, the authored abduction and
         // the gait's elbow come in and go with the gait, so a walk leaves and
         // joins the relaxed standing arms.
-        const held: number =
+          const held: number =
           abduction + (WALK_POSTURE_PELVIS + elbows) * amount;
-        const elbow: number = bent + (gait.arms.elbow - bent) * amount;
-        joints.leftUpperArm = [-shoulder * swing, held, 0];
-        joints.rightUpperArm = [shoulder * swing, held, 0];
-        joints.leftLowerArm = [elbow - swung * swing, 0, 0];
-        joints.rightLowerArm = [elbow + swung * swing, 0, 0];
-      } else {
-        if (shapesLeft) Object.assign(joints, leftShape);
-        if (shapesRight) Object.assign(joints, rightShape);
-      }
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-      let worn: IAutoMovieMotionHumanPosture["joints"] = joints;
-      for (const side of legs) {
-        const left: boolean = side === "left";
-        const flight: IWalkStepFootFlight | undefined = (
+          const elbow: number = bent + (gait.arms.elbow - bent) * amount;
+          joints.leftUpperArm = [-shoulder * swing, held, 0];
+          joints.rightUpperArm = [shoulder * swing, held, 0];
+          joints.leftLowerArm = [elbow - swung * swing, 0, 0];
+          joints.rightLowerArm = [elbow + swung * swing, 0, 0];
+        } else {
+          if (shapesLeft) Object.assign(joints, leftShape);
+          if (shapesRight) Object.assign(joints, rightShape);
+        }
+        const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+        let worn: IAutoMovieMotionHumanPosture["joints"] = joints;
+        for (const side of legs) {
+          const left: boolean = side === "left";
+          const flight: IWalkStepFootFlight | undefined = (
           left ? feet.left : feet.right
         ).swing;
-        const goal: IAutoMovieHumanLimbGoal = (left ? leftLeg : rightLeg)(
-          settled,
-          left ? reached.left : reached.right,
-        );
-        const worked: ReturnType<ReturnType<typeof prepareWalkSwingSeams>> =
+          const goal: IAutoMovieHumanLimbGoal = (left ? leftLeg : rightLeg)(
+            settled,
+            left ? reached.left : reached.right,
+          );
+          const worked: ReturnType<ReturnType<typeof prepareWalkSwingSeams>> =
           flight !== undefined && adjust !== undefined
             ? adjust(side, flight, goal, worn)
             : { goal, joints: worn };
-        worn = worked.joints;
-        if (left) limbs.leftLeg = worked.goal;
-        else limbs.rightLeg = worked.goal;
-      }
-      return pivot(
-        { root, yaw, pitch: 0, roll: 0, joints: worn, limbs },
-        tilt(t, inclined.pitch),
-      );
+          worn = worked.joints;
+          if (left) limbs.leftLeg = worked.goal;
+          else limbs.rightLeg = worked.goal;
+        }
+        return pivot(
+          { root, yaw, pitch: 0, roll: 0, joints: worn, limbs },
+          tilt(t, inclined.pitch),
+        );
       };
     };
   }

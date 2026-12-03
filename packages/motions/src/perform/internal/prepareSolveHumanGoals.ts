@@ -11,9 +11,9 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
 
 /*
  * Solve a posture's limb and digit goals on the body as its joints place it: an
@@ -34,7 +34,10 @@ export function prepareSolveHumanGoals(
   );
   const pose: ReturnType<typeof preparePosed> = preparePosed(body);
   const fit: ReturnType<typeof prepareFitHumanPosture> =
-    prepareFitHumanPosture(body, undefined, { assembled: true, ownedPairJoints });
+    prepareFitHumanPosture(body, undefined, {
+      assembled: true,
+      ownedPairJoints,
+    });
   return (
     props: prepareSolveHumanGoals.IProps,
   ): prepareSolveHumanGoals.ISolved => {

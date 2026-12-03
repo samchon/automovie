@@ -6,15 +6,15 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
-import { prepareFixedSeatGrounded } from "./prepareFixedSeatGrounded";
 import type { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
+import { prepareFixedSeatGrounded } from "./prepareFixedSeatGrounded";
 import type { prepareFixedSeatWorkingPostures } from "./prepareFixedSeatWorkingPostures";
 
 /*
@@ -48,7 +48,6 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
    * The same selected posture and carrier frame for a composed ride action.
    */
   readonly postureWithFrame: Frame;
-
 
   constructor(
     plan: IAutoMovieMotionHumanActionPlan,
@@ -163,7 +162,6 @@ export namespace WorkingSeatRidePlan {
      * Select a posture with the carrier frame that placed it.
      */
     postureWithFrame: Frame;
-
 
   }
 

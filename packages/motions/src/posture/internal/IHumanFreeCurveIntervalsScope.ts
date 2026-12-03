@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
+
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
+import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 
 /*
  * What a free-leg curve's knots toward one end are solved from.

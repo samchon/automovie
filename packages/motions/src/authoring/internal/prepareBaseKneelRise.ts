@@ -24,11 +24,11 @@ import type {
 } from "@automovie/interface";
 
 import { floorEntry } from "../../compose/floor/floorEntry";
+import { kneel } from "../../compose/floor/kneel";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { kneel } from "../../compose/floor/kneel";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
@@ -156,7 +156,7 @@ export function prepareBaseKneelRise<Instant extends string>(
   // window to reverse. It still plants on its original ground when standing.
   for (const part of ["leftFoot", "rightFoot"] as const) {
     if (remapped.some((window) =>
-      window.part === part && window.kind === "plant" && window.end === 1
+      window.part === part && window.kind === "plant" && window.end === 1,
     )) continue;
     const foot = retained.find(
       (window) => window.part === part && window.kind === "plant",
@@ -282,17 +282,24 @@ function prepareEnteredDescent(
     },
   };
   const plan: IHumanPlan = planHumanAction(
-    kneel.plan({
-      ...reference,
-      params: { kind: "one", knee: lead, hold, rise: false },
-    }, "free"),
+    kneel.plan(
+      {
+        ...reference,
+        params: { kind: "one", knee: lead, hold, rise: false },
+      },
+      "free",
+    ),
     reference,
   );
   return { ...prepareHumanPlan(plan), end: plan.end, interrupts: {} };
 
   function foot(side: AutoMovieHumanSide): IAutoMovieMotionHumanEntryState.IFoot {
     const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-    return { ...entry.feet[side], ankle: bone.worldPosition, rotation: bone.worldRotation };
+    return {
+      ...entry.feet[side],
+      ankle: bone.worldPosition,
+      rotation: bone.worldRotation,
+    };
   }
 }
 
@@ -334,5 +341,9 @@ function unavailable(reason: string): AutoMovieMotionHumanRefusal {
 }
 
 const ENTRY_BONES: readonly AutoMovieHumanoidBone[] = [
-  "hips", "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot",
+  "hips",
+  "leftLowerLeg",
+  "rightLowerLeg",
+  "leftFoot",
+  "rightFoot",
 ];

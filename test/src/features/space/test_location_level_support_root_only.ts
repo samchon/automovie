@@ -133,5 +133,9 @@ export function test_location_level_support_root_only(): void {
         vclose(value.position, { x, y: 0, z: 0 }),
     );
   }
-  TestValidator.equals("no joint lists are read for root support", jointReads, 0);
+  TestValidator.equals(
+    "no joint lists are read for root support",
+    jointReads,
+    0,
+  );
 }

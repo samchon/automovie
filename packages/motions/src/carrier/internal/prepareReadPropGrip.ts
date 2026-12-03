@@ -43,7 +43,11 @@ export function prepareReadPropGrip(
       reason: `${on} has no point named ${id}`,
       fix: "name one of the prop's points",
     });
-  const target: IAutoMovieMotionTarget = { kind: "prop", subject: on, point: id };
+  const target: IAutoMovieMotionTarget = {
+    kind: "prop",
+    subject: on,
+    point: id,
+  };
   const affordance: IAutoMovieAffordance | undefined =
     support.prop.affordances?.find(
       (item: IAutoMovieAffordance): boolean => item.id === id,

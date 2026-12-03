@@ -13,28 +13,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSolveHumanArmDifferentialStep } from "../../posture/internal/prepareSolveHumanArmDifferentialStep";
 import { HUMAN_ARM_DIMENSIONS } from "../../posture/internal/HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_ELBOW_PROBE } from "../../posture/internal/HUMAN_ARM_ELBOW_PROBE";
 import { HUMAN_ARM_TIP_PROBE } from "../../posture/internal/HUMAN_ARM_TIP_PROBE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_WRIST_PROBE } from "../../posture/internal/HUMAN_ARM_WRIST_PROBE";
+import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
+import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
 import { prepareDecodeHumanArm } from "../../posture/internal/prepareDecodeHumanArm";
 import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";
-import { preparePlaceHumanArm } from "../../posture/internal/preparePlaceHumanArm";
 import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetup";
-import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
-import { prepareMotionIntervalProgress } from "./prepareMotionIntervalProgress";
-import {
-  prepareHumanArmTrajectoryInvalid,
-} from "../../posture/internal/prepareHumanArmTrajectoryInvalid";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmObservationMoved } from "./prepareHumanArmObservationMoved";
-import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
-import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../posture/internal/prepareHumanArmTrajectoryContext";
+import {
+  prepareHumanArmTrajectoryInvalid,
+} from "../../posture/internal/prepareHumanArmTrajectoryInvalid";
+import { preparePlaceHumanArm } from "../../posture/internal/preparePlaceHumanArm";
+import { prepareSolveHumanArmDifferentialStep } from "../../posture/internal/prepareSolveHumanArmDifferentialStep";
+import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
+import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
+import { prepareHumanArmObservationMoved } from "./prepareHumanArmObservationMoved";
+import { prepareMotionIntervalProgress } from "./prepareMotionIntervalProgress";
 
 /*
  * A planned arm that follows a person who moves: the feed-forward plan
@@ -207,11 +207,7 @@ function prepareFrame(
         settled: t >= relax,
         planned: undefined,
       };
-    const posture: IAutoMovieMotionHumanPosture = before(
-      t,
-      undefined,
-      project,
-    );
+    const posture: IAutoMovieMotionHumanPosture = before(t, undefined, project);
     const here: number[] = planned(t);
     const there: readonly number[] =
       previousFrame.planned ?? planned(previousFrame.time);

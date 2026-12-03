@@ -111,9 +111,11 @@ export function test_render_scene_fluid_surface_spray_bounds(): void {
     native.setAttribute(
       "position",
       new THREE.Float32BufferAttribute(
-        sample.particles.flatMap(
-          ({ position }): number[] => [position.x, position.y, position.z],
-        ),
+        sample.particles.flatMap(({ position }): number[] => [
+          position.x,
+          position.y,
+          position.z,
+        ]),
         3,
       ),
     );

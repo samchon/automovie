@@ -39,26 +39,26 @@ import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareAssembleHumanPosture,
-} from "../posture/internal/prepareAssembleHumanPosture";
-import { prepareFitHumanLimb } from "../posture/internal/prepareFitHumanLimb";
-import { HUMAN_POSTURE_LIMBS } from "../posture/internal/HUMAN_POSTURE_LIMBS";
-import { humanFrameScope } from "./internal/humanFrameScope";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareLayPreparedLimb } from "../perform/internal/prepareLayPreparedLimb";
 import { prepareReadPosedLimb } from "../perform/internal/prepareReadPosedLimb";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
+import { HUMAN_POSTURE_LIMBS } from "../posture/internal/HUMAN_POSTURE_LIMBS";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import {
+  prepareAssembleHumanPosture,
+} from "../posture/internal/prepareAssembleHumanPosture";
+import { prepareFitHumanLimb } from "../posture/internal/prepareFitHumanLimb";
 import { prepareHumanSeededKnots } from "../posture/internal/prepareHumanSeededKnots";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
+import { humanFrameScope } from "./internal/humanFrameScope";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareHumanLimbBeneath } from "./internal/prepareHumanLimbBeneath";
 import { prepareHumanNaturalBend } from "./internal/prepareHumanNaturalBend";
-import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
 /**
  * Aligns an authored motion to a target that may move, over a window, without
@@ -548,7 +548,10 @@ export namespace AutoMovieMotionHumanWarp {
       const { pose, bones, frame, point: now }: IEffectorWarpSample = source(t);
       const origin: IAutoMovieResolvedBone = bones[effectorIndex]!;
       const offset: IAutoMovieVector3 = shift(t, now);
-      const desired: IAutoMovieVector3 = AutoMovieEngineVector3.add(now, offset);
+      const desired: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        now,
+        offset,
+      );
       const relative: (
         world: IAutoMovieRigidTransform,
       ) => IAutoMovieRigidTransform = frame === undefined
@@ -561,7 +564,7 @@ export namespace AutoMovieMotionHumanWarp {
       const moving: boolean = AutoMovieEngineVector3.length(offset) > FIT_TOLERANCE;
       const elbow: IAutoMovieVector3 = bones[lowerIndex]!.worldPosition;
       const bend: IAutoMovieVector3 = moving
-        ? natural(wrist) ?? AutoMovieEngineVector3.add(elbow, offset)
+        ? (natural(wrist) ?? AutoMovieEngineVector3.add(elbow, offset))
         : elbow;
       const goal: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion } = {
         point: wrist,
@@ -634,7 +637,9 @@ export namespace AutoMovieMotionHumanWarp {
           command: "AutoMovieMotionHumanWarp.effector",
         });
         const fitted: IAutoMovieSeededChainFit = fit(pose, next, []);
-        const closed: IAutoMovieResolvedBone = posed(fitted.pose)[effectorIndex]!;
+        const closed: IAutoMovieResolvedBone = posed(
+          fitted.pose,
+        )[effectorIndex]!;
         const miss: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           desired,
           pointOf(closed),

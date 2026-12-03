@@ -1,7 +1,8 @@
+import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
+
 import { AutoMovieHumanConicSection } from "../AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Joints } from "../AutoMovieHumanF1Joints";
 import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
-import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
 /*
  * f1's finger.thumb tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -62,5 +63,5 @@ export const AutoMovieHumanF1FingerThumb: IAutoMovieHumanConicLoft.IFamily = {
   // meet): with one taper for the whole section the cap left the wall on the nail's side falling 0.12 mm a millimetre toward the tip where
   // the wall rises 0.02, and on the pad 0.27 against the wall's 0.41 (secants over the last span), a turn of 8 degrees on each. The tip's
   // flat end in `hand.front` is not this: it stayed with `own`, where the path runs 2.97 mm under the nail's side and 6.86 mm over the pad.
-  tips: [null, {from: 92, tip: 95.63, own: true}],
+  tips: [null, { from: 92, tip: 95.63, own: true }],
 };

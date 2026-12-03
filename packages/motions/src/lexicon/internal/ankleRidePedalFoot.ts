@@ -88,82 +88,82 @@ export namespace ankleRidePedalFoot {
       hip: IAutoMovieVector3,
       level: IAutoMovieQuaternion,
     ): ITurn => {
-    const rotation: IAutoMovieQuaternion = goal.rotation ?? level;
+      const rotation: IAutoMovieQuaternion = goal.rotation ?? level;
 
     // A foot on a pedal bears on its ball, whether or not its goal says what
     // it turns about.
-    const contact: IAutoMovieVector3 = goal.contact ?? footBall;
-    const w: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      rotation,
-      contact,
-    );
-    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(goal.point, w);
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
-    );
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ball, hip);
-    const aw: number = AutoMovieEngineVector3.dot(across, w);
-    const da: number = AutoMovieEngineVector3.dot(d, across);
-    const P: number = AutoMovieEngineVector3.dot(d, w) - da * aw;
-    const Q: number = AutoMovieEngineVector3.dot(
-      d,
-      AutoMovieEngineVector3.cross(across, w),
-    );
-    const K: number =
+      const contact: IAutoMovieVector3 = goal.contact ?? footBall;
+      const w: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        contact,
+      );
+      const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(goal.point, w);
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
+      );
+      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ball, hip);
+      const aw: number = AutoMovieEngineVector3.dot(across, w);
+      const da: number = AutoMovieEngineVector3.dot(d, across);
+      const P: number = AutoMovieEngineVector3.dot(d, w) - da * aw;
+      const Q: number = AutoMovieEngineVector3.dot(
+        d,
+        AutoMovieEngineVector3.cross(across, w),
+      );
+      const K: number =
       AutoMovieEngineVector3.dot(d, d) +
       AutoMovieEngineVector3.dot(w, w) -
       2 * da * aw;
     // The squared hip-to-ankle distance after a turn of `t` radians toward
     // the shortening side.
-    const sign: number = Q > 0 ? 1 : -1;
-    const q: number = Math.abs(Q);
-    function squared(t: number): number {
-      return K - 2 * (P * Math.cos(t) + q * Math.sin(t));
-    }
-    function result(degrees: number): ITurn {
-      const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle(across)(degrees),
-        rotation,
-      );
-      const distance: number = Math.sqrt(
-        Math.max(0, squared((Math.abs(degrees) * Math.PI) / 180)),
-      );
-      return {
-        degrees,
-        placement: {
-          point: AutoMovieEngineVector3.subtract(
-            ball,
-            AutoMovieEngineQuaternion.rotateVector(turned, contact),
-          ),
-          rotation: turned,
-          contact,
-        },
-        shortfall: Math.max(0, distance - length),
-        distance,
-        length,
-        reach,
-      };
-    }
-    if (squared(0) <= reach2) {
-      const distance: number = Math.sqrt(Math.max(0, squared(0)));
-      return {
-        degrees: 0,
-        placement: { point: goal.point, rotation, contact },
-        shortfall: Math.max(0, distance - length),
-        distance,
-        length,
-        reach,
-      };
-    }
-    if (squared(most) > reach2) return result(sign * ankling);
+      const sign: number = Q > 0 ? 1 : -1;
+      const q: number = Math.abs(Q);
+      function squared(t: number): number {
+        return K - 2 * (P * Math.cos(t) + q * Math.sin(t));
+      }
+      function result(degrees: number): ITurn {
+        const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.prepareAxisAngle(across)(degrees),
+          rotation,
+        );
+        const distance: number = Math.sqrt(
+          Math.max(0, squared((Math.abs(degrees) * Math.PI) / 180)),
+        );
+        return {
+          degrees,
+          placement: {
+            point: AutoMovieEngineVector3.subtract(
+              ball,
+              AutoMovieEngineQuaternion.rotateVector(turned, contact),
+            ),
+            rotation: turned,
+            contact,
+          },
+          shortfall: Math.max(0, distance - length),
+          distance,
+          length,
+          reach,
+        };
+      }
+      if (squared(0) <= reach2) {
+        const distance: number = Math.sqrt(Math.max(0, squared(0)));
+        return {
+          degrees: 0,
+          placement: { point: goal.point, rotation, contact },
+          shortfall: Math.max(0, distance - length),
+          distance,
+          length,
+          reach,
+        };
+      }
+      if (squared(most) > reach2) return result(sign * ankling);
 
     // The first turn whose ankle comes to the bent reach: the reach shortens
     // from no turn until `phi`, and the bent reach falls inside that stretch.
-    const M: number = Math.hypot(P, q);
-    const phi: number = Math.atan2(q, P);
-    const E: number = (K - reach2) / 2;
-    const t: number = phi - Math.acos(Math.min(1, Math.max(-1, E / M)));
-    return result((sign * Math.min(most, Math.max(0, t)) * 180) / Math.PI);
+      const M: number = Math.hypot(P, q);
+      const phi: number = Math.atan2(q, P);
+      const E: number = (K - reach2) / 2;
+      const t: number = phi - Math.acos(Math.min(1, Math.max(-1, E / M)));
+      return result((sign * Math.min(most, Math.max(0, t)) * 180) / Math.PI);
     };
   }
 }

@@ -8,15 +8,16 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { WalkPace } from "./WalkPace";
+
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { WALK_ROOT_BOB } from "./WALK_ROOT_BOB";
+import { WALK_ROOT_BOB_MEAN } from "./WALK_ROOT_BOB_MEAN";
+import { WALK_ROOT_LOADING } from "./WALK_ROOT_LOADING";
 import { WALK_ROOT_REFERENCE_HIP } from "./WALK_ROOT_REFERENCE_HIP";
 import { WALK_ROOT_SWAY } from "./WALK_ROOT_SWAY";
-import { WALK_ROOT_LOADING } from "./WALK_ROOT_LOADING";
-import { WALK_ROOT_BOB } from "./WALK_ROOT_BOB";
+import { WalkPace } from "./WalkPace";
 import { walkRootDistalShare } from "./walkRootDistalShare";
-import { WALK_ROOT_BOB_MEAN } from "./WALK_ROOT_BOB_MEAN";
 
 /*
  * Prepare the fixed body/phase terms of a stepping take's root and gait amount.

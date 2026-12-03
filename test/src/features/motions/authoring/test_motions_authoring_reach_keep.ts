@@ -14,6 +14,10 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
@@ -21,13 +25,12 @@ import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/au
 import { AutoMovieMotionHumanClearance } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "@automovie/motions";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../internal/motionActionContext";
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 
 /**
  * An arm's `keep` holds its whole trajectory out of a kept partner: the
@@ -111,7 +114,8 @@ export async function test_motions_authoring_reach_keep(): Promise<void> {
     return (time) => read(time, [], undefined, rest);
   }
   const query = AutoMovieMotionHumanClearance.prepareQuery(context, {
-    parts: ARM, subjects: [{ type: "performer", subject: "b" }],
+    parts: ARM,
+    subjects: [{ type: "performer", subject: "b" }],
   });
   function least(plan: ReadPosture): number {
     let out: number = Infinity;
@@ -126,7 +130,10 @@ export async function test_motions_authoring_reach_keep(): Promise<void> {
   const plain: ReadPosture = planned(arm);
   const kept: ReadPosture = planned({
     ...arm,
-    keep: { subjects: [{ type: "performer", subject: "b" }], clearance: CLEARANCE },
+    keep: {
+      subjects: [{ type: "performer", subject: "b" }],
+      clearance: CLEARANCE,
+    },
   });
   TestValidator.predicate(
     "without keep the arm passes through the partner",

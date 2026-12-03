@@ -17,6 +17,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { prepareStillStairsCarry } from "./internal/prepareStillStairsCarry";
 
@@ -95,7 +96,11 @@ export function prepareClimbStairsCarry(
       evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.max(0, Math.min(duration, t));
-      const made: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+      const made: IAutoMovieMotionHumanPosture = read(
+        t,
+        projection,
+        evaluation,
+      );
       const ratio: number = clamped / duration;
       const now: IAutoMovieMotionHumanSupportCarry.ICarry =
         carry(offset + clamped);
@@ -206,8 +211,7 @@ function preparePassed(
   first: number,
   last: number,
 ): (ratio: number) => number {
-  if (last <= first)
-    return (ratio: number): number => (ratio >= first ? 1 : 0);
+  if (last <= first) return (ratio: number): number => (ratio >= first ? 1 : 0);
   const ease: (u: number) => number =
     AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   const span: number = last - first;

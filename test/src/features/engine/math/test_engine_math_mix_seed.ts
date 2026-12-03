@@ -19,7 +19,16 @@ export function test_engine_math_mix_seed(): void {
   const base: number = AutoMovieEngineMath.mixSeed(12345, 7);
   TestValidator.equals("pure", AutoMovieEngineMath.mixSeed(12345, 7), base);
   TestValidator.equals("value", base, 2856422185);
-  TestValidator.predicate("salt", AutoMovieEngineMath.mixSeed(12345, 8) !== base);
-  TestValidator.predicate("seed", AutoMovieEngineMath.mixSeed(12346, 7) !== base);
-  TestValidator.predicate("high word", AutoMovieEngineMath.mixSeed(12345 + 2 ** 32, 7) !== base);
+  TestValidator.predicate(
+    "salt",
+    AutoMovieEngineMath.mixSeed(12345, 8) !== base,
+  );
+  TestValidator.predicate(
+    "seed",
+    AutoMovieEngineMath.mixSeed(12346, 7) !== base,
+  );
+  TestValidator.predicate(
+    "high word",
+    AutoMovieEngineMath.mixSeed(12345 + 2 ** 32, 7) !== base,
+  );
 }

@@ -112,13 +112,15 @@ export async function test_motions_perform_prepared_carrier_live_root(): Promise
   });
   const performance = new AutoMovieMotionHumanPerformance({
     seed: "root-relative-carrier",
-    performers: [{
-      subject: "actor",
-      body,
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" },
-    }],
+    performers: [
+      {
+        subject: "actor",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
     props: [prop],
     composition: chain.node,
   });
@@ -132,7 +134,9 @@ export async function test_motions_perform_prepared_carrier_live_root(): Promise
   );
   const frame = performance.prop(prop.subject);
   const bones = performance.bones("actor");
-  const sites = side.map((hand: AutoMovieHumanSide) => performance.site(prop.subject, hand));
+  const sites = side.map((hand: AutoMovieHumanSide) =>
+    performance.site(prop.subject, hand),
+  );
   const before: IAutoMovieRigidTransform = frame(0.9);
   // Yaw turns the carrier about the calibrated standing root.
   const pivot: IAutoMovieVector3 = context.entry.pose.root!.translation;
@@ -153,12 +157,19 @@ export async function test_motions_perform_prepared_carrier_live_root(): Promise
       `carrier origin at ${t} s, actual ${JSON.stringify(actual.position)}, expected ${JSON.stringify(expected)}`,
       vclose(actual.position, expected, 1e-9),
     );
-    TestValidator.predicate(`carrier rotation at ${t} s`, qclose(actual.rotation, {
-      x: 0,
-      y: Math.sin(angle / 2),
-      z: 0,
-      w: Math.cos(angle / 2),
-    }, 1e-9));
+    TestValidator.predicate(
+      `carrier rotation at ${t} s`,
+      qclose(
+        actual.rotation,
+        {
+          x: 0,
+          y: Math.sin(angle / 2),
+          z: 0,
+          w: Math.cos(angle / 2),
+        },
+        1e-9,
+      ),
+    );
     const shown = bones(t);
     for (const [i, hand] of side.entries()) {
       const wrist = shown[AutoMovieEngineBoneIndex[`${hand}Hand`]]!;
@@ -168,10 +179,20 @@ export async function test_motions_perform_prepared_carrier_live_root(): Promise
       );
       TestValidator.predicate(
         `${hand} grip remains on its handle at ${t} s`,
-        vclose(contact, sites[i]!(t).position, AutoMovieEngineFilmTolerance.SITE),
+        vclose(
+          contact,
+          sites[i]!(t).position,
+          AutoMovieEngineFilmTolerance.SITE,
+        ),
       );
     }
   }
-  TestValidator.predicate("interior origin replays", vclose(frame(0.9).position, before.position, 1e-10));
-  TestValidator.predicate("interior rotation replays", qclose(frame(0.9).rotation, before.rotation, 1e-10));
+  TestValidator.predicate(
+    "interior origin replays",
+    vclose(frame(0.9).position, before.position, 1e-10),
+  );
+  TestValidator.predicate(
+    "interior rotation replays",
+    qclose(frame(0.9).rotation, before.rotation, 1e-10),
+  );
 }

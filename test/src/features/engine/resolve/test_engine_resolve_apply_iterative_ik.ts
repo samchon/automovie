@@ -68,25 +68,6 @@ const CHILDREN: Map<string, string[]> = new Map([
   ["mid", ["tip"]],
 ]);
 
-/** An iterative driver of a solver. */
-function driver(change: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
-  return {
-    type: "ik",
-    chain: ["root", "mid", "tip"],
-    goal: "goal",
-    pole: null,
-    solver: "fabrik",
-    iterations: 200,
-    influence: 1,
-    ...change,
-  };
-}
-
-/** The world position of a node. */
-function place(source: Map<string, number[]>, id: string): IAutoMovieVector3 {
-  return AutoMovieEngineMatrix4.position(source.get(id)!);
-}
-
 /**
  * `applyIterativeIK` moves a chain toward a goal by CCD or FABRIK sweeps,
  * keeping every segment's length and the root where it is.
@@ -196,4 +177,23 @@ export function test_engine_resolve_apply_iterative_ik(): void {
         "length must be > 0",
       ),
   );
+}
+
+/** An iterative driver of a solver. */
+function driver(change: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
+  return {
+    type: "ik",
+    chain: ["root", "mid", "tip"],
+    goal: "goal",
+    pole: null,
+    solver: "fabrik",
+    iterations: 200,
+    influence: 1,
+    ...change,
+  };
+}
+
+/** The world position of a node. */
+function place(source: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(source.get(id)!);
 }

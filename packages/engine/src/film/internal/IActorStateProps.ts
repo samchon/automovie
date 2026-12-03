@@ -4,6 +4,7 @@ import {
   IAutoMoviePose,
   IAutoMovieSceneNode,
 } from "@automovie/interface";
+
 import type { IIdentifiedClip } from "./IIdentifiedClip";
 import type { IWorldOverride } from "./IWorldOverride";
 

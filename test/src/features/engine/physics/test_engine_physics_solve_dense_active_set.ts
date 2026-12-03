@@ -4,13 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
- * How far the solver's minimizer may stand from the enumeration's: both solve
- * four-variable KKT systems by elimination, whose condition number up to about
- * 1e5 here scales the rounding to under 1e-7.
- */
-const ENUMERATED: number = 1e-7;
-
-/**
  * The dense solver returns the minimizer of a strictly convex program `min 1/2
  * x^T H x - h^T x` subject to `A x <= b`, the one an exhaustive
  * Karush-Kuhn-Tucker enumeration finds, so its change of variables onto the
@@ -125,6 +118,13 @@ export function test_engine_physics_solve_dense_active_set(): void {
     null,
   );
 }
+
+/**
+ * How far the solver's minimizer may stand from the enumeration's: both solve
+ * four-variable KKT systems by elimination, whose condition number up to about
+ * 1e5 here scales the rounding to under 1e-7.
+ */
+const ENUMERATED: number = 1e-7;
 
 /**
  * The minimizer by enumerating active sets: for each subset S of the rows,

@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,21 +10,22 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkFootTakeoff } from "./prepareWalkFootTakeoff";
-import { type IWalkFootTakeoffDeparture } from "./IWalkFootTakeoffDeparture";
-import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanArticulatedFootHeight";
+
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
-import type { IWalkFootSwing } from "./IWalkFootSwing";
-import { WALK_FOOT_STIFF } from "./WALK_FOOT_STIFF";
-import { WALK_FOOT_LEVEL } from "./WALK_FOOT_LEVEL";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanArticulatedFootHeight";
+import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IWalkFootEnd } from "./IWalkFootEnd";
+import type { IWalkFootSwing } from "./IWalkFootSwing";
+import { type IWalkFootTakeoffDeparture } from "./IWalkFootTakeoffDeparture";
 import { WALK_FOOT_CLEARANCE } from "./WALK_FOOT_CLEARANCE";
+import { WALK_FOOT_LEVEL } from "./WALK_FOOT_LEVEL";
+import { WALK_FOOT_STIFF } from "./WALK_FOOT_STIFF";
+import { prepareWalkFootTakeoff } from "./prepareWalkFootTakeoff";
 
 /*
  * Prepare a swing whose body, endpoint stances and initial rates are fixed.
@@ -55,7 +60,9 @@ export function prepareWalkFootSwing(
   const toAngles: IHumanFootHeadingPitch =
     humanFootHeadingPitch(props.to.rotation);
   const leaving: number = fromAngles.heading;
-  const headingDelta: number = AutoMovieEngineMath.wrapDegrees(toAngles.heading - leaving);
+  const headingDelta: number = AutoMovieEngineMath.wrapDegrees(
+    toAngles.heading - leaving,
+  );
   const left: number = fromAngles.pitch;
   const pitchDelta: number = toAngles.pitch - left;
   const rolled: number = humanFootRoll(props.from.rotation);
@@ -113,14 +120,10 @@ export function prepareWalkFootSwing(
     const s: number = share(travel);
     const carried: number = carriedRate(travel * carriedTime);
     const bump: number =
-      heelImpact && u > 0.5
-        ? 1 - (2 * u - 1) ** 2
-        : Math.sin(Math.PI * u) ** 2;
+      heelImpact && u > 0.5 ? 1 - (2 * u - 1) ** 2 : Math.sin(Math.PI * u) ** 2;
 
     // A leg kept straight cannot carry its heel's rise through the swing: its foot is down at its landing height and pitch by `LEVEL` of the swing, and is lifted by `STIFF` of the gait's lift.
-    const level: number = stiff
-      ? share(Math.min(1, u / WALK_FOOT_LEVEL))
-      : s;
+    const level: number = stiff ? share(Math.min(1, u / WALK_FOOT_LEVEL)) : s;
     const rising: number = stiff ? levelRate(u * end) : carried;
     const bowed: number = Math.sin(Math.PI * s) ** 2;
     const ankle: IAutoMovieVector3 = {

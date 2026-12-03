@@ -24,18 +24,6 @@ import { vclose } from "../../internal/vclose";
  */
 const BISECTION: number = 1 / 240 / 2 ** 40;
 
-/** A ball flying along +Z at 2 m/s, 1 m up, `x` metres aside. */
-function flying(
-  x: number,
-): Pick<IAutoMovieMotionHumanPerformance.IView, "prop"> {
-  return {
-    prop: () => (seconds: number): IAutoMovieRigidTransform => ({
-      position: { x, y: 1, z: 2 * seconds },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    }),
-  };
-}
-
 /**
  * `HumanBallPlay.crossing` finds when a ball passes a scoring gate: a sign
  * change of its signed distance to the gate's plane on a 1/240 s grid, closed
@@ -165,4 +153,16 @@ export async function test_motions_sport_human_ball_play(): Promise<void> {
       release.subject === "receiver" &&
       release.time === 3,
   );
+}
+
+/** A ball flying along +Z at 2 m/s, 1 m up, `x` metres aside. */
+function flying(
+  x: number,
+): Pick<IAutoMovieMotionHumanPerformance.IView, "prop"> {
+  return {
+    prop: () => (seconds: number): IAutoMovieRigidTransform => ({
+      position: { x, y: 1, z: 2 * seconds },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    }),
+  };
 }

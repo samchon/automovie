@@ -27,8 +27,12 @@ export namespace AutoMovieEngineBernsteinRational64 {
   export function thirdsR(
     r: IAutoMovieRationalBernsteinVector64,
   ): IAutoMovieRationalBernsteinVector64[] {
-    const ns: AutoMovieBernsteinPolynomial64[] = AutoMovieEngineBernsteinSubdivision64.thirds(r.numerator),
-      qs: number[][] = AutoMovieEngineBernsteinSubdivision64.thirdsS(r.denominator);
+    const ns: AutoMovieBernsteinPolynomial64[] = AutoMovieEngineBernsteinSubdivision64.thirds(
+      r.numerator,
+    ),
+      qs: number[][] = AutoMovieEngineBernsteinSubdivision64.thirdsS(
+        r.denominator,
+      );
     return ns.map(
       (
         n: AutoMovieBernsteinPolynomial64,
@@ -45,14 +49,29 @@ export namespace AutoMovieEngineBernsteinRational64 {
     t: number,
     derivative: boolean = false,
   ): AutoMovieVector3Tuple {
-    const n: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(r.numerator, t),
+    const n: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(
+      r.numerator,
+      t,
+    ),
       q: number = AutoMovieEngineBernsteinAlgebra64.scalar(r.denominator, t);
     if (q <= 0) throw new Error("Nonpositive actual rational denominator");
     return derivative
       ? AutoMovieEngineCurveMath64.scale(
           AutoMovieEngineCurveMath64.sub(
-            AutoMovieEngineCurveMath64.scale(AutoMovieEngineBernsteinAlgebra64.value(AutoMovieEngineBernsteinAlgebra64.tangent(r.numerator), t), q),
-            AutoMovieEngineCurveMath64.scale(n, AutoMovieEngineBernsteinAlgebra64.scalar(AutoMovieEngineBernsteinAlgebra64.dScalar(r.denominator), t)),
+            AutoMovieEngineCurveMath64.scale(
+              AutoMovieEngineBernsteinAlgebra64.value(
+                AutoMovieEngineBernsteinAlgebra64.tangent(r.numerator),
+                t,
+              ),
+              q,
+            ),
+            AutoMovieEngineCurveMath64.scale(
+              n,
+              AutoMovieEngineBernsteinAlgebra64.scalar(
+                AutoMovieEngineBernsteinAlgebra64.dScalar(r.denominator),
+                t,
+              ),
+            ),
           ),
           1 / (q * q),
         )

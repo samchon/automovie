@@ -11,15 +11,6 @@ import { AutoMovieEngineRandom } from "../../random/AutoMovieEngineRandom";
 import type { AutoMovieEngineMotionCrowd as Crowd } from "../AutoMovieEngineMotionCrowd";
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
 
-type Vector = IAutoMovieVector3;
-
-/** Each present sum records at least one contribution, even if it cancels. */
-interface IFlockInfluence {
-  away: Vector | undefined;
-  aligned: Vector | undefined;
-  toward: Vector | undefined;
-}
-
 /** Advance all headings from the previous population before moving any animal. */
 export function prepareFlock(
   props: Crowd.IFlock,
@@ -296,6 +287,15 @@ export function prepareFlock(
       milling: (t) => measure(t, "milling"),
     },
   };
+}
+
+type Vector = IAutoMovieVector3;
+
+/** Each present sum records at least one contribution, even if it cancels. */
+interface IFlockInfluence {
+  away: Vector | undefined;
+  aligned: Vector | undefined;
+  toward: Vector | undefined;
 }
 
 /** Measure each pair once and add each member's terms in input order. */

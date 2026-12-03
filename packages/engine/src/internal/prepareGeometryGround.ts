@@ -1,8 +1,9 @@
 import {
+  IAutoMovieWorldDesign,
   type IAutoMovieGroundQueryPoint,
   type IAutoMovieReadGeometryGround,
-  IAutoMovieWorldDesign,
 } from "@automovie/interface";
+
 import { AutoMovieEngineWorld } from "../space/AutoMovieEngineWorld";
 
 /*
@@ -21,10 +22,16 @@ export function prepareGeometryGround(
     height: AutoMovieEngineWorld.prepareSurfaceHeight(surface),
   }));
   return (point: IAutoMovieGroundQueryPoint): IAutoMovieReadGeometryGround.IResult => {
-    const surface: IGeometryGroundSurface | undefined = readers[indexOfSurface(point)];
+    const surface: IGeometryGroundSurface | undefined = readers[indexOfSurface(
+      point,
+    )];
     return surface === undefined
       ? { height: 0, surface: null, walkable: false }
-      : { height: surface.height(point), surface: surface.id, walkable: surface.walkable };
+      : {
+          height: surface.height(point),
+          surface: surface.id,
+          walkable: surface.walkable,
+        };
   };
 }
 

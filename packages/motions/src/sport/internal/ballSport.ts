@@ -24,27 +24,27 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
+import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
+import { motionManner } from "../../compose/internal/motionManner";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
 import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
 import { prepareHumanTouchEffectorLocal } from "../../compose/internal/prepareHumanTouchEffectorLocal";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionManner } from "../../compose/internal/motionManner";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { AutoMovieMotionHumanCourt } from "../AutoMovieMotionHumanCourt";
-import { ballCourt } from "./ballCourt";
 import { BALL_SPORT_INTERRUPTS } from "./BALL_SPORT_INTERRUPTS";
+import { ballCourt } from "./ballCourt";
 import { courtStroke } from "./courtStroke";
 import { throwInRelease } from "./throwInRelease";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
-import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -196,7 +196,10 @@ export namespace ballSport {
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       body.measure;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", p.count ?? 4);
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "count",
+      p.count ?? 4,
+    );
     const hold: number = p.hold ?? HOLD;
     AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
@@ -269,11 +272,7 @@ export namespace ballSport {
     // Each arm's group: the clock is the law's own, lengthened by a slower
     // tempo, so a trajectory too fast for its pace is handed back at once.
     function stretching(): IAutoMovieMotionHumanArmPlanned.ITogether {
-      return humanArmPlannedTogether(
-        context.handover,
-        true,
-        context.tempo,
-      );
+      return humanArmPlannedTogether(context.handover, true, context.tempo);
     }
     function crouch(
       depth: number,
@@ -343,7 +342,11 @@ export namespace ballSport {
         primitives.push(crouch(0.08, 25));
         for (const side of ["left", "right"] as const) {
           const sign: number = side === "left" ? 1 : -1;
-          const pad: IAutoMovieVector3 = { x: sign * palmExtent(body, side), y: 0, z: 0 };
+          const pad: IAutoMovieVector3 = {
+            x: sign * palmExtent(body, side),
+            y: 0,
+            z: 0,
+          };
           const facing: IAutoMovieVector3 = { x: -sign, y: 0, z: 0 };
           primitives.push(
             ...humanPlacedArm({

@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanWalkStation,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanFormation } from "../../ensemble/internal/HumanFormation";
-import { walkStationRests } from "./walkStationRests";
-import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
 import { WALK_STATION_SPACING } from "./WALK_STATION_SPACING";
+import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
+import { walkStationRests } from "./walkStationRests";
 
 /*
  * A walk's context with a station resolved into its way: `to` the slot where
@@ -36,9 +37,7 @@ export function walkStationResolve<
   );
   const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
   const count: number =
-    end > start
-      ? Math.ceil((end - start) / HumanFormation.SAMPLE - 1e-9)
-      : 0;
+    end > start ? Math.ceil((end - start) / HumanFormation.SAMPLE - 1e-9) : 0;
   for (let k: number = 0; k <= count; ++k) {
     const t: number =
       k === count ? Math.max(start, end) : start + k * HumanFormation.SAMPLE;

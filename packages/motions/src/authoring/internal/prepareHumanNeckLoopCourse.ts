@@ -19,6 +19,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { placeOverHeadHandGap } from "../../dressing/internal/placeOverHeadHandGap";
 import { placeOverHeadPath } from "../../dressing/internal/placeOverHeadPath";
@@ -50,7 +51,11 @@ function course(
   );
   const side: AutoMovieHumanSide = props.side ?? "right";
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(context, side, props.prop);
+  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+    context,
+    side,
+    props.prop,
+  );
   const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
   const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes ?? [];
   if (
@@ -59,14 +64,36 @@ function course(
     throw wardrobeHands.refusal("opening", props.prop, "the loop needs collision shapes and a fixed aperture");
   if (context.beneath?.length)
     throw wardrobeHands.refusal("base", context.subject, "the dresser's base must stay fixed during the overhead passage");
-  const opening: IAutoMovieAffordance = wardrobeHands.site(reader.prop, "opening", "aperture");
+  const opening: IAutoMovieAffordance = wardrobeHands.site(
+    reader.prop,
+    "opening",
+    "aperture",
+  );
   const centre: IAutoMovieVector3 = wardrobeHands.middle(opening).position;
-  const wear: IAutoMovieVector3 = wardrobeHands.site(reader.prop, "wear", "socket").frame.translation;
-  const front: IAutoMovieVector3 = wardrobeHands.site(reader.prop, "front", "socket").frame.translation;
-  const left: IAutoMovieAffordance = wardrobeHands.site(reader.prop, "holdLeft", "handle");
-  const right: IAutoMovieAffordance = wardrobeHands.site(reader.prop, "holdRight", "handle");
+  const wear: IAutoMovieVector3 = wardrobeHands.site(
+    reader.prop,
+    "wear",
+    "socket",
+  ).frame.translation;
+  const front: IAutoMovieVector3 = wardrobeHands.site(
+    reader.prop,
+    "front",
+    "socket",
+  ).frame.translation;
+  const left: IAutoMovieAffordance = wardrobeHands.site(
+    reader.prop,
+    "holdLeft",
+    "handle",
+  );
+  const right: IAutoMovieAffordance = wardrobeHands.site(
+    reader.prop,
+    "holdRight",
+    "handle",
+  );
   const inner: number = opening.width! / 2;
-  const partner: IAutoMovieMotionHumanPerformerReader = context.performer(props.partner);
+  const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
+    props.partner,
+  );
   if (!(inner > partner.body.measure.headRadius))
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -79,7 +106,9 @@ function course(
   const otherHeld: string | undefined = context.entry.holds[other];
   if (otherHeld !== undefined && otherHeld !== props.prop)
     throw wardrobeHands.refusal("side", other, "free the assisting hand before lifting the loop");
-  const socket: IAutoMovieVector3 = AutoMovieEngineRigidTransform.inverse(held.frame).position;
+  const socket: IAutoMovieVector3 = AutoMovieEngineRigidTransform.inverse(
+    held.frame,
+  ).position;
   const leftKept: boolean =
     AutoMovieEngineVector3.distance(left.frame.translation, socket) <
     AutoMovieEngineVector3.distance(right.frame.translation, socket);
@@ -101,7 +130,9 @@ function course(
   const support: IAutoMovieRigidTransform = assisting === undefined
     ? relative(wrist(context, other))
     : { position: assisting.goal.point, rotation: assisting.goal.rotation! };
-  const pose: IAutoMovieResolvedBones = preparePoseBones(context.body)(context.entry.pose);
+  const pose: IAutoMovieResolvedBones = preparePoseBones(context.body)(
+    context.entry.pose,
+  );
   const bones: IAutoMovieResolvedBones = partner.prepareBones()(context.offset);
   const handGap: placeOverHeadPath.IHandGap = placeOverHeadHandGap({
     body: context.body,
@@ -123,7 +154,8 @@ function course(
     HumanHand.prepareOffset(context.body, side, "palm")().point,
   ) + AutoMovieEngineFilmTolerance.SELF;
   const actor: placeOverHeadPath.ISweep = prepareHumanOverHeadClearance(
-    shapes, prepareHumanCollidersPlaced(context.body, RECEIVING)(pose),
+    shapes,
+    prepareHumanCollidersPlaced(context.body, RECEIVING)(pose),
   );
   const sweeps: placeOverHeadPath.IHandGapSweeps = handGap.sweeps!;
   const phases: Record<Parameters<placeOverHeadPath.AdmitSpan>[0], placeOverHeadPath.ISweep> = {
@@ -138,9 +170,18 @@ function course(
   const path: placeOverHeadPath.IStops = placeOverHeadPath.prepare({
     wear, front, centre, halfBreadth: inner, body: partner.body, bones, clearance,
   }).stops(entry, handGap, admit);
-  const lowering: number = path.lengths.slice(1).reduce((sum, distance) => sum + distance, 0);
+  const lowering: number = path.lengths.slice(1).reduce(
+    (sum, distance) => sum + distance,
+    0,
+  );
   return {
-    path, lowering, side, other, hold, brace, bothHeld,
+    path,
+    lowering,
+    side,
+    other,
+    hold,
+    brace,
+    bothHeld,
     seat: partner.body.surfaces.regions.sternum.bone,
   };
 }
@@ -169,7 +210,12 @@ function target(local: IAutoMovieRigidTransform): placeOverHeadHandGap.Target {
 }
 
 const RECEIVING: readonly AutoMovieHumanoidBone[] = [
-  "head", "neck", "chest", "upperChest", "leftShoulder", "rightShoulder",
+  "head",
+  "neck",
+  "chest",
+  "upperChest",
+  "leftShoulder",
+  "rightShoulder",
 ];
 
 export { course as prepareHumanNeckLoopCourse };

@@ -1,4 +1,8 @@
-import { AutoMovieArchetypeRefusal, AutoMovieArchetypeJavelin, AutoMovieArchetypePolearm } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeJavelin,
+  AutoMovieArchetypePolearm,
+  AutoMovieArchetypeRefusal,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -31,11 +35,13 @@ export function test_archetype_weapon_javelin(): void {
   for (const kind of AutoMovieArchetypeJavelin.KINDS)
     for (const length of rule[kind].length)
       for (const balance of rule[kind].balance) {
-        const javelin: ReturnType<typeof AutoMovieArchetypeJavelin.create> = AutoMovieArchetypeJavelin.create({
-          kind,
-          length,
-          balance,
-        });
+        const javelin: ReturnType<typeof AutoMovieArchetypeJavelin.create> = AutoMovieArchetypeJavelin.create(
+          {
+            kind,
+            length,
+            balance,
+          },
+        );
         const centre: { x: number; y: number; z: number } =
           javelin.properties.centerOfMass;
         const grip: ReturnType<typeof javelin.affordance> =
@@ -76,9 +82,11 @@ export function test_archetype_weapon_javelin(): void {
           );
       }
 
-  const lance: ReturnType<typeof AutoMovieArchetypePolearm.create> = AutoMovieArchetypePolearm.create({
-    kind: "lance",
-  });
+  const lance: ReturnType<typeof AutoMovieArchetypePolearm.create> = AutoMovieArchetypePolearm.create(
+    {
+      kind: "lance",
+    },
+  );
   if (
     !(
       lance.affordance("grip").frame.translation.y <

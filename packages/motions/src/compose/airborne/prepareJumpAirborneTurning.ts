@@ -4,24 +4,25 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanPostureRotation,
-  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJumpAirborne,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  createHumanPostureRotation,
-} from "../../posture/internal/createHumanPostureRotation";
+
 import type {
   IHumanPosturePreparationPlaced,
 } from "../../posture/internal/IHumanPosturePreparationPlaced";
 import {
+  createHumanPostureRotation,
+} from "../../posture/internal/createHumanPostureRotation";
+import {
   prepareHumanPosturePreparationTurned,
 } from "../../posture/internal/prepareHumanPosturePreparationTurned";
-import type { IJumpAirborneTurningTurning } from "./IJumpAirborneTurningTurning";
 import type { IJumpAirborneTurningReaders } from "./IJumpAirborneTurningReaders";
+import type { IJumpAirborneTurningTurning } from "./IJumpAirborneTurningTurning";
 
 /*
  * A flight's turns as plan members: the somersault signed by its way, a side
@@ -130,7 +131,12 @@ export function prepareJumpAirborneTurning(
 function touchdownOf(touch: IAutoMovieHumanPostureRotation): ITouchdown {
   const turn: IAutoMovieQuaternion =
     touch.turn.w < 0
-      ? { x: -touch.turn.x, y: -touch.turn.y, z: -touch.turn.z, w: -touch.turn.w }
+      ? {
+          x: -touch.turn.x,
+          y: -touch.turn.y,
+          z: -touch.turn.z,
+          w: -touch.turn.w,
+        }
       : touch.turn;
   const sine: number = Math.hypot(turn.x, turn.y, turn.z);
   if (sine <= 0) return STILL;

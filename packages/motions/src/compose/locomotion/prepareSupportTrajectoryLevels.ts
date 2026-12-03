@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type SupportContactPlace } from "./SupportContactPlace";
 import type { ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
-import { prepareSupportTrajectoryHeel } from "./prepareSupportTrajectoryHeel";
+import { type SupportContactPlace } from "./SupportContactPlace";
 import { isSupportTrajectoryFoot as foot } from "./isSupportTrajectoryFoot";
+import { prepareSupportTrajectoryHeel } from "./prepareSupportTrajectoryHeel";
 
 /*
  * The level-heel goals of the trajectory's level feet among the contacts.

@@ -115,9 +115,6 @@ export function kneelContacts(
  */
 type IKneelContactsPhase4 = { from: number; to: number };
 
-
-
-
 /*
  * The record of `IKneelContactsSpanPhase`'s site.
  */

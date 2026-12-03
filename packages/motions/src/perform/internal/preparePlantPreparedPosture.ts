@@ -17,8 +17,8 @@ import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS"
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
-import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 import { nearPrepared } from "./nearPrepared";
+import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 
 /*
  * Clamp a posture into the body's range and place its planted limbs again at
@@ -93,7 +93,10 @@ export function preparePlantPreparedPosture(
         joint.abduction ?? 0,
         joint.twist ?? 0,
       ];
-    const written: IAutoMovieMotionHumanPosture = { ...posture, joints: placed };
+    const written: IAutoMovieMotionHumanPosture = {
+      ...posture,
+      joints: placed,
+    };
     let planted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {};
     for (const { plants, seeds, near, bare, weight } of closed) {
       planted = { ...planted, ...seeds };
@@ -123,11 +126,7 @@ export function preparePlantPreparedPosture(
       )
         continue;
       const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        refit(
-          pose(written),
-          plants,
-          near ?? nearPrepared(seeds),
-        );
+        refit(pose(written), plants, near ?? nearPrepared(seeds));
       planted = { ...planted, ...fitted.seeds };
       fitted.pose.joints.forEach((joint: IAutoMovieJointPose): void => {
         const { limb, write }: IJoint =

@@ -159,9 +159,11 @@ export function test_engine_film_grammar_axis(): void {
     }),
   );
 
-  const crossing: IAutoMovieGrammarReading = AutoMovieEngineGrammar.readFilmGrammar({
-    shots: [positive, negative],
-  });
+  const crossing: IAutoMovieGrammarReading = AutoMovieEngineGrammar.readFilmGrammar(
+    {
+      shots: [positive, negative],
+    },
+  );
   TestValidator.predicate(
     "crossing recovery exposes its supported style intent",
     crossing.reported.some(
@@ -170,9 +172,11 @@ export function test_engine_film_grammar_axis(): void {
         diagnostic.recovery.includes("mark axis-cross"),
     ),
   );
-  const marked: IAutoMovieGrammarReading = AutoMovieEngineGrammar.readFilmGrammar({
-    shots: [positive, { ...negative, styleIntent: ["axis-cross"] }],
-  });
+  const marked: IAutoMovieGrammarReading = AutoMovieEngineGrammar.readFilmGrammar(
+    {
+      shots: [positive, { ...negative, styleIntent: ["axis-cross"] }],
+    },
+  );
   TestValidator.predicate(
     "following the recovery suppresses only the intended crossing",
     marked.reported.every(

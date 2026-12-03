@@ -11,17 +11,24 @@ export namespace IAutoMoviePlanPhysicalSupportTargets {
    * never teleports a body or moves the requested support to hide a residual.
    */
   export interface IInput {
-    /** Actual generic profile. */ profile: IAutoMoviePhysicalProfile;
-    /** Same support paths as the authored planner. */ pattern: IAutoMovieFootfallPattern;
-    /** Authored world goals. */ targets: Readonly<
+    /** Actual generic profile. */
+    profile: IAutoMoviePhysicalProfile;
+    /** Same support paths as the authored planner. */
+    pattern: IAutoMovieFootfallPattern;
+    /** Authored world goals. */
+    targets: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;
-    /** Changed endpoint goals, in world metres. */ goals: Readonly<
+    /** Changed endpoint goals, in world metres. */
+    goals: Readonly<
       Record<string, IAutoMovieVector3>
     >;
-    /** Maximum allowed root lowering, metres. */ maximumRootDrop: number;
-    /** Per-chain coordinate-descent budget. */ iterations: number;
-    /** Metre early-out residual. */ tolerance: number;
+    /** Maximum allowed root lowering, metres. */
+    maximumRootDrop: number;
+    /** Per-chain coordinate-descent budget. */
+    iterations: number;
+    /** Metre early-out residual. */
+    tolerance: number;
   }
 
   /**

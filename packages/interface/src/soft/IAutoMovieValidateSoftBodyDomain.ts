@@ -1,5 +1,5 @@
-import type { IAutoMovieSoftBodyDomain } from "./IAutoMovieSoftBodyDomain";
 import type { IAutoMovieIndexedSoftCloth } from "./IAutoMovieIndexedSoftCloth";
+import type { IAutoMovieSoftBodyDomain } from "./IAutoMovieSoftBodyDomain";
 
 /** Typed cloth or cord domain submitted for numerical and reference admission. */
 export namespace IAutoMovieValidateSoftBodyDomain {

@@ -164,7 +164,6 @@ export namespace AutoMovieEnginePhysicalStancePressure {
     return command();
   }
 
-
   interface IPressureCommandResult {
     pressure?: NonNullable<IObjective["pressure"]>;
   }

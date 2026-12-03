@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
@@ -45,7 +48,9 @@ export async function test_motions_authoring_custody_strike(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const frame: IAutoMovieRigidTransform = {
     position: { x: 1, y: 0.4, z: 0.6 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      90,
+    ),
   };
   const ball: IAutoMovieMotionHumanProp = {
     subject: "ball",
@@ -64,10 +69,14 @@ export async function test_motions_authoring_custody_strike(): Promise<void> {
       },
     ],
   };
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    offset: 2,
-    props: [ball],
-  });
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      offset: 2,
+      props: [ball],
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "windup", length: 0.5, fixed: true },
@@ -77,16 +86,22 @@ export async function test_motions_authoring_custody_strike(): Promise<void> {
   const prepare = (
     aim: IAutoMovieMotionHumanCustody.IStrikeAim,
     action: IAutoMovieMotionHumanActionContext = context,
-  ): IAutoMovieMotionHumanPreparedPart => AutoMovieMotionHumanCustody.strike(action, {
-    phases,
-    prop: "ball",
-    effector: { type: "foot", side: "right", point: "toe" },
-    time: "impact",
-    aim,
-  });
+  ): IAutoMovieMotionHumanPreparedPart => AutoMovieMotionHumanCustody.strike(
+    action,
+    {
+      phases,
+      prop: "ball",
+      effector: { type: "foot", side: "right", point: "toe" },
+      time: "impact",
+      aim,
+    },
+  );
 
   const velocity: IAutoMovieVector3 = { x: 0.5, y: 0.25, z: 3 };
-  const direct: IAutoMovieMotionHumanPreparedPart = prepare({ type: "velocity", velocity });
+  const direct: IAutoMovieMotionHumanPreparedPart = prepare({
+    type: "velocity",
+    velocity,
+  });
   const launch: IAutoMovieMotionPropLaunch = direct.launches[0]!;
   TestValidator.predicate(
     "one impact at the named second without a grip or support",
@@ -112,37 +127,66 @@ export async function test_motions_authoring_custody_strike(): Promise<void> {
   const endpoint: IAutoMovieVector3 = { x: 1.2, y: 0.4, z: 4.6 };
   const target: IAutoMovieMotionFrameTargetWorld = {
     type: "world",
-    transform: { position: endpoint, rotation: AutoMovieEngineQuaternion.identity() },
+    transform: {
+      position: endpoint,
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
   };
   const duration: number = 0.8;
-  const aimed: IAutoMovieMotionPropLaunch = prepare({ type: "target", target, duration }).launches[0]!;
+  const aimed: IAutoMovieMotionPropLaunch = prepare({
+    type: "target",
+    target,
+    duration,
+  }).launches[0]!;
   TestValidator.predicate(
     "fixed-time ball aim uses its centre",
     nclose(aimed.sphere!.radius, 0.1) &&
       vclose(aimed.point, frame.position) &&
       vclose(arrival(centre, aimed.velocity, duration), endpoint),
   );
-  const angled: IAutoMovieMotionPropLaunch = prepare({ type: "angle", target, elevation: 45 }).launches[0]!;
+  const angled: IAutoMovieMotionPropLaunch = prepare({
+    type: "angle",
+    target,
+    elevation: 45,
+  }).launches[0]!;
   TestValidator.predicate(
     "angle and arrival of a 45-degree ball aim",
     nclose(angled.velocity.y, angled.velocity.z) && angled.velocity.z > 0 &&
       vclose(arrival(centre, angled.velocity, 4 / angled.velocity.z), endpoint),
   );
 
-  const fixed = captureRefusal(AutoMovieMotionHumanRefusal, () => prepare(
-    { type: "velocity", velocity },
-    motionActionContext(body, {}, { props: [{ ...ball, fixed: true }] }),
-  ));
+  const fixed = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    prepare(
+      { type: "velocity", velocity },
+      motionActionContext(body, {}, { props: [{ ...ball, fixed: true }] }),
+    ),
+  );
   const held = captureRefusal(AutoMovieMotionHumanRefusal, () => prepare(
     { type: "velocity", velocity },
     motionActionContext(body, {}, { props: [ball], holds: { right: "ball" } }),
   ));
-  const instantaneous = captureRefusal(AutoMovieMotionHumanRefusal, () => prepare({ type: "target", target, duration: 0 }));
-  const tooFlat = captureRefusal(AutoMovieMotionHumanRefusal, () => prepare({ type: "angle", target, elevation: 0 }));
-  TestValidator.predicate("fixed prop is refused", fixed?.kind === "affordance" && fixed.axis === "prop");
-  TestValidator.predicate("held prop is refused", held?.kind === "affordance" && held.axis === "prop");
-  TestValidator.predicate("zero flight is refused", instantaneous?.kind === "parameter" && instantaneous.axis === "aim.seconds");
-  TestValidator.predicate("flat launch is refused", tooFlat?.kind === "reach" && tooFlat.axis === "aim.elevation");
+  const instantaneous = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    prepare({ type: "target", target, duration: 0 }),
+  );
+  const tooFlat = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    prepare({ type: "angle", target, elevation: 0 }),
+  );
+  TestValidator.predicate(
+    "fixed prop is refused",
+    fixed?.kind === "affordance" && fixed.axis === "prop",
+  );
+  TestValidator.predicate(
+    "held prop is refused",
+    held?.kind === "affordance" && held.axis === "prop",
+  );
+  TestValidator.predicate(
+    "zero flight is refused",
+    instantaneous?.kind === "parameter" && instantaneous.axis === "aim.seconds",
+  );
+  TestValidator.predicate(
+    "flat launch is refused",
+    tooFlat?.kind === "reach" && tooFlat.axis === "aim.elevation",
+  );
 
   const toe: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "site", site: "toeRight" },
@@ -155,7 +199,11 @@ export async function test_motions_authoring_custody_strike(): Promise<void> {
   const sample: (t: number) => IAutoMovieRigidTransform =
     (t: number): IAutoMovieRigidTransform => ({
       ...frame,
-      position: AutoMovieEngineVector3.addScaled(frame.position, incoming, t - impact),
+      position: AutoMovieEngineVector3.addScaled(
+        frame.position,
+        incoming,
+        t - impact,
+      ),
     });
   const tracked: IAutoMovieMotionHumanActionContext = {
     ...context,
@@ -177,9 +225,12 @@ export async function test_motions_authoring_custody_strike(): Promise<void> {
       vclose(deflected.velocity, vector({ x: 1.3, y: 1.2, z: 0.7 }), 1e-8),
   );
   const absent = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    prepare({ type: "deflect", restitution: 0.6 }));
-  TestValidator.predicate("a deflection needs an incoming flight",
-    absent?.kind === "reach" && absent.axis === "time");
+    prepare({ type: "deflect", restitution: 0.6 }),
+  );
+  TestValidator.predicate(
+    "a deflection needs an incoming flight",
+    absent?.kind === "reach" && absent.axis === "time",
+  );
 }
 
 /** Position reached after uniform vertical acceleration over `t` seconds. */

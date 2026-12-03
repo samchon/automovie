@@ -63,30 +63,29 @@ export namespace AutoMovieEnginePhysicalSkeleton {
           );
         return [state.position.x, state.position.y, state.position.z];
       }
-      return drawn.map(
-        ({ path, body, bone, parent }: IDrawn): IAutoMovieMark =>
-          parent === undefined
-            ? {
-                path,
-                kind: "joint",
-                label: "joint",
-                color: 0xff7eb6,
-                shape: { type: "points", points: at(body, bone) },
-                flagged: false,
-                anchor: null,
-              }
-            : {
-                path,
-                kind: "bone",
-                label: "bone",
-                color: 0xc8a24a,
-                shape: {
-                  type: "segments",
-                  points: [...at(body, parent), ...at(body, bone)],
-                },
-                flagged: false,
-                anchor: null,
+      return drawn.map(({ path, body, bone, parent }: IDrawn): IAutoMovieMark =>
+        parent === undefined
+          ? {
+              path,
+              kind: "joint",
+              label: "joint",
+              color: 0xff7eb6,
+              shape: { type: "points", points: at(body, bone) },
+              flagged: false,
+              anchor: null,
+            }
+          : {
+              path,
+              kind: "bone",
+              label: "bone",
+              color: 0xc8a24a,
+              shape: {
+                type: "segments",
+                points: [...at(body, parent), ...at(body, bone)],
               },
+              flagged: false,
+              anchor: null,
+            },
       );
     };
   }

@@ -1,16 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
-import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
-import type { IHumanArmExcess } from "./IHumanArmExcess";
-import { createHumanArmExcess } from "./createHumanArmExcess";
-import type { IHumanArmViolation } from "./IHumanArmViolation";
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmTrajectoryInvalid } from "./prepareHumanArmTrajectoryInvalid";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
+import type { IHumanArmViolation } from "./IHumanArmViolation";
+import { createHumanArmExcess } from "./createHumanArmExcess";
 import { prepareHumanArmCoordinateExcess } from "./prepareHumanArmCoordinateExcess";
+import { prepareHumanArmTrajectoryInvalid } from "./prepareHumanArmTrajectoryInvalid";
+import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 
 /*
  * How far the points an arm's validity reads can move between two of its
@@ -385,9 +388,8 @@ export namespace HumanArmMotionBound {
       c.frames[a]!.map(prepareResolveHumanArmChain(setup)),
     );
     return (state: IState): IChain[] =>
-      state.q.map(
-        (v: readonly number[], a: number): IChain =>
-          resolves[a]![state.k]!(v),
+      state.q.map((v: readonly number[], a: number): IChain =>
+        resolves[a]![state.k]!(v),
       );
   }
 }

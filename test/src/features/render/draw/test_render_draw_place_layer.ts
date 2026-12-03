@@ -63,10 +63,25 @@ export async function test_render_draw_place_layer(): Promise<void> {
   };
   const previous: { entry: number; shot: string } = { entry: 0, shot: "old" };
   const next: { entry: number; shot: string } = { entry: 1, shot: "next" };
-  await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", byShot, null, 0.25);
-  await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", byShot, previous, 0.5);
+  await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+    "layer",
+    byShot,
+    null,
+    0.25,
+  );
+  await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+    "layer",
+    byShot,
+    previous,
+    0.5,
+  );
   await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", byShot, next, 1);
-  await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", byShot, previous, 1);
+  await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+    "layer",
+    byShot,
+    previous,
+    1,
+  );
   await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", film, previous, 1);
   await AutoMovieRenderDraw.placeAutoMovieDrawLayer("layer", film, next, 0.5);
   TestValidator.predicate(

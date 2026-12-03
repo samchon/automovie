@@ -2,11 +2,12 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportContactStance } from "./ISupportContactStance";
-import type { SupportWindowsObserve } from "./SupportWindowsObserve";
-import type { PrepareSupportIntervalMaterial } from "./PrepareSupportIntervalMaterial";
 import type { ISupportTrajectoryStaged } from "./ISupportTrajectoryStaged";
+import type { PrepareSupportIntervalMaterial } from "./PrepareSupportIntervalMaterial";
+import type { SupportWindowsObserve } from "./SupportWindowsObserve";
 
 /*
  * The fixed-geometry requirements a staged route hands the support law: world

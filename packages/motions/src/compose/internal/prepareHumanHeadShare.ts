@@ -10,11 +10,6 @@ import type { IAutoMovieMotionHumanJoints } from "@automovie/interface";
  */
 
 /*
- * The neck's share of a head angle; the head joint takes the rest.
- */
-const HUMAN_HEAD_NECK: number = 0.5;
-
-/*
  * A head angle shared between the neck and the head.
  * Parameter axis: Which of the clinical `[flexion, abduction, twist]`.
  * Returns: The reader of the two joints' angles from the whole angle, degrees.
@@ -33,3 +28,8 @@ export function prepareHumanHeadShare(
     head: on((1 - HUMAN_HEAD_NECK) * degrees),
   });
 }
+
+/*
+ * The neck's share of a head angle; the head joint takes the rest.
+ */
+const HUMAN_HEAD_NECK: number = 0.5;

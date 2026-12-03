@@ -1,7 +1,11 @@
-import { AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeQuadrupedBody, type AutoMovieArchetypeQuadrupedEquipment, type AutoMovieArchetypeQuadrupedLead, type AutoMovieArchetypeOx } from "@automovie/archetypes";
 import {
-  buildOxBody
-} from "../../../../packages/archetypes/src/animals/ox/buildOxBody";
+  AutoMovieArchetypeBuilder,
+  AutoMovieArchetypeDrawSession,
+  AutoMovieArchetypeQuadrupedBody,
+  type AutoMovieArchetypeOx,
+  type AutoMovieArchetypeQuadrupedEquipment,
+  type AutoMovieArchetypeQuadrupedLead,
+} from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -10,6 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import {
+  buildOxBody,
+} from "../../../../packages/archetypes/src/animals/ox/buildOxBody";
 import { nclose } from "./nclose";
 
 /**

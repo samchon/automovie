@@ -11,11 +11,11 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanCustodyJuggledBeat,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanCustodyJuggledBeat,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
@@ -37,30 +37,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { humanFrameScope } from "./humanFrameScope";
 import { measureCustodyJuggle } from "./measureCustodyJuggle";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { portableHumanPropSphere } from "./portableHumanPropSphere";
-
-interface IHand {
-  wrist: IAutoMovieRigidTransform;
-  palm: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-  release: IAutoMovieVector3;
-  catch: IAutoMovieVector3;
-  bend: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  keys: IHumanBeneathLimbKey[];
-  until: number;
-}
-
-interface IBall {
-  name: string;
-  rotation: IAutoMovieQuaternion;
-  sphere: IAutoMovieMotionPropLaunch.ISphere;
-  centreFromWrist: IAutoMovieVector3;
-  heldSince: number;
-  released: boolean;
-  caughtBy?: AutoMovieHumanSide;
-}
+import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
 /** Bind the periodic schedule to the balls, palms and ballistic releases. */
 export function prepareCustodyJuggle<Instant extends string>(
@@ -79,8 +57,13 @@ export function prepareCustodyJuggle<Instant extends string>(
     refuse("phases", end, "the last juggling event falls after the action ends", "lengthen the action through the last catch");
 
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(body, ["leftHand", "rightHand"])(entry.pose);
-  const live = prepareHumanFramePoint({ origin: entry.posture.root, yaw: entry.posture.yaw });
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body, ["leftHand", "rightHand"])(
+    entry.pose,
+  );
+  const live = prepareHumanFramePoint({
+    origin: entry.posture.root,
+    yaw: entry.posture.yaw,
+  });
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.prepareAxisAngle(UP)(entry.posture.yaw),
     { x: 0, y: 0, z: 1 },
@@ -110,7 +93,10 @@ export function prepareCustodyJuggle<Instant extends string>(
   const launches: IAutoMovieMotionPropLaunch[] = [];
   const contacts: IAutoMovieMotionHumanPreparedContact[] = [];
   const holds: IAutoMovieMotionHumanPreparedHold[] = [];
-  const intervals: Record<AutoMovieHumanSide, [number, number][]> = { left: [], right: [] };
+  const intervals: Record<AutoMovieHumanSide, [number, number][]> = {
+    left: [],
+    right: [],
+  };
 
   for (const [index, { beat, release, caught }] of instants.entries()) {
     const from: IHand = hands[beat.from];
@@ -122,18 +108,24 @@ export function prepareCustodyJuggle<Instant extends string>(
       : beat.catch - beat.release;
     const released: IAutoMovieRigidTransform = displayed[beat.from](release);
     const centre: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(released)(ball.centreFromWrist);
+      AutoMovieEngineRigidTransform.preparePoint(released)(
+        ball.centreFromWrist,
+      );
     const receiving: IAutoMovieRigidTransform = caught === undefined
       ? { position: to.catch, rotation: to.rotation }
       : displayed[beat.to](caught);
     const target: IAutoMovieVector3 =
       AutoMovieEngineRigidTransform.preparePoint(receiving)(
-        AutoMovieEngineVector3.add(to.palm, AutoMovieEngineVector3.scale(to.normal, ball.sphere.radius)),
+        AutoMovieEngineVector3.add(
+          to.palm,
+          AutoMovieEngineVector3.scale(to.normal, ball.sphere.radius),
+        ),
       );
     const propOffset: IAutoMovieVector3 =
       AutoMovieEngineQuaternion.rotateVector(ball.rotation, ball.sphere.centre);
     const launch: IAutoMovieMotionPropLaunch = {
-      prop: ball.name, time: release,
+      prop: ball.name,
+      time: release,
       point: AutoMovieEngineVector3.subtract(centre, propOffset),
       velocity: velocity(centre, target, air),
       rotation: ball.rotation,
@@ -162,7 +154,10 @@ export function prepareCustodyJuggle<Instant extends string>(
         launch,
         handContactStart: context.offset + Math.max(release, caught - schedule.beat / 4),
         matches(frame: IAutoMovieRigidTransform): boolean {
-          const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, propOffset);
+          const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            target,
+            propOffset,
+          );
           return AutoMovieEngineVector3.distance(frame.position, origin) <= AutoMovieEngineFilmTolerance.SITE;
         },
       },
@@ -182,7 +177,9 @@ export function prepareCustodyJuggle<Instant extends string>(
       contacts.push(humanCustodyGrip(caughtBy, name, heldSince / end, 1));
   }
   for (const side of SIDES) {
-    const spans: readonly [number, number][] = intervals[side].sort((a, b) => a[0] - b[0]);
+    const spans: readonly [number, number][] = intervals[side].sort(
+      (a, b) => a[0] - b[0],
+    );
     let vacant: number = 0;
     for (const [from, to] of spans) {
       if (from < vacant)
@@ -218,25 +215,50 @@ export function prepareCustodyJuggle<Instant extends string>(
   function hand(side: AutoMovieHumanSide): IHand {
     const bone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     const { point: palm, normal } = HumanHand.prepareOffset(body, side, "palm")();
-    const rotation: IAutoMovieQuaternion = HumanHand.prepareRotation(side)({ fingers: forward, palm: UP });
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, palm);
+    const rotation: IAutoMovieQuaternion = HumanHand.prepareRotation(side)({
+      fingers: forward,
+      palm: UP,
+    });
+    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      palm,
+    );
     // Stock juggle's provisional shoulder-width slots and 20% inward/outward
     // split (exercise/internal/juggle.ts). Both palms work at one height.
     const x: number = (side === "left" ? 1 : -1) * 0.11 * scale;
     const place = (out: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(live({ x: x * out, y: 0.58 * scale, z: 0.22 * scale }), offset);
+      AutoMovieEngineVector3.subtract(
+        live({ x: x * out, y: 0.58 * scale, z: 0.22 * scale }),
+        offset,
+      );
     return {
       wrist: { position: bone.worldPosition, rotation: bone.worldRotation },
-      palm, normal, rotation,
-      release: place(0.8), catch: place(1.2),
+      palm,
+      normal,
+      rotation,
+      release: place(0.8),
+      catch: place(1.2),
       bend: live({ x: x * 2, y: 0.48 * scale, z: 0.08 * scale }),
-      keys: [{ type: "stop", time: 0, point: bone.worldPosition, rotation: bone.worldRotation }],
+      keys: [
+        {
+          type: "stop",
+          time: 0,
+          point: bone.worldPosition,
+          rotation: bone.worldRotation,
+        },
+      ],
       until: 0,
     };
   }
 
   function key(hand: IHand, time: number, point: IAutoMovieVector3): void {
-    hand.keys.push({ type: "stop", time, point, rotation: hand.rotation, bend: hand.bend });
+    hand.keys.push({
+      type: "stop",
+      time,
+      point,
+      rotation: hand.rotation,
+      bend: hand.bend,
+    });
   }
 
   function initial(index: number, side: AutoMovieHumanSide): IBall {
@@ -259,12 +281,36 @@ export function prepareCustodyJuggle<Instant extends string>(
       rotation: frame.rotation,
       sphere: { radius: sphere.radius, centre: sphere.transform.position },
       centreFromWrist: AutoMovieEngineRigidTransform.prepareLocalPoint(hands[side].wrist)(
-        AutoMovieEngineRigidTransform.preparePoint(frame)(sphere.transform.position),
+        AutoMovieEngineRigidTransform.preparePoint(frame)(
+          sphere.transform.position,
+        ),
       ),
       heldSince: 0,
       released: false,
     };
   }
+}
+
+interface IHand {
+  wrist: IAutoMovieRigidTransform;
+  palm: IAutoMovieVector3;
+  normal: IAutoMovieVector3;
+  release: IAutoMovieVector3;
+  catch: IAutoMovieVector3;
+  bend: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  keys: IHumanBeneathLimbKey[];
+  until: number;
+}
+
+interface IBall {
+  name: string;
+  rotation: IAutoMovieQuaternion;
+  sphere: IAutoMovieMotionPropLaunch.ISphere;
+  centreFromWrist: IAutoMovieVector3;
+  heldSince: number;
+  released: boolean;
+  caughtBy?: AutoMovieHumanSide;
 }
 
 /** One booked throw and its catch on the full action clock. */
@@ -276,7 +322,13 @@ interface IBeat {
 
 /** Refuse an infeasible input before publishing the schedule. */
 function refuse(axis: string, value: unknown, reason: string, fix: string): never {
-  throw new AutoMovieMotionHumanRefusal({ kind: "parameter", axis, value, reason, fix });
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis,
+    value,
+    reason,
+    fix,
+  });
 }
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

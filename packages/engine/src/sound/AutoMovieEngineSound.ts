@@ -1,13 +1,25 @@
 import {
-  type AutoMovieViseme,
-  type IAutoMovieAcousticReceiver,
   IAutoMovieAcousticResponseProfile,
-  type IAutoMovieAcousticSource,
   IAutoMovieAnalysisMetric,
   IAutoMovieAnalysisRun,
-  type IAutoMovieApplyInteriorAcousticResponse,
   IAutoMovieCamera,
   IAutoMovieCompiledShotSource,
+  IAutoMovieFilmTimeline,
+  IAutoMovieFilmTimelineSegment,
+  IAutoMovieProductionAcousticResponse,
+  IAutoMovieProductionDialogueLine,
+  IAutoMovieProductionFrameRate,
+  IAutoMovieProductionSoundCue,
+  IAutoMovieProductionSoundEvent,
+  IAutoMovieProductionSoundPlan,
+  IAutoMovieShotContract,
+  IAutoMovieShotEventContract,
+  IAutoMovieSoundPropagationProfile,
+  IAutoMovieVector3,
+  type AutoMovieViseme,
+  type IAutoMovieAcousticReceiver,
+  type IAutoMovieAcousticSource,
+  type IAutoMovieApplyInteriorAcousticResponse,
   type IAutoMovieDeriveInteriorAcousticResponse,
   type IAutoMovieDeriveProductionSoundPlan,
   type IAutoMovieDeriveSoundPropagation,
@@ -18,8 +30,6 @@ import {
   type IAutoMovieDialogueSpeakerBinding,
   type IAutoMovieDialogueVisemeCompilation,
   type IAutoMovieDialogueVisemeTimeline,
-  IAutoMovieFilmTimeline,
-  IAutoMovieFilmTimelineSegment,
   type IAutoMovieFootfall,
   type IAutoMovieHumanVisemeWeights,
   type IAutoMovieJoinDialogueVisemes,
@@ -28,15 +38,9 @@ import {
   type IAutoMovieMeasureLipSyncLag,
   type IAutoMovieModel,
   type IAutoMoviePreparedSpace,
-  IAutoMovieProductionAcousticResponse,
-  IAutoMovieProductionDialogueLine,
-  IAutoMovieProductionFrameRate,
   type IAutoMovieProductionPhonemeChunk,
   type IAutoMovieProductionPhonemesToVisemes,
   type IAutoMovieProductionSoundAnalysis,
-  IAutoMovieProductionSoundCue,
-  IAutoMovieProductionSoundEvent,
-  IAutoMovieProductionSoundPlan,
   type IAutoMovieProductionSoundRaster,
   type IAutoMovieProductionViseme,
   type IAutoMovieRandom,
@@ -46,46 +50,42 @@ import {
   type IAutoMovieSampleDialogueExpression,
   type IAutoMovieSampleDialogueMouth,
   type IAutoMovieSampledChannel,
-  IAutoMovieShotContract,
-  IAutoMovieShotEventContract,
-  IAutoMovieSoundPropagationProfile,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AUTOMOVIE_DIALOGUE_ENVELOPE_JAW } from "./constants/AUTOMOVIE_DIALOGUE_ENVELOPE_JAW";
-import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
 import { AutoMovieEngineAnalysis } from "../analysis/AutoMovieEngineAnalysis";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { assertProductionScoreDucking } from "./internal/assertProductionScoreDucking";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
 import { AutoMovieEngineProduction } from "../film/AutoMovieEngineProduction";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { deriveProductionSoundContact } from "./internal/deriveProductionSoundContact";
-import { prepareDeriveProductionSoundFootfall } from "./internal/prepareDeriveProductionSoundFootfall";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { resolveProductionSoundEventCues } from "./internal/resolveProductionSoundEventCues";
-import { productionCaptionDialogueLine } from "./internal/productionCaptionDialogueLine";
-import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import { prepareSampleSoundSubject } from "./internal/prepareSampleSoundSubject";
-import { limitTruePeak } from "./internal/limitTruePeak";
-import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "./constants/AUTOMOVIE_TRUE_PEAK_LIMITER";
-import { analyzeProductionSound } from "./internal/analyzeProductionSound";
-import { AutoMovieEngineLipSync } from "./AutoMovieEngineLipSync";
-import { AUTOMOVIE_IPA_VISEMES } from "./constants/AUTOMOVIE_IPA_VISEMES";
-import { productionContactVoice } from "./internal/productionContactVoice";
-import { AutoMovieEngineProductionSoundEvidenceRasters } from "./AutoMovieEngineProductionSoundEvidenceRasters";
-import { setPixel } from "./internal/setPixel";
-import { resolveProductionLoudness } from "./internal/resolveProductionLoudness";
-import { productionScoreDuckingEnvelope } from "./internal/productionScoreDuckingEnvelope";
-import { mixProductionRoomTone } from "./internal/mixProductionRoomTone";
-import { levelProductionDialogueLine } from "./internal/levelProductionDialogueLine";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRandom } from "../random";
-import { AUTOMOVIE_COARTICULATION } from "./constants/AUTOMOVIE_COARTICULATION";
-import { truePeakBetween } from "./internal/truePeakBetween";
-import { AUTOMOVIE_TRUE_PEAK_PHASES } from "./constants/AUTOMOVIE_TRUE_PEAK_PHASES";
+import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineSpace } from "../space/AutoMovieEngineSpace";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
+import { AutoMovieEngineLipSync } from "./AutoMovieEngineLipSync";
+import { AutoMovieEngineProductionSoundEvidenceRasters } from "./AutoMovieEngineProductionSoundEvidenceRasters";
+import { AUTOMOVIE_COARTICULATION } from "./constants/AUTOMOVIE_COARTICULATION";
+import { AUTOMOVIE_DIALOGUE_ENVELOPE_JAW } from "./constants/AUTOMOVIE_DIALOGUE_ENVELOPE_JAW";
+import { AUTOMOVIE_IPA_VISEMES } from "./constants/AUTOMOVIE_IPA_VISEMES";
+import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "./constants/AUTOMOVIE_TRUE_PEAK_LIMITER";
+import { AUTOMOVIE_TRUE_PEAK_PHASES } from "./constants/AUTOMOVIE_TRUE_PEAK_PHASES";
+import { analyzeProductionSound } from "./internal/analyzeProductionSound";
+import { assertProductionScoreDucking } from "./internal/assertProductionScoreDucking";
+import { deriveProductionSoundContact } from "./internal/deriveProductionSoundContact";
+import { levelProductionDialogueLine } from "./internal/levelProductionDialogueLine";
+import { limitTruePeak } from "./internal/limitTruePeak";
+import { mixProductionRoomTone } from "./internal/mixProductionRoomTone";
+import { prepareDeriveProductionSoundFootfall } from "./internal/prepareDeriveProductionSoundFootfall";
+import { prepareSampleSoundSubject } from "./internal/prepareSampleSoundSubject";
+import { productionCaptionDialogueLine } from "./internal/productionCaptionDialogueLine";
+import { productionContactVoice } from "./internal/productionContactVoice";
+import { productionScoreDuckingEnvelope } from "./internal/productionScoreDuckingEnvelope";
+import { resolveProductionLoudness } from "./internal/resolveProductionLoudness";
+import { resolveProductionSoundEventCues } from "./internal/resolveProductionSoundEventCues";
+import { setPixel } from "./internal/setPixel";
+import { truePeakBetween } from "./internal/truePeakBetween";
 
 /** Deterministic sound planning, synthesis, dialogue and analysis operations. */
 export namespace AutoMovieEngineSound {
@@ -240,7 +240,9 @@ export namespace AutoMovieEngineSound {
       IAutoMovieProductionAcousticResponse["path"],
       "outdoor" | null
     > =
-      props.sourceSpace === props.listenerSpace ? "same-room" : "different-room";
+      props.sourceSpace === props.listenerSpace
+        ? "same-room"
+        : "different-room";
     if (props.profile.kind === "adopted-response")
       return {
         success: false,
@@ -828,7 +830,9 @@ export namespace AutoMovieEngineSound {
       (frame: number): number =>
         AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
           frame,
-          frameRate: AutoMovieEngineProduction.resolveProductionFrameRate(props.plan),
+          frameRate: AutoMovieEngineProduction.resolveProductionFrameRate(
+            props.plan,
+          ),
           ticksPerSecond: props.plan.sampleRate,
           rounding: "nearest",
         }),
@@ -1104,7 +1108,9 @@ export namespace AutoMovieEngineSound {
           Math.abs(pcm[sample * 2]!),
           Math.abs(pcm[sample * 2 + 1]!),
         );
-      const radius: number = Math.round(amplitude * Math.max(0, height / 2 - 2));
+      const radius: number = Math.round(
+        amplitude * Math.max(0, height / 2 - 2),
+      );
       for (
         let y: number = Math.max(0, middle - radius);
         y <= Math.min(height - 1, middle + radius);

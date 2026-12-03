@@ -409,9 +409,8 @@ async function code(root: string): Promise<I.Member[]> {
     "ConicPaperRender.ts",
   ];
   return Promise.all(
-    files.map(
-      (file: string): Promise<I.Member> =>
-        I.member(path.join(root, "test/src/reference-conics", file)),
+    files.map((file: string): Promise<I.Member> =>
+      I.member(path.join(root, "test/src/reference-conics", file)),
     ),
   );
 }

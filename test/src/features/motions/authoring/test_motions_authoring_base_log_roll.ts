@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -17,6 +15,7 @@ import {
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
+import assert from "node:assert/strict";
 
 import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersLowest";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -44,11 +43,15 @@ export async function test_motions_authoring_base_log_roll(): Promise<void> {
   const height = AutoMovieMotionHumanPose.prepareRest(standing, {
     support: { type: "surface", under: origin },
   })(supine);
-  const context = motionActionContext(body, {}, {
-    posture: { ...supine, root: { ...origin, y: height } },
-    base: { kind: "lying" },
-    supports: [{ part: "back", kind: "lie", support: { kind: "ground" } }],
-  });
+  const context = motionActionContext(
+    body,
+    {},
+    {
+      posture: { ...supine, root: { ...origin, y: height } },
+      base: { kind: "lying" },
+      supports: [{ part: "back", kind: "lie", support: { kind: "ground" } }],
+    },
+  );
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
   const lowest = prepareHumanCollidersLowest(body);
   const entryPelvis = body.poseResolution.resolveMap(context.entry.pose)[
@@ -112,11 +115,10 @@ export async function test_motions_authoring_base_log_roll(): Promise<void> {
       decisive: "rolled",
     });
     assert.equal(motion.ends?.kind, "lying");
-    assert.deepEqual(motion.events.map(({ name }) => name), [
-      "rolling",
-      "rolled",
-      "settled",
-    ]);
+    assert.deepEqual(
+      motion.events.map(({ name }) => name),
+      ["rolling", "rolled", "settled"],
+    );
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const sample = (time: number) =>
       display(read(time, [], undefined, context.entry.posture));

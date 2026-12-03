@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
 
 /*
  * Prepare the fit of metre residuals across one or more fixed-root articulation
@@ -75,16 +75,16 @@ export function prepareSolvePhysicalTargetForest(
   return (
     input: Omit<IPhysicalTargetForestInput, "segments" | "joints" | "bones">,
   ): IPhysicalTargetForestResult => {
-  if (
+    if (
     input.iterations < 1 ||
     input.iterations > 64 ||
     input.tolerance <= 0 ||
     !declared
   )
     throw new Error("Invalid articulated target solve");
-  if (coordinates.length > PHYSICAL_TARGET_LIMITS.coordinates)
+    if (coordinates.length > PHYSICAL_TARGET_LIMITS.coordinates)
     throw new Error("Articulated target coordinate budget exceeded");
-  let values: number[] = coordinates.map(
+    let values: number[] = coordinates.map(
     ({
       joint,
       axis,
@@ -114,31 +114,34 @@ export function prepareSolvePhysicalTargetForest(
       return Math.max(axis.minimum, Math.min(axis.maximum, angle));
     },
   );
-  let targets: Record<string, IAutoMovieRigidTransform> = build(input, values);
-  let errors: number[] = admitResidual(input.measure(targets));
+    let targets: Record<string, IAutoMovieRigidTransform> = build(
+      input,
+      values,
+    );
+    let errors: number[] = admitResidual(input.measure(targets));
   // Residual dimensions remain invariant during every probe.
-  const rows: number = errors.length;
-  function measure(
+    const rows: number = errors.length;
+    function measure(
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): number[] {
-    const result: number[] = admitResidual(input.measure(poses));
-    if (result.length !== rows)
+      const result: number[] = admitResidual(input.measure(poses));
+      if (result.length !== rows)
       throw new Error("Invalid articulated target residual budget");
-    return result;
-  }
-  let iterations: number = 0;
-  while (
+      return result;
+    }
+    let iterations: number = 0;
+    while (
     iterations < input.iterations &&
     Math.hypot(...errors) > input.tolerance &&
     coordinates.length
   ) {
-    iterations++;
-    const model: (
+      iterations++;
+      const model: (
       poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
       moved?: readonly string[],
     ) => number[] = input.linearize?.(targets) ?? measure;
-    const baseline: number[] = model(targets);
-    if (baseline.length !== errors.length)
+      const baseline: number[] = model(targets);
+      if (baseline.length !== errors.length)
       throw new Error("Invalid articulated target linearization");
     // One-sided columns: a row that is the least of several linear pieces
     // (a contact patch) has a different slope each way. The one-sided step
@@ -146,13 +149,13 @@ export function prepareSolvePhysicalTargetForest(
     // while a coordinate changes side, so its model is exact to first order
     // in the orthant the step lands in (the orthant-wise linearization of
     // Andrew and Gao 2007).
-    function probe(index: number, direction: number): number[] {
-      const { at, axis }: (typeof coordinates)[number] = coordinates[index]!;
-      const room: number =
+      function probe(index: number, direction: number): number[] {
+        const { at, axis }: (typeof coordinates)[number] = coordinates[index]!;
+        const room: number =
         direction > 0
           ? axis.maximum - values[index]!
           : values[index]! - axis.minimum;
-      const step: number =
+        const step: number =
         room >= 1e-4
           ? direction * Math.min(1e-4, room)
           : -direction *
@@ -162,24 +165,24 @@ export function prepareSolvePhysicalTargetForest(
                 ? values[index]! - axis.minimum
                 : axis.maximum - values[index]!,
             );
-      if (step === 0) return errors.map((): number => 0);
-      const shifted: number[] = [...values];
-      shifted[index] = shifted[index]! + step;
-      const residual: number[] = model(
-        build(input, shifted, targets, values),
-        descendants[at]!,
-      );
-      if (residual.length !== errors.length)
+        if (step === 0) return errors.map((): number => 0);
+        const shifted: number[] = [...values];
+        shifted[index] = shifted[index]! + step;
+        const residual: number[] = model(
+          build(input, shifted, targets, values),
+          descendants[at]!,
+        );
+        if (residual.length !== errors.length)
         throw new Error("Invalid articulated target linearization");
-      return residual.map(
+        return residual.map(
         (value: number, row: number): number => (value - baseline[row]!) / step,
       );
-    }
-    const forward: number[][] = coordinates.map(
-      (_: (typeof coordinates)[number], index: number): number[] =>
-        probe(index, 1),
-    );
-    const bounds: IAutoMovieSolvePhysicalTargetStep.IInput["coordinates"] =
+      }
+      const forward: number[][] = coordinates.map(
+        (_: (typeof coordinates)[number], index: number): number[] =>
+          probe(index, 1),
+      );
+      const bounds: IAutoMovieSolvePhysicalTargetStep.IInput["coordinates"] =
       coordinates.map(
         (
           { axis }: (typeof coordinates)[number],
@@ -190,90 +193,90 @@ export function prepareSolvePhysicalTargetForest(
           maximum: axis.maximum,
         }),
       );
-    function solve(columns: number[][]): number[] {
-      return AutoMovieEnginePhysics.solvePhysicalTargetStep({
-        columns,
-        errors,
-        coordinates: bounds,
-        damping: 0.001,
-      });
-    }
+      function solve(columns: number[][]): number[] {
+        return AutoMovieEnginePhysics.solvePhysicalTargetStep({
+          columns,
+          errors,
+          coordinates: bounds,
+          damping: 0.001,
+        });
+      }
     // The ordinary step reads every slope forward; when no backtrack of it
     // lowers the measured residual, the one-sided step is tried.
-    const plain: number[] = solve(forward);
-    function oneSided(): number[] {
-      const sides: number[] = coordinates.map((): number => 1);
-      const backward: (number[] | undefined)[] = coordinates.map(
-        (): undefined => undefined,
-      );
-      let delta: number[] = plain;
-      for (let round: number = 0; round < coordinates.length; round++) {
-        let changed: boolean = false;
-        for (let index: number = 0; index < coordinates.length; index++) {
-          const side: number = delta[index]! < 0 ? -1 : 1;
-          if (side === sides[index]) continue;
-          sides[index] = side;
-          if (side < 0 && backward[index] === undefined)
+      const plain: number[] = solve(forward);
+      function oneSided(): number[] {
+        const sides: number[] = coordinates.map((): number => 1);
+        const backward: (number[] | undefined)[] = coordinates.map(
+          (): undefined => undefined,
+        );
+        let delta: number[] = plain;
+        for (let round: number = 0; round < coordinates.length; round++) {
+          let changed: boolean = false;
+          for (let index: number = 0; index < coordinates.length; index++) {
+            const side: number = delta[index]! < 0 ? -1 : 1;
+            if (side === sides[index]) continue;
+            sides[index] = side;
+            if (side < 0 && backward[index] === undefined)
             backward[index] = probe(index, -1);
-          changed = true;
-        }
-        if (!changed) break;
-        delta = solve(
+            changed = true;
+          }
+          if (!changed) break;
+          delta = solve(
           coordinates.map(
             (_: (typeof coordinates)[number], index: number): number[] =>
               sides[index]! < 0 ? backward[index]! : forward[index]!,
           ),
         );
-      }
+        }
       // A coordinate still on the other side than its slope is held, so the
       // step stays inside the orthant its model describes.
-      return delta.map((value: number, index: number): number =>
-        (value < 0 ? -1 : 1) === sides[index] ? value : 0,
-      );
-    }
-    let accepted: boolean = false;
-    const before: number = Math.hypot(...errors);
-    for (const direction of [(): number[] => plain, oneSided]) {
-      const delta: number[] = direction();
-      const scale: number = Math.min(
-        1,
-        0.25 / Math.max(1e-30, Math.hypot(...delta)),
-      );
-      for (let backtrack: number = 0; backtrack < 8; backtrack++) {
-        const candidate: number[] = values.map(
-          (value: number, index: number): number =>
-            Math.max(
-              coordinates[index]!.axis.minimum,
-              Math.min(
-                coordinates[index]!.axis.maximum,
-                value + delta[index]! * scale * 2 ** -backtrack,
-              ),
-            ),
+        return delta.map((value: number, index: number): number =>
+          (value < 0 ? -1 : 1) === sides[index] ? value : 0,
         );
-        const poses: Record<string, IAutoMovieRigidTransform> = build(
-          input,
-          candidate,
-          targets,
-          values,
-        );
-        const residual: number[] = measure(poses);
-        if (Math.hypot(...residual) >= before) continue;
-        values = candidate;
-        targets = poses;
-        errors = residual;
-        accepted = true;
-        break;
       }
-      if (accepted) break;
-    }
-    if (
+      let accepted: boolean = false;
+      const before: number = Math.hypot(...errors);
+      for (const direction of [(): number[] => plain, oneSided]) {
+        const delta: number[] = direction();
+        const scale: number = Math.min(
+          1,
+          0.25 / Math.max(1e-30, Math.hypot(...delta)),
+        );
+        for (let backtrack: number = 0; backtrack < 8; backtrack++) {
+          const candidate: number[] = values.map(
+            (value: number, index: number): number =>
+              Math.max(
+                coordinates[index]!.axis.minimum,
+                Math.min(
+                  coordinates[index]!.axis.maximum,
+                  value + delta[index]! * scale * 2 ** -backtrack,
+                ),
+              ),
+          );
+          const poses: Record<string, IAutoMovieRigidTransform> = build(
+            input,
+            candidate,
+            targets,
+            values,
+          );
+          const residual: number[] = measure(poses);
+          if (Math.hypot(...residual) >= before) continue;
+          values = candidate;
+          targets = poses;
+          errors = residual;
+          accepted = true;
+          break;
+        }
+        if (accepted) break;
+      }
+      if (
       !accepted ||
       before - Math.hypot(...errors) <=
         64 * Number.EPSILON * Math.max(1, before)
     )
       break;
-  }
-  return { targets, residual: Math.hypot(...errors), iterations };
+    }
+    return { targets, residual: Math.hypot(...errors), iterations };
   };
 }
 
@@ -320,7 +323,10 @@ function prepareBuild(
 ) => Record<string, IAutoMovieRigidTransform> {
   const updates = joints.map((joint, index) => ({
     project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
-    set: AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(joint, descendants[index]!),
+    set: AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(
+      joint,
+      descendants[index]!,
+    ),
   }));
   return (
     input: Pick<IPhysicalTargetForestInput, "targets">,

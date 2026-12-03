@@ -10,32 +10,6 @@ import { BUILT_CONNECTOR_OPERATION_TEST_NO_ROTATION as NO_ROTATION } from "./BUI
 import { BUILT_CONNECTOR_OPERATION_TEST_STOREY as STOREY } from "./BUILT_CONNECTOR_OPERATION_TEST_STOREY";
 import { createModel } from "./fixtures";
 
-function box(
-  id: string,
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieConvexSpaceCell {
-  return {
-    id,
-    planes: [
-      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
-      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
-      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
-      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
-      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
-      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
-    ],
-  };
-}
-
-function place(x = 0, y = 0, z = 0): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation: NO_ROTATION,
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
 /**
  * A three-level work whose runs move: a lift, an escalator, and a one-way
  * chute, beside a stair that does not move at all.
@@ -376,5 +350,31 @@ export function builtConnectorOperationTestRuns(): IAutoMovieBuiltEnvironment {
     ],
     surfaces: [],
     walkable: [],
+  };
+}
+
+function box(
+  id: string,
+  min: IAutoMovieVector3,
+  max: IAutoMovieVector3,
+): IAutoMovieConvexSpaceCell {
+  return {
+    id,
+    planes: [
+      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
+      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
+      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
+      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
+      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
+      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
+    ],
+  };
+}
+
+function place(x = 0, y = 0, z = 0): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: NO_ROTATION,
+    scale: { x: 1, y: 1, z: 1 },
   };
 }

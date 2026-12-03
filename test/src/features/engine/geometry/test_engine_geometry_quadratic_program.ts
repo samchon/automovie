@@ -4,9 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/predicates";
 
-type Input = Parameters<typeof AutoMovieEngineMath.solveQuadraticProgram>[0];
-type Result = ReturnType<typeof AutoMovieEngineMath.solveQuadraticProgram>;
-
 /**
  * `solveQuadraticProgram` minimizes sum d_i x_i^2 / 2 + q.x over linear rows
  * lower <= a.x <= upper, returning status 1 solved, 2 primal infeasible (with a
@@ -332,3 +329,6 @@ export function test_engine_geometry_quadratic_program(): void {
   TestValidator.predicate("kernel setup refused", setup.status < 0);
   TestValidator.equals("recovered", solve(valid).status, 1);
 }
+type Input = Parameters<typeof AutoMovieEngineMath.solveQuadraticProgram>[0];
+
+type Result = ReturnType<typeof AutoMovieEngineMath.solveQuadraticProgram>;

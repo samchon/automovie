@@ -41,8 +41,12 @@ export function test_motions_entity_cloth_capsule_exchange(): void {
   const tolerance: number = 1e-12;
   const first: ISample = plan.at(start + 1 / 4);
   const second: ISample = plan.at(start + 1 / 2);
-  const firstRoot: IAutoMovieRigidTransform = plan.prop.pose(start + 1 / 4).root;
-  const secondRoot: IAutoMovieRigidTransform = plan.prop.pose(start + 1 / 2).root;
+  const firstRoot: IAutoMovieRigidTransform = plan.prop.pose(
+    start + 1 / 4,
+  ).root;
+  const secondRoot: IAutoMovieRigidTransform = plan.prop.pose(
+    start + 1 / 2,
+  ).root;
   TestValidator.predicate(
     "the mounted capsule gives the cloth half a newton-second and receives its opposite",
     plan.prop.entity === props.prop &&
@@ -90,14 +94,40 @@ export function test_motions_entity_cloth_capsule_exchange(): void {
     ...props,
     from: { ...props.from, position: { x: -1 / 2, y: 0, z: 0 } },
   });
-  TestValidator.predicate("contact is admitted exactly at the entry surface", nclose(tangent.at(start).positions[0]!, 0, tolerance));
-  refuses({ ...props, from: { ...props.from, position: { x: -7 / 16, y: 0, z: 0 } } }, "$input.from.position");
+  TestValidator.predicate(
+    "contact is admitted exactly at the entry surface",
+    nclose(tangent.at(start).positions[0]!, 0, tolerance),
+  );
+  refuses(
+    { ...props, from: { ...props.from, position: { x: -7 / 16, y: 0, z: 0 } } },
+    "$input.from.position",
+  );
   const [zero, , third, fourth]: IExchange["pins"] = props.pins;
-  refuses({ ...props, pins: [zero!, [{ particle: 1, position: { x: -3 / 16, y: 0, z: 0 } }, zero![1]!], third!, fourth!] }, "$input.pins[1][0].position");
-  refuses({ ...props, pins: [zero!, [zero![0]!, zero![0]!], third!, fourth!] }, "$input.pins[1][1].particle");
+  refuses(
+    {
+      ...props,
+      pins: [
+        zero!,
+        [{ particle: 1, position: { x: -3 / 16, y: 0, z: 0 } }, zero![1]!],
+        third!,
+        fourth!,
+      ],
+    },
+    "$input.pins[1][0].position",
+  );
+  refuses(
+    { ...props, pins: [zero!, [zero![0]!, zero![0]!], third!, fourth!] },
+    "$input.pins[1][1].particle",
+  );
   const body: IExchange["prop"]["bodies"][number] = props.prop.bodies[0]!;
   for (const mass of [Infinity, Number.MIN_VALUE])
     refuses({ ...props, prop: { ...props.prop, bodies: [{ ...body, body: { ...body.body, mass } }] } }, "$input.prop.bodies[0].body.mass");
-  refuses({ ...props, from: { ...props.from, position: { x: Number.MAX_VALUE, y: 0, z: 0 } } }, "$input.from.position");
+  refuses(
+    {
+      ...props,
+      from: { ...props.from, position: { x: Number.MAX_VALUE, y: 0, z: 0 } },
+    },
+    "$input.from.position",
+  );
   refuses({ ...props, start: 2 ** 54 }, "$input.start");
 }

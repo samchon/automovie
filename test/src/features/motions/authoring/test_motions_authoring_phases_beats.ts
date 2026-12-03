@@ -54,11 +54,7 @@ async function testTempo(): Promise<void> {
   };
   const clock: IAutoMovieMotionHumanPhasesBeats =
     AutoMovieMotionHumanPhases.beats(context, spec);
-  close(
-    "tempo beats",
-    clock.beats,
-    [0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.25],
-  );
+  close("tempo beats", clock.beats, [0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.25]);
   close("bar onsets", clock.bars, [0.25, 1.75, 3.25]);
   close("second beat of each bar", clock.accents, [0.75, 2.25]);
   close("half-second spans", clock.spans, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5]);
@@ -122,13 +118,16 @@ async function testCues(): Promise<void> {
   close("uneven cue spans", exact.spans, [0.5, 0.75, 0.75]);
 
   const anchored: IAutoMovieMotionHumanPhases.IBeatSequence =
-    AutoMovieMotionHumanPhases.beatSequence({ ...context, tempo: 2, cue: () => cues.slice(2) }, {
-      source: { type: "cues", entity: "drums", event: "pulse" },
-      bpm: 120,
-      count: 3,
-      lead: 0.5,
-      finish: "settled",
-    });
+    AutoMovieMotionHumanPhases.beatSequence(
+      { ...context, tempo: 2, cue: () => cues.slice(2) },
+      {
+        source: { type: "cues", entity: "drums", event: "pulse" },
+        bpm: 120,
+        count: 3,
+        lead: 0.5,
+        finish: "settled",
+      },
+    );
   close(
     "fixed beat windows and final hold",
     anchored.windows.flatMap(({ leave, time }) => [
@@ -181,7 +180,10 @@ function close(
 ): void {
   TestValidator.equals(`${title} count`, actual.length, expected.length);
   expected.forEach((value: number, k: number): void => {
-    TestValidator.predicate(`${title} ${k + 1}`, nclose(actual[k]!, value, 1e-12));
+    TestValidator.predicate(
+      `${title} ${k + 1}`,
+      nclose(actual[k]!, value, 1e-12),
+    );
   });
 }
 

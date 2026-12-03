@@ -1,7 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanPreparedRoot, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionInterval, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionInterval,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_BEARING_TRANSLATION_ZERO as ZERO } from "./HUMAN_BEARING_TRANSLATION_ZERO";
+import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
 
 /** Read the world root cells and fixed direct joints spanning a bearing window. */
 export function prepareHumanBearingTranslation(
@@ -76,16 +86,21 @@ function bearingCells(
   const firstIndex: number = prepareFindPreparedSegment(curve)(start);
   for (let i: number = firstIndex; i + 1 < times.length && times[i]! < end; ++i) {
     const cellOffset: number = i * 3 * stride;
-    const values: readonly number[] = coefficients.slice(cellOffset, cellOffset + 3 * stride);
+    const values: readonly number[] = coefficients.slice(
+      cellOffset,
+      cellOffset + 3 * stride,
+    );
     const origin: number = offset + times[i]!;
     if (!Number.isFinite(origin) || values.some((value): boolean => !Number.isFinite(value)))
       return undefined;
     function term(power: number): IAutoMovieVector3 {
-      return degree < power ? ZERO : {
-        x: values[power]!,
-        y: values[stride + power]!,
-        z: values[2 * stride + power]!,
-      };
+      return degree < power
+        ? ZERO
+        : {
+            x: values[power]!,
+            y: values[stride + power]!,
+            z: values[2 * stride + power]!,
+          };
     }
     const linear: IAutoMovieVector3 = term(1);
     const quadratic: IAutoMovieVector3 = term(2);
@@ -97,7 +112,11 @@ function bearingCells(
         origin,
         linear,
         quadratic,
-        minimumJerk: { end: stop, position: term(0), terms: [term(3), term(4), term(5)] },
+        minimumJerk: {
+          end: stop,
+          position: term(0),
+          terms: [term(3), term(4), term(5)],
+        },
       });
     } else {
       if (times.length !== 2 || values.some((value, index): boolean => index % stride > 2 && value !== 0))

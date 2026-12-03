@@ -1,5 +1,8 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanContactWindow, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export namespace crabWalkClock {
   /** The distance and whole stride count of an entry-local displacement. */

@@ -37,9 +37,11 @@ export function test_architecture_combined_operating_shear(): void {
     operatingOpening("parent-opening", parent.id, Math.PI / 2),
     operatingOpening("child-opening", child.id, Math.PI / 4),
   ];
-  const combined: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment({
-    environment: source,
-  });
+  const combined: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
+    {
+      environment: source,
+    },
+  );
   TestValidator.predicate(
     "interacting alternatives refuse at the state collection",
     combined.success === false &&
@@ -65,9 +67,11 @@ export function test_architecture_combined_operating_shear(): void {
   distant.elements[0]!.transform.translation.x = 1e12;
   distant.openings[0]!.operation!.state = "active";
   distant.openings[1]!.operation!.state = "active";
-  const distantResult: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment({
-    environment: distant,
-  });
+  const distantResult: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
+    {
+      environment: distant,
+    },
+  );
   TestValidator.predicate(
     "translation cannot dilute basis shear",
     distantResult.success === false &&
@@ -81,9 +85,11 @@ export function test_architecture_combined_operating_shear(): void {
   overflow.openings = [];
   overflow.elements[0]!.transform.scale.x = 1e200;
   overflow.elements[1]!.transform.scale.x = 1e200;
-  const overflowResult: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment({
-    environment: overflow,
-  });
+  const overflowResult: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment(
+    {
+      environment: overflow,
+    },
+  );
   TestValidator.predicate(
     "finite inputs cannot admit a non-finite composed matrix",
     overflowResult.success === false &&

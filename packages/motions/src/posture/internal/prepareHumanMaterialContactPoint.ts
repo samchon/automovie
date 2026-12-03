@@ -1,5 +1,9 @@
+import type {
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
-import type { IAutoMovieVector3, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import { prepareHumanMaterialContactLocal } from "./prepareHumanMaterialContactLocal";
 
 /*

@@ -17,10 +17,12 @@ import {
 export function prepareHumanColliderPlacementLowest(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
 ): (bones: IAutoMovieResolvedBones) => number {
-  const demanded = segments.map((segment): IPreparedSegment => ({
-    index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
-    minimum: prepareSegmentMinimum(segment),
-  }));
+  const demanded = segments.map(
+    (segment): IPreparedSegment => ({
+      index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
+      minimum: prepareSegmentMinimum(segment),
+    }),
+  );
   return (bones): number => {
     let lowest: number = Infinity;
     for (const { index, minimum } of demanded) {

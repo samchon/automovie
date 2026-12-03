@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTracePathLength } from "./humanTracePathLength";
+
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
+import { humanTracePathLength } from "./humanTracePathLength";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
 
 /*

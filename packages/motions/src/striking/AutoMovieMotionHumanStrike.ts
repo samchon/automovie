@@ -1,12 +1,9 @@
 import type {
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPunch,
-  IAutoMovieMotionHumanEffector,
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCloseStrike,
+  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanGuard,
@@ -14,20 +11,23 @@ import type {
   IAutoMovieMotionHumanLexiconBladeParams,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanStep,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGuard } from "../authoring/AutoMovieMotionHumanGuard";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanWeapon } from "../authoring/AutoMovieMotionHumanWeapon";
@@ -266,12 +266,19 @@ export namespace AutoMovieMotionHumanStrike {
       "s",
     );
     const lead: AutoMovieHumanSide | undefined =
-      p.stance === undefined ? undefined : p.stance === "orthodox" ? "left" : "right";
+      p.stance === undefined
+        ? undefined
+        : p.stance === "orthodox"
+          ? "left"
+          : "right";
     const phases: IAutoMovieMotionHumanPhases<"form" | "set" | "start" | "end"> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
           { name: "form", length: GUARD_FORM, event: false },
-          { name: "set", length: AutoMovieMotionHumanPhases.fit(duration, GUARD_FORM).remaining },
+          {
+            name: "set",
+            length: AutoMovieMotionHumanPhases.fit(duration, GUARD_FORM).remaining,
+          },
         ],
       });
     const stance: IAutoMovieMotionHumanPreparedPart =
@@ -298,14 +305,17 @@ export namespace AutoMovieMotionHumanStrike {
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
         stance,
-        AutoMovieMotionHumanGuard.hold(AutoMovieMotionHumanAuthoring.over(context, [stance]), {
-          phases,
-          start: "start",
-          ready: "set",
-          end: "end",
-          ...(lead === undefined ? {} : { lead }),
-          ...(p.style === undefined ? {} : { style: p.style }),
-        }),
+        AutoMovieMotionHumanGuard.hold(
+          AutoMovieMotionHumanAuthoring.over(context, [stance]),
+          {
+            phases,
+            start: "start",
+            ready: "set",
+            end: "end",
+            ...(lead === undefined ? {} : { lead }),
+            ...(p.style === undefined ? {} : { style: p.style }),
+          },
+        ),
         AutoMovieMotionHumanHand.shape(context, {
           phases,
           side: "left",
@@ -357,24 +367,39 @@ export namespace AutoMovieMotionHumanStrike {
         reason: "a knee strike lands on something within the thigh's reach",
         fix: "aim the knee at a person, a prop or a point",
       });
-    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
-    const side: AutoMovieHumanSide = p.leg === "lead" ? stance.lead : stance.rear;
-    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(context, {
-      target: p.at,
-      facing: "entry",
-    });
+    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
+      context,
+    );
+    const side: AutoMovieHumanSide = p.leg === "lead"
+      ? stance.lead
+      : stance.rear;
+    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
+      context,
+      {
+        target: p.at,
+        facing: "entry",
+      },
+    );
     const kick: number = AutoMovieMotionHumanVariation.quantity(context, {
       range: STRIKING_RANGES.kickDelivery,
     }).value;
-    const [delivery] = AutoMovieMotionHumanPhases.partition(kick, [KNEE_DELIVERY_SHARE]);
-    const [lift, drive] = AutoMovieMotionHumanPhases.partition(delivery, [0.6, 0.4]);
+    const [delivery] = AutoMovieMotionHumanPhases.partition(kick, [
+      KNEE_DELIVERY_SHARE,
+    ]);
+    const [lift, drive] = AutoMovieMotionHumanPhases.partition(
+      delivery,
+      [0.6, 0.4],
+    );
     const phases: IAutoMovieMotionHumanPhases<
       "lift" | "drive" | "impact" | "start" | "end" | "launch" | "recovered"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "lift", length: lift, event: false },
         { name: "drive", length: drive, event: false },
-        { name: "impact", length: { type: "range", range: STRIKING_RANGES.kickRecoil } },
+        {
+          name: "impact",
+          length: { type: "range", range: STRIKING_RANGES.kickRecoil },
+        },
       ],
       names: { start: "launch", end: "recovered" },
     });
@@ -506,7 +531,9 @@ export namespace AutoMovieMotionHumanStrike {
         reason: `a feint shows ${p.feint} of the delivery`,
         fix: "give a feint share between 0 and 1",
       });
-    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
+    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
+      context,
+    );
     const hand: IAutoMovieMotionHumanPunch.Hand =
       p.hand ?? (p.technique === "uppercut" ? "rear" : "lead");
     const side: AutoMovieHumanSide = stance[hand];
@@ -523,7 +550,10 @@ export namespace AutoMovieMotionHumanStrike {
     const target: IAutoMovieMotionFrameTarget =
       p.at.kind === "none"
         ? AutoMovieMotionHumanGuard.opponent(context)
-        : AutoMovieMotionHumanFrame.of(context, { target: p.at, facing: "entry" });
+        : AutoMovieMotionHumanFrame.of(context, {
+            target: p.at,
+            facing: "entry",
+          });
     const before: Partial<IAutoMovieMotionHumanPunch.IParams> | undefined =
       context.entry.from?.params;
     const delivery: number = AutoMovieMotionHumanGuard.delivery(context, {
@@ -564,9 +594,12 @@ export namespace AutoMovieMotionHumanStrike {
     const steps: boolean = travel.x !== 0 || travel.z !== 0;
     const airborne: boolean =
       !context.entry.feet.left.planted || !context.entry.feet.right.planted;
-    const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, {
-      phases,
-    });
+    const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+      context,
+      {
+        phases,
+      },
+    );
     const body: readonly IAutoMovieMotionHumanPreparedPart[] = [
       ...(steps
         ? [
@@ -625,10 +658,10 @@ export namespace AutoMovieMotionHumanStrike {
           ]
         : []),
     ];
-    const over: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [
-      base,
-      ...body,
-    ]);
+    const over: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+      context,
+      [base, ...body],
+    );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       interrupts: AutoMovieMotionHumanCut.table({
         rows: [
@@ -742,14 +775,21 @@ export namespace AutoMovieMotionHumanStrike {
         reason: "a close strike lands on something within the forearm's length",
         fix: "aim the strike at a person, a prop or a point",
       });
-    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
-    const side: AutoMovieHumanSide = p.arm === "lead" ? stance.lead : stance.rear;
+    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
+      context,
+    );
+    const side: AutoMovieHumanSide = p.arm === "lead"
+      ? stance.lead
+      : stance.rear;
     const spinning: boolean =
       p.technique === "spinningElbow" || p.technique === "spinningBackfist";
-    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(context, {
-      target: p.at,
-      facing: "entry",
-    });
+    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
+      context,
+      {
+        target: p.at,
+        facing: "entry",
+      },
+    );
     const delivery: number = AutoMovieMotionHumanVariation.quantity(context, {
       range: STRIKING_RANGES.punchDelivery,
     }).value;
@@ -760,7 +800,10 @@ export namespace AutoMovieMotionHumanStrike {
       delivery,
       spinning ? [4 / 3, 0, 2 / 3] : [0, 0.5, 0.5],
     );
-    const [impact, hold] = AutoMovieMotionHumanPhases.partition(recovery, [0.4, 0.6]);
+    const [impact, hold] = AutoMovieMotionHumanPhases.partition(
+      recovery,
+      [0.4, 0.6],
+    );
     const phases: IAutoMovieMotionHumanPhases<
       "turn" | "take" | "drive" | "impact" | "hold" | "start" | "end" | "launch" | "recovered"
     > = AutoMovieMotionHumanPhases.sequence(context, {
@@ -957,12 +1000,19 @@ export namespace AutoMovieMotionHumanStrike {
         reason: "a foot strike lands on something",
         fix: "aim the strike at a person, a prop or a point",
       });
-    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
-    const kicking: AutoMovieHumanSide = p.leg === "lead" ? stance.lead : stance.rear;
-    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(context, {
-      target: p.at,
-      facing: "entry",
-    });
+    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(
+      context,
+    );
+    const kicking: AutoMovieHumanSide = p.leg === "lead"
+      ? stance.lead
+      : stance.rear;
+    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
+      context,
+      {
+        target: p.at,
+        facing: "entry",
+      },
+    );
     const kick: number = AutoMovieMotionHumanVariation.quantity(context, {
       range: STRIKING_RANGES.kickDelivery,
     }).value;
@@ -981,16 +1031,27 @@ export namespace AutoMovieMotionHumanStrike {
             apex: { type: "leg-length", share: 0.25 },
           })
         : undefined;
-    const [half] = AutoMovieMotionHumanPhases.partition(flight?.duration ?? 0, [0.5]);
+    const [half] = AutoMovieMotionHumanPhases.partition(
+      flight?.duration ?? 0,
+      [0.5],
+    );
     const phases: IAutoMovieMotionHumanPhases<
       "spin" | "chamber" | "hop" | "impact" | "land" | "start" | "end" | "launch" | "recovered"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "spin", length: p.spin === true ? kick : 0, event: false },
-        { name: "chamber", length: AutoMovieMotionHumanPhases.fit(delivery, half).remaining, event: false },
+        {
+          name: "chamber",
+          length: AutoMovieMotionHumanPhases.fit(delivery, half).remaining,
+          event: false,
+        },
         { name: "hop", length: half, event: false },
         { name: "impact", length: half },
-        { name: "land", length: AutoMovieMotionHumanPhases.fit(recoil, half).remaining, event: false },
+        {
+          name: "land",
+          length: AutoMovieMotionHumanPhases.fit(recoil, half).remaining,
+          event: false,
+        },
       ],
       names: { start: "launch", end: "recovered" },
     });

@@ -634,7 +634,11 @@ export namespace AutoMovieRenderInspection {
         required: rule.required,
         ...(rule.paths === undefined ? {} : { paths: rule.paths }),
       };
-      const evidence: IAutoMovieInspectionDiagnostics.ICoverage | undefined = receivedCoverage(rule, check, time);
+      const evidence: IAutoMovieInspectionDiagnostics.ICoverage | undefined = receivedCoverage(
+        rule,
+        check,
+        time,
+      );
       if (evidence !== undefined) coverage.push(evidence);
       const observed: IAutoMoviePlacedObligation = measurePlacedObligation(
         scene,
@@ -693,7 +697,9 @@ export namespace AutoMovieRenderInspection {
   ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
     const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
-    const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = { ...props.limits };
+    const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
+      ...props.limits,
+    };
     if (!Object.values(budget).every((n: number): boolean => n >= 0))
       throw new Error("Invalid placed collision clock or work limit");
     const layers: Set<string> = new Set();
@@ -792,7 +798,9 @@ export namespace AutoMovieRenderInspection {
       layerRow("excluded", "cut");
       return { findings, coverage };
     }
-    const budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = { ...props.limits };
+    const budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = {
+      ...props.limits,
+    };
     const instants: Map<number, IInstant> = new Map();
     let placed: IInstant;
     function place(seconds: number, readMotion: boolean): IInstant | "budget" {
@@ -1126,8 +1134,9 @@ export namespace AutoMovieRenderInspection {
       return identities.objects.get(object)!;
     }
     function identify(path: string): string {
-      return identifyInspectionPath(path, (prefix: string): string | undefined =>
-        identities.aliases.get(prefix),
+      return identifyInspectionPath(
+        path,
+        (prefix: string): string | undefined => identities.aliases.get(prefix),
       );
     }
     function hiddenAt(path: string, identity: string): boolean {
@@ -1159,7 +1168,9 @@ export namespace AutoMovieRenderInspection {
 
     // Measured marks on every drawn, visible mesh the request does not hide, and
     // the floor grid, read before any state changes.
-    const drawn: IAutoMovieRenderInspectionPath[] = AutoMovieRenderInspectionPath.list(scene);
+    const drawn: IAutoMovieRenderInspectionPath[] = AutoMovieRenderInspectionPath.list(
+      scene,
+    );
     const measuredMeshes: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult =
       AutoMovieRenderInspectionGeometry.measureMeshes({
         drawn,
@@ -1317,10 +1328,12 @@ export namespace AutoMovieRenderInspection {
         }
 
       // Shade: the override owns its own failure, so the undo is recorded once it stands.
-      const shade: IApplyInspectionShade = AutoMovieRenderInspection.applyShade({
-        scene,
-        shade: request.shade,
-      });
+      const shade: IApplyInspectionShade = AutoMovieRenderInspection.applyShade(
+        {
+          scene,
+          shade: request.shade,
+        },
+      );
       undo.push(shade.restore);
 
       // Colours: the meshes the request colours take their colour over the shade.
@@ -1837,7 +1850,9 @@ function envelope(
   rule: IAutoMovieRenderSelectPlacedChecksRule,
   seconds: number,
 ): IEnvelope {
-  const observedContact: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] = rule.contact?.(seconds);
+  const observedContact: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] = rule.contact?.(
+    seconds,
+  );
   return {
     key: rule.key,
     required: rule.required,
@@ -2032,8 +2047,7 @@ function receivedCoverage(
 ): IAutoMovieInspectionDiagnostics.ICoverage | undefined {
   const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
     rule.observedContact;
-  if (touch === undefined || touch.seconds !== time?.filmTime)
-    return undefined;
+  if (touch === undefined || touch.seconds !== time?.filmTime) return undefined;
   const identity: IIdentity = {
     check: RECEIVED_CHECK,
     key: `${check}:${rule.key}`,
@@ -2057,8 +2071,7 @@ function withReceivedContact(
 ): IAutoMovieInspectionDiagnostics.IWitness {
   const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
     rule.observedContact;
-  if (touch === undefined || touch.seconds !== time?.filmTime)
-    return witness;
+  if (touch === undefined || touch.seconds !== time?.filmTime) return witness;
   if (touch.success && touch.type === "absent")
     return {
       ...witness,
@@ -2118,7 +2131,8 @@ function appendViolations(
   }
   for (const violation of unique.values()) {
     const measure: IAutoMovieInspectionDiagnostics.IMeasurement | undefined = witness.measurements?.find(
-      ({ name }: IAutoMovieInspectionDiagnostics.IMeasurement): boolean => violation.path.endsWith(`.${name}`),
+      ({ name }: IAutoMovieInspectionDiagnostics.IMeasurement): boolean =>
+        violation.path.endsWith(`.${name}`),
     );
     findings.push({
       check,
@@ -2405,7 +2419,9 @@ function readInstant(
     for (const part of collected.parts) {
       parts.set(part.id, part);
       if (readMotion) {
-        const pose: readCollisionMotion.IPose | null = readCollisionMotion(part);
+        const pose: readCollisionMotion.IPose | null = readCollisionMotion(
+          part,
+        );
         if (pose !== null) motion.set(part.id, pose);
       }
     }
@@ -2444,7 +2460,9 @@ function* candidates(
   for (const [id, end] of last.motion) {
     const begin: readCollisionMotion.IPose | undefined = first.motion.get(id);
     if (begin === undefined) continue;
-    const group: IAutoMovieSceneCollision.IGroup | undefined = last.parts.get(id)?.group;
+    const group: IAutoMovieSceneCollision.IGroup | undefined = last.parts.get(
+      id,
+    )?.group;
     const moved: number = readCollisionMotion.displacement(begin, end);
     swept.push({
       id,

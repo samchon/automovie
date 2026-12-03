@@ -24,20 +24,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanWornItem } from "../../dressing/internal/HumanWornItem";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanCaneSweepData } from "./HumanCaneSweepData";
-import { humanCaneSweepTouches } from "./humanCaneSweepTouches";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { HumanCaneSweepData } from "./HumanCaneSweepData";
+import { humanCaneSweepTouches } from "./humanCaneSweepTouches";
 
 /*
  * Sweep a long cane while walking, performed over the walk. The cane hand is

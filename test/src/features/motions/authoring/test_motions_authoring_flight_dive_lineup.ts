@@ -1,5 +1,13 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanEvaluator,
@@ -34,7 +42,11 @@ export async function test_motions_authoring_flight_dive_lineup(): Promise<void>
   const body = await humanFixtureBody("m-average");
   const height: number = 2.7;
   const water: number = 0;
-  const context = motionActionContext(body, {}, { at: { x: 0, y: height, z: 0 } });
+  const context = motionActionContext(
+    body,
+    {},
+    { at: { x: 0, y: height, z: 0 } },
+  );
   const release: number = 0.32;
   const gravity: number = 8;
   const velocity: IAutoMovieVector3 = { x: 0.75, y: 1.65, z: 1.1 };
@@ -45,10 +57,16 @@ export async function test_motions_authoring_flight_dive_lineup(): Promise<void>
     ],
   });
   const origin: IAutoMovieVector3 = context.entry.posture.root;
-  const lifted: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(origin, velocity, release);
+  const lifted: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    origin,
+    velocity,
+    release,
+  );
   const rotation = AutoMovieEngineQuaternion.identity();
   const launch = AutoMovieMotionHumanPose.root(context, {
-    frame: "world", phases: before, keys: [
+    frame: "world",
+    phases: before,
+    keys: [
       { time: "start", root: { position: origin, rotation }, velocity },
       { time: "air", root: { position: lifted, rotation }, velocity },
     ],
@@ -56,7 +74,12 @@ export async function test_motions_authoring_flight_dive_lineup(): Promise<void>
   const shape: IAutoMovieMotionHumanPosture = {
     ...context.entry.posture,
     pitch: 176,
-    joints: { leftUpperArm: [173, 7, 0], rightUpperArm: [173, 7, 0], leftLowerArm: [13, 0, 0], rightLowerArm: [5, 0, 0] },
+    joints: {
+      leftUpperArm: [173, 7, 0],
+      rightUpperArm: [173, 7, 0],
+      leftLowerArm: [13, 0, 0],
+      rightLowerArm: [5, 0, 0],
+    },
     limbs: {},
   };
   const { entry, prepareLineup } = AutoMovieMotionHumanFlight.prepareDive(
@@ -75,12 +98,24 @@ export async function test_motions_authoring_flight_dive_lineup(): Promise<void>
     ],
   });
   const dry = prepareLineup({ phases, end: "lined" });
-  const wet = entry.prepareImmersion({ phases, start: "lined", stop: "stopped" });
-  const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base: launch, parts: [dry, wet] });
+  const wet = entry.prepareImmersion({
+    phases,
+    start: "lined",
+    stop: "stopped",
+  });
+  const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: launch,
+    parts: [dry, wet],
+  });
   const sample = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const bones = (t: number): IAutoMovieResolvedBones => body.poseResolution.resolveMap(display(sample(t, [], undefined, context.entry.posture)));
-  const hips = (t: number): IAutoMovieVector3 => bones(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  const bones = (t: number): IAutoMovieResolvedBones => body.poseResolution.resolveMap(
+    display(sample(t, [], undefined, context.entry.posture)),
+  );
+  const hips = (t: number): IAutoMovieVector3 => bones(
+    t,
+  )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const d: number = 0.0001;
   const hipStart: IAutoMovieVector3 = hips(release);
   const hipEnd: IAutoMovieVector3 = hips(line);
@@ -99,6 +134,8 @@ export async function test_motions_authoring_flight_dive_lineup(): Promise<void>
     lined[wrist]!.worldPosition.y > water &&
     nclose(bones(entry.time)[wrist]!.worldPosition.y, water, 0.00001) && nclose(phases.time("stopped"), stop, 1e-10)
   ));
-  TestValidator.predicate("a wet line-up is refused",
-    captureRefusal(AutoMovieMotionHumanRefusal, () => prepareLineup({ phases, end: "stopped" })) !== undefined);
+  TestValidator.predicate(
+    "a wet line-up is refused",
+    captureRefusal(AutoMovieMotionHumanRefusal, () => prepareLineup({ phases, end: "stopped" })) !== undefined,
+  );
 }

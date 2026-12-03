@@ -1,4 +1,3 @@
-import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMoviePhysicalProfile } from "../physics/IAutoMoviePhysicalProfile";
@@ -11,11 +10,12 @@ import type { IAutoMovieSkeletonTopology } from "../pose/IAutoMovieSkeletonTopol
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieBodyMeasure } from "../skeleton/IAutoMovieBodyMeasure";
 import type { IAutoMovieBone } from "../skeleton/IAutoMovieBone";
-import type { IAutoMoviePrepareChainConstants } from "./IAutoMoviePrepareChainConstants";
-import type { IAutoMovieMotionHumanStandUpright } from "./IAutoMovieMotionHumanStandUpright";
+import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieMotionHumanAuditTangleModel } from "./IAutoMovieMotionHumanAuditTangleModel";
 import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
 import type { IAutoMovieMotionHumanLimbReads } from "./IAutoMovieMotionHumanLimbReads";
+import type { IAutoMovieMotionHumanStandUpright } from "./IAutoMovieMotionHumanStandUpright";
+import type { IAutoMoviePrepareChainConstants } from "./IAutoMoviePrepareChainConstants";
 
 /**
  * A performer's body as motion laws read it: the canonical VRM rig and its

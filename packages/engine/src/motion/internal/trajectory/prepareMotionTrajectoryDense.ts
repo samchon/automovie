@@ -332,21 +332,6 @@ const METHOD_NODES: readonly number[] = [
   ...MotionTrajectoryPolynomial.NODES,
 ].sort((a: number, b: number): number => a - b);
 
-/*
- * One continuous extension's readers.
- */
-interface IExtension {
-  /*
-   * Its rotation vector.
-   */
-  curve: (u: number) => IAutoMovieVector3;
-
-  /*
-   * The vector's rate, per second.
-   */
-  derivative: (u: number) => IAutoMovieVector3;
-}
-
 export namespace prepareMotionTrajectoryDense {
   /*
    * The builder of one integration's dense steps.
@@ -375,6 +360,21 @@ export namespace prepareMotionTrajectoryDense {
       AutoMovieEngineMotionTrajectoryFailure["rejection"]
     >["probe"];
   }
+}
+
+/*
+ * One continuous extension's readers.
+ */
+interface IExtension {
+  /*
+   * Its rotation vector.
+   */
+  curve: (u: number) => IAutoMovieVector3;
+
+  /*
+   * The vector's rate, per second.
+   */
+  derivative: (u: number) => IAutoMovieVector3;
 }
 
 interface IMotionTrajectoryDenseFixed {

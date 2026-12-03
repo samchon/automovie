@@ -3,8 +3,8 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
   AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieGripKind,
@@ -22,25 +22,25 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { IHumanGraspFrame } from "./IHumanGraspFrame";
-import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
-import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
-import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
-import { prepareHumanGraspSearch } from "./prepareHumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanBendSearchStrainOf } from "./prepareHumanBendSearchStrainOf";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { humanContactFreedom } from "./humanContactFreedom";
-import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
-import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
-import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
+import type { IHumanGraspFrame } from "./IHumanGraspFrame";
+import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
+import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
+import { humanContactFreedom } from "./humanContactFreedom";
+import { prepareHumanBendSearchStrainOf } from "./prepareHumanBendSearchStrainOf";
+import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
+import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
+import { prepareHumanGraspSearch } from "./prepareHumanGraspSearch";
+import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
+import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
 
 /*
  * The grasp a grip takes an affordance by: among the grasps its shape admits,
@@ -116,20 +116,23 @@ export function motionHumanGripChoice(
     side,
   )(posture);
   const use = props.use;
-  const world = use === undefined ? undefined : context.prop(props.prop).frame(closure);
+  const world = use === undefined
+    ? undefined
+    : context.prop(props.prop).frame(closure);
   const prepareUse: (() => ReturnType<typeof HumanGraspUse.prepare>) | undefined =
     use === undefined
       ? undefined
-      : () => HumanGraspUse.prepare(
-          {
-            context,
-            prop: props.prop,
-            handle: props.site,
-            side,
-            use,
-          },
-          world,
-        );
+      : () =>
+          HumanGraspUse.prepare(
+            {
+              context,
+              prop: props.prop,
+              handle: props.site,
+              side,
+              use,
+            },
+            world,
+          );
   const required: IAutoMovieMotionHumanGrasp.IReachableRequired | undefined =
     prepareUse === undefined
       ? undefined

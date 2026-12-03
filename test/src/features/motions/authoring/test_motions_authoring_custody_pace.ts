@@ -19,16 +19,23 @@ export async function test_motions_authoring_custody_pace(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const context = motionActionContext(body, {});
   const speed: number = 2;
-  assert.deepEqual(AutoMovieMotionHumanCustody.pace(context, { load: 0, speed }), {
-    success: true, speed, share: 1,
-  });
+  assert.deepEqual(
+    AutoMovieMotionHumanCustody.pace(context, { load: 0, speed }),
+    {
+      success: true,
+      speed,
+      share: 1,
+    },
+  );
   const packed = AutoMovieMotionHumanCustody.pace(context, {
-    load: body.profile.mass / 2, speed,
+    load: body.profile.mass / 2,
+    speed,
   });
   assert.ok(packed.success);
   assert.ok(Math.abs(packed.speed - Math.sqrt(7 / 3)) < 1e-10);
   const overweight = AutoMovieMotionHumanCustody.pace(context, {
-    load: 5 * body.profile.mass, speed,
+    load: 5 * body.profile.mass,
+    speed,
   });
   assert.ok(!overweight.success && overweight.axis === "load");
 }

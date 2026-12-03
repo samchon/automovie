@@ -88,7 +88,10 @@ export namespace PrepareQuadrupedPose {
   /*
    * Achieved joint geometry that can emit a fresh model on demand.
    */
-  export interface IPosition<Id extends string, Dimension extends string>
+  export interface IPosition<
+    Id extends string,
+    Dimension extends string,
+  >
     extends QuadrupedPosePlan.IState {
     /*
      * Apply admitted frames to parts and contacts in a fresh model.
@@ -185,7 +188,9 @@ function prepare<Id extends string, Dimension extends string>(
       : prepareResolveArchetypeSpanParts(source.archetype, spans, source.parts);
   const selected: readonly IBinding[] =
     spans.length === 0
-      ? bindings.filter((binding: IBinding): boolean => !limbParts.has(binding.part.id))
+      ? bindings.filter(
+          (binding: IBinding): boolean => !limbParts.has(binding.part.id),
+        )
       : bindings;
   const body: readonly number[] = selected.flatMap(
     (binding: IBinding, index: number): number[] =>
@@ -232,7 +237,10 @@ function prepare<Id extends string, Dimension extends string>(
       const bone: AutoMovieArchetypeQuadrupedBody.Bone = chain[index]!;
       const gap: number = magnitude(
         AutoMovieEngineVector3.subtract(
-          endpoint(neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!, lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!),
+          endpoint(
+            neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!,
+            lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!,
+          ),
           neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[index + 1]!]]!.translation,
         ),
       );
@@ -366,7 +374,10 @@ function prepare<Id extends string, Dimension extends string>(
         );
         const endError: number = magnitude(
           AutoMovieEngineVector3.subtract(
-            endpoint(frame, lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!),
+            endpoint(
+              frame,
+              lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!,
+            ),
             points[index + 1]!,
           ),
         );

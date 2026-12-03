@@ -130,7 +130,9 @@ export async function test_motions_perform_layers_terminal(): Promise<void> {
     return read(time).joints.find((joint) => joint.bone === bone)?.flexion ?? 0;
   }
   function distalPoint(time: number): IAutoMovieVector3 {
-    return bones(time)[AutoMovieEngineBoneIndex.leftMiddleDistal]!.worldPosition;
+    return bones(
+      time,
+    )[AutoMovieEngineBoneIndex.leftMiddleDistal]!.worldPosition;
   }
 
   const tolerance: number = 1e-6;

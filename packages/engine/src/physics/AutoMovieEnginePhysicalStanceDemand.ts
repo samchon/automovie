@@ -10,6 +10,7 @@ import type {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import { AutoMovieEnginePhysicalBipedPressure } from "./AutoMovieEnginePhysicalBipedPressure";
 import type { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
 import { AutoMovieEnginePhysicalLegCapacity } from "./AutoMovieEnginePhysicalLegCapacity";
@@ -18,9 +19,8 @@ import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalS
 import { AutoMovieEnginePhysicalStanceHip } from "./AutoMovieEnginePhysicalStanceHip";
 import { AutoMovieEnginePhysicalStancePressure } from "./AutoMovieEnginePhysicalStancePressure";
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
 
 /**
@@ -253,15 +253,15 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
       typeof AutoMovieEnginePhysicalStanceAllocation.prepareAllocate
     > = AutoMovieEnginePhysicalStanceAllocation.prepareAllocate();
     return (input: IInput): IResult | undefined => {
-    const { segments } = input;
-    const height: number = input.center.y - floor;
-    if (height <= 0 || input.strength <= 0) return undefined;
-    const omega: number = input.omega ?? Math.sqrt(gravity / height);
+      const { segments } = input;
+      const height: number = input.center.y - floor;
+      if (height <= 0 || input.strength <= 0) return undefined;
+      const omega: number = input.omega ?? Math.sqrt(gravity / height);
 
     // Without gravity there is no pendulum to balance: the root's task is the
     // mass centre's servo (`physicalRootDemand`).
-    if (omega <= 0) return undefined;
-    const outlines: IDemandOutline[] = input.stance
+      if (omega <= 0) return undefined;
+      const outlines: IDemandOutline[] = input.stance
       .map(
         (foot: IInputFoot): IDemandOutline => ({
           foot,
@@ -271,53 +271,51 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
         }),
       )
       .filter((entry: IDemandOutline): boolean => entry.outline.length > 0);
-    if (!outlines.some(({ foot }) => foot.bearing > 0)) return undefined;
+      if (!outlines.some(({ foot }) => foot.bearing > 0)) return undefined;
     // The reference lies on the planted polygon; the command on what can bear
     // now (`support`).
-    const planted: IAutoMovieVector3[] = shrink(
-      hullOf(
-        outlines.flatMap((entry: IDemandOutline) => entry.outline),
-      ),
-    );
-    let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const [index, segment] of body.profile.segments.entries()) {
-      const rigid: AutoMovieEngineXpbdBody = segments[index]!;
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        rigid.translation(),
-        AutoMovieEngineQuaternion.rotateVector(
-          rigid.rotation(),
-          segment.centerOfMass,
-        ),
+      const planted: IAutoMovieVector3[] = shrink(
+        hullOf(outlines.flatMap((entry: IDemandOutline) => entry.outline)),
       );
-      const share: number = shared[index]!;
-      center = AutoMovieEngineVector3.add(
+      let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const [index, segment] of body.profile.segments.entries()) {
+        const rigid: AutoMovieEngineXpbdBody = segments[index]!;
+        const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          rigid.translation(),
+          AutoMovieEngineQuaternion.rotateVector(
+            rigid.rotation(),
+            segment.centerOfMass,
+          ),
+        );
+        const share: number = shared[index]!;
+        center = AutoMovieEngineVector3.add(
         center,
         AutoMovieEngineVector3.scale(at, share),
       );
-      velocity = AutoMovieEngineVector3.add(
+        velocity = AutoMovieEngineVector3.add(
         velocity,
         AutoMovieEngineVector3.scale(rigid.velocityAtPoint(at), share),
       );
-    }
+      }
     // The body's rotation counts in its capture point (`spin`).
-    const capture: IAutoMovieVector3 = {
-      x: center.x + velocity.x / omega + (input.spin?.x ?? 0),
-      y: floor,
-      z: center.z + velocity.z / omega + (input.spin?.z ?? 0),
-    };
+      const capture: IAutoMovieVector3 = {
+        x: center.x + velocity.x / omega + (input.spin?.x ?? 0),
+        y: floor,
+        z: center.z + velocity.z / omega + (input.spin?.z ?? 0),
+      };
     // After a landed step the reference is the new polygon's centroid: the
     // authored stance no longer describes where the body stands, and a
     // reference left at the old one pulls it back (Pratt et al., M2V2,
     // Section VII-E1, "stop in double support").
-    const reference: IAutoMovieVector3 = input.landed
-      ? AutoMovieEnginePhysicalStanceSupport.centroid(planted, floor)
-      : AutoMovieEnginePhysicalBalance.prepareNearest(planted)({
-          x: input.center.x + input.velocity.x / omega,
-          y: floor,
-          z: input.center.z + input.velocity.z / omega,
-        });
-    const lift: number = Math.max(
+      const reference: IAutoMovieVector3 = input.landed
+        ? AutoMovieEnginePhysicalStanceSupport.centroid(planted, floor)
+        : AutoMovieEnginePhysicalBalance.prepareNearest(planted)({
+            x: input.center.x + input.velocity.x / omega,
+            y: floor,
+            z: input.center.z + input.velocity.z / omega,
+          });
+      const lift: number = Math.max(
       lowest,
       Math.min(
         highest,
@@ -335,8 +333,8 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     // support cascade's torsional rows carry within their levers' cones
     // (`AutoMovieEngineXpbdSupportRows`).
 
-    function allocateStance(): AutoMovieEnginePhysicalStanceAllocation.IAllocateResult {
-    const bearable: AutoMovieEnginePhysicalStanceSupport.ISupportResult<IInputFoot> =
+      function allocateStance(): AutoMovieEnginePhysicalStanceAllocation.IAllocateResult {
+        const bearable: AutoMovieEnginePhysicalStanceSupport.ISupportResult<IInputFoot> =
       support(
         outlines
           .filter(({ foot }: IDemandOutline): boolean => foot.bearing > 0)
@@ -349,11 +347,11 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
             ...(foot.edge ? { edge: foot.edge } : {}),
           })),
       );
-    const bearing: IDemandBearingItem[] = bearable.feet;
+        const bearing: IDemandBearingItem[] = bearable.feet;
     // No foot is asked for more of the weight than its leg's joints hold at
     // its present pose (`AutoMovieEnginePhysicalLegCapacity`): the command's region is the
     // support cut to where every foot's share stays within its capacity.
-    const limits = bearing.map(({ limb, points }) => {
+        const limits = bearing.map(({ limb, points }) => {
       const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         points.reduce(
           (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -370,31 +368,31 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
         share: capacities[limb.limb]!({ segments, point }) / lift,
       };
     });
-    const capacity: IAutoMovieVector3[] | undefined =
+        const capacity: IAutoMovieVector3[] | undefined =
       AutoMovieEnginePhysicalLegCapacity.region(limits);
     // Each bearing foot's present load at its bearing points' middle: its
     // measured floor load, or its bearing share of the lift without one.
-    const shares: number = bearing.reduce(
-      (sum: number, { limb }): number => sum + limb.bearing,
-      0,
-    );
-    const carried: IDemandCarriedItem[] = limits.map(({ limb, point }) => ({
+        const shares: number = bearing.reduce(
+          (sum: number, { limb }): number => sum + limb.bearing,
+          0,
+        );
+        const carried: IDemandCarriedItem[] = limits.map(({ limb, point }) => ({
       limb: limb.limb,
       point,
       force:
         limb.load ?? (lift * limb.bearing) / Math.max(1e-9, shares),
     }));
-    function capped(
+        function capped(
       outline: readonly IAutoMovieVector3[],
     ): readonly IAutoMovieVector3[] {
-      if (!capacity) return outline;
-      const cut: IAutoMovieVector3[] =
+          if (!capacity) return outline;
+          const cut: IAutoMovieVector3[] =
         AutoMovieEnginePhysicalLegCapacity.intersect(outline, capacity);
-      return cut.length >= 3 ? cut : outline;
-    }
-    const room: (axis: IAutoMovieVector3) => number =
+          return cut.length >= 3 ? cut : outline;
+        }
+        const room: (axis: IAutoMovieVector3) => number =
       hipRoom({ segments, stance: carried });
-    const strategyOf:
+        const strategyOf:
       | ((
           direction: IAutoMovieVector3,
         ) => AutoMovieEnginePhysicalStanceHip.IHipResult | undefined)
@@ -406,7 +404,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
             intended: input.intended,
           })
         : undefined;
-    return allocate({
+        return allocate({
           capture,
           reference,
           command: AutoMovieEnginePhysicalStanceAllocation.law(
@@ -445,8 +443,8 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
               }
             : {}),
         });
-    }
-    const icp: AutoMovieEnginePhysicalBipedPressure.IResult | undefined =
+      }
+      const icp: AutoMovieEnginePhysicalBipedPressure.IResult | undefined =
       input.icp
         ? biped({
             state: input.icp.state,
@@ -460,41 +458,41 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
             omega,
           })
         : undefined;
-    const { pressure, pivot, clamped, strategy }: AutoMovieEnginePhysicalStanceAllocation.IAllocateResult =
+      const { pressure, pivot, clamped, strategy }: AutoMovieEnginePhysicalStanceAllocation.IAllocateResult =
       icp
         ? { pressure: icp.pressure, pivot: icp.pivot, clamped: !icp.converged }
         : allocateStance();
-    const aimed: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      {
-        x: mass * omega * omega * (center.x - pivot.x),
-        y: lift,
-        z: mass * omega * omega * (center.z - pivot.z),
-      },
-      input.strength,
-    );
+      const aimed: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        {
+          x: mass * omega * omega * (center.x - pivot.x),
+          y: lift,
+          z: mass * omega * omega * (center.z - pivot.z),
+        },
+        input.strength,
+      );
 
     // The controllers' pivots are not bounded, so their force is held within
     // the body's maximum root force, as the root's other tasks hold theirs
     // (`physicalRootExternal`, `physicalCentroidalTask`).
-    const most: number = body.maximumRootForce * input.strength;
-    const size: number = icp ? AutoMovieEngineVector3.length(aimed) : 0;
-    const force: IAutoMovieVector3 =
+      const most: number = body.maximumRootForce * input.strength;
+      const size: number = icp ? AutoMovieEngineVector3.length(aimed) : 0;
+      const force: IAutoMovieVector3 =
       icp && size > most
         ? AutoMovieEngineVector3.scale(aimed, most / size)
         : aimed;
-    const reaction: IAutoMovieVector3 = {
-      x: -(pressure.z - pivot.z) * lift,
-      y: input.torque.y,
-      z: (pressure.x - pivot.x) * lift,
-    };
-    const torque: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(center, input.origin),
-        force,
-      ),
-      AutoMovieEngineVector3.scale(reaction, input.strength),
-    );
-    const objective: IResult["objective"] = icp
+      const reaction: IAutoMovieVector3 = {
+        x: -(pressure.z - pivot.z) * lift,
+        y: input.torque.y,
+        z: (pressure.x - pivot.x) * lift,
+      };
+      const torque: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.cross(
+          AutoMovieEngineVector3.subtract(center, input.origin),
+          force,
+        ),
+        AutoMovieEngineVector3.scale(reaction, input.strength),
+      );
+      const objective: IResult["objective"] = icp
       ? AutoMovieEnginePhysicalStancePressure.objective({
           center,
           swinging: input.icp?.swinging === true,
@@ -514,7 +512,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
           point: icp.pressure,
         })
       : undefined;
-    return {
+      return {
       force,
       torque,
       capture,

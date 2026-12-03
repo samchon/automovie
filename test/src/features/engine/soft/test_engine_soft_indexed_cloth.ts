@@ -1,4 +1,7 @@
-import { AutoMovieEngineGeometry, AutoMovieEngineSoftBody } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineSoftBody,
+} from "@automovie/engine";
 import type {
   IAutoMovieIndexedSoftCloth,
   IAutoMovieSoftBodyBoundarySample,
@@ -27,20 +30,28 @@ export function test_engine_soft_indexed_cloth(): void {
     "a three-rim panel is an admitted cloth domain",
     AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain }).success,
   );
-  const budget: IAutoMovieSoftBodyBudget = AutoMovieEngineSoftBody.softBodyBudget(domain);
-  TestValidator.equals("declared physical topology", {
-    vertices: 24,
-    faces: 26,
-    edges: 51,
-    hinges: 27,
-  }, {
-    vertices: budget.particles,
-    faces: budget.triangles,
-    edges: budget.structural,
-    hinges: budget.dihedral,
-  });
+  const budget: IAutoMovieSoftBodyBudget = AutoMovieEngineSoftBody.softBodyBudget(
+    domain,
+  );
+  TestValidator.equals(
+    "declared physical topology",
+    {
+      vertices: 24,
+      faces: 26,
+      edges: 51,
+      hinges: 27,
+    },
+    {
+      vertices: budget.particles,
+      faces: budget.triangles,
+      edges: budget.structural,
+      hinges: budget.dihedral,
+    },
+  );
 
-  const rest: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(1);
+  const rest: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(
+    1,
+  );
   TestValidator.predicate("rest lengths and angles are inactive at rest", rest.positions.every(
     (coordinate: number, index: number): boolean => nclose(coordinate, domain.rest[index]!, 1e-12),
   ) && rest.velocities.every((coordinate: number): boolean => nclose(coordinate, 0, 1e-12)));
@@ -49,9 +60,20 @@ export function test_engine_soft_indexed_cloth(): void {
     AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain);
   const before: IAutoMovieSoftBodySurface = surface(rest);
   const rims: readonly (readonly number[])[] | null | undefined =
-    AutoMovieEngineGeometry.measureMeshPieces(before.mesh, true)[0]?.boundaryCycles;
-  TestValidator.equals("outer rim and two inner physical rims", 3, rims?.length);
-  const initial: IAutoMovieSoftBodyBoundarySample = { step: 0, anchors: [], capsules: [] };
+    AutoMovieEngineGeometry.measureMeshPieces(
+      before.mesh,
+      true,
+    )[0]?.boundaryCycles;
+  TestValidator.equals(
+    "outer rim and two inner physical rims",
+    3,
+    rims?.length,
+  );
+  const initial: IAutoMovieSoftBodyBoundarySample = {
+    step: 0,
+    anchors: [],
+    capsules: [],
+  };
   const boundary: IAutoMovieSoftBodyBoundarySample = {
     step: 1,
     capsules: [],
@@ -60,16 +82,36 @@ export function test_engine_soft_indexed_cloth(): void {
   const run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration =
     AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(domain)(initial);
   let load: IAutoMovieVector3 | undefined;
-  run.advance(boundary, { step: (_step, _p, _v, loads): void => { load = loads[0]; } }, true);
+  run.advance(
+    boundary,
+    {
+      step: (_step, _p, _v, loads): void => {
+        load = loads[0];
+      },
+    },
+    true,
+  );
   const held: IAutoMovieSoftBodyState = run.read();
   TestValidator.predicate("held material point reports its constraint load", load !== undefined &&
     Math.hypot(load.x, load.y, load.z) > 0 && held.positions[1] === 0.5 && held.velocities[1] === 0);
   run.rewind();
   run.advance(boundary);
-  TestValidator.equals("replaying the same index-addressed boundary is deterministic", held, run.read());
+  TestValidator.equals(
+    "replaying the same index-addressed boundary is deterministic",
+    held,
+    run.read(),
+  );
   const moved: IAutoMovieSoftBodySurface = surface(held);
-  TestValidator.equals("surface reads the original material indices", domain.indices, moved.mesh.indices);
-  TestValidator.equals("the retained rim addresses the moved grip", 0.5, moved.mesh.positions[3 * rims![0]![0]! + 1]);
+  TestValidator.equals(
+    "surface reads the original material indices",
+    domain.indices,
+    moved.mesh.indices,
+  );
+  TestValidator.equals(
+    "the retained rim addresses the moved grip",
+    0.5,
+    moved.mesh.positions[3 * rims![0]![0]! + 1],
+  );
 
   const fallen: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.prepareSimulateSoftBody({
     ...domain,

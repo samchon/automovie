@@ -14,59 +14,6 @@ import { builtTopologyTestRoll as roll } from "./builtTopologyTestRoll";
 import { builtTopologyTestYaw as yaw } from "./builtTopologyTestYaw";
 import { createModel } from "./fixtures";
 
-function place(
-  x: number,
-  y: number,
-  z: number,
-  rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 },
-  scale: IAutoMovieVector3 = { x: 1, y: 1, z: 1 },
-): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation,
-    scale,
-  };
-}
-
-function box(
-  id: string,
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieConvexSpaceCell {
-  return {
-    id,
-    planes: [
-      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
-      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
-      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
-      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
-      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
-      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
-    ],
-  };
-}
-
-function slab(
-  id: string,
-  parent: string,
-  y: number,
-  space: string | null,
-  half: IBuiltTopologyTestSlabHalf = { x: 6, z: 5 },
-): IAutoMovieBuiltElement {
-  return {
-    id,
-    kind: "floor-slab",
-    parent,
-    transform: place(0, y, 0, undefined, {
-      x: half.x * 2,
-      y: 0.2,
-      z: half.z * 2,
-    }),
-    model: "stone",
-    space,
-  };
-}
-
 /**
  * One work holding two independently rooted building units and a sky-bridge.
  *
@@ -356,5 +303,58 @@ export function builtTopologyTestWork(): IAutoMovieBuiltEnvironment {
       },
     ],
     walkable: ["hall-floor"],
+  };
+}
+
+function place(
+  x: number,
+  y: number,
+  z: number,
+  rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 },
+  scale: IAutoMovieVector3 = { x: 1, y: 1, z: 1 },
+): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation,
+    scale,
+  };
+}
+
+function box(
+  id: string,
+  min: IAutoMovieVector3,
+  max: IAutoMovieVector3,
+): IAutoMovieConvexSpaceCell {
+  return {
+    id,
+    planes: [
+      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
+      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
+      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
+      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
+      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
+      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
+    ],
+  };
+}
+
+function slab(
+  id: string,
+  parent: string,
+  y: number,
+  space: string | null,
+  half: IBuiltTopologyTestSlabHalf = { x: 6, z: 5 },
+): IAutoMovieBuiltElement {
+  return {
+    id,
+    kind: "floor-slab",
+    parent,
+    transform: place(0, y, 0, undefined, {
+      x: half.x * 2,
+      y: 0.2,
+      z: half.z * 2,
+    }),
+    model: "stone",
+    space,
   };
 }

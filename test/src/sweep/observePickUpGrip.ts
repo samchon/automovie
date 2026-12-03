@@ -275,9 +275,9 @@ export async function observePickUpGrip(): Promise<void> {
           };
         },
       );
-      const peak: IApproachSample = samples.reduce(
-        (a, b) => (a.width >= b.width ? a : b),
-      );
+      const peak: IApproachSample = samples.reduce((a, b) => (a.width >= b.width
+        ? a
+        : b));
       TestValidator.predicate(
         `${name} aperture peaks at 60 to 70 percent of the reach`,
         peak.share >= 0.6 && peak.share <= 0.7,

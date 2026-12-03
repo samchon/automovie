@@ -49,8 +49,10 @@ export namespace AutoMovieMotionHumanBalanceWalk {
   }
 
   /** One footfall in the beam or line's material frame. */
-  export interface IFootfall
-    extends Omit<IAutoMovieMotionHumanBase.IFootfall<string>, "target"> {
+  export interface IFootfall extends Omit<
+    IAutoMovieMotionHumanBase.IFootfall<string>,
+    "target"
+  > {
     /** Bearing point, with +Y the surface normal and +Z the foot's heading. */
     target: IAutoMovieRigidTransform;
   }
@@ -135,10 +137,12 @@ export namespace AutoMovieMotionHumanBalanceWalk {
             balance: "free",
             ends: "standing",
             keys: params.keys,
-            contacts: params.contacts.map(({ target, ...contact }): IAutoMovieMotionHumanBase.ISupportContact<string> => ({
-              ...contact,
-              target: { type: "offset", of: on, transform: target },
-            })),
+            contacts: params.contacts.map(
+              ({ target, ...contact }): IAutoMovieMotionHumanBase.ISupportContact<string> => ({
+                ...contact,
+                target: { type: "offset", of: on, transform: target },
+              }),
+            ),
           });
     const pole: string | undefined =
       params.type === "footwork" ? params.pole : undefined;

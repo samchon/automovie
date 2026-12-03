@@ -4,8 +4,8 @@ import type {
   IAutoMovieSolidMeshConstraints,
 } from "@automovie/interface";
 
-import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
+import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
 
 /**
  * Partition existing indexed chart constraints without inventing or welding a

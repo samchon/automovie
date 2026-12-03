@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPropReader } from "@automovie/interface";
-import type { IHumanMaterialContactSite } from "./IHumanMaterialContactSite";
+
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "./IHumanMaterialContactSite";
 
 /*
  * A prepared site read once while its prop is proven at rest

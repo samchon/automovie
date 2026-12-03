@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanArmJointCarry } from "./prepareHumanArmJointCarry";
-import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
+
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryCarrier } from "./IHumanArmJointTrajectoryCarrier";
+import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
+import { prepareHumanArmJointCarry } from "./prepareHumanArmJointCarry";
 import { prepareHumanArmJointTrajectory } from "./prepareHumanArmJointTrajectory";
 
 /*

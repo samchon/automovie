@@ -63,7 +63,10 @@ export function test_archetypes_animals_capsule_terminal_pose(): void {
   const frames: IAutoMovieTransform[] = original.affordances.map(
     (contact: IAutoMovieAffordance): IAutoMovieTransform => contact.frame,
   );
-  const rounded: ReturnType<typeof AutoMovieArchetypeDog.create> = original.reposed(parts, frames);
+  const rounded: ReturnType<typeof AutoMovieArchetypeDog.create> = original.reposed(
+    parts,
+    frames,
+  );
   observeQuadrupedAttachment(
     rounded,
     AutoMovieArchetypeQuadruped.species(rounded),

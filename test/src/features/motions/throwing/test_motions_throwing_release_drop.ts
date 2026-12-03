@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
@@ -15,16 +13,13 @@ import {
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+import assert from "node:assert/strict";
 
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { stockCourtBall } from "../../internal/fixtures/stockCourtBall";
 import { motionHumanRefusal } from "../../internal/motionHumanRefusal";
 import { nclose } from "../../internal/nclose";
-
-/** The authored wait before releasing the ball, in seconds. */
-const PAUSE: number = 0.15;
-const CLOCK_ERROR: number = 1e-9;
 
 /**
  * A performer picks up a basketball, stands still, then opens the holding hand.
@@ -145,3 +140,7 @@ export async function test_motions_throwing_release_drop(): Promise<void> {
     ),
   );
 }
+/** The authored wait before releasing the ball, in seconds. */
+const PAUSE: number = 0.15;
+
+const CLOCK_ERROR: number = 1e-9;

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
+
 import { RUN_CADENCE_BASE } from "./RUN_CADENCE_BASE";
 import { RUN_CADENCE_PER_FROUDE } from "./RUN_CADENCE_PER_FROUDE";
 import { RUN_ELBOW } from "./RUN_ELBOW";

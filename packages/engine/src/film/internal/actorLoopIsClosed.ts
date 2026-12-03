@@ -1,4 +1,5 @@
 import { IAutoMovieMotion } from "@automovie/interface";
+
 import { maximumScale } from "./maximumScale";
 import { sameComponents } from "./sameComponents";
 

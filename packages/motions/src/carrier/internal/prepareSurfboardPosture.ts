@@ -16,13 +16,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import type { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * The posture of a staged surfboard phrase (`prepareSurfboardPhrase`) at a

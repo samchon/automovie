@@ -53,8 +53,10 @@ export namespace headRestAim {
   /*
    * One aim: the kiss's lean and neck flexion, and the head's side bend.
    */
-  export interface IAngles
-    extends Omit<IAutoMovieMotionHumanKiss.ISolved, "miss"> {
+  export interface IAngles extends Omit<
+    IAutoMovieMotionHumanKiss.ISolved,
+    "miss"
+  > {
     /*
      * The side bend shared over the neck and the head, degrees.
      */

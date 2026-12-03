@@ -8,13 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareHumanLeanInto } from "./prepareHumanLeanInto";
-import { prepareHumanRangeDegrees } from "./prepareHumanRangeDegrees";
-import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
-import { prepareMotionHumanTouchStanceMoves } from "./prepareMotionHumanTouchStanceMoves";
-import { prepareMotionHumanTouchStancePrimitives } from "./prepareMotionHumanTouchStancePrimitives";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import { chooseHumanTouchStance } from "./chooseHumanTouchStance";
+import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
+import { prepareHumanLeanInto } from "./prepareHumanLeanInto";
+import { prepareHumanRangeDegrees } from "./prepareHumanRangeDegrees";
+import { prepareMotionHumanTouchStanceMoves } from "./prepareMotionHumanTouchStanceMoves";
+import { prepareMotionHumanTouchStancePrimitives } from "./prepareMotionHumanTouchStancePrimitives";
 
 /*
  * What the body behind the arm does so a hand reaches a region its arm alone
@@ -40,19 +40,6 @@ import { chooseHumanTouchStance } from "./chooseHumanTouchStance";
  * and the lean solved together to their fixed point, so both arms reach from
  * that side and neither crosses the body.
  */
-
-/*
- * The most the heels rise, degrees (provisional, the kiss law's limit: past
- * it the foot stands on the toes' tips).
- */
-const HUMAN_TOUCH_STANCE_RAISE: number = 35;
-
-/*
- * The share of the shoulder girdle's range of elevation a reach lifts it by
- * at most (provisional: Inman, Saunders and Abbott 1944 give the scapula a
- * third of the arm's elevation; the share was not read from a source).
- */
-const HUMAN_TOUCH_STANCE_GIRDLE: AutoMovieMotionHumanRangeLevel = "half";
 
 /*
  * Solve the stance of a stroke.
@@ -106,24 +93,17 @@ export function solveHumanTouchStance(
     HUMAN_TOUCH_STANCE_GIRDLE,
   );
   const move: ReturnType<IHumanTouchStanceMoves["moved"]> = moved(feet);
-  const girdle: number = least(
-    maximumGirdle,
-    (degrees: number): IReach => reach(move(standing, degrees, 0)),
+  const girdle: number = least(maximumGirdle, (degrees: number): IReach =>
+    reach(move(standing, degrees, 0)),
   );
   const raise: number =
     feet === undefined
       ? 0
-      : least(
-          HUMAN_TOUCH_STANCE_RAISE,
-          (degrees: number): IReach =>
-            reach(move(standing, girdle, degrees)),
+      : least(HUMAN_TOUCH_STANCE_RAISE, (degrees: number): IReach =>
+          reach(move(standing, girdle, degrees)),
         );
 
-  const upright: IAutoMovieMotionHumanPosture = move(
-    standing,
-    girdle,
-    raise,
-  );
+  const upright: IAutoMovieMotionHumanPosture = move(standing, girdle, raise);
   const leanOn: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanLeanInto.ILean = prepareHumanLeanInto({
@@ -214,6 +194,19 @@ export function solveHumanTouchStance(
     }),
   };
 }
+
+/*
+ * The most the heels rise, degrees (provisional, the kiss law's limit: past
+ * it the foot stands on the toes' tips).
+ */
+const HUMAN_TOUCH_STANCE_RAISE: number = 35;
+
+/*
+ * The share of the shoulder girdle's range of elevation a reach lifts it by
+ * at most (provisional: Inman, Saunders and Abbott 1944 give the scapula a
+ * third of the arm's elevation; the share was not read from a source).
+ */
+const HUMAN_TOUCH_STANCE_GIRDLE: AutoMovieMotionHumanRangeLevel = "half";
 
 /*
  * The two facings a one-handed stance is chosen between.

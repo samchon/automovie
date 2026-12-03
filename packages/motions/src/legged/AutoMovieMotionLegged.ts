@@ -1,7 +1,7 @@
 import {
-  type AutoMovieEngineGroundImprint,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionCycle,
+  type AutoMovieEngineGroundImprint,
 } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
@@ -242,16 +242,16 @@ export namespace AutoMovieMotionLegged {
     const posed:
       | IAutoMovieMotionEntityPlan<Link>
       | IAutoMovieMotionLeggedFailure = leggedPose.plan({
-      reading,
-      footfalls: planned.value,
-      trajectory: props.trajectory,
-      entity: props.entity,
-      neck: props.neck,
-      ground: props.ground,
-      withers: props.body.withers,
-      lean: props.lean ?? false,
-      tail: props.tail,
-    });
+        reading,
+        footfalls: planned.value,
+        trajectory: props.trajectory,
+        entity: props.entity,
+        neck: props.neck,
+        ground: props.ground,
+        withers: props.body.withers,
+        lean: props.lean ?? false,
+        tail: props.tail,
+      });
     if ("success" in posed) return posed;
     return { success: true, footfalls: planned.value, plan: posed };
   }

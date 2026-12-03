@@ -19,10 +19,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanGraspPlacement } from "./IHumanGraspPlacement";
 import { graspPlacement } from "./graspPlacement";
 
@@ -122,9 +122,7 @@ export function prepareHumanGraspSearch(
         best: IBest,
         { turn, tilt, wrist, grasp, preference }: ICandidate,
       ): IBest {
-        const reference: IAutoMovieHumanLimbReference = referenceOf(
-          grasp.pose,
-        );
+        const reference: IAutoMovieHumanLimbReference = referenceOf(grasp.pose);
         let miss: number = grasp.miss;
         let departure: number = grasp.departure;
         const keys: IAutoMovieMotionHumanGrasp.IKeyReading[] = [
@@ -221,10 +219,7 @@ export function prepareHumanGraspSearch(
 
       // The ordinary public query fits immediately after its goal callback.
       if (!fixedPosture) {
-        const found: IBest = search(
-          start,
-          Array.from(placements(), candidate),
-        );
+        const found: IBest = search(start, Array.from(placements(), candidate));
         return reached(found);
       }
       const pending: IHumanGraspPlacement[] = [...placements()];

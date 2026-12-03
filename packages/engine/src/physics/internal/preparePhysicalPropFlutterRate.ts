@@ -64,8 +64,7 @@ export namespace preparePhysicalPropFlutterRate {
 /** Integrate the local pressure torque over a unit half-chord. */
 function dragMoment(normalSpeed: number, tipSpeed: number): number {
   const magnitude: number = Math.abs(normalSpeed);
-  if (magnitude >= Math.abs(tipSpeed))
-    return (4 / 3) * magnitude * tipSpeed;
+  if (magnitude >= Math.abs(tipSpeed)) return (4 / 3) * magnitude * tipSpeed;
   // The local normal velocity changes sign inside the chord. Split at
   // that zero and integrate s |normalSpeed + tipSpeed*s| (normalSpeed + tipSpeed*s).
   const ratio: number = normalSpeed / tipSpeed;

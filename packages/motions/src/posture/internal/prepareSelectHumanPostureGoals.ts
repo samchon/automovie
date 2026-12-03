@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -8,7 +9,6 @@ import type {
 
 import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 import { humanLimbChain } from "./humanLimbChain";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Select world limb fits needed by explicit bone observations. All directly

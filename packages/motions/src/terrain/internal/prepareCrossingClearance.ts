@@ -1,6 +1,5 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
-  IAutoMovieSkeletonPoseResolution,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -13,14 +12,15 @@ import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanPlants } from "../../posture/internal/prepareFitHumanPlants";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { CrossingClearanceData } from "./CrossingClearanceData";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { crossingClearance } from "./crossingClearance";
 
 /*

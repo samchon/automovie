@@ -1,5 +1,9 @@
 import { AutoMovieEngineKinematicsJointRotation } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieResolvedJointAngles } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
+} from "@automovie/interface";
+
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 
 /*

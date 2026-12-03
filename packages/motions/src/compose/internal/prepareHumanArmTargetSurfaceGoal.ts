@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   preparePlaceHumanHandSurface,

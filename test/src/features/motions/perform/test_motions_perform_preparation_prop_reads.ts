@@ -48,9 +48,15 @@ export async function test_motions_perform_preparation_prop_reads(): Promise<voi
     ),
     held: { subject: "actor", side: "right", site: "right" },
   };
-  const hinge = testAffordance("lid", "hinge", { x: 0, y: 1, z: 0 }, undefined, {
-    travel: 30,
-  });
+  const hinge = testAffordance(
+    "lid",
+    "hinge",
+    { x: 0, y: 1, z: 0 },
+    undefined,
+    {
+      travel: 30,
+    },
+  );
   const box: IAutoMovieMotionHumanProp = {
     ...AutoMovieMotionHumanObject.prop(
       "box", { affordances: [hinge] }, { at: { x: -1, y: 0, z: 0 }, yaw: 0 },
@@ -58,7 +64,9 @@ export async function test_motions_perform_preparation_prop_reads(): Promise<voi
     articulate: () => ({ affordances: [hinge] }),
   };
   const rack: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "rack", { affordances: [] }, { at: { x: 3, y: 0, z: 0 }, yaw: 0 },
+    "rack",
+    { affordances: [] },
+    { at: { x: 3, y: 0, z: 0 }, yaw: 0 },
   );
   const chain = AutoMovieMotionHumanChain.subject("actor").play({
     name: "stand",
@@ -85,10 +93,15 @@ export async function test_motions_perform_preparation_prop_reads(): Promise<voi
   });
   const film = new AutoMovieMotionHumanPerformance({
     seed: "preparation-prop-reads",
-    performers: [{
-      subject: "actor", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
-      proficiency: { type: "level", level: "trained" },
-    }],
+    performers: [
+      {
+        subject: "actor",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
     props: [cup, box, rack],
     composition: chain.node,
   });
@@ -98,18 +111,37 @@ export async function test_motions_perform_preparation_prop_reads(): Promise<voi
   const untouched = film.state("rack");
   const initial: IAutoMovieRigidTransform = held(0);
   for (const [seconds, expected] of [
-    [0, undefined], [0.25, 0], [0.5, 0.5], [0.75, 1], [1, 1], [0.5, 0.5],
+    [0, undefined],
+    [0.25, 0],
+    [0.5, 0.5],
+    [0.75, 1],
+    [1, 1],
+    [0.5, 0.5],
   ] as const) {
     const current: number | undefined = travel(seconds).lid;
     TestValidator.predicate(
       "articulation follows the clipped writer and retains its endpoint",
-      expected === undefined ? current === undefined :
-        current !== undefined && nclose(current, expected),
+      expected === undefined
+        ? current === undefined
+        : current !== undefined && nclose(current, expected),
     );
-    TestValidator.predicate("the held cup remains seated", vclose(held(seconds).position, initial.position));
-    TestValidator.predicate("the rack stays at its rest", vclose(placed(seconds).position, rack.frame.position));
-    TestValidator.equals("the rack has no articulation writer", untouched(seconds), {});
+    TestValidator.predicate(
+      "the held cup remains seated",
+      vclose(held(seconds).position, initial.position),
+    );
+    TestValidator.predicate(
+      "the rack stays at its rest",
+      vclose(placed(seconds).position, rack.frame.position),
+    );
+    TestValidator.equals(
+      "the rack has no articulation writer",
+      untouched(seconds),
+      {},
+    );
   }
   travel(0.5).lid = -1;
-  TestValidator.predicate("returned travel is a fresh record", nclose(travel(0.5).lid!, 0.5));
+  TestValidator.predicate(
+    "returned travel is a fresh record",
+    nclose(travel(0.5).lid!, 0.5),
+  );
 }

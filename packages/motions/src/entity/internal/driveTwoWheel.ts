@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieQuaternion,
   IAutoMovieMotionVehicleDriveFailure,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";

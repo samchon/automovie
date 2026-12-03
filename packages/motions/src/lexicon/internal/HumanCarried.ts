@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -16,7 +17,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 import { HumanCarriedAct } from "./HumanCarriedAct";
 import { HumanCarriedData } from "./HumanCarriedData";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Being carried by another person: on the back, in the arms or over a shoulder.

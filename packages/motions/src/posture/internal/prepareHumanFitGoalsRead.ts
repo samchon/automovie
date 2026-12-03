@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+
 import type { IHumanFitGoalsReading } from "./IHumanFitGoalsReading";
-import { prepareHumanFitGoalsAngle } from "./prepareHumanFitGoalsAngle";
 import { prepareHumanFitBalanceCentre } from "./prepareHumanFitBalanceCentre";
+import { prepareHumanFitGoalsAngle } from "./prepareHumanFitGoalsAngle";
 
 /*
  * Read the goals on resolved bones.

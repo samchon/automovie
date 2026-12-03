@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
+
 import type { IHumanQuadraticInitial } from "./IHumanQuadraticInitial";
 import type { IHumanQuadraticSolveResult } from "./IHumanQuadraticSolveResult";
 

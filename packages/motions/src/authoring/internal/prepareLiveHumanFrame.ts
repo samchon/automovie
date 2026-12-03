@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import type { HumanFrameDelay } from "./HumanFrameDelay";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";

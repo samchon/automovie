@@ -10,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHipJoints } from "./prepareHipJoints";
 import { PELVIS_REACH_STRAIGHT } from "./PELVIS_REACH_STRAIGHT";
 import { humanFrameTurn } from "./humanFrameTurn";
+import { prepareHipJoints } from "./prepareHipJoints";
 
 /*
  * The highest the hips may ride over a set of ankles: at most the asked height,
@@ -82,9 +82,6 @@ function prepareDrop(
     const across: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
     return across >= reach
       ? asked
-      : Math.max(
-          asked,
-          hip.y - ankle.y - Math.sqrt(square - across * across),
-        );
+      : Math.max(asked, hip.y - ankle.y - Math.sqrt(square - across * across));
   };
 }

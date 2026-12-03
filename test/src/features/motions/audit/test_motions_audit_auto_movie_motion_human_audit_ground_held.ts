@@ -1,4 +1,3 @@
-import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -11,13 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
-import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
-
-/** Rounding of a rotation and a sum, metres. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `AutoMovieMotionHumanAuditGround.held` names a planted foot's contact: a
@@ -93,3 +91,6 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_he
       ),
   );
 }
+
+/** Rounding of a rotation and a sum, metres. */
+const ROUNDING: number = 1e-12;

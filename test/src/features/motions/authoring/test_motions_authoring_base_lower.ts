@@ -53,7 +53,11 @@ export async function test_motions_authoring_base_lower(): Promise<void> {
   const times = { start: "down", deepest: "up", end: "after" } as const;
   const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
   const foot: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
-  const point: IAutoMovieVector3 = { x: shoulder.x, y: 0, z: foot.z + body.measure.footLength };
+  const point: IAutoMovieVector3 = {
+    x: shoulder.x,
+    y: 0,
+    z: foot.z + body.measure.footLength,
+  };
   const low: IAutoMovieMotionHumanPosture = lower(point);
   const high: IAutoMovieMotionHumanPosture = lower({
     ...point,
@@ -63,7 +67,11 @@ export async function test_motions_authoring_base_lower(): Promise<void> {
 
   const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanBase.lower(context, {
-      phases, times, goal: goal(point), hand: "right", brace: "right",
+      phases,
+      times,
+      goal: goal(point),
+      hand: "right",
+      brace: "right",
     }),
   );
   assert.equal(refused?.kind, "parameter");
@@ -72,11 +80,19 @@ export async function test_motions_authoring_base_lower(): Promise<void> {
   function lower(position: IAutoMovieVector3): IAutoMovieMotionHumanPosture {
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
-      base: AutoMovieMotionHumanBase.lower(context, { phases, times, goal: goal(position) }),
+      base: AutoMovieMotionHumanBase.lower(context, {
+        phases,
+        times,
+        goal: goal(position),
+      }),
       parts: [],
     });
-    assert.ok(nclose(motion.events.find(({ name }) => name === "deepest")!.time, 1.8));
-    assert.ok(nclose(motion.events.find(({ name }) => name === "upright")!.time, 3.15));
+    assert.ok(
+      nclose(motion.events.find(({ name }) => name === "deepest")!.time, 1.8),
+    );
+    assert.ok(
+      nclose(motion.events.find(({ name }) => name === "upright")!.time, 3.15),
+    );
     for (const foot of ["leftFoot", "rightFoot"] as const)
       assert.ok(motion.contacts.some(({ part, kind, start, end }) =>
         part === foot && kind === "plant" && start === 0 && end === 1,
@@ -84,19 +100,44 @@ export async function test_motions_authoring_base_lower(): Promise<void> {
 
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const palm = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "palm", "flat");
+    const palm = AutoMovieMotionHumanHandFrame.prepareOfPose(
+      body,
+      "right",
+      "palm",
+      "flat",
+    );
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const deepest: IAutoMovieMotionHumanPosture = read(1.8, [], undefined, entry);
+    const deepest: IAutoMovieMotionHumanPosture = read(
+      1.8,
+      [],
+      undefined,
+      entry,
+    );
     assert.ok(
       AutoMovieEngineVector3.distance(palm(display(deepest)).point, position) <= AutoMovieEngineFilmTolerance.SITE,
     );
-    assert.ok(vclose(read(0.1, [], undefined, entry).root, read(0.25, [], undefined, entry).root, 1e-9));
-    assert.ok(vclose(read(3.15, [], undefined, entry).root, read(motion.end, [], undefined, entry).root, 1e-9));
+    assert.ok(
+      vclose(
+        read(0.1, [], undefined, entry).root,
+        read(0.25, [], undefined, entry).root,
+        1e-9,
+      ),
+    );
+    assert.ok(
+      vclose(
+        read(3.15, [], undefined, entry).root,
+        read(motion.end, [], undefined, entry).root,
+        1e-9,
+      ),
+    );
     return deepest;
   }
 }
 
 /** Express the authored location as an upright world frame. */
 function goal(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
-  return { type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+  return {
+    type: "world",
+    transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
 }

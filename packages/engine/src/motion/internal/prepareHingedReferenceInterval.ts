@@ -28,10 +28,10 @@ export function prepareHingedReferenceInterval(
       _upper: UpperRotation,
       lower: number,
     ): IntervalBound => {
-      const added: number = weight * lower;
-      return (low: number, high: number): number =>
+    const added: number = weight * lower;
+    return (low: number, high: number): number =>
         geometric(low, high) + added;
-    };
+  };
   return (
     geometric: IntervalBound,
     upper: UpperRotation,

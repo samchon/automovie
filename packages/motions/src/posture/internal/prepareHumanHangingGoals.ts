@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -7,7 +8,6 @@ import type {
 
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * A posture whose hands are their own goals: each hand where the posture shows

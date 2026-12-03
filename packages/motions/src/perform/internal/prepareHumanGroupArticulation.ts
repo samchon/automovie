@@ -49,7 +49,11 @@ export function prepareHumanGroupArticulation(
       return { success: false, reason: "the group turn needs ordered, nonempty quaternion cells" };
     turnRate = prepareHumanGroupCurveRate(turn);
     if (!pureAxis(turn, 1) && !pureAxis(turn, 2)) {
-      const reason: string | undefined = turnRefusal(turn, turnRate, turn.origins);
+      const reason: string | undefined = turnRefusal(
+        turn,
+        turnRate,
+        turn.origins,
+      );
       if (reason !== undefined) return { success: false, reason };
     }
   }
@@ -70,11 +74,13 @@ export function prepareHumanGroupArticulation(
   for (const { bone, point } of sites)
     if (!include(bone, length(point))) return RIG_REFUSAL;
 
-  const rates: IAngularWriter[] = joints.map(({ bone, angles }): IAngularWriter => ({
-    curve: prepareHumanGroupCurveRate(angles),
-    scale: RADIANS_PER_DEGREE,
-    lever: levers.get(bone) ?? 0,
-  }));
+  const rates: IAngularWriter[] = joints.map(
+    ({ bone, angles }): IAngularWriter => ({
+      curve: prepareHumanGroupCurveRate(angles),
+      scale: RADIANS_PER_DEGREE,
+      lever: levers.get(bone) ?? 0,
+    }),
+  );
   if (turnRate !== undefined)
     rates.push({ curve: turnRate, scale: 1, lever: rootLever });
   return {
@@ -85,7 +91,11 @@ export function prepareHumanGroupArticulation(
       for (const { curve, scale } of rates) {
         const rate: number | undefined = curve.rate(window);
         if (rate === undefined) return undefined;
-        const radians: number | undefined = AutoMovieEngineMotionBound.chainSpeed(0, [rate], [scale]);
+        const radians: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+          0,
+          [rate],
+          [scale],
+        );
         if (radians === undefined) return undefined;
         values.push(radians);
       }
@@ -94,8 +104,14 @@ export function prepareHumanGroupArticulation(
         values,
         rates.map(({ lever }) => lever),
       );
-      const angle: number | undefined = AutoMovieEngineMotionBound.chainSpeed(0, values, rates.map(() => 1));
-      return distance === undefined || angle === undefined ? undefined : { distance, angle };
+      const angle: number | undefined = AutoMovieEngineMotionBound.chainSpeed(
+        0,
+        values,
+        rates.map(() => 1),
+      );
+      return distance === undefined || angle === undefined
+        ? undefined
+        : { distance, angle };
     },
   };
 
@@ -195,7 +211,8 @@ function turnRefusal(
     if (next === 0) {
       const speed: number | undefined = rates.rate({ start, end });
       // atan(u) <= u for u >= 0. The full interval stays clear of gimbal lock.
-      const excursion: number | undefined = w === 0 || speed === undefined ? undefined
+      const excursion: number | undefined = w === 0 || speed === undefined
+        ? undefined
         : AutoMovieEngineMotionBound.chainSpeed(
             upper(2 * Math.abs(component / w)),
             [1, speed],

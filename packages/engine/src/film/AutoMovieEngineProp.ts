@@ -264,7 +264,10 @@ export namespace AutoMovieEngineProp {
         return AutoMovieEngineTransform.of(
           {
             x: anchor.x,
-            y: readSurfaceGround.prepareSurfaceGround(entry.surface)(anchor.x, anchor.z),
+            y: readSurfaceGround.prepareSurfaceGround(entry.surface)(
+              anchor.x,
+              anchor.z,
+            ),
             z: anchor.z,
           },
           { x: 0, y: 0, z: 0, w: 1 },

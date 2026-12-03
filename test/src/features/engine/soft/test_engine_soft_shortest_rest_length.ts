@@ -26,7 +26,9 @@ export function test_engine_soft_shortest_rest_length(): void {
   );
   TestValidator.equals(
     "no edge",
-    AutoMovieEngineSoftBody.shortestRestLength(softPanel({ columns: 1, rows: 1 })),
+    AutoMovieEngineSoftBody.shortestRestLength(
+      softPanel({ columns: 1, rows: 1 }),
+    ),
     Infinity,
   );
 }

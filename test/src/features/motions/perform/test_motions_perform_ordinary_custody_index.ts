@@ -81,7 +81,21 @@ export async function test_motions_perform_ordinary_custody_index(): Promise<voi
   const indexed = prepareSelectFixedHumanCustody(mixed);
   const live = prepareSelectHumanCustody(mixed);
   const times: readonly number[] = [
-    7, 3, -Infinity, 4, 2.5, 0, 1, 4.5, 1.5, 5, 5.5, 6, 3, Infinity, 2.75,
+    7,
+    3,
+    -Infinity,
+    4,
+    2.5,
+    0,
+    1,
+    4.5,
+    1.5,
+    5,
+    5.5,
+    6,
+    3,
+    Infinity,
+    2.75,
   ];
   for (const socket of [false, true])
     for (const hand of [false, true])
@@ -103,20 +117,23 @@ export async function test_motions_perform_ordinary_custody_index(): Promise<voi
   const { state } = await standingPerformanceState([PROP]);
   const count: number = 128;
   let timingReads: number = 0;
-  const grips: Grip[] = Array.from({ length: count }, (_, i): Grip => ({
-    subject: ACTOR,
-    side: "right",
-    get start(): number {
-      ++timingReads;
-      return 2 * i;
-    },
-    get end(): number {
-      ++timingReads;
-      return 2 * i + 1;
-    },
-    offset: translation(0),
-    hand: translation,
-  }));
+  const grips: Grip[] = Array.from(
+    { length: count },
+    (_, i): Grip => ({
+      subject: ACTOR,
+      side: "right",
+      get start(): number {
+        ++timingReads;
+        return 2 * i;
+      },
+      get end(): number {
+        ++timingReads;
+        return 2 * i + 1;
+      },
+      offset: translation(0),
+      hand: translation,
+    }),
+  );
   const start: number = 2 * count;
   const end: number = start + 1;
   grips.push(
@@ -182,7 +199,11 @@ async function verifyDisplayedCustody(): Promise<void> {
       part,
       start: start / duration,
       end: end / duration,
-      support: { kind: "prop", subject: PROP.subject, followDisplayedHand: true },
+      support: {
+        kind: "prop",
+        subject: PROP.subject,
+        followDisplayedHand: true,
+      },
     }),
   );
   const film = new AutoMovieMotionHumanPerformance({

@@ -1,4 +1,9 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+} from "@automovie/interface";
+
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
 

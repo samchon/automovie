@@ -21,7 +21,10 @@ export function test_motions_authoring_base_rope_stations(): void {
     [0, []],
     [
       0.125,
-      [{ side: "right", height: 2.125 }, { side: "left", height: 1.875 }],
+      [
+        { side: "right", height: 2.125 },
+        { side: "left", height: 1.875 },
+      ],
     ],
     [0.25, [{ side: "left", height: 2.25 }]],
     [

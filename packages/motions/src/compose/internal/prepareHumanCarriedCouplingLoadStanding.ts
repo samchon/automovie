@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanCarriedCouplingLoadStanding } from "./IHumanCarriedCouplingLoadStanding";
 import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBones";
+import type { IHumanCarriedCouplingLoadStanding } from "./IHumanCarriedCouplingLoadStanding";
 
 /*
  * The bearer standing still with its share of the coupled load, read once for

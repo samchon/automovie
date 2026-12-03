@@ -1,9 +1,13 @@
-import { AutoMovieEngineMotionFrame, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionFrame,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanFrame } from "./prepareHumanFrame";
 import { refuseMovingGrip } from "./refuseMovingGrip";
 

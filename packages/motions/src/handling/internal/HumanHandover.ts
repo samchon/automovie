@@ -17,20 +17,20 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
-import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { prepareHumanGraspHandTurns } from "../../compose/internal/prepareHumanGraspHandTurns";
 import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
 import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
-import { prepareHumanGraspHandTurns } from "../../compose/internal/prepareHumanGraspHandTurns";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The shared plan of one object passing from a giver's hand to a receiver's:

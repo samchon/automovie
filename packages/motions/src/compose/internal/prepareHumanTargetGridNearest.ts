@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
-import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
 
 /*

@@ -25,9 +25,6 @@ const SOLVE: number = 1e-8;
  */
 const TURN: number = 10 * SOLVE;
 
-/** Borrowed candidate placements for direct primitive arithmetic. */
-type Poses = Readonly<Record<string, IAutoMovieRigidTransform>>;
-
 /**
  * Dirty articulation preserves published candidates and the dependencies of
  * every residual.
@@ -217,3 +214,6 @@ export function test_engine_physics_linearize_physical_target_rows(): void {
     );
   }
 }
+
+/** Borrowed candidate placements for direct primitive arithmetic. */
+type Poses = Readonly<Record<string, IAutoMovieRigidTransform>>;

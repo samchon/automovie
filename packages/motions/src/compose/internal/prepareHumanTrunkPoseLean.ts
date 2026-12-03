@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -7,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import type { IHumanTrunkPoseHanging } from "./IHumanTrunkPoseHanging";
 import { prepareHumanTrunkPoseAbout } from "./prepareHumanTrunkPoseAbout";
-import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
 
 /* ------------------------------------------------------------------------

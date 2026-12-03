@@ -1,5 +1,3 @@
-import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
-import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmAngles,
@@ -9,15 +7,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareCertifyHumanArmTracks } from "../../posture/internal/prepareCertifyHumanArmTracks";
+import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
+import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
-import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
-import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
 import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
+import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
+import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
 
 /*
  * The solve of an arms' plan (`humanArmPlannedPlanned`): the
@@ -238,7 +238,11 @@ export function motionHumanArmPlannedSolve(
     const completed = new Set(
       instants.filter(({ base }) => base !== undefined).map(({ time }) => time),
     );
-    const source = new Map(read.map((entry: IHumanArmPlannedReadEntry) => [entry.time, entry] as const));
+    const source = new Map(
+      read.map(
+        (entry: IHumanArmPlannedReadEntry) => [entry.time, entry] as const,
+      ),
+    );
     function prior(t: number): IAutoMovieMotionHumanPosture {
       // A completed base at this time proves both original goals were read.
       if (!completed.has(t)) throw outside;

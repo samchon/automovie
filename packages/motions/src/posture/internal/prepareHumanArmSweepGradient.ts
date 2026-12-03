@@ -39,7 +39,10 @@ export function prepareHumanArmSweepGradient(
   const { faces } = AutoMovieEnginePhysics.physicalShapeHull(solid);
   const centre = AutoMovieEngineVector3.add(
     shape.pose.position,
-    AutoMovieEngineQuaternion.rotateVector(shape.pose.rotation, solid.transform.position),
+    AutoMovieEngineQuaternion.rotateVector(
+      shape.pose.rotation,
+      solid.transform.position,
+    ),
   );
   const rotation = AutoMovieEngineQuaternion.multiply(
     shape.pose.rotation,
@@ -86,11 +89,12 @@ export function prepareHumanArmSweepGradient(
         high = slope;
       } else return nearest.normal;
     }
-    if (negative === undefined || positive === undefined)
-      return nearest.normal;
+    if (negative === undefined || positive === undefined) return nearest.normal;
     return AutoMovieEngineQuaternion.rotateVector(
       rotation,
-      AutoMovieEngineVector3.prepareLerp(negative, positive)(-low / (high - low)),
+      AutoMovieEngineVector3.prepareLerp(negative, positive)(
+        -low / (high - low),
+      ),
     );
   };
 }

@@ -52,7 +52,10 @@ export function test_architecture_design_lineage_change_impact(): void {
 
   TestValidator.equals(
     "asking twice about one identity deduplicates instead of doubling",
-    AutoMovieEngineDesignLineage.designLineageImpact(lineage, ["opening-door", "opening-door"]),
+    AutoMovieEngineDesignLineage.designLineageImpact(lineage, [
+      "opening-door",
+      "opening-door",
+    ]),
     AutoMovieEngineDesignLineage.designLineageImpact(lineage, ["opening-door"]),
   );
 
@@ -81,7 +84,9 @@ export function test_architecture_design_lineage_change_impact(): void {
 
   TestValidator.equals(
     "a derived artifact named as changed invalidates itself and its dependents",
-    AutoMovieEngineDesignLineage.designLineageImpact(lineage, ["mesh-wall-north"]),
+    AutoMovieEngineDesignLineage.designLineageImpact(lineage, [
+      "mesh-wall-north",
+    ]),
     {
       changed: ["mesh-wall-north"],
       invalidated: [
@@ -104,7 +109,10 @@ export function test_architecture_design_lineage_change_impact(): void {
 
   TestValidator.equals(
     "two unrelated changes union their impact",
-    AutoMovieEngineDesignLineage.designLineageImpact(lineage, ["opening-door", "wall-west"]),
+    AutoMovieEngineDesignLineage.designLineageImpact(lineage, [
+      "opening-door",
+      "wall-west",
+    ]),
     {
       changed: ["opening-door", "wall-west"],
       invalidated: [
@@ -146,7 +154,8 @@ export function test_architecture_design_lineage_change_impact(): void {
   TestValidator.predicate(
     "an identity no graph declared is refused rather than traced as empty",
     throwsError(
-      (): IAutoMovieDesignImpact => AutoMovieEngineDesignLineage.designLineageImpact(lineage, ["wall-east"]),
+      (): IAutoMovieDesignImpact =>
+        AutoMovieEngineDesignLineage.designLineageImpact(lineage, ["wall-east"]),
       'has no identity "wall-east" to trace',
     ),
   );

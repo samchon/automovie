@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 
 interface IClimbPlan extends IHumanPlan {

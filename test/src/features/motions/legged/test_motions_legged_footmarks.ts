@@ -5,8 +5,8 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  type AutoMovieEngineGroundImprint,
   AutoMovieEngineMotionTrajectoryPlanner,
+  type AutoMovieEngineGroundImprint,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionGround,
@@ -138,9 +138,14 @@ export function test_motions_legged_footmarks(): void {
   );
 
   const resumed: number = plan.end + 1;
-  const next = AutoMovieEngineMotionTrajectoryPlanner.plan({ ...course, time: resumed });
+  const next = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    ...course,
+    time: resumed,
+  });
   if (!next.success) throw new Error(next.reason);
-  const original = reader.pose(plan.pose(stance.start)).effectors[stance.effector]!;
+  const original = reader.pose(
+    plan.pose(stance.start),
+  ).effectors[stance.effector]!;
   const after = AutoMovieMotionLegged.move({
     ...mover,
     ground: at(resumed),
@@ -170,7 +175,9 @@ export function test_motions_legged_footmarks(): void {
     trajectory: next.plan,
   });
   if (!flat.success) throw new Error(`${flat.axis}: ${flat.reason}`);
-  const flatHoof = reader.pose(flat.plan.pose(later.start)).effectors[later.effector]!;
+  const flatHoof = reader.pose(
+    flat.plan.pose(later.start),
+  ).effectors[later.effector]!;
   TestValidator.predicate(
     "the displayed rigid continuation keeps the original plant",
     vclose(flatHoof.position, landing, 1e-9) &&

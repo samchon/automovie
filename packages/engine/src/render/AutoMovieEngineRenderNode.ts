@@ -1,5 +1,3 @@
-
-
 /** Public operations for Auto Movie Engine Render Node. */
 export namespace AutoMovieEngineRenderNode {
   /**

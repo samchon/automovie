@@ -70,13 +70,17 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
     along: 0.75,
   };
   const remaining: AutoMovieMotionHumanApparatus.IMonkeyTraverse = {
-    ...params, entry: "hanging", along: 0.44,
+    ...params,
+    entry: "hanging",
+    along: 0.44,
   };
   const tilted: IAutoMovieMotionHumanProp = {
     ...rope,
     affordances: [
       testAffordance(
-        "line", "bar", line,
+        "line",
+        "bar",
+        line,
         AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(10),
         { length: 3.8 },
       ),
@@ -84,7 +88,10 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
   };
   const context = motionActionContext(body, params, { props: [rope] });
   const handsOnly = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
-    ...params, kind: "traverse", style: "hang", along: 0.25,
+    ...params,
+    kind: "traverse",
+    style: "hang",
+    along: 0.25,
   });
   assert.ok(handsOnly.phases.time("grip") > 0);
   assert.deepEqual(handsOnly.base.contacts.filter(({ end }) => end === 1).map(({ part, kind }) =>
@@ -93,11 +100,38 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
     { part: "rightHand", kind: "grip" },
   ]);
   const refusals = [
-    { kind: "reach", axis: "line", context: motionActionContext(body, params, { props: [tilted] }) },
-    { kind: "reach", axis: "line", context: motionActionContext(body, params, { props: [{ ...rope, fixed: false }] }) },
-    { kind: "reach", axis: "line", context: motionActionContext(body, params, { props: [{ ...rope, point: () => () => undefined }] }) },
-    { kind: "reach", axis: "along", context: { ...context, params: { ...params, along: 0 } } },
-    { kind: "base", axis: "base", context: { ...context, entry: { ...context.entry, base: { kind: "hanging" as const } } } },
+    {
+      kind: "reach",
+      axis: "line",
+      context: motionActionContext(body, params, { props: [tilted] }),
+    },
+    {
+      kind: "reach",
+      axis: "line",
+      context: motionActionContext(body, params, {
+        props: [{ ...rope, fixed: false }],
+      }),
+    },
+    {
+      kind: "reach",
+      axis: "line",
+      context: motionActionContext(body, params, {
+        props: [{ ...rope, point: () => () => undefined }],
+      }),
+    },
+    {
+      kind: "reach",
+      axis: "along",
+      context: { ...context, params: { ...params, along: 0 } },
+    },
+    {
+      kind: "base",
+      axis: "base",
+      context: {
+        ...context,
+        entry: { ...context.entry, base: { kind: "hanging" as const } },
+      },
+    },
     { kind: "base", axis: "base", context: { ...context, params: remaining } },
   ];
   for (const expected of refusals) {
@@ -136,7 +170,9 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
     }).node,
   });
   const [, traverse, resumed, after] = take.segments(subject);
-  assert.ok(traverse !== undefined && resumed !== undefined && after !== undefined);
+  assert.ok(
+    traverse !== undefined && resumed !== undefined && after !== undefined,
+  );
   const { motion, offset } = traverse;
   const shown = take.bones(subject);
   const grip = {
@@ -203,13 +239,17 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
         check(ropeWindows.some((contact) =>
           contact.part === retained && contact.start <= prior.end && window.start <= contact.end),
         `${retained} does not hold through ${part}'s release at ${gap * motion.end} s`);
-      check(distanceToLine(read(part, gap * motion.end)) > tolerance,
-        `${part} does not clear the rope during release at ${gap * motion.end} s`);
+      check(
+        distanceToLine(read(part, gap * motion.end)) > tolerance,
+        `${part} does not clear the rope during release at ${gap * motion.end} s`,
+      );
     }
     const terminal = read(part, motion.end);
     if (part === "leftHand" || part === "rightHand") ends.push(terminal.x);
-    check(AutoMovieEngineVector3.distance(terminal, read(part, motion.end - 0.01)) <= tolerance,
-      `${part} jumps at the terminal key`);
+    check(
+      AutoMovieEngineVector3.distance(terminal, read(part, motion.end - 0.01)) <= tolerance,
+      `${part} jumps at the terminal key`,
+    );
     const nextFrame = resumed.offset + 1 / 30 - offset;
     if (resumed.motion.contacts.some((contact) =>
       contact.part === part && contact.start === 0 && contact.end * resumed.motion.end >= 1 / 30))
@@ -223,13 +263,22 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
   const right = final[feet.rightFoot]!.worldPosition;
   const hips = final[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const head = final[AutoMovieEngineBoneIndex.head]!.worldPosition;
-  check(Math.abs(left.x - right.x) > tolerance, "the feet share a terminal station");
-  check(hips.y < line.y - tolerance && head.x > hips.x,
-    "the terminal body is not suspended beneath the line with its head toward the travel");
-  check(Math.abs(Math.max(...ends) - params.along) <= tolerance,
-    `the leading hand finishes at ${Math.max(...ends)} m instead of ${params.along} m`);
-  check(resumed.context.entry.base.kind === "hanging",
-    `next base is ${resumed.context.entry.base.kind} instead of hanging`);
+  check(
+    Math.abs(left.x - right.x) > tolerance,
+    "the feet share a terminal station",
+  );
+  check(
+    hips.y < line.y - tolerance && head.x > hips.x,
+    "the terminal body is not suspended beneath the line with its head toward the travel",
+  );
+  check(
+    Math.abs(Math.max(...ends) - params.along) <= tolerance,
+    `the leading hand finishes at ${Math.max(...ends)} m instead of ${params.along} m`,
+  );
+  check(
+    resumed.context.entry.base.kind === "hanging",
+    `next base is ${resumed.context.entry.base.kind} instead of hanging`,
+  );
   inspectResumed(resumed, after);
   assert.deepEqual(failures, []);
 
@@ -238,18 +287,63 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
     after: IAutoMovieMotionHumanSegment,
   ): void {
     const opened: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IMonkeyTraverse> = {
-      ...resumed.context, params: remaining,
+      ...resumed.context,
+      params: remaining,
     };
     const entry = opened.entry;
     const from = entry.from!;
     const cut = opened.offset - 0.02;
     const controls = [
-      { kind: "reach", axis: "line", context: { ...opened, params: { ...remaining, line: "other" } } },
-      { kind: "reach", axis: "along", context: { ...opened, params: { ...remaining, along: -remaining.along } } },
-      { kind: "reach", axis: "along", context: { ...opened, params: { ...remaining, along: 1.9 } } },
-      { kind: "base", axis: "base", context: { ...opened, entry: { ...entry, supports: entry.supports.filter(({ part }) => part !== "leftFoot") } } },
-      { kind: "base", axis: "base", context: { ...opened, entry: { ...entry, base: { kind: "airborne" as const } } } },
-      { kind: "cut", axis: "cut", context: { ...opened, offset: cut, entry: { ...entry, time: cut, from: { ...from, share: (cut - from.offset) / from.motion.end } } } },
+      {
+        kind: "reach",
+        axis: "line",
+        context: { ...opened, params: { ...remaining, line: "other" } },
+      },
+      {
+        kind: "reach",
+        axis: "along",
+        context: {
+          ...opened,
+          params: { ...remaining, along: -remaining.along },
+        },
+      },
+      {
+        kind: "reach",
+        axis: "along",
+        context: { ...opened, params: { ...remaining, along: 1.9 } },
+      },
+      {
+        kind: "base",
+        axis: "base",
+        context: {
+          ...opened,
+          entry: {
+            ...entry,
+            supports: entry.supports.filter(({ part }) => part !== "leftFoot"),
+          },
+        },
+      },
+      {
+        kind: "base",
+        axis: "base",
+        context: {
+          ...opened,
+          entry: { ...entry, base: { kind: "airborne" as const } },
+        },
+      },
+      {
+        kind: "cut",
+        axis: "cut",
+        context: {
+          ...opened,
+          offset: cut,
+          entry: {
+            ...entry,
+            time: cut,
+            from: { ...from, share: (cut - from.offset) / from.motion.end },
+          },
+        },
+      },
     ];
     for (const control of controls) {
       const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
@@ -258,10 +352,18 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
       assert.equal(refusal?.kind, control.kind);
       assert.equal(refusal?.axis, control.axis);
     }
-    check(resumed.offset === offset + motion.end, "the two courses do not meet at the natural end");
-    check(after.context.entry.base.kind === "hanging", "the continuation does not finish hanging");
-    check(resumed.motion.events.some(({ name }) => name === "move0"),
-      "the continuation has no opening hand transfer");
+    check(
+      resumed.offset === offset + motion.end,
+      "the two courses do not meet at the natural end",
+    );
+    check(
+      after.context.entry.base.kind === "hanging",
+      "the continuation does not finish hanging",
+    );
+    check(
+      resumed.motion.events.some(({ name }) => name === "move0"),
+      "the continuation has no opening hand transfer",
+    );
     check(resumed.motion.events.every(({ name }) =>
       !["grip", "leftOff", "hang", "turn", "hookLeft", "hookRight"].includes(name)),
     "the continuation replays a mount cue");
@@ -272,11 +374,23 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
     const seam = shown(resumed.offset);
     const incoming = body.poseResolution.resolveMap(entry.pose);
     const subframe = 1 / (32 * 30);
-    const around = [shown(resumed.offset - subframe), shown(resumed.offset + subframe)];
-    for (const bone of ["hips", "head", "leftFoot", "rightFoot", "leftToes", "rightToes"] as const) {
+    const around = [
+      shown(resumed.offset - subframe),
+      shown(resumed.offset + subframe),
+    ];
+    for (const bone of [
+      "hips",
+      "head",
+      "leftFoot",
+      "rightFoot",
+      "leftToes",
+      "rightToes",
+    ] as const) {
       const index = AutoMovieEngineBoneIndex[bone];
-      check(AutoMovieEngineVector3.distance(seam[index]!.worldPosition, incoming[index]!.worldPosition) <= tolerance,
-        `${bone} shifts at the join`);
+      check(
+        AutoMovieEngineVector3.distance(seam[index]!.worldPosition, incoming[index]!.worldPosition) <= tolerance,
+        `${bone} shifts at the join`,
+      );
       check(AutoMovieEngineQuaternion.angle(seam[index]!.worldRotation, incoming[index]!.worldRotation) <=
         AutoMovieEngineFilmTolerance.SITE_ATTITUDE * AutoMovieEngineQuaternion.DEG2RAD,
         `${bone} turns at the join`);
@@ -294,29 +408,57 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
     const continuing = resumed.motion.contacts;
     const duration = resumed.motion.end;
     const rear = read("leftHand", motion.end).x < read("rightHand", motion.end).x
-      ? "leftHand" : "rightHand";
-    assert.deepEqual(continuing.filter(({ start, end }) => start === 0 && end === 0).map(({ part }) => part), [rear]);
+      ? "leftHand"
+      : "rightHand";
+    assert.deepEqual(
+      continuing.filter(({ start, end }) => start === 0 && end === 0).map(
+        ({ part }) => part,
+      ),
+      [rear],
+    );
     const ahead: number[] = [];
     for (const part of [...hands, ...hooks]) {
       const stations = continuing.filter((window) => window.part === part);
-      const previous = ropeWindows.find((window) => window.part === part && window.end === 1);
-      assert.deepEqual(stations[0]?.support, previous?.support, `${part} changes material at the join`);
-      check(stations[0]?.start === 0, `${part} is absent from the opening stance`);
+      const previous = ropeWindows.find(
+        (window) => window.part === part && window.end === 1,
+      );
+      assert.deepEqual(
+        stations[0]?.support,
+        previous?.support,
+        `${part} changes material at the join`,
+      );
+      check(
+        stations[0]?.start === 0,
+        `${part} is absent from the opening stance`,
+      );
       check(stations.at(-1)?.end === 1, `${part} leaves its terminal station`);
       for (const [index, station] of stations.entries()) {
         const start = resumed.offset + station.start * duration;
         const end = resumed.offset + station.end * duration;
         const point = read(part, (start + end) / 2 - offset);
-        assert.ok(station.support.kind === "prop" && station.support.point !== undefined);
-        const material = take.site(station.support.subject, station.support.point);
+        assert.ok(
+          station.support.kind === "prop" && station.support.point !== undefined,
+        );
+        const material = take.site(
+          station.support.subject,
+          station.support.point,
+        );
         const firstFrame = Math.ceil(30 * start);
         const frameCount = Math.max(0, Math.floor(30 * end) - firstFrame + 1);
-        for (const time of [start, end, ...Array.from({ length: frameCount }, (_, i) => (firstFrame + i) / 30)]) {
+        for (const time of [
+          start,
+          end,
+          ...Array.from({ length: frameCount }, (_, i) => (firstFrame + i) / 30),
+        ]) {
           const current = read(part, time - offset);
-          check(distanceToLine(current) <= tolerance && AutoMovieEngineVector3.distance(current, point) <= tolerance,
-            `${part} loses its station at ${time} s`);
-          check(AutoMovieEngineVector3.distance(current, material(time).position) <= tolerance,
-            `${part} misses its published material point at ${time} s`);
+          check(
+            distanceToLine(current) <= tolerance && AutoMovieEngineVector3.distance(current, point) <= tolerance,
+            `${part} loses its station at ${time} s`,
+          );
+          check(
+            AutoMovieEngineVector3.distance(current, material(time).position) <= tolerance,
+            `${part} misses its published material point at ${time} s`,
+          );
         }
         const prior = stations[index - 1];
         if (prior === undefined) continue;
@@ -326,11 +468,15 @@ export async function test_motions_rope_monkey_traverse(): Promise<void> {
       }
       const last = read(part, resumed.offset + duration - offset);
       if (part === "leftHand" || part === "rightHand") ahead.push(last.x);
-      check(AutoMovieEngineVector3.distance(last, read(part, after.offset + 1 / 30 - offset)) <= tolerance,
-        `${part} slips as the holding successor begins`);
+      check(
+        AutoMovieEngineVector3.distance(last, read(part, after.offset + 1 / 30 - offset)) <= tolerance,
+        `${part} slips as the holding successor begins`,
+      );
     }
-    check(Math.abs(Math.max(...ahead) - (params.along + remaining.along)) <= tolerance,
-      `the leading hand lands at ${Math.max(...ahead)} m`);
+    check(
+      Math.abs(Math.max(...ahead) - (params.along + remaining.along)) <= tolerance,
+      `the leading hand lands at ${Math.max(...ahead)} m`,
+    );
   }
 
   function entered(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {

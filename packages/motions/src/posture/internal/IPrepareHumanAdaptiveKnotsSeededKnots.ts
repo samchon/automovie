@@ -3,7 +3,9 @@ import type { IPrepareHumanAdaptiveKnotsKnots } from "./IPrepareHumanAdaptiveKno
 /*
  * Seeded knots, each with its payload.
  */
-export interface IPrepareHumanAdaptiveKnotsSeededKnots<T> extends IPrepareHumanAdaptiveKnotsKnots {
+export interface IPrepareHumanAdaptiveKnotsSeededKnots<
+  T,
+> extends IPrepareHumanAdaptiveKnotsKnots {
   /*
    * Each knot's payload.
    */

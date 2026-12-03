@@ -6,9 +6,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { formHumanLegGoal } from "./formHumanLegGoal";
 
 /*

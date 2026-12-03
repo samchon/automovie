@@ -73,8 +73,12 @@ export function observeSweptCollision(
     if (cells.has(identity)) throw new Error("Repeated collision motion cell");
     cells.add(identity);
     const location = { paths, basis: "swept" as const };
-    const group: IAutoMovieSceneCollision.IGroup | undefined = groups.get(paths[0]);
-    const other: IAutoMovieSceneCollision.IGroup | undefined = groups.get(paths[1]);
+    const group: IAutoMovieSceneCollision.IGroup | undefined = groups.get(
+      paths[0],
+    );
+    const other: IAutoMovieSceneCollision.IGroup | undefined = groups.get(
+      paths[1],
+    );
     if (
       group !== undefined &&
       other !== undefined &&

@@ -3,25 +3,13 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkReachGround } from "./prepareWalkReachGround";
-import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
-import { type IWalkReachGround } from "./IWalkReachGround";
+
 import type { IWalkLocomoteGroundContext } from "./IWalkLocomoteGroundContext";
+import { type IWalkReachGround } from "./IWalkReachGround";
 import { WALK_DESCENT_START } from "./WALK_DESCENT_START";
 import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
-
-/*
- * The two scheduled feet at an action second.
- */
-type Feet = Record<
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanWalkFoot.IScheduled
->;
-
-/*
- * The pelvis's three joint angles at an action second, degrees.
- */
-type Hips = readonly [number, number, number];
+import { prepareWalkReachGround } from "./prepareWalkReachGround";
+import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
 
 /*
  * A walk's pelvis at a second under its prepared lowering: the stances placed
@@ -78,3 +66,16 @@ export function prepareWalkLocomoteLoweringPlaced(
     );
   };
 }
+
+/*
+ * The two scheduled feet at an action second.
+ */
+type Feet = Record<
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanWalkFoot.IScheduled
+>;
+
+/*
+ * The pelvis's three joint angles at an action second, degrees.
+ */
+type Hips = readonly [number, number, number];

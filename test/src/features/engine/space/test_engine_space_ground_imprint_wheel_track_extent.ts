@@ -59,7 +59,9 @@ export function test_engine_space_ground_imprint_wheel_track_extent(): void {
   TestValidator.equals(
     "each outline is read once at contact start",
     reads,
-    contacts.map(({ start }: AutoMovieEngineGroundImprint.IContact): number => start),
+    contacts.map(
+      ({ start }: AutoMovieEngineGroundImprint.IContact): number => start,
+    ),
   );
   TestValidator.predicate(
     "the last section only lowers its interior at onset",

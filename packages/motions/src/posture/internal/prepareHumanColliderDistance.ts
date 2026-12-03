@@ -23,9 +23,11 @@ export function prepareHumanColliderDistance(
   placements: readonly IAutoMovieMotionHumanColliders.IPlaced[],
 ): IDistance {
   return prepareDistance(
-    placements.map((placement): IHumanColliderPlacementPlaced<IShapes> => ({
-      ...placement,
-      prepared: placement.shapes.map(prepareHumanColliderDistanceShape),
-    })),
+    placements.map(
+      (placement): IHumanColliderPlacementPlaced<IShapes> => ({
+        ...placement,
+        prepared: placement.shapes.map(prepareHumanColliderDistanceShape),
+      }),
+    ),
   );
 }

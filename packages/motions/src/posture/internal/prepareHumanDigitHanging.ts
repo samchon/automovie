@@ -20,9 +20,9 @@ import type {
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import { HUMAN_DIGIT_NAMES } from "./HUMAN_DIGIT_NAMES";
 import { HUMAN_HAND_OWN_BONES } from "./HUMAN_HAND_OWN_BONES";
-import { prepareReadHumanDigitPhalanges } from "./prepareReadHumanDigitPhalanges";
-import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
 import type { IHumanBall } from "./IHumanBall";
+import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
+import { prepareReadHumanDigitPhalanges } from "./prepareReadHumanDigitPhalanges";
 
 /*
  * Prepare the digit/body penetration predicate for a stance whose two

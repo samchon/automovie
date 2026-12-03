@@ -17,11 +17,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { HumanLungePivot } from "./HumanLungePivot";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import type { HumanLungeStance } from "./HumanLungeStance";
 
 /*
@@ -86,7 +86,10 @@ export function prepareHumanLungeStance(
     (time, i) => time - times[i]!,
   );
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(times.length, (i) => times[i]!);
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      times.length,
+      (i) => times[i]!,
+    );
   function bearing(t: number): number {
     if (t >= duration) return grid.at(-1)!;
     const k: number = Math.max(0, after(t) - 1);

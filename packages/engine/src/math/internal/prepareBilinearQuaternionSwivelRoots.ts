@@ -1,5 +1,5 @@
-import { binary64SumProductsSign } from "./binary64SumProductsSign";
 import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
+import { binary64SumProductsSign } from "./binary64SumProductsSign";
 
 /*
  * Prepare the isolated swivels proposed where a quaternion circle has two-axis

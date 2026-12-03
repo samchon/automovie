@@ -120,16 +120,16 @@ export namespace realizeShotCameraOutcome {
     const aspect: number = frameFormat.width / frameFormat.height;
     const sampleSubjects = prepareSubjects();
     return (t: number): realizeShotCameraOutcome.IOutcome => {
-    const resolved: IAutoMovieResolvedCamera = resolveCamera(t);
-    let resolvedSubjects: number = 0;
-    let readableSubjects: number = 0;
-    let requiredNear: number = Number.POSITIVE_INFINITY;
-    let requiredFar: number = Number.NEGATIVE_INFINITY;
-    function readDepth(depth: number): void {
-      requiredNear = Math.min(requiredNear, depth);
-      requiredFar = Math.max(requiredFar, depth);
-    }
-    for (const subject of sampleSubjects(t))
+      const resolved: IAutoMovieResolvedCamera = resolveCamera(t);
+      let resolvedSubjects: number = 0;
+      let readableSubjects: number = 0;
+      let requiredNear: number = Number.POSITIVE_INFINITY;
+      let requiredFar: number = Number.NEGATIVE_INFINITY;
+      function readDepth(depth: number): void {
+        requiredNear = Math.min(requiredNear, depth);
+        requiredFar = Math.max(requiredFar, depth);
+      }
+      for (const subject of sampleSubjects(t))
       try {
         // A node subject is boxed through its orientation as well as its root,
         // because a yawed element fills a different world box than the same
@@ -157,7 +157,7 @@ export namespace realizeShotCameraOutcome {
         // Placement or boxing failure leaves this subject unreadable. A boxing
         // failure may occur after its placement incremented resolvedSubjects.
       }
-    const depthPrecision: realizeShotCameraOutcome.IOutcome["depthPrecision"] =
+      const depthPrecision: realizeShotCameraOutcome.IOutcome["depthPrecision"] =
       AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision({
         camera: camera.id,
         time: t,
@@ -167,7 +167,7 @@ export namespace realizeShotCameraOutcome {
         requiredFar: resolvedSubjects === 0 ? null : requiredFar,
         constraint: camera.depthPrecision,
       });
-    return {
+      return {
       time: t,
       ...(input.cameraMotion === null
         ? {}

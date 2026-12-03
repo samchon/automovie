@@ -1,7 +1,8 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
+
+import type { IHumanArmPlannedAxisFound } from "./IHumanArmPlannedAxisFound";
 import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
 import { preferHumanArmPlannedAxis } from "./preferHumanArmPlannedAxis";
-import type { IHumanArmPlannedAxisFound } from "./IHumanArmPlannedAxisFound";
 import { searchHumanArmPlannedAxis } from "./searchHumanArmPlannedAxis";
 
 /*
@@ -63,9 +64,8 @@ export function motionHumanArmPlannedChoice<Trial>(
         i,
       );
       const found: IHumanArmPlannedAxisFound<Trial> =
-        searchHumanArmPlannedAxis(
-          axis,
-          (value: number): Trial | undefined => admits(at(value), place),
+        searchHumanArmPlannedAxis(axis, (value: number): Trial | undefined =>
+          admits(at(value), place),
         );
       lays += found.lays;
       if (found.value !== undefined)

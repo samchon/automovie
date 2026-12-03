@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
@@ -8,16 +11,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanTouchEffectorLocal } from "../../compose/internal/prepareHumanTouchEffectorLocal";
 import { prepareHumanLevelTrack } from "../../compose/prepared/prepareHumanLevelTrack";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
-
-interface ICustodyOffer {
-  frame: IAutoMovieRigidTransform;
-  level: IAutoMovieMotionHumanPreparedLevel;
-}
 
 /**
  * Keep the held prop upright, using its actual grip offset to orient the offer
@@ -60,6 +59,11 @@ export function prepareCustodyOffer(
       axis,
     }),
   };
+}
+
+interface ICustodyOffer {
+  frame: IAutoMovieRigidTransform;
+  level: IAutoMovieMotionHumanPreparedLevel;
 }
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

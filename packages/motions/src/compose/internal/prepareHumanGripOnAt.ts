@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieGripKind,
   IAutoMovieAffordance,
@@ -9,11 +12,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
-import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
-import { humanContactFreedom } from "./humanContactFreedom";
 import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";
 import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
+import { humanContactFreedom } from "./humanContactFreedom";
+import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
+import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
 
 /*
  * A hand holding a prop's affordance, read at a film second from the prop's

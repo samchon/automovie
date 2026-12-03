@@ -1,9 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineSwingTwistRange } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSwingTwistRange,
+} from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 import { prepareBlendHumanJointClipped } from "./prepareBlendHumanJointClipped";
-import { prepareBlendHumanJointRotationOf } from "./prepareBlendHumanJointRotationOf";
 import { prepareBlendHumanJointReadRotation } from "./prepareBlendHumanJointReadRotation";
+import { prepareBlendHumanJointRotationOf } from "./prepareBlendHumanJointRotationOf";
 
 /*
  * One joint's endpoint pairs' readers, its branch prepared once: a joint with
@@ -40,15 +44,18 @@ export function prepareBlendHumanJointPair(
       from: readonly [number, number, number],
       to: readonly [number, number, number],
     ): ((ratio: number) => readonly [number, number, number]) => {
-      const turn: (ratio: number) => IAutoMovieQuaternion =
+    const turn: (ratio: number) => IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.prepareSlerp(
           rotationOf(from),
           rotationOf(to),
         );
-      return prepareBlendHumanJointClipped(from, to, (at: number): readonly [number, number, number] =>
+    return prepareBlendHumanJointClipped(
+      from,
+      to,
+      (at: number): readonly [number, number, number] =>
         read(AutoMovieEngineQuaternion.normalize(turn(at))),
-      );
-    };
+    );
+  };
   const blend: ReturnType<typeof AutoMovieEngineSwingTwistRange.prepareBlend> =
     AutoMovieEngineSwingTwistRange.prepareBlend(constraint, range);
   return (
@@ -59,8 +66,10 @@ export function prepareBlendHumanJointPair(
       rotationOf(from),
       rotationOf(to),
     );
-    return prepareBlendHumanJointClipped(from, to, (at: number): readonly [number, number, number] =>
-      read(turn(at)),
+    return prepareBlendHumanJointClipped(
+      from,
+      to,
+      (at: number): readonly [number, number, number] => read(turn(at)),
     );
   };
 }

@@ -4,8 +4,8 @@ import {
   IAutoMovieNode,
   IAutoMovieProfile,
   IAutoMovieProfileBinding,
-  type IAutoMovieResolveOutput,
   IAutoMovieTransform,
+  type IAutoMovieResolveOutput,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -101,10 +101,6 @@ const DOOR_BINDING: IAutoMovieProfileBinding = {
   boneMap: { pivot: "hinge", mirror: "handleMirror" },
 };
 
-function basisX(m: number[]): [number, number, number] {
-  return [m[0]!, m[1]!, m[2]!];
-}
-
 /**
  * Resolve a conventional door profile's admitted and excessive swings, checking
  * bound remapping, profile diagnostics and the copy driver's in-range result.
@@ -198,4 +194,8 @@ export function test_resolve_profile_door(): void {
       ncloseSlammedXSin110: true,
     },
   );
+}
+
+function basisX(m: number[]): [number, number, number] {
+  return [m[0]!, m[1]!, m[2]!];
 }

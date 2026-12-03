@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineFilmTolerance,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -46,7 +46,10 @@ export namespace prepareStepOver {
     const { leading, trailing }: stepOverPath.IClock = stepOverPath.measure(
       context.body.measure.hipHeight,
     );
-    return { lead: leading.end - leading.start, trail: trailing.end - trailing.start };
+    return {
+      lead: leading.end - leading.start,
+      trail: trailing.end - trailing.start,
+    };
   }
 
   /** Prepare the authored crossing from the existing obstacle and swing laws. */
@@ -96,8 +99,14 @@ export namespace prepareStepOver {
     );
     return prepareHumanPart({
       tracks: prepareTracks(context, plan, [
-        0, start, (start + leadLand) / 2, leadLand,
-        trailLift, (trailLift + end) / 2, end, phases.end,
+        0,
+        start,
+        (start + leadLand) / 2,
+        leadLand,
+        trailLift,
+        (trailLift + end) / 2,
+        end,
+        phases.end,
       ]),
       events: plan.events,
       contacts: plan.contacts,
@@ -216,7 +225,9 @@ export namespace prepareStepOver {
           throw error;
         const terms: IFitError[] = [];
         latest(error.value, terms);
-        const worst: IFitError = terms.reduce((a, b) => (b.ratio > a.ratio ? b : a));
+        const worst: IFitError = terms.reduce((a, b) => (b.ratio > a.ratio
+          ? b
+          : a));
         const toeTimes: readonly number[] | undefined = worst.toeSide === undefined
           ? undefined
           : source.stabilizeToes(worst.toeSide);
@@ -233,9 +244,13 @@ export namespace prepareStepOver {
     const keys: readonly IKey[] = keyPostures(read, times);
     const window: { start: number; end: number } = { start: 0, end: plan.end };
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
-      AutoMovieMotionHumanPosture.prepareDisplay(context.body, context.entry.pose);
-    const poses: readonly IAutoMoviePose[] = keys.map(({ posture }): IAutoMoviePose =>
-      display({ ...posture, limbs: {} }));
+      AutoMovieMotionHumanPosture.prepareDisplay(
+        context.body,
+        context.entry.pose,
+      );
+    const poses: readonly IAutoMoviePose[] = keys.map(
+      ({ posture }): IAutoMoviePose => display({ ...posture, limbs: {} }),
+    );
     return [
       prepareHumanRootTrack({
         ...window,
@@ -266,10 +281,15 @@ export namespace prepareStepOver {
     const position: (t: number) => IAutoMovieVector3 =
       prepareVector(keys, (p) => goal(p, side).point);
     const rotation: (t: number) => IAutoMovieQuaternion = prepareReadPreparedRotation(
-      prepareHumanCurve({ type: "rotation", keys: rotationKeys(keys, (p) => goal(p, side).rotation) }),
+      prepareHumanCurve({
+        type: "rotation",
+        keys: rotationKeys(keys, (p) => goal(p, side).rotation),
+      }),
     );
     const bone: Joint = `${side}Toes`;
-    const toes: (t: number) => IAutoMovieVector3 = prepareVector(keys, (p) => angles(p, bone));
+    const toes: (t: number) => IAutoMovieVector3 = prepareVector(keys, (p) =>
+      angles(p, bone),
+    );
     return (t: number, posture: IAutoMovieMotionHumanPosture, terms?: IFitError[]): number => {
       const limb: IGoal = goal(posture, side);
       const ankle: number = positionError(position(t), limb.point);
@@ -298,26 +318,38 @@ export namespace prepareStepOver {
   }
 
   function prepareVector(keys: readonly IKey[], value: Vector): (t: number) => IAutoMovieVector3 {
-    return prepareReadPreparedVector(prepareHumanCurve({ type: "vector", keys: vectorKeys(keys, value) }));
+    return prepareReadPreparedVector(
+      prepareHumanCurve({ type: "vector", keys: vectorKeys(keys, value) }),
+    );
   }
 
   function vectorKeys(keys: readonly IKey[], value: Vector): AutoMovieEngineMotionKeyCurve.IVectorKey[] {
-    return keys.map(({ type, time, posture }) => ({ type, time, value: value(posture) }));
+    return keys.map(({ type, time, posture }) => ({
+      type,
+      time,
+      value: value(posture),
+    }));
   }
 
   function rotationKeys(
     keys: readonly IKey[],
     value: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieQuaternion,
   ): AutoMovieEngineMotionKeyCurve.IRotationKey[] {
-    return keys.map(({ type, time, posture }) => ({ type, time, value: value(posture) }));
+    return keys.map(({ type, time, posture }) => ({
+      type,
+      time,
+      value: value(posture),
+    }));
   }
 
   function keyPostures(read: IAutoMovieMotionHumanActionPlan.Read, times: readonly number[]): IKey[] {
-    return times.map((time, index): IKey => ({
-      type: index === 0 || index === times.length - 1 ? "stop" : "pass",
-      time,
-      posture: read(time),
-    }));
+    return times.map(
+      (time, index): IKey => ({
+        type: index === 0 || index === times.length - 1 ? "stop" : "pass",
+        time,
+        posture: read(time),
+      }),
+    );
   }
 
   function goal(posture: IAutoMovieMotionHumanPosture, side: AutoMovieHumanSide): IGoal {

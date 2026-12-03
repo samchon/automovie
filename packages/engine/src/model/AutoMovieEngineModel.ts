@@ -1,15 +1,15 @@
 import {
   IAutoMovieGait,
-  type IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieVector3,
+  type IAutoMovieModel,
   type IAutoMovieModelPartPoints,
   type IAutoMovieResolvedBone,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
-import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 
 /** Reads the motion repertoire and rest-frame geometry of an admitted model. */
 export namespace AutoMovieEngineModel {
@@ -126,16 +126,21 @@ export namespace AutoMovieEngineModel {
     const all: IAutoMovieVector3[] = [];
     const identity: number[] = AutoMovieEngineMatrix4.identity();
     for (const part of model.parts) {
-      const positions: readonly number[] = AutoMovieEngineGeometry.realizeGeometry(part.geometry)
+      const positions: readonly number[] = AutoMovieEngineGeometry.realizeGeometry(
+        part.geometry,
+      )
         .mesh.positions;
       const matrix: number[] = matrices.get(part) ?? identity;
       const points: IAutoMovieVector3[] = [];
       for (let index: number = 0; index + 2 < positions.length; index += 3) {
-        const point: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(matrix, {
-          x: positions[index]!,
-          y: positions[index + 1]!,
-          z: positions[index + 2]!,
-        });
+        const point: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(
+          matrix,
+          {
+            x: positions[index]!,
+            y: positions[index + 1]!,
+            z: positions[index + 2]!,
+          },
+        );
         points.push(point);
         all.push(point);
       }

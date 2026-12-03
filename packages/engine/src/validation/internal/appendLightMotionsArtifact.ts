@@ -10,13 +10,13 @@ import type {
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineLightChannelProperties } from "../../resolve/AutoMovieEngineLightChannelProperties";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
+import { AutoMovieEngineMotionValidation } from "../AutoMovieEngineMotionValidation";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 import { channelValueWidth } from "./channelValueWidth";
 import { lightClipChannelGate } from "./lightClipChannelGate";
 import { pushViolation } from "./pushViolation";
 import { validateUniqueIds } from "./validateUniqueIds";
-import { AutoMovieEngineMotionValidation } from "../AutoMovieEngineMotionValidation";
-import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
-import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
 /*
  * Append light-clip target, uniqueness and range findings for a shot.
@@ -52,7 +52,11 @@ export function appendLightMotionsArtifact(
       appendLightValueBounds(track, target.property, trackPath, violations);
     });
   });
-  AutoMovieEngineValidation.validateUniqueBy(addressed, "light motion channel", violations);
+  AutoMovieEngineValidation.validateUniqueBy(
+    addressed,
+    "light motion channel",
+    violations,
+  );
 }
 /*
  * Every keyframe value of one light track, held to the property's own bounds:
@@ -75,7 +79,14 @@ function appendLightValueBounds(
   const { bounds, valueType }: IAutoMovieLightChannelProperty =
     AutoMovieEngineLightChannelProperties[property];
   if (track.interpolation === "cubicspline") {
-    appendCubicLightValueBounds(track, property, bounds, valueType, path, violations);
+    appendCubicLightValueBounds(
+      track,
+      property,
+      bounds,
+      valueType,
+      path,
+      violations,
+    );
     return;
   }
   track.values.forEach((value: number, k: number): void => {
@@ -184,8 +195,8 @@ function interiorQuadraticRoots(a: number, b: number, c: number): number[] {
 function appendCubicLightValueBounds(
   track: IAutoMovieTrack,
   property: AutoMovieLightProperty,
-  bounds: IAutoMovieLightChannelProperty['bounds'],
-  valueType: IAutoMovieLightChannelProperty['valueType'],
+  bounds: IAutoMovieLightChannelProperty["bounds"],
+  valueType: IAutoMovieLightChannelProperty["valueType"],
   path: string,
   violations: IAutoMovieConstraintViolation[],
 ): void {

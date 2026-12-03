@@ -87,16 +87,15 @@ export function test_engine_kinematics_swing_twist_chart(): void {
   const placed = AutoMovieEngineSwingTwistRange.preparePlaced(joint);
   const chart = AutoMovieEngineSwingTwistRange.prepareChart(range, joint);
   const project = AutoMovieEngineSwingTwistRange.prepareProject(range, joint);
-  const overshoot = AutoMovieEngineSwingTwistRange.prepareOvershoot(range, joint);
+  const overshoot = AutoMovieEngineSwingTwistRange.prepareOvershoot(
+    range,
+    joint,
+  );
 
   // 2.
   const table: Float64Array = joint.region.table;
   const step: number = 360 / table.length;
-  TestValidator.equals(
-    "ray",
-    radius(0),
-    table[0],
-  );
+  TestValidator.equals("ray", radius(0), table[0]);
   const k: number = Array.from(table).findIndex(
     (r: number, i: number): boolean =>
       Math.abs(r - table[(i + 1) % table.length]!) > 1e-6,
@@ -119,25 +118,13 @@ export function test_engine_kinematics_swing_twist_chart(): void {
       Math.abs(back.y - 0.2) <= 1e-9 &&
       Math.abs(back.twist - T) <= 1e-9,
   );
-  TestValidator.predicate(
-    "inside",
-    overshoot(inside) <= 1e-9,
-  );
-  TestValidator.predicate(
-    "kept",
-    same(project(inside), inside),
-  );
+  TestValidator.predicate("inside", overshoot(inside) <= 1e-9);
+  TestValidator.predicate("kept", same(project(inside), inside));
 
   // 4.
   const outside: IAutoMovieQuaternion = placed({ x: 1.2, y: 0, twist: T });
-  TestValidator.predicate(
-    "outside",
-    overshoot(outside) > 1,
-  );
-  TestValidator.predicate(
-    "projected",
-    overshoot(project(outside)) <= 1e-9,
-  );
+  TestValidator.predicate("outside", overshoot(outside) > 1);
+  TestValidator.predicate("projected", overshoot(project(outside)) <= 1e-9);
 
   const { min, max } = range.swingTwist!.twist;
   for (const [label, twist, past, bound] of [
@@ -156,7 +143,10 @@ export function test_engine_kinematics_swing_twist_chart(): void {
 
   // 5.
   const other: IAutoMovieQuaternion = placed({ x: -0.4, y: 0.1, twist: T + 5 });
-  const blend = AutoMovieEngineSwingTwistRange.prepareBlend(range, joint)(inside, other);
+  const blend = AutoMovieEngineSwingTwistRange.prepareBlend(range, joint)(
+    inside,
+    other,
+  );
   TestValidator.predicate(
     "ends",
     same(blend(0), inside) &&

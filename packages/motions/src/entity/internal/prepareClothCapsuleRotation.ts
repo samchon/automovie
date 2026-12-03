@@ -14,17 +14,6 @@ import type {
 import type { AutoMovieMotionCloth } from "../AutoMovieMotionCloth";
 import type { IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
 
-/** Entry geometry in world axes with the root position as its origin. */
-interface IRotationSetup {
-  readonly option: AutoMovieMotionCloth.IFixedAxisRotation;
-  readonly dt: number;
-  readonly times: readonly number[];
-  readonly initial: IClothCapsuleAttitude;
-  readonly midpoint: IAutoMovieVector3;
-  readonly center: IAutoMovieVector3 | null;
-  readonly clearPlayback: boolean;
-}
-
 /** Prepare the fixed-axis constraint and its contact-driven step response. */
 export function prepareClothCapsuleRotation(
   { option, dt, times, initial, midpoint, center, clearPlayback }: IRotationSetup,
@@ -165,6 +154,17 @@ export function prepareClothCapsuleRotation(
       stepAngle = delta % REVOLUTION;
     },
   };
+}
+
+/** Entry geometry in world axes with the root position as its origin. */
+interface IRotationSetup {
+  readonly option: AutoMovieMotionCloth.IFixedAxisRotation;
+  readonly dt: number;
+  readonly times: readonly number[];
+  readonly initial: IClothCapsuleAttitude;
+  readonly midpoint: IAutoMovieVector3;
+  readonly center: IAutoMovieVector3 | null;
+  readonly clearPlayback: boolean;
 }
 
 /** Prepared attitude advancement and reaction to the current boundary. */

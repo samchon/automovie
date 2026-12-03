@@ -78,7 +78,11 @@ export function estimateRecoveryCameraPair(
     checkpoint("image-features", 0, 2);
     for (const view of stable.views) {
       features.push(
-        AutoMovieRecoveryObservation.extractImageFeatures(view, stable.policy, stable.budget),
+        AutoMovieRecoveryObservation.extractImageFeatures(
+          view,
+          stable.policy,
+          stable.budget,
+        ),
       );
       checkpoint("image-features", features.length, 2);
     }

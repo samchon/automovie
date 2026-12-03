@@ -1,5 +1,6 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
+
 import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDisplaced";
 import type { IHumanArmReachJointsPast } from "./IHumanArmReachJointsPast";
 

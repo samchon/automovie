@@ -99,7 +99,10 @@ export function test_motions_entity_rotorcraft_autorotation(): void {
       vclose(plan.rate(18)!.velocity, { x: 0, y: 0, z: 0 }, 1e-10),
   );
 
-  const fixed = AutoMovieMotionRotorcraft.autorotate({ ...props, rotor: "frame" });
+  const fixed = AutoMovieMotionRotorcraft.autorotate({
+    ...props,
+    rotor: "frame",
+  });
   const low = AutoMovieMotionRotorcraft.autorotate({
     ...props,
     descent: { ...props.descent, position: flare.position },

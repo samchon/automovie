@@ -1,6 +1,6 @@
 import {
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,

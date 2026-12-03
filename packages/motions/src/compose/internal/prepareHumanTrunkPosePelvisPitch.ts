@@ -10,5 +10,8 @@ export function prepareHumanTrunkPosePelvisPitch(): (
   return (inclination: number, pelvisLimit: number = Infinity): number =>
     inclination <= 0
       ? inclination
-      : Math.max(0, Math.min(HUMAN_TRUNK_POSE_RHYTHM.pelvis * inclination, pelvisLimit));
+      : Math.max(
+          0,
+          Math.min(HUMAN_TRUNK_POSE_RHYTHM.pelvis * inclination, pelvisLimit),
+        );
 }

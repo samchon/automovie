@@ -8,7 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCustody, AutoMovieMotionHumanFrame } from "../../authoring";
+import {
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanFrame,
+} from "../../authoring";
 import { AutoMovieMotionHumanRefusal } from "../../law";
 import type { AutoMovieMotionHumanThrowing } from "../AutoMovieMotionHumanThrowing";
 import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
@@ -25,8 +28,16 @@ interface IDelivery {
 // landmarks and the elevation choices follow the existing sports-ball rows.
 // https://github.com/samchon/automovie/issues/3232
 const DELIVERY: Readonly<Record<IStyledSportBallThrow["style"], IDelivery>> = {
-  overarm: { wrist: { x: 0.41, y: 0.25, z: 0.44 }, elevation: 20, deliver: 0.65 },
-  underarm: { wrist: { x: 0.27, y: -0.68, z: 0.36 }, elevation: 40, deliver: 0.60 },
+  overarm: {
+    wrist: { x: 0.41, y: 0.25, z: 0.44 },
+    elevation: 20,
+    deliver: 0.65,
+  },
+  underarm: {
+    wrist: { x: 0.27, y: -0.68, z: 0.36 },
+    elevation: 40,
+    deliver: 0.60,
+  },
   toss: { wrist: { x: 0.23, y: -0.39, z: 0.42 }, elevation: 50, deliver: 0.50 },
 };
 
@@ -57,7 +68,10 @@ export function prepareStyledSportBallThrow(
       point: sphere.transform.position,
     });
   const velocity: IAutoMovieVector3 | undefined =
-    AutoMovieMotionHumanCustody.prepareElevationAim(row.elevation)(centre, target);
+    AutoMovieMotionHumanCustody.prepareElevationAim(row.elevation)(
+      centre,
+      target,
+    );
   if (velocity === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",

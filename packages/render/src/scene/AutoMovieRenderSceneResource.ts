@@ -190,8 +190,7 @@ export namespace AutoMovieRenderSceneResource {
     operations: readonly ((() => void) | (() => Promise<void>))[],
     primary?: IPrimaryFailure,
   ): () => Promise<void> {
-    if (primary === undefined)
-      return createResourceRetirement(operations);
+    if (primary === undefined) return createResourceRetirement(operations);
     return createResourceRetirement(operations, primary);
   }
   /**

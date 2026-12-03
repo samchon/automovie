@@ -122,6 +122,40 @@ export namespace AutoMovieEngineAffordanceArticulation {
     return (id, value) => readers.get(id)?.(value) ?? reference(id, value);
   }
 
+  /**
+   * A joint's actual travel from a state containing at most one authored input
+   * per independent degree of freedom; a degree without an input starts at its
+   * leader's zero. Null means the joint, its relevant input or its chain is
+   * invalid or duplicated.
+   */
+  export function travel(
+    affordances: readonly IAutoMovieAffordance[],
+    state: Readonly<Record<string, number>>,
+    id: string,
+  ): number | null {
+    const byId = index(affordances);
+    const path: IAutoMovieAffordance[] | null = chain(byId, id);
+    if (path === null) return null;
+    const degree: string = path[path.length - 1]!.id;
+    let value: number = 0;
+    let found: boolean = false;
+    for (const [authored, requested] of Object.entries(state)) {
+      const source: IAutoMovieAffordance[] | null = chain(byId, authored);
+      if (source === null || source[source.length - 1]!.id !== degree) continue;
+      if (found) return null;
+      const resolved: IAutoMovieAffordanceArticulation.IInput = prepareInputPath(
+        source.map((at) => prepareInputLink(at, byId)),
+        authored,
+      )(requested);
+      if (!resolved.success) return null;
+      found = true;
+      value = resolved.travel;
+    }
+    for (let k: number = path.length - 2; k >= 0; k--)
+      value = AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(path[k]!.follows!, value);
+    return value;
+  }
+
   function reference(
     id: string,
     travel: number,
@@ -188,40 +222,6 @@ export namespace AutoMovieEngineAffordanceArticulation {
     };
   }
 
-  /**
-   * A joint's actual travel from a state containing at most one authored input
-   * per independent degree of freedom; a degree without an input starts at its
-   * leader's zero. Null means the joint, its relevant input or its chain is
-   * invalid or duplicated.
-   */
-  export function travel(
-    affordances: readonly IAutoMovieAffordance[],
-    state: Readonly<Record<string, number>>,
-    id: string,
-  ): number | null {
-    const byId = index(affordances);
-    const path: IAutoMovieAffordance[] | null = chain(byId, id);
-    if (path === null) return null;
-    const degree: string = path[path.length - 1]!.id;
-    let value: number = 0;
-    let found: boolean = false;
-    for (const [authored, requested] of Object.entries(state)) {
-      const source: IAutoMovieAffordance[] | null = chain(byId, authored);
-      if (source === null || source[source.length - 1]!.id !== degree) continue;
-      if (found) return null;
-      const resolved: IAutoMovieAffordanceArticulation.IInput = prepareInputPath(
-        source.map((at) => prepareInputLink(at, byId)),
-        authored,
-      )(requested);
-      if (!resolved.success) return null;
-      found = true;
-      value = resolved.travel;
-    }
-    for (let k: number = path.length - 2; k >= 0; k--)
-      value = AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(path[k]!.follows!, value);
-    return value;
-  }
-
   /*
    * A coordinate's articulations, upstream through follows, or null for an
    * invalid reference or cycle.
@@ -244,7 +244,9 @@ export namespace AutoMovieEngineAffordanceArticulation {
   function index(
     affordances: readonly IAutoMovieAffordance[],
   ): ReadonlyMap<string, IAutoMovieAffordance> {
-    return new Map(affordances.map((affordance) => [affordance.id, affordance]));
+    return new Map(
+      affordances.map((affordance) => [affordance.id, affordance]),
+    );
   }
 }
 

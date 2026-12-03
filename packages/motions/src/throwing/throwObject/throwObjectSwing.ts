@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanElbowPlace } from "../../compose/internal/prepareHumanElbowPlace";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The swing of a ball arm.
@@ -148,11 +148,8 @@ function prepareElbow(
       origin: ORIGIN,
       yaw: posture.yaw,
     })(RIGHT);
-    return place(
-      posture,
-      goal,
-      (along: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.cross(along, right),
+    return place(posture, goal, (along: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.cross(along, right),
     );
   };
 }

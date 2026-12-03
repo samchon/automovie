@@ -113,7 +113,11 @@ export function test_render_scene_prepare_flames(): void {
       mounted.apply(time);
       const exact: AutoMovieEngineFlame.ISampleAutoMovieFlameResult =
         AutoMovieEngineFlame.sampleAutoMovieFlame(
-          { id: cue.id, seed: cue.seed, size: { kind: "small", height, radius } },
+          {
+            id: cue.id,
+            seed: cue.seed,
+            size: { kind: "small", height, radius },
+          },
           time,
         );
       TestValidator.predicate(

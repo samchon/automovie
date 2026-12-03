@@ -43,7 +43,10 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_sport_windmill_ball_display(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const model = AutoMovieArchetypeSphericalBall.create({ id: "ball", kind: "softball" });
+  const model = AutoMovieArchetypeSphericalBall.create({
+    id: "ball",
+    kind: "softball",
+  });
   const shapes = model.shapes();
   const sphere = shapes[0];
   if (sphere?.kind !== "sphere") throw new Error("The softball needs a sphere.");
@@ -77,9 +80,16 @@ export async function test_motions_sport_windmill_ball_display(): Promise<void> 
   const [flight] = take.flights(ball.subject);
   if (flight === undefined) throw new Error("The windmill should launch the softball.");
   const release: number = 3.11;
-  TestValidator.predicate("windmill release cue", nclose(flight.launch, release, 1e-9));
-  const bones: (time: number) => IAutoMovieResolvedBones = take.bones("pitcher");
-  const show: (time: number) => IAutoMovieRigidTransform = take.prop(ball.subject);
+  TestValidator.predicate(
+    "windmill release cue",
+    nclose(flight.launch, release, 1e-9),
+  );
+  const bones: (time: number) => IAutoMovieResolvedBones = take.bones(
+    "pitcher",
+  );
+  const show: (time: number) => IAutoMovieRigidTransform = take.prop(
+    ball.subject,
+  );
   const hand: number = AutoMovieEngineBoneIndex.rightHand;
   const shoulder: number = AutoMovieEngineBoneIndex.rightUpperArm;
   const hip: number = AutoMovieEngineBoneIndex.rightUpperLeg;
@@ -105,7 +115,10 @@ export async function test_motions_sport_windmill_ball_display(): Promise<void> 
 
   const opening: IAutoMovieResolvedBones = bones(0);
   const leadAtEntry: IAutoMovieVector3 = opening[lead]!.worldPosition;
-  const landing: IAutoMovieVector3 = { ...leadAtEntry, z: leadAtEntry.z + stride };
+  const landing: IAutoMovieVector3 = {
+    ...leadAtEntry,
+    z: leadAtEntry.z + stride,
+  };
   TestValidator.predicate("the lead ankle reaches its advanced plant before the drag",
     vclose(planted[lead]!.worldPosition, landing, AutoMovieEngineFilmTolerance.SITE) &&
     vclose(planted[drive]!.worldPosition, opening[drive]!.worldPosition, AutoMovieEngineFilmTolerance.SLIP));
@@ -118,8 +131,10 @@ export async function test_motions_sport_windmill_ball_display(): Promise<void> 
 
   const launch: IAutoMovieVector3 = centre(release);
   const { origin, velocity } = flight.projectile;
-  TestValidator.predicate("the flight starts at the displayed ball centre",
-    vclose(origin, launch, AutoMovieEngineFilmTolerance.RIGID));
+  TestValidator.predicate(
+    "the flight starts at the displayed ball centre",
+    vclose(origin, launch, AutoMovieEngineFilmTolerance.RIGID),
+  );
   const arrival: number = release + (target.z - origin.z) / velocity.z;
   TestValidator.predicate("the ball passes through the shallow world aim",
     release < arrival && arrival < Math.min(take.end, flight.end) &&
@@ -132,8 +147,10 @@ export async function test_motions_sport_windmill_ball_display(): Promise<void> 
 
   function centre(time: number): IAutoMovieVector3 {
     const frame: IAutoMovieRigidTransform = show(time);
-    return AutoMovieEngineVector3.add(frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphereCentre));
+    return AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphereCentre),
+    );
   }
 
   function gripAt(time: number): IAutoMovieVector3 {

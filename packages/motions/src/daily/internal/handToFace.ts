@@ -5,9 +5,9 @@ import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHandToFace,
@@ -28,24 +28,28 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/prepareHumanArmObservationReachingGoal";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
 import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
 import { humanJointsChannels } from "../../compose/internal/humanJointsChannels";
 import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
-import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
-import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { humanTouchFormCurled } from "../../compose/internal/humanTouchFormCurled";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionManner } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/prepareHumanArmObservationReachingGoal";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
 import { prepareHumanTouchFormPeriod } from "../../compose/internal/prepareHumanTouchFormPeriod";
 import {
   prepareHumanVariationDrawUniforms,
 } from "../../compose/internal/prepareHumanVariationDrawUniforms";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { HumanHeld } from "../../handling/internal/HumanHeld";
 import { HumanHeldEffector } from "../../handling/internal/HumanHeldEffector";
@@ -54,20 +58,16 @@ import { planHumanHeldSupport } from "../../handling/internal/planHumanHeldSuppo
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHandToFaceArm } from "./prepareHandToFaceArm";
 import { handToFaceDrinkable } from "./handToFaceDrinkable";
-import { prepareHandToFaceHeldPhone } from "./prepareHandToFaceHeldPhone";
 import { handToFaceMirrored } from "./handToFaceMirrored";
 import { handToFacePhone } from "./handToFacePhone";
-import { prepareHandToFaceRegion } from "./prepareHandToFaceRegion";
 import { handToFaceRows } from "./handToFaceRows";
 import { handToFaceSheet } from "./handToFaceSheet";
-import { prepareHandToFaceVessel } from "./prepareHandToFaceVessel";
 import type { handToFaceVessel } from "./handToFaceVessel";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareHandToFaceArm } from "./prepareHandToFaceArm";
+import { prepareHandToFaceHeldPhone } from "./prepareHandToFaceHeldPhone";
+import { prepareHandToFaceRegion } from "./prepareHandToFaceRegion";
+import { prepareHandToFaceVessel } from "./prepareHandToFaceVessel";
 
 /*
  * A hand-to-face task of daily living while standing: drinking, sipping, eating

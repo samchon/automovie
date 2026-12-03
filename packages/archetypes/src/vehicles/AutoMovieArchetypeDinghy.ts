@@ -265,8 +265,12 @@ function mainRig(builder: Build, length: number): void {
     ...tack,
     y: tack.y + (2 * MAIN_AREA) / boomLength,
   };
-  const band: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(clew, head)(0.29);
-  const luff: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(tack, head)(0.29);
+  const band: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(clew, head)(
+    0.29,
+  );
+  const luff: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(tack, head)(
+    0.29,
+  );
   builder.rod(
     "mast",
     0.045,
@@ -404,7 +408,9 @@ function helm(builder: Build, length: number): void {
     end.y,
     end.z + AutoMovieArchetypeDinghy.EXTENSION,
   );
-  const grip: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(end, tip)(0.6);
+  const grip: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(end, tip)(
+    0.6,
+  );
   builder.box(
     "rudder-blade",
     AutoMovieArchetypeDinghyData.v(0.049, 0.72, 0.29),

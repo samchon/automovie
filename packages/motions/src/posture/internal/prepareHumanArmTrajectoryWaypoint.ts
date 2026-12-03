@@ -8,13 +8,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import type { HumanArmSegment } from "./HumanArmSegment";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
-import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
-import type { HumanArmSegment } from "./HumanArmSegment";
+import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 
 /*
  * A waypoint's record, built: the arm resting there placed (`resting`) and its
@@ -46,21 +46,21 @@ export function prepareHumanArmTrajectoryWaypoint(
     frames: IAutoMovieMotionHumanArmGeometry.IFrame[],
     sites: (HumanArmTrajectoryModel.ISite | undefined)[],
   ): IHumanArmTrajectoryWaypoint => {
-  const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = setups.map(
+    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = setups.map(
     (
       _: IAutoMovieMotionHumanArmGeometry.ISetup,
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
       places[a]!(frames[a]!)(resting[a]!),
   );
-  const colliders: IAutoMovieMotionHumanArmGeometry.IShape[][] = frames.map(
+    const colliders: IAutoMovieMotionHumanArmGeometry.IShape[][] = frames.map(
     (
       frame: IAutoMovieMotionHumanArmGeometry.IFrame,
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IShape[] =>
       HumanArmShapes.prepareColliders(frame)(placed[a]!),
   );
-  const touches: ITouch[] = sites.map(
+    const touches: ITouch[] = sites.map(
     (site: HumanArmTrajectoryModel.ISite | undefined, a: number): ITouch => {
       // A grip on a held object touches no surface of the body: it is held to
       // its point on every axis, so it has no touched collider.
@@ -109,23 +109,23 @@ export function prepareHumanArmTrajectoryWaypoint(
       };
     },
   );
-  return {
-    frames,
-    sites,
-    placed,
-    colliders,
-    touched: touches.map((touch: ITouch): number => touch.touched),
-    heights: touches.map((touch: ITouch): number | undefined => touch.height),
-    normals: touches.map(
-      (touch: ITouch): IAutoMovieVector3 | undefined => touch.normal,
-    ),
-    reachable: frames.map(
-      (frame: IAutoMovieMotionHumanArmGeometry.IFrame, a: number): number[] =>
-        HumanArmShapes.prepareReachable(frame, HUMAN_ARM_TRAJECTORY_REACH)(
-          placed[a]!,
-        ),
-    ),
-  };
+    return {
+      frames,
+      sites,
+      placed,
+      colliders,
+      touched: touches.map((touch: ITouch): number => touch.touched),
+      heights: touches.map((touch: ITouch): number | undefined => touch.height),
+      normals: touches.map(
+        (touch: ITouch): IAutoMovieVector3 | undefined => touch.normal,
+      ),
+      reachable: frames.map(
+        (frame: IAutoMovieMotionHumanArmGeometry.IFrame, a: number): number[] =>
+          HumanArmShapes.prepareReachable(frame, HUMAN_ARM_TRAJECTORY_REACH)(
+            placed[a]!,
+          ),
+      ),
+    };
   };
 }
 
@@ -144,4 +144,3 @@ const UNTOUCHED: ITouch = {
   height: undefined,
   normal: undefined,
 };
-

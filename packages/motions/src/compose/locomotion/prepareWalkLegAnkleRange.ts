@@ -4,12 +4,13 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkLegLean } from "./prepareWalkLegLean";
+
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
+import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
+import { prepareWalkLegLean } from "./prepareWalkLegLean";
 
 /*
  * Prepare one exact heading through a foot's repeated ankle-clearance trials:

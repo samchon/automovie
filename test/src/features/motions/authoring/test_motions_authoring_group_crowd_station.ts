@@ -84,12 +84,16 @@ export async function test_motions_authoring_group_crowd_station(): Promise<void
   const { frame } = crowd.trajectories[0]!;
   const finish = frame.samples.at(-1)!;
   const member = request.ensemble.members[0]!;
-  const context = motionActionContext(body, {}, {
-    offset: start,
-    at: member.place.at,
-    yaw: member.place.yaw,
-    subject: member.subject,
-  });
+  const context = motionActionContext(
+    body,
+    {},
+    {
+      offset: start,
+      at: member.place.at,
+      yaw: member.place.yaw,
+      subject: member.subject,
+    },
+  );
   const route: IAutoMovieMotionHumanBase.IRoute = {
     target: {
       type: "world",

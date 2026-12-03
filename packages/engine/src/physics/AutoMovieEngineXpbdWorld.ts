@@ -14,9 +14,9 @@ import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdIntegration } from "./AutoMovieEngineXpbdIntegration";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdSnapshot } from "./AutoMovieEngineXpbdSnapshot";
+import { prepareSolveXpbdContactVelocities } from "./internal/prepareSolveXpbdContactVelocities";
 import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
 import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
-import { prepareSolveXpbdContactVelocities } from "./internal/prepareSolveXpbdContactVelocities";
 import { solveXpbdContacts } from "./internal/solveXpbdContacts";
 import { solveXpbdJoints } from "./internal/solveXpbdJoints";
 

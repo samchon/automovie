@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanWeaponPresent,

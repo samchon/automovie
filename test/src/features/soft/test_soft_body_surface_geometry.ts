@@ -9,21 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../internal/nclose";
 import { softPanel } from "../internal/softPanel";
 
-/** Supply the particle snapshot directly at the geometry boundary. */
-function restSnapshot(domain: IAutoMovieSoftBodyDomain): IAutoMovieSoftBodyState {
-  return {
-    domain: domain.id,
-    state: null,
-    step: 0,
-    time: 0,
-    positions: domain.rest.slice(),
-    velocities: new Array<number>(domain.rest.length).fill(0),
-    maxSpeed: 0,
-    maxStrain: 0,
-    contacts: 0,
-  };
-}
-
 /**
  * Prepared surface extraction preserves particle order and derives fresh mesh
  * attributes from each snapshot.
@@ -60,10 +45,7 @@ export function test_soft_body_surface_geometry(): void {
   TestValidator.equals(
     "row-major triangle indices",
     surface.mesh.indices,
-    [
-      0, 3, 1, 1, 3, 4, 1, 4, 2, 2, 4, 5, 3, 6, 4, 4, 6, 7, 4, 7, 5, 5, 7,
-      8,
-    ],
+    [0, 3, 1, 1, 3, 4, 1, 4, 2, 2, 4, 5, 3, 6, 4, 4, 6, 7, 4, 7, 5, 5, 7, 8],
   );
   TestValidator.predicate(
     "positions preserve particle order",
@@ -138,7 +120,10 @@ export function test_soft_body_surface_geometry(): void {
       ),
   );
 
-  for (const [columns, rows] of [[1, 4], [4, 1]] as const) {
+  for (const [columns, rows] of [
+    [1, 4],
+    [4, 1],
+  ] as const) {
     const cord: IAutoMovieSoftBodyDomain = softPanel({ columns, rows });
     const line: IAutoMovieSoftBodySurface =
       AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(cord)(
@@ -166,4 +151,19 @@ export function test_soft_body_surface_geometry(): void {
         ),
     );
   }
+}
+
+/** Supply the particle snapshot directly at the geometry boundary. */
+function restSnapshot(domain: IAutoMovieSoftBodyDomain): IAutoMovieSoftBodyState {
+  return {
+    domain: domain.id,
+    state: null,
+    step: 0,
+    time: 0,
+    positions: domain.rest.slice(),
+    velocities: new Array<number>(domain.rest.length).fill(0),
+    maxSpeed: 0,
+    maxStrain: 0,
+    contacts: 0,
+  };
 }

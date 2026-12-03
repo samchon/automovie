@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
+
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { supportContactWindow } from "./supportContactWindow";
 import type { SupportWindowsContextField as ContextField } from "./SupportWindowsContextField";
+import { supportContactWindow } from "./supportContactWindow";
 
 /*
  * Describe how and where a stance contact bears.

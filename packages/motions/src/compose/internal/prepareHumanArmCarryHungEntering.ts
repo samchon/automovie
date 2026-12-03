@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanArmCarryHungRested } from "./prepareHumanArmCarryHungRested";
 
 /*

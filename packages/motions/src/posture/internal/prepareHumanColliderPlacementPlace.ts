@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineQuaternion,
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -9,6 +9,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 
 /*

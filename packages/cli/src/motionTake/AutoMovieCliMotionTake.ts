@@ -174,16 +174,18 @@ export namespace AutoMovieCliMotionTake {
         anchor.sourceSeconds !== parentAnchor.sourceSeconds)
     )
       throw new Error("take-anchor: branch changes the original saved placement");
-    const current: IAutoMovieMotionTake = AutoMovieEngineMotionTake.admitMotionTake({
-      version: 1,
-      production: recipe.production,
-      take: recipe.take,
-      source: { module: props.source, export: "createMotionTakeSource" },
-      replay: "authored",
-      anchor,
-      provenance,
-      ...(lineage === undefined ? {} : { parent: lineage }),
-    });
+    const current: IAutoMovieMotionTake = AutoMovieEngineMotionTake.admitMotionTake(
+      {
+        version: 1,
+        production: recipe.production,
+        take: recipe.take,
+        source: { module: props.source, export: "createMotionTakeSource" },
+        replay: "authored",
+        anchor,
+        provenance,
+        ...(lineage === undefined ? {} : { parent: lineage }),
+      },
+    );
     if (saved) AutoMovieEngineMotionTake.verifyMotionTake(saved, current);
 
     const replay: ReturnType<typeof replayMotionTake> = replayMotionTake(
@@ -284,7 +286,9 @@ function resolveAnchor(
 ): Parameters<typeof verifyMotionTakeEditPrefix>[0] & {
   anchor: IAutoMovieMotionTakeAnchor;
 } {
-  const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(edit, [...shots]);
+  const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(edit, [
+    ...shots,
+  ]);
   if (!cut.success)
     throw new Error(
       `take-anchor: edit was refused ${JSON.stringify(cut.violations)}`,

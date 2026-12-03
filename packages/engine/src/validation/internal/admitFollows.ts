@@ -3,6 +3,7 @@ import {
   type IAutoMovieAffordanceCoupling,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
 import { AutoMovieEngineAffordanceArticulation } from "../AutoMovieEngineAffordanceArticulation";
 import { AutoMovieEngineAffordanceValidation } from "../AutoMovieEngineAffordanceValidation";
 import type { IEndpointDomain } from "./IEndpointDomain";
@@ -51,8 +52,12 @@ export function admitFollows(
   }
 
   // One rule, with a table's leader travels rising over the leader's whole range.
-  const lead: IEndpointDomain = AutoMovieEngineAffordanceValidation.affordanceTravelRange(leader);
-  const own: IEndpointDomain = AutoMovieEngineAffordanceValidation.affordanceTravelRange(follower);
+  const lead: IEndpointDomain = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+    leader,
+  );
+  const own: IEndpointDomain = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+    follower,
+  );
   if (
     follows.reversible === true &&
     AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(follows, follows.table?.[0]?.follower ?? 0) === null
@@ -133,8 +138,14 @@ export function admitFollows(
 
     // Linear between rows, so the travels it gives are extreme at rows inside the leader's range or at the range's ends.
     outputs.push(
-      AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(follows, lead.minimum),
-      AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(follows, lead.maximum),
+      AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(
+        follows,
+        lead.minimum,
+      ),
+      AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(
+        follows,
+        lead.maximum,
+      ),
     );
     for (const { leader: input, follower: output } of table)
       if (input > lead.minimum && input < lead.maximum) outputs.push(output);

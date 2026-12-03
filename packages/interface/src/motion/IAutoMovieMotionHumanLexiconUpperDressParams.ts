@@ -1,7 +1,7 @@
+import type { IAutoMovieMotionHumanDress } from "./IAutoMovieMotionHumanDress";
+import type { IAutoMovieMotionHumanFasten } from "./IAutoMovieMotionHumanFasten";
 import type { IAutoMovieMotionHumanTipHat } from "./IAutoMovieMotionHumanTipHat";
 import type { IAutoMovieMotionHumanWardrobe } from "./IAutoMovieMotionHumanWardrobe";
-import type { IAutoMovieMotionHumanFasten } from "./IAutoMovieMotionHumanFasten";
-import type { IAutoMovieMotionHumanDress } from "./IAutoMovieMotionHumanDress";
 
 /**
  * Open parameters of the upperDress lexicon family, keyed by each runtime

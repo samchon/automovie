@@ -39,7 +39,10 @@ const { CLOCK_ERROR, ZERO, eventTime, stagedWardrobeHelmet } = wardrobeTemplateP
  */
 export async function test_motions_dressing_wardrobe_template_plan_helmet(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const neutral: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const neutral: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const crown: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
     neutral, { target: { type: "site", site: "crown" } },
   )(0);
@@ -62,9 +65,15 @@ export async function test_motions_dressing_wardrobe_template_plan_helmet(): Pro
             { side: "left", site: "brace", start: "start" },
             { side: "right", site: "hold", start: "start" },
           ],
-          path: [{ time: "start", pose: {
-            position: ZERO, rotation: { x: 0, y: 0, z: 0, w: 1 },
-          } }],
+          path: [
+            {
+              time: "start",
+              pose: {
+                position: ZERO,
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          ],
         }),
       ],
     });
@@ -72,16 +81,25 @@ export async function test_motions_dressing_wardrobe_template_plan_helmet(): Pro
     AutoMovieMotionHumanEvaluator.prepareRead(body, grip)(
       0,
       grip.inputs.map(() => ({
-        transform: helmet.frame, velocity: ZERO, angularVelocity: ZERO, acceleration: ZERO,
+        transform: helmet.frame,
+        velocity: ZERO,
+        angularVelocity: ZERO,
+        acceleration: ZERO,
       })),
       undefined,
       entry.entry.posture,
     );
   const params: AutoMovieMotionHumanWardrobe.IHelmet = {
-    prop: helmet.subject, lift: 2, lower: 1, seat: 0.5, recover: 0.5,
+    prop: helmet.subject,
+    lift: 2,
+    lower: 1,
+    seat: 0.5,
+    recover: 0.5,
   };
   const context = motionActionContext(body, params, {
-    posture, props: [helmet], holds: { left: helmet.subject, right: helmet.subject },
+    posture,
+    props: [helmet],
+    holds: { left: helmet.subject, right: helmet.subject },
   });
   const motion: IAutoMovieMotionHumanPrepared =
     AutoMovieMotionHumanWardrobe.dressHelmet(context);

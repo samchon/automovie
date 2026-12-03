@@ -4,11 +4,13 @@ import type { IAutoMoviePoses } from "../geometry/IAutoMoviePoses";
 export namespace IAutoMovieLinearizePhysicalTargetRows {
   /** One residual group and its call-local witness model. */
   export interface IRows {
-    /** All candidate bones read by this group. External bodies remain actual. */ bones: readonly string[];
+    /** All candidate bones read by this group. External bodies remain actual. */
+    bones: readonly string[];
     /**
      * True only for intrinsic same-body separation, invariant under a common
      * rigid motion.
-     */ rigidInvariant?: boolean;
+     */
+    rigidInvariant?: boolean;
     /**
      * Exact nonlinear residuals used for acceptance.
      *
@@ -16,7 +18,8 @@ export namespace IAutoMovieLinearizePhysicalTargetRows {
      * Keep dimensions invariant and do not mutate poses; exceptions abort
      * fitting. The row retains its fit inputs only for its owning fit's
      * lifetime.
-     */ measure: (poses: IAutoMoviePoses) => number[];
+     */
+    measure: (poses: IAutoMoviePoses) => number[];
     /**
      * Frozen local model at an accepted configuration.
      *
@@ -24,7 +27,8 @@ export namespace IAutoMovieLinearizePhysicalTargetRows {
      * local witnesses. Its metre residual dimension/order must match measure;
      * trial poses are borrowed and must stay unchanged. The owning fit releases
      * this closure after use.
-     */ linearize: (
+     */
+    linearize: (
       poses: IAutoMoviePoses,
     ) => (probe: IAutoMoviePoses) => number[];
   }

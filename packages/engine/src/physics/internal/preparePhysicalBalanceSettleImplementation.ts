@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 export function preparePhysicalBalanceSettleImplementation(
@@ -16,7 +16,9 @@ export function preparePhysicalBalanceSettleImplementation(
   input: AutoMovieEnginePhysicalBalance.ISettleInput,
 ) => AutoMovieEnginePhysicalBalance.ISettleResult {
   const { duration, bracing } = fixed.policy;
-  const brace = bracing ? AutoMovieEnginePhysicalBalance.prepareBracing(bracing) : undefined;
+  const brace = bracing
+    ? AutoMovieEnginePhysicalBalance.prepareBracing(bracing)
+    : undefined;
   const limbs = fixed.policy.pattern.limbs;
   const places: Record<string, number | undefined> = Object.create(null);
   limbs.forEach(({ bone }, place): void => {

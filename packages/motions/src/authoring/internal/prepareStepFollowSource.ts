@@ -14,6 +14,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { walkClear } from "../../compose/locomotion/walkClear";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
@@ -38,7 +39,9 @@ export function prepareStepFollowSource(
 ): IPreparedStepFollow {
   const { anchor } = props;
   const filmStart: number = context.offset + props.start;
-  const filmEnd: number = props.end === undefined ? placed.end : context.offset + props.end;
+  const filmEnd: number = props.end === undefined
+    ? placed.end
+    : context.offset + props.end;
   const start: number = props.start + props.delay;
   const end: number = (props.end ?? filmEnd - context.offset) + props.delay;
   AutoMovieMotionHumanRefusal.Bound.above("end", end, start, "s");
@@ -149,8 +152,12 @@ export function prepareStepFollowSource(
   const readRoot = prepareReadPreparedVector(root.position);
   const first: IAutoMovieVector3 = readRoot(root.start);
   const last: IAutoMovieVector3 = readRoot(motion.end);
-  const heading: IAutoMovieQuaternion = humanPostureHeading(context.entry.posture);
-  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(context.entry.posture.yaw);
+  const heading: IAutoMovieQuaternion = humanPostureHeading(
+    context.entry.posture,
+  );
+  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(
+    context.entry.posture.yaw,
+  );
   const { REFINEMENT, REFINEMENT_ANGLE } = AutoMovieEngineFilmTolerance;
   const angle: number = REFINEMENT_ANGLE * AutoMovieEngineQuaternion.DEG2RAD;
   const readRotation = prepareReadPreparedRotation(root.rotation);
@@ -179,7 +186,8 @@ export function prepareStepFollowSource(
     return refuse("the root does not settle at the last heel strike");
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
   const stance: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    context.entry.feet.left.ankle, context.entry.feet.right.ankle,
+    context.entry.feet.left.ankle,
+    context.entry.feet.right.ankle,
   );
   const halfStance: number = Math.abs(AutoMovieEngineVector3.dot(across, stance)) / 2;
   const { times, degree, coefficients } = root.position;
@@ -200,7 +208,10 @@ export function prepareStepFollowSource(
     if (lateral > halfStance + REFINEMENT)
       return refuse("the root leaves its straight walking corridor between heel strikes");
   }
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(context.entry.posture.root, first);
+  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    context.entry.posture.root,
+    first,
+  );
   if (Math.abs(shift.y) > REFINEMENT)
     return refuse("the entry root height differs from the walk's opening root height");
 
@@ -208,8 +219,12 @@ export function prepareStepFollowSource(
   if (legs.length !== sides.length)
     return refuse("the walk needs one native world-space track for each leg");
   for (const side of sides) {
-    const leg = legs.find((track) => track.type === "limb" && track.limb === `${side}Leg`);
-    const toe = active.filter((track) => track.type === "joint" && track.bone === `${side}Toes`).at(-1);
+    const leg = legs.find(
+      (track) => track.type === "limb" && track.limb === `${side}Leg`,
+    );
+    const toe = active.filter((track) => track.type === "joint" && track.bone === `${side}Toes`).at(
+      -1,
+    );
     if (leg?.type !== "limb" || leg.on !== undefined || leg.input !== undefined ||
         leg.inputFollow !== undefined || leg.weight !== undefined || leg.mask !== undefined ||
         leg.start !== root.start || leg.end !== motion.end ||
@@ -223,22 +238,36 @@ export function prepareStepFollowSource(
       return refuse(`another joint track overwrites the ${side} leg`);
     const entered = context.entry.feet[side];
     const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      prepareReadPreparedVector(leg.position)(root.start), shift,
+      prepareReadPreparedVector(leg.position)(root.start),
+      shift,
     );
     if (AutoMovieEngineVector3.distance(entered.ankle, ankle) > REFINEMENT ||
         AutoMovieEngineQuaternion.angle(entered.rotation, prepareReadPreparedRotation(leg.rotation)(root.start)) > angle)
       return refuse(`the ${side} foot does not enter on the corresponding footprint`);
     tracks.push(leg, toe);
   }
-  walkClear({ ...context, params: { to: AutoMovieEngineVector3.add(last, shift) } });
+  walkClear({
+    ...context,
+    params: { to: AutoMovieEngineVector3.add(last, shift) },
+  });
 
   const rootStart: number = root.start;
   return { events: swings, place };
 
   function place(): IAutoMovieMotionHumanPreparedPart {
     const placedPart: IAutoMovieMotionHumanPreparedPart = retimeHumanPart(
-      prepareHumanPart({ tracks, events: swings, contacts: feet, ends: { kind: "standing" } }),
-      { offset: start - rootStart, scale: 1, sourceEnd: motion.end, targetEnd: props.actionEnd },
+      prepareHumanPart({
+        tracks,
+        events: swings,
+        contacts: feet,
+        ends: { kind: "standing" },
+      }),
+      {
+        offset: start - rootStart,
+        scale: 1,
+        sourceEnd: motion.end,
+        targetEnd: props.actionEnd,
+      },
     );
     const delta: readonly number[] = [shift.x, shift.y, shift.z];
     return {

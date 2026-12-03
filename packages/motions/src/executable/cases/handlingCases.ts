@@ -18,19 +18,19 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
-import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
 import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
-import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { handoverCases } from "./handoverCases";
 import { handshakeCases } from "./handshakeCases";
+import { everydayVerdicts } from "./internal/everydayVerdicts";
 
 /*
  * Capture cases of the handling laws on the polygon man, for what the numeric
@@ -103,9 +103,9 @@ export function handlingCases(
       const rehearsed: ReturnType<typeof rehearsal.bones> =
         rehearsal.bones("a");
       function shoulderAt(t: number): IAutoMovieVector3 {
-        return rehearsed(t)[AutoMovieEngineBoneIndex.rightUpperArm]!
+      return rehearsed(t)[AutoMovieEngineBoneIndex.rightUpperArm]!
           .worldPosition;
-      }
+    }
       // The bottle stands so its grip, on the axis 0.095 m up, lies 85 % of
       // the arm's reach from the shoulder, the palm 0.035 m short of the axis.
       const reach: number =
@@ -114,17 +114,17 @@ export function handlingCases(
         shoulder: IAutoMovieVector3,
         top: number,
       ): IAutoMovieVector3 {
-        const drop: number = shoulder.y - top - 0.095;
-        if (Math.abs(drop) >= reach)
+      const drop: number = shoulder.y - top - 0.095;
+      if (Math.abs(drop) >= reach)
           throw new Error(
             `handling-grasp-${name}: a surface at ${top.toFixed(3)} m lies beyond a standing reach`,
           );
-        return {
-          x: shoulder.x,
-          y: top,
-          z: shoulder.z + Math.sqrt(reach * reach - drop * drop) + 0.035,
-        };
-      }
+      return {
+        x: shoulder.x,
+        y: top,
+        z: shoulder.z + Math.sqrt(reach * reach - drop * drop) + 0.035,
+      };
+    }
       const elbow: number = body.measure.shoulderHeight - body.measure.upperArm;
       const desk: number = elbow - 0.15;
       const surface: number = elbow - 0.1;
@@ -189,11 +189,11 @@ export function handlingCases(
       const up = performance.segments("a").find((s) => s.name === "pickUp")!;
       const down = performance.segments("a").find((s) => s.name === "putDown")!;
       function at(segment: typeof up, event: string): number {
-        return (
+      return (
           segment.offset +
           segment.motion.events.find((e) => e.name === event)!.time
         );
-      }
+    }
       const closed: number = at(up, "gripClosed");
       const placed: number = at(down, "placed");
       const bonesOf: ReturnType<typeof performance.bones> =
@@ -203,16 +203,16 @@ export function handlingCases(
       const bottleAt: ReturnType<typeof performance.prop> =
         performance.prop("bottle");
       function centre(t: number): IAutoMovieVector3 {
-        const f = bottleAt(t);
-        return AutoMovieEngineVector3.add(
-          f.position,
-          AutoMovieEngineQuaternion.rotateVector(f.rotation, {
-            x: 0,
-            y: 0.095,
-            z: 0,
-          }),
-        );
-      }
+      const f = bottleAt(t);
+      return AutoMovieEngineVector3.add(
+        f.position,
+        AutoMovieEngineQuaternion.rotateVector(f.rotation, {
+          x: 0,
+          y: 0.095,
+          z: 0,
+        }),
+      );
+    }
 
       // Aperture: thumb to index tip, peaking inside the reach.
       let peak: number = -Infinity;
@@ -296,16 +296,16 @@ export function handlingCases(
 
       // The carry: the bottle's offset in the hand from the grip to the placing.
       function offset(t: number): IAutoMovieVector3 {
-        const hand: IAutoMovieResolvedBone =
+      const hand: IAutoMovieResolvedBone =
           bonesOf(t)[AutoMovieEngineBoneIndex.rightHand]!;
-        return AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(hand.worldRotation),
-          AutoMovieEngineVector3.subtract(
-            bottleAt(t).position,
-            hand.worldPosition,
-          ),
-        );
-      }
+      return AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(hand.worldRotation),
+        AutoMovieEngineVector3.subtract(
+          bottleAt(t).position,
+          hand.worldPosition,
+        ),
+      );
+    }
       let carried: number = 0;
       for (let t: number = closed; t <= placed; t += 1 / 24)
         carried = Math.max(
@@ -356,7 +356,9 @@ export function handlingCases(
         t <= performance.end;
         t += 1 / 48
       ) {
-        trail.push(bonesOf(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition);
+        trail.push(
+          bonesOf(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        );
         path.push(centre(t));
       }
       out.push({

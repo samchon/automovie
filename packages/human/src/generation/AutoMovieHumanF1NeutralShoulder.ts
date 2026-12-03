@@ -100,8 +100,7 @@ export namespace AutoMovieHumanF1NeutralShoulder {
           const m: number | undefined = reach.get(
             key(-y + dy * BIN[0], x + dx * BIN[1]),
           );
-          if (m !== undefined)
-            widest = Math.max(widest, (z + m + GAP_MM) / -y);
+          if (m !== undefined) widest = Math.max(widest, (z + m + GAP_MM) / -y);
         }
     };
     skin(placed.body.trunk, layer).forEach(beside);

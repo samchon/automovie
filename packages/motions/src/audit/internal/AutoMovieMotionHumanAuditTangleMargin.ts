@@ -1,4 +1,3 @@
-import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -11,8 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
-import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
 import {
   prepareHumanLinkCertificateClearance,
 } from "../../posture/internal/prepareHumanLinkCertificateClearance";
@@ -23,6 +20,9 @@ import {
   prepareHumanLinkCertificateSegment,
 } from "../../posture/internal/prepareHumanLinkCertificateSegment";
 import { prepareHumanPartContacts } from "../../posture/internal/prepareHumanPartContacts";
+import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
+import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
+import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
 
 /*
  * What lets the penetration audits (`AutoMovieMotionHumanAuditTangle` of one
@@ -412,50 +412,6 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     );
   }
 
-  function prepareEnteringPairWith(
-    m: IAutoMovieMotionHumanAuditTangleModel.IModel,
-    i: number,
-    o: IAutoMovieMotionHumanAuditTangleModel.IModel,
-    j: number,
-    target: Depths,
-    clearance: Clearance,
-  ): EnteringPair {
-    const index: number = i * o.parts.length + j;
-    const a: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
-    const b: IAutoMovieMotionHumanAuditTangleModel.IPart = o.parts[j]!;
-    const reach: number = a.radius + b.radius;
-    const across: (
-      mine: IAutoMovieMotionHumanColliders.IPlaced,
-      target: AutoMovieMotionHumanAuditTangleModel.Target,
-    ) => IAcrossResult = prepareAcross(a.probes);
-    return (from: IEnteringFrame, to: IEnteringFrame): IReading => {
-      const apart: number = AutoMovieEngineVector3.distance(
-        from.centres[i]!,
-        to.centres[j]!,
-      );
-      if (apart >= reach)
-        return { index, base: apart - reach, apart: true, depth: 0 };
-      const mine: IAutoMovieMotionHumanColliders.IPlaced = from.placed[i]!;
-      const clear: number = clearance(mine, to.placed[j]!);
-      if (clear > 0) return { index, base: clear, apart: true, depth: 0 };
-      const { depth, base }: IAcrossResult = across(
-        mine,
-        target(to.placed[j]!),
-      );
-      return {
-        index,
-        base,
-        apart: false,
-        depth,
-        ...(depth > NANOMETRE
-          ? {
-              pair: { a: mine.bone, b: to.placed[j]!.bone, depth, time: 0 },
-            }
-          : {}),
-      };
-    };
-  }
-
   /*
    * How deep segment `i`'s probes lie in segment `j` of the same body beyond
    * their reference depths, and how far that can grow before it exceeds a depth
@@ -633,6 +589,50 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       return out;
     };
   }
+
+  function prepareEnteringPairWith(
+    m: IAutoMovieMotionHumanAuditTangleModel.IModel,
+    i: number,
+    o: IAutoMovieMotionHumanAuditTangleModel.IModel,
+    j: number,
+    target: Depths,
+    clearance: Clearance,
+  ): EnteringPair {
+    const index: number = i * o.parts.length + j;
+    const a: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
+    const b: IAutoMovieMotionHumanAuditTangleModel.IPart = o.parts[j]!;
+    const reach: number = a.radius + b.radius;
+    const across: (
+      mine: IAutoMovieMotionHumanColliders.IPlaced,
+      target: AutoMovieMotionHumanAuditTangleModel.Target,
+    ) => IAcrossResult = prepareAcross(a.probes);
+    return (from: IEnteringFrame, to: IEnteringFrame): IReading => {
+      const apart: number = AutoMovieEngineVector3.distance(
+        from.centres[i]!,
+        to.centres[j]!,
+      );
+      if (apart >= reach)
+        return { index, base: apart - reach, apart: true, depth: 0 };
+      const mine: IAutoMovieMotionHumanColliders.IPlaced = from.placed[i]!;
+      const clear: number = clearance(mine, to.placed[j]!);
+      if (clear > 0) return { index, base: clear, apart: true, depth: 0 };
+      const { depth, base }: IAcrossResult = across(
+        mine,
+        target(to.placed[j]!),
+      );
+      return {
+        index,
+        base,
+        apart: false,
+        depth,
+        ...(depth > NANOMETRE
+          ? {
+              pair: { a: mine.bone, b: to.placed[j]!.bone, depth, time: 0 },
+            }
+          : {}),
+      };
+    };
+  }
 }
 
 /*
@@ -724,4 +724,3 @@ type IAcrossResult = { depth: number; base: number };
  * The record of `IOwnResult`'s site.
  */
 type IOwnResult = { excess: number; base: number };
-

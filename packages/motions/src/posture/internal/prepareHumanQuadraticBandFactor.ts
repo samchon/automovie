@@ -1,8 +1,8 @@
+import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
-import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
 import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";
-import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
+import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
 
 /*
  * The Cholesky factor of the reduced step system `P̄ + σI + Āᵀ diag(ρ) Ā`.

@@ -20,8 +20,11 @@ export namespace prepareMotionKeySegments {
     interpolation(key: number): string;
   }
 
-  export interface ICompiledMotionKeyChannel<Value, Rate, Prepared>
-    extends prepareMotionKeyClock.IMotionKeyMeasure<Value, Rate> {
+  export interface ICompiledMotionKeyChannel<
+    Value,
+    Rate,
+    Prepared,
+  > extends prepareMotionKeyClock.IMotionKeyMeasure<Value, Rate> {
     readonly prepared: Prepared;
   }
 
@@ -60,14 +63,13 @@ export namespace prepareMotionKeySegments {
       (read: (axis: number) => number): number => read(0),
     );
     const segments: readonly Curve.IScalarSegment[] = Object.freeze(
-      spans.map(
-        (span: ISpan, i: number): Curve.IScalarSegment =>
-          Object.freeze({
-            start: clock.times[i]!,
-            end: clock.times[i + 1]!,
-            range: span.hulls[0]!.range,
-            speedBound: span.speedBound,
-          }),
+      spans.map((span: ISpan, i: number): Curve.IScalarSegment =>
+        Object.freeze({
+          start: clock.times[i]!,
+          end: clock.times[i + 1]!,
+          range: span.hulls[0]!.range,
+          speedBound: span.speedBound,
+        }),
       ),
     );
     const hulls: prepareMotionKeyBounds.IMotionKeyHull[] = spans.map(
@@ -132,14 +134,13 @@ export namespace prepareMotionKeySegments {
         }),
       );
     const segments: readonly Curve.IVectorSegment[] = Object.freeze(
-      spans.map(
-        (span: ISpan, i: number): Curve.IVectorSegment =>
-          Object.freeze({
-            start: clock.times[i]!,
-            end: clock.times[i + 1]!,
-            box: prepareMotionKeyBounds.motionKeyBox(span.hulls),
-            speedBound: span.speedBound,
-          }),
+      spans.map((span: ISpan, i: number): Curve.IVectorSegment =>
+        Object.freeze({
+          start: clock.times[i]!,
+          end: clock.times[i + 1]!,
+          box: prepareMotionKeyBounds.motionKeyBox(span.hulls),
+          speedBound: span.speedBound,
+        }),
       ),
     );
     return {
@@ -230,8 +231,8 @@ function compile(
           return domain(field(paths, input.axis, k, "after"), key.after);
       }
     }
-  const lanes: ILane[] = inputs.map(
-    (input: ILaneInput): ILane => prepareLane(input, clock.spans),
+  const lanes: ILane[] = inputs.map((input: ILaneInput): ILane =>
+    prepareLane(input, clock.spans),
   );
   const admitted: boolean[][] = lanes.map((lane: ILane): boolean[] =>
     lane.slopes.map((slope: F.IMotionKeyFraction, i: number): boolean =>
@@ -287,12 +288,16 @@ function compile(
       inputs[0]!.interpolation[next]!.type === "stop";
     if (admitted.some((lane: boolean[]): boolean => !lane[i]))
       return domain(paths.value(i), inputs[0]!.values[i]!);
-    const compiled: ILaneSpan[] = lanes.map(
-      (lane: ILane): ILaneSpan => prepareSpan(lane, i, duration, stop),
+    const compiled: ILaneSpan[] = lanes.map((lane: ILane): ILaneSpan =>
+      prepareSpan(lane, i, duration, stop),
     );
     const bounds = prepareMotionKeyBounds(
-      compiled.map((lane: ILaneSpan): readonly F.IMotionKeyFraction[] => lane.position),
-      compiled.map((lane: ILaneSpan): readonly F.IMotionKeyFraction[] => lane.rates),
+      compiled.map(
+        (lane: ILaneSpan): readonly F.IMotionKeyFraction[] => lane.position,
+      ),
+      compiled.map(
+        (lane: ILaneSpan): readonly F.IMotionKeyFraction[] => lane.rates,
+      ),
     );
     if (bounds === undefined)
       return domain(paths.value(next), inputs[0]!.values[next]!);
@@ -489,7 +494,9 @@ function repair(
     const signed: F.IMotionKeyFraction = lane.slopes[index]!;
     const negative: boolean = signed.numerator < 0n;
     const slope: F.IMotionKeyFraction = F.absolute(signed);
-    const held: F.IMotionKeyFraction = F.from(negative ? -opposite! : opposite!);
+    const held: F.IMotionKeyFraction = F.from(
+      negative ? -opposite! : opposite!,
+    );
     const three: F.IMotionKeyFraction = F.scale(slope, 3n);
     const four: F.IMotionKeyFraction = F.scale(slope, 4n);
     if (held.numerator < 0n || F.compare(held, four) > 0) return null;
@@ -540,12 +547,18 @@ function prepareSpan(
   const end: number = lane.incoming[i + 1]!;
   const m0: F.IMotionKeyFraction = F.from(start);
   const m1: F.IMotionKeyFraction = F.from(end);
-  const inner0: F.IMotionKeyFraction = F.add(left, F.scale(F.multiply(h, m0), 1n, 3n));
+  const inner0: F.IMotionKeyFraction = F.add(
+    left,
+    F.scale(F.multiply(h, m0), 1n, 3n),
+  );
   const inner1: F.IMotionKeyFraction = F.subtract(
     right,
     F.scale(F.multiply(h, m1), 1n, 3n),
   );
-  const middle: F.IMotionKeyFraction = F.subtract(F.scale(slope, 3n), F.add(m0, m1));
+  const middle: F.IMotionKeyFraction = F.subtract(
+    F.scale(slope, 3n),
+    F.add(m0, m1),
+  );
   const b: number = F.round(inner0);
   const c: number = F.round(inner1);
   const m: number = F.round(middle);
@@ -636,7 +649,9 @@ function hermitePeak(rates: readonly IRate[]): number | undefined {
     F.add(c, F.multiply(u, F.add(b, F.multiply(a, u))));
   const endpoint: F.IMotionKeyFraction = F.maximum(
     normSquared(rates.map(({ c }: IRate): F.IMotionKeyFraction => c)),
-    normSquared(rates.map((v: IRate): F.IMotionKeyFraction => evaluate(v, F.one))),
+    normSquared(
+      rates.map((v: IRate): F.IMotionKeyFraction => evaluate(v, F.one)),
+    ),
   );
   const vertices: (F.IMotionKeyFraction | undefined)[] = rates.map(
     ({ a, b }: IRate): F.IMotionKeyFraction | undefined =>
@@ -720,7 +735,8 @@ function square(value: F.IMotionKeyFraction): F.IMotionKeyFraction {
 
 function normSquared(values: readonly F.IMotionKeyFraction[]): F.IMotionKeyFraction {
   return values.reduce(
-    (sum: F.IMotionKeyFraction, value: F.IMotionKeyFraction): F.IMotionKeyFraction => F.add(sum, square(value)),
+    (sum: F.IMotionKeyFraction, value: F.IMotionKeyFraction): F.IMotionKeyFraction =>
+      F.add(sum, square(value)),
     F.zero,
   );
 }

@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanActionPlan,
 } from "@automovie/interface";
 
-import { wardrobeHands } from "./wardrobeHands";
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 import { prepareWardrobeFoot } from "./prepareWardrobeFoot";
+import { wardrobeHands } from "./wardrobeHands";
 
 /*
  * Stage seated shoe or sock transfer with the working foot at the floor and

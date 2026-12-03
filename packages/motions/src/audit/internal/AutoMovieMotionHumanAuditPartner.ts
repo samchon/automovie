@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
 } from "@automovie/interface";
 
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAuditTangleMargin";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * How deep two people's bodies pass into one another: the hand that sinks into
@@ -51,7 +51,11 @@ export namespace AutoMovieMotionHumanAuditPartner {
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditPartner.IResult {
     const pairs: IAutoMovieMotionHumanAuditPartner.IPair[] = [];
-    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.end, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.end,
+      rate,
+    );
 
     // Each person's placed segments at every instant and each segment's
     // travel to it: a directed pair read at an instant is next read at the

@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
+
 import type { IWalkStepFootAirborne } from "./IWalkStepFootAirborne";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 import { walkStrideToesOf as toesOf } from "./walkStrideToesOf";

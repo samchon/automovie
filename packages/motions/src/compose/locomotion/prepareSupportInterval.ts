@@ -12,31 +12,32 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
-import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "./PREPARE_SUPPORT_HELD_FRAMES_LIMBS";
-import { type PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
 import { type IPrepareSupportHeldFramesHeld } from "./IPrepareSupportHeldFramesHeld";
 import { type IPrepareSupportHeldFramesHeldFrames } from "./IPrepareSupportHeldFramesHeldFrames";
-import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
 import { type IPrepareSupportHeldLegsReader } from "./IPrepareSupportHeldLegsReader";
-import { prepareSupportLiftTrajectory } from "./prepareSupportLiftTrajectory";
 import { type IPrepareSupportLiftTrajectoryTrajectory } from "./IPrepareSupportLiftTrajectoryTrajectory";
-import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
-import type { prepareSupportStationInterval } from "./prepareSupportStationInterval";
-import { prepareSupportKeyBlended } from "./prepareSupportKeyBlended";
-import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
-import { supportContactsByIdentity } from "./supportContactsByIdentity";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type SupportContactPlace } from "./SupportContactPlace";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
-import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
-import type { ISupportPinFloor } from "./ISupportPinFloor";
 import type { ISupportInterval } from "./ISupportInterval";
+import type { ISupportPinFloor } from "./ISupportPinFloor";
+import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "./PREPARE_SUPPORT_HELD_FRAMES_LIMBS";
+import { type PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
 import type { PrepareSupportIntervalMaterial } from "./PrepareSupportIntervalMaterial";
 import type { PrepareSupportIntervalSite } from "./PrepareSupportIntervalSite";
+import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
+import { type SupportContactPlace } from "./SupportContactPlace";
+import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
+import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
+import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
 import { prepareSupportIntervalMaterialPoint } from "./prepareSupportIntervalMaterialPoint";
+import { prepareSupportKeyBlended } from "./prepareSupportKeyBlended";
+import { prepareSupportLiftTrajectory } from "./prepareSupportLiftTrajectory";
+import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
+import type { prepareSupportStationInterval } from "./prepareSupportStationInterval";
+import { supportContactsByIdentity } from "./supportContactsByIdentity";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root

@@ -131,7 +131,12 @@ function birdRig(): IAutoMovieEntity<Link> {
     bones.push(
       { bone: hip, parent: "body", rest: transform(x, 0.46, 0), joint: JOINT },
       { bone: knee, parent: hip, rest: transform(0, -0.24, 0.14), joint: JOINT },
-      { bone: foot, parent: knee, rest: transform(0, -0.22, -0.14), joint: JOINT },
+      {
+        bone: foot,
+        parent: knee,
+        rest: transform(0, -0.22, -0.14),
+        joint: JOINT,
+      },
     );
     effectors.push({
       id: foot,

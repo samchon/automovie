@@ -11,6 +11,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalSpanPose } from "../AutoMovieEnginePhysicalSpanPose";
+import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
@@ -19,7 +20,6 @@ import type {
 } from "../IAutoMovieEnginePhysicalBinding";
 import { preparePhysicalBodyWithdrawn } from "./preparePhysicalBodyWithdrawn";
 import type { preparePhysicalReleaseReceiptIndex } from "./preparePhysicalReleaseReceiptIndex";
-import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
  * Settling: a passive body that stays still holds its pose bit for bit and
@@ -111,26 +111,6 @@ export namespace settlePhysicalBodies {
         )
           body.rouse();
     };
-  }
-
-  /*
-   * What decides one body's waking.
-   */
-  interface IWakeBody {
-    /*
-     * Whether the tracker leaves it to the solver.
-     */
-    passive: (step: number, t: number) => boolean;
-
-    /*
-     * Whether an authored impulse strikes it, by output step.
-     */
-    struck: readonly boolean[];
-
-    /*
-     * Return it to the solver.
-     */
-    rouse: () => void;
   }
 
   /*
@@ -293,30 +273,6 @@ export namespace settlePhysicalBodies {
   }
 
   /*
-   * What decides one body's settling.
-   */
-  interface ISettleBody {
-    /*
-     * Whether the tracker leaves it to the solver.
-     */
-    passive: (step: number, t: number) => boolean;
-
-    /*
-     * Whether none of its points moves, given the scene's boxes.
-     */
-    quiet: (scene: readonly IBox[]) => boolean;
-  }
-
-  /*
-   * A collider's island, named by its first collider.
-   */
-  function root(parent: readonly number[], index: number): number {
-    let at: number = index;
-    while (parent[at] !== at) at = parent[at]!;
-    return at;
-  }
-
-  /*
    * Prepare the keeping of a completed step's open receipts between settled
    * bodies, or between one and the floor, which the solver no longer measures:
    * each stays found and repeats its last sample at this step's seconds.
@@ -400,6 +356,50 @@ export namespace settlePhysicalBodies {
     }
     for (const [body, count] of checkpoint.still ?? [])
       bound.still[bound.ids.indexOf(body)] = count;
+  }
+
+  /*
+   * What decides one body's waking.
+   */
+  interface IWakeBody {
+    /*
+     * Whether the tracker leaves it to the solver.
+     */
+    passive: (step: number, t: number) => boolean;
+
+    /*
+     * Whether an authored impulse strikes it, by output step.
+     */
+    struck: readonly boolean[];
+
+    /*
+     * Return it to the solver.
+     */
+    rouse: () => void;
+  }
+
+  /*
+   * What decides one body's settling.
+   */
+  interface ISettleBody {
+    /*
+     * Whether the tracker leaves it to the solver.
+     */
+    passive: (step: number, t: number) => boolean;
+
+    /*
+     * Whether none of its points moves, given the scene's boxes.
+     */
+    quiet: (scene: readonly IBox[]) => boolean;
+  }
+
+  /*
+   * A collider's island, named by its first collider.
+   */
+  function root(parent: readonly number[], index: number): number {
+    let at: number = index;
+    while (parent[at] !== at) at = parent[at]!;
+    return at;
   }
 
   /*
@@ -495,11 +495,19 @@ export namespace settlePhysicalBodies {
     const sampleTarget: ReturnType<typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget> =
       context.prepareReleaseSampler?.(body.id) ??
       AutoMovieEnginePhysicalTracking.prepareSampleTarget(body);
-    const play = AutoMovieEnginePhysicalSpanPose.preparePlay(context.bound, body);
+    const play = AutoMovieEnginePhysicalSpanPose.preparePlay(
+      context.bound,
+      body,
+    );
     return (step: number, t: number): boolean => {
       if (play(context.recovery[body.id], t) !== undefined) return false;
       const before: boolean = context.bound.contactReleased[at] === true;
-      const { target, released } = sampleTarget(body.targets[step]!, context.contacts, t, before);
+      const { target, released } = sampleTarget(
+        body.targets[step]!,
+        context.contacts,
+        t,
+        before,
+      );
       if (released && !before) {
         context.bound.contactReleased[at] = true;
         context.bound.contactReleaseOrder.push(at);

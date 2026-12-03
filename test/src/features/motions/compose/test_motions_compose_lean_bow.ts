@@ -11,15 +11,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanTrunkPoseTip } from "../../../../../packages/motions/src/compose/internal/prepareHumanTrunkPoseTip";
 import { humanTrunkPoseBow } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseBow";
+import { prepareHumanTrunkPoseTip } from "../../../../../packages/motions/src/compose/internal/prepareHumanTrunkPoseTip";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
-
-/** Rounding of a few quaternion rotations, metres. */
-const ROUNDING: number = 1e-12;
 
 /**
  * A bow pitches the trunk about the hips: `HumanTrunkPose.tip` adds a
@@ -65,7 +62,8 @@ export async function test_motions_compose_lean_bow(): Promise<void> {
   }
 
   // 1. The pivot.
-  const tipped: IAutoMovieMotionHumanPosture = prepareHumanTrunkPoseTip(body)(standing,
+  const tipped: IAutoMovieMotionHumanPosture = prepareHumanTrunkPoseTip(body)(
+    standing,
     30,
     0,
   );
@@ -119,3 +117,6 @@ export async function test_motions_compose_lean_bow(): Promise<void> {
     ),
   );
 }
+
+/** Rounding of a few quaternion rotations, metres. */
+const ROUNDING: number = 1e-12;

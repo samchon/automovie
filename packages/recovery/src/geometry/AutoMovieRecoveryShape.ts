@@ -484,11 +484,13 @@ export namespace AutoMovieRecoveryShape {
         IAutoMovieRecoverySlabGraph.IObserveInput,
         "triangles" | "canon" | "heights"
       >,
-    ) => IAutoMovieRecoverySlabConnectivityGroup[] = AutoMovieRecoverySlabGraph.prepare({
-      triangles: mesh.triangles,
-      canon,
-      heights: scalarHeights,
-    });
+    ) => IAutoMovieRecoverySlabConnectivityGroup[] = AutoMovieRecoverySlabGraph.prepare(
+      {
+        triangles: mesh.triangles,
+        canon,
+        heights: scalarHeights,
+      },
+    );
     const heights: number[] = [...new Set(scalarHeights)].sort(
       (a: number, b: number): number => a - b,
     );
@@ -537,7 +539,10 @@ export namespace AutoMovieRecoveryShape {
     const orientation: (
       plane: IAutoMoviePlaneFrame,
       polyline: IAutoMovieMeshPlaneContour,
-    ) => number = AutoMovieRecoveryGeometry.sourceOrientation(mesh, input.sourceOrientationSign);
+    ) => number = AutoMovieRecoveryGeometry.sourceOrientation(
+      mesh,
+      input.sourceOrientationSign,
+    );
     const cache: Map<number, IExtractRecoveryMeshSectionsCacheEntry> = new Map();
     let observations: number = 0,
       spans: number = 0;
@@ -552,9 +557,9 @@ export namespace AutoMovieRecoveryShape {
     const publishSourceLineage:
       | ((observation: IAutoMovieRecoverySourceLineage) => void)
       | undefined = onSourceLineage
-      ? (observation: IAutoMovieRecoverySourceLineage): void =>
-          onSourceLineage(observation)
-      : undefined;
+        ? (observation: IAutoMovieRecoverySourceLineage): void =>
+            onSourceLineage(observation)
+        : undefined;
     progress?.("sections", 0, retainedLevels.length);
     for (const coordinateMm of retainedLevels) {
       const plane: IAutoMoviePlaneFrame = {
@@ -1023,9 +1028,8 @@ export namespace AutoMovieRecoveryShape {
           winding = orientation(plane, contour) < 0 ? -1 : 1;
           // Fit closed curves in a common point order while retaining the source material side.
           const area: number = AutoMovieEnginePlanarArea.measureTuples(
-            points.map(
-              (point: AutoMovieVector3Tuple): AutoMovieVector2Tuple =>
-                AutoMovieRecoveryGeometry.to2(plane, point),
+            points.map((point: AutoMovieVector3Tuple): AutoMovieVector2Tuple =>
+              AutoMovieRecoveryGeometry.to2(plane, point),
             ),
           );
           if (area < 0) {
@@ -1043,7 +1047,9 @@ export namespace AutoMovieRecoveryShape {
               points[(i + points.length - 1) % points.length]!,
             b: Readonly<AutoMovieVector3Tuple> = points[i]!,
             c: Readonly<AutoMovieVector3Tuple> = points[(i + 1) % points.length]!;
-          const u: number[] = b.map((x: number, k: number): number => x - a[k]!),
+          const u: number[] = b.map(
+            (x: number, k: number): number => x - a[k]!,
+          ),
             v: number[] = c.map((x: number, k: number): number => x - b[k]!);
           const cosine: number =
             u.reduce(
@@ -1103,10 +1109,9 @@ export namespace AutoMovieRecoveryShape {
           report.fits.push(quality);
           supports.push(
             new Set(
-              contour.pts.flatMap((p: (typeof contour.pts)[number]): number[] => [
-                p.a,
-                p.b,
-              ]),
+              contour.pts.flatMap(
+                (p: (typeof contour.pts)[number]): number[] => [p.a, p.b],
+              ),
             ),
           );
           faces.push(faceSupport);
@@ -1168,13 +1173,15 @@ export namespace AutoMovieRecoveryShape {
     if (!input.pairs.length) return [];
     const region: (
       query: IAutoMovieRecoveryEventRegion.IQuery,
-    ) => IAutoMovieRecoveryEventRegion.IResult = AutoMovieRecoveryObservation.createEventRegion({
-      verticesMm: input.prepared.mesh.vertices,
-      triangles: input.prepared.mesh.triangles,
-      canon: input.prepared.canon,
-      heights: input.heights,
-      incidence: input.exactCoordinateAliases ? "canonical" : "raw",
-    });
+    ) => IAutoMovieRecoveryEventRegion.IResult = AutoMovieRecoveryObservation.createEventRegion(
+      {
+        verticesMm: input.prepared.mesh.vertices,
+        triangles: input.prepared.mesh.triangles,
+        canon: input.prepared.canon,
+        heights: input.heights,
+        incidence: input.exactCoordinateAliases ? "canonical" : "raw",
+      },
+    );
     const events: IAutoMovieMeshCriticalVertex[] = AutoMovieRecoveryGeometry.critical(
       input.prepared.mesh,
       input.axis,
@@ -1191,7 +1198,9 @@ export namespace AutoMovieRecoveryShape {
       for (const side of ["before", "after"] as const) {
         const coordinateMm: number =
           side === "before" ? pair.beforeMm : pair.afterMm;
-        const section: number = input.sectionCoordinatesMm.indexOf(coordinateMm);
+        const section: number = input.sectionCoordinatesMm.indexOf(
+          coordinateMm,
+        );
         if (section < 0)
           throw new Error("Source slab bound has no observed section");
         for (const record of input.publications) {
@@ -1852,7 +1861,9 @@ export namespace AutoMovieRecoveryShape {
         .sort(AutoMovieEngineText.compareCodeUnits)
         .map((key: string, i: number): [string, number] => [key, i]),
     );
-    let ranks: number[] = words.map((key: string): number => alphabet.get(key)!);
+    let ranks: number[] = words.map(
+      (key: string): number => alphabet.get(key)!,
+    );
     // Doubling ranks compares whole cyclic key words without choosing an ordinal.
     // Coherent boundary direction is part of the input; reversing a cut boundary
     // can choose a different occurrence of a repeated physical anchor key.
@@ -1910,9 +1921,9 @@ export namespace AutoMovieRecoveryShape {
     // Edge lengths are nonnegative, so the shared signed decoder's significands
     // are the unsigned ones.
     const parts: IAutoMovieBinary64Dyadic[] = lengths.map(
-        (length: number): IAutoMovieBinary64Dyadic =>
-          AutoMovieEngineMath.decomposeFiniteBinary64(length),
-      ),
+      (length: number): IAutoMovieBinary64Dyadic =>
+        AutoMovieEngineMath.decomposeFiniteBinary64(length),
+    ),
       exponent: number = parts.reduce(
         (minimum: number, part: IAutoMovieBinary64Dyadic): number =>
           Math.min(minimum, part.exponent),
@@ -2146,8 +2157,8 @@ export namespace AutoMovieRecoveryShape {
       return a < b ? `${a}:${b}` : `${b}:${a}`;
     }
     const sides: Set<number>[] = input.sides.map(
-        (side: readonly number[]): Set<number> => new Set(side),
-      ),
+      (side: readonly number[]): Set<number> => new Set(side),
+    ),
       boundary: Set<string> = new Set();
     for (const side of input.sides)
       for (let i: number = 1; i < side.length; i++)
@@ -2159,7 +2170,9 @@ export namespace AutoMovieRecoveryShape {
         const a: number = triangle[i]!,
           b: number = triangle[(i + 1) % 3]!,
           id: string = key(a, b),
-          old: IRefineRecoveryChartBoundaryChordsOld | undefined = edges.get(id);
+          old: IRefineRecoveryChartBoundaryChordsOld | undefined = edges.get(
+            id,
+          );
         if (old) old.count++;
         else edges.set(id, { a, b, count: 1 });
       }

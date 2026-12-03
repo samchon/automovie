@@ -54,7 +54,10 @@ export function planGroupGlances(
         reason: "a speaker must address another participant",
         fix: "name a different group member as the addressee",
       });
-    partners.set(turn, turn.speaker === subject ? turn.addressee : turn.speaker);
+    partners.set(
+      turn,
+      turn.speaker === subject ? turn.addressee : turn.speaker,
+    );
   }
 
   let previousEnd: number = 0;

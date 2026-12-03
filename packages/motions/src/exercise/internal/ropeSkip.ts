@@ -9,11 +9,12 @@ import type {
   IAutoMovieMotionHumanRopeSkip,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { ropeSkipHop } from "./ropeSkipHop";
 import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { ropeSkipHop } from "./ropeSkipHop";
 
 /*
  * One low two-foot hop in place, designed to accompany a single rope turn.

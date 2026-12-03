@@ -16,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareReadHumanDigitDepth } from "../../posture/internal/prepareReadHumanDigitDepth";
 import type {
   PlaceHumanDigitColliders,
 } from "../../posture/internal/PlaceHumanDigitColliders";
@@ -24,6 +23,7 @@ import {
   prepareHumanDigitColliders,
 } from "../../posture/internal/prepareHumanDigitColliders";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareReadHumanDigitDepth } from "../../posture/internal/prepareReadHumanDigitDepth";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*

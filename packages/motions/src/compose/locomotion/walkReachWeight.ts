@@ -1,5 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
+
 import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
 
 /*

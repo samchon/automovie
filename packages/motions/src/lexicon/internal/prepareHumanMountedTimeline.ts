@@ -1,5 +1,3 @@
-import { HumanMountedMembers } from "./HumanMountedMembers";
-
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
@@ -10,6 +8,7 @@ import type {
   IAutoMovieMotionHumanMounted,
 } from "@automovie/interface";
 
+import { HumanMountedMembers } from "./HumanMountedMembers";
 import type { HumanMountedTimeline } from "./HumanMountedTimeline";
 
 /*

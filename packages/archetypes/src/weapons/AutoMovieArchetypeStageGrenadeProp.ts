@@ -1,8 +1,9 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { StageTokenConstruction } from "./internal/StageTokenConstruction";
 import { ProjectileRecipe } from "./internal/ProjectileRecipe";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { StageTokenConstruction } from "./internal/StageTokenConstruction";
 import { stageTokenSphere } from "./internal/stageTokenSphere";
 
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieQuaternion,
@@ -28,7 +31,10 @@ export function HumanMountPushPitched(
     ...goal,
     point: AutoMovieEngineVector3.add(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(down, AutoMovieEngineVector3.subtract(goal.point, pivot)),
+      AutoMovieEngineQuaternion.rotateVector(
+        down,
+        AutoMovieEngineVector3.subtract(goal.point, pivot),
+      ),
     ),
     rotation: AutoMovieEngineQuaternion.multiply(down, rotation),
   };

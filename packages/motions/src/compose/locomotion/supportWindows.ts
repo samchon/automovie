@@ -3,9 +3,10 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
+
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import type { SupportWindowsContextField as ContextField } from "./SupportWindowsContextField";
 import type { ISupportWindowsKey } from "./ISupportWindowsKey";
+import type { SupportWindowsContextField as ContextField } from "./SupportWindowsContextField";
 import type { SupportWindowsObserve } from "./SupportWindowsObserve";
 import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
 

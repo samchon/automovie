@@ -14,5 +14,8 @@ import { meetingLinkArmBearing } from "./internal/meetingLinkArmBearing";
  * @evidence contracts/development/testing.md#independent-expectations Uses a world velocity over two independent clocks. The curved control's quadratic term vanishes on both film endpoints and differs at the midpoint. Material separation comes from placed segment shapes.
  */
 export async function test_motions_authoring_meeting_link_moving_forearm(): Promise<void> {
-  meetingLinkArmBearing.verifyMovingBearing(await humanFixtureBody("m-average"), "forearm");
+  meetingLinkArmBearing.verifyMovingBearing(
+    await humanFixtureBody("m-average"),
+    "forearm",
+  );
 }

@@ -1,10 +1,10 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanCarryHumanPosture,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Prepare the partner's carrying bone's frame at a time: the sternum region's

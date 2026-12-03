@@ -8,8 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { createScriptTreeFixture } from "../../internal/createScriptTreeFixture";
 
-type Input = Parameters<typeof AutoMovieEngineProductionValidation.validateScriptTree>[0];
-
 /**
  * `validateScriptTree` admits a screenplay refinement tree joined one-to-one to
  * the flat beats, and names the node field that breaks it.
@@ -139,3 +137,5 @@ export function test_engine_validation_validate_script_tree(): void {
   refused("unknown beat", edit({ b1: claim("ghost") }), "[4].payload.beat");
   refused("duplicate claim", edit({ b2: claim("beat-1") }), "[5].payload.beat");
 }
+
+type Input = Parameters<typeof AutoMovieEngineProductionValidation.validateScriptTree>[0];

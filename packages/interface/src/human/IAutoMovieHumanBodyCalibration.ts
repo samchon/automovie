@@ -1,11 +1,11 @@
 import type { IAutoMovieLoftChain } from "../construction/IAutoMovieLoftChain";
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
 import type { IAutoMovieSolidBody } from "../construction/IAutoMovieSolidBody";
-import type { IAutoMovieHumanLoftAperture } from "./IAutoMovieHumanLoftAperture";
 import type { IAutoMovieHumanBranchEvent } from "./IAutoMovieHumanBranchEvent";
 import type { IAutoMovieHumanCalibrationBone } from "./IAutoMovieHumanCalibrationBone";
 import type { IAutoMovieHumanEyeSeat } from "./IAutoMovieHumanEyeSeat";
 import type { IAutoMovieHumanHeadAttachmentLandmarks } from "./IAutoMovieHumanHeadAttachmentLandmarks";
+import type { IAutoMovieHumanLoftAperture } from "./IAutoMovieHumanLoftAperture";
 import type { IAutoMovieHumanNailWindow } from "./IAutoMovieHumanNailWindow";
 import type { IAutoMovieHumanOralAnatomy } from "./IAutoMovieHumanOralAnatomy";
 import type { IAutoMovieHumanSurfaceAppendage } from "./IAutoMovieHumanSurfaceAppendage";

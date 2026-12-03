@@ -5,9 +5,9 @@ import {
   IAutoMovieClip,
   IAutoMovieDrivenDriver,
   IAutoMovieNode,
-  type IAutoMovieResolveOutput,
   IAutoMovieTrack,
   IAutoMovieTransform,
+  type IAutoMovieResolveOutput,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -19,39 +19,6 @@ const IDENTITY: IAutoMovieTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
   scale: { x: 1, y: 1, z: 1 },
 };
-
-function node(id: string): IAutoMovieNode {
-  return {
-    id,
-    name: null,
-    parent: null,
-    kind: "group",
-    transform: IDENTITY,
-    mesh: null,
-    camera: null,
-    light: null,
-    skin: null,
-  };
-}
-
-function nodeChannel(
-  id: string,
-  path: "translation" | "rotation" | "scale" | "weights",
-): IAutoMovieChannel {
-  return { kind: "node", node: id, path };
-}
-
-function track(
-  channel: IAutoMovieChannel,
-  times: number[],
-  values: number[],
-): IAutoMovieTrack {
-  return { channel, times, values, interpolation: "linear" };
-}
-
-function tx(m: number[]): number {
-  return m[12]!;
-}
 
 /**
  * Resolve a frame through sampling, constraints and composition, including
@@ -272,4 +239,37 @@ export function test_resolve_frame(): void {
     pointerOut.violations.length,
     0,
   );
+}
+
+function node(id: string): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "group",
+    transform: IDENTITY,
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
+
+function nodeChannel(
+  id: string,
+  path: "translation" | "rotation" | "scale" | "weights",
+): IAutoMovieChannel {
+  return { kind: "node", node: id, path };
+}
+
+function track(
+  channel: IAutoMovieChannel,
+  times: number[],
+  values: number[],
+): IAutoMovieTrack {
+  return { channel, times, values, interpolation: "linear" };
+}
+
+function tx(m: number[]): number {
+  return m[12]!;
 }

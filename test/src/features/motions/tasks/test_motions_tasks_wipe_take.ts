@@ -15,9 +15,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { wipe } from "../../../../../packages/motions/src/tasks/internal/wipe";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { wipe } from "../../../../../packages/motions/src/tasks/internal/wipe";
 
 /**
  * Wiping a counter in circles keeps the approach and withdrawal clear of the
@@ -77,7 +77,11 @@ export async function test_motions_tasks_wipe_take(): Promise<void> {
       time("ready"),
       strokeStart,
     );
-    TestValidator.equals(`${hand} relax at strokeEnd`, time("relax"), strokeEnd);
+    TestValidator.equals(
+      `${hand} relax at strokeEnd`,
+      time("relax"),
+      strokeEnd,
+    );
     TestValidator.predicate(
       `${hand} strokeStart before strokeEnd`,
       strokeStart !== undefined &&

@@ -80,7 +80,9 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
       AutoMovieMotionHumanBase.prepareSeating(context, context.params);
     const phases: IAutoMovieMotionHumanPhases<"sit" | "start" | "end"> =
       AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [{ name: "sit", length: seating.end, fixed: true, event: false }],
+        phases: [
+          { name: "sit", length: seating.end, fixed: true, event: false },
+        ],
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
@@ -216,7 +218,10 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     const side: AutoMovieHumanSide = context.params.side ?? "right";
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
-      "seconds", context.params.hold ?? 1, 0, "s",
+      "seconds",
+      context.params.hold ?? 1,
+      0,
+      "s",
     );
     const travel: IAutoMovieMotionHumanPhases.Length = {
       type: "action-tempo",
@@ -235,15 +240,17 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [AutoMovieMotionHumanReach.leg(context, {
-        phases,
-        type: "ankleCross",
-        side,
-        target: { type: "segment", link: `${other}UpperLeg`, share: 1 },
-        contact: "ankleContact",
-        release: "ankleRelease",
-        back: "footDown",
-      })],
+      parts: [
+        AutoMovieMotionHumanReach.leg(context, {
+          phases,
+          type: "ankleCross",
+          side,
+          target: { type: "segment", link: `${other}UpperLeg`, share: 1 },
+          contact: "ankleContact",
+          release: "ankleRelease",
+          back: "footDown",
+        }),
+      ],
       family: "crossAnkleOverKnee",
       decisive: "ankleContact",
       accepts: ANKLE_CROSS_ACCEPTS,
@@ -271,8 +278,14 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
   ): IAutoMovieMotionHumanPrepared {
     const { side, count, cadence, amplitude }: IAutoMovieMotionHumanSeatedHeelBounce =
       context.params;
-    const duration: number = AutoMovieMotionHumanFoot.bounceDuration({ count, rate: cadence });
-    const entered: IAutoMovieMotionHumanBase = AutoMovieMotionHumanEntry.base(context, ["seated"]);
+    const duration: number = AutoMovieMotionHumanFoot.bounceDuration({
+      count,
+      rate: cadence,
+    });
+    const entered: IAutoMovieMotionHumanBase = AutoMovieMotionHumanEntry.base(
+      context,
+      ["seated"],
+    );
     AutoMovieMotionHumanEntry.planted(context);
     AutoMovieMotionHumanBase.requireStationarySeatAndFeet(context, {
       duration,
@@ -288,14 +301,16 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
         ...AutoMovieMotionHumanBase.entered(context, { phases }),
         ends: entered,
       },
-      parts: [AutoMovieMotionHumanFoot.bounce(context, {
-        phases,
-        side,
-        count,
-        angle: amplitude,
-        start: "start",
-        end: "end",
-      })],
+      parts: [
+        AutoMovieMotionHumanFoot.bounce(context, {
+          phases,
+          side,
+          count,
+          angle: amplitude,
+          start: "start",
+          end: "end",
+        }),
+      ],
       family: "seatedHeelBounce",
       decisive: "heelDown",
       interrupts: HEEL_BOUNCE_CUTS,
@@ -318,28 +333,43 @@ function seatPhases<Arrive extends "standing" | "seatContact">(
   at: number,
   seconds: number,
 ): IAutoMovieMotionHumanPhases<SeatCue<Arrive>> {
-  return AutoMovieMotionHumanPhases.sequence<"prepare" | "seatOff" | Arrive>(context, {
-    phases: [
-      { name: "prepare", length: seatOff, fixed: true, event: false },
-      { name: "seatOff", length: { type: "at", time: at }, event: false },
-      { name: arrive, length: { type: "at", time: seconds }, event: false },
-    ],
-  });
+  return AutoMovieMotionHumanPhases.sequence<"prepare" | "seatOff" | Arrive>(
+    context,
+    {
+      phases: [
+        { name: "prepare", length: seatOff, fixed: true, event: false },
+        { name: "seatOff", length: { type: "at", time: at }, event: false },
+        { name: arrive, length: { type: "at", time: seconds }, event: false },
+      ],
+    },
+  );
 }
 
-const RISE_CUTS: IAutoMovieMotionHumanPreparedCuts = AutoMovieMotionHumanCut.table({
-  rows: [
-    { target: "stand", window: { start: "standing", end: 1 }, keep: ["stanceFoot"] },
-    { target: "walk", window: { start: "standing", end: 1 }, keep: ["stanceFoot"] },
-  ],
-});
+const RISE_CUTS: IAutoMovieMotionHumanPreparedCuts = AutoMovieMotionHumanCut.table(
+  {
+    rows: [
+      {
+        target: "stand",
+        window: { start: "standing", end: 1 },
+        keep: ["stanceFoot"],
+      },
+      {
+        target: "walk",
+        window: { start: "standing", end: 1 },
+        keep: ["stanceFoot"],
+      },
+    ],
+  },
+);
 
-const SHIFT_CUTS: IAutoMovieMotionHumanPreparedCuts = AutoMovieMotionHumanCut.table({
-  rows: [
-    { target: "rise", window: { start: "seatContact", end: 1 } },
-    { target: "shift", window: { start: "seatContact", end: 1 } },
-  ],
-});
+const SHIFT_CUTS: IAutoMovieMotionHumanPreparedCuts = AutoMovieMotionHumanCut.table(
+  {
+    rows: [
+      { target: "rise", window: { start: "seatContact", end: 1 } },
+      { target: "shift", window: { start: "seatContact", end: 1 } },
+    ],
+  },
+);
 
 const ANKLE_CROSS_ACCEPTS: IAutoMovieMotionHumanPreparedCuts =
   AutoMovieMotionHumanCut.table({

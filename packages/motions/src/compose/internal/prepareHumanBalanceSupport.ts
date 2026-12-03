@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
+import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
 
 /*
  * The engine's whole-body centre of mass of a posture and the support points

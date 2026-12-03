@@ -135,9 +135,18 @@ export async function test_motions_perform_flight_successor_landing(): Promise<v
         },
       }).node,
   });
-  const { value: read } = AutoMovieMotionHumanRefusal.unwrap(show.frame({
-    people: [{ subject: actor, pose: true, bones: ["leftFoot", "rightFoot"], contacts: true }],
-  }));
+  const { value: read } = AutoMovieMotionHumanRefusal.unwrap(
+    show.frame({
+      people: [
+        {
+          subject: actor,
+          pose: true,
+          bones: ["leftFoot", "rightFoot"],
+          contacts: true,
+        },
+      ],
+    }),
+  );
   const at = (time: number) => read(time).people[0]!;
   const height = (time: number): number => at(time).pose!.root!.translation.y;
   type Support = [
@@ -157,14 +166,18 @@ export async function test_motions_perform_flight_successor_landing(): Promise<v
   const tolerance = AutoMovieEngineFilmTolerance.REFINEMENT;
   const inferred = (time: number): number => origin + (speed - gravity * time / 2) * time;
   const flightTimes = [0.18, 0.02, flight / 2];
-  const flightErrors = flightTimes.map((t) => height(takeoff + t) - inferred(t));
+  const flightErrors = flightTimes.map(
+    (t) => height(takeoff + t) - inferred(t),
+  );
   const landed = height(touchdown);
   const rate = (height(touchdown + delta) - landed) / delta;
   const plants: Support[] = [
     ["leftFoot", "plant", "ground"],
     ["rightFoot", "plant", "ground"],
   ];
-  const windows = [takeoff - delta, takeoff, touchdown - delta, touchdown, standing].map(supports);
+  const windows = [takeoff - delta, takeoff, touchdown - delta, touchdown, standing].map(
+    supports,
+  );
   const feet = at(takeoff - delta).bones!;
   const slips = [takeoff, touchdown - delta, touchdown, touchdown + 0.1, standing, standing + 0.1].map((t) => {
     const posed = at(t).bones!;
@@ -172,7 +185,8 @@ export async function test_motions_perform_flight_successor_landing(): Promise<v
       AutoMovieEngineVector3.distance(posed[foot]!.worldPosition, feet[foot]!.worldPosition),
     ));
   });
-  TestValidator.equals(`flight errors ${flightErrors.join(", ")} m, touchdown rate ${rate} m/s, foot slips ${slips.join(", ")} m`,
+  TestValidator.equals(
+    `flight errors ${flightErrors.join(", ")} m, touchdown rate ${rate} m/s, foot slips ${slips.join(", ")} m`,
     {
       parabola: flightErrors.every((error) => Math.abs(error) <= tolerance),
       seamless: nclose(height(takeoff), origin, tolerance) && nclose(landed, origin, tolerance),

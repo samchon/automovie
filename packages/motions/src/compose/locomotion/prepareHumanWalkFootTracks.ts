@@ -13,35 +13,34 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { polynomialThroughReads } from "../prepared/polynomialThroughReads";
 import { prepareHumanKeyReader } from "../prepared/prepareHumanKeyReader";
 import { prepareRelateHumanRotation } from "../prepared/prepareRelateHumanRotation";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+import type { IHumanWalkBearing } from "./IHumanWalkBearing";
+import type { IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
-import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
-import { prepareWalkFootSwing } from "./prepareWalkFootSwing";
+import type { IHumanWalkStep } from "./IHumanWalkStep";
 import { type IWalkFootEnd } from "./IWalkFootEnd";
 import { type IWalkFootSwing } from "./IWalkFootSwing";
+import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "./WALK_FOOT_LEAVING_PITCH";
+import { WALK_FOOT_RISING_PITCH as RISING } from "./WALK_FOOT_RISING_PITCH";
+import { WALK_FOOT_STRIKING_PITCH as STRIKING } from "./WALK_FOOT_STRIKING_PITCH";
+import { WALK_NATIVE_SWING_LIFT } from "./WALK_NATIVE_SWING_LIFT";
+import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
+import { flatWalkFootKey as flat } from "./flatWalkFootKey";
+import { prepareTurnedWalkFootRotation as prepareTurned } from "./prepareTurnedWalkFootRotation";
+import { prepareWalkFootSwing } from "./prepareWalkFootSwing";
 import { prepareWalkFootTakeoff } from "./prepareWalkFootTakeoff";
 import { prepareWalkLegAnkleRange } from "./prepareWalkLegAnkleRange";
 import { prepareWalkReachSwingPrepareFlexion } from "./prepareWalkReachSwingPrepareFlexion";
-import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
 import { walkReachPrepareSwing } from "./walkReachPrepareSwing";
-import type { IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
-import type { IHumanWalkBearing } from "./IHumanWalkBearing";
-import { flatWalkFootKey as flat } from "./flatWalkFootKey";
-import { WALK_FOOT_RISING_PITCH as RISING } from "./WALK_FOOT_RISING_PITCH";
-import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "./WALK_FOOT_LEAVING_PITCH";
-import { WALK_FOOT_STRIKING_PITCH as STRIKING } from "./WALK_FOOT_STRIKING_PITCH";
-import { WALK_NATIVE_SWING_LIFT } from "./WALK_NATIVE_SWING_LIFT";
-import { prepareTurnedWalkFootRotation as prepareTurned } from "./prepareTurnedWalkFootRotation";
-
-type IWalkSwingPelvis = Parameters<ReturnType<typeof walkReachPrepareSwing>>[0];
 
 /**
  * Prepare native walk foot tracks on the planned footfalls.
@@ -88,7 +87,9 @@ export function prepareHumanWalkFootTracks(
   return (plan, hip, pelvis, start, end): IHumanWalkFootTracks => {
     const terrain: IHumanWalkPlan["ground"] = plan.ground;
     const clearanceAt: IWalkFootSwing["clearanceAt"] =
-      terrain === undefined ? undefined : prepareTerrainClearance(body, side, terrain.height);
+      terrain === undefined
+        ? undefined
+        : prepareTerrainClearance(body, side, terrain.height);
     const spans: IWalkFootSpan[] = [];
     const bearing: IHumanWalkBearing[] = [];
     const own: readonly IHumanWalkStep[] = plan.steps.filter(
@@ -259,13 +260,23 @@ export function prepareHumanWalkFootTracks(
   };
 }
 
+type IWalkSwingPelvis = Parameters<ReturnType<typeof walkReachPrepareSwing>>[0];
+
 function prepareTerrainClearance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   height: (point: IAutoMovieVector3) => number,
 ): NonNullable<IWalkFootSwing["clearanceAt"]> {
-  const heel: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(body, side, "heel");
-  const toe: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(body, side, "toe");
+  const heel: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(
+    body,
+    side,
+    "heel",
+  );
+  const toe: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(
+    body,
+    side,
+    "toe",
+  );
   const heelAt: ReturnType<typeof heel> = heel();
   return (foot, toes): number => {
     const back: IAutoMovieVector3 = heelAt(foot);
@@ -369,8 +380,14 @@ function bake(
       times.push(end);
       if (knots === undefined) {
         origins.push(...quaternion(origin));
-        position.push(first.ankle.x, ...ZERO_TAIL, first.ankle.y, ...ZERO_TAIL,
-          first.ankle.z, ...ZERO_TAIL);
+        position.push(
+          first.ankle.x,
+          ...ZERO_TAIL,
+          first.ankle.y,
+          ...ZERO_TAIL,
+          first.ankle.z,
+          ...ZERO_TAIL,
+        );
         rotation.push(0, ...ZERO_TAIL, 0, ...ZERO_TAIL, 0, ...ZERO_TAIL);
         angles.push(first.toes, ...ZERO_TAIL, 0, ...ZERO_TAIL, 0, ...ZERO_TAIL);
         continue;
@@ -378,19 +395,23 @@ function bake(
       const reads: readonly (readonly number[])[] = Array.from(
         { length: 6 },
         (_: unknown, j: number): readonly number[] =>
-          j === 0 ? knots.values[i - 1]! :
-          j === 5 ? knots.values[i]! :
-          knots.trajectory.position(a + ((b - a) * j) / 5),
+          j === 0
+            ? knots.values[i - 1]!
+            : j === 5
+              ? knots.values[i]!
+              : knots.trajectory.position(a + ((b - a) * j) / 5),
       );
       function at(value: readonly number[]): readonly number[] {
-        return quaternion(AutoMovieEngineQuaternion.multiply(
-          origin,
-          AutoMovieEnginePhysicalRotationVector.exp({
-            x: value[3]! / lever,
-            y: value[4]! / lever,
-            z: value[5]! / lever,
-          }),
-        ));
+        return quaternion(
+          AutoMovieEngineQuaternion.multiply(
+            origin,
+            AutoMovieEnginePhysicalRotationVector.exp({
+              x: value[3]! / lever,
+              y: value[4]! / lever,
+              z: value[5]! / lever,
+            }),
+          ),
+        );
       }
       const rotated: (value: readonly number[]) => readonly number[] =
         prepareRelateHumanRotation(at(reads[0]!));
@@ -404,7 +425,10 @@ function bake(
         rotation.push(...polynomialThroughReads(vectors.map((r) => r[axis]!), length));
       angles.push(
         ...polynomialThroughReads(reads.map((r) => r[6]! / toeLever), length),
-        0, ...ZERO_TAIL, 0, ...ZERO_TAIL,
+        0,
+        ...ZERO_TAIL,
+        0,
+        ...ZERO_TAIL,
       );
     }
   }

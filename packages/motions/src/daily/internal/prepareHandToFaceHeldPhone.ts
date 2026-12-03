@@ -25,10 +25,10 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPropHold } from "../../perform/internal/HumanPropHold";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
@@ -84,8 +84,7 @@ export function prepareHandToFaceHeldPhone(
       .bone;
   const requested: AutoMovieHumanoidBone[] = [ear.bone, socket];
   for (const bone of context.body.colliders.bones)
-    if (arm(bone) && bone !== ear.bone && bone !== socket)
-      requested.push(bone);
+    if (arm(bone) && bone !== ear.bone && bone !== socket) requested.push(bone);
   // The skull's segment, resolved once from the ear's bone.
   const skullSegment: IAutoMovieMotionHumanColliders.ISegment | undefined =
     context.body.colliders.segments.find(
@@ -115,15 +114,13 @@ export function prepareHandToFaceHeldPhone(
           skull: segment === skullSegment,
           arm: lateral,
           gaps: lateral
-            ? segment.shapes.map(
-                (collider: IAutoMoviePhysicalShape): IGap[] =>
-                  skullShapes.map(
-                    (shape: IAutoMoviePhysicalShape): IGap =>
-                      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-                        collider,
-                        shape,
-                      ),
+            ? segment.shapes.map((collider: IAutoMoviePhysicalShape): IGap[] =>
+                skullShapes.map((shape: IAutoMoviePhysicalShape): IGap =>
+                  AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                    collider,
+                    shape,
                   ),
+                ),
               )
             : [],
         };
@@ -131,7 +128,9 @@ export function prepareHandToFaceHeldPhone(
     );
   const placeEar: ReturnType<
     typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(ear);
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    ear,
+  );
   const frameOf: ReturnType<typeof HumanPropHold.prepareFrame> =
     HumanPropHold.prepareFrame(context.body, { side });
 

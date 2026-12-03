@@ -19,12 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { rise } from "../../everyday/internal/rise";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Rise from a chair with two crutches held in the injured side's hand, in the
@@ -181,12 +181,7 @@ export function prepareCrutchSitUp(
     const k: number = share(Math.min(1, clamped / stood));
     const injuredArm: IAutoMovieHumanLimbGoal =
       clamped < stood
-        ? goalA(
-            slide(
-              slidingTip(k),
-              slidingGrip(k),
-            ),
-          )
+        ? goalA(slide(slidingTip(k), slidingGrip(k)))
         : goalA(
             clamped < taken ? uprightA : carriedA((clamped - taken) / carry),
           );

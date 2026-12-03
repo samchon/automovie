@@ -36,7 +36,10 @@ export function test_engine_kinematics_hinged_arm_near_steps(): void {
     target: { x: 0, y: -1, z: -1 },
     range: { min: -Math.PI, max: 0 },
   };
-  const prepared = AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper).target(chain.target, chain.range);
+  const prepared = AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper).target(
+    chain.target,
+    chain.range,
+  );
   const solve = AutoMovieEngineKinematics.prepareHingedArmArticulation({});
   const LEAST: number = 10;
   const TOLERANCE: number = 0.01;

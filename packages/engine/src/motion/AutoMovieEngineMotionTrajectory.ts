@@ -24,13 +24,13 @@ import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSe
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineLocomoteGroundEpsilon } from "./AutoMovieEngineLocomoteGroundEpsilon";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import { AutoMovieEngineMotionWarp } from "./AutoMovieEngineMotionWarp";
-import { AutoMovieEngineLocomoteGroundEpsilon } from "./AutoMovieEngineLocomoteGroundEpsilon";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/MOTION_TRAJECTORY_INTEGRATION_STEP";
 import { MotionTrajectoryRead } from "./internal/trajectory/MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./internal/trajectory/MotionTrajectoryRotation";
 import { MotionTrajectoryStepper } from "./internal/trajectory/MotionTrajectoryStepper";
-import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/MOTION_TRAJECTORY_INTEGRATION_STEP";
 
 /** Public operations for Auto Movie Engine Motion Trajectory. */
 export namespace AutoMovieEngineMotionTrajectory {
@@ -146,8 +146,7 @@ export namespace AutoMovieEngineMotionTrajectory {
       // A distance stretch: accelerate toward the cap, hold, brake onto the mark.
       const length: number = stretch.length;
       const cap: number = stretch.cap;
-      if (length <= 0)
-        fail(`stretch ${k}'s length ${length} is not positive`);
+      if (length <= 0) fail(`stretch ${k}'s length ${length} is not positive`);
       if (cap <= 0 || cap < v || cap < end)
         fail(
           `stretch ${k}'s cap ${cap} is not positive or lies below its entry ${v} or its mark ${end}`,
@@ -156,12 +155,8 @@ export namespace AutoMovieEngineMotionTrajectory {
       const rises: boolean = v < cap;
       const falls: boolean = end < cap;
       // A rate the stretch does not use still labels its empty phase when given, so a profile with both rates lays as it always has.
-      const a: number = rises
-        ? accelerationFor(k)
-        : (props.acceleration ?? 0);
-      const b: number = falls
-        ? decelerationFor(k)
-        : (props.deceleration ?? 0);
+      const a: number = rises ? accelerationFor(k) : (props.acceleration ?? 0);
+      const b: number = falls ? decelerationFor(k) : (props.deceleration ?? 0);
       const highest: number = rises ? Math.sqrt(v * v + 2 * a * length) : v;
       const lowest: number = falls
         ? Math.sqrt(Math.max(0, v * v - 2 * b * length))
@@ -999,8 +994,8 @@ export namespace AutoMovieEngineMotionTrajectory {
   ): (root: IAutoMovieTransform, t: number) => IAutoMovieTransform {
     if (warp.end <= warp.start)
       return (): never => {
-        throw new Error("A root warp window moves forward");
-      };
+      throw new Error("A root warp window moves forward");
+    };
     const weightAt: (t: number) => number =
       AutoMovieEngineMotionWarp.prepareShare(warp.start, warp.end);
     const apply: (
@@ -1230,8 +1225,8 @@ function prepareUnitRatio({
   const duration: number = end - start;
   if (duration <= 0)
     return (): never => {
-      throw new Error("A minimum-jerk unit's duration is positive");
-    };
+    throw new Error("A minimum-jerk unit's duration is positive");
+  };
   return (t: number): number => (t - start) / duration;
 }
 
@@ -1240,7 +1235,6 @@ const IDENTITY_ROT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const IDENTITY_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 
 const WORLD_UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
 
 const RAD2DEG: number = 180 / Math.PI;
 
@@ -1375,19 +1369,17 @@ function prepareYaws(
       };
     },
   );
-  return segments.map(
-    (seg: ISegment, k: number): ((s: number) => number) => {
-      const entry: ICorner | undefined = corners[k];
-      const exit: ICorner | undefined = corners[k + 1];
-      const end: number = seg.from + seg.length;
-      return (s: number): number =>
-        exit !== undefined && s >= end - exit.half
-          ? exit.blend((s - (end - exit.half)) / (2 * exit.half))
-          : entry !== undefined && s < seg.from + entry.half
-            ? entry.blend((s - (seg.from - entry.half)) / (2 * entry.half))
-            : seg.yawDeg;
-    },
-  );
+  return segments.map((seg: ISegment, k: number): ((s: number) => number) => {
+    const entry: ICorner | undefined = corners[k];
+    const exit: ICorner | undefined = corners[k + 1];
+    const end: number = seg.from + seg.length;
+    return (s: number): number =>
+      exit !== undefined && s >= end - exit.half
+        ? exit.blend((s - (end - exit.half)) / (2 * exit.half))
+        : entry !== undefined && s < seg.from + entry.half
+          ? entry.blend((s - (seg.from - entry.half)) / (2 * entry.half))
+          : seg.yawDeg;
+  });
 }
 
 /*

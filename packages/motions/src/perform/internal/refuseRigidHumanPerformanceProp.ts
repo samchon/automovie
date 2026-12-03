@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*

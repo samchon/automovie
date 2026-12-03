@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
+
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
+import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 
 /*

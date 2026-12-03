@@ -11,11 +11,11 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import {
   prepareAssembleSelectedHumanPosture,
 } from "../../posture/internal/prepareAssembleSelectedHumanPosture";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
 import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
@@ -39,8 +39,8 @@ export function prepareLayPreparedPosture(
     ({ bone }: IAutoMovieBone): boolean =>
       track.channels.includes(motionHumanChannel(bone)),
   );
-  const writers: readonly Mix[] = bones.map(
-    ({ bone }: IAutoMovieBone): Mix => prepareMixPreparedJoint(body, bone, mixes),
+  const writers: readonly Mix[] = bones.map(({ bone }: IAutoMovieBone): Mix =>
+    prepareMixPreparedJoint(body, bone, mixes),
   );
   const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
     prepareAssembleSelectedHumanPosture(body, bones);

@@ -1,7 +1,8 @@
-import {
-  markCaptureCell
-} from "../../../../../packages/render/src/capture/internal/markCaptureCell";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  markCaptureCell,
+} from "../../../../../packages/render/src/capture/internal/markCaptureCell";
 
 /**
  * `markCaptureCell` fills a cell with the opaque mark colour.

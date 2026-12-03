@@ -1,7 +1,7 @@
 import {
+  IAutoMovieVector3,
   type IAutoMovieActorWorldFrame,
   type IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";

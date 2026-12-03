@@ -328,9 +328,14 @@ export namespace AutoMovieRenderFilm {
       throw new Error(
         "Render runtime dialogueRuntimeIdentity must be null or one current SHA-256 content identity.",
       );
-    const tier: IAutoMovieProductionRenderTier = normalizeRenderTier(props.tier);
+    const tier: IAutoMovieProductionRenderTier = normalizeRenderTier(
+      props.tier,
+    );
     const frameFormat: IAutoMovieProductionDesign["frameFormat"] =
-      resolveProductionRenderTierFrameFormat(props.production.frameFormat, tier);
+      resolveProductionRenderTierFrameFormat(
+        props.production.frameFormat,
+        tier,
+      );
     const outputRate: IAutoMovieProductionFrameRate =
       AutoMovieEngineProduction.resolveProductionFrameRate(frameFormat);
     if (frameFormat.width % 2 !== 0 || frameFormat.height % 2 !== 0)
@@ -434,7 +439,9 @@ export namespace AutoMovieRenderFilm {
       ): deliverable is IMovingDeliverable =>
         deliverable.kind === "feature" || deliverable.kind === "guide-pass",
     );
-    const ranges: IRange[] = moving.length === 0 ? [] : partition(frames, props);
+    const ranges: IRange[] = moving.length === 0
+      ? []
+      : partition(frames, props);
     const chunks: IAutoMovieProductionRenderChunk[] = [];
     for (const deliverable of moving) {
       const pass: AutoMovieGuidePass =

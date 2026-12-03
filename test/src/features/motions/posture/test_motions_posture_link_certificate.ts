@@ -11,47 +11,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import { prepareHumanLinkCertificateCertify } from "../../../../../packages/motions/src/posture/internal/prepareHumanLinkCertificateCertify";
 import {
   prepareHumanLinkCertificateClearance,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanLinkCertificateClearance";
-
-/** Rounding of a sphere pair's distance, metres. */
-const ROUNDING: number = 1e-12;
-
-/** A pose at a place, unturned. */
-function at(position: IAutoMovieVector3): IAutoMovieRigidTransform {
-  return { position, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-}
-
-/** A sphere at the segment's origin. */
-function sphere(id: string, radius: number): IAutoMoviePhysicalShape {
-  return {
-    id,
-    material: "skin",
-    kind: "sphere",
-    radius,
-    transform: at({ x: 0, y: 0, z: 0 }),
-  };
-}
-
-/** A tangle model's part with its probes' offset. */
-function part(
-  offset: number,
-  radius: number,
-): IAutoMovieMotionHumanAuditTangleModel.IPart {
-  return {
-    bone: "head",
-    shapes: [sphere("s", radius)],
-    probes: [],
-    surface: 0,
-    centre: { x: 0, y: 0, z: 0 },
-    radius: 0,
-    extent: 0,
-    offset,
-  };
-}
+import { nclose } from "../../internal/nclose";
 
 /**
  * `HumanLinkCertificate` bounds how deep a segment's probes can lie in a convex
@@ -123,4 +87,40 @@ export function test_motions_posture_link_certificate(): void {
       nclose(clearance(placed(0, 0.1), placed(0.2, 0.2)), -0.18, ROUNDING) &&
       nclose(clearance(placed(0, 0.1), placed(0, 0.2)), -0.38, ROUNDING),
   );
+}
+
+/** Rounding of a sphere pair's distance, metres. */
+const ROUNDING: number = 1e-12;
+
+/** A pose at a place, unturned. */
+function at(position: IAutoMovieVector3): IAutoMovieRigidTransform {
+  return { position, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+}
+
+/** A sphere at the segment's origin. */
+function sphere(id: string, radius: number): IAutoMoviePhysicalShape {
+  return {
+    id,
+    material: "skin",
+    kind: "sphere",
+    radius,
+    transform: at({ x: 0, y: 0, z: 0 }),
+  };
+}
+
+/** A tangle model's part with its probes' offset. */
+function part(
+  offset: number,
+  radius: number,
+): IAutoMovieMotionHumanAuditTangleModel.IPart {
+  return {
+    bone: "head",
+    shapes: [sphere("s", radius)],
+    probes: [],
+    surface: 0,
+    centre: { x: 0, y: 0, z: 0 },
+    radius: 0,
+    extent: 0,
+    offset,
+  };
 }

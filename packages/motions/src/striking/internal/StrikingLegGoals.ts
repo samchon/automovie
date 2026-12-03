@@ -96,7 +96,11 @@ export namespace StrikingLegGoals {
     }
     return (rises, planted, slide) => ({
       leftLeg: left(rises.left, planted.left, slidesLeft ? slide : undefined),
-      rightLeg: right(rises.right, planted.right, slidesRight ? slide : undefined),
+      rightLeg: right(
+        rises.right,
+        planted.right,
+        slidesRight ? slide : undefined,
+      ),
     });
   }
 
@@ -114,20 +118,6 @@ export namespace StrikingLegGoals {
     return AutoMovieEngineVector3.add(
       foot.ankle,
       bendOffset(body, foot.rotation),
-    );
-  }
-
-  function bendOffset(
-    body: IBendBody,
-    rotation: IAutoMovieQuaternion,
-  ): IAutoMovieVector3 {
-    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      rotation,
-      { x: 0, y: 0, z: 1 },
-    );
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(toes, 0.5 * body.measure.shank),
-      { x: 0, y: body.measure.shank, z: 0 },
     );
   }
 
@@ -159,6 +149,20 @@ export namespace StrikingLegGoals {
   /** The `body` argument of `bend`. */
   export interface IBendBody {
     measure: Pick<IAutoMovieMotionHumanBody["measure"], "shank">;
+  }
+
+  function bendOffset(
+    body: IBendBody,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieVector3 {
+    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      { x: 0, y: 0, z: 1 },
+    );
+    return AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(toes, 0.5 * body.measure.shank),
+      { x: 0, y: body.measure.shank, z: 0 },
+    );
   }
 
   /*

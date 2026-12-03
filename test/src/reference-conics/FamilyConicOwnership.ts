@@ -1,7 +1,6 @@
-import { FamilyConicOwnershipPaths } from "./FamilyConicOwnershipPaths";
 import {
-  AutoMovieEngineLoftViewSource,
   AutoMovieEngineConstruction,
+  AutoMovieEngineLoftViewSource,
 } from "@automovie/engine";
 import { AutoMovieHumanF1 } from "@automovie/human";
 import type {
@@ -13,6 +12,8 @@ import type {
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+
+import { FamilyConicOwnershipPaths } from "./FamilyConicOwnershipPaths";
 
 /**
  * Capture the current public f1 constructor before an ownership refactor.
@@ -26,6 +27,101 @@ import path from "node:path";
  * emitted poles and sewn bands require the separate realized-figure capture.
  */
 namespace FamilyConicOwnership {
+  /** Capture old API output, or compare a new invocation with the immutable old receipt. */
+  export async function main(): Promise<void> {
+    function option(name: string): string | undefined {
+      return process.argv
+        .find((argument: string): boolean => argument.startsWith(name + "="))
+        ?.slice(name.length + 1);
+    }
+    const output: string | undefined = option("--out");
+    if (output === undefined || !path.isAbsolute(output))
+      throw new Error("--out must be an absolute receipt path");
+    const outputPaths: ReturnType<typeof FamilyConicOwnershipPaths> =
+      FamilyConicOwnershipPaths(output);
+    const root: string = path.resolve(
+      process.cwd(),
+      process.cwd().endsWith("test") ? ".." : ".",
+    );
+    const allowed: string = path.join(root, "packages/human/.shots") + path.sep;
+    if (!path.resolve(output).startsWith(allowed))
+      throw new Error("receipt must be under packages/human/.shots");
+    const oldPath: string | undefined = option("--baseline");
+    if (
+      oldPath !== undefined &&
+      path.resolve(oldPath).toLowerCase() === path.resolve(output).toLowerCase()
+    )
+      throw new Error("--out must not overwrite --baseline");
+    const old: Receipt | undefined =
+      oldPath === undefined
+        ? undefined
+        : (JSON.parse(await fs.readFile(oldPath, "utf8")) as Receipt);
+    const declared: IAutoMovieHumanF1.IConstruction =
+      AutoMovieHumanF1.construction();
+    const addresses: Address[] =
+      old?.addresses ??
+      [...declared.sources].map(([name, part]): Address => {
+        const from: number = part.stations[0]!;
+        const to: number = part.stations.at(-1)!;
+        return {
+          name,
+          stations: [0, 0.25, 0.5, 0.75, 1].map(
+            (share: number): number => from + (to - from) * share,
+          ),
+          phases: [0, Math.PI / 4, Math.PI / 2, Math.PI, (3 * Math.PI) / 2],
+        };
+      });
+    const payload: string = encode({
+      root: declared.root,
+      fills: declared.fills,
+      parts: [...declared.sources],
+      originals: addresses.map((address: Address): unknown => {
+        const part: IAutoMovieViewPart | undefined = declared.sources.get(
+          address.name,
+        );
+        return part === undefined
+          ? { name: address.name, unavailable: "source absent" }
+          : original(part, address);
+      }),
+      unavailable: [
+        "relieved skin/lift total2",
+        "emitted pole regularity",
+        "realized bands and trims",
+        "full-figure/reference acceptance",
+      ],
+    });
+    const file: string = path.resolve(process.argv[1]!);
+    const receipt: Receipt = {
+      schema: 1,
+      created: new Date().toISOString(),
+      bundle: { file, sha256: hash(await fs.readFile(file)) },
+      sources: await hashes(root),
+      addresses,
+      payload,
+      sha256: hash(payload),
+    };
+    await fs.mkdir(path.dirname(output), { recursive: true });
+    await fs.writeFile(outputPaths.receipt, JSON.stringify(receipt), {
+      flag: "wx",
+    });
+    await fs.writeFile(outputPaths.companion, payload, { flag: "wx" });
+    process.stdout.write(
+      JSON.stringify({
+        output,
+        sha256: receipt.sha256,
+        sourceCount: declared.sources.size,
+        addresses: addresses.reduce(
+          (sum: number, address: Address): number =>
+            sum + address.stations.length * address.phases.length,
+          0,
+        ),
+        baseline: oldPath ?? null,
+        identical: old === undefined ? null : old.payload === payload,
+      }) + "\n",
+    );
+    if (old !== undefined && old.payload !== payload) process.exitCode = 1;
+  }
+
   /** Fixed material stations and phases chosen by the old constructor. */
   interface Address {
     name: string;
@@ -168,101 +264,6 @@ namespace FamilyConicOwnership {
         })),
       })),
     };
-  }
-
-  /** Capture old API output, or compare a new invocation with the immutable old receipt. */
-  export async function main(): Promise<void> {
-    function option(name: string): string | undefined {
-      return process.argv
-        .find((argument: string): boolean => argument.startsWith(name + "="))
-        ?.slice(name.length + 1);
-    }
-    const output: string | undefined = option("--out");
-    if (output === undefined || !path.isAbsolute(output))
-      throw new Error("--out must be an absolute receipt path");
-    const outputPaths: ReturnType<typeof FamilyConicOwnershipPaths> =
-      FamilyConicOwnershipPaths(output);
-    const root: string = path.resolve(
-      process.cwd(),
-      process.cwd().endsWith("test") ? ".." : ".",
-    );
-    const allowed: string = path.join(root, "packages/human/.shots") + path.sep;
-    if (!path.resolve(output).startsWith(allowed))
-      throw new Error("receipt must be under packages/human/.shots");
-    const oldPath: string | undefined = option("--baseline");
-    if (
-      oldPath !== undefined &&
-      path.resolve(oldPath).toLowerCase() === path.resolve(output).toLowerCase()
-    )
-      throw new Error("--out must not overwrite --baseline");
-    const old: Receipt | undefined =
-      oldPath === undefined
-        ? undefined
-        : (JSON.parse(await fs.readFile(oldPath, "utf8")) as Receipt);
-    const declared: IAutoMovieHumanF1.IConstruction =
-      AutoMovieHumanF1.construction();
-    const addresses: Address[] =
-      old?.addresses ??
-      [...declared.sources].map(([name, part]): Address => {
-        const from: number = part.stations[0]!;
-        const to: number = part.stations.at(-1)!;
-        return {
-          name,
-          stations: [0, 0.25, 0.5, 0.75, 1].map(
-            (share: number): number => from + (to - from) * share,
-          ),
-          phases: [0, Math.PI / 4, Math.PI / 2, Math.PI, (3 * Math.PI) / 2],
-        };
-      });
-    const payload: string = encode({
-      root: declared.root,
-      fills: declared.fills,
-      parts: [...declared.sources],
-      originals: addresses.map((address: Address): unknown => {
-        const part: IAutoMovieViewPart | undefined = declared.sources.get(
-          address.name,
-        );
-        return part === undefined
-          ? { name: address.name, unavailable: "source absent" }
-          : original(part, address);
-      }),
-      unavailable: [
-        "relieved skin/lift total2",
-        "emitted pole regularity",
-        "realized bands and trims",
-        "full-figure/reference acceptance",
-      ],
-    });
-    const file: string = path.resolve(process.argv[1]!);
-    const receipt: Receipt = {
-      schema: 1,
-      created: new Date().toISOString(),
-      bundle: { file, sha256: hash(await fs.readFile(file)) },
-      sources: await hashes(root),
-      addresses,
-      payload,
-      sha256: hash(payload),
-    };
-    await fs.mkdir(path.dirname(output), { recursive: true });
-    await fs.writeFile(outputPaths.receipt, JSON.stringify(receipt), {
-      flag: "wx",
-    });
-    await fs.writeFile(outputPaths.companion, payload, { flag: "wx" });
-    process.stdout.write(
-      JSON.stringify({
-        output,
-        sha256: receipt.sha256,
-        sourceCount: declared.sources.size,
-        addresses: addresses.reduce(
-          (sum: number, address: Address): number =>
-            sum + address.stations.length * address.phases.length,
-          0,
-        ),
-        baseline: oldPath ?? null,
-        identical: old === undefined ? null : old.payload === payload,
-      }) + "\n",
-    );
-    if (old !== undefined && old.payload !== payload) process.exitCode = 1;
   }
 }
 

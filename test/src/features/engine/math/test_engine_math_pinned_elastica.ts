@@ -4,9 +4,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
-/** K(1/2) in the parameter convention: Γ(1/4)² / (4 sqrt π). */
-const K_HALF: number = 1.8540746773013719;
-
 /**
  * `pinnedElastica` gives the closed forms of a pinned-pinned elastica in its
  * parameter m: the chord-to-arc ratio 2E(m)/K(1 - m) - 1, its inverse, the
@@ -70,3 +67,6 @@ export function test_engine_math_pinned_elastica(): void {
     ),
   );
 }
+
+/** K(1/2) in the parameter convention: Γ(1/4)² / (4 sqrt π). */
+const K_HALF: number = 1.8540746773013719;

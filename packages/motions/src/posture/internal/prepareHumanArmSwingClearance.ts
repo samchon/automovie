@@ -42,12 +42,6 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
- * The room over its baseline a clearing leaves, degrees (provisional: a
- * twentieth of a degree, a quarter of a millimetre at the elbow).
- */
-const HUMAN_ARM_SWING_TOLERANCE: number = 0.05;
-
-/*
  * The exact pose search, or a final-arm certificate in a stride-maximum
  * reduction.
  */
@@ -209,15 +203,23 @@ function prepareCleared(
   }
 }
 
+/*
+ * The room over its baseline a clearing leaves, degrees (provisional: a
+ * twentieth of a degree, a quarter of a millimetre at the elbow).
+ */
+const HUMAN_ARM_SWING_TOLERANCE: number = 0.05;
+
 export { prepareCleared as prepareHumanArmSwingClearance };
 
 /* An arm handed on lying deeper may stay as deep as it entered. */
 function deeper({ left, quiet }: ISwungArm, entered?: HumanArmSwingEntered): Baseline {
   const handed: Baseline | undefined = left ? entered?.left : entered?.right;
-  return handed === undefined ? quiet : {
-    forearm: Math.max(quiet.forearm, handed.forearm),
-    segments: Math.max(quiet.segments, handed.segments),
-  };
+  return handed === undefined
+    ? quiet
+    : {
+        forearm: Math.max(quiet.forearm, handed.forearm),
+        segments: Math.max(quiet.segments, handed.segments),
+      };
 }
 
 /*

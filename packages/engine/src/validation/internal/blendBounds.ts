@@ -1,5 +1,5 @@
-import { down } from "./down";
 import type { IFloatInterval } from "./IFloatInterval";
+import { down } from "./down";
 import { up } from "./up";
 
 /*

@@ -1,5 +1,5 @@
-import type { IWalkTempoStrike } from "./IWalkTempoStrike";
 import type { IWalkTempoClock } from "./IWalkTempoClock";
+import type { IWalkTempoStrike } from "./IWalkTempoStrike";
 import { makeWalkTempoClock as makeClock } from "./makeWalkTempoClock";
 
 /*

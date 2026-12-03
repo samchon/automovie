@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -10,14 +13,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
-import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
-import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
 import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";
-import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
 import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
+import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
+import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
+import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
 
 /*
  * The lean of a standing body into a hand's work that lies beyond its standing
@@ -103,9 +106,7 @@ export function prepareHumanLeanInto(
           ? 0
           : shifted(
               (shift: number): IAutoMovieMotionHumanPosture =>
-                weighed(
-                  tipped(standing, Math.min(limit, index * KNOT), shift),
-                ),
+                weighed(tipped(standing, Math.min(limit, index * KNOT), shift)),
               HUMAN_BALANCE_RANGE,
               held,
             ),
@@ -255,8 +256,7 @@ export function prepareHumanLeanInto(
           magnitude(last),
           magnitude(reach.root),
         );
-      if (!(farthest + allowance < share * reach.length))
-        return undefined;
+      if (!(farthest + allowance < share * reach.length)) return undefined;
 
       // The still base borrows its entry posture. Keep the admitted result
       // only while its inputs match, including edits made through that object.

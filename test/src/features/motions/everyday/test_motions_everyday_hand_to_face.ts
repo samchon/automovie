@@ -34,15 +34,6 @@ import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
-/** One bare-hand row and its expected contact and action times in seconds. */
-interface IHandCase {
-  contact: AutoMovieMotionHumanFace.IHandContact;
-  hand?: AutoMovieHumanSide;
-  hold?: number;
-  release: number;
-  end: number;
-}
-
 /**
  * Check self-contact, held props and mimed acts in hand-to-face plans.
  *
@@ -64,6 +55,15 @@ export async function test_motions_everyday_hand_to_face(): Promise<void> {
   await checkRefusals();
   await checkTake();
   await checkMimedActs();
+}
+
+/** One bare-hand row and its expected contact and action times in seconds. */
+interface IHandCase {
+  contact: AutoMovieMotionHumanFace.IHandContact;
+  hand?: AutoMovieHumanSide;
+  hold?: number;
+  release: number;
+  end: number;
 }
 
 /**
@@ -372,10 +372,14 @@ function checkClock(
   for (const target of ["stand", "walk", "gesture", "putDown"] as const) {
     const cut: IAutoMovieMotionHumanInterruptRow | undefined =
       plan.interrupts[target]?.[0];
-    TestValidator.equals(`${name} cuts to ${target} from release`, cut?.window, {
-      start: "release",
-      end: 1,
-    });
+    TestValidator.equals(
+      `${name} cuts to ${target} from release`,
+      cut?.window,
+      {
+        start: "release",
+        end: 1,
+      },
+    );
   }
 }
 
@@ -423,10 +427,15 @@ async function checkMimedActs(): Promise<void> {
     TestValidator.equals(`${type} transfers no prop`, plan.holds, []);
     const busy: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanFace.handToFace(
-        motionActionContext(body, params, { holds: { right: "bag" } }),
-      ),
+      () =>
+        AutoMovieMotionHumanFace.handToFace(
+          motionActionContext(body, params, { holds: { right: "bag" } }),
+        ),
     );
-    TestValidator.equals(`${type} needs a free hand`, [busy?.kind, busy?.axis], ["affordance", "hand"]);
+    TestValidator.equals(
+      `${type} needs a free hand`,
+      [busy?.kind, busy?.axis],
+      ["affordance", "hand"],
+    );
   }
 }

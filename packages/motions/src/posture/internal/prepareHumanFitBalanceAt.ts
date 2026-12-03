@@ -8,9 +8,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
+
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
+import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
 
 /*
@@ -41,17 +42,17 @@ export function prepareHumanFitBalanceAt(
   const placedP: ReturnType<typeof preparePlaced> = preparePlaced(first);
   if (through.kind === "point")
     return (bones: IAutoMovieResolvedBones, com: IAutoMovieVector3): number => {
-      const p: IAutoMovieVector3 = placedP(bones);
-      return n.x * (com.x - p.x) + n.z * (com.z - p.z);
-    };
+    const p: IAutoMovieVector3 = placedP(bones);
+    return n.x * (com.x - p.x) + n.z * (com.z - p.z);
+  };
   const second: IHumanFitBalanceRider = reading.riders[through.q]!;
   const placedQ: ReturnType<typeof preparePlaced> = preparePlaced(second);
   if (through.kind === "cap")
     return (bones: IAutoMovieResolvedBones, com: IAutoMovieVector3): number => {
-      const p: IAutoMovieVector3 = placedP(bones);
-      const t: IAtT = direction(p, placedQ(bones));
-      return t.x * (com.x - p.x) + t.z * (com.z - p.z);
-    };
+    const p: IAutoMovieVector3 = placedP(bones);
+    const t: IAtT = direction(p, placedQ(bones));
+    return t.x * (com.x - p.x) + t.z * (com.z - p.z);
+  };
 
   // A side keeps the reading's inward orientation of its line.
   const was: IAtT = direction(first.world, second.world);

@@ -17,9 +17,9 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HUMAN_DRINKING_ARM_ABDUCTION } from "./HUMAN_DRINKING_ARM_ABDUCTION";
 import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
+import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 import { prepareHumanSwivelBoundAdmits } from "./prepareHumanSwivelBoundAdmits";
 import { prepareHumanSwivelBoundBounded } from "./prepareHumanSwivelBoundBounded";
-import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 
 /*
  * The drinking range's two readers on one posture's arm (`IRanged`), the
@@ -115,12 +115,11 @@ function prepareNormals(
       [forth[1], -forth[0]],
       [-back[1], back[0]],
     ];
-    return sides.map(
-      ([x, y]: [number, number]): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(along, x),
-          AutoMovieEngineVector3.scale(up, y),
-        ),
+    return sides.map(([x, y]: [number, number]): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(along, x),
+        AutoMovieEngineVector3.scale(up, y),
+      ),
     );
   };
 }

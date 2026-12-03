@@ -1,21 +1,21 @@
 import {
   IAutoMovieChannel,
   IAutoMovieClip,
-  type IAutoMovieClipShapeFault,
   IAutoMovieQuaternion,
-  type IAutoMovieSampledChannel,
   IAutoMovieTrack,
+  type IAutoMovieClipShapeFault,
+  type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { normalizeClipTime } from "../math/internal/normalizeClipTime";
-import { AutoMovieEngineResolve } from "./AutoMovieEngineResolve";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
-import { prepareSlerpChannelValues } from "./internal/prepareSlerpChannelValues";
-import { lerpChannelValues } from "./internal/lerpChannelValues";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { clipDurationFault } from "../validation/internal/clipDurationFault";
+import { normalizeClipTime } from "../math/internal/normalizeClipTime";
 import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
+import { clipDurationFault } from "../validation/internal/clipDurationFault";
+import { AutoMovieEngineResolve } from "./AutoMovieEngineResolve";
+import { lerpChannelValues } from "./internal/lerpChannelValues";
+import { prepareSlerpChannelValues } from "./internal/prepareSlerpChannelValues";
 
 /** Public operations for Auto Movie Engine Sequence. */
 export namespace AutoMovieEngineSequence {
@@ -164,8 +164,7 @@ export namespace AutoMovieEngineSequence {
     const tracks: IPreparedTrack[] = clip.tracks.map(
       (track: IAutoMovieTrack): IPreparedTrack => {
         const key: string = AutoMovieEngineResolve.channelKey(track.channel);
-        if (seen.has(key))
-          throw new Error(`duplicate track channel "${key}"`);
+        if (seen.has(key)) throw new Error(`duplicate track channel "${key}"`);
         seen.add(key);
         keys.push(key);
         const channel: IAutoMovieChannel = { ...track.channel };
@@ -181,7 +180,10 @@ export namespace AutoMovieEngineSequence {
     return {
       keys,
       tracks,
-      normalize: normalizeClipTime.prepareNormalizeClipTime(clip.duration, clip.loop),
+      normalize: normalizeClipTime.prepareNormalizeClipTime(
+        clip.duration,
+        clip.loop,
+      ),
     };
 
     function prepareClock(

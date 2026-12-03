@@ -1,12 +1,12 @@
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
-import {
-  ballStrikeCaseBall
-} from "../../../../../packages/motions/src/executable/cases/internal/ballStrikeCaseBall";
-import {
-  HumanBall
-} from "../../../../../packages/motions/src/ballStrike/internal/HumanBall";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  HumanBall,
+} from "../../../../../packages/motions/src/ballStrike/internal/HumanBall";
+import {
+  ballStrikeCaseBall,
+} from "../../../../../packages/motions/src/executable/cases/internal/ballStrikeCaseBall";
 import { vclose } from "../../internal/vclose";
 
 /**

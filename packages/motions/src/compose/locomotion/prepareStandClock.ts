@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
 import { STAND_SETTLE } from "./STAND_SETTLE";
+import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
 
 /* Fit the settle inside the hold and admit the entry against that time. */
 export function prepareStandClock(

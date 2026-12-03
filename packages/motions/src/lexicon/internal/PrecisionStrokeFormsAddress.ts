@@ -12,17 +12,18 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
-import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
+import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 
 /*
  * Where a striker stands to play a row at a ball: the floor point under the

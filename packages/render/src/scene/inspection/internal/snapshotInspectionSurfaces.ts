@@ -173,7 +173,9 @@ function prepareAppendVertex(
       }
     return (vertex: number): void => {
       if (read[vertex] === 0) {
-        object.getVertexPosition(vertex, point).applyMatrix4(object.matrixWorld);
+        object.getVertexPosition(vertex, point).applyMatrix4(
+          object.matrixWorld,
+        );
         posed[vertex * 3] = point.x;
         posed[vertex * 3 + 1] = point.y;
         posed[vertex * 3 + 2] = point.z;

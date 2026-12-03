@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
 import { prepareHumanSupportPatchPoint } from "../../posture/internal/prepareHumanSupportPatchPoint";
+import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
  * Whether a body standing on both feet alone keeps its balance: the margin of
@@ -161,8 +161,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
         times.at(Math.max(0, i - 1)),
         times.at(Math.min(times.length - 1, i + 1)),
       );
-      if (value > worst.value)
-        worst = { value, time: t, where: "both feet" };
+      if (value > worst.value) worst = { value, time: t, where: "both feet" };
     }
     return worst;
   }

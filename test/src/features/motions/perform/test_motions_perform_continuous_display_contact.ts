@@ -42,16 +42,29 @@ export async function test_motions_perform_continuous_display_contact(): Promise
     maximum = Math.max(maximum, AutoMovieEngineVector3.distance(next, previous) / sampleStep);
     previous = next;
   }
-  TestValidator.predicate("material speed on the prepared path", nclose(maximum, speed, 1e-8));
+  TestValidator.predicate(
+    "material speed on the prepared path",
+    nclose(maximum, speed, 1e-8),
+  );
 
   const sampleSeconds: readonly number[] = [0, 1 / 24, 2 / 24, finish];
   for (const { x, y, distance, visible } of [
     { x: 1 / 8, y: 0, distance: 1 / 16, visible: true },
     { x: 1 / 16, y: 3 / 256, distance: 1 / 64, visible: false },
   ]) {
-    const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, { x, y, z: 0 });
-    const seen: boolean = sampleSeconds.some((t) => Math.hypot(x - speed * t, y) <= distance);
-    TestValidator.equals("analytic contact visibility at old grid seconds", seen, visible);
+    const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, {
+      x,
+      y,
+      z: 0,
+    });
+    const seen: boolean = sampleSeconds.some(
+      (t) => Math.hypot(x - speed * t, y) <= distance,
+    );
+    TestValidator.equals(
+      "analytic contact visibility at old grid seconds",
+      seen,
+      visible,
+    );
     const performance = new AutoMovieMotionHumanPerformance({
       composition: travel.until({
         type: "proximity",
@@ -62,10 +75,20 @@ export async function test_motions_perform_continuous_display_contact(): Promise
     });
     const expected: number = (x - Math.sqrt(distance ** 2 - y ** 2)) / speed;
     const entry = performance.schedule.entries[0]!;
-    TestValidator.predicate("the public schedule cuts at the entry", entry.cut !== undefined && nclose(entry.end, expected, 1e-10));
+    TestValidator.predicate(
+      "the public schedule cuts at the entry",
+      entry.cut !== undefined && nclose(entry.end, expected, 1e-10),
+    );
     TestValidator.predicate(
       "the stopped display holds the material site on the proximity boundary",
-      nclose(AutoMovieEngineVector3.distance(proximityDisplayFixture.seat(performance, subject)(expected + 1 / 128), target), distance, 1e-8),
+      nclose(
+        AutoMovieEngineVector3.distance(
+          proximityDisplayFixture.seat(performance, subject)(expected + 1 / 128),
+          target,
+        ),
+        distance,
+        1e-8,
+      ),
     );
   }
 }

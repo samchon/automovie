@@ -22,15 +22,15 @@ import type {
 import { prepareHumanElbowPole } from "../../compose/internal/prepareHumanElbowPole";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { GymnasticsPalmRise } from "./GymnasticsPalmRise";
-import { prepareGymnasticsPalmRise } from "./prepareGymnasticsPalmRise";
 import { layGymnasticsWheelFoot } from "./layGymnasticsWheelFoot";
+import { prepareGymnasticsPalmRise } from "./prepareGymnasticsPalmRise";
 import { prepareSolveGymnasticsLaidArm } from "./prepareSolveGymnasticsLaidArm";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
  * The writer of a wheel's bearing limbs.

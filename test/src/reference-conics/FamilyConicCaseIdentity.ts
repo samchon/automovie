@@ -2,34 +2,6 @@ import { createHash } from "node:crypto";
 
 /** Exact metadata identities shared by the production preflight and its capture consumer. */
 export namespace FamilyConicCaseIdentity {
-  /** Canonical JSON preserves array order and finite values, with ordinal object-key order. */
-  function canonical(value: unknown): string {
-    if (value === null) return "null";
-    if (typeof value === "number" && !Number.isFinite(value))
-      throw new Error("Case identity contains a nonfinite number");
-    if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
-    if (typeof value === "object") {
-      const entries: [string, unknown][] = Object.entries(value);
-      entries.sort((a: [string, unknown], b: [string, unknown]): number =>
-        a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0,
-      );
-      return (
-        "{" +
-        entries
-          .map(
-            ([key, item]: [string, unknown]): string =>
-              JSON.stringify(key) + ":" + canonical(item),
-          )
-          .join(",") +
-        "}"
-      );
-    }
-    const encoded: string | undefined = JSON.stringify(value);
-    if (encoded === undefined)
-      throw new Error("Case identity is not JSON data");
-    return encoded;
-  }
-
   /**
    * SHA-256 of exact bytes, without parsing, rounding or a geometry read.
    *
@@ -58,5 +30,33 @@ export namespace FamilyConicCaseIdentity {
    */
   export function dataHash(value: unknown): string {
     return byteHash(canonical(value));
+  }
+
+  /** Canonical JSON preserves array order and finite values, with ordinal object-key order. */
+  function canonical(value: unknown): string {
+    if (value === null) return "null";
+    if (typeof value === "number" && !Number.isFinite(value))
+      throw new Error("Case identity contains a nonfinite number");
+    if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+    if (typeof value === "object") {
+      const entries: [string, unknown][] = Object.entries(value);
+      entries.sort((a: [string, unknown], b: [string, unknown]): number =>
+        a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0,
+      );
+      return (
+        "{" +
+        entries
+          .map(
+            ([key, item]: [string, unknown]): string =>
+              JSON.stringify(key) + ":" + canonical(item),
+          )
+          .join(",") +
+        "}"
+      );
+    }
+    const encoded: string | undefined = JSON.stringify(value);
+    if (encoded === undefined)
+      throw new Error("Case identity is not JSON data");
+    return encoded;
   }
 }

@@ -9,37 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts } from "../internal/predicates";
 import { softPanel } from "../internal/softFixtures";
 
-/** A weightless two-particle strip pushed only by the declared draught. */
-function breeze(props: {
-  direction: IAutoMovieVector3;
-  acceleration: number;
-  gustAcceleration: number;
-  gustHz: number;
-}): IAutoMovieSoftBodyDomain {
-  return softPanel({
-    columns: 1,
-    rows: 2,
-    overrides: {
-      id: "streamer",
-      solver: {
-        fixedStepDuration: 0.015625,
-        gravity: { x: 0, y: 0, z: 0 },
-        drag: 0,
-        iterations: 2,
-        stiffness: { structural: 1, shear: 1, bend: 1 },
-        referenceSpeed: 4,
-        maxSteps: 256,
-      },
-      wind: {
-        direction: props.direction,
-        acceleration: props.acceleration,
-        gustAcceleration: props.gustAcceleration,
-        gustHz: props.gustHz,
-      },
-    },
-  });
-}
-
 /**
  * Verify the declared triangle gust through exact hand sums and direction
  * normalization controls.
@@ -171,4 +140,35 @@ export function test_soft_body_wind_gust(): void {
     still.velocities.every((value: number): boolean => Object.is(value, 0)),
     true,
   );
+}
+
+/** A weightless two-particle strip pushed only by the declared draught. */
+function breeze(props: {
+  direction: IAutoMovieVector3;
+  acceleration: number;
+  gustAcceleration: number;
+  gustHz: number;
+}): IAutoMovieSoftBodyDomain {
+  return softPanel({
+    columns: 1,
+    rows: 2,
+    overrides: {
+      id: "streamer",
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: { x: 0, y: 0, z: 0 },
+        drag: 0,
+        iterations: 2,
+        stiffness: { structural: 1, shear: 1, bend: 1 },
+        referenceSpeed: 4,
+        maxSteps: 256,
+      },
+      wind: {
+        direction: props.direction,
+        acceleration: props.acceleration,
+        gustAcceleration: props.gustAcceleration,
+        gustHz: props.gustHz,
+      },
+    },
+  });
 }

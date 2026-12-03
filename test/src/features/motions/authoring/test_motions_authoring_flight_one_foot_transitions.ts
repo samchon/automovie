@@ -1,4 +1,9 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidSocket,
   IAutoMovieMotionHumanActionContext,
@@ -34,36 +39,71 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_flight_one_foot_transitions(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const joints: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const { bone, flexion, abduction, twist } of standing.entry.pose.joints)
     joints[bone] = [flexion ?? 0, abduction ?? 0, twist ?? 0];
   joints.leftUpperLeg = [30, 0, 0];
   joints.leftLowerLeg = [75, 0, 0];
-  const posture: IAutoMovieMotionHumanPosture = { ...standing.entry.posture, joints, limbs: {} };
+  const posture: IAutoMovieMotionHumanPosture = {
+    ...standing.entry.posture,
+    joints,
+    limbs: {},
+  };
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const entered: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(posture));
+  const entered: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    display(posture),
+  );
   const sole: IAutoMovieVector3 = site(entered, "soleRight");
   const ball: IAutoMovieVector3 = site(entered, "ballRight");
 
-  const bound: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture,
-    supports: [{ kind: "plant", part: "rightFoot", support: { kind: "ground", height: sole.y } }],
-  });
+  const bound: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      supports: [
+        {
+          kind: "plant",
+          part: "rightFoot",
+          support: { kind: "ground", height: sole.y },
+        },
+      ],
+    },
+  );
   const context: IAutoMovieMotionHumanActionContext = {
     ...bound,
     entry: {
       ...bound.entry,
-      feet: { ...bound.entry.feet, left: { ...bound.entry.feet.left, planted: false } },
+      feet: {
+        ...bound.entry.feet,
+        left: { ...bound.entry.feet.left, planted: false },
+      },
     },
   };
-  const phases = AutoMovieMotionHumanPhases.sequence(context, { phases: [
-    { name: "push", length: 0.4, fixed: true, event: false },
-    { name: "flight", length: 0.2, fixed: true, event: false },
-  ] });
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "push", length: 0.4, fixed: true, event: false },
+      { name: "flight", length: 0.2, fixed: true, event: false },
+    ],
+  });
   const departure: IAutoMovieVector3 = { x: 0, y: 0.55, z: 0.08 };
-  const push = { phases, start: "start", time: "flight", feet: "right", velocity: departure, depth: 36, arms: false } as const;
-  const launched: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.takeoff(context, push);
+  const push = {
+    phases,
+    start: "start",
+    time: "flight",
+    feet: "right",
+    velocity: departure,
+    depth: 36,
+    arms: false,
+  } as const;
+  const launched: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.takeoff(
+    context,
+    push,
+  );
   const coast: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.arc(
     AutoMovieMotionHumanAuthoring.over(context, [launched]),
     { phases, start: "flight", end: "end", gravity: 0, velocity: departure },
@@ -74,15 +114,22 @@ export async function test_motions_authoring_flight_one_foot_transitions(): Prom
   const bearing: IAutoMovieResolvedBones = at(launchRead, release / 4);
   const rolling: IAutoMovieResolvedBones = at(launchRead, 3 * release / 4);
   const nearRelease: IAutoMovieResolvedBones = at(launchRead, release - dt);
-  TestValidator.equals("only the right foot bears and releases", {
-    windows: launched.contacts.map(({ part, kind }) => [part, kind]),
-    events: launched.events.map(({ name, time }) => [name, time]),
-    end: launched.ends?.kind,
-  }, {
-    windows: [["rightFoot", "plant"], ["rightFoot", "pivot"]],
-    events: [["takeoff", release]],
-    end: "airborne",
-  });
+  TestValidator.equals(
+    "only the right foot bears and releases",
+    {
+      windows: launched.contacts.map(({ part, kind }) => [part, kind]),
+      events: launched.events.map(({ name, time }) => [name, time]),
+      end: launched.ends?.kind,
+    },
+    {
+      windows: [
+        ["rightFoot", "plant"],
+        ["rightFoot", "pivot"],
+      ],
+      events: [["takeoff", release]],
+      end: "airborne",
+    },
+  );
   TestValidator.predicate("the right sole then its ball holds and the left foot clears", (
     vclose(site(bearing, "soleRight"), sole, AutoMovieEngineFilmTolerance.SITE) &&
     vclose(site(rolling, "ballRight"), ball, AutoMovieEngineFilmTolerance.SITE) &&
@@ -114,28 +161,60 @@ export async function test_motions_authoring_flight_one_foot_transitions(): Prom
   )?.axis, "feet");
 
   const incoming: IAutoMovieVector3 = { x: 0, y: -1.1, z: 0.08 };
-  const falling: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
-    posture, velocity: incoming, base: { kind: "airborne" }, supports: [],
+  const falling: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture,
+      velocity: incoming,
+      base: { kind: "airborne" },
+      supports: [],
+    },
+  );
+  const landingPhases = AutoMovieMotionHumanPhases.sequence(falling, {
+    phases: [{ name: "recover", length: 0.85, fixed: true, event: false }],
   });
-  const landingPhases = AutoMovieMotionHumanPhases.sequence(falling, { phases: [
-    { name: "recover", length: 0.85, fixed: true, event: false },
-  ] });
   const target = {
     type: "world",
-    transform: { position: sole, rotation: entered[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation },
+    transform: {
+      position: sole,
+      rotation: entered[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation,
+    },
   } as const;
-  const touch = { phases: landingPhases, time: "start", end: "end", feet: "right", depth: 36, target: { right: target } } as const;
-  const landed: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.land(falling, touch);
+  const touch = {
+    phases: landingPhases,
+    time: "start",
+    end: "end",
+    feet: "right",
+    depth: 36,
+    target: { right: target },
+  } as const;
+  const landed: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.land(
+    falling,
+    touch,
+  );
   const landingRead = prepareRead(falling, landingPhases, landed);
-  TestValidator.equals("only the right foot plants from touchdown through recovery", {
-    windows: landed.contacts.map(({ part, kind, start, end }) => [part, kind, start, end]),
-    events: landed.events.map(({ name, time }) => [name, time]),
-    end: landed.ends?.kind,
-  }, {
-    windows: [["rightFoot", "plant", 0, 1]],
-    events: [["touchdown", 0], ["stood", landingPhases.end]],
-    end: "standing",
-  });
+  TestValidator.equals(
+    "only the right foot plants from touchdown through recovery",
+    {
+      windows: landed.contacts.map(({ part, kind, start, end }) => [
+        part,
+        kind,
+        start,
+        end,
+      ]),
+      events: landed.events.map(({ name, time }) => [name, time]),
+      end: landed.ends?.kind,
+    },
+    {
+      windows: [["rightFoot", "plant", 0, 1]],
+      events: [
+        ["touchdown", 0],
+        ["stood", landingPhases.end],
+      ],
+      end: "standing",
+    },
+  );
   const absorbed: IAutoMovieResolvedBones = at(landingRead, 0.14);
   const settled: IAutoMovieResolvedBones = at(landingRead, landingPhases.end);
   TestValidator.predicate("landing retains the incoming rate, fixes its sole and stops", (
@@ -162,12 +241,17 @@ export async function test_motions_authoring_flight_one_foot_transitions(): Prom
   function site(bones: IAutoMovieResolvedBones, socket: AutoMovieHumanoidSocket): IAutoMovieVector3 {
     const frame = body.surfaces.sockets[socket];
     const bone = bones[AutoMovieEngineBoneIndex[frame.bone]]!;
-    return AutoMovieEngineVector3.add(bone.worldPosition, AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.point));
+    return AutoMovieEngineVector3.add(
+      bone.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.point),
+    );
   }
 
   function toeRotation(bones: IAutoMovieResolvedBones): IAutoMovieQuaternion {
     return AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(bones[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation),
+      AutoMovieEngineQuaternion.inverse(
+        bones[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation,
+      ),
       bones[AutoMovieEngineBoneIndex.rightToes]!.worldRotation,
     );
   }
@@ -179,9 +263,18 @@ function prepareRead<Instant extends string>(
   base: IAutoMovieMotionHumanPreparedPart,
   parts: readonly IAutoMovieMotionHumanPreparedPart[] = [],
 ): (time: number) => IAutoMovieMotionHumanPosture {
-  const action = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts });
+  const action = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts,
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, action);
-  return (time: number): IAutoMovieMotionHumanPosture => read(time, [], undefined, context.entry.posture);
+  return (time: number): IAutoMovieMotionHumanPosture => read(
+    time,
+    [],
+    undefined,
+    context.entry.posture,
+  );
 }
 
 function rate(
@@ -189,5 +282,8 @@ function rate(
   start: number,
   end: number,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(read(end).root, read(start).root), 1 / (end - start));
+  return AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.subtract(read(end).root, read(start).root),
+    1 / (end - start),
+  );
 }

@@ -41,10 +41,17 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
   });
   function joint(bone: AutoMovieHumanoidBone, angle: number, blend: "replace" | "add", weight = 1) {
     return preparedMotion.part({
-      tracks: [{
-        type: "joint", bone, blend, start: 0, end: 2,
-        angles: preparedCurve.held(angle, 0, 0), weight: preparedCurve.held(weight),
-      }],
+      tracks: [
+        {
+          type: "joint",
+          bone,
+          blend,
+          start: 0,
+          end: 2,
+          angles: preparedCurve.held(angle, 0, 0),
+          weight: preparedCurve.held(weight),
+        },
+      ],
     });
   }
   const base = joint("neck", 20, "replace");
@@ -52,10 +59,16 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
   const add = joint("neck", 10, "add");
   const elbow = joint("leftLowerArm", 15, "replace");
   function sample(parts: IAutoMovieMotionHumanPreparedPart[]) {
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts,
+    });
     return AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(1, []);
   }
-  const neck = (parts: IAutoMovieMotionHumanPreparedPart[]) => sample(parts).joints.neck![0];
+  const neck = (parts: IAutoMovieMotionHumanPreparedPart[]) => sample(
+    parts,
+  ).joints.neck![0];
   TestValidator.predicate(
     "same-joint tracks retain their list order",
     nclose(neck([replace, add]), 35, 1e-9) && nclose(neck([add, replace]), 30, 1e-9),
@@ -68,38 +81,85 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
       nclose(left.joints.leftLowerArm![0], 15) && nclose(right.joints.leftLowerArm![0], 15),
   );
   const plant: IAutoMovieMotionHumanPreparedContact = {
-    part: "leftFoot", kind: "plant", start: 0, end: 1, support: { kind: "ground" },
+    part: "leftFoot",
+    kind: "plant",
+    start: 0,
+    end: 1,
+    support: { kind: "ground" },
   };
   const seat: IAutoMovieMotionHumanPreparedContact = {
-    part: "seat", kind: "seat", start: 0, end: 1, support: { kind: "ground" },
+    part: "seat",
+    kind: "seat",
+    start: 0,
+    end: 1,
+    support: { kind: "ground" },
   };
   const grip: IAutoMovieMotionHumanPreparedContact = {
-    part: "leftHand", kind: "grip", start: 0, end: 1, support: { kind: "prop", subject: "cup" },
+    part: "leftHand",
+    kind: "grip",
+    start: 0,
+    end: 1,
+    support: { kind: "prop", subject: "cup" },
   };
   const contacts = [plant, seat, grip];
   const travelling = preparedMotion.part({
     contacts,
-    events: [{ name: "act", time: 0 }, { name: "leftHeelStrike1", time: 1 }],
+    events: [
+      { name: "act", time: 0 },
+      { name: "leftHeelStrike1", time: 1 },
+    ],
   });
   const snapshot = JSON.stringify(travelling);
   const driven = preparedMotion.part({
-    tracks: [{
-      type: "posture", name: "lift", slot: 0, over: true, start: 0.5, end: 1,
-      channels: ["leftLeg", "leftArm"], driven: ["leftLeg", "leftArm"], read: () => context.entry.posture,
-    }],
+    tracks: [
+      {
+        type: "posture",
+        name: "lift",
+        slot: 0,
+        over: true,
+        start: 0.5,
+        end: 1,
+        channels: ["leftLeg", "leftArm"],
+        driven: ["leftLeg", "leftArm"],
+        read: () => context.entry.posture,
+      },
+    ],
   });
   const composed = AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base: travelling, parts: [driven], yields: ["leftArm"], decisive: "leftHeelStrike1",
+    phases,
+    base: travelling,
+    parts: [driven],
+    yields: ["leftArm"],
+    decisive: "leftHeelStrike1",
   });
-  TestValidator.equals("the planted foot is released only while driven", composed.contacts, [
-    { ...plant, end: 0.25 }, { ...plant, start: 0.5 }, seat, grip,
+  TestValidator.equals(
+    "the planted foot is released only while driven",
+    composed.contacts,
+    [{ ...plant, end: 0.25 }, { ...plant, start: 0.5 }, seat, grip],
+  );
+  TestValidator.equals(
+    "preparation preserves the base",
+    JSON.stringify(travelling),
+    snapshot,
+  );
+  TestValidator.equals(
+    "the phase event and base heel strike occur once each",
+    composed.events,
+    [
+      { name: "act", time: 0 },
+      { name: "leftHeelStrike1", time: 1 },
+    ],
+  );
+  TestValidator.equals(
+    "the base event is decisive",
+    composed.decisive,
+    "leftHeelStrike1",
+  );
+  TestValidator.equals("the explicit yield is retained", composed.yields, [
+    "leftArm",
   ]);
-  TestValidator.equals("preparation preserves the base", JSON.stringify(travelling), snapshot);
-  TestValidator.equals("the phase event and base heel strike occur once each", composed.events, [
-    { name: "act", time: 0 }, { name: "leftHeelStrike1", time: 1 },
-  ]);
-  TestValidator.equals("the base event is decisive", composed.decisive, "leftHeelStrike1");
-  TestValidator.equals("the explicit yield is retained", composed.yields, ["leftArm"]);
-  TestValidator.predicate("a motion without a yield leaves it absent",
-    AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] }).yields === undefined);
+  TestValidator.predicate(
+    "a motion without a yield leaves it absent",
+    AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] }).yields === undefined,
+  );
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -12,16 +15,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanDrinkingArmNearer } from "./prepareHumanDrinkingArmNearer";
+import { HUMAN_TOUCH_DRINK_LEAN } from "./HUMAN_TOUCH_DRINK_LEAN";
+import { HUMAN_TOUCH_DRINK_LEAN_STEP } from "./HUMAN_TOUCH_DRINK_LEAN_STEP";
 import { humanDrinkingArmRefused } from "./humanDrinkingArmRefused";
+import { humanDrinkingLeanMisses } from "./humanDrinkingLeanMisses";
+import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";
+import { prepareHumanDrinkingArmNearer } from "./prepareHumanDrinkingArmNearer";
 import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 import { prepareHumanDrinkingLeanLeast } from "./prepareHumanDrinkingLeanLeast";
-import { humanDrinkingLeanMisses } from "./humanDrinkingLeanMisses";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 import { prepareHumanTouchUprightTip } from "./prepareHumanTouchUprightTip";
-import { HUMAN_TOUCH_DRINK_LEAN_STEP } from "./HUMAN_TOUCH_DRINK_LEAN_STEP";
-import { HUMAN_TOUCH_DRINK_LEAN } from "./HUMAN_TOUCH_DRINK_LEAN";
-import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";
 
 /*
  * The least lean toward the face at which a vessel the hand holds by a kept

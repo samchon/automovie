@@ -1,4 +1,5 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+
 import type { IWalkDescentPlan } from "./IWalkDescentPlan";
 import { WALK_DESCENT_START } from "./WALK_DESCENT_START";
 

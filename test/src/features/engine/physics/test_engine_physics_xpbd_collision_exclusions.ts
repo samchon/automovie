@@ -17,9 +17,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 
-/** Twelve fixed steps. */
-const DURATION: number = 0.1;
-
 /**
  * Declared overlapping pivot neighbours exert no spurious self-contact impulse.
  *
@@ -147,6 +144,9 @@ export async function test_engine_physics_xpbd_collision_exclusions(): Promise<v
     firstDifference === -1,
   );
 }
+
+/** Twelve fixed steps. */
+const DURATION: number = 0.1;
 
 /**
  * Check the world's pair filter against explicit scope on real colliders, in

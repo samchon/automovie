@@ -1,9 +1,9 @@
 import { AutoMovieEngineEffect } from "@automovie/engine";
 import {
+  IAutoMovieFilmTimelineSegment,
   type IAutoMovieCompiledEffect,
   type IAutoMovieEffectSample,
   type IAutoMovieFilmEffectClock,
-  IAutoMovieFilmTimelineSegment,
   type IAutoMovieShotEffectFilmInterval,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -12,25 +12,6 @@ import { filmEffectRefusal } from "../../internal/filmEffectRefusal";
 import { filmEffectWorld } from "../../internal/filmEffectWorld";
 import { nclose } from "../../internal/nclose";
 import { shotContractFixture } from "../../internal/shotContractFixture";
-
-function segment(
-  shot: string,
-  sourceInFrame: number,
-  sourceOutFrame: number,
-  startFrame: number,
-): IAutoMovieFilmTimelineSegment {
-  return {
-    shot,
-    sourceInFrame,
-    sourceOutFrame,
-    startFrame,
-    endFrame: startFrame + sourceOutFrame - sourceInFrame,
-    headHandleFrames: 0,
-    tailHandleFrames: 0,
-    transitionIn: { kind: "cut" },
-    transitionOut: { kind: "cut" },
-  };
-}
 
 /**
  * Shot intervals and review seconds map through rational film frame boundaries.
@@ -77,7 +58,10 @@ export function test_engine_film_effect_shot_frame_projection(): void {
       timeline: clock,
       shots: [
         { id: "s1", effects: [effect("c1", 0.5, 1.25)] },
-        { id: "s2", effects: [effect("c2", 0, 0.25, "gate"), effect("c3", 1, 2)] },
+        {
+          id: "s2",
+          effects: [effect("c2", 0, 0.25, "gate"), effect("c3", 1, 2)],
+        },
       ],
     }),
     [
@@ -248,4 +232,23 @@ export function test_engine_film_effect_shot_frame_projection(): void {
     "the first owned frame samples the opening burst at the authored start",
     nclose(samples[1]!.time, 0.04) && samples[1]!.particles.length === 2,
   );
+}
+
+function segment(
+  shot: string,
+  sourceInFrame: number,
+  sourceOutFrame: number,
+  startFrame: number,
+): IAutoMovieFilmTimelineSegment {
+  return {
+    shot,
+    sourceInFrame,
+    sourceOutFrame,
+    startFrame,
+    endFrame: startFrame + sourceOutFrame - sourceInFrame,
+    headHandleFrames: 0,
+    tailHandleFrames: 0,
+    transitionIn: { kind: "cut" },
+    transitionOut: { kind: "cut" },
+  };
 }

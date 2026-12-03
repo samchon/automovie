@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -18,6 +17,7 @@ import type {
 import { HUMAN_GRIP_CLOSING } from "../../compose/internal/HUMAN_GRIP_CLOSING";
 import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 
 /*

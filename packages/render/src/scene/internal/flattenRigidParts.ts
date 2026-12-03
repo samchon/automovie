@@ -155,9 +155,12 @@ export function flattenRigidParts(
       ),
     );
   } catch (error) {
-    AutoMovieRenderSceneResource.reportRetirement([(): void => merged!.dispose()], {
-      error,
-    });
+    AutoMovieRenderSceneResource.reportRetirement(
+      [(): void => merged!.dispose()],
+      {
+        error,
+      },
+    );
     throw error;
   }
   return { geometry: merged!, materials };

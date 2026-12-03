@@ -10,26 +10,26 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "./HUMAN_PERFORMANCE_PROP_FLIGHT";
+import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "./HUMAN_PERFORMANCE_PROP_MATERIAL";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "./HUMAN_PERFORMANCE_PROP_MATERIAL";
+import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import type { HumanPropCatchHands } from "./HumanPropCatchHands";
+import { HumanPropFlight } from "./HumanPropFlight";
+import type { IHumanPerformancePropFlightReader } from "./IHumanPerformancePropFlightReader";
 import type {
   IHumanPerformancePropMaterialReader,
 } from "./IHumanPerformancePropMaterialReader";
 import type { IHumanPerformancePropSnapshot } from "./IHumanPerformancePropSnapshot";
+import { findHumanProp } from "./findHumanProp";
 import {
   prepareHumanPerformancePropSnapshot,
 } from "./prepareHumanPerformancePropSnapshot";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { refuseHumanMissing } from "./refuseHumanMissing";
 import { prepareHumanPerformanceRest } from "./prepareHumanPerformanceRest";
 import { prepareHumanPropSites } from "./prepareHumanPropSites";
-import type { HumanPropCatchHands } from "./HumanPropCatchHands";
-import { HumanPropFlight } from "./HumanPropFlight";
-import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "./HUMAN_PERFORMANCE_PROP_FLIGHT";
-import type { IHumanPerformancePropFlightReader } from "./IHumanPerformancePropFlightReader";
 import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
-import { findHumanProp } from "./findHumanProp";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
  * The reader of a prop a placed action's context gives

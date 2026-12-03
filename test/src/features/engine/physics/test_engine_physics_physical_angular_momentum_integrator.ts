@@ -2,12 +2,6 @@ import { AutoMovieEnginePhysicalAngularMomentumIntegrator } from "@automovie/eng
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * The rounding of a few double operations on integrals of order a millimetre:
- * half an ulp of 1e-3 is about 1e-19, so a short chain stays under 1e-15.
- */
-const INTEGRAL_ROUNDING: number = 1e-15;
-
-/**
  * The smart integrator acts only while the body is stuck, as IHMC's
  * `AngularMomentumIntegrator.update` l.55-88 does: a plan moving faster than
  * the 0.06 m/s threshold clears it; a centre of mass slower than the threshold
@@ -161,3 +155,9 @@ export function test_engine_physics_physical_angular_momentum_integrator(): void
     integral: { x: 0, y: 0 },
   });
 }
+
+/**
+ * The rounding of a few double operations on integrals of order a millimetre:
+ * half an ulp of 1e-3 is about 1e-19, so a short chain stays under 1e-15.
+ */
+const INTEGRAL_ROUNDING: number = 1e-15;

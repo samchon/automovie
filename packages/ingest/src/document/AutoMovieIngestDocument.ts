@@ -25,9 +25,9 @@ import type {
   vec4,
 } from "@gltf-transform/core";
 
-import { accessorValues } from "./internal/accessorValues";
 import { composeLocalTransform } from "../internal/composeLocalTransform";
 import { humanoidBoneOfName } from "../internal/humanoidBoneOfName";
+import { accessorValues } from "./internal/accessorValues";
 
 /*
  * Components per keyframe for each fixed-width path; `weights` varies.

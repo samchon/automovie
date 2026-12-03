@@ -102,15 +102,23 @@ export namespace vehicleRiderFixture {
       const shoulder: IAutoMovieVector3 =
         bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, {
-        x: 0, y: -0.22, z: 0.31,
+        x: 0,
+        y: -0.22,
+        z: 0.31,
       });
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre, bar);
+      const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        centre,
+        bar,
+      );
       const prop = AutoMovieMotionHumanObject.prop(side, rail, { at, yaw: 0 });
       return {
         ...prop,
         motion: (film: number): IAutoMovieRigidTransform => ({
           ...prop.frame,
-          position: { ...prop.frame.position, z: prop.frame.position.z + SPEED * (film - OFFSET) },
+          position: {
+            ...prop.frame.position,
+            z: prop.frame.position.z + SPEED * (film - OFFSET),
+          },
         }),
       };
     }
@@ -135,12 +143,18 @@ export namespace vehicleRiderFixture {
     plan: IAutoMovieMotionHumanPrepared,
   ): (t: number) => IAutoMovieMotionHumanPosture {
     const inputs = plan.inputs.map(({ target, delay }) =>
-      AutoMovieMotionHumanFrame.prepareSample(
-        context, { target, ...(delay === undefined ? {} : { delay }) },
-      ),
+      AutoMovieMotionHumanFrame.prepareSample(context, {
+        target,
+        ...(delay === undefined ? {} : { delay }),
+      }),
     );
     const read = AutoMovieMotionHumanEvaluator.prepareRead(context.body, plan);
     return (t: number): IAutoMovieMotionHumanPosture =>
-      read(t, inputs.map((input) => input(t)), undefined, context.entry.posture);
+      read(
+        t,
+        inputs.map((input) => input(t)),
+        undefined,
+        context.entry.posture,
+      );
   }
 }

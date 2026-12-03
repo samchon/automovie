@@ -34,8 +34,10 @@ export namespace AutoMovieMotionHumanMovingSupport {
   }
 
   /** Standing transfer with one planned destination per foot. */
-  export interface ITransfer
-    extends Pick<IAutoMovieMotionHumanStep.IBoard, "onto" | "lead" | "hands"> {
+  export interface ITransfer extends Pick<
+    IAutoMovieMotionHumanStep.IBoard,
+    "onto" | "lead" | "hands"
+  > {
     /** Seconds from the first lift to the leading foot's landing. */
     approach: number;
 

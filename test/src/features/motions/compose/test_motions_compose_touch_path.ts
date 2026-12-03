@@ -4,15 +4,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanTouchPathReach } from "../../../../../packages/motions/src/compose/internal/prepareHumanTouchPathReach";
-import { prepareLayHumanTouchPath } from "../../../../../packages/motions/src/compose/internal/prepareLayHumanTouchPath";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanTouchPathReach } from "../../../../../packages/motions/src/compose/internal/prepareHumanTouchPathReach";
+import { prepareLayHumanTouchPath } from "../../../../../packages/motions/src/compose/internal/prepareLayHumanTouchPath";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
-
-/** Rounding of a normalization, unit vectors. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `AutoMovieMotionHumanTouchPath` gives the direction a touching hand lies: a
@@ -64,11 +61,7 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "laid across the region's normal",
     vclose(
-      lay(posture,
-        place,
-        normal,
-        fallback,
-      ),
+      lay(posture, place, normal, fallback),
       AutoMovieEngineVector3.normalize({ x: 0.2, y: 0.1, z: 0 }),
       ROUNDING,
     ),
@@ -78,7 +71,8 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "the fallback along the normal",
     vclose(
-      lay(posture,
+      lay(
+        posture,
         AutoMovieEngineVector3.add(elbow, { x: 0, y: 0, z: 0.3 }),
         normal,
         fallback,
@@ -106,3 +100,6 @@ export async function test_motions_compose_touch_path(): Promise<void> {
       ),
   );
 }
+
+/** Rounding of a normalization, unit vectors. */
+const ROUNDING: number = 1e-12;

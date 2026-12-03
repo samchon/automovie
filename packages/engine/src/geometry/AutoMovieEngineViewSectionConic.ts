@@ -8,9 +8,9 @@ import type {
 
 import { AutoMovieEngineConicArc } from "./AutoMovieEngineConicArc";
 import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
+import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparation";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
 import { gaussLegendre8 } from "./internal/gaussLegendre8";
-import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparation";
 
 /**
  * Prepares, measures and diagnoses the actual conic/G2 source without replacing

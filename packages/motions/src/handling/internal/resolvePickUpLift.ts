@@ -36,7 +36,12 @@ export function resolvePickUpLift(
   const height: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" });
   return {
-    height: AutoMovieMotionHumanRefusal.Bound.least("lift", height.value, 0, "m"),
+    height: AutoMovieMotionHumanRefusal.Bound.least(
+      "lift",
+      height.value,
+      0,
+      "m",
+    ),
     defaults: [height.use],
   };
 }

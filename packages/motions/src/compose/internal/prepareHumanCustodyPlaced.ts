@@ -14,42 +14,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanCustodyWorn } from "./IHumanCustodyWorn";
 
 /*
- * The wearer and bone a worn prop rides: a link or a point along a link
- * names its bone, a site names a touch region, whose bone the wearer's body
- * surfaces give.
- *
- * Throws an `affordance` refusal on `target.on` when the region is not one
- * of the wearer's body regions.
- */
-function humanCustodyWorn(
-  context: IAutoMovieMotionHumanActionContext,
-  destination: IAutoMovieMotionHumanCustodyWear,
-): IHumanCustodyWorn {
-  const wearer: string = destination.on.entity ?? context.subject;
-  const body: IAutoMovieMotionHumanBody =
-    wearer === context.subject
-      ? context.body
-      : context.performer(wearer).body;
-  if (destination.on.type === "link" || destination.on.type === "segment")
-    return { wearer, bone: destination.on.link as AutoMovieHumanoidBone };
-  const regions: IAutoMovieMotionHumanBody["surfaces"]["regions"] =
-    body.surfaces.regions;
-  const region: AutoMovieHumanoidRegion = destination.on
-    .site as AutoMovieHumanoidRegion;
-  const found: { bone: AutoMovieHumanoidBone } | undefined = regions[region];
-  if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "target.on",
-      value: destination.on.site,
-      feasible: { kind: "alternatives", values: Object.keys(regions) },
-      reason: `${wearer} has no body region named ${destination.on.site} to wear the prop on`,
-      fix: "wear the prop on one of the wearer's body regions, or on a bone with a link",
-    });
-  return { wearer, bone: found.bone };
-}
-
-/*
  * The records a placement leaves from the ratio it lands at: a wear on its
  * bone (with its tie), a mount on its socket; a rest leaves the prop where it
  * was laid, so it leaves none.
@@ -96,6 +60,40 @@ export function prepareHumanCustodyPlaced(
         ],
       });
   }
+}
+
+/*
+ * The wearer and bone a worn prop rides: a link or a point along a link
+ * names its bone, a site names a touch region, whose bone the wearer's body
+ * surfaces give.
+ *
+ * Throws an `affordance` refusal on `target.on` when the region is not one
+ * of the wearer's body regions.
+ */
+function humanCustodyWorn(
+  context: IAutoMovieMotionHumanActionContext,
+  destination: IAutoMovieMotionHumanCustodyWear,
+): IHumanCustodyWorn {
+  const wearer: string = destination.on.entity ?? context.subject;
+  const body: IAutoMovieMotionHumanBody =
+    wearer === context.subject ? context.body : context.performer(wearer).body;
+  if (destination.on.type === "link" || destination.on.type === "segment")
+    return { wearer, bone: destination.on.link as AutoMovieHumanoidBone };
+  const regions: IAutoMovieMotionHumanBody["surfaces"]["regions"] =
+    body.surfaces.regions;
+  const region: AutoMovieHumanoidRegion = destination.on
+    .site as AutoMovieHumanoidRegion;
+  const found: { bone: AutoMovieHumanoidBone } | undefined = regions[region];
+  if (found === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "target.on",
+      value: destination.on.site,
+      feasible: { kind: "alternatives", values: Object.keys(regions) },
+      reason: `${wearer} has no body region named ${destination.on.site} to wear the prop on`,
+      fix: "wear the prop on one of the wearer's body regions, or on a bone with a link",
+    });
+  return { wearer, bone: found.bone };
 }
 
 /*

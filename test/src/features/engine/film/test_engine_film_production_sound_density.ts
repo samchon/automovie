@@ -17,6 +17,123 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 import { shotContractFixture } from "../../internal/shotContractFixture";
 
+/**
+ * Count scaling and the adopted uniform-box spread model affect planned and
+ * mixed sound.
+ *
+ * Before this, a subject that was a unit contributed exactly one emitter no
+ * matter its member count, level was a fixed constant times distance
+ * attenuation, and several subjects were averaged into one arithmetic centroid.
+ * Three people and a hundred thousand were therefore acoustically identical,
+ * and an event naming one hero plus the army behind him emitted from the empty
+ * midpoint between them.
+ *
+ * The planner adopts square-root member scaling and a uniform-box variance for
+ * each compiled bound. The parallel-axis formula gives the listener-distance
+ * term for that approximation; it does not measure discrete member variance or
+ * empirical acoustics.
+ *
+ * Scenarios (listener at (0, 1, 0), both units centered on (0, 0, -30)):
+ *
+ * 1. `memberCount` is the unit's real count, and `densityGain` is exactly its
+ *    square root, for a node (one, no size), a formation, and an instance set.
+ * 2. A unit has a size: `spreadRadiusMeters` is the RMS radius of the uniform box
+ *    the compiled bounds describe, and `attenuation` is taken at
+ *    `hypot(distance, spread)`, not at the centroid alone, which is strictly
+ *    less than the centroid-only gain the mixer used to apply.
+ * 3. The controlled pair: two units in the same footprint at the same distance,
+ *    64x apart in count, have an 8x planned gain within 1e-12 and PCM amplitude
+ *    ratio within 1e-4, the square-root count model with Float32 mix rounding.
+ * 4. Several subjects combine by member count, not by subject count: one figure
+ *    standing 20 m across and 20 m in front of a hundred-strong crowd emits
+ *    from `(20/101, -3010/101)`. The subject-count mean `(10, -20)` would place
+ *    it roughly ten metres from that weighted centre on either axis.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios state the adopted box and count model, the controlled count ratio, and the separately derived emitter centroid.
+ * @evidence contracts/development/testing.md#behavioral-verification The test passes authored formations, instances and a node through planning. It observes count, spread, attenuation and emitter position, then mixes controlled events and compares their actual sample levels.
+ * @evidence contracts/development/testing.md#independent-expectations Equal placement and footprint cancel distance in the controlled pair. Sixty-four times the source count gives eight times the model's amplitude. Uniform-box variance supplies the RMS term, and weighting a hero at (20, -10) and 100 members at (0, -30) gives x = 20/101 and z = -3010/101.
+ */
+export function test_engine_film_production_sound_density(): void {
+  const plan: IAutoMovieProductionSoundPlan =
+    AutoMovieEngineSound.deriveProductionSoundPlan({
+      timeline: timeline(),
+      contracts: new Map([["density-shot", contract()]]),
+      compiled: new Map([["density-shot", compiled()]]),
+    });
+  const small: IAutoMovieProductionSoundEvent = eventOf(plan, "small");
+  const large: IAutoMovieProductionSoundEvent = eventOf(plan, "large");
+  const mixed: IAutoMovieProductionSoundEvent = eventOf(plan, "mixed");
+
+  // 1. every event counts its real members and gains by their square root.
+  TestValidator.predicate(
+    "member counts are the units' own, and density gain is their square root",
+    small.memberCount === SMALL_COUNT &&
+      large.memberCount === LARGE_COUNT &&
+      mixed.memberCount === CROWD_COUNT + 1 &&
+      plan.events.every((event: IAutoMovieProductionSoundEvent): boolean =>
+        nclose(event.densityGain, Math.sqrt(event.memberCount), 1e-12),
+      ),
+  );
+
+  // 2. a unit has a size, and the size is what the listener is really far from.
+  const boxRadius: number = HALF_WIDTH / Math.sqrt(3);
+  TestValidator.predicate(
+    "spread is the box's RMS radius and attenuation is taken at the RMS distance",
+    nclose(small.spreadRadiusMeters, boxRadius, 1e-9) &&
+      nclose(large.spreadRadiusMeters, boxRadius, 1e-9) &&
+      plan.events.every((event: IAutoMovieProductionSoundEvent): boolean =>
+        nclose(
+          event.attenuation,
+          1 /
+            (1 +
+              0.08 *
+                (event.distanceMeters * event.distanceMeters +
+                  event.spreadRadiusMeters * event.spreadRadiusMeters)),
+          1e-12,
+        ),
+      ) &&
+      small.attenuation <
+        1 / (1 + 0.08 * small.distanceMeters * small.distanceMeters),
+  );
+
+  // 3. the controlled pair: same footprint, same distance, 64x the members.
+  const rendered: IAutoMovieRenderedProductionSound =
+    AutoMovieEngineSound.renderProductionSound({
+      plan,
+    });
+  /**
+   * Read stereo amplitude at the independently chosen offset after the planned
+   * event frame.
+   */
+  function sampleOf(frame: number): number {
+    return amplitudeAt(
+      rendered.pcm,
+      Math.round((frame / plan.fps) * plan.sampleRate) + 1_000,
+    );
+  }
+  const smallSample: number = sampleOf(small.frame);
+  const largeSample: number = sampleOf(large.frame);
+  TestValidator.predicate(
+    "sixty-four times the members gives the expected eightfold planned and PCM levels",
+    nclose(small.distanceMeters, large.distanceMeters) &&
+      nclose(small.attenuation, large.attenuation) &&
+      nclose(large.densityGain / small.densityGain, 8, 1e-12) &&
+      smallSample > 0 &&
+      largeSample > 0 &&
+      nclose(largeSample / smallSample, 8, 1e-4),
+  );
+
+  // 4. subjects combine by member count, not by subject count.
+  TestValidator.predicate(
+    "a hero beside a crowd emits from the crowd, not from the midpoint",
+    nclose(mixed.emitter.x, 20 / 101, 1e-9) &&
+      mixed.emitter.x < 1 &&
+      // (1 x -10 + 100 x -30) / 101. Weighting by subject instead would put it
+      // at -20, ten metres of empty ground in front of the crowd.
+      nclose(mixed.emitter.z, -3_010 / 101, 1e-9),
+  );
+}
+
 const digest: string =
   "sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
@@ -72,9 +189,9 @@ function unit(
     },
   });
 }
-
 const SMALL_COUNT: number = 4;
 const LARGE_COUNT: number = 256;
+
 const CROWD_COUNT: number = 100;
 
 /** Half the shared footprint: `(4 - 1)/2 * 2.65625 = (256 - 1)/2 * 0.03125`. */
@@ -245,121 +362,4 @@ function eventOf(
 /** Absolute amplitude of one mixed stereo frame, independent of its pan. */
 function amplitudeAt(pcm: Float32Array, frame: number): number {
   return Math.hypot(pcm[frame * 2]!, pcm[frame * 2 + 1]!);
-}
-
-/**
- * Count scaling and the adopted uniform-box spread model affect planned and
- * mixed sound.
- *
- * Before this, a subject that was a unit contributed exactly one emitter no
- * matter its member count, level was a fixed constant times distance
- * attenuation, and several subjects were averaged into one arithmetic centroid.
- * Three people and a hundred thousand were therefore acoustically identical,
- * and an event naming one hero plus the army behind him emitted from the empty
- * midpoint between them.
- *
- * The planner adopts square-root member scaling and a uniform-box variance for
- * each compiled bound. The parallel-axis formula gives the listener-distance
- * term for that approximation; it does not measure discrete member variance or
- * empirical acoustics.
- *
- * Scenarios (listener at (0, 1, 0), both units centered on (0, 0, -30)):
- *
- * 1. `memberCount` is the unit's real count, and `densityGain` is exactly its
- *    square root, for a node (one, no size), a formation, and an instance set.
- * 2. A unit has a size: `spreadRadiusMeters` is the RMS radius of the uniform box
- *    the compiled bounds describe, and `attenuation` is taken at
- *    `hypot(distance, spread)`, not at the centroid alone, which is strictly
- *    less than the centroid-only gain the mixer used to apply.
- * 3. The controlled pair: two units in the same footprint at the same distance,
- *    64x apart in count, have an 8x planned gain within 1e-12 and PCM amplitude
- *    ratio within 1e-4, the square-root count model with Float32 mix rounding.
- * 4. Several subjects combine by member count, not by subject count: one figure
- *    standing 20 m across and 20 m in front of a hundred-strong crowd emits
- *    from `(20/101, -3010/101)`. The subject-count mean `(10, -20)` would place
- *    it roughly ten metres from that weighted centre on either axis.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios state the adopted box and count model, the controlled count ratio, and the separately derived emitter centroid.
- * @evidence contracts/development/testing.md#behavioral-verification The test passes authored formations, instances and a node through planning. It observes count, spread, attenuation and emitter position, then mixes controlled events and compares their actual sample levels.
- * @evidence contracts/development/testing.md#independent-expectations Equal placement and footprint cancel distance in the controlled pair. Sixty-four times the source count gives eight times the model's amplitude. Uniform-box variance supplies the RMS term, and weighting a hero at (20, -10) and 100 members at (0, -30) gives x = 20/101 and z = -3010/101.
- */
-export function test_engine_film_production_sound_density(): void {
-  const plan: IAutoMovieProductionSoundPlan =
-    AutoMovieEngineSound.deriveProductionSoundPlan({
-      timeline: timeline(),
-      contracts: new Map([["density-shot", contract()]]),
-      compiled: new Map([["density-shot", compiled()]]),
-    });
-  const small: IAutoMovieProductionSoundEvent = eventOf(plan, "small");
-  const large: IAutoMovieProductionSoundEvent = eventOf(plan, "large");
-  const mixed: IAutoMovieProductionSoundEvent = eventOf(plan, "mixed");
-
-  // 1. every event counts its real members and gains by their square root.
-  TestValidator.predicate(
-    "member counts are the units' own, and density gain is their square root",
-    small.memberCount === SMALL_COUNT &&
-      large.memberCount === LARGE_COUNT &&
-      mixed.memberCount === CROWD_COUNT + 1 &&
-      plan.events.every((event: IAutoMovieProductionSoundEvent): boolean =>
-        nclose(event.densityGain, Math.sqrt(event.memberCount), 1e-12),
-      ),
-  );
-
-  // 2. a unit has a size, and the size is what the listener is really far from.
-  const boxRadius: number = HALF_WIDTH / Math.sqrt(3);
-  TestValidator.predicate(
-    "spread is the box's RMS radius and attenuation is taken at the RMS distance",
-    nclose(small.spreadRadiusMeters, boxRadius, 1e-9) &&
-      nclose(large.spreadRadiusMeters, boxRadius, 1e-9) &&
-      plan.events.every((event: IAutoMovieProductionSoundEvent): boolean =>
-        nclose(
-          event.attenuation,
-          1 /
-            (1 +
-              0.08 *
-                (event.distanceMeters * event.distanceMeters +
-                  event.spreadRadiusMeters * event.spreadRadiusMeters)),
-          1e-12,
-        ),
-      ) &&
-      small.attenuation <
-        1 / (1 + 0.08 * small.distanceMeters * small.distanceMeters),
-  );
-
-  // 3. the controlled pair: same footprint, same distance, 64x the members.
-  const rendered: IAutoMovieRenderedProductionSound =
-    AutoMovieEngineSound.renderProductionSound({
-      plan,
-    });
-  /**
-   * Read stereo amplitude at the independently chosen offset after the planned
-   * event frame.
-   */
-  function sampleOf(frame: number): number {
-    return amplitudeAt(
-      rendered.pcm,
-      Math.round((frame / plan.fps) * plan.sampleRate) + 1_000,
-    );
-  }
-  const smallSample: number = sampleOf(small.frame);
-  const largeSample: number = sampleOf(large.frame);
-  TestValidator.predicate(
-    "sixty-four times the members gives the expected eightfold planned and PCM levels",
-    nclose(small.distanceMeters, large.distanceMeters) &&
-      nclose(small.attenuation, large.attenuation) &&
-      nclose(large.densityGain / small.densityGain, 8, 1e-12) &&
-      smallSample > 0 &&
-      largeSample > 0 &&
-      nclose(largeSample / smallSample, 8, 1e-4),
-  );
-
-  // 4. subjects combine by member count, not by subject count.
-  TestValidator.predicate(
-    "a hero beside a crowd emits from the crowd, not from the midpoint",
-    nclose(mixed.emitter.x, 20 / 101, 1e-9) &&
-      mixed.emitter.x < 1 &&
-      // (1 x -10 + 100 x -30) / 101. Weighting by subject instead would put it
-      // at -20, ten metres of empty ground in front of the crowd.
-      nclose(mixed.emitter.z, -3_010 / 101, 1e-9),
-  );
 }

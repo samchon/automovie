@@ -17,13 +17,13 @@ import type {
 } from "@automovie/interface";
 
 import { prepareStandStance } from "../../compose/locomotion/prepareStandStance";
+import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
 import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
-import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
 
 /*
  * The per-body model the tangle audit (`AutoMovieMotionHumanAuditTangle`) reads

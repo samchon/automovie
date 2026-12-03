@@ -36,13 +36,19 @@ export namespace AutoMovieHumanBodySurfaceContact {
     event: IAutoMovieHumanBranchEvent,
     emitted: IEmitted,
   ): void {
-    const parent: IAutoMovieLoftChain = AutoMovieHumanBodySurfaceContactData.chain(context, event.parent);
+    const parent: IAutoMovieLoftChain = AutoMovieHumanBodySurfaceContactData.chain(
+      context,
+      event.parent,
+    );
     const parentEnd: "bottom" | "top" =
       event.direction === "down" ? "bottom" : "top";
     const childEnd: "bottom" | "top" =
       event.direction === "down" ? "top" : "bottom";
 
-    const phases: number[] = AutoMovieHumanBodySurfaceContactData.ownPhases(context, parent);
+    const phases: number[] = AutoMovieHumanBodySurfaceContactData.ownPhases(
+      context,
+      parent,
+    );
     const ring: number[] = AutoMovieHumanBodySurfaceContactData.ringVertices(
       context,
       parent,
@@ -69,7 +75,8 @@ export namespace AutoMovieHumanBodySurfaceContact {
       const built: IAutoMovieHumanWebResult = AutoMovieHumanBodyWeb.build({
         mesh: context.mesh,
         coordinates: context.coordinates,
-        chain: (name: string): IAutoMovieLoftChain => AutoMovieHumanBodySurfaceContactData.chain(context, name),
+        chain: (name: string): IAutoMovieLoftChain =>
+          AutoMovieHumanBodySurfaceContactData.chain(context, name),
         index: (name: string): number => context.indices.get(name)!,
         parent,
         down: event.direction === "down",
@@ -90,10 +97,7 @@ export namespace AutoMovieHumanBodySurfaceContact {
       return arcs.length === 1 && arcs[0]!.length === ring.length;
     }
     function span(arcs: number[][], k: number): [number, number] {
-      return [
-      arcs[k]![arcs[k]!.length - 1]!,
-      arcs[(k + 1) % arcs.length]![0]!,
-    ];
+      return [arcs[k]![arcs[k]!.length - 1]!, arcs[(k + 1) % arcs.length]![0]!];
     }
     const spans: Set<string> = new Set(
       children.flatMap((c): string[] =>
@@ -208,5 +212,8 @@ export namespace AutoMovieHumanBodySurfaceContact {
     return out;
   }
 
-  interface IContactChildrenItem { name: string; arcs: number[][] }
+  interface IContactChildrenItem {
+    name: string;
+    arcs: number[][];
+  }
 }

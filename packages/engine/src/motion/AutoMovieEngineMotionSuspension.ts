@@ -99,9 +99,7 @@ export namespace AutoMovieEngineMotionSuspension {
     );
 
     function driveLine(time: number, duration: number): ILine[] {
-      const early: IAutoMovieVector3 = props.acceleration(
-        time + duration / 4,
-      );
+      const early: IAutoMovieVector3 = props.acceleration(time + duration / 4);
       const late: IAutoMovieVector3 = props.acceleration(
         time + (3 * duration) / 4,
       );

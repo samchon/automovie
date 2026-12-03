@@ -90,7 +90,8 @@ export function test_engine_composition_resolve_schedule_index_event(): void {
   );
 
   const alignment = AutoMovieEngineComposition.at("track", step, 0, {
-    event: "beat", index: 3,
+    event: "beat",
+    index: 3,
   });
   const group = AutoMovieEngineComposition.parallel(
     { subject: "reader", capability: "read" },
@@ -111,7 +112,9 @@ export function test_engine_composition_resolve_schedule_index_event(): void {
   const payload = new Error("track unavailable");
   const callback = AutoMovieEngineSchedule.resolveResult(group, {
     ...dependent,
-    instants: () => { throw payload; },
+    instants: () => {
+      throw payload;
+    },
   });
   TestValidator.predicate("demand retains the first callback refusal", !callback.success &&
     callback.type === "callback" && callback.axis === "instants" &&

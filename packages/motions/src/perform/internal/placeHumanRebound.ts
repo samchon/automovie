@@ -15,13 +15,6 @@ import { prepareHumanCustodyReboundBall } from "../../compose/internal/prepareHu
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 
-interface IReboundContact {
-  subject: string;
-  from: number;
-  to: number;
-  shown: IAutoMovieRigidTransform;
-}
-
 /** Fit a planned one-floor rebound between the actual displayed attachments. */
 export function placeHumanRebound(
   self: IAutoMovieMotionHumanPerformanceState,
@@ -35,9 +28,11 @@ export function placeHumanRebound(
   const returned: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(receiver)(aim.grip);
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = launch.sphere;
-  const origin: IAutoMovieVector3 = sphere === undefined ? shown.position
+  const origin: IAutoMovieVector3 = sphere === undefined
+    ? shown.position
     : AutoMovieEngineRigidTransform.preparePoint(shown)(sphere.centre);
-  const destination: IAutoMovieVector3 = sphere === undefined ? returned.position
+  const destination: IAutoMovieVector3 = sphere === undefined
+    ? returned.position
     : AutoMovieEngineRigidTransform.preparePoint(returned)(sphere.centre);
   const velocity: IAutoMovieVector3 | undefined = prepareHumanCustodyRebound(
     aim.floor,
@@ -56,4 +51,11 @@ export function placeHumanRebound(
       fix: "release and receive the prop above the stated level surface",
     });
   return velocity;
+}
+
+interface IReboundContact {
+  subject: string;
+  from: number;
+  to: number;
+  shown: IAutoMovieRigidTransform;
 }

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
+
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { prepareRoutedHumanTravel as prepareRouted } from "./prepareRoutedHumanTravel";
 

@@ -5,17 +5,17 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
-import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
-import { prepareHumanClearanceSubjectsEntity } from "./prepareHumanClearanceSubjectsEntity";
 import {
   type IHumanClearanceObstacleReader,
 } from "./IHumanClearanceObstacleReader";
-import {
-  prepareHumanClearanceSubjectsObstacles,
-} from "./prepareHumanClearanceSubjectsObstacles";
 import type {
   IHumanClearanceSubjectReader,
 } from "./IHumanClearanceSubjectReader";
+import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
+import { prepareHumanClearanceSubjectsEntity } from "./prepareHumanClearanceSubjectsEntity";
+import {
+  prepareHumanClearanceSubjectsObstacles,
+} from "./prepareHumanClearanceSubjectsObstacles";
 
 /*
  * A subject's colliders at a film second, split as the arm planner takes

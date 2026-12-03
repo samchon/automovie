@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeUnits, AutoMovieArchetypeSignPost } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeSignPost,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,

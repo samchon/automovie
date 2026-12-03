@@ -56,7 +56,9 @@ export function test_motions_entity_aquatic_jets_reverse(): void {
   const reverseSpeed: number = Math.tanh(reversePower);
   const reverseStroke: number = Math.log(Math.cosh(reversePower));
   const following: number = reverseSpeed / (1 + reverseSpeed);
-  const lastPower: number = Math.log(Math.cosh(power) + following * Math.sinh(power));
+  const lastPower: number = Math.log(
+    Math.cosh(power) + following * Math.sinh(power),
+  );
   const lastSpeed: number = (following + 0.5) / (1 + following * 0.5);
   const endX: number = props.origin.x + originalStride + brake - reverseStroke -
     Math.log1p(reverseSpeed) - lastPower - Math.log1p(lastSpeed);

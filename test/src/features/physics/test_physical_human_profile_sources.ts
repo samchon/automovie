@@ -349,7 +349,9 @@ export async function test_physical_human_profile_sources(): Promise<void> {
       bone,
       rom,
     );
-    const measure = AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint);
+    const measure = AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(
+      joint,
+    );
     const rotate = AutoMovieEngineKinematics.prepareJointToQuaternion(
       AutoMovieEngineHumanoidJointAxes[bone] ?? AutoMovieEngineDefaultJointAxes,
       AutoMovieEngineHumanoidRestFrame[bone],

@@ -1,14 +1,11 @@
-import { prepareMotionIntervalLinear } from "../../../../../packages/motions/src/compose/internal/prepareMotionIntervalLinear";
-import { prepareMotionIntervalProgress } from "../../../../../packages/motions/src/compose/internal/prepareMotionIntervalProgress";
-import type { IMotionIntervalPrepared } from "../../../../../packages/motions/src/compose/internal/IMotionIntervalPrepared";
-import { prepareMotionClock } from "../../../../../packages/motions/src/compose/internal/prepareMotionClock";
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 
+import type { IMotionIntervalPrepared } from "../../../../../packages/motions/src/compose/internal/IMotionIntervalPrepared";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { prepareMotionClock } from "../../../../../packages/motions/src/compose/internal/prepareMotionClock";
+import { prepareMotionIntervalLinear } from "../../../../../packages/motions/src/compose/internal/prepareMotionIntervalLinear";
+import { prepareMotionIntervalProgress } from "../../../../../packages/motions/src/compose/internal/prepareMotionIntervalProgress";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of one quotient and one quintic, unitless. */
-const ROUNDING: number = 1e-12;
 
 /**
  * `AutoMovieMotionInterval` reads progress over a window: `linear` is the
@@ -67,3 +64,6 @@ export function test_motions_compose_motion_interval(): void {
       nclose(named.progress(1), 0.103515625, ROUNDING),
   );
 }
+
+/** Rounding of one quotient and one quintic, unitless. */
+const ROUNDING: number = 1e-12;

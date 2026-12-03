@@ -26,18 +26,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 import { PianoScoreData } from "./PianoScoreData";
-import { prepareFitPianoScoreContact } from "./prepareFitPianoScoreContact";
 import { pianoScoreEvents } from "./pianoScoreEvents";
 import { pianoScoreHand } from "./pianoScoreHand";
+import { prepareFitPianoScoreContact } from "./prepareFitPianoScoreContact";
 import { preparePianoScoreHand } from "./preparePianoScoreHand";
 import { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
-import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 
 /*
  * Play named keys on a fixed upright piano from a seated base. The authored
@@ -441,8 +441,12 @@ function prepareMovingArm(
       rotation: rotation(transport),
     });
   }
-  const forward = voicings.map((note, i) => prepareTravel(note, voicings[i - 1]));
-  const home = voicings.length > 1 ? prepareTravel(voicings.at(-1)!) : forward[0]!;
+  const forward = voicings.map((note, i) =>
+    prepareTravel(note, voicings[i - 1]),
+  );
+  const home = voicings.length > 1
+    ? prepareTravel(voicings.at(-1)!)
+    : forward[0]!;
   return ({
     index,
     note,
@@ -450,7 +454,9 @@ function prepareMovingArm(
     transport,
   }: pianoScoreHand.ISample): IAutoMovieHumanLimbGoal => {
     if (transport === 1) return note.arm;
-    return (index > 0 && previous === undefined ? home : forward[index]!)(transport);
+    return (index > 0 && previous === undefined ? home : forward[index]!)(
+      transport,
+    );
   };
 }
 

@@ -632,7 +632,9 @@ export namespace AutoMovieRenderCapture {
     }
 
     // The inspection core reads its own keys; passes are its shades.
-    const inspection: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(read);
+    const inspection: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(
+      read,
+    );
     if (given.has("passes") && given.has("shade"))
       throw new Error("Capture passes and shade name one thing; give only one");
     const passes: AutoMovieInspectionShade[] = given.has("passes")
@@ -650,7 +652,10 @@ export namespace AutoMovieRenderCapture {
     )
       throw new Error("Capture at excludes from, to and rate");
     const sampling: IAutoMovieCaptureSampling = given.has("at")
-      ? { kind: "at", seconds: parseCapturePlanRequestSeconds("at", read("at")!, true) }
+      ? {
+          kind: "at",
+          seconds: parseCapturePlanRequestSeconds("at", read("at")!, true),
+        }
       : even(read);
     const cue: string | null = read("cue");
     const entry: number | null = whole("entry", read("entry"), 0);
@@ -816,7 +821,9 @@ export namespace AutoMovieRenderCapture {
 
     // Views: well-formed, and a named one offered by the subject.
     for (const view of request.views) {
-      const parsed: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(view);
+      const parsed: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
+        view,
+      );
       if (parsed.type === "named" && !subject.views.includes(parsed.name))
         throw new Error(
           `Subject ${subject.name} has no view "${parsed.name}"; it offers ${subject.views.join(", ")}, film, or a camera by coordinates`,
@@ -1294,7 +1301,9 @@ export namespace AutoMovieRenderCapture {
 
     // Claim every still, sheet and journal entry before the first is written.
     const journal: openCaptureJournal.IJournal | null =
-      props.resume === undefined ? null : openCaptureJournal(props, props.resume);
+      props.resume === undefined
+        ? null
+        : openCaptureJournal(props, props.resume);
     const sheetNames: string[] = Array.from(
       { length: layout.sheets },
       (_: unknown, index: number): string =>
@@ -2109,7 +2118,9 @@ async function admitSide(
     return { success: false, type: "incomparable", side, reason: "cue" };
 
   // Producer snapshots bind the record to the source it actually measured.
-  const inputs: readonly IAutoMovieRetainedWorldRootComparison.IInputFile[] | null = readInputs(manifest.inputs);
+  const inputs: readonly IAutoMovieRetainedWorldRootComparison.IInputFile[] | null = readInputs(
+    manifest.inputs,
+  );
   if (inputs === null)
     return { success: false, type: "unsupported", side, reason: "source" };
   if (
@@ -2180,7 +2191,9 @@ async function admitSide(
     success: true,
     fps: record.fps,
     witness,
-    projection: AutoMovieRenderInspectionCamera.recordedProjectionKey(row.camera),
+    projection: AutoMovieRenderInspectionCamera.recordedProjectionKey(
+      row.camera,
+    ),
   };
 }
 
@@ -2327,8 +2340,8 @@ function distinct(key: string, text: string, values: string[]): string[] {
  */
 function shadeOf(text: string): AutoMovieInspectionShade {
   try {
-    return AutoMovieRenderInspectionRequest.parseRequest((key: string): string | undefined =>
-      key === "shade" ? text : undefined,
+    return AutoMovieRenderInspectionRequest.parseRequest(
+      (key: string): string | undefined => key === "shade" ? text : undefined,
     ).shade;
   } catch (error) {
     throw new Error(

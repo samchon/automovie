@@ -21,20 +21,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { operateInsert } from "./operateInsert";
-import { operateState } from "./operateState";
-import {
-  prepareHumanHandTargetFrame,
-} from "../../posture/internal/prepareHumanHandTargetFrame";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import {
   prepareHumanHandMovingTarget,
 } from "../../posture/internal/prepareHumanHandMovingTarget";
-import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import {
+  prepareHumanHandTargetFrame,
+} from "../../posture/internal/prepareHumanHandTargetFrame";
+import { operateInsert } from "./operateInsert";
+import { operateState } from "./operateState";
 
 /*
  * Prepare an operation's original hand geometry for its actual arm targets and
@@ -122,8 +122,7 @@ export function operateHand(
     for (;;) {
       const mid: number = (lo + hi) / 2;
       if (mid === lo || mid === hi) return mid;
-      if (stroke.progress(mid) < ratio)
-        lo = mid;
+      if (stroke.progress(mid) < ratio) lo = mid;
       else hi = mid;
     }
   }

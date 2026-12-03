@@ -7,8 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/predicates";
 
-type P = IAutoMovieConstructionOutlineParameter;
-
 /**
  * `AutoMovieEngineViewParameter` maps a station to a source parameter: a root
  * map +-sqrt(distance from a pole) or an angle map 2 asin sqrt((s - bottom) /
@@ -162,3 +160,5 @@ export function test_engine_geometry_view_parameter(): void {
   TestValidator.equals("same", V.transferJet(angle, { ...angle }, 2), [1, 0]);
   TestValidator.equals("outside", V.transferJet(angle, shifted, 0.5), null);
 }
+
+type P = IAutoMovieConstructionOutlineParameter;

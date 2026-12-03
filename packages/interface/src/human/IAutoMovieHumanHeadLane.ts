@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionNode } from "../construction/IAutoMovieConstructionNode";
-import type { IAutoMovieHumanHermiteCurve } from "./IAutoMovieHumanHermiteCurve";
 import type { IAutoMovieHumanEyeSeat } from "./IAutoMovieHumanEyeSeat";
 import type { IAutoMovieHumanHeadAttachmentLandmarks } from "./IAutoMovieHumanHeadAttachmentLandmarks";
 import type { IAutoMovieHumanHeadComposer } from "./IAutoMovieHumanHeadComposer";
+import type { IAutoMovieHumanHermiteCurve } from "./IAutoMovieHumanHermiteCurve";
 
 /**
  * Prepared head originals and their completed subtree, sharing skeleton, eye

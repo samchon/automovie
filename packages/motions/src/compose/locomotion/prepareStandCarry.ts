@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 

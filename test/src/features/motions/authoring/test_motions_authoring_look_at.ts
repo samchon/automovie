@@ -1,20 +1,25 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanLook } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanLook";
@@ -24,6 +29,7 @@ import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/H
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
  * A look turns the eyes, the head and the trunk onto a target as its recruit
@@ -86,7 +92,9 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   );
   const contact: number = phases.time("contact");
 
-  const bones = body.poseResolution.prepareBones(["leftEye", "rightEye"]).map(context.entry.pose);
+  const bones = body.poseResolution.prepareBones(["leftEye", "rightEye"]).map(
+    context.entry.pose,
+  );
   const eyes = AutoMovieEngineVector3.prepareLerp(
     bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
     bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
@@ -123,7 +131,9 @@ export async function test_motions_authoring_look_at(): Promise<void> {
         cue,
       });
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: preparedMotion.part(), parts: [part],
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
     });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return { part, at: (seconds) => read(seconds, [], undefined, entry) };

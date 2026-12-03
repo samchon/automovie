@@ -5,8 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionFrameSample,
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
@@ -19,12 +19,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { AutoMovieMotionHumanContactFreedom } from "../AutoMovieMotionHumanContactFreedom";
 import { humanFrameScope } from "./humanFrameScope";
-
-interface IGripKey {
-  time: number;
-  frame: IAutoMovieRigidTransform;
-  posture: IAutoMovieMotionHumanPosture;
-}
 
 /**
  * Admit a fixed grip on the joint-limited pose the evaluator will display.
@@ -61,7 +55,9 @@ export function admitHumanDrivenGripKeys(props: {
       acceleration: ZERO,
       angularVelocity: ZERO,
     };
-    const displayed: IAutoMovieRigidTransform = wrist(lay(time, [input], posture));
+    const displayed: IAutoMovieRigidTransform = wrist(
+      lay(time, [input], posture),
+    );
     const shown: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
       displayed,
     )(contact);
@@ -93,10 +89,12 @@ export function admitHumanDrivenGripKeys(props: {
         reason: `the displayed grip misses its site by ${(gap * 1000).toFixed(1)} mm at ${time} s`,
         fix: "move the base or the path so the fitted wrist can meet the site",
       });
-    const expected: IAutoMovieQuaternion = freedom === undefined ? asked :
-      AutoMovieMotionHumanContactFreedom.prepareRotation(freedom)(
-        asked, displayed.rotation,
-      );
+    const expected: IAutoMovieQuaternion = freedom === undefined
+      ? asked
+      : AutoMovieMotionHumanContactFreedom.prepareRotation(freedom)(
+          asked,
+          displayed.rotation,
+        );
     const degrees: number =
       (AutoMovieEngineQuaternion.angle(displayed.rotation, expected) * 180) /
       Math.PI;
@@ -115,6 +113,12 @@ export function admitHumanDrivenGripKeys(props: {
         fix: "turn the base, the prop key, or the grip site within the wrist's range",
       });
   }
+}
+
+interface IGripKey {
+  time: number;
+  frame: IAutoMovieRigidTransform;
+  posture: IAutoMovieMotionHumanPosture;
 }
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

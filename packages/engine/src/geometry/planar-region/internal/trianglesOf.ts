@@ -3,8 +3,8 @@ import type {
   IAutoMovieRegionRing,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePlanarEpsilon } from "../../AutoMovieEnginePlanarEpsilon";
 import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
+import { AutoMovieEnginePlanarEpsilon } from "../../AutoMovieEnginePlanarEpsilon";
 
 /*
  * Triangulate a canonical region without changing its point identities.

@@ -22,8 +22,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -31,15 +31,15 @@ import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanLanceCouchCarriage } from "./HumanLanceCouchCarriage";
-import { prepareHumanLanceCouchCarriage } from "./prepareHumanLanceCouchCarriage";
 import { HumanLanceCouchClear } from "./HumanLanceCouchClear";
-import { prepareHumanLanceCouchClear } from "./prepareHumanLanceCouchClear";
 import { HumanLanceCouchData } from "./HumanLanceCouchData";
 import { HumanLanceCouchHanging } from "./HumanLanceCouchHanging";
 import { HumanLanceCouchPick } from "./HumanLanceCouchPick";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanMountedPresentation } from "./HumanMountedPresentation";
 import { HumanUnseatPose } from "./HumanUnseatPose";
+import { prepareHumanLanceCouchCarriage } from "./prepareHumanLanceCouchCarriage";
+import { prepareHumanLanceCouchClear } from "./prepareHumanLanceCouchClear";
 
 /*
  * A lance couched and lowered to a skill-at-arms target from the saddle

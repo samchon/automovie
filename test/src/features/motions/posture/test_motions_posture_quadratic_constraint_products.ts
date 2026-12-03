@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/predicates";
 import { prepareHumanQuadraticConstraintProductRow } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuadraticConstraintProductRow";
+import { nclose } from "../../internal/predicates";
 
 /**
  * The sparse constraint product calculates a row dot and scatters its

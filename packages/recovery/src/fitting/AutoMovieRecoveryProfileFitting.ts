@@ -23,7 +23,11 @@ export namespace AutoMovieRecoveryProfileFitting {
     minimumRankRatio: number,
   ): IAutoMovieRecoveryImageProfilesFitting.IResult {
     const fitted: IAutoMovieRecoveryScalarProfilesFitting.IResult =
-      AutoMovieRecoveryProfileFitting.fitScalarProfiles(samples, spans, minimumRankRatio);
+      AutoMovieRecoveryProfileFitting.fitScalarProfiles(
+        samples,
+        spans,
+        minimumRankRatio,
+      );
     const result: IAutoMovieEllipticLoft = {
       spans: fitted.spans.map(
         (

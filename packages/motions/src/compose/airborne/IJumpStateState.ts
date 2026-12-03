@@ -4,6 +4,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IJumpStateLeg } from "./IJumpStateLeg";
 
 /*

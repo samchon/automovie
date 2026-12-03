@@ -58,7 +58,10 @@ export async function test_motions_carrier_moving_support_ride(): Promise<void> 
  */
 async function checkTransfer(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   function frame(time: number): IAutoMovieRigidTransform {
     return {
       position: { x: 0, y: 0, z: 0.12 * time },
@@ -72,8 +75,14 @@ async function checkTransfer(): Promise<void> {
     frame: frame(0),
     motion: frame,
     points: {
-      left: { point: { ...left, y: 0, z: left.z + 0.1 }, normal: { x: 0, y: 1, z: 0 } },
-      right: { point: { ...right, y: 0, z: right.z + 0.1 }, normal: { x: 0, y: 1, z: 0 } },
+      left: {
+        point: { ...left, y: 0, z: left.z + 0.1 },
+        normal: { x: 0, y: 1, z: 0 },
+      },
+      right: {
+        point: { ...right, y: 0, z: right.z + 0.1 },
+        normal: { x: 0, y: 1, z: 0 },
+      },
     },
   };
   const params: AutoMovieMotionHumanMovingSupport.ITransfer = {
@@ -93,21 +102,34 @@ async function checkTransfer(): Promise<void> {
         params: { ...params, lead },
       });
     const trailing = lead === "left" ? "right" : "left";
-    TestValidator.equals("the landings keep the authored cues",
+    TestValidator.equals(
+      "the landings keep the authored cues",
       motion.events.filter(({ name }) => name === "lead" || name === "boarded"),
-      [{ name: "lead", time: 0.5 }, { name: "boarded", time: 1 }],
+      [
+        { name: "lead", time: 0.5 },
+        { name: "boarded", time: 1 },
+      ],
     );
-    TestValidator.equals("the decisive landing opens the standing ride",
-      [motion.end, motion.decisive, motion.interrupts.rideMovingSupport?.[0]?.window.start],
+    TestValidator.equals(
+      "the decisive landing opens the standing ride",
+      [
+        motion.end,
+        motion.decisive,
+        motion.interrupts.rideMovingSupport?.[0]?.window.start,
+      ],
       [1.5, "boarded", "boarded"],
     );
-    TestValidator.equals("both incoming plants name the deck in landing order",
+    TestValidator.equals(
+      "both incoming plants name the deck in landing order",
       motion.contacts.flatMap(({ part, support, start, end }) =>
         support.kind === "prop" && support.subject === "deck"
           ? [[part, start * motion.end, end]]
           : [],
       ),
-      [[`${lead}Foot`, 0.5, 1], [`${trailing}Foot`, 1, 1]],
+      [
+        [`${lead}Foot`, 0.5, 1],
+        [`${trailing}Foot`, 1, 1],
+      ],
     );
   }
   TestValidator.equals("zero time to the leading landing refuses",

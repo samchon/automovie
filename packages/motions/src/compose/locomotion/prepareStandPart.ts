@@ -1,8 +1,8 @@
 import {
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -19,23 +19,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { motionHumanChannel } from "../internal/motionHumanChannel";
-import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import type { IHumanLimbKey } from "../prepared/IHumanLimbKey";
+import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { preparePoseStand } from "./preparePoseStand";
-import { prepareSwayStand } from "./prepareSwayStand";
-import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
-import { settleStand } from "./settleStand";
 import { STAND_SETTLE } from "./STAND_SETTLE";
 import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
+import { preparePoseStand } from "./preparePoseStand";
+import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
+import { prepareSwayStand } from "./prepareSwayStand";
+import { settleStand } from "./settleStand";
 
 /*
  * A quiet stance over a motion, as tracks: the root from the entry over the

@@ -16,13 +16,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
-import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
-/**
- * How far a native shape-pair distance may stand from its closed form, metres:
- * the native query's own convergence, which stops at about 1e-7 of a unit.
- */
-const NATIVE_DISTANCE: number = 1e-7;
+import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
  * A convex hull shape is read like the other shape kinds: its faces, mass,
@@ -267,7 +262,9 @@ export function test_engine_physics_create_physical_hull_shape(): void {
   const turnedHull: IAutoMoviePhysicalShape = hullOf(vertices, transform);
   const turnedBox: IAutoMoviePhysicalShape = boxOf(half, transform);
   const hullDistance: AutoMovieEnginePhysics.ISegmentDistance =
-    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(turnedHull)(pose);
+    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(turnedHull)(
+      pose,
+    );
   const boxDistance: AutoMovieEnginePhysics.ISegmentDistance =
     AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(turnedBox)(pose);
   // The composed centre is (1.3, 1.8, 2.9), with world X half extent 0.1.
@@ -320,16 +317,18 @@ export function test_engine_physics_create_physical_hull_shape(): void {
   };
   const rodSpan: typeof hullSpan =
     AutoMovieEnginePhysics.preparePhysicalShapeSpan(rod);
-  const sphereSpan: typeof hullSpan = AutoMovieEnginePhysics.preparePhysicalShapeSpan({
-    id: "sphere",
-    material: "solid",
-    transform: {
-      position: { x: 2, y: 0, z: 0 },
-      rotation: still.rotation,
+  const sphereSpan: typeof hullSpan = AutoMovieEnginePhysics.preparePhysicalShapeSpan(
+    {
+      id: "sphere",
+      material: "solid",
+      transform: {
+        position: { x: 2, y: 0, z: 0 },
+        rotation: still.rotation,
+      },
+      kind: "sphere",
+      radius: 0.2,
     },
-    kind: "sphere",
-    radius: 0.2,
-  });
+  );
   const along: number = 0.7 * Math.SQRT1_2;
   TestValidator.predicate(
     "bounds and spans",
@@ -447,3 +446,9 @@ export function test_engine_physics_create_physical_hull_shape(): void {
       raw.hull === undefined,
   );
 }
+
+/**
+ * How far a native shape-pair distance may stand from its closed form, metres:
+ * the native query's own convergence, which stops at about 1e-7 of a unit.
+ */
+const NATIVE_DISTANCE: number = 1e-7;

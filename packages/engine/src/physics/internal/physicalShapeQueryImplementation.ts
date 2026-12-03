@@ -13,8 +13,8 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { solveClosestSegmentParameters } from "../../math/internal/solveClosestSegmentParameters";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { physicalHullFlat } from "./physicalHullFlat";
-import { prepareReadPhysicalHullFacesPoint } from "./prepareReadPhysicalHullFacesPoint";
 import { physicalShapeFrame } from "./physicalShapeFrame";
+import { prepareReadPhysicalHullFacesPoint } from "./prepareReadPhysicalHullFacesPoint";
 import { solveHullSegment } from "./solveHullSegment";
 
 /*
@@ -151,7 +151,9 @@ function prepareQuery(
   const hullSegment:
     | ((a: IAutoMovieVector3, b: IAutoMovieVector3) => number)
     | undefined =
-    hull === undefined ? undefined : solveHullSegment.prepareSolveHullSegment(hull);
+    hull === undefined
+      ? undefined
+      : solveHullSegment.prepareSolveHullSegment(hull);
   const localShape: IAutoMoviePhysicalShape =
     shape.kind === "box"
       ? { ...shape, halfExtents: { ...shape.halfExtents } }
@@ -372,8 +374,7 @@ function prepareBoxEndpoint(
       const to: number = end[axis];
       const h: number = half[axis];
       if (Math.abs(from) <= h && Math.abs(to) <= h) continue;
-      if (!(from > h && to >= from) && !(from < -h && to <= from))
-        return false;
+      if (!(from > h && to >= from) && !(from < -h && to <= from)) return false;
       ++outside;
       if (from !== to) recedes = true;
     }
@@ -421,7 +422,10 @@ function prepareBoxMinimum(
           [v!]: height * half[v!],
         };
         edges.push(
-          solveClosestSegmentParameters.prepareClosestSegment(start, { ...start, [axis]: half[axis] }),
+          solveClosestSegmentParameters.prepareClosestSegment(start, {
+            ...start,
+            [axis]: half[axis],
+          }),
         );
       }
   }
@@ -438,7 +442,10 @@ function prepareBoxMinimum(
     if (interior !== null)
       return distance(along(interior)) < gap ? interior : parameter;
 
-    const segment: solveClosestSegmentParameters.IPreparedClosestSegment = solveClosestSegmentParameters.prepareClosestSegment(a, b);
+    const segment: solveClosestSegmentParameters.IPreparedClosestSegment = solveClosestSegmentParameters.prepareClosestSegment(
+      a,
+      b,
+    );
     for (const edge of edges) {
       let candidate: number;
       try {

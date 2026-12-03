@@ -9,11 +9,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStageCatch } from "../../compose/intercept/prepareStageCatch";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { stageCatch } from "./stageCatch";
 import { stageDeflectRebound } from "./stageDeflectRebound";
-import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 
 /*
  * A deliberate deflection of an incoming ball: the staged interception of
@@ -73,7 +73,9 @@ function planStageDeflect(
     context.params.intercept ?? contact,
   );
   const sphere: IAutoMovieMotionPropLaunch["sphere"] = incoming.sphere;
-  const frame: IAutoMovieRigidTransform = reader.frame(context.offset + contact);
+  const frame: IAutoMovieRigidTransform = reader.frame(
+    context.offset + contact,
+  );
   const hands: readonly AutoMovieHumanSide[] =
     context.params.hands === "one"
       ? [context.params.hand ?? "right"]

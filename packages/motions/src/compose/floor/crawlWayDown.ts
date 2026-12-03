@@ -5,11 +5,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { kneel } from "./kneel";
+
 import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
 import { crawlFeet } from "./crawlFeet";
 import type { floorEntry } from "./floorEntry";
+import { kneel } from "./kneel";
 
 /*
  * The way down from standing onto all fours (`crawlDown`), or none when the

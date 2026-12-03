@@ -9,8 +9,8 @@ import { readNormalizedQuaternion } from "../../math/internal/readNormalizedQuat
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 import { prepareClampKeepsJointReading } from "./prepareClampKeepsJointReading";
-import { preparePairJointProjection } from "./preparePairJointProjection";
 import { prepareClinicalAxis } from "./prepareClinicalAxis";
+import { preparePairJointProjection } from "./preparePairJointProjection";
 
 /*
  * A reader that projects one target by refining a clinical coordinate at a time, for a
@@ -273,9 +273,7 @@ function lined(
   if (a !== 0 || b !== 0) {
     // The clinical reading of the stationary rig angle, and its aliases a
     // full turn apart inside the span, the nearest the held value first.
-    const peak: number = axis.clinical(
-      (2 * Math.atan2(b, a) * 180) / Math.PI,
-    );
+    const peak: number = axis.clinical((2 * Math.atan2(b, a) * 180) / Math.PI);
     const current: number = axis.read(held) ?? axis.zero;
     const nearest: number = peak + 360 * Math.round((current - peak) / 360);
     for (const value of [nearest, nearest - 360, nearest + 360])

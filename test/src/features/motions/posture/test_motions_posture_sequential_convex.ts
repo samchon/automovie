@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../../../packages/motions/src/posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { prepareHumanSequentialConvexMinimise } from "../../../../../packages/motions/src/posture/internal/prepareHumanSequentialConvexMinimise";
+import { nclose } from "../../internal/nclose";
 
 /** Twelve rounded updates at the largest state and box magnitude of three. */
 const STEP_ROUNDING: number = 12 * 3 * Number.EPSILON;
@@ -178,10 +178,10 @@ export function test_motions_posture_sequential_convex(): void {
       minApproxImprove: 0.001,
       minApproxImproveFrac: 0.01,
     })(0);
-    TestValidator.equals("model convergence keeps the exact read of the current iterate", [
-      stopped.status,
-      stopped.x,
-      exact,
-    ], ["converged", 0, [0]]);
+    TestValidator.equals(
+      "model convergence keeps the exact read of the current iterate",
+      [stopped.status, stopped.x, exact],
+      ["converged", 0, [0]],
+    );
   }
 }

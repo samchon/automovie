@@ -6,35 +6,31 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanBodyFitMerit } from "../../posture/internal/prepareHumanBodyFitMerit";
+import { HUMAN_BODY_FIT_PRICE } from "../../posture/internal/HUMAN_BODY_FIT_PRICE";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { HumanFitPairs } from "../../posture/internal/HumanFitPairs";
+import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
+import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
+import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
+import { prepareHumanBodyFitMerit } from "../../posture/internal/prepareHumanBodyFitMerit";
+import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
+import { type ISupportContactForm } from "./ISupportContactForm";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportKeyHeelsPlaced } from "./ISupportKeyHeelsPlaced";
+import { SUPPORT_KEY_BRACED } from "./SUPPORT_KEY_BRACED";
+import { type SupportContactForm } from "./SupportContactForm";
+import { type SupportContactPlace } from "./SupportContactPlace";
+import type { SupportKeyResidual } from "./SupportKeyResidual";
+import type { SupportKeySolve } from "./SupportKeySolve";
 import { admittedSupportPosture } from "./admittedSupportPosture";
 import { prepareBilateralSupport } from "./prepareBilateralSupport";
 import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
 import { prepareRaisedKneeSupport } from "./prepareRaisedKneeSupport";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { prepareSupportSeed } from "./prepareSupportSeed";
-import { type ISupportKeyHeelsPlaced } from "./ISupportKeyHeelsPlaced";
 import { prepareSupportKeyHeels } from "./prepareSupportKeyHeels";
-import { type ISupportContactForm } from "./ISupportContactForm";
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type SupportContactForm } from "./SupportContactForm";
-import { type SupportContactPlace } from "./SupportContactPlace";
-import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
-import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
-import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import { HUMAN_BODY_FIT_PRICE } from "../../posture/internal/HUMAN_BODY_FIT_PRICE";
-import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
-import type { SupportKeySolve } from "./SupportKeySolve";
-import { SUPPORT_KEY_BRACED } from "./SUPPORT_KEY_BRACED";
-import type { SupportKeyResidual } from "./SupportKeyResidual";
-
-/*
- * A contact with no authored or previously laid world position yet.
- */
-type ContactPoint = IAutoMovieVector3 | null;
+import { prepareSupportSeed } from "./prepareSupportSeed";
 
 /*
  * The key posture on a set of contacts, refused where a contact misses.
@@ -91,8 +87,9 @@ export function prepareSupportKeySolved(
       (c: ISupportContactPlaced, k: number): ISupportContactForm =>
         form(c)(points[k]!),
     );
-    const bearing: RegExp[] = forms.flatMap((f: ISupportContactForm): RegExp[] =>
-      f.bearing === undefined ? [] : [f.bearing],
+    const bearing: RegExp[] = forms.flatMap(
+      (f: ISupportContactForm): RegExp[] =>
+        f.bearing === undefined ? [] : [f.bearing],
     );
     const holding: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...forms.map(
@@ -268,3 +265,8 @@ export function prepareSupportKeySolved(
     return result.posture;
   };
 }
+
+/*
+ * A contact with no authored or previously laid world position yet.
+ */
+type ContactPoint = IAutoMovieVector3 | null;

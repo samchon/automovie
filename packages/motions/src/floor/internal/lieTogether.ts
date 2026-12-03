@@ -23,22 +23,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { LieTogetherData } from "./LieTogetherData";
 import { lieTogetherCurl } from "./lieTogetherCurl";
 import { lieTogetherDrape } from "./lieTogetherDrape";
-import { prepareLieTogetherFrame } from "./prepareLieTogetherFrame";
 import { lieTogetherNeck } from "./lieTogetherNeck";
 import { lieTogetherReach } from "./lieTogetherReach";
+import { prepareLieTogetherFrame } from "./prepareLieTogetherFrame";
 import { prepareLieTogetherShifted } from "./prepareLieTogetherShifted";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * Lie together with a partner. Both already lie on the support (`lieDown`,
@@ -282,8 +282,12 @@ function planLieTogether(
         ),
       );
   } else {
-    const left: IAutoMovieVector3 = prepareHumanTrunkRegion({ body, region: "cheekLeft" })(entry).point;
-    const right: IAutoMovieVector3 = prepareHumanTrunkRegion({ body, region: "cheekRight" })(entry).point;
+    const left: IAutoMovieVector3 = prepareHumanTrunkRegion({ body, region: "cheekLeft" })(
+      entry,
+    ).point;
+    const right: IAutoMovieVector3 = prepareHumanTrunkRegion({ body, region: "cheekRight" })(
+      entry,
+    ).point;
     own = left.y <= right.y ? "cheekLeft" : "cheekRight";
     const cheek: IAutoMovieVector3 = own === "cheekLeft" ? left : right;
     const chestLeft = region("chestLeft");
@@ -292,7 +296,9 @@ function planLieTogether(
       AutoMovieEngineVector3.distance(chestLeft.point, cheek) <=
       AutoMovieEngineVector3.distance(chestRight.point, cheek);
     const near: AutoMovieHumanoidRegion = leftNear ? "chestLeft" : "chestRight";
-    const nearPoint: IAutoMovieVector3 = leftNear ? chestLeft.point : chestRight.point;
+    const nearPoint: IAutoMovieVector3 = leftNear
+      ? chestLeft.point
+      : chestRight.point;
     // The body slides toward that chest across the support until any part
     // but its head and neck comes `REST` off the partner, its arm folded
     // as it settles (the slide to the chest's middle ran the body 117 mm

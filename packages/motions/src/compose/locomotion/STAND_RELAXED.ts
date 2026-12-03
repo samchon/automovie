@@ -1,7 +1,8 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { STAND_RELAXED_ABDUCTION } from "./STAND_RELAXED_ABDUCTION";
 import { STAND_ELBOW } from "./STAND_ELBOW";
+import { STAND_RELAXED_ABDUCTION } from "./STAND_RELAXED_ABDUCTION";
 
 /*
  * Relaxed hanging arms with no body, clinical degrees: 5 degrees of shoulder

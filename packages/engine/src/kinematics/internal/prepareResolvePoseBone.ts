@@ -35,7 +35,10 @@ export function prepareResolvePoseBone(
     );
     const worldPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       parentPosition,
-      AutoMovieEngineQuaternion.rotateVector(parentRotation, bone.rest.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        parentRotation,
+        bone.rest.translation,
+      ),
     );
     return { bone: bone.bone, localRotation, worldPosition, worldRotation };
   };

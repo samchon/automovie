@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
+import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 
 /*
  * The forward hinge about the hip joints' axis that carries a point of the

@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanWardrobeSide,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
@@ -67,9 +68,15 @@ function prepareSleeve(
   );
   const collar: IAutoMovieRigidTransform = wardrobeCollar(context);
   const held: IAutoMovieMotionHumanHeld.IHeld | undefined =
-    holder === undefined ? undefined : motionHumanHeld(context, holder, props.garment);
+    holder === undefined
+      ? undefined
+      : motionHumanHeld(context, holder, props.garment);
   if (props.held !== undefined) {
-    const handle: IAutoMovieAffordance = wardrobeHands.site(reader.prop, props.held.site, "handle");
+    const handle: IAutoMovieAffordance = wardrobeHands.site(
+      reader.prop,
+      props.held.site,
+      "handle",
+    );
     const gripInProp: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareParent(held!.frame)({
         position: { x: 0, y: 0, z: 0 },
@@ -96,23 +103,33 @@ function prepareSleeve(
     side,
   };
   const sleeve: wardrobeSleeve.ISleeve = wardrobeSleeve(
-    { ...context, params: row }, reader, model, side,
+    { ...context, params: row },
+    reader,
+    model,
+    side,
     prepareHumanThreadRoll(context, side),
   );
-  const first: IAutoMovieRigidTransform = reverse ? sleeve.after : sleeve.before;
+  const first: IAutoMovieRigidTransform = reverse
+    ? sleeve.after
+    : sleeve.before;
   const last: IAutoMovieRigidTransform = reverse ? sleeve.before : sleeve.after;
   const crossing: number = reverse ? 1 - sleeve.passage : sleeve.passage;
   const pass: number = wardrobeHands.duration(first, last);
-  const home: IAutoMovieRigidTransform = wardrobeHands.prepareGrip(body, side)(entry.posture);
+  const home: IAutoMovieRigidTransform = wardrobeHands.prepareGrip(body, side)(
+    entry.posture,
+  );
   const keeper: IAutoMovieRigidTransform | undefined =
     held === undefined
       ? undefined
       : AutoMovieEngineRigidTransform.prepareParent(held.frame)(model);
   const approach: number = Math.max(
     wardrobeHands.duration(home, first),
-    keeper === undefined ? 0 : wardrobeHands.duration(
-      wardrobeHands.prepareGrip(body, holder!)(entry.posture), keeper,
-    ),
+    keeper === undefined
+      ? 0
+      : wardrobeHands.duration(
+          wardrobeHands.prepareGrip(body, holder!)(entry.posture),
+          keeper,
+        ),
   );
   const measure: IHumanThreadMeasure = {
     opening: approach + pass * crossing,

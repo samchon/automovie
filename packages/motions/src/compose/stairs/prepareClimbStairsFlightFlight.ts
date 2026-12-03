@@ -7,19 +7,20 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  prepareHumanFootPoint,
-} from "../../posture/internal/prepareHumanFootPoint";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
 import type {
   IHumanFootOffsetBody,
 } from "../../posture/internal/IHumanFootOffsetBody";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import {
+  prepareHumanFootPoint,
+} from "../../posture/internal/prepareHumanFootPoint";
 import {
   prepareHumanFrameLocal,
 } from "../../posture/internal/prepareHumanFrameLocal";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * The flight of stairs a climb is planned on: its shape as the author gives it,
@@ -27,16 +28,6 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
  * height under a point. Read by the climb's plan (`climbStairs`) and by the
  * capture that checks soles against the treads.
  */
-
-/*
- * The measurements and toe sockets used to resolve a flight.
- */
-type FlightBody = IHumanFootOffsetBody & {
-  /*
-   * The body's reach and support scale, metres.
-   */
-  measure: Pick<IAutoMovieMotionHumanBody["measure"], "hipHeight" | "footLength">;
-};
 
 /*
  * The flight a set of parameters describes for a performer standing as its
@@ -66,8 +57,18 @@ export function prepareClimbStairsFlightFlight(
   ): IAutoMovieMotionHumanClimbStairsFlight.IFlight => {
     const riser: number = params.riser ?? 0.17;
     const tread: number = params.tread ?? 0.28;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", params.count);
-    AutoMovieMotionHumanRefusal.Bound.within("riser", riser, 0, highest, "m", "minimum");
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "count",
+      params.count,
+    );
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "riser",
+      riser,
+      0,
+      highest,
+      "m",
+      "minimum",
+    );
     AutoMovieMotionHumanRefusal.Bound.least("tread", tread, shallowest, "m");
     const yaw: number = posture.yaw;
     const left: IAutoMovieHumanLimbGoal = posture.limbs.leftLeg!;
@@ -96,6 +97,16 @@ export function prepareClimbStairsFlightFlight(
     };
   };
 }
+
+/*
+ * The measurements and toe sockets used to resolve a flight.
+ */
+type FlightBody = IHumanFootOffsetBody & {
+  /*
+   * The body's reach and support scale, metres.
+   */
+  measure: Pick<IAutoMovieMotionHumanBody["measure"], "hipHeight" | "footLength">;
+};
 
 /*
  * The world point of a foot's toe.

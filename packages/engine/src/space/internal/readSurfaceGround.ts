@@ -1,7 +1,7 @@
 import {
   IAutoMovieHeightRule,
-  type IAutoMovieHeightSurface,
   IAutoMovieVector3,
+  type IAutoMovieHeightSurface,
   type IAutoMovieWorldGroundSample,
   type IAutoMovieWorldSurface,
 } from "@automovie/interface";
@@ -58,11 +58,7 @@ function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
     function height(x: number, z: number): number {
       return originHeight + slopeX * x + slopeZ * z;
     }
-    const normal: IAutoMovieVector3 | null = upwardNormal(
-      -slopeX,
-      1,
-      -slopeZ,
-    );
+    const normal: IAutoMovieVector3 | null = upwardNormal(-slopeX, 1, -slopeZ);
     return {
       height,
       sample: (x: number, z: number): IAutoMovieWorldGroundSample => ({

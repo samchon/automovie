@@ -13,13 +13,13 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import { AutoMovieHumanLegSites } from "./AutoMovieHumanLegSites";
-import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
 import { AutoMovieHumanFootInterim } from "./AutoMovieHumanFootInterim";
-import { AutoMovieHumanToePart } from "./AutoMovieHumanToePart";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanLegLaws } from "./AutoMovieHumanLegLaws";
+import { AutoMovieHumanLegSites } from "./AutoMovieHumanLegSites";
 import { AutoMovieHumanLegSourceFamily } from "./AutoMovieHumanLegSourceFamily";
+import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
+import { AutoMovieHumanToePart } from "./AutoMovieHumanToePart";
+import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
 
 /** Local leg, foot and toe original factories, before trunk or whole-skeleton assembly. */
 export namespace AutoMovieHumanLegSources {

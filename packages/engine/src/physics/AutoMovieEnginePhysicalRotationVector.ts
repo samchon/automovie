@@ -48,10 +48,19 @@ export namespace AutoMovieEnginePhysicalRotationVector {
       angle > 1e-5
         ? (1 - angle / (2 * Math.tan(angle / 2))) / (angle * angle)
         : 1 / 12 + (angle * angle) / 720;
-    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(vector, velocity);
+    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      vector,
+      velocity,
+    );
     return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(velocity, AutoMovieEngineVector3.scale(cross, 0.5)),
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(vector, cross), factor),
+      AutoMovieEngineVector3.subtract(
+        velocity,
+        AutoMovieEngineVector3.scale(cross, 0.5),
+      ),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.cross(vector, cross),
+        factor,
+      ),
     );
   }
   /**
@@ -71,12 +80,18 @@ export namespace AutoMovieEnginePhysicalRotationVector {
       angle > 1e-5
         ? (angle - Math.sin(angle)) / angle ** 3
         : 1 / 6 - (angle * angle) / 120;
-    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(vector, derivative);
+    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      vector,
+      derivative,
+    );
     return AutoMovieEngineVector3.add(
       derivative,
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.scale(cross, first),
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(vector, cross), second),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.cross(vector, cross),
+          second,
+        ),
       ),
     );
   }

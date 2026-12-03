@@ -103,10 +103,10 @@ export function prepareHumanArmTrajectoryInvalid(
       ): ReturnType<ReturnType<typeof preparePlaceHumanArm>> =>
         place(c.frames[a]![k]!),
     );
-    const placeColliders = c.frames.map((frames) => HumanArmShapes.preparePlacedColliders(frames[k]!));
-    const deepest = forwardCertified
-      ? undefined
-      : deepestAt.map((at) => at(k));
+    const placeColliders = c.frames.map((frames) =>
+      HumanArmShapes.preparePlacedColliders(frames[k]!),
+    );
+    const deepest = forwardCertified ? undefined : deepestAt.map((at) => at(k));
     const embedded = embeddedAt.map((at) => at(k));
     const crossing = crossingAt?.(k);
     function read(
@@ -139,7 +139,9 @@ export function prepareHumanArmTrajectoryInvalid(
               () =>
                 `a task point lies ${limit.distance.toFixed(1)} mm from its goal`,
             );
-        const shapes: HumanArmShapes.IPlacedColliders = placeColliders[a]!(placed[a]!);
+        const shapes: HumanArmShapes.IPlacedColliders = placeColliders[a]!(
+          placed[a]!,
+        );
         colliders.push(shapes);
         if (deepest !== undefined)
           // Only a pair its bounds cannot show clear is read exactly: a

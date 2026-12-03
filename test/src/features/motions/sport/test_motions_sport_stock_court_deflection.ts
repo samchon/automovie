@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanCourt as Court,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanCourt as Court,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
@@ -106,9 +106,7 @@ export async function test_motions_sport_stock_court_deflection(): Promise<void>
         nclose(flight.capturedAt, arrival, 1e-10),
     );
     reflectionSamples.push(
-      [0.3, 0.4].map(
-        (after) => prop(flight.launch + after).position,
-      ),
+      [0.3, 0.4].map((after) => prop(flight.launch + after).position),
     );
   }
   TestValidator.predicate(

@@ -20,8 +20,8 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPosture,
 } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { readHumanBone } from "../../../../../packages/motions/src/body/internal/readHumanBone";
@@ -30,6 +30,7 @@ import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -75,13 +76,23 @@ export async function test_motions_authoring_trunk_turn(): Promise<void> {
     righting?: boolean,
   ): IAutoMovieMotionHumanPosture {
     const part = AutoMovieMotionHumanTrunk.turn(context, {
-      phases, start: "start", end: "end", by,
+      phases,
+      start: "start",
+      end: "end",
+      by,
       ...(righting === undefined ? {} : { righting }),
     });
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases, base: preparedMotion.part(), parts: [part],
+      phases,
+      base: preparedMotion.part(),
+      parts: [part],
     });
-    return AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(contact, [], undefined, entry);
+    return AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(
+      contact,
+      [],
+      undefined,
+      entry,
+    );
   }
   function twist(
     posture: IAutoMovieMotionHumanPosture,
@@ -183,8 +194,12 @@ export async function test_motions_authoring_trunk_turn(): Promise<void> {
   const footIndex: number = AutoMovieEngineBoneIndex[socket.bone];
   const foot = body.poseResolution.prepareBones([socket.bone]);
   const surface =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
-  const entered: IAutoMovieResolvedBone = foot.map(context.entry.pose)[footIndex]!;
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      socket,
+    );
+  const entered: IAutoMovieResolvedBone = foot.map(
+    context.entry.pose,
+  )[footIndex]!;
   const mark: IAutoMovieVector3 = surface(entered);
   const step: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.footwork(
     context,
@@ -192,18 +207,20 @@ export async function test_motions_authoring_trunk_turn(): Promise<void> {
       phases,
       start: "start",
       end: "end",
-      steps: [{
-        side: "left",
-        time: "contact",
-        point: "ball",
-        target: {
-          type: "world",
-          transform: {
-            position: { ...mark, z: mark.z + 0.12 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+      steps: [
+        {
+          side: "left",
+          time: "contact",
+          point: "ball",
+          target: {
+            type: "world",
+            transform: {
+              position: { ...mark, z: mark.z + 0.12 },
+              rotation: AutoMovieEngineQuaternion.identity(),
+            },
           },
         },
-      }],
+      ],
     },
   );
   const turn: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrunk.turn(
@@ -244,7 +261,12 @@ export async function test_motions_authoring_trunk_turn(): Promise<void> {
   function ball(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     return surface(foot.map(display(posture))[footIndex]!);
   }
-  for (const seconds of [contact / 4, contact / 2, contact, phases.time("release")]) {
+  for (const seconds of [
+    contact / 4,
+    contact / 2,
+    contact,
+    phases.time("release"),
+  ]) {
     TestValidator.predicate(
       `the stepping foot retains its displayed path at ${seconds} s`,
       vclose(

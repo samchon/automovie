@@ -1,6 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { IHumanStrokeClock } from "./IHumanStrokeClock";
+
 import type { IHumanStrokeAt } from "./IHumanStrokeAt";
+import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 
 /*

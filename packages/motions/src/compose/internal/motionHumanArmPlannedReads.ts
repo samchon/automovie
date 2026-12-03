@@ -1,4 +1,3 @@
-import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -7,22 +6,24 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { prepareHumanArmObservationLongest } from "./prepareHumanArmObservationLongest";
-import { prepareHumanArmPlayedGrasp } from "./prepareHumanArmPlayedGrasp";
-import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
-import { prepareAimHumanArms } from "./prepareAimHumanArms";
-import type { IMotionHumanArmBaseArm } from "./IMotionHumanArmBaseArm";
-import { motionHumanArmBase } from "./motionHumanArmBase";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
+import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
 import type { IHumanArmPlannedReadsScope } from "./IHumanArmPlannedReadsScope";
+import type { IMotionHumanArmBaseArm } from "./IMotionHumanArmBaseArm";
+import { motionHumanArmBase } from "./motionHumanArmBase";
+import { prepareAimHumanArms } from "./prepareAimHumanArms";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { prepareHumanArmObservationLongest } from "./prepareHumanArmObservationLongest";
+import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
+import { prepareHumanArmPlayedGrasp } from "./prepareHumanArmPlayedGrasp";
 
 /*
  * The readings of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`),

@@ -14,5 +14,8 @@ import { meetingLinkArmBearing } from "./internal/meetingLinkArmBearing";
  * @evidence contracts/development/testing.md#independent-expectations Places the canonical elbow sites using the published surface frames and compares their world displacement with the authored velocity. The off-velocity fixture has coincident opening positions. Signed distances measure the displayed material pair and identify the penetrating pair in the opposite-side fixture.
  */
 export async function test_motions_authoring_meeting_link_moving_elbow(): Promise<void> {
-  meetingLinkArmBearing.verifyMovingBearing(await humanFixtureBody("m-average"), "elbow");
+  meetingLinkArmBearing.verifyMovingBearing(
+    await humanFixtureBody("m-average"),
+    "elbow",
+  );
 }

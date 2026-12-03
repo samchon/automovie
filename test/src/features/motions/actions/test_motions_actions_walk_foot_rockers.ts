@@ -6,6 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import type {
+  IWalkStepFootStep,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkStepFootStep";
 import {
   WALK_FOOT_STANCE_HEEL_SHARE,
 } from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_HEEL_SHARE";
@@ -30,20 +33,11 @@ import {
 import {
   walkStepFootRockers,
 } from "../../../../../packages/motions/src/compose/locomotion/walkStepFootRockers";
-import type {
-  IWalkStepFootStep,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkStepFootStep";
-import { humanFixture } from "../../internal/fixtures/humanFixture";
-import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
-
-/** Rounding of a few products and sums of seconds. */
-const SECONDS: number = 1e-12;
-
-/** Rounding of a pitch read back from a rotation, degrees. */
-const DEGREES: number = 1e-9;
+import { humanFixture } from "../../internal/fixtures/humanFixture";
+import { nclose } from "../../internal/nclose";
 
 /**
  * A stance's rockers hand over at instants its pitch trajectory is knotted at
@@ -180,6 +174,12 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
     ]),
   );
 }
+
+/** Rounding of a few products and sums of seconds. */
+const SECONDS: number = 1e-12;
+
+/** Rounding of a pitch read back from a rotation, degrees. */
+const DEGREES: number = 1e-9;
 
 /*
  * Whether two lists of seconds agree within rounding.

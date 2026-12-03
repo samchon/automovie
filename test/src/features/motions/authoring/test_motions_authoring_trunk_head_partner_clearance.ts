@@ -74,14 +74,20 @@ export async function test_motions_authoring_trunk_head_partner_clearance(): Pro
       head: rest,
     },
   };
-  const context = motionActionContext(rigid, {}, {
-    posture,
-    partners: [{
-      subject: "partner",
-      body: rigid,
-      plan: { end: 2, events: [], contacts: [], posture: () => posture },
-    }],
-  });
+  const context = motionActionContext(
+    rigid,
+    {},
+    {
+      posture,
+      partners: [
+        {
+          subject: "partner",
+          body: rigid,
+          plan: { end: 2, events: [], contacts: [], posture: () => posture },
+        },
+      ],
+    },
+  );
   const phases = AutoMovieMotionHumanPhases.of(context, {
     approach: 0.4,
     hold: 0.4,
@@ -135,23 +141,29 @@ export async function test_motions_authoring_trunk_head_partner_clearance(): Pro
   function setup(
     partnerAt: (film: number) => IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanActionContext {
-    const base = motionActionContext(rigid, {}, {
-      offset: filmOffset,
-      posture,
-      partners: [{
-        subject: "partner",
-        body: rigid,
-        plan: {
-          end: 4,
-          events: [],
-          contacts: [],
-          posture: (film: number): IAutoMovieMotionHumanPosture => {
-            reads.push(film);
-            return partnerAt(film);
+    const base = motionActionContext(
+      rigid,
+      {},
+      {
+        offset: filmOffset,
+        posture,
+        partners: [
+          {
+            subject: "partner",
+            body: rigid,
+            plan: {
+              end: 4,
+              events: [],
+              contacts: [],
+              posture: (film: number): IAutoMovieMotionHumanPosture => {
+                reads.push(film);
+                return partnerAt(film);
+              },
+            },
           },
-        },
-      }],
-    });
+        ],
+      },
+    );
     return {
       ...base,
       performer(subject: string): IAutoMovieMotionHumanPerformerReader {

@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedMotion } from "../AutoMovieArchetypeQuadrupedMotion";
@@ -86,7 +86,10 @@ export namespace QuadrupedPoleSwing {
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
       chain: readonly IAutoMovieVector3[],
     ): Crossings => {
-      const up: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(chain[3]!, chain[4]!);
+      const up: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        chain[3]!,
+        chain[4]!,
+      );
       const radius: number = round(limb, parts);
       const clearances: readonly IClearance[] = poles.map(
         ({ radius: poleRadius, across }: IAxis): IClearance => {
@@ -97,20 +100,33 @@ export namespace QuadrupedPoleSwing {
       const neutralX: number = chain[0]!.x;
       return (aim: Aim, off: number, on: number): (() => number) => {
         const duration: number = on - off;
-        const samples: readonly ISwingProbe[] = knots.map((knot): ISwingProbe => ({
-          ...knot,
-          time: off + knot.share * duration,
-        }));
+        const samples: readonly ISwingProbe[] = knots.map(
+          (knot): ISwingProbe => ({
+            ...knot,
+            time: off + knot.share * duration,
+          }),
+        );
         return (): number => apex(
           clearances,
           samples,
           (knot: ISwingProbe): IBar => {
             const moment: AutoMovieArchetypeTrajectory.IState = shown(knot.time);
-            const goal: EquineFlightClock.IAim = aim(moment, knot.along, knot.weight);
+            const goal: EquineFlightClock.IAim = aim(
+              moment,
+              knot.along,
+              knot.weight,
+            );
             const x: number = goal.x ?? neutralX;
             return {
-              ground: AutoMovieArchetypeFrame.point(moment.placement, { x, y: floor(goal, x), z: goal.z }),
-              axis: AutoMovieEngineQuaternion.rotateVector(moment.placement.rotation, up),
+              ground: AutoMovieArchetypeFrame.point(moment.placement, {
+                x,
+                y: floor(goal, x),
+                z: goal.z,
+              }),
+              axis: AutoMovieEngineQuaternion.rotateVector(
+                moment.placement.rotation,
+                up,
+              ),
             };
           },
         );

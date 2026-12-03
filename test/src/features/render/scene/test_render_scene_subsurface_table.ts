@@ -1,13 +1,11 @@
-import {
-  SUBSURFACE_TEXTURE_SIZE
-} from "../../../../../packages/render/src/scene/subsurfaceShading/SUBSURFACE_TEXTURE_SIZE";
-import {
-  subsurfaceTable
-} from "../../../../../packages/render/src/scene/subsurfaceShading/internal/subsurfaceTable";
 import { TestValidator } from "@nestia/e2e";
 
-/** Tolerance of the closed-form first row. */
-const ROW_TOLERANCE: number = 1e-12;
+import {
+  SUBSURFACE_TEXTURE_SIZE,
+} from "../../../../../packages/render/src/scene/subsurfaceShading/SUBSURFACE_TEXTURE_SIZE";
+import {
+  subsurfaceTable,
+} from "../../../../../packages/render/src/scene/subsurfaceShading/internal/subsurfaceTable";
 
 /**
  * `subsurfaceTable` tabulates wrapped-Gaussian blurred cosine lighting.
@@ -49,3 +47,6 @@ export function test_render_scene_subsurface_table(): void {
   );
   TestValidator.predicate("dark side lit", table[blurs - 1]![0]! > 0);
 }
+
+/** Tolerance of the closed-form first row. */
+const ROW_TOLERANCE: number = 1e-12;

@@ -6,12 +6,6 @@ import { strict as assert } from "node:assert";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** Conversion from inches to metres. */
-const INCH: number = 0.0254;
-
-/** Conversion from avoirdupois pounds to kilograms. */
-const POUND: number = 0.45359237;
-
 /**
  * The two Full Vision cases carry their own length and mass together.
  *
@@ -28,7 +22,9 @@ export function test_archetypes_furniture_showcase_models(): void {
     ["PW/SC482", 48 * INCH, 170 * POUND],
     ["PW/SC702", 70 * INCH, 190 * POUND],
   ] as const) {
-    const item: ReturnType<typeof AutoMovieArchetypeShowcase.create> = AutoMovieArchetypeShowcase.create({ model });
+    const item: ReturnType<typeof AutoMovieArchetypeShowcase.create> = AutoMovieArchetypeShowcase.create(
+      { model },
+    );
     const body: IAutoMoviePhysicalShape | undefined = item
       .shapes()
       .find((part): boolean => part.id === "case");
@@ -49,3 +45,9 @@ export function test_archetypes_furniture_showcase_models(): void {
     );
   }
 }
+
+/** Conversion from inches to metres. */
+const INCH: number = 0.0254;
+
+/** Conversion from avoirdupois pounds to kilograms. */
+const POUND: number = 0.45359237;

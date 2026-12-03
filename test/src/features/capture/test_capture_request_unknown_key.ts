@@ -24,7 +24,9 @@ export function test_capture_request_unknown_key(): void {
       `the address refuses ${key}`,
       throwsError(
         (): unknown =>
-          AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams([[key, "1"]])),
+          AutoMovieRenderCapture.parsePlanRequest(
+            new URLSearchParams([[key, "1"]]),
+          ),
         `"${key}"`,
       ),
     );
@@ -57,7 +59,9 @@ export function test_capture_request_unknown_key(): void {
     "a repeated key is refused",
     throwsError(
       (): unknown =>
-        AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams("rate=5&rate=6")),
+        AutoMovieRenderCapture.parsePlanRequest(
+          new URLSearchParams("rate=5&rate=6"),
+        ),
       ['"rate"', "twice"],
     ),
   );

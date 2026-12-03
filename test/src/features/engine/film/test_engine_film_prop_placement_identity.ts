@@ -120,11 +120,13 @@ export function test_engine_film_prop_placement_identity(): void {
       }),
     );
     prop.placement!.relations = relations;
-    const distinct: IAutoMovieValidation = AutoMovieEngineProp.validatePropPlacements({
-      props: [prop],
-      set: [],
-      builtEnvironments: [],
-    });
+    const distinct: IAutoMovieValidation = AutoMovieEngineProp.validatePropPlacements(
+      {
+        props: [prop],
+        set: [],
+        builtEnvironments: [],
+      },
+    );
     if (distinct.success) throw new Error("unresolved targets must fail");
     TestValidator.equals(
       `${targets[0].kind} distinct fields retain identity`,
@@ -135,11 +137,13 @@ export function test_engine_film_prop_placement_identity(): void {
       0,
     );
     relations.push(relations[0]!);
-    const repeated: IAutoMovieValidation = AutoMovieEngineProp.validatePropPlacements({
-      props: [prop],
-      set: [],
-      builtEnvironments: [],
-    });
+    const repeated: IAutoMovieValidation = AutoMovieEngineProp.validatePropPlacements(
+      {
+        props: [prop],
+        set: [],
+        builtEnvironments: [],
+      },
+    );
     if (repeated.success) throw new Error("repeated target must fail");
     TestValidator.equals(
       `${targets[0].kind} exact duplicate is addressed`,

@@ -1,31 +1,32 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanSignature,
 } from "../../audit/AutoMovieMotionHumanSignature";
-import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
-import { prepareJumpState } from "./prepareJumpState";
-import { type IJumpStateState } from "./IJumpStateState";
 import {
   AutoMovieMotionHumanAuditLimits,
 } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import {
   prepareHumanFootPoint,
 } from "../../posture/internal/prepareHumanFootPoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { jumpPath } from "./jumpPath";
-import type { jumpLanding } from "./jumpLanding";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import {
   prepareHumanFootSockets,
 } from "../../posture/internal/prepareHumanFootSockets";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IFitJumpAbsorptionPath } from "./IFitJumpAbsorptionPath";
+import { type IJumpStateState } from "./IJumpStateState";
+import type { jumpLanding } from "./jumpLanding";
+import { jumpPath } from "./jumpPath";
+import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
+import { prepareJumpState } from "./prepareJumpState";
 
 /*
  * Fit a rotating floor landing's absorption to its planted soles.

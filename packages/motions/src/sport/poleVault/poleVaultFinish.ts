@@ -26,9 +26,22 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import {
+  prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { GymnasticsMat } from "../internal/GymnasticsMat";
@@ -36,18 +49,6 @@ import { GymnasticsTakeoff } from "../internal/GymnasticsTakeoff";
 import { prepareGymnasticsPlacement } from "../internal/prepareGymnasticsPlacement";
 import type { poleVaultBend } from "./poleVaultBend";
 import type { poleVaultSwing } from "./poleVaultSwing";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
-import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import {
-  prepareHumanMaterialContact,
-} from "../../posture/internal/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
-import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";
 
 /*
  * A vault from its release on (`poleVault.plan`): the grip's state where the

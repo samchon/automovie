@@ -7,9 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuditRange } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of a subtraction, degrees. */
-const ROUNDING: number = 1e-9;
-
 /**
  * `AutoMovieMotionHumanAuditRange.measure` reads each displayed joint against
  * the humanoid range table: an angle past its interval overshoots by its
@@ -104,3 +101,6 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_measure()
     0,
   );
 }
+
+/** Rounding of a subtraction, degrees. */
+const ROUNDING: number = 1e-9;

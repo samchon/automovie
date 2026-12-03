@@ -1,7 +1,8 @@
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
-import { AutoMovieMotionHumanAuditStatics } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditStatics";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanAuditStatics } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditStatics";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
  * Prepared bearing windows follow the displayed contact clock.

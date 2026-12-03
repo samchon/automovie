@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -15,16 +18,27 @@ export function prepareHumanWristAttachment(
   side: AutoMovieHumanSide,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanCustody.IWristAttachment {
   const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-  const grip: ReturnType<typeof HumanPropHold.prepareFrame> = HumanPropHold.prepareFrame(body, { side });
+  const grip: ReturnType<typeof HumanPropHold.prepareFrame> = HumanPropHold.prepareFrame(
+    body,
+    { side },
+  );
   return (bones: IAutoMovieResolvedBones): IAutoMovieMotionHumanCustody.IWristAttachment => {
-    const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(bones[hand]!);
-    const wristFromSocket: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(wrist)(grip(bones));
+    const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+      bones[hand]!,
+    );
+    const wristFromSocket: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(wrist)(
+      grip(bones),
+    );
     const toSocket: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-      AutoMovieEngineRigidTransform.prepareCompose(AutoMovieEngineRigidTransform.inverse(wristFromSocket));
+      AutoMovieEngineRigidTransform.prepareCompose(
+        AutoMovieEngineRigidTransform.inverse(wristFromSocket),
+      );
     return {
       wrist,
       displacement: (wristLocal: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.prepareCompose(toSocket(wristLocal))(wristFromSocket),
+        AutoMovieEngineRigidTransform.prepareCompose(toSocket(wristLocal))(
+          wristFromSocket,
+        ),
     };
   };
 }

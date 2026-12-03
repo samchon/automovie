@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IWalkHeadingSeparated } from "./IWalkHeadingSeparated";
 
 /*

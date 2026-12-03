@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAquatic,
+  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
@@ -21,30 +22,28 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanBend,
 } from "@automovie/interface";
 
-import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareScullStation } from "../../authoring/internal/prepareScullStation";
+import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
-
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { precisionStrokePeak } from "../../lexicon/internal/precisionStrokePeak";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
-import { prepareScullStation } from "../../authoring/internal/prepareScullStation";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 
 /*
  * A rower at a named racing-shell station. The rower's cycle drives its actual
@@ -305,7 +304,9 @@ export namespace AquaticScull {
         name: string,
         kind: IAutoMovieAffordance["kind"],
       ): number | undefined {
-        return needed ? wanted.push({ id: `${station}${name}`, kind }) - 1 : undefined;
+        return needed
+          ? wanted.push({ id: `${station}${name}`, kind }) - 1
+          : undefined;
       }
       const leftPlate = include(leftLeg, "LeftFoot", "surface");
       const rightPlate = include(rightLeg, "RightFoot", "surface");

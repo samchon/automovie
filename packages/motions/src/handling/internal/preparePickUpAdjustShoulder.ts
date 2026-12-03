@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
@@ -5,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Actual holding shoulder through its same-body fixed-name reader, world

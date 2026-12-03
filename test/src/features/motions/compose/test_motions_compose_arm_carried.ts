@@ -9,31 +9,18 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanReach } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanReach } from "@automovie/motions";
-import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/humanArmCarryCarried";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
+import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/humanArmCarryCarried";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
-
-/**
- * How near the held hand lies to its goal, metres: the arm's plan is solved to
- * a millimetre at its knots (`HUMAN_ARM_TRAJECTORY_TOLERANCE`), and the
- * displayed fit places the hand on the same goal.
- */
-const REACH: number = 1e-3;
-
-/**
- * The resting shoulder's abduction, degrees: enough to hold the upper arm off
- * the trunk's colliders, which a hanging arm at clinical zero touches.
- */
-const ABDUCTION: number = 15;
 
 /**
  * `humanArmCarryCarried` writes an arm planned once over its span
@@ -74,7 +61,9 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
     limbs: {},
   };
   const rest: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
-  const hang: IAutoMovieVector3 = preparePoseBones(body)(rest)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+  const hang: IAutoMovieVector3 = preparePoseBones(body)(
+    rest,
+  )[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   const angles: IAutoMovieMotionHumanArmAngles.IAngles =
     AutoMovieMotionHumanReach.prepareAngles("right")(rest);
   const point: IAutoMovieVector3 = {
@@ -137,3 +126,16 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
     vclose(hand(1.1, prepared), point, REACH),
   );
 }
+
+/**
+ * How near the held hand lies to its goal, metres: the arm's plan is solved to
+ * a millimetre at its knots (`HUMAN_ARM_TRAJECTORY_TOLERANCE`), and the
+ * displayed fit places the hand on the same goal.
+ */
+const REACH: number = 1e-3;
+
+/**
+ * The resting shoulder's abduction, degrees: enough to hold the upper arm off
+ * the trunk's colliders, which a hanging arm at clinical zero touches.
+ */
+const ABDUCTION: number = 15;

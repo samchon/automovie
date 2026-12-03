@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanGrasp } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanGrasp,
+} from "@automovie/interface";
 
 /*
  * A grip resolved at a second.

@@ -88,15 +88,6 @@ export namespace leggedTable {
    */
   export const TOGETHER: number = 0.1;
 
-  function scale(
-    table: Pick<IAutoMovieGaitTable, "scaling" | "reference">,
-    withers: number,
-  ): number {
-    return table.scaling === "absolute"
-      ? 1
-      : Math.sqrt(withers / table.reference);
-  }
-
   export function gait<Gait extends string, Effector extends string>(
     reading: IReading<Gait, Effector>,
     name: Gait,
@@ -218,13 +209,6 @@ export namespace leggedTable {
     };
   }
 
-  type IDuties = (speed: number) => readonly number[];
-
-  interface IDutyPoint {
-    speed: number;
-    duties: readonly number[];
-  }
-
   /*
    * Whether a gait is leaded: Hildebrand's asymmetrical gait, whose fore or
    * hind pair does not land half a stride apart.
@@ -256,21 +240,6 @@ export namespace leggedTable {
         return Math.abs(apart - 0.5) > TOGETHER;
       },
     );
-  }
-
-  /*
-   * The limb of a pair and side. The table admits one fore and one hind on
-   * each side.
-   */
-  function limb<Gait extends string, Effector extends string>(
-    reading: IReading<Gait, Effector>,
-    pair: string,
-    side: "left" | "right",
-  ): IAutoMovieGaitTable.ILimb<Effector, string> {
-    return reading.table.limbs.find(
-      (entry: IAutoMovieGaitTable.ILimb<Effector, string>): boolean =>
-        entry.pair === pair && entry.side === side,
-    )!;
   }
 
   /*
@@ -426,5 +395,36 @@ export namespace leggedTable {
   /* A ratio of a stride reduced to [0, 1). */
   export function wrap(ratio: number): number {
     return ratio - Math.floor(ratio);
+  }
+
+  function scale(
+    table: Pick<IAutoMovieGaitTable, "scaling" | "reference">,
+    withers: number,
+  ): number {
+    return table.scaling === "absolute"
+      ? 1
+      : Math.sqrt(withers / table.reference);
+  }
+
+  type IDuties = (speed: number) => readonly number[];
+
+  interface IDutyPoint {
+    speed: number;
+    duties: readonly number[];
+  }
+
+  /*
+   * The limb of a pair and side. The table admits one fore and one hind on
+   * each side.
+   */
+  function limb<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    pair: string,
+    side: "left" | "right",
+  ): IAutoMovieGaitTable.ILimb<Effector, string> {
+    return reading.table.limbs.find(
+      (entry: IAutoMovieGaitTable.ILimb<Effector, string>): boolean =>
+        entry.pair === pair && entry.side === side,
+    )!;
   }
 }

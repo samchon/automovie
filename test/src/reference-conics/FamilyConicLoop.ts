@@ -17,8 +17,6 @@ import type { FamilyConicSource as R } from "./FamilyConicSource";
  * lifted rays divides the shoulder into the arm's skin and the trunk's.
  */
 export namespace FamilyConicLoop {
-  type V = [number, number, number];
-
   /** The loop and its side test, for the +Z arm; the -Z arm's is the reflection in `z = 0`. */
   export interface ILoop {
     /** The loop's points on the skin, `SAMPLES` of them at equal phase steps, mm. */
@@ -41,45 +39,18 @@ export namespace FamilyConicLoop {
   /** Phases round the loop. */
   export const SAMPLES: number = 720;
 
+  type V = [number, number, number];
+
   /**
    * f1's traced landmarks, mm: the skin straight above the shoulder joint `upperarm_r` (a ray up from the joint), the axillary slit's
    * front and back upper ends and its apex (the slit-top web of the reference at y 1306 and 1276.5).
    */
-  export const LANDMARKS: V[] = [[-16.3, 1406.6, 142.2], [23.3, 1306, 156.6], [-63.1, 1306, 161.6], [-22.0, 1276.5, 148.0]];
-
-  function add(a: V, b: V, s: number = 1): V {
-    return [a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2]];
-  }
-  function sub(a: V, b: V): V {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  }
-  function dot(a: V, b: V): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  }
-  function cross(a: V, b: V): V {
-    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  }
-  function unit(a: V): V {
-    const l: number = Math.hypot(a[0], a[1], a[2]);
-    return [a[0] / l, a[1] / l, a[2] / l];
-  }
-  function wrap(a: number): number {
-    return a - 2 * Math.PI * Math.floor(a / (2 * Math.PI));
-  }
-  function solve(G: number[][]): number[] {
-    const n: number = G.length;
-    for (let c: number = 0; c < n; c++) {
-      let piv: number = c;
-      for (let r: number = c + 1; r < n; r++) if (Math.abs(G[r]![c]!) > Math.abs(G[piv]![c]!)) piv = r;
-      [G[c], G[piv]] = [G[piv]!, G[c]!];
-      for (let r: number = 0; r < n; r++) {
-        if (r === c) continue;
-        const m: number = G[r]![c]! / G[c]![c]!;
-        for (let k: number = c; k <= n; k++) G[r]![k]! -= m * G[c]![k]!;
-      }
-    }
-    return G.map((r: number[], i: number): number => r[n]! / r[i]!);
-  }
+  export const LANDMARKS: V[] = [
+    [-16.3, 1406.6, 142.2],
+    [23.3, 1306, 156.6],
+    [-63.1, 1306, 161.6],
+    [-22.0, 1276.5, 148.0],
+  ];
 
   /** Build the loop on the reference's whole skin. */
   export function build(source: R.ISource): ILoop {
@@ -88,7 +59,13 @@ export namespace FamilyConicLoop {
     const elbow: V = source.joints.get("lowerarm_r")!;
     const tris: [V, V, V][] = [];
     for (let t: number = 0; t + 2 < body.indices.length; t += 3) {
-      const tri = [0, 1, 2].map((k: number): V => [body.positions[body.indices[t + k]! * 3]!, body.positions[body.indices[t + k]! * 3 + 1]!, body.positions[body.indices[t + k]! * 3 + 2]!]) as [V, V, V];
+      const tri = [0, 1, 2].map(
+        (k: number): V => [
+          body.positions[body.indices[t + k]! * 3]!,
+          body.positions[body.indices[t + k]! * 3 + 1]!,
+          body.positions[body.indices[t + k]! * 3 + 2]!,
+        ],
+      ) as [V, V, V];
       if (tri.some((p: V): boolean => Math.hypot(...sub(p, shoulder)) < 190)) tris.push(tri);
     }
     function ray(o: V, d: V): number {
@@ -148,8 +125,15 @@ export namespace FamilyConicLoop {
       return best;
     }
     // The least-squares plane through the four landmarks: its normal the smallest eigenvector of their scatter, toward the arm.
-    const centre: V = LANDMARKS.reduce((s: V, p: V): V => add(s, p, 1 / 4), [0, 0, 0]);
-    const S: number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const centre: V = LANDMARKS.reduce(
+      (s: V, p: V): V => add(s, p, 1 / 4),
+      [0, 0, 0],
+    );
+    const S: number[][] = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
     for (const p of LANDMARKS) {
       const q: V = sub(p, centre);
       for (let i: number = 0; i < 3; i++) for (let j: number = 0; j < 3; j++) S[i]![j]! += q[i]! * q[j]!;
@@ -163,12 +147,20 @@ export namespace FamilyConicLoop {
     const o0: V = add(shoulder, n, -dot(sub(shoulder, centre), n));
     function polar(p: V): { theta: number; off: number; r: number } {
       const q: V = sub(p, o0);
-      return { theta: wrap(Math.atan2(dot(q, pv), dot(q, pu))), off: dot(q, n), r: Math.hypot(dot(q, pu), dot(q, pv)) };
+      return {
+        theta: wrap(Math.atan2(dot(q, pv), dot(q, pu))),
+        off: dot(q, n),
+        r: Math.hypot(dot(q, pu), dot(q, pv)),
+      };
     }
     const landmarks: V[] = LANDMARKS.map(onSkin);
-    const knots = landmarks.map(polar).sort((a, b): number => a.theta - b.theta);
+    const knots = landmarks.map(polar).sort(
+      (a, b): number => a.theta - b.theta,
+    );
     const K: number = knots.length;
-    const h: number[] = knots.map((k, i: number): number => (i + 1 < K ? knots[i + 1]!.theta - k.theta : knots[0]!.theta + 2 * Math.PI - k.theta));
+    const h: number[] = knots.map((k, i: number): number => (i + 1 < K
+      ? knots[i + 1]!.theta - k.theta
+      : knots[0]!.theta + 2 * Math.PI - k.theta));
     const M: number[] = solve(
       knots.map((_, i: number): number[] => {
         const row: number[] = new Array<number>(K + 1).fill(0);
@@ -190,17 +182,33 @@ export namespace FamilyConicLoop {
       return (M[i]! * (hi - x) ** 3 + M[ip]! * x ** 3) / (6 * hi) + (knots[i]!.off / hi - (M[i]! * hi) / 6) * (hi - x) + (knots[ip]!.off / hi - (M[ip]! * hi) / 6) * x;
     }
     function dir(th: number): V {
-      return [0, 1, 2].map((i: number): number => Math.cos(th) * pu[i]! + Math.sin(th) * pv[i]!) as V;
+      return [0, 1, 2].map(
+        (i: number): number => Math.cos(th) * pu[i]! + Math.sin(th) * pv[i]!,
+      ) as V;
     }
-    const reach: number[] = Array.from({ length: SAMPLES }, (_, k: number): number => ray(add(o0, n, delta((2 * Math.PI * k) / SAMPLES)), dir((2 * Math.PI * k) / SAMPLES)));
+    const reach: number[] = Array.from(
+      { length: SAMPLES },
+      (_, k: number): number =>
+        ray(
+          add(o0, n, delta((2 * Math.PI * k) / SAMPLES)),
+          dir((2 * Math.PI * k) / SAMPLES),
+        ),
+    );
     const NB: number = 24;
     function basis(th: number): [number, number][] {
       const u: number = (wrap(th) / (2 * Math.PI)) * NB;
       const i: number = Math.floor(u);
       const t: number = u - i;
-      return [[(i - 1 + NB) % NB, (1 - t) ** 3 / 6], [i % NB, (3 * t ** 3 - 6 * t ** 2 + 4) / 6], [(i + 1) % NB, (-3 * t ** 3 + 3 * t ** 2 + 3 * t + 1) / 6], [(i + 2) % NB, t ** 3 / 6]];
+      return [
+        [(i - 1 + NB) % NB, (1 - t) ** 3 / 6],
+        [i % NB, (3 * t ** 3 - 6 * t ** 2 + 4) / 6],
+        [(i + 1) % NB, (-3 * t ** 3 + 3 * t ** 2 + 3 * t + 1) / 6],
+        [(i + 2) % NB, t ** 3 / 6],
+      ];
     }
-    const G: number[][] = Array.from({ length: NB }, (): number[] => new Array<number>(NB + 1).fill(0));
+    const G: number[][] = Array.from({ length: NB }, (): number[] =>
+      new Array<number>(NB + 1).fill(0),
+    );
     function put(th: number, value: number, weight: number): void {
       const b = basis(th);
       for (const [i, wi] of b) {
@@ -214,7 +222,10 @@ export namespace FamilyConicLoop {
     for (const kn of knots) put(kn.theta, kn.r, 1e8);
     const ctrl: number[] = solve(G);
     function radius(th: number): number {
-      return basis(th).reduce((s: number, [i, w]): number => s + w * ctrl[i]!, 0);
+      return basis(th).reduce(
+        (s: number, [i, w]): number => s + w * ctrl[i]!,
+        0,
+      );
     }
     const points: V[] = Array.from({ length: SAMPLES }, (_, k: number): V => {
       const th: number = (2 * Math.PI * k) / SAMPLES;
@@ -226,7 +237,9 @@ export namespace FamilyConicLoop {
     // the skin turns level, and a lift of 6 mm there carried the ray past the vault onto the chest 30 mm below the loop. The lifts and
     // then the reach are faired by the loop's own B-spline, no landmark held (none lies on the parallel).
     function fair(values: readonly number[]): ((th: number) => number) {
-      const F: number[][] = Array.from({ length: NB }, (): number[] => new Array<number>(NB + 1).fill(0));
+      const F: number[][] = Array.from({ length: NB }, (): number[] =>
+        new Array<number>(NB + 1).fill(0),
+      );
       values.forEach((value: number, k: number): void => {
         if (!Number.isFinite(value)) return;
         const b = basis((2 * Math.PI * k) / SAMPLES);
@@ -236,11 +249,18 @@ export namespace FamilyConicLoop {
         }
       });
       const c: number[] = solve(F);
-      return (th: number): number => basis(th).reduce((s: number, [i, w]): number => s + w * c[i]!, 0);
+      return (th: number): number => basis(th).reduce(
+        (s: number, [i, w]): number => s + w * c[i]!,
+        0,
+      );
     }
     function parallel(distance: number): V[] {
       function at(th: number, lift: number): V {
-        return add(add(o0, n, delta(th) + lift), dir(th), ray(add(o0, n, delta(th) + lift), dir(th)));
+        return add(
+          add(o0, n, delta(th) + lift),
+          dir(th),
+          ray(add(o0, n, delta(th) + lift), dir(th)),
+        );
       }
       const lifts: number[] = Array.from({ length: SAMPLES }, (_, k: number): number => {
         const th: number = (2 * Math.PI * k) / SAMPLES;
@@ -258,10 +278,12 @@ export namespace FamilyConicLoop {
         return near!;
       });
       const lift: (th: number) => number = fair(lifts);
-      const reach: (th: number) => number = fair(Array.from({ length: SAMPLES }, (_, k: number): number => {
-        const th: number = (2 * Math.PI * k) / SAMPLES;
-        return ray(add(o0, n, delta(th) + lift(th)), dir(th));
-      }));
+      const reach: (th: number) => number = fair(
+        Array.from({ length: SAMPLES }, (_, k: number): number => {
+          const th: number = (2 * Math.PI * k) / SAMPLES;
+          return ray(add(o0, n, delta(th) + lift(th)), dir(th));
+        }),
+      );
       return Array.from({ length: SAMPLES }, (_, k: number): V => {
         const th: number = (2 * Math.PI * k) / SAMPLES;
         return add(add(o0, n, delta(th) + lift(th)), dir(th), reach(th));
@@ -276,5 +298,43 @@ export namespace FamilyConicLoop {
         return q.off - delta(q.theta);
       },
     };
+  }
+  function add(a: V, b: V, s: number = 1): V {
+    return [a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2]];
+  }
+  function sub(a: V, b: V): V {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+  function dot(a: V, b: V): number {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+  function cross(a: V, b: V): V {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
+  }
+  function unit(a: V): V {
+    const l: number = Math.hypot(a[0], a[1], a[2]);
+    return [a[0] / l, a[1] / l, a[2] / l];
+  }
+  function wrap(a: number): number {
+    return a - 2 * Math.PI * Math.floor(a / (2 * Math.PI));
+  }
+
+  function solve(G: number[][]): number[] {
+    const n: number = G.length;
+    for (let c: number = 0; c < n; c++) {
+      let piv: number = c;
+      for (let r: number = c + 1; r < n; r++) if (Math.abs(G[r]![c]!) > Math.abs(G[piv]![c]!)) piv = r;
+      [G[c], G[piv]] = [G[piv]!, G[c]!];
+      for (let r: number = 0; r < n; r++) {
+        if (r === c) continue;
+        const m: number = G[r]![c]! / G[c]![c]!;
+        for (let k: number = c; k <= n; k++) G[r]![k]! -= m * G[c]![k]!;
+      }
+    }
+    return G.map((r: number[], i: number): number => r[n]! / r[i]!);
   }
 }

@@ -391,10 +391,7 @@ function prepareLeafSample(
       point: cubic.point(u),
       tangent,
       rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          carried,
-          roll(turn),
-        ),
+        AutoMovieEngineQuaternion.multiply(carried, roll(turn)),
       ),
       curvature: AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.addScaled(
@@ -555,7 +552,9 @@ function prepareRouteSample(
 ): (distance: number) => AutoMovieEngineMotionPath.ISample {
   const length: number = plan.length;
   function inside(distance: number): AutoMovieEngineMotionPath.ISample {
-    const state: IAutoMovieMotionTrajectory.IState = plan.at(plan.when(distance));
+    const state: IAutoMovieMotionTrajectory.IState = plan.at(
+      plan.when(distance),
+    );
     const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       state.placement.rotation,
       { x: 0, y: 0, z: 1 },

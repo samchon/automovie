@@ -11,10 +11,10 @@ import type {
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
+import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResidualEpsilon";
 import type { prepareChainFit } from "./prepareChainFit";
 import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
-import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
 /*
  * A reader that evaluates and admits the actual hinged candidate of a prepared two-bone fit.
@@ -48,12 +48,14 @@ export function prepareFitHingedChainBend(
   const lowerOf: (
     upper: IAutoMovieJointPose,
     lower: IAutoMovieJointPose,
-  ) => IAutoMovieChainBone = resolvePreparedChainLower.prepareResolvePreparedChainLower({
-    prepared,
-    jointAxes: source.jointAxes,
-    restFrames: source.restFrames,
-    rig,
-  });
+  ) => IAutoMovieChainBone = resolvePreparedChainLower.prepareResolvePreparedChainLower(
+    {
+      prepared,
+      jointAxes: source.jointAxes,
+      restFrames: source.restFrames,
+      rig,
+    },
+  );
   const effectorOf: (lower: IAutoMovieChainBone) => IAutoMovieVector3 =
     AutoMovieEngineMotionPlanting.prepareResolvePreparedChainEffector(prepared);
   const candidateOf: ReturnType<

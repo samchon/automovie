@@ -5,11 +5,11 @@ import type {
 
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhysicalCoupledTargetError";
+import type { IAutoMovieEnginePhysicalBinding } from "../IAutoMovieEnginePhysicalBinding";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "./PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
-import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTargetBones";
 import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
-import type { IAutoMovieEnginePhysicalBinding } from "../IAutoMovieEnginePhysicalBinding";
+import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTargetBones";
 
 /*
  * Admit explicit coupled groups on top of the already admitted individual
@@ -58,7 +58,6 @@ export function preparePhysicalCoupledTargetSchedule(
             );
     }
   if (steps.length === 0) return undefined;
-
 
   return steps.map(
     (

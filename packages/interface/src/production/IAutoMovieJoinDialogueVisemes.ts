@@ -1,6 +1,6 @@
+import type { IAutoMovieDialogueSpeakerBinding } from "./IAutoMovieDialogueSpeakerBinding";
 import type { IAutoMovieProductionDialogueLine } from "./IAutoMovieProductionDialogueLine";
 import type { IAutoMovieProductionViseme } from "./IAutoMovieProductionViseme";
-import type { IAutoMovieDialogueSpeakerBinding } from "./IAutoMovieDialogueSpeakerBinding";
 
 /** Inputs of binding a line's timed visemes to its speaker's actor. */
 export namespace IAutoMovieJoinDialogueVisemes {

@@ -211,7 +211,10 @@ export namespace AutoMovieEngineWind {
       const value: prepareBranchSway.IPreparedWindField = {
         peak: speed,
         at: (): IAutoMovieVector3 => ({ ...mean }),
-        [prepareBranchSway.windSpectrum]: () => ({ mean: { ...mean }, harmonics: [] }),
+        [prepareBranchSway.windSpectrum]: () => ({
+          mean: { ...mean },
+          harmonics: [],
+        }),
       };
       return { success: true, value };
     }
@@ -227,7 +230,10 @@ export namespace AutoMovieEngineWind {
     const value: prepareBranchSway.IPreparedWindField = {
       peak: Infinity,
       at,
-      [prepareBranchSway.windSpectrum]: (point) => ({ mean: at(point), harmonics: [] }),
+      [prepareBranchSway.windSpectrum]: (point) => ({
+        mean: at(point),
+        harmonics: [],
+      }),
     };
     return { success: true, value };
   }

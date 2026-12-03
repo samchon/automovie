@@ -4,8 +4,8 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
@@ -17,32 +17,33 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import type { HumanObstacle } from "./HumanObstacle";
-import { prepareHumanObstacle } from "./prepareHumanObstacle";
-import { stepOverPath } from "./stepOverPath";
-import { stepOverLeadClearance } from "./stepOverLeadClearance";
-import { stepOverSwing } from "./stepOverSwing";
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { motionManner } from "../../compose/internal/motionManner";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
+import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
+import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/WALK_FOOT_STANCE_RISE";
+import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
-import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/WALK_FOOT_STANCE_RISE";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
-import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
-import { motionManner } from "../../compose/internal/motionManner";
+import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { HumanObstacle } from "./HumanObstacle";
+import { prepareHumanObstacle } from "./prepareHumanObstacle";
+import { stepOverLeadClearance } from "./stepOverLeadClearance";
+import { stepOverPath } from "./stepOverPath";
+import { stepOverSwing } from "./stepOverSwing";
 
 /*
  * Stepping over a low obstacle placed in the scene, a kerb or a hurdle
@@ -367,10 +368,10 @@ export namespace stepOver {
         arrival: preparePosture(0)(windows[trail].end),
       });
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
-        { name: "leadToeOff", time: windows[lead].start },
-        { name: "leadContact", time: windows[lead].end },
-        { name: "trailToeOff", time: windows[trail].start },
-        { name: "trailContact", time: windows[trail].end },
+      { name: "leadToeOff", time: windows[lead].start },
+      { name: "leadContact", time: windows[lead].end },
+      { name: "trailToeOff", time: windows[trail].start },
+      { name: "trailContact", time: windows[trail].end },
     ];
     // Each foot plants before its swing and on the landing surface after it.
     const contacts: IAutoMovieMotionHumanContactWindow[] = [lead, trail].flatMap(
@@ -415,7 +416,9 @@ export namespace stepOver {
         windows[lead],
         (t: number): number => measuredLift(measured, t),
       );
-      const read = preparePosture(landed, (channels) => swing(channels, lift.at));
+      const read = preparePosture(landed, (channels) =>
+        swing(channels, lift.at),
+      );
       let stabilized: boolean = false;
       let repair = preparePosture(
         landed,
@@ -586,8 +589,16 @@ export namespace stepOver {
           humanPostureHeading(posture),
           posture.joints.hips,
         );
-        const a: ISupportDemand = leadSupport(hips[lead], t, footings[lead].placement.ankle);
-        const b: ISupportDemand = trailSupport(hips[trail], t, footings[trail].placement.ankle);
+        const a: ISupportDemand = leadSupport(
+          hips[lead],
+          t,
+          footings[lead].placement.ankle,
+        );
+        const b: ISupportDemand = trailSupport(
+          hips[trail],
+          t,
+          footings[trail].placement.ankle,
+        );
         const both: number = -lesser(0, lesser(-a.drop, -b.drop));
         // Round the change of limiting support on the side that preserves
         // knee flexion. The swinging foot keeps the same reach demand at
@@ -608,7 +619,9 @@ export namespace stepOver {
       ) => ISupportDemand {
         const { start, end: stop } = windows[side];
         const middle: number = (start + stop) / 2;
-        const departure: IAutoMovieVector3 = footAt[side](start).placement.ankle;
+        const departure: IAutoMovieVector3 = footAt[side](
+          start,
+        ).placement.ankle;
         const landing: IAutoMovieVector3 = end[side];
         const leaving = prepareSmooth(start, middle);
         const arriving = prepareSmooth(middle, stop);

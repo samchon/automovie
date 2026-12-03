@@ -1,5 +1,6 @@
-import type { IHumanMaterialContactInterval } from "./IHumanMaterialContactInterval";
 import { AutoMovieEngineMath } from "@automovie/engine";
+
+import type { IHumanMaterialContactInterval } from "./IHumanMaterialContactInterval";
 
 /*
  * Bracket dry contact intervals on a sampled action clock. A nonpositive gap
@@ -46,8 +47,7 @@ export function prepareHumanMaterialContactIntervals(
       low = high;
       before = after;
     }
-    if (open !== undefined && end > open)
-      windows.push({ start: open, end });
+    if (open !== undefined && end > open) windows.push({ start: open, end });
     return windows;
   };
 }

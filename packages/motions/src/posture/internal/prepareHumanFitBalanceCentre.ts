@@ -1,9 +1,9 @@
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 
 /*
  * The body's segmental centre in world metres.

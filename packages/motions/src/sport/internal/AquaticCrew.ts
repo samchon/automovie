@@ -13,13 +13,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { AquaticPosture } from "./AquaticPosture";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { AquaticPosture } from "./AquaticPosture";
 
 /*
  * Hull frames and shared wrist and ankle support for paddle and sail.

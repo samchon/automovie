@@ -234,9 +234,9 @@ export function test_human_capture_transport(): void {
   }
   function column(x: number): object {
     return ({
-    start: { point: [x, 0, 0] },
-    end: { point: [x, 1000, 0] },
-  });
+      start: { point: [x, 0, 0] },
+      end: { point: [x, 1000, 0] },
+    });
   }
   const event: object = {
     owner: "join",

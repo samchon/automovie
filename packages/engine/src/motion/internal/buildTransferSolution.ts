@@ -26,26 +26,6 @@
  */
 import type { AutoMovieEngineMotionProfile as Profile } from "../AutoMovieEngineMotionProfile";
 
-interface Knot {
-  start: number;
-  end: number;
-  jerk: number;
-  state: Profile.ITransferState;
-}
-
-function advance(
-  state: Profile.ITransferState,
-  jerk: number,
-  seconds: number,
-): Profile.ITransferState {
-  return {
-    value: state.value + seconds *
-      (state.rate + seconds * (state.acceleration / 2 + seconds * jerk / 6)),
-    rate: state.rate + seconds * (state.acceleration + seconds * jerk / 2),
-    acceleration: state.acceleration + seconds * jerk,
-  };
-}
-
 /** Certify a candidate over each polynomial's complete interval and bind it. */
 export function buildTransferSolution(
   joint: Profile.ITransferJoint,
@@ -96,8 +76,12 @@ export function buildTransferSolution(
       }
       const discriminant = state.acceleration ** 2 - 2 * phaseJerk * state.rate;
       const root = Math.sqrt(discriminant);
-      const extrema = phaseJerk === 0 ? [-state.rate / state.acceleration] :
-        [(-state.acceleration - root) / phaseJerk, (-state.acceleration + root) / phaseJerk];
+      const extrema = phaseJerk === 0
+        ? [-state.rate / state.acceleration]
+        : [
+            (-state.acceleration - root) / phaseJerk,
+            (-state.acceleration + root) / phaseJerk,
+          ];
       for (const turning of extrema) {
         if (turning > 0 && turning < seconds) {
           const value = advance(state, phaseJerk, turning).value;
@@ -172,4 +156,24 @@ export namespace buildTransferSolution {
     direction: number;
     at: (seconds: number) => Profile.ITransferState;
   }
+}
+
+interface Knot {
+  start: number;
+  end: number;
+  jerk: number;
+  state: Profile.ITransferState;
+}
+
+function advance(
+  state: Profile.ITransferState,
+  jerk: number,
+  seconds: number,
+): Profile.ITransferState {
+  return {
+    value: state.value + seconds *
+      (state.rate + seconds * (state.acceleration / 2 + seconds * jerk / 6)),
+    rate: state.rate + seconds * (state.acceleration + seconds * jerk / 2),
+    acceleration: state.acceleration + seconds * jerk,
+  };
 }

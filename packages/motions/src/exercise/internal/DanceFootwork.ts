@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
@@ -19,19 +19,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { motionClock } from "../../compose/internal/motionClock";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
 import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanToesOnFloorRow } from "../../compose/internal/prepareHumanToesOnFloorRow";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { preparePelvisReachHeight } from "../../posture/internal/preparePelvisReachHeight";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
+import { preparePelvisReachHeight } from "../../posture/internal/preparePelvisReachHeight";
 
 /*
  * The footwork every keyed dance law shares (tap and ballet, street steps):
@@ -121,9 +121,8 @@ export namespace DanceFootwork {
           to,
           next.clearance,
         );
-        travels.push(
-          (u: number): IAutoMovieMotionHumanFoot.IPlacement =>
-            arc(share(Math.min(1, Math.max(0, u)))),
+        travels.push((u: number): IAutoMovieMotionHumanFoot.IPlacement =>
+          arc(share(Math.min(1, Math.max(0, u)))),
         );
       }
     }

@@ -8,13 +8,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_TOES_ON_FLOOR_TOUCH } from "../../../../../packages/motions/src/compose/internal/HUMAN_TOES_ON_FLOOR_TOUCH";
 import { prepareHumanToesOnFloorBend } from "../../../../../packages/motions/src/compose/internal/prepareHumanToesOnFloorBend";
+import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPivotPlacement";
-
-/** Rounding of an arcsine and a smoothstep, degrees. */
-const ROUNDING: number = 1e-9;
 
 /**
  * `humanToesOnFloorBend` bends a risen foot's toes back onto
@@ -40,17 +37,16 @@ const ROUNDING: number = 1e-9;
  */
 export async function test_motions_compose_toes_on_floor(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const pivot = prepareHumanFootPivotPlacement(body, "left", { type: "socket", socket: "ball" });
+  const pivot = prepareHumanFootPivotPlacement(body, "left", {
+    type: "socket",
+    socket: "ball",
+  });
   const toeBend = prepareHumanToesOnFloorBend(body, "left");
   function at(
     height: number,
     pitch: number,
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    return pivot(
-      { x: 0.1, y: height, z: 0.2 },
-      0,
-      pitch,
-    );
+    return pivot({ x: 0.1, y: height, z: 0.2 }, 0, pitch);
   }
   function bend(foot: IAutoMovieMotionHumanFoot.IPlacement): number {
     return toeBend(foot, 0);
@@ -100,3 +96,6 @@ export async function test_motions_compose_toes_on_floor(): Promise<void> {
     bend(at(0.5, 0)) <= ROUNDING,
   );
 }
+
+/** Rounding of an arcsine and a smoothstep, degrees. */
+const ROUNDING: number = 1e-9;

@@ -8,6 +8,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   preparePlacePreparedBone,
 } from "../../perform/internal/preparePlacePreparedBone";
@@ -31,9 +32,15 @@ export function prepareShuffleBone(
     pitch: 0,
     roll: 0,
   };
-  const local: IAutoMovieRigidTransform = preparePlacePreparedBone(context.body, bone)(neutral);
-  const position: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(root.position);
-  const rotation: (t: number) => IAutoMovieQuaternion = prepareReadPreparedRotation(root.rotation);
+  const local: IAutoMovieRigidTransform = preparePlacePreparedBone(context.body, bone)(
+    neutral,
+  );
+  const position: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(
+    root.position,
+  );
+  const rotation: (t: number) => IAutoMovieQuaternion = prepareReadPreparedRotation(
+    root.rotation,
+  );
   return (time: number): IAutoMovieRigidTransform =>
     AutoMovieEngineRigidTransform.prepareCompose({
       position: position(time),

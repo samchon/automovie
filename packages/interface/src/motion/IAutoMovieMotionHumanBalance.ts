@@ -157,7 +157,9 @@ export namespace IAutoMovieMotionHumanBalance {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IKeep<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IKeep<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** What shifts to keep it: the hips or the trunk; the hips when absent. */
@@ -193,7 +195,9 @@ export namespace IAutoMovieMotionHumanBalance {
    *
    * @template Instant The instants the phases name.
    */
-  export interface ILeanInto<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface ILeanInto<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The force. */

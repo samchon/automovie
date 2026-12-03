@@ -14,16 +14,16 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanTendHorse,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -32,9 +32,9 @@ import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
 import { HumanTendHorseData } from "./HumanTendHorseData";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
-import { preparePlaceRideReinPalm } from "./preparePlaceRideReinPalm";
 import { humanRideGripTiming } from "./humanRideGripTiming";
 import { prepareHumanRideGripTiming } from "./prepareHumanRideGripTiming";
+import { preparePlaceRideReinPalm } from "./preparePlaceRideReinPalm";
 
 /*
  * A handler's hand on a horse's actual moving contact while the handler stands:

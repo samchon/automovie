@@ -87,7 +87,9 @@ export function AirborneTakeoffLinear(
       }),
   );
   function sample(t: number): ISample {
-    const instant: IAutoMovieIntegrateAirborneRotation.IInstant = props.history(t);
+    const instant: IAutoMovieIntegrateAirborneRotation.IInstant = props.history(
+      t,
+    );
     const factor: physicalInertiaFactor.IPrepared | undefined =
       airborneInstantFactor(instant);
     if (factor !== undefined) {

@@ -13,6 +13,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalHullFaces } from "../AutoMovieEnginePhysicalHullFaces";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
@@ -21,7 +22,6 @@ import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../IAutoMovieEnginePhysicalBinding";
 import { preparePhysicalTargetSampler } from "./preparePhysicalTargetSampler";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Create the world's bodies, colliders and joints for every admitted body, or
@@ -97,7 +97,9 @@ export function bindPhysicalWorld(
 
     const first: IAutoMoviePhysicalSimulationInput.ITarget = body.targets[0]!;
     const selectedBones: Set<string> | undefined =
-      first.dynamicSegments === undefined ? undefined : new Set(first.dynamicSegments);
+      first.dynamicSegments === undefined
+        ? undefined
+        : new Set(first.dynamicSegments);
     const materials = new Map(
       body.profile.materials.map((material) => [material.id, material] as const),
     );
@@ -159,7 +161,10 @@ export function bindPhysicalWorld(
         const solid: IAutoMoviePhysicalShape = restored
           ? colliders[ci]!.shape
           : shape.kind === "hull" && shape.hull === undefined
-            ? { ...shape, hull: AutoMovieEnginePhysics.physicalShapeHull(shape) }
+            ? {
+                ...shape,
+                hull: AutoMovieEnginePhysics.physicalShapeHull(shape),
+              }
             : shape;
         const collider: AutoMovieEngineXpbdCollider = restored
           ? colliders[ci++]!

@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
@@ -28,9 +28,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
+import { humanReachPathKeys } from "../compose/internal/humanReachPathKeys";
+import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
+import { humanStrokeClock } from "../compose/internal/humanStrokeClock";
+import { humanStrokeDecisive } from "../compose/internal/humanStrokeDecisive";
+import { humanStrokeFramed } from "../compose/internal/humanStrokeFramed";
+import { humanStrokeMeetingFrame } from "../compose/internal/humanStrokeMeetingFrame";
+import { humanStrokeSide } from "../compose/internal/humanStrokeSide";
+import { humanStrokeStops } from "../compose/internal/humanStrokeStops";
+import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle";
 import { prepareHumanRangeLimit } from "../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanReachPath } from "../compose/internal/prepareHumanReachPath";
+import { prepareHumanReachTrajectoryArm } from "../compose/internal/prepareHumanReachTrajectoryArm";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -40,18 +52,6 @@ import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import { humanReachPathKeys } from "../compose/internal/humanReachPathKeys";
-import { prepareHumanReachPath } from "../compose/internal/prepareHumanReachPath";
-import { prepareHumanReachTrajectoryArm } from "../compose/internal/prepareHumanReachTrajectoryArm";
-import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
-import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
-import { humanStrokeStops } from "../compose/internal/humanStrokeStops";
-import { humanStrokeClock } from "../compose/internal/humanStrokeClock";
-import { humanStrokeDecisive } from "../compose/internal/humanStrokeDecisive";
-import { humanStrokeMeetingFrame } from "../compose/internal/humanStrokeMeetingFrame";
-import { humanStrokeSide } from "../compose/internal/humanStrokeSide";
-import { humanStrokeFramed } from "../compose/internal/humanStrokeFramed";
-import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle";
 
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a

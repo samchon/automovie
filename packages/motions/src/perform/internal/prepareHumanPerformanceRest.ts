@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanSharedCarry,
 } from "@automovie/interface";
 
-import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 import { findHumanProp } from "./findHumanProp";
+import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 
 /*
  * Prove that a prop stays as placed until a film second

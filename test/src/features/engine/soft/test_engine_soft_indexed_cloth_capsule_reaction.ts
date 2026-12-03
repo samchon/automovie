@@ -52,12 +52,14 @@ export function test_engine_soft_indexed_cloth_capsule_reaction(): void {
     },
     anchors: [],
     states: [],
-    colliders: [{
-      kind: "body-capsule",
-      id: "striker",
-      actor: "carrier",
-      capsule: { from: "leftLowerArm", to: "leftHand", radius },
-    }],
+    colliders: [
+      {
+        kind: "body-capsule",
+        id: "striker",
+        actor: "carrier",
+        capsule: { from: "leftLowerArm", to: "leftHand", radius },
+      },
+    ],
     wind: null,
     selfCollision: false,
     contact: null,
@@ -80,17 +82,23 @@ export function test_engine_soft_indexed_cloth_capsule_reaction(): void {
       { particle: 1, position: { x: pinX, y: 0, z: 0 } },
       { particle: 2, position: { x: 1, y: 0, z: 1 } },
     ],
-    capsules: [{
-      id: "striker",
-      from: { x, y: 0, z: centerZ - 1 / 2 },
-      to: { x, y: 0, z: centerZ + 1 / 2 },
-      radius,
-    }],
+    capsules: [
+      {
+        id: "striker",
+        from: { x, y: 0, z: centerZ - 1 / 2 },
+        to: { x, y: 0, z: centerZ + 1 / 2 },
+        radius,
+      },
+    ],
   });
   const initial: IAutoMovieSoftBodyBoundarySample = boundary(0, -3 / 8);
   const contact: IAutoMovieSoftBodyBoundarySample = boundary(1, -3 / 16);
-  const linked: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(initial);
-  const prescribed: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(initial);
+  const linked: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(
+    initial,
+  );
+  const prescribed: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = begin(
+    initial,
+  );
   const bodyMass: number = 2;
   const entrySpeed: number = 3 / 4;
   let bodySpeed: number = entrySpeed;
@@ -99,15 +107,25 @@ export function test_engine_soft_indexed_cloth_capsule_reaction(): void {
   let stepRead: number = 0;
   let linearRead: number = 0;
   linked.advance(contact, {
-    step: (step): void => { stepRead = step; },
+    step: (step): void => {
+      stepRead = step;
+    },
     capsuleImpulses: (step, impulses): void => {
-      TestValidator.equals("one report follows the completed step", [1, 1, 1], [step, stepRead, impulses.length]);
+      TestValidator.equals(
+        "one report follows the completed step",
+        [1, 1, 1],
+        [step, stepRead, impulses.length],
+      );
       receipt = impulses[0];
       bodySpeed += receipt!.impulse.x / bodyMass;
       linearRead = step;
     },
     capsuleSpatialImpulses: (step, impulses): void => {
-      TestValidator.equals("one spatial report follows the linear report", [1, 1, 1], [step, linearRead, impulses.length]);
+      TestValidator.equals(
+        "one spatial report follows the linear report",
+        [1, 1, 1],
+        [step, linearRead, impulses.length],
+      );
       centered = impulses[0];
     },
   });
@@ -153,8 +171,13 @@ export function test_engine_soft_indexed_cloth_capsule_reaction(): void {
       null,
       ["striker"],
     );
-  for (const [centerZ, momentY] of [[1 / 4, 1 / 8], [-1 / 4, -1 / 8]] as const) {
-    const run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = external(initial);
+  for (const [centerZ, momentY] of [
+    [1 / 4, 1 / 8],
+    [-1 / 4, -1 / 8],
+  ] as const) {
+    const run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = external(
+      initial,
+    );
     let result: readonly IAutoMovieSoftBodyObserver.ICapsuleSpatialImpulse[] = [];
     run.advance(boundary(1, -3 / 16, 1, centerZ), {
       step: (): void => {},
@@ -182,10 +205,17 @@ export function test_engine_soft_indexed_cloth_capsule_reaction(): void {
       ["striker"],
     );
   const pairBoundary = (step: number, x: number): IAutoMovieSoftBodyBoundarySample => {
-    const sample: IAutoMovieSoftBodyBoundarySample = boundary(step, x, 1, 1 / 2);
+    const sample: IAutoMovieSoftBodyBoundarySample = boundary(
+      step,
+      x,
+      1,
+      1 / 2,
+    );
     return { ...sample, anchors: sample.anchors.slice(0, 1) };
   };
-  const pair: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = preparePair(pairBoundary(0, -3 / 8));
+  const pair: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = preparePair(
+    pairBoundary(0, -3 / 8),
+  );
   let pairImpulses: readonly IAutoMovieSoftBodyObserver.ICapsuleSpatialImpulse[] = [];
   pair.advance(pairBoundary(1, -3 / 16), {
     step: (): void => {},
@@ -201,14 +231,22 @@ export function test_engine_soft_indexed_cloth_capsule_reaction(): void {
       vclose(pairHit.angularImpulse, { x: 0, y: 1 / 8, z: 0 }, tolerance),
   );
 
-  const pinned: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = external(boundary(0, -2));
+  const pinned: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration = external(
+    boundary(0, -2),
+  );
   let pull: IAutoMovieVector3 | undefined;
   let noContact: boolean = false;
   let noMoment: boolean = false;
   pinned.advance(boundary(1, -2, 9 / 8), {
-    step: (_step, _positions, _velocities, loads): void => { pull = loads[1]; },
-    capsuleImpulses: (_step, impulses): void => { noContact = impulses.length === 0; },
-    capsuleSpatialImpulses: (_step, impulses): void => { noMoment = impulses.length === 0; },
+    step: (_step, _positions, _velocities, loads): void => {
+      pull = loads[1];
+    },
+    capsuleImpulses: (_step, impulses): void => {
+      noContact = impulses.length === 0;
+    },
+    capsuleSpatialImpulses: (_step, impulses): void => {
+      noMoment = impulses.length === 0;
+    },
   });
   const movedPin: IAutoMovieSoftBodyState = pinned.read();
   TestValidator.predicate(

@@ -29,11 +29,7 @@ export function prepareThrowObjectCurve(
   return (t: number): IAutoMovieVector3 => {
     const u: number = t / span;
     const [x, y, z]: ReturnType<typeof AutoMovieEngineStationHermite.combine> =
-      AutoMovieEngineStationHermite.combine(
-        first,
-        last,
-        weights(u),
-      );
+      AutoMovieEngineStationHermite.combine(first, last, weights(u));
     return { x: x!, y: y!, z: z! };
   };
 }

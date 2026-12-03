@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import {
   prepareHumanPerformancePropSnapshot,
 } from "../../../../../packages/motions/src/perform/internal/prepareHumanPerformancePropSnapshot";

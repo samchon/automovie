@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
-import { type IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
+
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
+import { type IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
 
 /*
  * The grip windows by which the walk takes each carried prop over for the

@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieEngineViewAxisJet } from "./AutoMovieEngineViewAxisJet";
 import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";
-import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
 import { AutoMovieEngineViewOutlineRead } from "./AutoMovieEngineViewOutlineRead";
+import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
 
 /**
  * Parallel source planes: fixed chart axes translated by three admitted

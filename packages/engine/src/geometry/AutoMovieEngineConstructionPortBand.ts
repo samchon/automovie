@@ -112,7 +112,9 @@ export namespace AutoMovieEngineConstructionPortBand {
         station,
         childPhases[k]!,
       );
-      const chord: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(far.p, h.p));
+      const chord: number = AutoMovieEngineSolidVector.norm(
+        AutoMovieEngineSolidVector.sub(far.p, h.p),
+      );
       const [du, dv]: V2 = curve.inward[k]!;
       const speed: number = AutoMovieEngineSolidVector.norm(
         AutoMovieEngineSolidVector.combine([
@@ -123,8 +125,12 @@ export namespace AutoMovieEngineConstructionPortBand {
       starts.push((field[k]! * chord) / speed);
       ends.push((field[k]! * chord) / AutoMovieEngineSolidVector.norm(far.u));
     }
-    const ga: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(starts);
-    const gb: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(ends);
+    const ga: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(
+      starts,
+    );
+    const gb: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(
+      ends,
+    );
     const delta: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(
       childPhases.map(
         (phase: number, k: number): number => phase - sense * clock(k),
@@ -457,12 +463,14 @@ export namespace AutoMovieEngineConstructionPortBand {
       p: j.p,
       s: scale(j.s, f1),
       v: j.v,
-      ss: AutoMovieEngineSolidVector.combine([[f1 * f1, j.ss], [f2, j.s]]),
+      ss: AutoMovieEngineSolidVector.combine([
+        [f1 * f1, j.ss],
+        [f2, j.s],
+      ]),
       sv: scale(j.sv, f1),
       vv: j.vv,
     };
   }
-
 
   /*
    * A side's surface read from its seam curve `x(c)` along `m(c)`: `sum kappa

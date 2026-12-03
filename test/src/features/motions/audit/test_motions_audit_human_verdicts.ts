@@ -1,5 +1,3 @@
-import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
-import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanVerdicts,
@@ -8,6 +6,8 @@ import type {
 import { AutoMovieMotionHumanVerdicts } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 

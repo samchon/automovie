@@ -1,6 +1,6 @@
 import {
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineKeyframeSearch,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import {
   prepareReadPreparedLimbFrame,
 } from "../../perform/internal/prepareReadPreparedLimbFrame";

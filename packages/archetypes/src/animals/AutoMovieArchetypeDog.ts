@@ -1,19 +1,20 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
 import { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
 import { DogRecipe } from "./dog/DogRecipe";
-import { type DogCohort } from "./dog/typings/DogCohort";
-import type { IDogBodyMeasures } from "./dog/structures/IDogBodyMeasures";
-import { DOG_BODY_MEASURES } from "./dog/constants/DOG_BODY_MEASURES";
-import { QuadrupedAnimal } from "./quadruped/QuadrupedAnimal";
 import { buildDogBody } from "./dog/buildDogBody";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { DOG_BODY_MEASURES } from "./dog/constants/DOG_BODY_MEASURES";
+import type { IDogBodyMeasures } from "./dog/structures/IDogBodyMeasures";
+import { type DogCohort } from "./dog/typings/DogCohort";
+import { QuadrupedAnimal } from "./quadruped/QuadrupedAnimal";
 
 /** Creates Husky stock bodies from Pet, Show and Sled cohort measurements. */
 export namespace AutoMovieArchetypeDog {

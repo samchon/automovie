@@ -366,10 +366,8 @@ export namespace AutoMovieViewerInspector {
         else values.set("subject", action.name);
         break;
     }
-    return read(
-      state,
-      (): IAutoMovieCapturePlanRequest =>
-        AutoMovieRenderCapture.parsePlanRequest(values),
+    return read(state, (): IAutoMovieCapturePlanRequest =>
+      AutoMovieRenderCapture.parsePlanRequest(values),
     );
   }
 
@@ -597,10 +595,12 @@ export namespace AutoMovieViewerInspector {
       const held: (() => void)[] = [(): void => instance.dispose()];
       try {
         // Facts are read before the inspection adds its own objects to the scene.
-        const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts({
-          instance,
-          seconds,
-        });
+        const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts(
+          {
+            instance,
+            seconds,
+          },
+        );
         const { marks } = facts;
 
         const {
@@ -618,7 +618,10 @@ export namespace AutoMovieViewerInspector {
         let applied: IAutoMovieCapturePlanRequest =
           wanted.inspection.trail.length === 0
             ? wanted
-            : { ...wanted, inspection: AutoMovieViewerInspector.readAddress("").inspection };
+            : {
+                ...wanted,
+                inspection: AutoMovieViewerInspector.readAddress("").inspection,
+              };
         let inspection: IAutoMovieRenderInspectionHandle;
         let refusal: string | null = null;
         try {

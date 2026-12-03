@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
+
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { HumanSupportContacts } from "./HumanSupportContacts";
 import { HumanSupportScrambleData } from "./HumanSupportScrambleData";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*
  * The scramble preset: up onto a ledge, the palms on its top half a forearm and

@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
+import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 
 /*
  * The closest pair's parameters along the two segments, or null when every

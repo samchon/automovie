@@ -3,8 +3,8 @@ import type {
   IAutoMovieConstraintViolation,
 } from "@automovie/interface";
 
-import { pushViolation } from "./pushViolation";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { pushViolation } from "./pushViolation";
 
 /*
  * Append camera-intent span, focus and focal-length findings.

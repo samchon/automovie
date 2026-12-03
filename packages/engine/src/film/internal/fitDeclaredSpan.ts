@@ -1,4 +1,5 @@
 import { IAutoMovieActionCall, IAutoMovieMotion } from "@automovie/interface";
+
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 
 export function fitDeclaredSpan(
@@ -7,5 +8,8 @@ export function fitDeclaredSpan(
 ): IAutoMovieMotion {
   return duration === "auto"
     ? motion
-    : AutoMovieEngineMotionTrajectory.timeScaleMotion(motion, duration / motion.duration);
+    : AutoMovieEngineMotionTrajectory.timeScaleMotion(
+        motion,
+        duration / motion.duration,
+      );
 }

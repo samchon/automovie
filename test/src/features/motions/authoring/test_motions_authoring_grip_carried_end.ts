@@ -1,8 +1,8 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -159,10 +159,15 @@ export async function test_motions_authoring_grip_carried_end(): Promise<void> {
         },
       }).node,
     });
-    const read = performance.preparePerformer("actor").prepareBones(["rightHand"]);
+    const read = performance.preparePerformer("actor").prepareBones([
+      "rightHand",
+    ]);
     const wrist = read(0.6)[AutoMovieEngineBoneIndex.rightHand]!;
     const bar = carton.affordances!.find((site) => site.id === "left")!;
-    const rotation = AutoMovieEngineQuaternion.multiply(carton.frame.rotation, bar.frame.rotation);
+    const rotation = AutoMovieEngineQuaternion.multiply(
+      carton.frame.rotation,
+      bar.frame.rotation,
+    );
     return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
       AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),

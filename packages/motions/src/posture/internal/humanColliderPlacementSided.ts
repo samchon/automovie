@@ -1,15 +1,16 @@
 import {
-  AutoMovieEngineVector3,
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalSegment,
   IAutoMovieVector3,
-  IAutoMovieBone,
 } from "@automovie/interface";
+
 import type { HumanColliderRig } from "./HumanColliderRig";
 import { humanColliderPlacementMirrored } from "./humanColliderPlacementMirrored";
 

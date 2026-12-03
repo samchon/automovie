@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  solveQuadrupedSupportPlane
-} from "../../../../../packages/archetypes/src/animals/quadruped/solveQuadrupedSupportPlane";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  solveQuadrupedSupportPlane,
+} from "../../../../../packages/archetypes/src/animals/quadruped/solveQuadrupedSupportPlane";
 import { vclose } from "../../internal/vclose";
 
 /** Eight rounding steps at magnitude at most two determine each mapped coordinate. */

@@ -5,13 +5,6 @@ import {
 import type { IAutoMovieLightPointer } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/** `parse` reduced to a comparable shape: `"<light>|<property>"` or `null`. */
-function parsed(pointer: string): string | null {
-  const target: IAutoMovieLightPointer | null =
-    AutoMovieEngineResolve.parseLightPointer(pointer);
-  return target === null ? null : `${target.light}|${target.property}`;
-}
-
 /**
  * Light channels address a stable id and property through /lights/id/property.
  *
@@ -136,4 +129,11 @@ export function test_resolve_light_pointer(): void {
     ],
     [true, false, false],
   );
+}
+
+/** `parse` reduced to a comparable shape: `"<light>|<property>"` or `null`. */
+function parsed(pointer: string): string | null {
+  const target: IAutoMovieLightPointer | null =
+    AutoMovieEngineResolve.parseLightPointer(pointer);
+  return target === null ? null : `${target.light}|${target.property}`;
 }

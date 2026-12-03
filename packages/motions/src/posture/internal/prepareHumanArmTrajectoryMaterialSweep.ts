@@ -8,19 +8,19 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { placeHumanArmSurfaceProbe } from "./placeHumanArmSurfaceProbe";
-import type { prepareHumanArmHermite } from "./prepareHumanArmHermite";
-import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
-import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
-import type { IHumanRelativePlace } from "./IHumanRelativePlace";
+import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IHumanRelativePlace } from "./IHumanRelativePlace";
+import { placeHumanArmSurfaceProbe } from "./placeHumanArmSurfaceProbe";
+import type { prepareHumanArmHermite } from "./prepareHumanArmHermite";
+import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
+import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 
 /*
  * Find an interior hand-material violation on a free transport beside the

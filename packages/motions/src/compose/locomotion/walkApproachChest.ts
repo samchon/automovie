@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanTrunkRegion } from "../internal/prepareHumanTrunkRegion";
 import { prepareStandPosture } from "./prepareStandPosture";
 

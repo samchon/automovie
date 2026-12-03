@@ -19,11 +19,22 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
+import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture/internal/IPrepareHumanPostureTrajectoryKnot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { prepareHumanPostureTrajectory } from "../../posture/internal/prepareHumanPostureTrajectory";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import type { IMotionIntervalPrepared } from "../internal/IMotionIntervalPrepared";
+import { prepareMotionClock } from "../internal/prepareMotionClock";
+import { standEntry } from "../locomotion/standEntry";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
+import { floorArmRoom } from "./floorArmRoom";
+import { floorEntry } from "./floorEntry";
+import { floorSeat } from "./floorSeat";
 import { lieDownBearing } from "./lieDownBearing";
 import { lieDownBlend } from "./lieDownBlend";
 import { lieDownContacts } from "./lieDownContacts";
@@ -33,21 +44,10 @@ import { lieDownKeys } from "./lieDownKeys";
 import { lieDownPelvis } from "./lieDownPelvis";
 import { lieDownPins } from "./lieDownPins";
 import { lieDownPosedAt } from "./lieDownPosedAt";
+import { lieDownPoses } from "./lieDownPoses";
 import { lieDownRelease } from "./lieDownRelease";
 import { lieDownRollSide } from "./lieDownRollSide";
 import { lieDownShift } from "./lieDownShift";
-import { floorEntry } from "./floorEntry";
-import { lieDownPoses } from "./lieDownPoses";
-import { standEntry } from "../locomotion/standEntry";
-import { floorSeat } from "./floorSeat";
-import { floorArmRoom } from "./floorArmRoom";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture/internal/IPrepareHumanPostureTrajectoryKnot";
-import { prepareMotionClock } from "../internal/prepareMotionClock";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import type { IMotionIntervalPrepared } from "../internal/IMotionIntervalPrepared";
-import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
-import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):

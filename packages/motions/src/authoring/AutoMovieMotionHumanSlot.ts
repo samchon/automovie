@@ -17,8 +17,8 @@ import type {
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { seated } from "../everyday/internal/seated";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { prepareHumanFrameScope } from "./internal/prepareHumanFrameScope";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
+import { prepareHumanFrameScope } from "./internal/prepareHumanFrameScope";
 
 /**
  * A person occupying a site of any entity, over the one occupancy ledger

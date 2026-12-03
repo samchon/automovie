@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanArmBase } from "./IHumanArmBase";
 import { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
-import { mirrorHumanArmRefusal } from "./mirrorHumanArmRefusal";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { IHumanArmBase } from "./IHumanArmBase";
+import { mirrorHumanArmRefusal } from "./mirrorHumanArmRefusal";
 import { planHumanArmTrajectory } from "./planHumanArmTrajectory";
 
 /*
@@ -200,7 +200,14 @@ export namespace HumanArmTrajectory {
     // A problem solved in its mirror image refuses in the mirror's names,
     // told here in the author's (`mirrorHumanArmRefusal`).
     try {
-      return planHumanArmTrajectory(read, times, trajectory, warm, stretches, told);
+      return planHumanArmTrajectory(
+        read,
+        times,
+        trajectory,
+        warm,
+        stretches,
+        told,
+      );
     } catch (error) {
       if (told.flip && error instanceof AutoMovieMotionHumanRefusal)
         throw mirrorHumanArmRefusal(error);

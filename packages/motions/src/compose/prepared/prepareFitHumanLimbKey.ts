@@ -15,9 +15,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
+import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
 import { worldHumanLimbGoal } from "./worldHumanLimbGoal";
-import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 
 /*
  * One key's fit, its goal carried from the input's frame into the world. A fit
@@ -75,11 +75,21 @@ export function prepareFitHumanLimbKey(
             position: goal.point,
             rotation: goal.rotation,
           })(goal.contact);
-          const actual: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(world)(goal.contact);
+          const actual: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(world)(
+            goal.contact,
+          );
           if (AutoMovieEngineVector3.distance(anchor, actual) > AutoMovieEngineFilmTolerance.REFINEMENT) {
             close ??= prepareFitHumanLimbKeyContact(body, limb === "leftArm" ? "left" : "right");
-            props.work?.({ kind: "fit", operation: "prepareFitHumanLimbKeyContact", command });
-            const candidate: IAutoMovieSeededChainFit = close(fitted, goal, key.placed ?? []);
+            props.work?.({
+              kind: "fit",
+              operation: "prepareFitHumanLimbKeyContact",
+              command,
+            });
+            const candidate: IAutoMovieSeededChainFit = close(
+              fitted,
+              goal,
+              key.placed ?? [],
+            );
             if (candidate !== fitted) {
               fitted = candidate;
               world = read(body.poseResolution.read(fitted.pose));

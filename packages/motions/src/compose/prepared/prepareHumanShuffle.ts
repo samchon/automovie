@@ -13,14 +13,14 @@ import type {
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { keyHumanShuffleFoot } from "./keyHumanShuffleFoot";
+import { placeRangedShuffleLeg } from "./placeRangedShuffleLeg";
 import { planHumanShuffle } from "./planHumanShuffle";
 import { plantHumanShuffleFoot } from "./plantHumanShuffleFoot";
 import { prepareHumanLegTrack } from "./prepareHumanLegTrack";
 import { prepareHumanPart } from "./prepareHumanPart";
-import { placeRangedShuffleLeg } from "./placeRangedShuffleLeg";
+import { prepareHumanShuffleRoot } from "./prepareHumanShuffleRoot";
 import { prepareRangedShuffleFoot } from "./prepareRangedShuffleFoot";
 import { prepareRangedShuffleToes } from "./prepareRangedShuffleToes";
-import { prepareHumanShuffleRoot } from "./prepareHumanShuffleRoot";
 import { prepareStepHumanShuffle } from "./prepareStepHumanShuffle";
 import { prepareWindowHumanShuffle } from "./prepareWindowHumanShuffle";
 
@@ -104,7 +104,9 @@ export function prepareHumanShuffle<Instant extends string>(
           return leg;
         return prepareRangedShuffleFoot(context, side, initial, leg, windows);
     });
-  const changed: boolean = ranged.some((leg, index): boolean => leg !== legs[index]);
+  const changed: boolean = ranged.some(
+    (leg, index): boolean => leg !== legs[index],
+  );
   const root: IAutoMovieMotionHumanPreparedRoot = changed
     ? prepareHumanShuffleRoot(context, shuffle, legs, feetWindows, ranged)
     : initial;

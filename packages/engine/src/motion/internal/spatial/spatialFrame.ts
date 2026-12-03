@@ -28,7 +28,11 @@ export namespace spatialFrame {
       placed.x = local.x * frame.scale.x;
       placed.y = local.y * frame.scale.y;
       placed.z = local.z * frame.scale.z;
-      AutoMovieEngineQuaternion.rotateVectorInto(frame.rotation, placed, placed);
+      AutoMovieEngineQuaternion.rotateVectorInto(
+        frame.rotation,
+        placed,
+        placed,
+      );
       placed.x += frame.translation.x;
       placed.y += frame.translation.y;
       placed.z += frame.translation.z;

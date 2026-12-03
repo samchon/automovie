@@ -42,8 +42,13 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_reach_held_axis(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const plain: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const hand = body.poseResolution.prepareBones(["rightHand"]).map(plain.entry.pose)[AutoMovieEngineBoneIndex.rightHand]!;
+  const plain: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
+  const hand = body.poseResolution.prepareBones(["rightHand"]).map(
+    plain.entry.pose,
+  )[AutoMovieEngineBoneIndex.rightHand]!;
   const saw: IAutoMovieRigidTransform = {
     position: hand.worldPosition,
     rotation: hand.worldRotation,
@@ -74,7 +79,9 @@ export async function test_motions_authoring_reach_held_axis(): Promise<void> {
       }),
     }),
   };
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 1, z: 0 })(40);
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 1, z: 0 })(
+    40,
+  );
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: { position: { x: -0.2, y: 1.1, z: 0.4 }, rotation: turn },
@@ -98,7 +105,11 @@ export async function test_motions_authoring_reach_held_axis(): Promise<void> {
   TestValidator.predicate(
     "the held line is laid on the target's +Z",
     vclose(
-      AutoMovieEngineQuaternion.rotateVector(lined.rotation!, { x: 0, y: 1, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(lined.rotation!, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
       AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 }),
     ),
   );

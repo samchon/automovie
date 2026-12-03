@@ -127,15 +127,15 @@ import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeut
 import type { IHingedArmBranch } from "./internal/IHingedArmBranch";
 import type { IHingedArmScored } from "./internal/IHingedArmScored";
 import type { IHingedArmSweep } from "./internal/IHingedArmSweep";
-import { prepareBoxRefusedArcs } from "./internal/prepareBoxRefusedArcs";
 import { descendDigitTasks } from "./internal/descendDigitTasks";
 import { hingedSwivelAhead } from "./internal/hingedSwivelAhead";
 import { hingedSwivelBounded } from "./internal/hingedSwivelBounded";
-import { prepareHingedSwivelNear } from "./internal/prepareHingedSwivelNear";
 import { hingedSwivelPole } from "./internal/hingedSwivelPole";
 import { hingedSwivelSwept } from "./internal/hingedSwivelSwept";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
 import { jointAxes } from "./internal/jointAxes";
+import { prepareBoxRefusedArcs } from "./internal/prepareBoxRefusedArcs";
+import { prepareHingedSwivelNear } from "./internal/prepareHingedSwivelNear";
 import { prepareRefineHingedSwivel } from "./internal/prepareRefineHingedSwivel";
 import { prepareResolvePoseBone } from "./internal/prepareResolvePoseBone";
 import { prepareSphericalBoxMiss } from "./internal/prepareSphericalBoxMiss";

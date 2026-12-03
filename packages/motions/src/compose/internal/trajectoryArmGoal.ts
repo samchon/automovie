@@ -1,4 +1,3 @@
-import { placeHumanArmFamily } from "./placeHumanArmFamily";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClockInstant,
@@ -13,25 +12,27 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { humanArmCarryCarried } from "./humanArmCarryCarried";
 import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
-import { humanArmPlannedTogether } from "./humanArmPlannedTogether";
-import { prepareMotionIntervalProgress } from "./prepareMotionIntervalProgress";
+import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
+import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalEndings";
+import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
+import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
-import { trajectoryArmGoalBase } from "./trajectoryArmGoalBase";
-import { prepareTrajectoryArmGoalBaseEnded } from "./prepareTrajectoryArmGoalBaseEnded";
-import { prepareTrajectoryArmGoalShownRests } from "./prepareTrajectoryArmGoalShownRests";
+import { humanArmCarryCarried } from "./humanArmCarryCarried";
+import { humanArmPlannedTogether } from "./humanArmPlannedTogether";
 import { motionClock } from "./motionClock";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
+import { placeHumanArmFamily } from "./placeHumanArmFamily";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanArmTransportChoice } from "./prepareHumanArmTransportChoice";
-import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
+import { prepareMotionIntervalProgress } from "./prepareMotionIntervalProgress";
+import { prepareTrajectoryArmGoalBaseEnded } from "./prepareTrajectoryArmGoalBaseEnded";
+import { prepareTrajectoryArmGoalShownRests } from "./prepareTrajectoryArmGoalShownRests";
+import { trajectoryArmGoalBase } from "./trajectoryArmGoalBase";
 import { trajectoryArmGoalBones } from "./trajectoryArmGoalBones";
-import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
-import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
-import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalEndings";
 import { trajectoryArmGoalKnotted } from "./trajectoryArmGoalKnotted";
 import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
 

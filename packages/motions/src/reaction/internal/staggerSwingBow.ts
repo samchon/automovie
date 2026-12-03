@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 import type { staggerRecover } from "./staggerRecover";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The lateral bow that keeps a stagger's swinging foot clear of its standing

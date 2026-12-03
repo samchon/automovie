@@ -150,7 +150,9 @@ export function driveTracked<Link extends string>(
     if (state.curvature === 0) return STRAIGHT_FACTORS;
     // Progress carries the direction of travel. Express yaw in the same
     // basis, then use the track kernel for each belt's signed contribution.
-    const curvature: number = state.reverse ? -state.curvature : state.curvature;
+    const curvature: number = state.reverse
+      ? -state.curvature
+      : state.curvature;
     const run: number = Math.hypot(1, state.grade);
     const yaw: number = curvature / run;
     const centre: number = Math.hypot(centreRate(curvature), state.grade) / run;
@@ -285,8 +287,14 @@ function prepareShoe<Link extends string>({
     if (ancestor.bone.joint.type !== "fixed")
       return refuse(field, 0, "attach the shoe slides to a fixed chassis link");
   const direction: number = axialSign(shoeLink.rest, hinge.axis);
-  const u: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(first.rest.rotation, a.axis);
-  const v: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(second.rest.rotation, b.axis);
+  const u: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    first.rest.rotation,
+    a.axis,
+  );
+  const v: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    second.rest.rotation,
+    b.axis,
+  );
   const determinant: number = u.y * v.z - v.y * u.z;
   if (
     direction === 0 ||
@@ -330,7 +338,9 @@ function prepareShoe<Link extends string>({
   driven.add(shoe);
   driven.add(aLink);
   driven.add(bLink);
-  const travel: (degrees: number) => number = vehicleWheels.prepareTravel(hinge);
+  const travel: (degrees: number) => number = vehicleWheels.prepareTravel(
+    hinge,
+  );
   const tangent: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     origin.rotation,
     vehicleRide.FORWARD,
@@ -361,11 +371,16 @@ function parentOf<Link extends string>(
   links: ReadonlyMap<Link, ILink<Link>>,
 ): ILink<Link> | undefined {
   const parent: Link | null | undefined = link?.bone.parent;
-  return parent === null || parent === undefined ? undefined : links.get(parent);
+  return parent === null || parent === undefined
+    ? undefined
+    : links.get(parent);
 }
 
 function axialSign(rest: IAutoMovieTransform, axis: IAutoMovieVector3): number {
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rest.rotation, axis);
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rest.rotation,
+    axis,
+  );
   return Math.hypot(normal.y, normal.z) <= GEOMETRY_EPSILON
     ? Math.sign(normal.x)
     : 0;

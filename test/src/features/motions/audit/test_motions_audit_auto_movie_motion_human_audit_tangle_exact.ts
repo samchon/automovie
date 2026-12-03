@@ -1,4 +1,3 @@
-import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/audit/internal/prepareMotionHumanAuditDepths";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -10,6 +9,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuditTangleMargin } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/audit/internal/prepareMotionHumanAuditDepths";
 import { nclose } from "../../internal/nclose";
 
 /**

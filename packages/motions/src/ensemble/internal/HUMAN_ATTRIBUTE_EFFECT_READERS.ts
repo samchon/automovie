@@ -1,5 +1,5 @@
-import { HumanAttribute } from "./HumanAttribute";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "./HUMAN_ATTRIBUTE_EFFECTS";
+import { HumanAttribute } from "./HumanAttribute";
 
 /*
  * Each effect of the table prepared once, to read at an attribute's value and

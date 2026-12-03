@@ -1,6 +1,5 @@
-import assert from "node:assert/strict";
-
 import { AutoMovieEngineMath } from "@automovie/engine";
+import assert from "node:assert/strict";
 
 /**
  * The prepared KKT factor owns the ordering of its stored coefficient slots.

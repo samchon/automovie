@@ -88,7 +88,10 @@ export namespace AutoMovieHumanNeckConstruction {
       prepared: IAutoMovieViewOutline.IOutline,
     ): IAutoMovieViewPart.IOutline {
       function read(station: number): IAutoMovieViewOutline.IReading {
-        const valueResult = AutoMovieEngineViewOutlineRead.at(prepared, station);
+        const valueResult = AutoMovieEngineViewOutlineRead.at(
+          prepared,
+          station,
+        );
         if (!valueResult.success)
           throw new Error(`Neck interval source: ${valueResult.reason}`);
         return valueResult.value;

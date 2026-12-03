@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
-import { preparePowerHumanSegment } from "./preparePowerHumanSegment";
+
 import { bernstein } from "./bernstein";
+import { preparePowerHumanSegment } from "./preparePowerHumanSegment";
 
 /*
  * How far one value of a curve's segment ranges between two seconds of it: the

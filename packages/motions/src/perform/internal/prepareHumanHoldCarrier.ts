@@ -15,10 +15,9 @@ import type {
 
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { refuseHumanMissing } from "./refuseHumanMissing";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
-
 import { findHumanProp } from "./findHumanProp";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
  * The carrier of one span: a worn span rides its bone, a mounted one the other
@@ -74,10 +73,10 @@ function prepareSocket(
     findHumanProp(self, mount.prop);
   if (state === undefined)
     return (): never => {
-      throw refuseHumanMissing("prop", mount.prop, [
-        ...self.props.map(({ prop }): string => prop.subject),
-      ]);
-    };
+    throw refuseHumanMissing("prop", mount.prop, [
+      ...self.props.map(({ prop }): string => prop.subject),
+    ]);
+  };
   const onto: IAutoMovieMotionHumanProp = state.prop;
   const declared: readonly IAutoMovieAffordance[] = onto.affordances ?? [];
   const point: string = mount.point;
@@ -143,7 +142,5 @@ function socket(
   affordances: readonly IAutoMovieAffordance[],
   point: string,
 ): IAutoMovieAffordance | undefined {
-  return affordances.find(
-    (a: IAutoMovieAffordance): boolean => a.id === point,
-  );
+  return affordances.find((a: IAutoMovieAffordance): boolean => a.id === point);
 }

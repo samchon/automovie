@@ -1,9 +1,12 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanRange } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanRange,
+} from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
 import { humanRangeAdmitAmount } from "./humanRangeAdmitAmount";
 import { humanRangeShareOf } from "./humanRangeShareOf";
 import { prepareHumanRangeChecked } from "./prepareHumanRangeChecked";
+import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
 
 /*
  * The clinical degrees of a joint's motion by an amount.
@@ -25,7 +28,9 @@ export function prepareHumanRangeDegrees(
     prepareHumanRangeChecked(Math.abs(end), `${bone} ${motion}`);
   const sign: number = Math.sign(end);
   return (input: IAutoMovieMotionHumanRange.Amount): number => {
-    const amount: IAutoMovieMotionHumanRange.IAmountSource = humanRangeAdmitAmount(input);
+    const amount: IAutoMovieMotionHumanRange.IAmountSource = humanRangeAdmitAmount(
+      input,
+    );
     if (amount.type !== "explicit") return humanRangeShareOf(amount) * end;
     check(amount);
     return sign * amount.degrees;

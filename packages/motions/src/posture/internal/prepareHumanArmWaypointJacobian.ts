@@ -28,12 +28,6 @@ import {
 } from "./prepareHumanArmJacobianPointMotion";
 
 /*
- * The hair the hand is turned by, coordinate units, in the rotation-vector
- * central difference.
- */
-const HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR: number = 1e-4;
-
-/*
  * The Jacobians of one arm at one waypoint, the entry `of` makes there: every
  * probe's, the contact's and the hand rotation's columns at an inner
  * waypoint and empty arrays at an outer one.
@@ -57,6 +51,12 @@ export function prepareHumanArmWaypointJacobian(
     HumanArmJacobian.prepareColumns(c.setups[a]!, c.free[a]!);
   return (k: number) => waypointJacobian(c, a, k, inner(k), columnsIn);
 }
+
+/*
+ * The hair the hand is turned by, coordinate units, in the rotation-vector
+ * central difference.
+ */
+const HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR: number = 1e-4;
 
 /*
  * One waypoint's Jacobians, on its arm's columns.
@@ -244,7 +244,9 @@ function prepareHumanArmTurnedJacobian(
       return HumanArmTrajectoryPairs.rotationVector(
         site,
         AutoMovieEngineQuaternion.multiply(
-          turn((sign * HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR * size * 180) / Math.PI),
+          turn(
+            (sign * HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR * size * 180) / Math.PI,
+          ),
           hand,
         ),
       );

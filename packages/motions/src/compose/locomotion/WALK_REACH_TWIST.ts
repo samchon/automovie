@@ -1,4 +1,5 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+
 import { walkHipTwist } from "./walkHipTwist";
 
 /*
@@ -7,4 +8,6 @@ import { walkHipTwist } from "./walkHipTwist";
  * `walkHipTwist`); a turn that asks more is taken by spinning on the ball of
  * the foot (a spin turn, Hase and Stein 1999).
  */
-export const WALK_REACH_TWIST: number = walkHipTwist(AutoMovieEngineDefaultHumanoidRom);
+export const WALK_REACH_TWIST: number = walkHipTwist(
+  AutoMovieEngineDefaultHumanoidRom,
+);

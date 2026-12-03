@@ -1,7 +1,5 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-type RefuseValue = string | number;
-
 /*
  * A tether refusal.
  */
@@ -18,5 +16,7 @@ function refuse(
     fix: "declare the line between existing props' points with line out",
   });
 }
+
+type RefuseValue = string | number;
 
 export { refuse as refuseHumanTether };

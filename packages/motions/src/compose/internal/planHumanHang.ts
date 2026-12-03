@@ -18,19 +18,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { planHangBraced } from "../locomotion/planHangBraced";
-import type { IHangBracedHold } from "../locomotion/IHangBracedHold";
-import type { IHangBracedStance } from "../locomotion/IHangBracedStance";
-import { planSupport } from "../locomotion/planSupport";
-import type { ISupportTrajectoryTrajectory } from "../locomotion/ISupportTrajectoryTrajectory";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type { IHangBracedHold } from "../locomotion/IHangBracedHold";
+import type { IHangBracedStance } from "../locomotion/IHangBracedStance";
+import type { ISupportTrajectoryTrajectory } from "../locomotion/ISupportTrajectoryTrajectory";
+import { planHangBraced } from "../locomotion/planHangBraced";
+import { planSupport } from "../locomotion/planSupport";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
-import { stagedHangHoldName } from "./stagedHangHoldName";
 import type { IStationaryHangOpening } from "./IStationaryHangOpening";
+import { stagedHangHoldName } from "./stagedHangHoldName";
 
 /*
  * A hang's plan: its stances' holds staged by name and solved by the support
@@ -56,7 +56,11 @@ export function planHumanHang(
     });
   const opening: IStationaryHangOpening | undefined =
     typeof fixedStations === "object" ? fixedStations : undefined;
-  const { stances, staged: places, end }: IStanced = stanced(context, props, opening);
+  const { stances, staged: places, end }: IStanced = stanced(
+    context,
+    props,
+    opening,
+  );
   const staged: readonly IStaged[] = stationaryHandWaypoints === undefined && !fixedStations
     ? places
     : places.map((place): IStaged => {
@@ -190,7 +194,9 @@ function stagedAt(
   subject: string,
   name: string,
 ): IStaged | undefined {
-  return staged.find((place) => place.subject === subject && place.name === name);
+  return staged.find(
+    (place) => place.subject === subject && place.name === name,
+  );
 }
 
 /*
@@ -205,7 +211,9 @@ function stanced(
   const staged: IStaged[] = [];
   let opened: number = 0;
   const course: readonly IAutoMovieMotionHumanBase.IHangStance<string>[] =
-    opening === undefined ? props.stances : [{ ...opening, time: "start" }, ...props.stances];
+    opening === undefined
+      ? props.stances
+      : [{ ...opening, time: "start" }, ...props.stances];
   for (const [i, stance] of course.entries()) {
     const at: number = props.phases.time(stance.time);
     if (!(at > opened) && !(i === 0 && opening !== undefined && at === 0))
@@ -368,9 +376,13 @@ function bracedHold(
   const { target } = hold;
   const anchor: HoldAnchor = holdAnchor(target);
   const name: string | undefined =
-    anchor.type === "site" ? stagedHangHoldName(anchor.site, target) : undefined;
+    anchor.type === "site"
+      ? stagedHangHoldName(anchor.site, target)
+      : undefined;
   const place: IStaged | undefined =
-    anchor.type === "site" ? stagedAt(staged, anchor.entity!, name!) : undefined;
+    anchor.type === "site"
+      ? stagedAt(staged, anchor.entity!, name!)
+      : undefined;
   const frame: IAutoMovieRigidTransform = (
     place?.frame ?? AutoMovieMotionHumanFrame.prepareAt(context, { target })
   )(0);

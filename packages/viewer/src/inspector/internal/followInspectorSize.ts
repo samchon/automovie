@@ -1,5 +1,5 @@
-import type { IAutoMovieInspectorLive } from "./IAutoMovieInspectorLive";
 import type { IAutoMovieViewerInspectorSceneHost } from "../IAutoMovieViewerInspectorSceneHost";
+import type { IAutoMovieInspectorLive } from "./IAutoMovieInspectorLive";
 
 /*
  * Follow the host's drawing size: when every side and the pixel ratio are

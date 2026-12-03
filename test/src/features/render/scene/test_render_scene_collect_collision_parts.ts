@@ -268,7 +268,11 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
         localSeconds: 0,
         required: true,
       };
-      const limits = { comparisons: 1000, posedVertices: 0, surfaceTriangles: 0 };
+      const limits = {
+        comparisons: 1000,
+        posedVertices: 0,
+        surfaceTriangles: 0,
+      };
       const placedSpent = { ...limits, sweptCells: 0, parts: 0 };
       const placed: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
         AutoMovieRenderInspection.observePlacedSceneCollisions({
@@ -291,7 +295,11 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
             : { success: true }),
         },
       );
-      TestValidator.equals(`${label} placed parts spent`, placedSpent.parts, 400);
+      TestValidator.equals(
+        `${label} placed parts spent`,
+        placedSpent.parts,
+        400,
+      );
 
       const motionSpent = { ...limits, placements: 0, depth: 0, parts: 0 };
       const motion: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
@@ -319,7 +327,11 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
             : { success: true, basis: "swept" }),
         },
       ]);
-      TestValidator.equals(`${label} motion parts spent`, motionSpent.parts, 800);
+      TestValidator.equals(
+        `${label} motion parts spent`,
+        motionSpent.parts,
+        800,
+      );
     }
   }
 
@@ -355,7 +367,11 @@ export async function test_render_scene_collect_collision_parts(): Promise<void>
     unsupported.reasons.get("cord"),
     "no-displayed-geometry",
   );
-  TestValidator.equals("invalid cord accounted for", unsupported.truncated, false);
+  TestValidator.equals(
+    "invalid cord accounted for",
+    unsupported.truncated,
+    false,
+  );
   TestValidator.equals(
     "invalid cord omitted at zero",
     AutoMovieRenderInspectionGeometry.collectCollisionParts(

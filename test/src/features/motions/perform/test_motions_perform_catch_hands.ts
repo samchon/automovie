@@ -103,7 +103,9 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
     };
   function kept(seconds: number): readonly AutoMovieHumanoidBone[] {
     const shown = omit(seconds, bones);
-    return names.filter((bone) => shown[AutoMovieEngineBoneIndex[bone]] !== undefined);
+    return names.filter(
+      (bone) => shown[AutoMovieEngineBoneIndex[bone]] !== undefined,
+    );
   }
   const remaining: readonly AutoMovieHumanoidBone[] = [
     "leftLowerArm",
@@ -124,10 +126,12 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
   const near = { position: point, rotation: IDENTITY };
   const far = { ...near, position: { ...point, z: point.z + 2 } };
   const closes = HumanPropCatchHands.prepareCloses(state, grip);
-  const ordinary = HumanPropCatchHands.prepareCloses(
-    state,
-    { subject: "actor", side: "left", start: 1, end: 2 },
-  );
+  const ordinary = HumanPropCatchHands.prepareCloses(state, {
+    subject: "actor",
+    side: "left",
+    start: 1,
+    end: 2,
+  });
   TestValidator.predicate(
     "only an observed sphere at the hand closes its fitted reception",
     closes(near) && !closes(far) && ordinary(far),

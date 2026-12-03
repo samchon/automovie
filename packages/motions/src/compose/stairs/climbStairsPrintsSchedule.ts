@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanClimbStairs,
 } from "@automovie/interface";
+
 import type { IClimbStairsPrintsStep } from "./IClimbStairsPrintsStep";
 
 /*

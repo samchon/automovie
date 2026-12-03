@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
-import { AutoMovieEngineSpectralField } from "../random/AutoMovieEngineSpectralField";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
+import { AutoMovieEngineSpectralField } from "../random/AutoMovieEngineSpectralField";
 
 /**
  * Deep-water gravity waves. Use `ground(t)` to bind the surface for a hull
@@ -158,13 +158,20 @@ export namespace AutoMovieEngineWaterSurface {
       })) {
         const k = Math.hypot(mode.vector.x, mode.vector.z);
         // Uniform bearings in the forward half-plane have mean cos^2 = 1/2.
-        const alignment = Math.abs(dx * (mode.vector.x / k) + dz * (mode.vector.z / k));
+        const alignment = Math.abs(
+          dx * (mode.vector.x / k) + dz * (mode.vector.z / k),
+        );
         const amplitude = mode.amplitude * Math.SQRT2 * alignment;
         if (amplitude === 0) continue;
         const slope = amplitude * k;
         totalSlope += slope;
-        waves.push({ direction: mode.vector, amplitude, steepness: slope,
-          length: (2 * Math.PI) / k, phase: (mode.phase * 180) / Math.PI });
+        waves.push({
+          direction: mode.vector,
+          amplitude,
+          steepness: slope,
+          length: (2 * Math.PI) / k,
+          phase: (mode.phase * 180) / Math.PI,
+        });
       }
       if (!waves.length || !Number.isFinite(totalSlope))
         return refuse("spectrum", "wind", windSpeed, "Give a wind sea with representable energy and slopes.");

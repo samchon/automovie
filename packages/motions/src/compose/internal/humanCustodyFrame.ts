@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanCustody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanCustody,
+} from "@automovie/interface";
 
 /*
  * The custody owner's private solver: the frame a destination names, the bone

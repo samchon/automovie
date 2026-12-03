@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
+
 import { refuseHumanTether as refuse } from "./refuseHumanTether";
 
 /*

@@ -4,20 +4,21 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
-import { jumpJoints } from "./jumpJoints";
-import { prepareJumpPushEnd } from "./prepareJumpPushEnd";
-import { prepareJumpState } from "./prepareJumpState";
-import { type IJumpStateState } from "./IJumpStateState";
+
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import {
   prepareHumanFootOffset,
 } from "../../posture/internal/prepareHumanFootOffset";
 import {
   prepareLowerHumanPosture,
 } from "../../posture/internal/prepareLowerHumanPosture";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import type { jumpPush } from "./jumpPush";
 import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
+import { type IJumpStateState } from "./IJumpStateState";
+import { jumpJoints } from "./jumpJoints";
+import type { jumpPush } from "./jumpPush";
+import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
+import { prepareJumpPushEnd } from "./prepareJumpPushEnd";
+import { prepareJumpState } from "./prepareJumpState";
 
 /*
  * Resolve phase values before solving flight time and launch velocity.
@@ -103,7 +104,10 @@ export function prepareJumpEndpoints(
           yaw: landingHeading,
           pitch: 0,
           roll: 0,
-          joints: joints(jumpJoints.JUMP_JOINTS_LANDING, jumpJoints.JUMP_JOINTS_LANDING),
+          joints: joints(
+            jumpJoints.JUMP_JOINTS_LANDING,
+            jumpJoints.JUMP_JOINTS_LANDING,
+          ),
           limbs: {
             leftLeg: {
               point: landing.left.ankle,

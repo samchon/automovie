@@ -63,7 +63,18 @@ export function test_soft_cord_self_contact_grid(): void {
 
   const far: number = 2 ** 57;
   const position: Float64Array = new Float64Array([
-    far, -1, 0, far, -1, 4, far, 1, 4, far, 1, 0,
+    far,
+    -1,
+    0,
+    far,
+    -1,
+    4,
+    far,
+    1,
+    4,
+    far,
+    1,
+    0,
   ]);
   TestValidator.equals(
     "rounded neighbour coordinates count the same immovable pair once",
@@ -152,14 +163,27 @@ export function test_soft_cord_self_contact_grid(): void {
     for (const radius of [0.125, 2, 2 ** 992]) {
       const scale: number = radius === 0.125 ? 0.0625 : 1;
       const position: Float64Array = new Float64Array([
-        x, -scale, 0, x, -scale, 4 * scale, x, scale, 4 * scale, x, scale, 0,
+        x,
+        -scale,
+        0,
+        x,
+        -scale,
+        4 * scale,
+        x,
+        scale,
+        4 * scale,
+        x,
+        scale,
+        0,
       ]);
       const predicted: Float64Array = position.slice();
-      const project = AutoMovieEngineSoftBody.prepareProjectSoftCordSelfContact({
-        count: 4,
-        radius,
-        friction: 0,
-      });
+      const project = AutoMovieEngineSoftBody.prepareProjectSoftCordSelfContact(
+        {
+          count: 4,
+          radius,
+          friction: 0,
+        },
+      );
       TestValidator.equals(
         `one immovable overlap at ${x} with radius ${radius}`,
         project({ position, predicted, inverseMass: new Float64Array(4) }),
@@ -180,8 +204,24 @@ export function test_soft_cord_self_contact_grid(): void {
   });
   for (const x of [0, extreme]) {
     const position: Float64Array = new Float64Array([
-      x, -2.875, 1, x, -1.875, 1, x, 3.125, 0, x, -4.875, 0, x, -7.125,
-      -3, x, -13.125, -3,
+      x,
+      -2.875,
+      1,
+      x,
+      -1.875,
+      1,
+      x,
+      3.125,
+      0,
+      x,
+      -4.875,
+      0,
+      x,
+      -7.125,
+      -3,
+      x,
+      -13.125,
+      -3,
     ]);
     const predicted: Float64Array = position.slice();
     predicted[10] = -2.875;

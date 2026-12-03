@@ -1,15 +1,16 @@
 import {
-  type IAutoMovieClosestSegmentPoints,
   IAutoMovieVector3,
+  type IAutoMovieClosestSegmentPoints,
 } from "@automovie/interface";
-import { along } from "./along";
+
 import { AXES } from "./AXES";
-import { blend } from "./blend";
-import { blendBounds } from "./blendBounds";
-import { down } from "./down";
 import type { IFloatInterval } from "./IFloatInterval";
 import type { ISweepSample } from "./ISweepSample";
 import type { IWitness } from "./IWitness";
+import { along } from "./along";
+import { blend } from "./blend";
+import { blendBounds } from "./blendBounds";
+import { down } from "./down";
 import { pointAlong } from "./pointAlong";
 import { up } from "./up";
 

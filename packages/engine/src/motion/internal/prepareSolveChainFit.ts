@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
+import type { prepareChainFit } from "./prepareChainFit";
 import { prepareFitChainBend } from "./prepareFitChainBend";
 import { prepareOrientChainBend } from "./prepareOrientChainBend";
-import type { prepareChainFit } from "./prepareChainFit";
 import { prepareSeedChainTwist } from "./prepareSeedChainTwist";
 
 /*

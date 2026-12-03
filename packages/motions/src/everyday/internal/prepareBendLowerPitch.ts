@@ -12,13 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
+import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HUMAN_TRUNK_POSE_HIP_FLEXION";
+import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HUMAN_TRUNK_POSE_HIP_FLEXION";
-import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
-import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
 
 /*
  * The least trunk pitch that brings the shoulder within reach of the target
@@ -73,48 +73,48 @@ export function prepareBendLowerPitch(
   ): number => {
   // What the inclination `deg` leaves between the shoulder and the wrist, and
   // the height the hand reaches there when it can reach across.
-  function read(deg: number): { gap: number; floor: number } {
-    const lowered: IAutoMovieMotionHumanPosture = lowerAt(
-      posture,
-      deg,
-      1,
-      lean * Math.sin((deg * Math.PI) / 180),
-      lateral,
-    );
-    const shoulder: IAutoMovieVector3 =
+    function read(deg: number): { gap: number; floor: number } {
+      const lowered: IAutoMovieMotionHumanPosture = lowerAt(
+        posture,
+        deg,
+        1,
+        lean * Math.sin((deg * Math.PI) / 180),
+        lateral,
+      );
+      const shoulder: IAutoMovieVector3 =
       shoulderAt(lowered)[shoulderIndex]!.worldPosition;
-    const point: IAutoMovieVector3 =
+      const point: IAutoMovieVector3 =
       wristAt === undefined ? target : wristAt(lowered);
-    const across: number = Math.hypot(
-      point.x - shoulder.x,
-      point.z - shoulder.z,
-    );
-    return {
+      const across: number = Math.hypot(
+        point.x - shoulder.x,
+        point.z - shoulder.z,
+      );
+      return {
       gap: AutoMovieEngineVector3.distance(point, shoulder) - reach,
       floor:
         across <= reach
           ? shoulder.y - Math.sqrt(reach * reach - across * across)
           : Infinity,
     };
-  }
-  const first: { gap: number; floor: number } = read(0);
-  if (first.gap <= 0) return 0;
-  let lowest: number = first.floor;
-  let hi: number = SCAN;
-  while (hi <= DEEPEST) {
-    const scanned: { gap: number; floor: number } = read(hi);
-    lowest = Math.min(lowest, scanned.floor);
-    if (scanned.gap <= 0) break;
-    hi += SCAN;
-  }
-  if (hi > DEEPEST) {
-    const feasible: IAutoMovieMotionHumanRefusalRange = {
-      kind: "range",
-      minimum: lowest,
-      maximum: null,
-      unit: "m",
-    };
-    throw new AutoMovieMotionHumanRefusal({
+    }
+    const first: { gap: number; floor: number } = read(0);
+    if (first.gap <= 0) return 0;
+    let lowest: number = first.floor;
+    let hi: number = SCAN;
+    while (hi <= DEEPEST) {
+      const scanned: { gap: number; floor: number } = read(hi);
+      lowest = Math.min(lowest, scanned.floor);
+      if (scanned.gap <= 0) break;
+      hi += SCAN;
+    }
+    if (hi > DEEPEST) {
+      const feasible: IAutoMovieMotionHumanRefusalRange = {
+        kind: "range",
+        minimum: lowest,
+        maximum: null,
+        unit: "m",
+      };
+      throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "target",
       value: target.y,
@@ -125,14 +125,14 @@ export function prepareBendLowerPitch(
           : `A ${strategy} cannot bring the hand down to a point ${target.y.toFixed(3)} m high there; the lowest it reaches there is ${lowest.toFixed(3)} m`,
       fix: "step closer to the target, or choose a deeper strategy",
     });
-  }
-  let lo: number = hi - SCAN;
-  for (let i: number = 0; i < 30; i++) {
-    const mid: number = (lo + hi) / 2;
-    if (read(mid).gap > 0) lo = mid;
-    else hi = mid;
-  }
-  return hi;
+    }
+    let lo: number = hi - SCAN;
+    for (let i: number = 0; i < 30; i++) {
+      const mid: number = (lo + hi) / 2;
+      if (read(mid).gap > 0) lo = mid;
+      else hi = mid;
+    }
+    return hi;
   };
 }
 

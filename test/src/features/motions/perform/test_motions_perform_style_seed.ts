@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanEffort,
   IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanStyle,
   IAutoMovieMotionHumanVariation,
@@ -11,8 +11,8 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStyle,
   AutoMovieMotionHumanVariation,
 } from "@automovie/motions";

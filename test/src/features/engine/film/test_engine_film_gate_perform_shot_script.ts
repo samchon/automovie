@@ -1,9 +1,10 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  gatePerformShotScript
-} from "../../../../../packages/engine/src/film/internal/gatePerformShotScript";
 import type { IAutoMovieScript } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import {
+  gatePerformShotScript,
+} from "../../../../../packages/engine/src/film/internal/gatePerformShotScript";
 
 /**
  * The performance script gate finds the first authored beat with the requested

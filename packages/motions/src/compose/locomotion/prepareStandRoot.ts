@@ -1,4 +1,3 @@
-import { STAND_DROP } from "./STAND_DROP";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
@@ -10,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { STAND_DROP } from "./STAND_DROP";
 
 /*
  * The root of a quiet stance over two ankle points : the pelvis

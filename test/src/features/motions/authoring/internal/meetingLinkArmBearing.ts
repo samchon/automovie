@@ -72,9 +72,15 @@ export namespace meetingLinkArmBearing {
     effector: "forearm" | "elbow" | "chest",
     profile: "affine" | "quadratic" | "minimumJerk" | "multipleStops" = "affine",
   ): void {
-    const region: AutoMovieHumanoidRegion = effector === "chest" ? "sternum" : `${effector}Right`;
-    const target: AutoMovieHumanoidRegion = effector === "chest" ? "upperBack" : region;
-    const part: "chest" | "rightLowerArm" = effector === "chest" ? "chest" : "rightLowerArm";
+    const region: AutoMovieHumanoidRegion = effector === "chest"
+      ? "sternum"
+      : `${effector}Right`;
+    const target: AutoMovieHumanoidRegion = effector === "chest"
+      ? "upperBack"
+      : region;
+    const part: "chest" | "rightLowerArm" = effector === "chest"
+      ? "chest"
+      : "rightLowerArm";
     const surface: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[region];
     const reception: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[target];
     const actor = motionActionContext(body, {});
@@ -83,12 +89,21 @@ export namespace meetingLinkArmBearing {
     const chest: IChestStaging | undefined = effector === "chest"
       ? stageChest(body, actor.entry.posture, partner.entry.posture)
       : undefined;
-    const actorBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(chest?.actorPose ?? actor.entry.pose);
-    const partnerBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(chest?.partnerPose ?? partner.entry.pose);
+    const actorBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      chest?.actorPose ?? actor.entry.pose,
+    );
+    const partnerBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      chest?.partnerPose ?? partner.entry.pose,
+    );
     const a = place(actorBones, surface);
     const b = place(partnerBones, reception);
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(a.point, b.point);
-    const alignment: IAutoMovieVector3 = chest === undefined ? AutoMovieEngineVector3.horizontal(delta) : delta;
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      a.point,
+      b.point,
+    );
+    const alignment: IAutoMovieVector3 = chest === undefined
+      ? AutoMovieEngineVector3.horizontal(delta)
+      : delta;
     const velocity: number = 9 / 16;
     const actorOffset: number = 0.5;
     const start: number = 0.75;
@@ -133,19 +148,31 @@ export namespace meetingLinkArmBearing {
           };
         }
         const change: number = bow === 0 ? 0 : travel / 4;
-        const keyed: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.keys(context, {
-          phases,
-          channels: ["root"],
-          keys: [
-            { time: offset === 0 ? "transport" : "start", posture: at(-change) },
-            {
-              time: stopChange === "shiftedStop" ? "shiftedStop" : "midpoint",
-              posture: at(travel / 2 + change, stopChange === "turnsAtStop" ? 10 : 0),
-              stop: true,
-            },
-            { time: offset === 0 ? "motionEnd" : "end", posture: at(travel - change) },
-          ],
-        });
+        const keyed: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.keys(
+          context,
+          {
+            phases,
+            channels: ["root"],
+            keys: [
+              {
+                time: offset === 0 ? "transport" : "start",
+                posture: at(-change),
+              },
+              {
+                time: stopChange === "shiftedStop" ? "shiftedStop" : "midpoint",
+                posture: at(
+                  travel / 2 + change,
+                  stopChange === "turnsAtStop" ? 10 : 0,
+                ),
+                stop: true,
+              },
+              {
+                time: offset === 0 ? "motionEnd" : "end",
+                posture: at(travel - change),
+              },
+            ],
+          },
+        );
         return {
           ...standing,
           contacts: [],
@@ -168,16 +195,51 @@ export namespace meetingLinkArmBearing {
       if (profile === "minimumJerk") {
         const rotation = pose.root!.rotation;
         const y: number = 1.25 + height;
-        const first: string = bow !== 0 ? "bearing" : offset === 0 ? "transport" : "start";
-        const last: string = bow !== 0 ? "depart" : offset === 0 ? "motionEnd" : "end";
-        const world: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.root(context, {
-          phases, frame: "world", keys: [
-            { time: first, root: { position: { x, y: y + (bow === 0 ? 0 : jerkDisplacement(start)), z }, rotation } },
-            { time: last, root: { position: { x, y: y + (bow === 0 ? travel : jerkDisplacement(end)), z }, rotation } },
-          ],
-        });
+        const first: string = bow !== 0
+          ? "bearing"
+          : offset === 0
+            ? "transport"
+            : "start";
+        const last: string = bow !== 0
+          ? "depart"
+          : offset === 0
+            ? "motionEnd"
+            : "end";
+        const world: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.root(
+          context,
+          {
+            phases,
+            frame: "world",
+            keys: [
+              {
+                time: first,
+                root: {
+                  position: {
+                    x,
+                    y: y + (bow === 0 ? 0 : jerkDisplacement(start)),
+                    z,
+                  },
+                  rotation,
+                },
+              },
+              {
+                time: last,
+                root: {
+                  position: {
+                    x,
+                    y: y + (bow === 0 ? travel : jerkDisplacement(end)),
+                    z,
+                  },
+                  rotation,
+                },
+              },
+            ],
+          },
+        );
         return {
-          ...standing, contacts: [], tracks: [
+          ...standing,
+          contacts: [],
+          tracks: [
             ...world.tracks.map((track): IAutoMovieMotionHumanPreparedTrack => ({ ...track, end: phases.end })),
             ...standing.tracks.filter(({ type }) => type !== "root"),
           ],
@@ -190,13 +252,36 @@ export namespace meetingLinkArmBearing {
       if (bow === 0 && quadratic === 0 && chest === undefined) {
         const rotation = context.entry.pose.root!.rotation;
         const rate: IAutoMovieVector3 = { x: 0, y: speed, z: 0 };
-        const world: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.root(context, {
-          phases, frame: "world", keys: [
-            { time: "start", root: { position: { x, y, z }, rotation }, velocity: rate },
-            { time: "end", root: { position: { x, y: y + speed * phases.end, z }, rotation }, velocity: rate },
+        const world: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.root(
+          context,
+          {
+            phases,
+            frame: "world",
+            keys: [
+              {
+                time: "start",
+                root: { position: { x, y, z }, rotation },
+                velocity: rate,
+              },
+              {
+                time: "end",
+                root: {
+                  position: { x, y: y + speed * phases.end, z },
+                  rotation,
+                },
+                velocity: rate,
+              },
+            ],
+          },
+        );
+        return {
+          ...standing,
+          contacts: [],
+          tracks: [
+            ...world.tracks,
+            ...standing.tracks.filter(({ type }) => type !== "root"),
           ],
-        });
-        return { ...standing, contacts: [], tracks: [...world.tracks, ...standing.tracks.filter(({ type }) => type !== "root")] };
+        };
       }
       return {
         ...standing,
@@ -225,26 +310,51 @@ export namespace meetingLinkArmBearing {
         return AutoMovieEngineVector3.horizontal(AutoMovieEngineVector3.subtract(
           a.point, place(partnerBones, body.surfaces.regions.elbowLeft).point,
         ));
-      const unstagedA = place(body.poseResolution.resolveMap(actor.entry.pose), surface);
-      const unstagedB = place(body.poseResolution.resolveMap(partner.entry.pose), reception);
+      const unstagedA = place(
+        body.poseResolution.resolveMap(actor.entry.pose),
+        surface,
+      );
+      const unstagedB = place(
+        body.poseResolution.resolveMap(partner.entry.pose),
+        reception,
+      );
       return AutoMovieEngineVector3.subtract(unstagedA.point, unstagedB.point);
     }
 
     function film(change: MovingBearingChange, bearing: boolean = true): AutoMovieMotionHumanPerformance {
-      const site: AutoMovieHumanoidRegion = change === "blocked" && chest === undefined ? "elbowLeft"
-        : change === "wrongSite" ? (chest === undefined ? "forearmRight" : "sternum") : target;
+      const site: AutoMovieHumanoidRegion = change === "blocked" && chest === undefined
+        ? "elbowLeft"
+        : change === "wrongSite"
+          ? chest === undefined
+            ? "forearmRight"
+            : "sternum"
+          : target;
       const at: IAutoMovieVector3 = change === "separated"
         ? AutoMovieEngineVector3.addScaled(
             alignment,
-            AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.horizontal(a.normal)),
+            AutoMovieEngineVector3.normalize(
+              AutoMovieEngineVector3.horizontal(a.normal),
+            ),
             2 * AutoMovieEngineFilmTolerance.SITE,
           )
         : change === "blocked"
           ? obstructedAlignment()
           : alignment;
       const performers: IAutoMovieMotionHumanPerformer[] = [
-        { subject: "partner", body, at, yaw: partnerYaw, proficiency: { type: "level", level: "trained" } },
-        { subject: "actor", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } },
+        {
+          subject: "partner",
+          body,
+          at,
+          yaw: partnerYaw,
+          proficiency: { type: "level", level: "trained" },
+        },
+        {
+          subject: "actor",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
       ];
       const earlier = AutoMovieMotionHumanChain.subject("partner").play({
         name: "partnerTransport", anchor: "partner-transport", params: {},
@@ -276,94 +386,198 @@ export namespace meetingLinkArmBearing {
         },
       });
       const later = AutoMovieMotionHumanChain.subject("actor").play({
-        name: "bearingTransport", params: {},
+        name: "bearingTransport",
+        params: {},
         template(context): IAutoMovieMotionHumanPrepared {
-          const clock = (departure: number) => AutoMovieMotionHumanPhases.sequence(context, { phases: [
-            { name: "approach", length: start - actorOffset, fixed: true },
-            { name: "bearing", length: (end - start) / 2, fixed: true },
-            { name: "midpoint", length: (end - start) / 2, fixed: true },
-            { name: "depart", length: departure, fixed: true },
-          ] });
+          const clock = (departure: number) =>
+            AutoMovieMotionHumanPhases.sequence(context, {
+              phases: [
+                { name: "approach", length: start - actorOffset, fixed: true },
+                { name: "bearing", length: (end - start) / 2, fixed: true },
+                { name: "midpoint", length: (end - start) / 2, fixed: true },
+                { name: "depart", length: departure, fixed: true },
+              ],
+            });
           const phases = clock(0.25);
-          const pose: IAutoMoviePose | undefined = change === "blocked" ? undefined : chest?.actorPose;
-          const base: IAutoMovieMotionHumanPreparedPart = transport(context, phases, 0, velocity, pose);
-          const link: IAutoMovieMotionHumanPreparedPart | undefined = bearing ? AutoMovieMotionHumanMeeting.link(
-            change === "missing" ? context : AutoMovieMotionHumanAuthoring.over(context, [base]),
-            {
-              phases, start: "bearing", end: "depart", role: "lead",
-              partner: "partner", anchor: "partner-transport",
-              holds: [{
-                kind: "bear",
-                effector: effector === "chest" ? { type: "chest" } : { type: effector, side: "right" },
-                on: { type: "site", site },
-              }],
-            },
-          ) : undefined;
-          const parts: readonly IAutoMovieMotionHumanPreparedPart[] = link === undefined ? [] :
-            change === "placedWriter" ? [{
-              ...link,
-              tracks: link.tracks.map((track): IAutoMovieMotionHumanPreparedTrack =>
-                track.type !== "posture" ? track : {
-                  ...track,
-                  placed(t: number, shown: IAutoMoviePose): IAutoMoviePose | undefined {
-                    const { root } = shown;
-                    if (t <= start - actorOffset || root === null) return undefined;
-                    return {
-                      ...shown,
-                      root: { ...root, translation: { ...root.translation, y: root.translation.y + travel / 4 } },
-                    };
-                  },
+          const pose: IAutoMoviePose | undefined = change === "blocked"
+            ? undefined
+            : chest?.actorPose;
+          const base: IAutoMovieMotionHumanPreparedPart = transport(
+            context,
+            phases,
+            0,
+            velocity,
+            pose,
+          );
+          const link: IAutoMovieMotionHumanPreparedPart | undefined = bearing
+            ? AutoMovieMotionHumanMeeting.link(
+                change === "missing"
+                  ? context
+                  : AutoMovieMotionHumanAuthoring.over(context, [base]),
+                {
+                  phases,
+                  start: "bearing",
+                  end: "depart",
+                  role: "lead",
+                  partner: "partner",
+                  anchor: "partner-transport",
+                  holds: [
+                    {
+                      kind: "bear",
+                      effector: effector === "chest"
+                        ? { type: "chest" }
+                        : { type: effector, side: "right" },
+                      on: { type: "site", site },
+                    },
+                  ],
                 },
-              ),
-            }] : [link];
+              )
+            : undefined;
+          const parts: readonly IAutoMovieMotionHumanPreparedPart[] = link === undefined
+            ? []
+            : change === "placedWriter"
+              ? [
+                  {
+                    ...link,
+                    tracks: link.tracks.map(
+                      (track): IAutoMovieMotionHumanPreparedTrack =>
+                        track.type !== "posture"
+                          ? track
+                          : {
+                              ...track,
+                              placed(t: number, shown: IAutoMoviePose): IAutoMoviePose | undefined {
+                                const { root } = shown;
+                                if (t <= start - actorOffset || root === null) return undefined;
+                                return {
+                                  ...shown,
+                                  root: {
+                                    ...root,
+                                    translation: {
+                                      ...root.translation,
+                                      y: root.translation.y + travel / 4,
+                                    },
+                                  },
+                                };
+                              },
+                            },
+                    ),
+                  },
+                ]
+              : [link];
           return AutoMovieMotionHumanAuthoring.prepare(context, {
             phases: change === "retimed" ? clock(1.25) : phases,
-            base: change === "replaced" ? transport(context, phases, 0.5, velocity, pose) : base,
+            base: change === "replaced"
+              ? transport(context, phases, 0.5, velocity, pose)
+              : base,
             parts,
           });
         },
       });
-      const cut = change === "cut" ? "bearing" : change === "interiorCut" ? "midpoint"
-        : change === "releaseCut" ? "depart" : undefined;
+      const cut = change === "cut"
+        ? "bearing"
+        : change === "interiorCut"
+          ? "midpoint"
+          : change === "releaseCut"
+            ? "depart"
+            : undefined;
       return new AutoMovieMotionHumanPerformance({
-        seed: `moving-${effector}`, performers,
+        seed: `moving-${effector}`,
+        performers,
         composition: AutoMovieEngineComposition.parallel(
           earlier.node,
           AutoMovieEngineComposition.at(
             "partner-transport",
-            cut === undefined ? later : later.until({ type: "event", event: cut }),
+            cut === undefined
+              ? later
+              : later.until({ type: "event", event: cut }),
             actorOffset,
           ),
         ),
       });
     }
 
-    const take: AutoMovieMotionHumanPerformance = film(quadratic === 0 ? "none" : "releaseCut");
+    const take: AutoMovieMotionHumanPerformance = film(
+      quadratic === 0 ? "none" : "releaseCut",
+    );
     if (quadratic !== 0)
       TestValidator.equals("the actor's placed action is cut exactly at release", take.segments("actor")[0]?.end, end);
-    const display = take.frame({ people: [{ subject: "actor", contacts: true }] });
+    const display = take.frame({
+      people: [{ subject: "actor", contacts: true }],
+    });
     if (!display.success) throw new Error(`Could not bind the displayed ${effector} contact`);
-    TestValidator.equals("the exact placed interval carries zero load", display.value.contacts.map(
-      ({ start, end, contact }) => ({ start, end, kind: contact.kind, part: contact.part, region: contact.region, load: contact.load, support: contact.support }),
-    ), [{ start, end, kind: "bear", part, region, load: 0,
-      support: { kind: "person", type: "region", subject: "partner", region: target },
-    }]);
-    TestValidator.equals("the bearing is absent during approach", display.value(start - 0.01).people[0]?.contacts?.active.length, 0);
-    TestValidator.equals("the bearing closes at the first film instant", display.value(start).people[0]?.contacts?.active.length, 1);
-    TestValidator.equals("the bearing persists to the last instant before release", display.value(AutoMovieEngineMath.adjacentFloat64(end, false)).people[0]?.contacts?.active.length, 1);
-    TestValidator.equals("the bearing opens at the last film instant", display.value(end).people[0]?.contacts?.active.length, 0);
+    TestValidator.equals(
+      "the exact placed interval carries zero load",
+      display.value.contacts.map(({ start, end, contact }) => ({
+        start,
+        end,
+        kind: contact.kind,
+        part: contact.part,
+        region: contact.region,
+        load: contact.load,
+        support: contact.support,
+      })),
+      [
+        {
+          start,
+          end,
+          kind: "bear",
+          part,
+          region,
+          load: 0,
+          support: {
+            kind: "person",
+            type: "region",
+            subject: "partner",
+            region: target,
+          },
+        },
+      ],
+    );
+    TestValidator.equals(
+      "the bearing is absent during approach",
+      display.value(start - 0.01).people[0]?.contacts?.active.length,
+      0,
+    );
+    TestValidator.equals(
+      "the bearing closes at the first film instant",
+      display.value(start).people[0]?.contacts?.active.length,
+      1,
+    );
+    TestValidator.equals(
+      "the bearing persists to the last instant before release",
+      display.value(AutoMovieEngineMath.adjacentFloat64(end, false)).people[0]?.contacts?.active.length,
+      1,
+    );
+    TestValidator.equals(
+      "the bearing opens at the last film instant",
+      display.value(end).people[0]?.contacts?.active.length,
+      0,
+    );
     const readActor = take.bones("actor");
     const readPartner = take.bones("partner");
-    const opening: IAutoMovieHumanoidSurfaces.IPlaceResult = place(readActor(start), surface);
-    const collider: IAutoMovieMotionHumanColliders.ISegment = body.colliders.segments.find(({ bone }) => bone === part)!;
-    const distances = collider.shapes.flatMap((shape) => collider.shapes.map(
-      (other) => AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, other),
-    ));
-    const reads: readonly number[] = multipleStops ? [
-      1.20, start, AutoMovieEngineMath.adjacentFloat64(stop, true),
-      AutoMovieEngineMath.adjacentFloat64(end, false), 0.87, stop,
-      AutoMovieEngineMath.adjacentFloat64(stop, false),
-    ] : [1.20, start, 0.87, 1.20];
+    const opening: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
+      readActor(start),
+      surface,
+    );
+    const collider: IAutoMovieMotionHumanColliders.ISegment = body.colliders.segments.find(
+      ({ bone }) => bone === part,
+    )!;
+    const distances = collider.shapes.flatMap((shape) =>
+      collider.shapes.map((other) =>
+        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, other),
+      ),
+    );
+    const reads: readonly number[] = multipleStops
+      ? [
+          1.20,
+          start,
+          AutoMovieEngineMath.adjacentFloat64(stop, true),
+          AutoMovieEngineMath.adjacentFloat64(end, false),
+          0.87,
+          stop,
+          AutoMovieEngineMath.adjacentFloat64(stop, false),
+        ]
+      : [1.20, start, 0.87, 1.20];
     for (const t of reads) {
       const own: IAutoMovieResolvedBones = readActor(t);
       const theirs: IAutoMovieResolvedBones = readPartner(t);
@@ -383,13 +597,29 @@ export namespace meetingLinkArmBearing {
         vclose(left.point, right.point, AutoMovieEngineFilmTolerance.SITE) &&
         AutoMovieEngineVector3.dot(ownSite.normal, partnerSite.normal) < 0,
       );
-      const first: IAutoMovieRigidTransform = placeCollider(own, part, collider);
-      const second: IAutoMovieRigidTransform = placeCollider(theirs, part, collider);
-      const gap: number = Math.min(...distances.map((read): number => read(first, second)));
-      TestValidator.predicate("the displayed material maintains its gap", gap >= -AutoMovieEngineFilmTolerance.SELF && gap <= AutoMovieEngineFilmTolerance.SITE);
+      const first: IAutoMovieRigidTransform = placeCollider(
+        own,
+        part,
+        collider,
+      );
+      const second: IAutoMovieRigidTransform = placeCollider(
+        theirs,
+        part,
+        collider,
+      );
+      const gap: number = Math.min(
+        ...distances.map((read): number => read(first, second)),
+      );
+      TestValidator.predicate(
+        "the displayed material maintains its gap",
+        gap >= -AutoMovieEngineFilmTolerance.SELF && gap <= AutoMovieEngineFilmTolerance.SITE,
+      );
     }
     if (multipleStops) {
-      const release: IAutoMovieHumanoidSurfaces.IPlaceResult = place(readActor(end), surface);
+      const release: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
+        readActor(end),
+        surface,
+      );
       const expectedTravel: number = jerkDisplacement(end) - jerkDisplacement(start);
       TestValidator.predicate("both sites reach the release point as the contact opens",
         vclose(release.point, place(readPartner(end), reception).point, AutoMovieEngineFilmTolerance.SITE) &&
@@ -401,9 +631,14 @@ export namespace meetingLinkArmBearing {
       const own = mismatched.bones("actor");
       const theirs = mismatched.bones("partner");
       function siteGap(t: number): number {
-        return AutoMovieEngineVector3.distance(place(own(t), surface).point, place(theirs(t), reception).point);
+        return AutoMovieEngineVector3.distance(
+          place(own(t), surface).point,
+          place(theirs(t), reception).point,
+        );
       }
-      const controlTime: number = profile === "minimumJerk" ? 0.875 : (start + end) / 2;
+      const controlTime: number = profile === "minimumJerk"
+        ? 0.875
+        : (start + end) / 2;
       const controlGap: number = multipleStops ? travel / 4 : profile === "minimumJerk"
         ? jerkDisplacement(controlTime) - (jerkDisplacement(start) + (jerkDisplacement(end) - jerkDisplacement(start)) * (53 / 512))
         : (end - start) ** 2 / 8;
@@ -436,12 +671,22 @@ export namespace meetingLinkArmBearing {
       ["cut", "base", "holds[0].effector"], ["retimed", "base", "holds[0].effector"],
       ["missing", "base", "holds[0].effector"], ["replaced", "base", "holds[0].effector"],
     ] as const;
-    for (const [change, kind, axis] of [...refusals, ["separated", "reach", "holds[0]"] as const]) {
-      const result = captureRefusal(AutoMovieMotionHumanRefusal, () => film(change));
-      TestValidator.predicate(`${change} is refused by its contact bound`, result?.kind === kind && result.axis === axis);
+    for (const [change, kind, axis] of [
+      ...refusals,
+      ["separated", "reach", "holds[0]"] as const,
+    ]) {
+      const result = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        film(change),
+      );
+      TestValidator.predicate(
+        `${change} is refused by its contact bound`,
+        result?.kind === kind && result.axis === axis,
+      );
     }
     if (effector !== "forearm") {
-      const blocked = captureRefusal(AutoMovieMotionHumanRefusal, () => film("blocked"));
+      const blocked = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        film("blocked"),
+      );
       const value: unknown = blocked?.value;
       TestValidator.predicate(`coincident ${effector} sites cannot waive inter-body clearance`,
         blocked?.kind === "affordance" && blocked.axis === "holds[0]" &&
@@ -453,9 +698,15 @@ export namespace meetingLinkArmBearing {
 
   /** Checks standing bearing and refusals for invalid placements and holds. */
   export function verifyBearing(body: IAutoMovieMotionHumanBody, effector: "elbow" | "forearm" | "chest"): void {
-    const region: AutoMovieHumanoidRegion = effector === "chest" ? "sternum" : `${effector}Right`;
-    const target: AutoMovieHumanoidRegion = effector === "chest" ? "upperBack" : region;
-    const part: "chest" | "rightLowerArm" = effector === "chest" ? "chest" : "rightLowerArm";
+    const region: AutoMovieHumanoidRegion = effector === "chest"
+      ? "sternum"
+      : `${effector}Right`;
+    const target: AutoMovieHumanoidRegion = effector === "chest"
+      ? "upperBack"
+      : region;
+    const part: "chest" | "rightLowerArm" = effector === "chest"
+      ? "chest"
+      : "rightLowerArm";
     const partnerYaw: number = effector === "chest" ? 0 : 180;
     const surface: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[region];
     const partnerSurface: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[target];
@@ -464,23 +715,33 @@ export namespace meetingLinkArmBearing {
     const chest: IChestStaging | undefined = effector === "chest"
       ? stageChest(body, front.entry.posture, back.entry.posture)
       : undefined;
-    const initial: IAutoMovieResolvedBones = body.poseResolution.resolveMap(chest?.actorPose ?? front.entry.pose);
+    const initial: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      chest?.actorPose ?? front.entry.pose,
+    );
     const a: IAutoMovieHumanoidSurfaces.IPlaceResult = place(initial, surface);
     const b: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
-      body.poseResolution.resolveMap(chest?.partnerPose ?? back.entry.pose), partnerSurface,
+      body.poseResolution.resolveMap(chest?.partnerPose ?? back.entry.pose),
+      partnerSurface,
     );
-    const alignment: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(a.point, b.point);
+    const alignment: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      a.point,
+      b.point,
+    );
     // The quiet pose can tilt the chest, so its front and back need different
     // floor heights to meet. Keep each pair of feet on its own fixed plane.
     const actorAt: IAutoMovieVector3 = {
-      x: 0, y: effector === "chest" ? Math.max(0, -alignment.y) : 0, z: 0,
+      x: 0,
+      y: effector === "chest" ? Math.max(0, -alignment.y) : 0,
+      z: 0,
     };
     const partnerAt: IAutoMovieVector3 = effector === "chest"
       ? AutoMovieEngineVector3.add(actorAt, alignment)
       : AutoMovieEngineVector3.horizontal(alignment);
     const touch: IAutoMovieMotionHumanMeeting.ILinkHold = {
       kind: "bear",
-      effector: effector === "chest" ? { type: "chest" } : { type: effector, side: "right" },
+      effector: effector === "chest"
+        ? { type: "chest" }
+        : { type: effector, side: "right" },
       on: { type: "site", site: target },
     };
     const offset: number = 0.75;
@@ -509,17 +770,31 @@ export namespace meetingLinkArmBearing {
       height: number,
       joints: IAutoMovieMotionHumanJoints.Angles | undefined,
     ): IAutoMovieMotionHumanPrepared {
-      const base: IAutoMovieMotionHumanPreparedPart = stance(context, phases, height);
+      const base: IAutoMovieMotionHumanPreparedPart = stance(
+        context,
+        phases,
+        height,
+      );
       if (joints === undefined)
         return AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
       const opened: IAutoMovieMotionHumanPosture = context.entry.posture;
-      const held: IAutoMovieMotionHumanPosture = { ...opened, joints: { ...opened.joints, ...joints } };
+      const held: IAutoMovieMotionHumanPosture = {
+        ...opened,
+        joints: { ...opened.joints, ...joints },
+      };
       return AutoMovieMotionHumanAuthoring.prepare(context, {
-        phases, base, parts: [AutoMovieMotionHumanPose.keys(context, {
-          phases, channels: ["trunk", "head"], keys: [
-            { time: "start", posture: opened }, { time: "end", posture: held },
-          ],
-        })],
+        phases,
+        base,
+        parts: [
+          AutoMovieMotionHumanPose.keys(context, {
+            phases,
+            channels: ["trunk", "head"],
+            keys: [
+              { time: "start", posture: opened },
+              { time: "end", posture: held },
+            ],
+          }),
+        ],
       });
     }
     function film(
@@ -529,19 +804,34 @@ export namespace meetingLinkArmBearing {
       placeBase: boolean = true,
     ): AutoMovieMotionHumanPerformance {
       const performers: IAutoMovieMotionHumanPerformer[] = [
-        { subject: "partner", body, at, yaw: partnerYaw, proficiency: { type: "level", level: "trained" } },
-        { subject: "actor", body, at: actorAt, yaw: 0, proficiency: { type: "level", level: "trained" } },
+        {
+          subject: "partner",
+          body,
+          at,
+          yaw: partnerYaw,
+          proficiency: { type: "level", level: "trained" },
+        },
+        {
+          subject: "actor",
+          body,
+          at: actorAt,
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
       ];
       const partner = AutoMovieMotionHumanChain.subject("partner");
-      const posed = chest === undefined ? partner : partner.play({
-        name: "stageTorso", params: {},
-        template(context): IAutoMovieMotionHumanPrepared {
-          const phases = AutoMovieMotionHumanPhases.sequence(context, { phases: [
-            { name: "pose", length: offset, fixed: true },
-          ] });
-          return stage(context, phases, at.y, chest.partner);
-        },
-      });
+      const posed = chest === undefined
+        ? partner
+        : partner.play({
+            name: "stageTorso",
+            params: {},
+            template(context): IAutoMovieMotionHumanPrepared {
+              const phases = AutoMovieMotionHumanPhases.sequence(context, {
+                phases: [{ name: "pose", length: offset, fixed: true }],
+              });
+              return stage(context, phases, at.y, chest.partner);
+            },
+          });
       return new AutoMovieMotionHumanPerformance({
         seed: `${effector}-contact`,
         performers,
@@ -589,22 +879,44 @@ export namespace meetingLinkArmBearing {
     const readActor = take.bones("actor");
     const readPartner = take.bones("partner");
     const segment = take.segments("actor")[1]!;
-    TestValidator.equals(`the ${effector} bears without load over the authored interval`,
-      segment.motion.contacts.filter(({ support }) => support.kind === "person"), [{
-        part, kind: "bear", region, load: 0,
-        start: opens, end: closes,
-        support: { kind: "person", type: "region", subject: "partner", region: target },
-      }],
+    TestValidator.equals(
+      `the ${effector} bears without load over the authored interval`,
+      segment.motion.contacts.filter(({ support }) => support.kind === "person"),
+      [
+        {
+          part,
+          kind: "bear",
+          region,
+          load: 0,
+          start: opens,
+          end: closes,
+          support: {
+            kind: "person",
+            type: "region",
+            subject: "partner",
+            region: target,
+          },
+        },
+      ],
     );
     const feetA: IAutoMovieResolvedBones = readActor(offset);
     const feetB: IAutoMovieResolvedBones = readPartner(offset);
-    const stagedAngle: number | undefined = effector === "chest" ? undefined : elbowAngle(initial);
+    const stagedAngle: number | undefined = effector === "chest"
+      ? undefined
+      : elbowAngle(initial);
     const collider: IAutoMovieMotionHumanColliders.ISegment =
       body.colliders.segments.find(({ bone }): boolean => bone === part)!;
-    const distance = collider.shapes.flatMap((shape) => collider.shapes.map(
-      (other) => AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, other),
-    ));
-    for (const t of [offset + 0.61, offset + opens, offset + 0.411, offset + 0.61]) {
+    const distance = collider.shapes.flatMap((shape) =>
+      collider.shapes.map((other) =>
+        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, other),
+      ),
+    );
+    for (const t of [
+      offset + 0.61,
+      offset + opens,
+      offset + 0.411,
+      offset + 0.61,
+    ]) {
       const left: IAutoMovieResolvedBones = readActor(t);
       const right: IAutoMovieResolvedBones = readPartner(t);
       const self = place(left, surface);
@@ -618,10 +930,21 @@ export namespace meetingLinkArmBearing {
           nclose(elbowAngle(left), stagedAngle, AutoMovieEngineFilmTolerance.SITE_ATTITUDE) &&
           nclose(elbowAngle(right), stagedAngle, AutoMovieEngineFilmTolerance.SITE_ATTITUDE),
         );
-      const shapeA: IAutoMovieRigidTransform = placeCollider(left, part, collider);
-      const shapeB: IAutoMovieRigidTransform = placeCollider(right, part, collider);
-      const gap: number = Math.min(...distance.map((read): number => read(shapeA, shapeB)));
-      TestValidator.predicate("the displayed exteriors meet within the film contact bound",
+      const shapeA: IAutoMovieRigidTransform = placeCollider(
+        left,
+        part,
+        collider,
+      );
+      const shapeB: IAutoMovieRigidTransform = placeCollider(
+        right,
+        part,
+        collider,
+      );
+      const gap: number = Math.min(
+        ...distance.map((read): number => read(shapeA, shapeB)),
+      );
+      TestValidator.predicate(
+        "the displayed exteriors meet within the film contact bound",
         gap >= -AutoMovieEngineFilmTolerance.SELF && gap <= AutoMovieEngineFilmTolerance.SITE,
       );
       for (const socket of ["soleLeft", "soleRight"] as const) {
@@ -641,22 +964,48 @@ export namespace meetingLinkArmBearing {
     const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.horizontal(a.normal),
     );
-    const separated = AutoMovieEngineVector3.addScaled(partnerAt, direction, 2 * AutoMovieEngineFilmTolerance.SITE);
-    const missed = captureRefusal(AutoMovieMotionHumanRefusal, () => film(separated, touch));
-    TestValidator.predicate("a separated surface refuses the staged hold", missed?.kind === "reach" && missed.axis === "holds[0]");
-    const grip = captureRefusal(AutoMovieMotionHumanRefusal, () => film(partnerAt, { ...touch, kind: "grip" }));
-    TestValidator.predicate("a bearing effector cannot close a gripping hold", grip?.kind === "parameter" && grip.axis === "holds[0].effector");
-    const expired = captureRefusal(AutoMovieMotionHumanRefusal, () => film(partnerAt, touch, offset + (opens + closes) / 2));
-    TestValidator.predicate("the matching partner pose must cover the whole hold", expired?.kind === "base" && expired.axis === "anchor");
+    const separated = AutoMovieEngineVector3.addScaled(
+      partnerAt,
+      direction,
+      2 * AutoMovieEngineFilmTolerance.SITE,
+    );
+    const missed = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      film(separated, touch),
+    );
+    TestValidator.predicate(
+      "a separated surface refuses the staged hold",
+      missed?.kind === "reach" && missed.axis === "holds[0]",
+    );
+    const grip = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      film(partnerAt, { ...touch, kind: "grip" }),
+    );
+    TestValidator.predicate(
+      "a bearing effector cannot close a gripping hold",
+      grip?.kind === "parameter" && grip.axis === "holds[0].effector",
+    );
+    const expired = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      film(partnerAt, touch, offset + (opens + closes) / 2),
+    );
+    TestValidator.predicate(
+      "the matching partner pose must cover the whole hold",
+      expired?.kind === "base" && expired.axis === "anchor",
+    );
     if (effector === "chest") {
-      const wrongRegion = captureRefusal(AutoMovieMotionHumanRefusal, () => film(partnerAt, {
-        ...touch, on: { type: "site", site: "sternum" },
-      }));
-      TestValidator.predicate("a sternum hold requires the upper-back surface",
+      const wrongRegion = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        film(partnerAt, {
+          ...touch,
+          on: { type: "site", site: "sternum" },
+        }),
+      );
+      TestValidator.predicate(
+        "a sternum hold requires the upper-back surface",
         wrongRegion?.kind === "parameter" && wrongRegion.axis === "holds[0].on.site",
       );
-      const missingBase = captureRefusal(AutoMovieMotionHumanRefusal, () => film(partnerAt, touch, 2, false));
-      TestValidator.predicate("a sternum hold needs the pose written by its base",
+      const missingBase = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        film(partnerAt, touch, 2, false),
+      );
+      TestValidator.predicate(
+        "a sternum hold needs the pose written by its base",
         missingBase?.kind === "base" && missingBase.axis === "holds[0].effector",
       );
     }
@@ -692,8 +1041,14 @@ function stageChest(
   return {
     actor: actorJoints,
     partner: partnerJoints,
-    actorPose: display({ ...actor, joints: { ...actor.joints, ...actorJoints } }),
-    partnerPose: display({ ...partner, joints: { ...partner.joints, ...partnerJoints } }),
+    actorPose: display({
+      ...actor,
+      joints: { ...actor.joints, ...actorJoints },
+    }),
+    partnerPose: display({
+      ...partner,
+      joints: { ...partner.joints, ...partnerJoints },
+    }),
   };
 }
 
@@ -701,8 +1056,12 @@ function elbowAngle(bones: IAutoMovieResolvedBones): number {
   const upper = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const elbow = bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
   const wrist = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-  const upperAxis = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(elbow, upper));
-  const lowerAxis = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(wrist, elbow));
+  const upperAxis = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(elbow, upper),
+  );
+  const lowerAxis = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(wrist, elbow),
+  );
   const cosine: number = AutoMovieEngineVector3.dot(upperAxis, lowerAxis);
   return Math.acos(Math.max(-1, Math.min(1, cosine))) * 180 / Math.PI;
 }
@@ -716,16 +1075,28 @@ function placeCollider(
   return {
     position: AutoMovieEngineVector3.add(
       segment.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(segment.worldRotation, collider.offset),
+      AutoMovieEngineQuaternion.rotateVector(
+        segment.worldRotation,
+        collider.offset,
+      ),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(segment.worldRotation, collider.rotation),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      segment.worldRotation,
+      collider.rotation,
+    ),
   };
 }
 
 function place(bones: IAutoMovieResolvedBones, surface: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieHumanoidSurfaces.IPlaceResult {
   const bone = bones[AutoMovieEngineBoneIndex[surface.bone]]!;
   return {
-    point: AutoMovieEngineVector3.add(bone.worldPosition, AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, surface.point)),
-    normal: AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, surface.normal),
+    point: AutoMovieEngineVector3.add(
+      bone.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, surface.point),
+    ),
+    normal: AutoMovieEngineQuaternion.rotateVector(
+      bone.worldRotation,
+      surface.normal,
+    ),
   };
 }

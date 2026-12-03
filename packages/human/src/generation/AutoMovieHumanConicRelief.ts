@@ -19,8 +19,6 @@ export namespace AutoMovieHumanConicRelief {
   /** Authored height count carried by an expansion without changing its numeric entries. */
   const STORED = Symbol("stored relief height count");
 
-  type ExpandedHeights = readonly number[] & { readonly [STORED]?: number };
-
   /**
    * The full heights of a net that is its own mirror image, from its stored half.
    *
@@ -156,6 +154,8 @@ export namespace AutoMovieHumanConicRelief {
     const heights: ExpandedHeights = relief.heights;
     return heights[STORED] ?? heights.length;
   }
+
+  type ExpandedHeights = readonly number[] & { readonly [STORED]?: number };
 }
 
 /*

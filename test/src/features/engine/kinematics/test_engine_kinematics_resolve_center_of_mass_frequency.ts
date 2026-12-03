@@ -1,15 +1,8 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-
-/** Rounding of one quotient and one square root, radians per second. */
-const ROUNDING: number = 1e-15;
-
-/** Standard gravity, m/s^2 (3rd CGPM, 1901). */
-const STANDARD_GRAVITY: number = 9.80665;
 
 /**
  * `AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency` is the inverted pendulum's
@@ -47,3 +40,9 @@ export function test_engine_kinematics_resolve_center_of_mass_frequency(): void 
   ] as const)
     TestValidator.predicate(`${label} is refused`, throwsError(task));
 }
+
+/** Rounding of one quotient and one square root, radians per second. */
+const ROUNDING: number = 1e-15;
+
+/** Standard gravity, m/s^2 (3rd CGPM, 1901). */
+const STANDARD_GRAVITY: number = 9.80665;

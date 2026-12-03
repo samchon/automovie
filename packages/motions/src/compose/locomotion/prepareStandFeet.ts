@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,19 +10,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
-import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
 
 /*
  * A quiet stance's feet from the displayed entry, flattened by rolling about the

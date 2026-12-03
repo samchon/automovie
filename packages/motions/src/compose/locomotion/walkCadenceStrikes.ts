@@ -2,12 +2,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanWalkCadence,
 } from "@automovie/interface";
+
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { WALK_TEMPO_HOLD } from "./WALK_TEMPO_HOLD";
 import type { IWalkCadenceContext } from "./IWalkCadenceContext";
+import { WALK_TEMPO_HOLD } from "./WALK_TEMPO_HOLD";
 import { walkCadenceBeats } from "./walkCadenceBeats";
 import { walkCadencePeriod } from "./walkCadencePeriod";
 

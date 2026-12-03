@@ -9,6 +9,8 @@ import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhy
 import {
   AutoMovieEnginePhysicalTargetInterval,
 } from "../AutoMovieEnginePhysicalTargetInterval";
+import type { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
+import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../IAutoMovieEnginePhysicalBinding";
@@ -16,9 +18,6 @@ import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
 import { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
 import { preparePhysicalContactBindingAdmission } from "./preparePhysicalContactBindingAdmission";
 import type { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
-
-import type { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
-import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Prepare each admitted coupled target group once for the bound run.
@@ -145,16 +144,19 @@ export function prepareTrackPhysicalCoupledTargets(
     for (const member of members) {
       const at: number = member.prepared.index;
       const previous = bound.contactTargets[at];
-      const next = AutoMovieEnginePhysicalTargetInterval.plan({
-        step,
-        revision: member.revision,
-        time: t,
-        rate: input.rate,
-        nativeRate,
-        previous: previous?.plan,
-        initial: member.seed.initial,
-        targets: fit.targets[member.body.id]!,
-      }, previous?.sample);
+      const next = AutoMovieEnginePhysicalTargetInterval.plan(
+        {
+          step,
+          revision: member.revision,
+          time: t,
+          rate: input.rate,
+          nativeRate,
+          previous: previous?.plan,
+          initial: member.seed.initial,
+          targets: fit.targets[member.body.id]!,
+        },
+        previous?.sample,
+      );
       bound.contactTargets[at] = AutoMovieEnginePhysicalTargetInterval.prepare(next, input.rate);
     }
     const { fits } = bound.coupling!;

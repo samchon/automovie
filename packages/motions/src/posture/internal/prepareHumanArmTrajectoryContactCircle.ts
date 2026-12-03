@@ -372,7 +372,9 @@ export function prepareHumanArmTrajectoryContactCircle(
           1000 * stepped(prior.wrist, chain.wrist) > limit)
       )
         return undefined;
-      const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = geometryAt(chain);
+      const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = geometryAt(
+        chain,
+      );
       if (
         prior !== undefined &&
         1000 *

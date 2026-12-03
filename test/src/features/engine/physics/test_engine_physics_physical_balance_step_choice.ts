@@ -10,12 +10,6 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalDisturbance } from "../../internal/PhysicalDisturbance";
 import { PhysicalStepChoice as S } from "../../internal/PhysicalStepChoice";
 
-/** Rounding of a shared displacement and of a least violation. */
-const ROUNDING: number = 1e-9;
-
-/** A chosen step. */
-type Step = IAutoMoviePhysicalBalance.IResult["step"];
-
 /**
  * Which limb `AutoMovieEnginePhysicalBalance.assess` steps, and how `retarget`
  * keeps a committed request: among capturing steps the one whose remaining
@@ -287,3 +281,9 @@ export function test_engine_physics_physical_balance_step_choice(): void {
     [1, 1, 0, "1", 2, 0, true, false, true, true],
   );
 }
+
+/** Rounding of a shared displacement and of a least violation. */
+const ROUNDING: number = 1e-9;
+
+/** A chosen step. */
+type Step = IAutoMoviePhysicalBalance.IResult["step"];

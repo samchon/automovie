@@ -1,6 +1,6 @@
 import type { IMp4Box } from "./IMp4Box";
-import { readMp4OnlyChild } from "./readMp4OnlyChild";
 import { readMp4Field } from "./readMp4Field";
+import { readMp4OnlyChild } from "./readMp4OnlyChild";
 
 /*
  * The handler type of a track (`vide`, `soun`, ...).

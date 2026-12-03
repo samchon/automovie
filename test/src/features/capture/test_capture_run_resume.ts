@@ -186,10 +186,8 @@ export async function test_capture_run_resume(): Promise<void> {
         await memory.storage.writeFile(path, data);
       },
     };
-    await TestValidator.error(
-      "the interrupted run stops",
-      (): Promise<void> =>
-        capture(scene, failing, { source: "s1", reuse: false }),
+    await TestValidator.error("the interrupted run stops", (): Promise<void> =>
+      capture(scene, failing, { source: "s1", reuse: false }),
     );
     return memory;
   }

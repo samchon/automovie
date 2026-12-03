@@ -1,9 +1,10 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,7 +13,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrace } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrace";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -131,7 +131,9 @@ export async function test_motions_authoring_trace_amplitude(): Promise<void> {
   );
   TestValidator.predicate(
     "a window with no room above the time-optimal timing draws size 1",
-    SEEDS.every((seed: string): boolean => size(along(context("novice", seed), near, window(least))) === 1),
+    SEEDS.every(
+      (seed: string): boolean => size(along(context("novice", seed), near, window(least))) === 1,
+    ),
   );
 
   const span: number = bound(
@@ -157,7 +159,9 @@ export async function test_motions_authoring_trace_amplitude(): Promise<void> {
       const refused: AutoMovieMotionHumanRefusal | undefined = refusal(() =>
         along(context(level, seed), border),
       );
-      return refused === undefined ? undefined : `${refused.kind}:${refused.axis}`;
+      return refused === undefined
+        ? undefined
+        : `${refused.kind}:${refused.axis}`;
     });
   TestValidator.equals(
     "a borderline path is refused for the novice at every seed",

@@ -81,5 +81,8 @@ export namespace AutoMovieHumanLegCentreLine {
     ];
   }
 
-  interface IOfForwardItem { at: number; offset: number }
+  interface IOfForwardItem {
+    at: number;
+    offset: number;
+  }
 }

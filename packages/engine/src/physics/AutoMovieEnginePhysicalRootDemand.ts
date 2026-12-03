@@ -12,6 +12,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
 import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysicalRotationVector";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
@@ -21,9 +22,8 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
-import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
+import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
 
 /** The demands {@link physicalRootDemand} computes. */
 export namespace AutoMovieEnginePhysicalRootDemand {
@@ -72,8 +72,13 @@ export namespace AutoMovieEnginePhysicalRootDemand {
     prepared: IPrepareInput,
   ): (input: IInput) => AutoMovieEnginePhysicalRootDemand.IResult {
     const { settings, body, segments, base, limbs } = prepared;
-    const nativeSupport = preparePhysicalSupportFootprint.native(body.profile, segments);
-    const edge = limbs.map((limb) => preparePhysicalSupportFootprint(body.profile, limb, settings.floor));
+    const nativeSupport = preparePhysicalSupportFootprint.native(
+      body.profile,
+      segments,
+    );
+    const edge = limbs.map((limb) =>
+      preparePhysicalSupportFootprint(body.profile, limb, settings.floor),
+    );
     const pivots: readonly (() => IAutoMovieVector3)[] = limbs.map(
       (limb: IAutoMovieFootfallPattern.ILimb): (() => IAutoMovieVector3) => {
         const joint: IAutoMoviePhysicalJoint | undefined =
@@ -137,9 +142,9 @@ export namespace AutoMovieEnginePhysicalRootDemand {
         ? body.rootTorque.stiffness / body.rootTorque.damping
         : 0;
     return (input: IInput): AutoMovieEnginePhysicalRootDemand.IResult => {
-    const { rootIntent, seating, integral } = input;
-    const origin: IAutoMovieVector3 = base.worldCom();
-    const feet: readonly AutoMovieEnginePhysicalStanceDemand.IInputFoot[] =
+      const { rootIntent, seating, integral } = input;
+      const origin: IAutoMovieVector3 = base.worldCom();
+      const feet: readonly AutoMovieEnginePhysicalStanceDemand.IInputFoot[] =
       input.stance.map(
         (place: number): AutoMovieEnginePhysicalStanceDemand.IInputFoot => {
           const limb: IAutoMovieFootfallPattern.ILimb = limbs[place]!;
@@ -163,20 +168,20 @@ export namespace AutoMovieEnginePhysicalRootDemand {
 
     // The body's centroidal angular momentum, and the capture point's shift
     // for it (`AutoMovieEnginePhysicalStanceSwing.prepareMomentum`, `spin`).
-    let whole: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const [index, share] of shares.entries())
+      let whole: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const [index, share] of shares.entries())
       whole = AutoMovieEngineVector3.add(
         whole,
         AutoMovieEngineVector3.scale(segments[index]!.worldCom(), share),
       );
-    const spun: IAutoMovieVector3 = momentum(segments, whole);
-    const shift: IAutoMovieVector3 = AutoMovieEnginePhysicalStanceSwing.spin(
-      spun,
-      Math.sqrt(g / Math.max(1e-6, whole.y - settings.floor)),
-      body.profile.mass,
-      g,
-    );
-    const stance: AutoMovieEnginePhysicalStanceDemand.IResult | undefined =
+      const spun: IAutoMovieVector3 = momentum(segments, whole);
+      const shift: IAutoMovieVector3 = AutoMovieEnginePhysicalStanceSwing.spin(
+        spun,
+        Math.sqrt(g / Math.max(1e-6, whole.y - settings.floor)),
+        body.profile.mass,
+        g,
+      );
+      const stance: AutoMovieEnginePhysicalStanceDemand.IResult | undefined =
       input.planted && input.center
         ? demand({
             segments,
@@ -225,7 +230,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
               : {}),
           })
         : undefined;
-    if (!stance)
+      if (!stance)
       return {
         wrench: centroidalTask({
           goals: input.goals,
@@ -243,20 +248,20 @@ export namespace AutoMovieEnginePhysicalRootDemand {
           torque: input.orientation,
         }),
       };
-    const trace: IAutoMovieEnginePhysicalBalanceTrace = {
-      kind: "root",
-      seconds: input.t,
-      center: { ...stance.center },
-      capture: { x: stance.capture.x, z: stance.capture.z },
-      pressure: { x: stance.pressure.x, z: stance.pressure.z },
-      pivot: { x: stance.pivot.x, z: stance.pivot.z },
-      clamped: stance.clamped,
-      force: { ...stance.force },
-      torque: { ...stance.torque },
-    };
+      const trace: IAutoMovieEnginePhysicalBalanceTrace = {
+        kind: "root",
+        seconds: input.t,
+        center: { ...stance.center },
+        capture: { x: stance.capture.x, z: stance.capture.z },
+        pressure: { x: stance.pressure.x, z: stance.pressure.z },
+        pivot: { x: stance.pivot.x, z: stance.pivot.z },
+        clamped: stance.clamped,
+        force: { ...stance.force },
+        torque: { ...stance.torque },
+      };
     // The capture-point controller carries its own integrator
     // (`physicalAngularMomentumIntegrator`) in place of this integral.
-    const next: AutoMovieEnginePhysicalStanceBalance.IIntegral | undefined =
+      const next: AutoMovieEnginePhysicalStanceBalance.IIntegral | undefined =
       integral && !stance.icp
         ? integrate({
             integral,
@@ -267,34 +272,34 @@ export namespace AutoMovieEnginePhysicalRootDemand {
             ...(input.pushed !== undefined ? { pushed: input.pushed } : {}),
           })
         : undefined;
-    const spin: IAutoMovieVector3 | undefined =
+      const spin: IAutoMovieVector3 | undefined =
       body.rootTorque && body.rootTorque.damping > 0
         ? turningSpin(base.rotation())
         : undefined;
 
-    function turningSpin(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
-        rootIntent.angularVelocity,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEnginePhysicalRotationVector.log(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEnginePhysicalStanceBalance.saturate(
-                rotation,
-                input.intended,
-                AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR,
+      function turningSpin(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
+          rootIntent.angularVelocity,
+          AutoMovieEngineVector3.scale(
+            AutoMovieEnginePhysicalRotationVector.log(
+              AutoMovieEngineQuaternion.multiply(
+                AutoMovieEnginePhysicalStanceBalance.saturate(
+                  rotation,
+                  input.intended,
+                  AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR,
+                ),
+                AutoMovieEngineQuaternion.inverse(rotation),
               ),
-              AutoMovieEngineQuaternion.inverse(rotation),
             ),
+            turn * input.strength,
           ),
-          turn * input.strength,
-        ),
-      );
-    }
+        );
+      }
 
     // While the hip strategy turns the trunk, its spin along the strategy's
     // axis is left as it is.
-    const release: IAutoMovieVector3 | undefined = stance.release;
-    const held: IAutoMovieVector3 | undefined =
+      const release: IAutoMovieVector3 | undefined = stance.release;
+      const held: IAutoMovieVector3 | undefined =
       spin && release
         ? AutoMovieEngineVector3.add(
             spin,
@@ -307,7 +312,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
         : spin;
     // IHMC's weighted objective, its centre of pressure command's foot read as
     // that limb's contact bodies.
-    const objective: AutoMovieEngineXpbdWorld.IObjective | undefined =
+      const objective: AutoMovieEngineXpbdWorld.IObjective | undefined =
       stance.objective
         ? {
             force: stance.objective.force,
@@ -325,19 +330,19 @@ export namespace AutoMovieEnginePhysicalRootDemand {
               : {}),
           }
         : undefined;
-    return {
-      wrench: {
-        origin,
-        force: stance.force,
-        torque: stance.torque,
-        ...(held ? { spin: held } : {}),
-        ...(objective ? { objective } : {}),
-      },
-      ...(next ? { integral: next } : {}),
-      ...(release ? { release } : {}),
-      ...(stance.icp ? { icp: stance.icp } : {}),
-      trace,
-    };
+      return {
+        wrench: {
+          origin,
+          force: stance.force,
+          torque: stance.torque,
+          ...(held ? { spin: held } : {}),
+          ...(objective ? { objective } : {}),
+        },
+        ...(next ? { integral: next } : {}),
+        ...(release ? { release } : {}),
+        ...(stance.icp ? { icp: stance.icp } : {}),
+        trace,
+      };
     };
   }
 
@@ -461,12 +466,12 @@ export namespace AutoMovieEnginePhysicalRootDemand {
     return (
       input: IIntegrateInput,
     ): AutoMovieEnginePhysicalStanceBalance.IIntegral => {
-    const { integral } = input;
-    const swung: string | undefined =
+      const { integral } = input;
+      const swung: string | undefined =
       input.swinging.length > 0 ? input.swinging.join("+") : undefined;
-    let weight: number = 0;
-    let realized: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const support of input.supports)
+      let weight: number = 0;
+      let realized: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const support of input.supports)
       if (support.pressure && support.impulse > 0) {
         weight += support.impulse;
         realized = AutoMovieEngineVector3.add(
@@ -474,7 +479,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
           AutoMovieEngineVector3.scale(support.pressure, support.impulse),
         );
       }
-    return {
+      return {
       ...advance({
       state: integral,
       result: input.stance,
@@ -568,4 +573,3 @@ export namespace AutoMovieEnginePhysicalRootDemand {
     flat: number;
   }
 }
-

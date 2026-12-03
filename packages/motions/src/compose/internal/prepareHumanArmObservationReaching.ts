@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmObservationReachingPose } from "./prepareHumanArmObservationReachingPose";
 import {
   prepareHumanArmObservationLimbs,
 } from "./prepareHumanArmObservationLimbs";
+import { prepareHumanArmObservationReachingPose } from "./prepareHumanArmObservationReachingPose";
 
 /*
  * Physical observations used by arm planning and target feedback: travel

@@ -13,11 +13,22 @@ import { nclose } from "../../internal/nclose";
 export function test_engine_physics_finite_face_distance(): void {
   const distance = AutoMovieEnginePhysics.prepareFiniteFaceDistance(0.1, 0.02);
   TestValidator.equals("on face", distance({ x: 0.09, y: 0, z: 0.01 }), 0);
-  TestValidator.equals("behind face", distance({ x: 0, y: -0.003, z: 0 }), 0.003);
-  TestValidator.predicate("past edge", nclose(distance({ x: 0, y: 0, z: -0.021 }), 0.001, 1e-15));
+  TestValidator.equals(
+    "behind face",
+    distance({ x: 0, y: -0.003, z: 0 }),
+    0.003,
+  );
+  TestValidator.predicate(
+    "past edge",
+    nclose(distance({ x: 0, y: 0, z: -0.021 }), 0.001, 1e-15),
+  );
   TestValidator.predicate(
     "diagonal corner miss",
-    nclose(distance({ x: -0.100001, y: 0.000002, z: 0.020002 }), 0.000003, 1e-15),
+    nclose(
+      distance({ x: -0.100001, y: 0.000002, z: 0.020002 }),
+      0.000003,
+      1e-15,
+    ),
   );
   const tiny = AutoMovieEnginePhysics.prepareFiniteFaceDistance(1e-13, 1e-13);
   TestValidator.predicate(

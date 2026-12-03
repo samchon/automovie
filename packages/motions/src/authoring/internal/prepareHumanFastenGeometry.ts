@@ -54,13 +54,25 @@ export namespace prepareHumanFastenGeometry {
   ): IHumanFastenGeometry {
     const thumbSite: IAutoMovieMotionFrameTargetSite =
       fastener.type === "zip" ? fastener.pull[0] : fastener.button;
-    const axis: string = fastener.type === "zip" ? "fastener.pull" : "fastener.button";
+    const axis: string = fastener.type === "zip"
+      ? "fastener.pull"
+      : "fastener.button";
     const subject: string | undefined = thumbSite.entity;
     if (subject === undefined)
       fastenAffordance(axis, thumbSite.site, "the fastener site needs a prop", "name its prop");
-    const reader: IAutoMovieMotionHumanPropReader = fixedFastenProp(context, subject, axis);
-    const thumb: IAutoMovieAffordance = fastenSite(reader, thumbSite.site, axis);
-    const id: string | undefined = fastener.type === "zip" ? fastener.articulation : thumb.rides;
+    const reader: IAutoMovieMotionHumanPropReader = fixedFastenProp(
+      context,
+      subject,
+      axis,
+    );
+    const thumb: IAutoMovieAffordance = fastenSite(
+      reader,
+      thumbSite.site,
+      axis,
+    );
+    const id: string | undefined = fastener.type === "zip"
+      ? fastener.articulation
+      : thumb.rides;
     const slider: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
       (site: IAutoMovieAffordance): boolean => site.id === id,
     );
@@ -86,8 +98,10 @@ export namespace prepareHumanFastenGeometry {
     // On the stock pouch increasing travel opens the coupled lips. The button
     // slider's upper stop is the fastened one.
     const to: number = fastener.type === "zip"
-      ? fastener.travel ?? (direction === "open" ? max : min)
-      : direction === "close" ? max : min;
+      ? (fastener.travel ?? (direction === "open" ? max : min))
+      : direction === "close"
+        ? max
+        : min;
     if (to < min || to > max || from < min || from > max)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -97,15 +111,27 @@ export namespace prepareHumanFastenGeometry {
         reason: "the slider needs both travels within its stops",
         fix: "set its starting and ending travels within the slider's stops",
       });
-    const deltaAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(slider.frame.rotation, X);
-    const initial: IAutoMovieVector3 = AutoMovieEngineVector3.scale(deltaAxis, from);
-    const localDelta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(deltaAxis, to - from);
+    const deltaAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      slider.frame.rotation,
+      X,
+    );
+    const initial: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      deltaAxis,
+      from,
+    );
+    const localDelta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      deltaAxis,
+      to - from,
+    );
     const frame: IAutoMovieRigidTransform = reader.frame(context.offset + time);
     const world: (point: IAutoMovieVector3) => IAutoMovieVector3 =
       AutoMovieEngineRigidTransform.preparePoint(frame);
     const worldDirection: (direction: IAutoMovieVector3) => IAutoMovieVector3 =
       AutoMovieEngineRigidTransform.prepareDirection(frame);
-    const first: IAutoMovieVector3 = AutoMovieEngineVector3.add(thumb.frame.translation, initial);
+    const first: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      thumb.frame.translation,
+      initial,
+    );
     const normal: IAutoMovieVector3 = outward(thumb);
     let opposite: IAutoMovieVector3;
     let indexSite: string | undefined;
@@ -117,7 +143,10 @@ export namespace prepareHumanFastenGeometry {
       if (target.entity !== subject || target.site === thumb.id)
         fastenAffordance(axis, fastener.pull, "the pull needs two distinct sites on one prop", "name its thumb and index faces");
       const index: IAutoMovieAffordance = fastenSite(reader, target.site, axis);
-      const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(thumb.frame.translation, index.frame.translation);
+      const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        thumb.frame.translation,
+        index.frame.translation,
+      );
       const width: number = AutoMovieEngineVector3.length(gap);
       if (
         index.rides !== slider.id ||
@@ -133,19 +162,38 @@ export namespace prepareHumanFastenGeometry {
       const openingAxis: string = "fastener.opening";
       if (fastener.opening.entity !== reader.prop.subject)
         fastenAffordance(openingAxis, fastener.opening, "the opening must be on the button's prop", "name a stationary opening on the same prop");
-      const opening: IAutoMovieAffordance = fastenSite(reader, fastener.opening.site, openingAxis);
+      const opening: IAutoMovieAffordance = fastenSite(
+        reader,
+        fastener.opening.site,
+        openingAxis,
+      );
       const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes?.filter(
         (shape: IAutoMoviePhysicalShape): boolean => slider.parts!.includes(shape.id),
       ) ?? [];
-      const shape: IAutoMoviePhysicalShape | undefined = shapes.length === 1 ? shapes[0] : undefined;
+      const shape: IAutoMoviePhysicalShape | undefined = shapes.length === 1
+        ? shapes[0]
+        : undefined;
       if (fastener.opposite === undefined) {
         opposite = buttonOpposite(opening, shape, thumb, initial, localDelta, direction);
       } else {
         if (shape?.kind !== "box" || !(shape.halfExtents.y > 0 &&
             shape.halfExtents.y < Math.min(shape.halfExtents.x, shape.halfExtents.z)))
           fastenAffordance(axis, thumb.id, "the slider needs one flat box for the named button faces", "bind a box that is thinnest along its local Y to the slider");
-        const index: IAutoMovieAffordance = flatButtonIndex(reader, fastener.opposite, slider, shape, thumb);
-        flatButtonOpening(reader, opening, shape, initial, localDelta, direction);
+        const index: IAutoMovieAffordance = flatButtonIndex(
+          reader,
+          fastener.opposite,
+          slider,
+          shape,
+          thumb,
+        );
+        flatButtonOpening(
+          reader,
+          opening,
+          shape,
+          initial,
+          localDelta,
+          direction,
+        );
         opposite = AutoMovieEngineVector3.add(index.frame.translation, initial);
         indexSite = index.id;
       }
@@ -160,7 +208,9 @@ export namespace prepareHumanFastenGeometry {
       thumb: world(first),
       index: world(opposite),
       delta: worldDirection(localDelta),
-      forward: worldDirection(AutoMovieEngineQuaternion.rotateVector(thumb.frame.rotation, X)),
+      forward: worldDirection(
+        AutoMovieEngineQuaternion.rotateVector(thumb.frame.rotation, X),
+      ),
       thumbSite: thumb.id,
       ...(indexSite === undefined ? {} : { indexSite }),
     };
@@ -195,7 +245,13 @@ export namespace prepareHumanFastenGeometry {
 
   /** A missing or physically incompatible working site. */
   export function fastenAffordance(axis: string, value: unknown, reason: string, fix: string): never {
-    throw new AutoMovieMotionHumanRefusal({ kind: "affordance", axis, value, reason, fix });
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis,
+      value,
+      reason,
+      fix,
+    });
   }
 
   /**
@@ -219,23 +275,39 @@ export namespace prepareHumanFastenGeometry {
     if (sphere === undefined || !(sphere.radius > 0))
       fastenAffordance("fastener.button", thumb.id, "the slider needs a spherical collider for the button", "bind one spherical button collider to the slider");
     const centre: IAutoMovieVector3 = sphere.transform.position;
-    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(thumb.frame.translation, centre);
+    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      thumb.frame.translation,
+      centre,
+    );
     const normal: IAutoMovieVector3 = outward(thumb);
     const film: number = AutoMovieEngineFilmTolerance.RIGID;
     if (AutoMovieEngineVector3.distance(radial, AutoMovieEngineVector3.scale(normal, sphere.radius)) > film)
       fastenAffordance("fastener.button", thumb.id, "the working face must point outward from the button surface", "put the face at the sphere's radius along its +Y");
-    const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint({
-      position: opening.frame.translation,
-      rotation: opening.frame.rotation,
-    });
-    const start: IAutoMovieVector3 = local(AutoMovieEngineVector3.add(centre, initial));
-    const end: IAutoMovieVector3 = local(AutoMovieEngineVector3.add(AutoMovieEngineVector3.add(centre, initial), delta));
+    const local: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
+      {
+        position: opening.frame.translation,
+        rotation: opening.frame.rotation,
+      },
+    );
+    const start: IAutoMovieVector3 = local(
+      AutoMovieEngineVector3.add(centre, initial),
+    );
+    const end: IAutoMovieVector3 = local(
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(centre, initial),
+        delta,
+      ),
+    );
     const front: IAutoMovieVector3 = direction === "close" ? end : start;
     const back: IAutoMovieVector3 = direction === "close" ? start : end;
     const needed: number = sphere.radius + Math.max(Math.hypot(start.x, start.z), Math.hypot(end.x, end.z));
     if (front.y < sphere.radius || back.y > -sphere.radius || needed > opening.radius + film)
       fastenAffordance(axis, needed, "the button's swept sphere must clear the aperture and reach both sides of its plane", "widen the opening or align and extend the slider through it");
-    return AutoMovieEngineVector3.addScaled(AutoMovieEngineVector3.add(centre, initial), normal, -sphere.radius);
+    return AutoMovieEngineVector3.addScaled(
+      AutoMovieEngineVector3.add(centre, initial),
+      normal,
+      -sphere.radius,
+    );
   }
 
   /** Bind the two named face centres to the same rigid slider-owned box. */
@@ -253,10 +325,18 @@ export namespace prepareHumanFastenGeometry {
     if (thumb.kind !== "surface" || index.kind !== "surface" || index.follows !== undefined ||
         index.rides !== slider.id || thumb.materialPart !== box.id || index.materialPart !== box.id)
       fastenAffordance(axis, target, "both faces must name the same box and ride its slider", "bind both surfaces to the slider's box part");
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(box.transform.rotation, UP);
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      box.transform.rotation,
+      UP,
+    );
     const plus: boolean = AutoMovieEngineVector3.dot(outward(thumb), normal) >= 0;
-    const anchor = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(box);
-    for (const [face, sign] of [[thumb, plus ? 1 : -1], [index, plus ? -1 : 1]] as const) {
+    const anchor = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(
+      box,
+    );
+    for (const [face, sign] of [
+      [thumb, plus ? 1 : -1],
+      [index, plus ? -1 : 1],
+    ] as const) {
       const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, sign);
       if (AutoMovieEngineVector3.dot(outward(face), out) < OPPOSITION ||
           AutoMovieEngineVector3.distance(face.frame.translation, anchor(IDENTITY, out).point) >
@@ -282,13 +362,18 @@ export namespace prepareHumanFastenGeometry {
         opening.rides !== undefined || opening.follows !== undefined ||
         reader.prop.affordances?.some((site: IAutoMovieAffordance): boolean => site.parts?.includes(materialPart) === true))
       fastenAffordance(axis, opening.id, "the flat button needs a stationary rectangular aperture on the placket material", "name the placket part and set the aperture's clear width and height");
-    const inOpening: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse({
-      position: opening.frame.translation,
-      rotation: opening.frame.rotation,
-    });
+    const inOpening: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+      {
+        position: opening.frame.translation,
+        rotation: opening.frame.rotation,
+      },
+    );
     const turn = AutoMovieEngineRigidTransform.prepareDirection(inOpening);
     const start: IAutoMovieVector3 = turn(initial);
-    const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(start, turn(delta));
+    const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      start,
+      turn(delta),
+    );
     const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
       AutoMovieEnginePhysics.preparePhysicalShapeBounds(box)(inOpening);
     // The existing shape bounds give the extrema of the oriented box in slot

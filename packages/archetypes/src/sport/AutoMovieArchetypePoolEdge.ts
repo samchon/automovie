@@ -433,11 +433,6 @@ export namespace AutoMovieArchetypePoolEdge {
     },
   };
 
-  interface ICreateCentre {
-    y: number;
-    z: number;
-  }
-
   /** The pool edge's construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {
     /** How far the deck extends behind the lip, setting `deckFace`, metres. */
@@ -454,5 +449,10 @@ export namespace AutoMovieArchetypePoolEdge {
 
     /** The grab bar's drawn diameter, metres. */
     grip: number;
+  }
+
+  interface ICreateCentre {
+    y: number;
+    z: number;
   }
 }

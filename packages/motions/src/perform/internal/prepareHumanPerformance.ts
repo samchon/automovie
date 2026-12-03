@@ -7,11 +7,11 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieInteractionEvent,
-  IAutoMovieMotionInterval,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
   IAutoMovieMotionPropLaunch,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -22,20 +22,20 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 import type { PrepareHumanAdaptiveKnotsTolerance } from "../../posture/internal/PrepareHumanAdaptiveKnotsTolerance";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import { collectHumanGrips } from "./collectHumanGrips";
-import { findHumanAnchor } from "./findHumanAnchor";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { solveHumanPerformanceSoft } from "./solveHumanPerformanceSoft";
-import { beginHumanTether } from "./beginHumanTether";
 import { HumanPropFlight } from "./HumanPropFlight";
+import { beginHumanTether } from "./beginHumanTether";
+import { collectHumanGrips } from "./collectHumanGrips";
+import { findHumanAnchor } from "./findHumanAnchor";
 import { prepareHumanBearingDisplay } from "./prepareHumanBearingDisplay";
 import { prepareHumanPropFrame } from "./prepareHumanPropFrame";
 import { prepareSelectFixedHumanCustody } from "./prepareSelectFixedHumanCustody";
 import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
 import { settleHumanSegments } from "./settleHumanSegments";
 import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
+import { solveHumanPerformanceSoft } from "./solveHumanPerformanceSoft";
 
 /*
  * Prepare a resolved performance, each stage once: each prop's articulation
@@ -117,8 +117,7 @@ export function prepareHumanPerformance(
   }
 
   settleHumanSegments(self);
-  for (const { rebind } of seats)
-    for (const bind of rebind) bind();
+  for (const { rebind } of seats) for (const bind of rebind) bind();
   verify(self);
   const exact: readonly boolean[] = prepareHands(self, held);
   // Displaced grips and exact attachments seat against the final hand. The
@@ -203,14 +202,16 @@ function placeGripArrivals(
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
 ): void {
   for (const grip of grips) {
-    const arrives: IAutoMovieRigidTransform | undefined = solveHumanHoldArrival({
-      state: self,
-      prop,
-      grips,
-      grip,
-      time: grip.end,
-      path: [],
-    });
+    const arrives: IAutoMovieRigidTransform | undefined = solveHumanHoldArrival(
+      {
+        state: self,
+        prop,
+        grips,
+        grip,
+        time: grip.end,
+        path: [],
+      },
+    );
     if (arrives !== undefined) grip.arrives = arrives;
   }
 }
@@ -244,9 +245,16 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
     anchor?: string,
   ): IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined {
     if (anchor === undefined) return prepareHumanBearingDisplay(person, segment, window);
-    const placed: ReturnType<typeof findHumanAnchor> = findHumanAnchor(self, anchor);
+    const placed: ReturnType<typeof findHumanAnchor> = findHumanAnchor(
+      self,
+      anchor,
+    );
     if (placed === undefined) return undefined;
-    return prepareHumanBearingDisplay(HumanPerformanceRead.person(self, placed.subject), placed, window);
+    return prepareHumanBearingDisplay(
+      HumanPerformanceRead.person(self, placed.subject),
+      placed,
+      window,
+    );
   }
 }
 
@@ -453,10 +461,7 @@ function prepareHand(
     const v: readonly number[] = position(Math.min(end, Math.max(start, t)));
     const origin: IAutoMovieVector3 = { x: v[0]!, y: v[1]!, z: v[2]! };
     const xAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        { x: v[3]!, y: v[4]!, z: v[5]! },
-        origin,
-      ),
+      AutoMovieEngineVector3.subtract({ x: v[3]!, y: v[4]!, z: v[5]! }, origin),
     );
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       { x: v[6]!, y: v[7]!, z: v[8]! },

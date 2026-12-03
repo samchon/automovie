@@ -228,7 +228,10 @@ export async function test_motions_authoring_bearing_compress(): Promise<void> {
       nclose(pressed.read(closing).compression ?? 0, 0, 1e-12),
   );
 
-  const sternum: IAutoMovieMotionFrameTarget = { type: "site", site: "sternum" };
+  const sternum: IAutoMovieMotionFrameTarget = {
+    type: "site",
+    site: "sternum",
+  };
   const frame: IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: sternum })(at);
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

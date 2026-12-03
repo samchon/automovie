@@ -17,12 +17,6 @@ import { motionHumanChannel } from "../../../../../packages/motions/src/compose/
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 
 const BOX_DIMENSIONS = { width: 0.43, height: 0.33, depth: 0.36 };
-const RADIUS = 0.018;
-const HALF_RAIL = 0.11;
-/** The approach read before the closure, seconds, and its samples. */
-const APPROACH = 0.3;
-const APPROACH_SAMPLES = 60;
-
 /**
  * Two selectable side handles put the grip frames on real carton bars.
  *
@@ -214,6 +208,12 @@ export function test_archetype_box_side_handles(): void {
     }
   }
 }
+const RADIUS = 0.018;
+const HALF_RAIL = 0.11;
+/** The approach read before the closure, seconds, and its samples. */
+const APPROACH = 0.3;
+
+const APPROACH_SAMPLES = 60;
 
 function railGap(point: IAutoMovieVector3, centre: IAutoMovieVector3): number {
   return (

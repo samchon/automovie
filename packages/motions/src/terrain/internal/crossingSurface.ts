@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -63,13 +66,13 @@ export namespace crossingSurface {
     frame: IHumanFramePrepared,
   ): (ref: IAutoMovieMotionHumanCrossing.ISurface) => IExtent {
     return (ref: IAutoMovieMotionHumanCrossing.ISurface): IExtent => {
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(ref.prop);
-    const prop: IAutoMovieMotionHumanProp = reader.prop;
-    const surface: IAutoMovieAffordance | undefined = prop.affordances?.find(
+      const reader: IAutoMovieMotionHumanPropReader = context.prop(ref.prop);
+      const prop: IAutoMovieMotionHumanProp = reader.prop;
+      const surface: IAutoMovieAffordance | undefined = prop.affordances?.find(
       (item: IAutoMovieAffordance): boolean =>
         item.id === ref.point && item.kind === "surface",
     );
-    if (
+      if (
       prop.fixed !== true ||
       prop.motion !== undefined ||
       prop.hasArticulations === true ||
@@ -81,23 +84,32 @@ export namespace crossingSurface {
         ref.point,
         "the crossing needs a fixed level and dimensioned surface",
       );
-    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      world.rotation,
-      surface.frame.rotation,
+      const world: IAutoMovieRigidTransform = reader.frame(context.offset);
+      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        world.rotation,
+        surface.frame.rotation,
+      );
+      const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        world.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          world.rotation,
+          surface.frame.translation,
+        ),
+      );
+      const center: IAutoMovieVector3 = frame.local(at);
+      const across: IAutoMovieVector3 = frame.local(
+      AutoMovieEngineVector3.add(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
+      ),
     );
-    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      world.position,
-      AutoMovieEngineQuaternion.rotateVector(world.rotation, surface.frame.translation),
+      const ahead: IAutoMovieVector3 = frame.local(
+      AutoMovieEngineVector3.add(
+        at,
+        AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+      ),
     );
-    const center: IAutoMovieVector3 = frame.local(at);
-    const across: IAutoMovieVector3 = frame.local(
-      AutoMovieEngineVector3.add(at, AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 })),
-    );
-    const ahead: IAutoMovieVector3 = frame.local(
-      AutoMovieEngineVector3.add(at, AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 })),
-    );
-    if (
+      if (
       AutoMovieEngineQuaternion.rotateVectorY(rotation, { x: 0, y: 1, z: 0 }) < 0.999 ||
       Math.abs(across.z - center.z) > 0.03 ||
       Math.abs(ahead.x - center.x) > 0.03
@@ -107,13 +119,13 @@ export namespace crossingSurface {
         ref.point,
         "the top must be level and square to the crossing path",
       );
-    return {
-      left: center.x - surface.width / 2,
-      right: center.x + surface.width / 2,
-      near: center.z - surface.depth / 2,
-      far: center.z + surface.depth / 2,
-      height: center.y,
-    };
+      return {
+        left: center.x - surface.width / 2,
+        right: center.x + surface.width / 2,
+        near: center.z - surface.depth / 2,
+        far: center.z + surface.depth / 2,
+        height: center.y,
+      };
     };
   }
 

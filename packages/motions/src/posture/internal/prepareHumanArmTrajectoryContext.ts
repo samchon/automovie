@@ -28,12 +28,6 @@ import {
   prepareHumanArmTrajectoryWaypoint,
 } from "./prepareHumanArmTrajectoryWaypoint";
 
-/* Bones of the exact owned base reused by a static pair. */
-interface IStaticArmBase {
-  readonly base: IHumanArmBase;
-  readonly bones: IAutoMovieResolvedBones;
-}
-
 /*
  * The contexts of one body's arms' problems: each arm's setup, frames and
  * bounds are prepared once for the body and the arms.
@@ -194,7 +188,9 @@ export function prepareHumanArmTrajectoryContext(
     ): T[][] {
       return setups.map(
         (_: IAutoMovieMotionHumanArmGeometry.ISetup, a: number): T[] =>
-          points.map((point: IHumanArmTrajectoryWaypoint): T => field(point)[a]!),
+          points.map(
+            (point: IHumanArmTrajectoryWaypoint): T => field(point)[a]!,
+          ),
       );
     }
     const frames: IAutoMovieMotionHumanArmGeometry.IFrame[][] = columns(
@@ -288,6 +284,12 @@ export function prepareHumanArmTrajectoryContext(
       rested: readers.rested,
     };
   };
+}
+
+/* Bones of the exact owned base reused by a static pair. */
+interface IStaticArmBase {
+  readonly base: IHumanArmBase;
+  readonly bones: IAutoMovieResolvedBones;
 }
 
 /*

@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
+
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { prepareHumanMaterialGlove } from "./prepareHumanMaterialGlove";
@@ -38,14 +39,23 @@ export function prepareHumanReachThread<Instant extends string>(
         ready, opening, clear, end,
       });
     if (props.material.trouser !== undefined) {
-      const crossing: number = props.phases.time(props.material.trouser.crossing);
+      const crossing: number = props.phases.time(
+        props.material.trouser.crossing,
+      );
       if (crossing <= opening || crossing >= clear) throw threadTimes(crossing);
       return prepareHumanMaterialTrouser(context, props, props.material, {
-        ready, opening, crossing, clear, end,
+        ready,
+        opening,
+        crossing,
+        clear,
+        end,
       });
     }
     return prepareHumanMaterialThread(context, props, props.material, {
-      ready, opening, clear, end,
+      ready,
+      opening,
+      clear,
+      end,
     });
   }
   if (props.limb === "head")
@@ -62,8 +72,10 @@ export function prepareHumanReachThread<Instant extends string>(
       : props.held === undefined
         ? [props.limb === "leftArm" ? "leftArm" : "rightArm"]
         : ["leftArm", "rightArm"];
-  return prepareHumanPlan(
-    planHumanAction(plan, context),
-    { name: `thread.${props.limb}`, channels, start: 0, end },
-  );
+  return prepareHumanPlan(planHumanAction(plan, context), {
+    name: `thread.${props.limb}`,
+    channels,
+    start: 0,
+    end,
+  });
 }

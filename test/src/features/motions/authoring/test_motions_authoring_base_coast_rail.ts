@@ -39,21 +39,32 @@ export async function test_motions_authoring_base_coast_rail(): Promise<void> {
   const posture = { ...entry.entry.posture, root, limbs: {} };
   const display = motionActionContext.prepareDisplay(body);
   const surface = body.surfaces.regions.palmLeft;
-  const palmOf = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
+  const palmOf = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    surface,
+  );
   const palmIndex = AutoMovieEngineBoneIndex[surface.bone];
   const palm = palmOf(display(posture).bones[palmIndex]!);
   const radial = AutoMovieEngineVector3.subtract(root, palm);
   const angularRate = 0.5;
-  const velocity = { x: 0, y: -angularRate * radial.z, z: angularRate * radial.y };
+  const velocity = {
+    x: 0,
+    y: -angularRate * radial.z,
+    z: angularRate * radial.y,
+  };
   const arrival = 0.5;
   const length = 0.75;
   const stopped = arrival + length;
-  const rail = AutoMovieEngineVector3.add(palm, AutoMovieEngineVector3.scale(velocity, arrival));
+  const rail = AutoMovieEngineVector3.add(
+    palm,
+    AutoMovieEngineVector3.scale(velocity, arrival),
+  );
   const caught: IAutoMovieMotionHumanBase.ICoastCatch<"arrival" | "rest"> = {
-    holds: [{
-      effector: { type: "hand", side: "left" },
-      target: { type: "site", entity: "rail", site: "grip" },
-    }],
+    holds: [
+      {
+        effector: { type: "hand", side: "left" },
+        target: { type: "site", entity: "rail", site: "grip" },
+      },
+    ],
     start: "arrival",
     end: "rest",
   };
@@ -65,24 +76,39 @@ export async function test_motions_authoring_base_coast_rail(): Promise<void> {
       { name: "rest", length: 0.25, fixed: true, event: false },
     ],
   });
-  const base = AutoMovieMotionHumanBase.coast(context, { phases, catch: caught });
+  const base = AutoMovieMotionHumanBase.coast(context, {
+    phases,
+    catch: caught,
+  });
   assert.equal(base.ends?.kind, "hanging");
   assert.deepEqual(base.events, [
     { name: "catch", time: arrival },
     { name: "stopped", time: stopped },
   ]);
-  assert.deepEqual(base.contacts, [{
-    part: "leftHand", region: "palmLeft", kind: "grip",
-    start: arrival / phases.end, end: 1,
-    support: { kind: "prop", subject: "rail", point: "grip" },
-  }]);
+  assert.deepEqual(base.contacts, [
+    {
+      part: "leftHand",
+      region: "palmLeft",
+      kind: "grip",
+      start: arrival / phases.end,
+      end: 1,
+      support: { kind: "prop", subject: "rail", point: "grip" },
+    },
+  ]);
 
-  const plan = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  const plan = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    parts: [],
+  });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
   for (const time of [1.4, arrival, 0.17, 0.89, stopped, 1.4]) {
     const current = read(time, [], undefined, context.entry.posture);
     if (time < arrival) {
-      const expected = AutoMovieEngineVector3.add(root, AutoMovieEngineVector3.scale(velocity, time));
+      const expected = AutoMovieEngineVector3.add(
+        root,
+        AutoMovieEngineVector3.scale(velocity, time),
+      );
       assert.ok(vclose(current.root, expected, 1e-8), "the approach is linear");
       continue;
     }
@@ -93,25 +119,45 @@ export async function test_motions_authoring_base_coast_rail(): Promise<void> {
       y: rail.y + radial.y * Math.cos(angle) - radial.z * Math.sin(angle),
       z: rail.z + radial.y * Math.sin(angle) + radial.z * Math.cos(angle),
     };
-    assert.ok(vclose(current.root, expected, 1e-8), "the hinge brakes to its terminal pose");
-    assert.ok(vclose(palmOf(display(current).bones[palmIndex]!), rail, 1e-8), "the displayed palm stays on the rail");
+    assert.ok(
+      vclose(current.root, expected, 1e-8),
+      "the hinge brakes to its terminal pose",
+    );
+    assert.ok(
+      vclose(palmOf(display(current).bones[palmIndex]!), rail, 1e-8),
+      "the displayed palm stays on the rail",
+    );
   }
 
   checkRefusal("parameter", "catch.end", () =>
-    AutoMovieMotionHumanBase.coast(context, { phases, catch: { ...caught, end: "arrival" } }),
-  );
-  checkRefusal("affordance", "catch.holds", () =>
-    AutoMovieMotionHumanBase.coast(occurrence(velocity, rail, true), { phases, catch: caught }),
-  );
-  checkRefusal("reach", "catch.holds", () =>
-    AutoMovieMotionHumanBase.coast(occurrence(velocity, { ...rail, y: rail.y + 0.03 }), {
-      phases, catch: caught,
+    AutoMovieMotionHumanBase.coast(context, {
+      phases,
+      catch: { ...caught, end: "arrival" },
     }),
   );
+  checkRefusal("affordance", "catch.holds", () =>
+    AutoMovieMotionHumanBase.coast(occurrence(velocity, rail, true), {
+      phases,
+      catch: caught,
+    }),
+  );
+  checkRefusal("reach", "catch.holds", () =>
+    AutoMovieMotionHumanBase.coast(
+      occurrence(velocity, { ...rail, y: rail.y + 0.03 }),
+      {
+        phases,
+        catch: caught,
+      },
+    ),
+  );
   checkRefusal("parameter", "catch.velocity", () =>
-    AutoMovieMotionHumanBase.coast(occurrence(
-      { ...velocity, x: 0.1 }, { ...rail, x: rail.x + 0.1 * arrival },
-    ), { phases, catch: caught }),
+    AutoMovieMotionHumanBase.coast(
+      occurrence(
+        { ...velocity, x: 0.1 },
+        { ...rail, x: rail.x + 0.1 * arrival },
+      ),
+      { phases, catch: caught },
+    ),
   );
 
   function occurrence(
@@ -120,19 +166,30 @@ export async function test_motions_authoring_base_coast_rail(): Promise<void> {
     moves: boolean = false,
   ): IAutoMovieMotionHumanActionContext {
     const frame = { position, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-    return motionActionContext(body, {}, {
-      posture,
-      base: { kind: "airborne" },
-      supports: [],
-      velocity: linear,
-      props: [{
-        subject: "rail",
-        frame,
-        fixed: !moves,
-        ...(moves ? { motion: () => frame } : {}),
-        points: { grip: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } } },
-      }],
-    });
+    return motionActionContext(
+      body,
+      {},
+      {
+        posture,
+        base: { kind: "airborne" },
+        supports: [],
+        velocity: linear,
+        props: [
+          {
+            subject: "rail",
+            frame,
+            fixed: !moves,
+            ...(moves ? { motion: () => frame } : {}),
+            points: {
+              grip: {
+                point: { x: 0, y: 0, z: 0 },
+                normal: { x: 0, y: 1, z: 0 },
+              },
+            },
+          },
+        ],
+      },
+    );
   }
 }
 

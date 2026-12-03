@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import {
   prepareHumanArmObservationReaching,
@@ -23,7 +24,6 @@ import { prepareHumanTouchLaidRest } from "../../compose/internal/prepareHumanTo
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { touchHold } from "./touchHold";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * How long a touch's reach must take for its arms to keep within the audit's

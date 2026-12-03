@@ -136,7 +136,9 @@ export class AutoMovieMotionHumanRefusal extends Error {
     try {
       return run();
     } catch (error) {
-      throw error instanceof AutoMovieMotionHumanRefusal ? error.locate(where) : error;
+      throw error instanceof AutoMovieMotionHumanRefusal
+        ? error.locate(where)
+        : error;
     }
   }
 

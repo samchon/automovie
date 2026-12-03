@@ -37,7 +37,9 @@ export function prepareArchetypeArticulationState(
       if (!resolved.success) {
         const at: IAutoMovieAffordance | undefined = byId.get(resolved.id);
         if (resolved.kind === "range" && at !== undefined) {
-          const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(at);
+          const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+            at,
+          );
           throw new AutoMovieArchetypeRefusal({
             kind: "articulation",
             archetype,

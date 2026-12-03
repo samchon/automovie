@@ -1,9 +1,9 @@
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -30,37 +30,37 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanHeadShare } from "../compose/internal/prepareHumanHeadShare";
+import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
+import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
+import type { IHumanGazeShares } from "../compose/internal/IHumanGazeShares";
+import type { IHumanGazeTiming } from "../compose/internal/IHumanGazeTiming";
+import { humanChainBetween } from "../compose/internal/humanChainBetween";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
-import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
+import { prepareHumanChainPlace } from "../compose/internal/prepareHumanChainPlace";
+import { prepareHumanChainWrite } from "../compose/internal/prepareHumanChainWrite";
 import { prepareHumanGazeAim } from "../compose/internal/prepareHumanGazeAim";
 import { prepareHumanGazeDirection } from "../compose/internal/prepareHumanGazeDirection";
 import { prepareHumanGazeSaccade } from "../compose/internal/prepareHumanGazeSaccade";
 import { prepareHumanGazeTurn } from "../compose/internal/prepareHumanGazeTurn";
+import { prepareHumanHeadShare } from "../compose/internal/prepareHumanHeadShare";
 import { prepareSplitHumanGaze } from "../compose/internal/prepareSplitHumanGaze";
-import type { IHumanGazeShares } from "../compose/internal/IHumanGazeShares";
-import type { IHumanGazeTiming } from "../compose/internal/IHumanGazeTiming";
+import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
+import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { prepareHumanArmSwing } from "../posture/internal/prepareHumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { planGlances } from "./internal/planGlances";
 import { planGroupGlances } from "./internal/planGroupGlances";
-import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
-import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
-import { humanChainBetween } from "../compose/internal/humanChainBetween";
-import { prepareHumanChainPlace } from "../compose/internal/prepareHumanChainPlace";
-import { prepareHumanChainWrite } from "../compose/internal/prepareHumanChainWrite";
-import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
-import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
 /**
@@ -181,7 +181,12 @@ export namespace AutoMovieMotionHumanLook {
       duration === undefined
         ? undefined
         : AutoMovieMotionHumanPhases.fit(
-            AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s"),
+            AutoMovieMotionHumanRefusal.Bound.above(
+              "duration",
+              duration,
+              0,
+              "s",
+            ),
             delay,
           );
     const turn: IAutoMovieMotionHumanPhases.IFittedDuration | undefined =
@@ -678,10 +683,7 @@ export namespace AutoMovieMotionHumanLook {
         reason: `${carrier} does not descend from ${props.root}, so no chain from it turns the axis`,
         fix: `name ${carrier} or one of its ancestors as the root`,
       });
-    const chain: IHumanChainPrepared = prepareHumanChain(
-      body,
-      bones,
-    );
+    const chain: IHumanChainPrepared = prepareHumanChain(body, bones);
     const tolerance: IAutoMovieMotionHumanDefault.INumbered =
       AutoMovieMotionHumanDefaults.number(context, { key: "contact.turn" });
     const live: boolean = (props.track ?? "live") === "live";
@@ -690,12 +692,16 @@ export namespace AutoMovieMotionHumanLook {
     // window's opening, on the posture the act was entered in.
     const offset: IAutoMovieRigidTransform | undefined =
       props.effector.type === "held"
-        ? prepareHeldSite(context, chain, props.effector, entry)(influence.start)
+        ? prepareHeldSite(context, chain, props.effector, entry)(
+            influence.start,
+          )
         : undefined;
     const full: number = influence.start + influence.rise;
     const back: number = influence.end - influence.fall;
     const times: number[] = back > full ? [full, back] : [full];
-    const placed: IHumanChainPlaced = prepareHumanChainPlace(body, chain)(entry);
+    const placed: IHumanChainPlaced = prepareHumanChainPlace(body, chain)(
+      entry,
+    );
     const write: ReturnType<typeof prepareHumanChainWrite> =
       prepareHumanChainWrite(body, chain);
     const tip: IAutoMovieRigidTransform = placed.frames.at(-1)!;
@@ -839,7 +845,12 @@ export namespace AutoMovieMotionHumanLook {
     return planGlances({
       ...props,
       partner: (turn: IAutoMovieMotionHumanConversation.ITurn): string => {
-        AutoMovieMotionHumanRefusal.Bound.least("turns.start", turn.start, 0, "s");
+        AutoMovieMotionHumanRefusal.Bound.least(
+          "turns.start",
+          turn.start,
+          0,
+          "s",
+        );
         return props.partner(turn);
       },
     });
@@ -988,7 +999,9 @@ function prepareHeldSite(
   )(posture).frames.at(-1)!;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(effector.prop);
   const siteAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
-    effector.site === undefined ? undefined : reader.prepareSite?.(effector.site);
+    effector.site === undefined
+      ? undefined
+      : reader.prepareSite?.(effector.site);
   const prop: IHumanFrameReader = prepareHumanFrame(context, {
     type: "held",
     prop: effector.prop,
@@ -1136,7 +1149,9 @@ function gaze(
     key: IAutoMovieMotionHumanDefault.Key,
     used: boolean,
   ): IAutoMovieMotionHumanDefault.INumbered | undefined {
-    return used ? AutoMovieMotionHumanDefaults.number(context, { key }) : undefined;
+    return used
+      ? AutoMovieMotionHumanDefaults.number(context, { key })
+      : undefined;
   }
   const head: boolean = recruit !== "eyes";
   const trunk: boolean = recruit === "auto" || recruit === "trunk";

@@ -30,11 +30,12 @@ export function prepareHumanFlightIncoming(
       ),
     }),
   );
-  const read: (t: number) => IAutoMovieMotionHumanPosture = prepareHumanBeneath({ ...context, beneath });
+  const read: (t: number) => IAutoMovieMotionHumanPosture = prepareHumanBeneath(
+    { ...context, beneath },
+  );
   const posture: IAutoMovieMotionHumanPosture = read(time);
   if (!active) {
-    if (time !== context.entry.time - context.offset)
-      throw unsupported(time);
+    if (time !== context.entry.time - context.offset) throw unsupported(time);
     return { posture, motion: undefined };
   }
   // The quadratic one-sided difference used by readHumanEntry keeps the
@@ -65,7 +66,9 @@ interface IIncoming {
 
 function unsupported(time: number): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind: "base", axis: "time", value: time,
+    kind: "base",
+    axis: "time",
+    value: time,
     reason: "the splice has no displayed incoming interval or occurrence entry",
     fix: "end an incoming motion at the splice, or use the occurrence entry",
   });

@@ -28,24 +28,24 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
+import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { operateInsert } from "./operateInsert";
 import type { operateInsertRoute } from "./operateInsertRoute";
-import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
 import { operateLongInsertStaff } from "./operateLongInsertStaff";
 import { operateLongInsertStep } from "./operateLongInsertStep";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
 
 /*
  * A staff driven down a bore deeper than one grip reaches, `operate`'s
@@ -256,10 +256,7 @@ export function operateLongInsert(
     ]!;
   const entrySocket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     held.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(
-      held.worldRotation,
-      gripA,
-    ),
+    AutoMovieEngineQuaternion.rotateVector(held.worldRotation, gripA),
   );
   const reaching: number = aimed(
     AutoMovieEngineVector3.distance(entrySocket, presentation.point),
@@ -526,8 +523,7 @@ export function operateLongInsert(
   let since: number = ready;
   for (const one of timed) {
     if (one.segment.kind !== "slideB") continue;
-    if (one.start > since)
-      bears.push(steadied(since / end, one.start / end));
+    if (one.start > since) bears.push(steadied(since / end, one.start / end));
     since = one.end;
   }
   if (relax > since) bears.push(steadied(since / end, relax / end));

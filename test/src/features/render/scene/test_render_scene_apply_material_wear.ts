@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieRenderWearShading,
   AutoMovieRenderThreeKind,
+  AutoMovieRenderWearShading,
   type IAutoMovieRenderMaterialShaderSource,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
@@ -155,7 +155,9 @@ export function test_render_scene_apply_material_wear(): void {
   );
 
   // 4. Splices and key.
-  const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(material);
+  const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(
+    material,
+  );
   TestValidator.predicate(
     "the patch reads the list and bind pose, then mixes colour and roughness in order",
     /#include <begin_vertex>\s*vWearList = wearList;\s*vWearPoint = position;/.test(

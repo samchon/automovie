@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
-import { prepareExtendHumanArmPhrase } from "./prepareExtendHumanArmPhrase";
-import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 import type { IMotionIntervalPrepared } from "./IMotionIntervalPrepared";
+import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
+import { prepareExtendHumanArmPhrase } from "./prepareExtendHumanArmPhrase";
+import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
 import { prepareMotionClock } from "./prepareMotionClock";
 
 /*

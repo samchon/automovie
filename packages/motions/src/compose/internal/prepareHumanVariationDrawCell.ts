@@ -3,8 +3,6 @@
  * offset may reach (provisional, checked by
  * `test_motion_compose_variation_named`).
  */
-const HUMAN_VARIATION_DRAW_MARGIN: number = 0.8;
-
 /*
  * The cell rule: `MARGIN` of the distance from a value to the nearer edge of
  * the cell of the name nearest it.
@@ -45,6 +43,8 @@ export function prepareHumanVariationDrawCell(
     );
   };
 }
+
+const HUMAN_VARIATION_DRAW_MARGIN: number = 0.8;
 
 /*
  * A name's value and its cell's two edges.

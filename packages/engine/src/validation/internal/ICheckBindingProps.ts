@@ -4,6 +4,7 @@ import {
   IAutoMovieTextureReference,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
 import type { ISurfaceSpan } from "./ISurfaceSpan";
 
 export interface ICheckBindingProps {

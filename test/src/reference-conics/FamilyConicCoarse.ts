@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftRelief, AutoMovieEngineViewChain } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftRelief,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicRelief,
@@ -293,7 +296,10 @@ namespace FamilyConicCoarse {
       );
     }
     function total(pick: (row: IPlanned) => number): number {
-      return rows.reduce((sum: number, row: IPlanned): number => sum + pick(row), 0);
+      return rows.reduce(
+        (sum: number, row: IPlanned): number => sum + pick(row),
+        0,
+      );
     }
     const lines: string[] = [
       "f1's nets at coarser grids: the plan (issue #3197, stage B2). Written before any module changes; not revised after the frames.",

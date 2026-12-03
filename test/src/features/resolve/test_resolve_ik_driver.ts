@@ -3,63 +3,15 @@ import {
   AutoMovieEngineResolve,
 } from "@automovie/engine";
 import {
-  type IAutoMovieDriver,
   IAutoMovieIKDriver,
   IAutoMovieVector3,
+  type IAutoMovieDriver,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../internal/nclose";
 import { throwsError } from "../internal/throwsError";
 import { vclose } from "../internal/vclose";
-
-function W(p: IAutoMovieVector3): number[] {
-  return AutoMovieEngineMatrix4.compose(
-    p,
-    { x: 0, y: 0, z: 0, w: 1 },
-    { x: 1, y: 1, z: 1 },
-  );
-}
-
-function ik(over: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
-  return {
-    type: "ik",
-    chain: ["r", "m", "t"],
-    goal: "g",
-    pole: null,
-    solver: "twoBone",
-    iterations: null,
-    influence: 1,
-    ...over,
-  };
-}
-
-function dist(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-}
-
-function solve(
-  d: IAutoMovieIKDriver,
-  root: IAutoMovieVector3,
-  mid: IAutoMovieVector3,
-  tip: IAutoMovieVector3,
-  goal: IAutoMovieVector3,
-  pole?: IAutoMovieVector3,
-): Map<string, number[]> {
-  const world: Map<string, number[]> = new Map<string, number[]>([
-    ["r", W(root)],
-    ["m", W(mid)],
-    ["t", W(tip)],
-    ["g", W(goal)],
-  ]);
-  if (pole !== undefined) world.set("p", W(pole));
-  AutoMovieEngineResolve.resolveWorldDrivers([d], world, new Map(), new Map());
-  return world;
-}
-
-function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
-  return AutoMovieEngineMatrix4.position(world.get(id)!);
-}
 
 /**
  * Analytic two-bone IK places a root/mid/tip chain toward its goal, preserving
@@ -351,4 +303,52 @@ export function test_resolve_ik_driver(): void {
       'world driver two-bone IK pole node "missing" was not provided',
     ),
   );
+}
+
+function W(p: IAutoMovieVector3): number[] {
+  return AutoMovieEngineMatrix4.compose(
+    p,
+    { x: 0, y: 0, z: 0, w: 1 },
+    { x: 1, y: 1, z: 1 },
+  );
+}
+
+function ik(over: Partial<IAutoMovieIKDriver>): IAutoMovieIKDriver {
+  return {
+    type: "ik",
+    chain: ["r", "m", "t"],
+    goal: "g",
+    pole: null,
+    solver: "twoBone",
+    iterations: null,
+    influence: 1,
+    ...over,
+  };
+}
+
+function dist(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+function solve(
+  d: IAutoMovieIKDriver,
+  root: IAutoMovieVector3,
+  mid: IAutoMovieVector3,
+  tip: IAutoMovieVector3,
+  goal: IAutoMovieVector3,
+  pole?: IAutoMovieVector3,
+): Map<string, number[]> {
+  const world: Map<string, number[]> = new Map<string, number[]>([
+    ["r", W(root)],
+    ["m", W(mid)],
+    ["t", W(tip)],
+    ["g", W(goal)],
+  ]);
+  if (pole !== undefined) world.set("p", W(pole));
+  AutoMovieEngineResolve.resolveWorldDrivers([d], world, new Map(), new Map());
+  return world;
+}
+
+function at(world: Map<string, number[]>, id: string): IAutoMovieVector3 {
+  return AutoMovieEngineMatrix4.position(world.get(id)!);
 }

@@ -3,21 +3,22 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  prepareHumanFootPoint,
-} from "../../posture/internal/prepareHumanFootPoint";
+
+import type {
+  IHumanFootHeadingPitch,
+} from "../../posture/internal/IHumanFootHeadingPitch";
 import type {
   IHumanFootOffsetBody,
 } from "../../posture/internal/IHumanFootOffsetBody";
 import {
+  humanFootHeadingPitch,
+} from "../../posture/internal/humanFootHeadingPitch";
+import {
   prepareHumanFootPivotPlacement,
 } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import {
-  humanFootHeadingPitch,
-} from "../../posture/internal/humanFootHeadingPitch";
-import type {
-  IHumanFootHeadingPitch,
-} from "../../posture/internal/IHumanFootHeadingPitch";
+  prepareHumanFootPoint,
+} from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A scheduled foot with its heel risen about its ball by a toe extension, the

@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionHumanSupport } from "./IAutoMovieMotionHumanSupport";
 import type { IAutoMovieMotionHumanAidWalk } from "./IAutoMovieMotionHumanAidWalk";
 import type { IAutoMovieMotionHumanAssistedTransfer } from "./IAutoMovieMotionHumanAssistedTransfer";
+import type { IAutoMovieMotionHumanSupport } from "./IAutoMovieMotionHumanSupport";
 
 /**
  * Open parameters of the support lexicon family, keyed by each runtime export

@@ -304,20 +304,22 @@ export namespace AutoMovieArchetypeEquineBreathing {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     let completed: number = 0;
-    const recoveries: readonly IRecovery[] = efforts.map((effort): IRecovery => {
-      const rate: number = effort.rate - REST_RATE;
-      const integral: number = rate * effort.duration;
-      const recovery: IRecovery = {
-        start: effort.from,
-        duration: effort.duration,
-        rate,
-        depth: effort.depth - REST_DEPTH,
-        completed,
-        integral,
-      };
-      completed += (integral * 0.5) / 60;
-      return recovery;
-    });
+    const recoveries: readonly IRecovery[] = efforts.map(
+      (effort): IRecovery => {
+        const rate: number = effort.rate - REST_RATE;
+        const integral: number = rate * effort.duration;
+        const recovery: IRecovery = {
+          start: effort.from,
+          duration: effort.duration,
+          rate,
+          depth: effort.depth - REST_DEPTH,
+          completed,
+          integral,
+        };
+        completed += (integral * 0.5) / 60;
+        return recovery;
+      },
+    );
     const started: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         recoveries.length,

@@ -44,10 +44,15 @@ export namespace AutoMovieHumanNeutralTurn {
       byBone,
       direction: (bone: string): AutoMovieVector3Tuple => {
         const j: IAutoMovieHumanJointCentres.IJoint = byBone.get(bone)!;
-        return AutoMovieHumanSkeletonMath.unit(AutoMovieHumanSkeletonMath.sub(j.toward, j.position));
+        return AutoMovieHumanSkeletonMath.unit(
+          AutoMovieHumanSkeletonMath.sub(j.toward, j.position),
+        );
       },
       between: (from: string, to: string): AutoMovieVector3Tuple =>
-        AutoMovieHumanSkeletonMath.sub(byBone.get(to)!.position, byBone.get(from)!.position),
+        AutoMovieHumanSkeletonMath.sub(
+          byBone.get(to)!.position,
+          byBone.get(from)!.position,
+        ),
     };
   }
 
@@ -84,7 +89,10 @@ export namespace AutoMovieHumanNeutralTurn {
     v: AutoMovieVector3Tuple,
     n: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieHumanSkeletonMath.sub(v, AutoMovieHumanSkeletonMath.times(n, dot(v, n)));
+    return AutoMovieHumanSkeletonMath.sub(
+      v,
+      AutoMovieHumanSkeletonMath.times(n, dot(v, n)),
+    );
   }
 
   /**
@@ -122,7 +130,10 @@ export namespace AutoMovieHumanNeutralTurn {
     line: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
     return AutoMovieHumanSkeletonMath.multiply(
-      arc(AutoMovieHumanSkeletonMath.rotate(previous, body.direction(bone)), line),
+      arc(
+        AutoMovieHumanSkeletonMath.rotate(previous, body.direction(bone)),
+        line,
+      ),
       previous,
     );
   }

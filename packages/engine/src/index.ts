@@ -1,13 +1,9 @@
-export * from "./subject";
 export * from "./analysis";
 export * from "./anthropometry";
 export * from "./architecture";
 export * from "./buildup";
-
-export * from "./model";
 export * from "./composition";
 export * from "./constants";
-
 export * from "./drawing";
 export * from "./effectRuntime";
 export * from "./entity";
@@ -17,6 +13,7 @@ export * from "./geometry";
 export * from "./kinematics";
 export * from "./material";
 export * from "./math";
+export * from "./model";
 export * from "./motion";
 export * from "./perform";
 export * from "./physics";
@@ -31,6 +28,7 @@ export * from "./skinning";
 export * from "./soft";
 export * from "./sound";
 export * from "./space";
+export * from "./subject";
 export * from "./text";
 export * from "./typography";
 export * from "./validation";

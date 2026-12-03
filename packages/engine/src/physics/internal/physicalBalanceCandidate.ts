@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { physicalBalanceAssessment } from "./physicalBalanceAssessment";
 
 /*
@@ -157,8 +157,13 @@ export namespace physicalBalanceCandidate {
           ]),
         );
       }
-      const stillExcess = AutoMovieEnginePhysicalBalance.prepareExcess(after(support.position));
-      const diverge = AutoMovieEnginePhysicalBalance.prepareDiverge(capturePoint, holding);
+      const stillExcess = AutoMovieEnginePhysicalBalance.prepareExcess(
+        after(support.position),
+      );
+      const diverge = AutoMovieEnginePhysicalBalance.prepareDiverge(
+        capturePoint,
+        holding,
+      );
       // The step puts the foot's middle on the capture point at landing,
       // the limb kept on its own side so it never crosses over: stopping
       // puts the centre of pressure on the capture point (Koolen et al.,
@@ -177,8 +182,7 @@ export namespace physicalBalanceCandidate {
         };
       }
       function place(xi: IAutoMovieVector3): IAutoMovieVector3 {
-        if (stillExcess(xi) <= 0)
-          return { ...support.position };
+        if (stillExcess(xi) <= 0) return { ...support.position };
         // Toward the capture point as seen on the limb's own side, so the
         // reach is not spent on a crossing the side clamp would undo.
         const aim: IAutoMovieVector3 = keep(xi);
@@ -251,7 +255,9 @@ export namespace physicalBalanceCandidate {
       // the body steps again or falls by its physics (Khadiv et al. 2017,
       // Section III-B: viability is soft). Without a step time only a step
       // within reach captures.
-      const violation: number = AutoMovieEnginePhysicalBalance.prepareExcess(after(target))(landing);
+      const violation: number = AutoMovieEnginePhysicalBalance.prepareExcess(after(target))(
+        landing,
+      );
       const viable: boolean = violation <= physicalBalanceAssessment.SETTLED;
       if (!timing && !viable) return [];
       // A limb whose remaining supports already hold the commanded centre

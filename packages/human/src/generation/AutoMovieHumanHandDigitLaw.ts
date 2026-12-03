@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineNaturalSpline,
-  AutoMovieEngineVector3,
   AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,

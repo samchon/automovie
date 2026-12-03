@@ -10,11 +10,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import type { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
+import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/posture/internal/prepareClampHumanArmJoint";
 import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareEncodeHumanArm";
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
-import type { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { prepareHumanArmTrajectoryPlayback } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryPlayback";
 import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanArmChain";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
@@ -116,12 +116,14 @@ export function test_motions_posture_arm_planner_place_over_head_chain(): void {
       shapes: [head],
     });
   });
-  const sites = setups.map((_, arm): HumanArmTrajectoryModel.ISite => ({
-    point: wrist(arm, hold),
-    contact: fixture.point(0),
-    disc: 0,
-    touch: true,
-  }));
+  const sites = setups.map(
+    (_, arm): HumanArmTrajectoryModel.ISite => ({
+      point: wrist(arm, hold),
+      contact: fixture.point(0),
+      disc: 0,
+      touch: true,
+    }),
+  );
   const context: HumanArmTrajectoryModel.IContext = {
     ...fixture.context(
       setups,

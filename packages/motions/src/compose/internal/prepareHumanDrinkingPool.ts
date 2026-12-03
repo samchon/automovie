@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
-import { prepareHumanDrinkingSwivelRanged } from "./prepareHumanDrinkingSwivelRanged";
-import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
 import type { IHumanDrinkingPool } from "./IHumanDrinkingPool";
+import type { IHumanDrinkingSwivelRanged } from "./IHumanDrinkingSwivelRanged";
+import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
+import { prepareHumanDrinkingSwivelRanged } from "./prepareHumanDrinkingSwivelRanged";
 
 /*
  * A pool for one search.

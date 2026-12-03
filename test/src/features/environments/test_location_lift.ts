@@ -12,12 +12,12 @@ import { AutoMovieMotionHumanHandFrame } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import type { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
+import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 import { motionHumanBody } from "../internal/motionHumanBody";
 import { nclose } from "../internal/nclose";
 import { vclose } from "../internal/vclose";
 import { environmentLiftActor } from "./environmentLiftActor";
 import { environmentLiftFixture } from "./environmentLiftFixture";
-import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 
 /**
  * The same geometry and clip frames locate the lift, both doors and the rider.

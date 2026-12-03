@@ -1,4 +1,10 @@
-import { type AutoMovieArchetype, AutoMovieArchetypeRock, AutoMovieArchetypeBow, AutoMovieArchetypeProjectile, AutoMovieArchetypeTool } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBow,
+  AutoMovieArchetypeProjectile,
+  AutoMovieArchetypeRock,
+  AutoMovieArchetypeTool,
+  type AutoMovieArchetype,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -51,7 +57,12 @@ export function test_archetype_props_surfaces(): void {
       { lowerLimb: "wood", upperLimb: "wood", grip: "wood", string: null },
       wood,
     ],
-    ["arrow", AutoMovieArchetypeProjectile.create({ kind: "arrow" }, 1), { shaft: "wood" }, wood],
+    [
+      "arrow",
+      AutoMovieArchetypeProjectile.create({ kind: "arrow" }, 1),
+      { shaft: "wood" },
+      wood,
+    ],
     [
       "bolt",
       AutoMovieArchetypeProjectile.create({ kind: "bolt" }, 1),
@@ -76,8 +87,18 @@ export function test_archetype_props_surfaces(): void {
       { grenade: "steel", fuze: null },
       steel,
     ],
-    ["cobble", AutoMovieArchetypeRock.create({ kind: "cobble" }, 1), { stone: "stone" }, stone],
-    ["boulder", AutoMovieArchetypeRock.create({ kind: "boulder" }, 1), { stone: "stone" }, stone],
+    [
+      "cobble",
+      AutoMovieArchetypeRock.create({ kind: "cobble" }, 1),
+      { stone: "stone" },
+      stone,
+    ],
+    [
+      "boulder",
+      AutoMovieArchetypeRock.create({ kind: "boulder" }, 1),
+      { stone: "stone" },
+      stone,
+    ],
   ];
   for (const [name, model, surfaces, [friction, kinetic]] of rows) {
     for (const [part, material] of Object.entries(surfaces))

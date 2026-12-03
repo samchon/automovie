@@ -1,2 +1,2 @@
-export type * from "./IAutoMovieViewerAudioCue";
 export * from "./AutoMovieViewerAudio";
+export type * from "./IAutoMovieViewerAudioCue";

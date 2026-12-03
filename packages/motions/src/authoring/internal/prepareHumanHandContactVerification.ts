@@ -19,10 +19,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
-import { humanFrameScope } from "./humanFrameScope";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
+import { humanFrameScope } from "./humanFrameScope";
 
 /** Bind a contact check to its displayed hand and target readers. */
 export function prepareHumanHandContactVerification(
@@ -78,7 +78,9 @@ export function prepareHumanHandContactVerification(
     const expected: IAutoMovieVector3 =
       goal.offset === undefined
         ? frame.position
-        : AutoMovieEngineRigidTransform.preparePoint(frame)(goal.offset.position);
+        : AutoMovieEngineRigidTransform.preparePoint(frame)(
+            goal.offset.position,
+          );
     const miss: number = AutoMovieEngineVector3.distance(actual, expected);
     if (miss > tolerance)
       throw new AutoMovieMotionHumanRefusal({

@@ -5,6 +5,7 @@ import {
   IAutoMovieMotion,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
 import { MAX_ANGULAR_SPEED_DEG_PER_S } from "./MAX_ANGULAR_SPEED_DEG_PER_S";
 
 /*

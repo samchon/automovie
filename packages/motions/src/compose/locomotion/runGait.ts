@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
+
 import { RUN_GAITS } from "./RUN_GAITS";
 
 /*

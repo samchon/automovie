@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanBalanceCentre } from "../internal/prepareHumanBalanceCentre";
 import { prepareHumanTrajectorySolver } from "../internal/prepareHumanTrajectorySolver";
 import type { kneelKeys } from "./kneelKeys";
 import type { kneelWrite } from "./kneelWrite";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Resolve the fixed heading's initial centre and the middle of the planted

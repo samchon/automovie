@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";

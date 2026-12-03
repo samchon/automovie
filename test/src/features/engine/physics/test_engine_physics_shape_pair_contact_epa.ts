@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -88,7 +89,10 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
 
   const first: IAutoMoviePhysicalShape = hull({ x: 1.07, y: 0.5, z: 0.27 });
   const second: IAutoMoviePhysicalShape = hull({ x: 0.5, y: 0.61, z: 0.68 });
-  const hullContactAt = AutoMovieEnginePhysics.prepareShapePairContact(first, second);
+  const hullContactAt = AutoMovieEnginePhysics.prepareShapePairContact(
+    first,
+    second,
+  );
   for (const distance of [0, -EXACT, EXACT]) {
     const other: IAutoMovieRigidTransform = {
       ...turn,
@@ -129,12 +133,12 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
   ] as const) {
     const radius: number = 0.006;
     const capsuleContact = AutoMovieEnginePhysics.prepareShapeContact({
-        id: "capsule",
-        kind: "capsule",
-        material: "solid",
-        transform: IDENTITY,
-        halfLength,
-        radius,
+      id: "capsule",
+      kind: "capsule",
+      material: "solid",
+      transform: IDENTITY,
+      halfLength,
+      radius,
     });
     const contact: IAutoMoviePhysicalShapePairContact =
       AutoMovieEnginePhysics.readShapePairContact(

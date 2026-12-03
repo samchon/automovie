@@ -1,9 +1,9 @@
 import {
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMath,
-  AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -15,16 +15,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
-import type { IHumanBendChain } from "./IHumanBendChain";
-import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
-import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
-import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
-import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
-import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
 import { HUMAN_BEND_STRAIN_RESERVE } from "./HUMAN_BEND_STRAIN_RESERVE";
-import { humanBendStrainShare } from "./humanBendStrainShare";
+import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
+import type { IHumanBendChain } from "./IHumanBendChain";
+import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
+import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
+import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 import { humanBendStrainHalf } from "./humanBendStrainHalf";
+import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
+import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
+import { humanBendStrainShare } from "./humanBendStrainShare";
 
 /*
  * The strain of an elbow place on a prepared chain.
@@ -85,9 +85,7 @@ export function prepareHumanBendStrain(
     prepared.lowerDomain.constraint?.twist,
   );
   const pastFlexion: (value: number) => number = preparePast(hand?.flexion);
-  const pastAbduction: (value: number) => number = preparePast(
-    hand?.abduction,
-  );
+  const pastAbduction: (value: number) => number = preparePast(hand?.abduction);
   const shoulder: (u: IHumanBendSearchAngles) => number =
     neutral === null
       ? (): number => 0

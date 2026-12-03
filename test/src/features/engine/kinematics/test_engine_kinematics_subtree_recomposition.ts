@@ -122,63 +122,6 @@ const BASE: IAutoMovieJointPose[] = [
   joint("leftHand", -15, 8, 0),
 ];
 
-/** The base pose with some joints replaced, the later record winning. */
-function edited(...edits: IAutoMovieJointPose[]): IAutoMovieJointPose[] {
-  return [...BASE, ...edits];
-}
-
-/** Every component of one resolved bone. */
-function values(entry: IAutoMovieResolvedBone): number[] {
-  return [
-    entry.localRotation.x,
-    entry.localRotation.y,
-    entry.localRotation.z,
-    entry.localRotation.w,
-    entry.worldRotation.x,
-    entry.worldRotation.y,
-    entry.worldRotation.z,
-    entry.worldRotation.w,
-    entry.worldPosition.x,
-    entry.worldPosition.y,
-    entry.worldPosition.z,
-  ];
-}
-
-/** Whether two bone lists name the same bones with identical components. */
-function identical(
-  actual: readonly IAutoMovieResolvedBone[],
-  expected: readonly IAutoMovieResolvedBone[],
-): boolean {
-  return (
-    actual.length === expected.length &&
-    actual.every((frame: IAutoMovieResolvedBone, index: number): boolean => {
-      const other: IAutoMovieResolvedBone = expected[index]!;
-      const right: number[] = values(other);
-      return (
-        frame.bone === other.bone &&
-        values(frame).every((value: number, k: number): boolean =>
-          nclose(value, right[k]!, 0),
-        )
-      );
-    })
-  );
-}
-
-/** A full composition: a rig that has composed nothing before. */
-function full(
-  joints: IAutoMovieJointPose[],
-  root: IAutoMovieTransform | null = null,
-  requested?: readonly AutoMovieHumanoidBone[],
-): IAutoMovieResolvedBone[] {
-  const frames =
-    AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(SKELETON).resolve(
-      pose(joints, root),
-    );
-  return requested === undefined
-    ? frames
-    : frames.filter((frame) => requested.includes(frame.bone));
-}
-
 /**
  * Prepared rig demands and fixed-source overlays agree with full composition.
  *
@@ -201,7 +144,9 @@ function full(
 export function test_engine_kinematics_subtree_recomposition(): void {
   const rig: IAutoMovieSkeletonPoseResolution.IRig =
     AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(SKELETON);
-  const reading: IAutoMovieSkeletonPoseResolution.IReading = rig.read(pose(BASE));
+  const reading: IAutoMovieSkeletonPoseResolution.IReading = rig.read(
+    pose(BASE),
+  );
   TestValidator.equals(
     "rows follow depth-first pre-order",
     PRE_ORDER.map((name: AutoMovieHumanoidBone): number => reading.index(name)),
@@ -289,9 +234,11 @@ export function test_engine_kinematics_subtree_recomposition(): void {
 
   const hands: readonly AutoMovieHumanoidBone[] = ["rightHand", "leftHand"];
   const authored: IAutoMoviePose = pose(
-    BASE.map((entry: IAutoMovieJointPose): IAutoMovieJointPose => ({
-      ...entry,
-    })),
+    BASE.map(
+      (entry: IAutoMovieJointPose): IAutoMovieJointPose => ({
+        ...entry,
+      }),
+    ),
     { ...moved, translation: { ...moved.translation } },
   );
   const fixed: IAutoMovieSkeletonPoseResolution.IOverlayReader = rig.preparePose(
@@ -362,4 +309,61 @@ export function test_engine_kinematics_subtree_recomposition(): void {
     "no earlier edit or interrupted read changes the fixed source",
     identical(fixed.resolve([]), full(BASE, moved, hands)),
   );
+}
+
+/** The base pose with some joints replaced, the later record winning. */
+function edited(...edits: IAutoMovieJointPose[]): IAutoMovieJointPose[] {
+  return [...BASE, ...edits];
+}
+
+/** Every component of one resolved bone. */
+function values(entry: IAutoMovieResolvedBone): number[] {
+  return [
+    entry.localRotation.x,
+    entry.localRotation.y,
+    entry.localRotation.z,
+    entry.localRotation.w,
+    entry.worldRotation.x,
+    entry.worldRotation.y,
+    entry.worldRotation.z,
+    entry.worldRotation.w,
+    entry.worldPosition.x,
+    entry.worldPosition.y,
+    entry.worldPosition.z,
+  ];
+}
+
+/** Whether two bone lists name the same bones with identical components. */
+function identical(
+  actual: readonly IAutoMovieResolvedBone[],
+  expected: readonly IAutoMovieResolvedBone[],
+): boolean {
+  return (
+    actual.length === expected.length &&
+    actual.every((frame: IAutoMovieResolvedBone, index: number): boolean => {
+      const other: IAutoMovieResolvedBone = expected[index]!;
+      const right: number[] = values(other);
+      return (
+        frame.bone === other.bone &&
+        values(frame).every((value: number, k: number): boolean =>
+          nclose(value, right[k]!, 0),
+        )
+      );
+    })
+  );
+}
+
+/** A full composition: a rig that has composed nothing before. */
+function full(
+  joints: IAutoMovieJointPose[],
+  root: IAutoMovieTransform | null = null,
+  requested?: readonly AutoMovieHumanoidBone[],
+): IAutoMovieResolvedBone[] {
+  const frames =
+    AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(SKELETON).resolve(
+      pose(joints, root),
+    );
+  return requested === undefined
+    ? frames
+    : frames.filter((frame) => requested.includes(frame.bone));
 }

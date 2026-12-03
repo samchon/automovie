@@ -44,9 +44,9 @@ export namespace AutoMovieEnginePhysicalSupportFit {
         "candidates" | "reference"
       >,
     ): Fit => {
-    if (!input.candidates.length)
+      if (!input.candidates.length)
       throw new Error("Missing physical support fit candidates");
-    const scored: IChooseScoredItem<Fit>[] = input.candidates.map(
+      const scored: IChooseScoredItem<Fit>[] = input.candidates.map(
       (fit: Fit): { fit: Fit; error: number; distance: number } => ({
         fit,
         error: Math.max(0, ...Object.values(fit.residuals)),
@@ -59,12 +59,12 @@ export namespace AutoMovieEnginePhysicalSupportFit {
           : 0,
       }),
     );
-    const admissible: typeof scored = scored.filter(
+      const admissible: typeof scored = scored.filter(
       (entry: (typeof scored)[number]): boolean =>
         entry.error <= prepared.tolerance,
     );
-    const pool: typeof scored = admissible.length ? admissible : scored;
-    return pool.reduce(
+      const pool: typeof scored = admissible.length ? admissible : scored;
+      return pool.reduce(
       (
         best: (typeof scored)[number],
         entry: (typeof scored)[number],
@@ -113,19 +113,19 @@ type Angle = (
  * Prepare one joint's angle between two pose records.
  */
 function prepareAngle(joint: IAutoMoviePhysicalJoint): Angle {
-  const relative = AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(joint);
+  const relative = AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(
+    joint,
+  );
   return (
     first: Readonly<Record<string, IAutoMovieRigidTransform>>,
     second: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): number => {
-  const difference: IAutoMovieRigidTransform["rotation"] =
+    const difference: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.multiply(
       relative(first),
-      AutoMovieEngineQuaternion.inverse(
-        relative(second),
-      ),
+      AutoMovieEngineQuaternion.inverse(relative(second)),
     );
-  return (
+    return (
     2 *
     Math.atan2(
       Math.hypot(difference.x, difference.y, difference.z),

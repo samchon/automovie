@@ -295,12 +295,11 @@ function prepareModel(
     const program: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
       n,
       band: n - 1,
-      p: all.map(
-        (i: number): Float64Array =>
-          Float64Array.from(
-            { length: n - i },
-            (_: unknown, k: number): number => hessian[i]![i + k]!,
-          ),
+      p: all.map((i: number): Float64Array =>
+        Float64Array.from(
+          { length: n - i },
+          (_: unknown, k: number): number => hessian[i]![i + k]!,
+        ),
       ),
       q: Float64Array.from(gradient),
       rows,

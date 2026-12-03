@@ -89,25 +89,6 @@ export namespace ConicPaperInput {
     /** Source-critical evaluation, mapping and cache lookup time, in milliseconds. */
     milliseconds: number;
   }
-  /** Minimal discovery shape; column positions are read by name, never assumed. */
-  interface Index {
-    loopColumns: string[];
-    files: { file: string }[];
-    sections: {
-      index: number;
-      coordinateMm: number;
-      inTopologyGap: boolean;
-      loops: unknown[][];
-    }[];
-  }
-  /** Region file wrapper, resolved using index file ordinals and source section/curve ordinals. */
-  interface Region {
-    sections: {
-      index: number;
-      curves: { kind: string; ordinal: number; curve: Curve }[];
-    }[];
-  }
-
   /** Read every closed loop, including suspect/broken observations, without importing reference bytes into source. */
   export async function load(root: string): Promise<Packet> {
     const started: number = performance.now();
@@ -199,7 +180,6 @@ export namespace ConicPaperInput {
       loadMs: performance.now() - started,
     };
   }
-
   /** Evaluate one cubic's exact Bernstein derivatives; derivatives four and five vanish inside its chart. */
   export function value(
     span: Span,
@@ -311,5 +291,25 @@ export namespace ConicPaperInput {
         return value(span, t - ordinal, order);
       },
     };
+  }
+
+  /** Minimal discovery shape; column positions are read by name, never assumed. */
+  interface Index {
+    loopColumns: string[];
+    files: { file: string }[];
+    sections: {
+      index: number;
+      coordinateMm: number;
+      inTopologyGap: boolean;
+      loops: unknown[][];
+    }[];
+  }
+
+  /** Region file wrapper, resolved using index file ordinals and source section/curve ordinals. */
+  interface Region {
+    sections: {
+      index: number;
+      curves: { kind: string; ordinal: number; curve: Curve }[];
+    }[];
   }
 }

@@ -40,11 +40,11 @@ export function test_human_capture_originals(): void {
     value: number,
   ): Part.IOutline {
     return ({
-    knots: [
-      { site: "start", station: 0, value, jet: { first: 0, second: 0 } },
-      { site: "end", station: 10, value, jet: { first: 0, second: 0 } },
-    ],
-  });
+      knots: [
+        { site: "start", station: 0, value, jet: { first: 0, second: 0 } },
+        { site: "end", station: 10, value, jet: { first: 0, second: 0 } },
+      ],
+    });
   }
   let axis2Reads: number = 0;
   let factories: number = 0;

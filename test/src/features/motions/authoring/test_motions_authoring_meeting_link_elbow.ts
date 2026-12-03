@@ -13,5 +13,8 @@ import { meetingLinkArmBearing } from "./internal/meetingLinkArmBearing";
  * @evidence contracts/development/testing.md#independent-expectations Positions the bodies from their published region frames, measures the elbow angle from three displayed joints, and reads collider separation independently from the prepared contact.
  */
 export async function test_motions_authoring_meeting_link_elbow(): Promise<void> {
-  meetingLinkArmBearing.verifyBearing(await humanFixtureBody("m-average"), "elbow");
+  meetingLinkArmBearing.verifyBearing(
+    await humanFixtureBody("m-average"),
+    "elbow",
+  );
 }

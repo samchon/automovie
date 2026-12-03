@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanJacobian,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
 /*
  * A posture's variables.

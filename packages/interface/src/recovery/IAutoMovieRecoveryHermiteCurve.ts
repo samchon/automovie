@@ -1,5 +1,5 @@
-import type { IAutoMovieCubicBezierCurve64 } from "../geometry/IAutoMovieCubicBezierCurve64";
 import type { IAutoMovieRecoveryHermiteSpan } from "..";
+import type { IAutoMovieCubicBezierCurve64 } from "../geometry/IAutoMovieCubicBezierCurve64";
 
 /**
  * Piecewise cubic Hermite coefficients retaining original identity and phase

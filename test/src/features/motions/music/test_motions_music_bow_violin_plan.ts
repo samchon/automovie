@@ -42,7 +42,10 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_music_bow_violin_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const entry: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+  const entry: IAutoMovieMotionHumanPosture = motionActionContext(
+    body,
+    {},
+  ).entry.posture;
   const posture: IAutoMovieMotionHumanPosture = {
     ...entry,
     joints: {
@@ -51,7 +54,11 @@ export async function test_motions_music_bow_violin_plan(): Promise<void> {
       rightLowerArm: [75, 0, 0],
     },
   };
-  const posed: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { posture });
+  const posed: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { posture },
+  );
   const wrist: IAutoMovieResolvedBone =
     body.poseResolution.prepareBones(["rightHand"]).map(posed.entry.pose)[
       AutoMovieEngineBoneIndex.rightHand
@@ -78,7 +85,11 @@ export async function test_motions_music_bow_violin_plan(): Promise<void> {
       ],
     },
     {
-      position: AutoMovieEngineVector3.add(wrist.worldPosition, { x: 0.12, y: -0.025, z: 0.09 }),
+      position: AutoMovieEngineVector3.add(wrist.worldPosition, {
+        x: 0.12,
+        y: -0.025,
+        z: 0.09,
+      }),
       rotation: AutoMovieEngineQuaternion.identity(),
       fixed: true,
     },
@@ -151,9 +162,14 @@ export async function test_motions_music_bow_violin_plan(): Promise<void> {
   ] as const) {
     const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanMusic.bowViolin(
-        motionActionContext(body, { ...params, ...changes }, { ...options, props }),
-      ),
+      () =>
+        AutoMovieMotionHumanMusic.bowViolin(
+          motionActionContext(
+            body,
+            { ...params, ...changes },
+            { ...options, props },
+          ),
+        ),
     );
     TestValidator.equals(`refusal for ${axis}`, refusal?.axis, axis);
   }

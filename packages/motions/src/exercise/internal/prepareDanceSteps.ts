@@ -76,15 +76,15 @@ export function prepareDanceSteps({
     return [origin, ...paths[foot].map((fall: IFall): IOffset => fall.at)].map(
       (at: IOffset): IAutoMovieMotionHumanFoot.IPlacement => {
         const placement: IAutoMovieMotionHumanFoot.IPlacement = {
-        ankle: AutoMovieEngineVector3.add(
-          stance[foot].ankle,
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(leftward, at.x),
-            AutoMovieEngineVector3.scale(forward, at.z),
+          ankle: AutoMovieEngineVector3.add(
+            stance[foot].ankle,
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(leftward, at.x),
+              AutoMovieEngineVector3.scale(forward, at.z),
+            ),
           ),
-        ),
-        rotation: stance[foot].rotation,
-      };
+          rotation: stance[foot].rotation,
+        };
         return rotate?.(placement, at.time ?? 0) ?? placement;
       },
     );

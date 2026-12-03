@@ -1,13 +1,14 @@
-import type {
-  IAutoMovieClosestSegmentPoints,
-  IAutoMovieResolvedBones,
-} from "@automovie/interface";
-import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
-import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
 } from "@automovie/engine";
+import type {
+  IAutoMovieClosestSegmentPoints,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
+import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 
 /*
  * A pair's gap at a posture.

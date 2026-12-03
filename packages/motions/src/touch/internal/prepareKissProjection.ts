@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
@@ -47,9 +50,7 @@ export function prepareKissProjection(
     if (lateral === 0 || Math.abs(goal.x) > lateral) return null;
     const roll: number =
       rollAtRest - Math.asin(goal.x / lateral);
-    const up: number = Math.sqrt(
-      Math.max(0, lateralSquared - goal.x * goal.x),
-    );
+    const up: number = Math.sqrt(Math.max(0, lateralSquared - goal.x * goal.x));
     const sagittal: number = Math.hypot(up, held.z);
     if (sagittal === 0 || Math.abs(goal.z) > sagittal) return null;
     const pitch: number = Math.asin(goal.z / sagittal) - Math.atan2(held.z, up);

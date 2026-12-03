@@ -7,9 +7,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,22 +17,22 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanLimits,
   AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
+import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 /**
  * `AutoMovieMotionHumanFoot` places a foot as a contact-stage modifier on its
@@ -108,7 +108,9 @@ export async function test_motions_authoring_foot(): Promise<void> {
     side: AutoMovieHumanSide,
     seconds: number,
   ): FootFrame => {
-    const foot = feet.map(display(plan(seconds)))[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const foot = feet.map(
+      display(plan(seconds)),
+    )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
     return { point: foot.worldPosition, rotation: foot.worldRotation };
   };
   const offsetsFor = (side: AutoMovieHumanSide) => ({
@@ -149,9 +151,7 @@ export async function test_motions_authoring_foot(): Promise<void> {
   };
   const plantPart: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanFoot.plant(context, plantProps);
-  const planted: ReadPosture = act(context, phases, [
-    plantPart,
-  ]);
+  const planted: ReadPosture = act(context, phases, [plantPart]);
   const held: FootFrame = leg(planted, "left", middle);
   TestValidator.predicate(
     "the planted sole bears on the frame's origin",
@@ -387,9 +387,7 @@ export async function test_motions_authoring_foot(): Promise<void> {
   const again: ReadPosture = act(context, phases, [
     AutoMovieMotionHumanFoot.plant(context, plantProps),
   ]);
-  const forward: string[] = samples.map((t) =>
-    JSON.stringify(planted(t)),
-  );
+  const forward: string[] = samples.map((t) => JSON.stringify(planted(t)));
   const backward: string[] = [];
   for (let i: number = samples.length - 1; i >= 0; --i)
     backward[i] = JSON.stringify(again(samples[i]!));

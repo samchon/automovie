@@ -1,4 +1,7 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -13,9 +16,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-
-const ACTOR = "a";
-const WAVE_TRANSPORT_SPEED: number = 2.5;
 
 /**
  * The wave's transport rates and the shoulder level of the displayed stop palm.
@@ -73,6 +73,9 @@ export function test_motions_everyday_gesture_geometry(): void {
     stopPalm(body, side);
   }
 }
+const ACTOR = "a";
+
+const WAVE_TRANSPORT_SPEED: number = 2.5;
 
 function stopPalm(
   body: IAutoMovieMotionHumanBody,

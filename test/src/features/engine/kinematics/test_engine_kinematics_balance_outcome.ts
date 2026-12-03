@@ -42,7 +42,9 @@ export function test_engine_kinematics_balance_outcome(): void {
     { x: -0.1, y: 0, z: 0.1 },
   ];
   const body = { mass: 70, length: 1, reach: 0.5, margin: 0.1, step: 0.4 };
-  const outcome = AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome(body);
+  const outcome = AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome(
+    body,
+  );
   function moment(j: number): AutoMovieEngineKinematics.IBalanceMoment {
     return {
       centre: { x: 0, y: 1, z: 0 },
@@ -97,26 +99,23 @@ export function test_engine_kinematics_balance_outcome(): void {
 
   // 4.
   const fallen = outcome(moment(2 * stepBound));
-  TestValidator.equals(
-    "fall",
-    [fallen.outcome, fallen.steps],
-    ["fall", []],
-  );
+  TestValidator.equals("fall", [fallen.outcome, fallen.steps], ["fall", []]);
 
   // 5.
   TestValidator.predicate(
     "mass",
     throwsError(
       (): unknown =>
-        AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome({ ...body, mass: 0 })(moment(1)),
+        AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome({ ...body, mass: 0 })(
+          moment(1),
+        ),
       "positive mass",
     ),
   );
   TestValidator.predicate(
     "support",
     throwsError(
-      (): unknown =>
-        outcome({ ...moment(1), support: [] }),
+      (): unknown => outcome({ ...moment(1), support: [] }),
       "support point",
     ),
   );

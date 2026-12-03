@@ -73,8 +73,8 @@ export function poleVaultBend(
   }
   // Each link's fraction of the pole's length at its middle, and the runs of
   // the links the chain keeps: those that run past their lower end.
-  const fractions: readonly number[] = middles.map(
-    (middle: number): number => Math.min(1, middle / length),
+  const fractions: readonly number[] = middles.map((middle: number): number =>
+    Math.min(1, middle / length),
   );
   const runs: number[] = [];
   for (let j: number = 0; j < ends.length; j++) {

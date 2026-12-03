@@ -12,12 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
- * How far a native clearance query may stand from the closed-form height,
- * metres: the query's iterative distance stops within ten micrometres.
- */
-const CLEARANCE: number = 1e-5;
-
-/**
  * Native geometry finds penetrations and reads a rotated box's clearance. Its
  * contact receipts have no measured impulse and cannot satisfy an outcome that
  * requires solver contact.
@@ -135,3 +129,9 @@ export async function test_engine_physics_prepare_physical_geometry_layers(): Pr
       ),
   );
 }
+
+/**
+ * How far a native clearance query may stand from the closed-form height,
+ * metres: the query's iterative distance stops within ten micrometres.
+ */
+const CLEARANCE: number = 1e-5;

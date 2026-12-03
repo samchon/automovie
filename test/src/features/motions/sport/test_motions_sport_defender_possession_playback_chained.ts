@@ -129,41 +129,61 @@ export async function test_motions_sport_defender_possession_playback_chained():
         });
       },
     });
-  const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "moving-rebounds",
-    performers: [{
-      subject: "defender", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
-      proficiency: { type: "level", level: "elite" },
-    }],
-    props: [{
-      ...ball,
-      held: { subject: "defender", side: "right", site: "grip" },
-    }],
-    composition: defender.node,
-  });
+  const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance(
+    {
+      seed: "moving-rebounds",
+      performers: [
+        {
+          subject: "defender",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "elite" },
+        },
+      ],
+      props: [
+        {
+          ...ball,
+          held: { subject: "defender", side: "right", site: "grip" },
+        },
+      ],
+      composition: defender.node,
+    },
+  );
   const [first, second, shot] = performance.flights("ball");
   assert.ok(first && second && shot);
   const prop = performance.prop("ball");
   const bones = performance.bones("defender");
   function wrist(t: number): IAutoMovieRigidTransform {
-    const hand: IAutoMovieResolvedBone = bones(t)[AutoMovieEngineBoneIndex.rightHand]!;
+    const hand: IAutoMovieResolvedBone = bones(
+      t,
+    )[AutoMovieEngineBoneIndex.rightHand]!;
     return { position: hand.worldPosition, rotation: hand.worldRotation };
   }
   const offset: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(wrist(0))(
-    AutoMovieEngineRigidTransform.preparePoint(prop(0))(sphere.transform.position),
+    AutoMovieEngineRigidTransform.preparePoint(prop(0))(
+      sphere.transform.position,
+    ),
   );
   for (const flight of [first, second]) {
     const end: number | undefined = flight.supersededAt;
     assert.ok(end !== undefined && flight.contact?.struck.kind === "ground");
     assert.ok(vclose(flight.frame(end).position, prop(end).position, 1e-9));
-    assert.ok(vclose(prop(end - 1e-4).position, prop(end + 1e-4).position, 0.015));
+    assert.ok(
+      vclose(prop(end - 1e-4).position, prop(end + 1e-4).position, 0.015),
+    );
     const centre: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(prop(end))(sphere.transform.position);
-    assert.ok(vclose(
-      centre,
-      AutoMovieEngineRigidTransform.preparePoint(wrist(end))(offset),
-      0.005,
-    ), "each rebound returns the sphere to the displayed grip registration");
+      AutoMovieEngineRigidTransform.preparePoint(prop(end))(
+        sphere.transform.position,
+      );
+    assert.ok(
+      vclose(
+        centre,
+        AutoMovieEngineRigidTransform.preparePoint(wrist(end))(offset),
+        0.005,
+      ),
+      "each rebound returns the sphere to the displayed grip registration",
+    );
   }
   assert.ok(
     AutoMovieEngineVector3.distance(shot.published.point, shot.frame(shot.launch).position) > 0.04,

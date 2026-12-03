@@ -45,7 +45,10 @@ export function test_engine_geometry_merge_meshes(): void {
     uvs: null,
     skin: null,
   };
-  const merged: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes([dense, dense]);
+  const merged: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes([
+    dense,
+    dense,
+  ]);
   TestValidator.equals("positions", merged.positions.length, 288_024);
   TestValidator.equals("indices", merged.indices?.length, 432_000);
   TestValidator.equals(
@@ -56,7 +59,12 @@ export function test_engine_geometry_merge_meshes(): void {
   TestValidator.equals("final coordinate", merged.positions.at(-1), 0);
 
   // 4.
-  const wall: IAutoMovieMesh = AutoMovieEngineGeometry.buildWall({ width: 2, height: 2, depth: 0.2, openings: [] });
+  const wall: IAutoMovieMesh = AutoMovieEngineGeometry.buildWall({
+    width: 2,
+    height: 2,
+    depth: 0.2,
+    openings: [],
+  });
   const loose: IAutoMovieMesh = {
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
     normals: null,
@@ -64,16 +72,35 @@ export function test_engine_geometry_merge_meshes(): void {
     indices: null,
     skin: null,
   };
-  const mixed: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes([wall, loose]);
-  TestValidator.equals("unindexed rebased", mixed.indices!.at(-1), wall.positions.length / 3 + 2);
-  TestValidator.equals("uncommon attributes dropped", [mixed.normals, mixed.uvs], [null, null]);
+  const mixed: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes([
+    wall,
+    loose,
+  ]);
+  TestValidator.equals(
+    "unindexed rebased",
+    mixed.indices!.at(-1),
+    wall.positions.length / 3 + 2,
+  );
+  TestValidator.equals(
+    "uncommon attributes dropped",
+    [mixed.normals, mixed.uvs],
+    [null, null],
+  );
   const normals: number[] = [0, 0, 1, 0, 0, 1, 0, 0, 1];
   const common: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes([
     { ...loose, normals },
     { ...loose, normals },
   ]);
-  TestValidator.equals("common attributes kept", [common.uvs?.length, common.normals?.length], [12, 18]);
-  TestValidator.equals("empty", AutoMovieEngineGeometry.mergeMeshes([]).positions.length, 0);
+  TestValidator.equals(
+    "common attributes kept",
+    [common.uvs?.length, common.normals?.length],
+    [12, 18],
+  );
+  TestValidator.equals(
+    "empty",
+    AutoMovieEngineGeometry.mergeMeshes([]).positions.length,
+    0,
+  );
 
   // 5.
   for (const [label, meshes, message] of [

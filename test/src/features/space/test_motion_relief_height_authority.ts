@@ -5,11 +5,11 @@ import {
   AutoMovieEngineWorld,
 } from "@automovie/engine";
 import {
-  type IAutoMovieFormationPlacement,
   IAutoMovieSpace,
   IAutoMovieSurface,
   IAutoMovieVector3,
   IAutoMovieWorldSurface,
+  type IAutoMovieFormationPlacement,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -55,8 +55,8 @@ function reliefSurface(): IAutoMovieSurface {
   return {
     id: "slope",
     kind: "floor",
-    polygon: terrain().polygon.map(
-      (point): IAutoMovieVector3 => v(point.x, point.z),
+    polygon: terrain().polygon.map((point): IAutoMovieVector3 =>
+      v(point.x, point.z),
     ),
     height: terrain().height,
   };

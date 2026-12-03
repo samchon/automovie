@@ -4,11 +4,12 @@ import type {
   IAutoMovieMotionHumanToolWork,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
-import type { HumanToolWork } from "./HumanToolWork";
+
 import { motionClockSequence } from "../internal/motionClockSequence";
 import { motionMannerTime } from "../internal/motionMannerTime";
-import { TOOL_STROKE_SPEED } from "./TOOL_STROKE_SPEED";
+import type { HumanToolWork } from "./HumanToolWork";
 import { TOOL_PERIODS } from "./TOOL_PERIODS";
+import { TOOL_STROKE_SPEED } from "./TOOL_STROKE_SPEED";
 
 /*
  * A tool use's clock: the reach, the cycles and the return, timed by the

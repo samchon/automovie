@@ -3,10 +3,10 @@ import {
   AutoMovieEngineWorld,
 } from "@automovie/engine";
 import {
-  type IAutoMovieCompiledFormation,
-  type IAutoMovieCompiledInstanceSet,
   IAutoMovieFormationDesign,
   IAutoMovieInstanceSetDesign,
+  type IAutoMovieCompiledFormation,
+  type IAutoMovieCompiledInstanceSet,
   type IAutoMovieWorldSurface,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";

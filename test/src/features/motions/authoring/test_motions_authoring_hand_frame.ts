@@ -220,7 +220,11 @@ export async function test_motions_authoring_hand_frame(): Promise<void> {
     point: { x: 7.74, y: 7.98, z: 8.97 },
   };
   expectFrame("the later displayed index tip", readAt(0.75), later);
-  expectFrame("the displayed index tip at the film origin", readAt(0), atOrigin);
+  expectFrame(
+    "the displayed index tip at the film origin",
+    readAt(0),
+    atOrigin,
+  );
   expectFrame("the repeated later displayed index tip", readAt(0.75), later);
   TestValidator.equals("three reads use one subject binding", bindings, 1);
   TestValidator.equals("three reads use one bone demand", demands, 1);

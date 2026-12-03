@@ -245,13 +245,12 @@ export namespace AutoMovieEngineMathDelaunay {
       return AutoMovieEngineVector3.dot(u, AutoMovieEngineVector3.cross(v, w));
     }
     function column(k: number): IAutoMovieVector3[] {
-      return rows.map(
-        (r: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
-          k === 0
-            ? { x: rhs[i]!, y: r.y, z: r.z }
-            : k === 1
-              ? { x: r.x, y: rhs[i]!, z: r.z }
-              : { x: r.x, y: r.y, z: rhs[i]! },
+      return rows.map((r: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
+        k === 0
+          ? { x: rhs[i]!, y: r.y, z: r.z }
+          : k === 1
+            ? { x: r.x, y: rhs[i]!, z: r.z }
+            : { x: r.x, y: r.y, z: rhs[i]! },
       );
     }
     const d: number = det(rows[0]!, rows[1]!, rows[2]!);

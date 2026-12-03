@@ -16,7 +16,10 @@ export function hasClothCapsuleClearance(
     const low: number = Math.min(from.capsule.min[axis], to.capsule.min[axis]);
     const high: number = Math.max(from.capsule.max[axis], to.capsule.max[axis]);
     const clothLow: number = Math.min(from.cloth.min[axis], to.cloth.min[axis]);
-    const clothHigh: number = Math.max(from.cloth.max[axis], to.cloth.max[axis]);
+    const clothHigh: number = Math.max(
+      from.cloth.max[axis],
+      to.cloth.max[axis],
+    );
     if (
       !(
         Math.max(Math.abs(low), Math.abs(high), Math.abs(clothLow), Math.abs(clothHigh)) <

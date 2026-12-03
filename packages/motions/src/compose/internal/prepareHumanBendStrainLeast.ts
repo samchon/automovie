@@ -1,9 +1,9 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
-import type { IHumanBendChain } from "./IHumanBendChain";
-import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
 import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
+import type { IHumanBendChain } from "./IHumanBendChain";
+import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
+import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
 import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
 import { humanBendStrainShare } from "./humanBendStrainShare";
 
@@ -34,7 +34,9 @@ export function prepareHumanBendStrainLeast(
 ): (
   rotation: IAutoMovieQuaternion | undefined,
 ) => ((u: IHumanBendSearchAngles) => number) | null {
-  const halves: IHumanBendStrainHalves = humanBendStrainHalvesOf(chain.prepared.upperDomain.constraint);
+  const halves: IHumanBendStrainHalves = humanBendStrainHalvesOf(
+    chain.prepared.upperDomain.constraint,
+  );
   const least: (u: IHumanBendSearchAngles) => number =
     neutral === null
       ? (): number => Math.min(0, HUMAN_BEND_STRAIN_UNMADE)

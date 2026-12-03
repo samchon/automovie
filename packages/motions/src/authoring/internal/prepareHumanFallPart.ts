@@ -17,19 +17,11 @@ import type {
 import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { requireHumanKeyCurve } from "../../compose/prepared/requireHumanKeyCurve";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { requireHumanKeyCurve } from "../../compose/prepared/requireHumanKeyCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { prepareHumanFall } from "./prepareHumanFall";
-
-interface IShape {
-  time: number;
-  type: "stop" | "pass";
-  lift: number;
-  heading: IAutoMovieQuaternion;
-  joints: IAutoMovieMotionHumanPosture["joints"];
-}
 
 /** Place the fall and its airborne shape keys on the action clock. */
 export function prepareHumanFallPart<Instant extends string>(
@@ -41,8 +33,12 @@ export function prepareHumanFallPart<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const { phases }: IAutoMovieMotionHumanFlight.IFallWindow<Instant> = props;
   const { start, end }: IAutoMovieMotionInterval = clock;
-  const inflated: number | undefined = path.inflated === undefined ? undefined : start + path.inflated;
-  const open: number | undefined = props.open === undefined ? undefined : phases.time(props.open);
+  const inflated: number | undefined = path.inflated === undefined
+    ? undefined
+    : start + path.inflated;
+  const open: number | undefined = props.open === undefined
+    ? undefined
+    : phases.time(props.open);
   if (inflated !== undefined || open !== undefined)
     matchInstant(
       "open",
@@ -77,9 +73,17 @@ export function prepareHumanFallPart<Instant extends string>(
 
   const lift: AutoMovieEngineMotionKeyCurve.IPrepared | undefined =
     shapes.some((shape: IShape): boolean => shape.lift !== 0)
-      ? requireHumanKeyCurve(AutoMovieEngineMotionKeyCurve.prepare(
-          shapes.map(({ time, type, lift }: IShape): AutoMovieEngineMotionKeyCurve.IKey => ({ time, type, value: lift })),
-        ))
+      ? requireHumanKeyCurve(
+          AutoMovieEngineMotionKeyCurve.prepare(
+            shapes.map(
+              ({ time, type, lift }: IShape): AutoMovieEngineMotionKeyCurve.IKey => ({
+                time,
+                type,
+                value: lift,
+              }),
+            ),
+          ),
+        )
       : undefined;
   const times: number[] = [...new Set([
     ...shapes.map(({ time }: IShape): number => time),
@@ -89,7 +93,13 @@ export function prepareHumanFallPart<Instant extends string>(
   if (inflated !== undefined && !times.some((time: number): boolean => sameInstant(time, inflated)))
     times.push(inflated);
   times.sort((a: number, b: number): number => a - b);
-  const position: IAutoMovieMotionHumanPreparedCurve = preparePosition(path, start, end, times, lift);
+  const position: IAutoMovieMotionHumanPreparedCurve = preparePosition(
+    path,
+    start,
+    end,
+    times,
+    lift,
+  );
   const bones: Set<AutoMovieHumanoidBone> = new Set();
   for (const { joints } of shapes)
     for (const bone of Object.keys(joints) as AutoMovieHumanoidBone[]) bones.add(bone);
@@ -130,6 +140,14 @@ export function prepareHumanFallPart<Instant extends string>(
   });
 }
 
+interface IShape {
+  time: number;
+  type: "stop" | "pass";
+  lift: number;
+  heading: IAutoMovieQuaternion;
+  joints: IAutoMovieMotionHumanPosture["joints"];
+}
+
 /** Admit a named second within the rounding of the phase-clock arithmetic. */
 function matchInstant(axis: string, actual: number | undefined, expected: number | undefined): void {
   if (actual !== undefined && expected !== undefined && sameInstant(actual, expected)) return;
@@ -137,11 +155,15 @@ function matchInstant(axis: string, actual: number | undefined, expected: number
     kind: "parameter",
     axis,
     value: actual,
-    feasible: expected === undefined ? null : { kind: "range", minimum: expected, maximum: expected, unit: "s" },
+    feasible: expected === undefined
+      ? null
+      : { kind: "range", minimum: expected, maximum: expected, unit: "s" },
     reason: expected === undefined
       ? `the fall has no canopy, but ${axis} is set`
       : `${axis} must be the measured second ${expected} on the action clock`,
-    fix: expected === undefined ? "omit open without a canopy" : "add the second from measureFall to the exit second",
+    fix: expected === undefined
+      ? "omit open without a canopy"
+      : "add the second from measureFall to the exit second",
   });
 }
 
@@ -197,9 +219,13 @@ function preparePosition(
   return { times, width: 3, degree: 3, coefficients };
 
   function state(time: number): ReturnType<prepareHumanFall.IHumanFallPath["at"]> {
-    const prior: ReturnType<prepareHumanFall.IHumanFallPath["at"]> | undefined = states.get(time);
+    const prior: ReturnType<prepareHumanFall.IHumanFallPath["at"]> | undefined = states.get(
+      time,
+    );
     if (prior !== undefined) return prior;
-    const read: ReturnType<prepareHumanFall.IHumanFallPath["at"]> = path.at(time === end ? path.measure.land : time - start);
+    const read: ReturnType<prepareHumanFall.IHumanFallPath["at"]> = path.at(
+      time === end ? path.measure.land : time - start,
+    );
     states.set(time, read);
     return read;
   }
@@ -208,8 +234,14 @@ function preparePosition(
     if (lift === undefined) return ZERO_LIFT;
     const prior: ILift | undefined = lifts.get(time);
     if (prior !== undefined) return prior;
-    const sample: AutoMovieEngineMotionKeyCurve.ISample<number, number> = lift.sample(time);
-    const read: ILift = { value: sample.value, outgoing: sample.rate, incoming: lift.rateBefore(time) };
+    const sample: AutoMovieEngineMotionKeyCurve.ISample<number, number> = lift.sample(
+      time,
+    );
+    const read: ILift = {
+      value: sample.value,
+      outgoing: sample.rate,
+      incoming: lift.rateBefore(time),
+    };
     lifts.set(time, read);
     return read;
   }

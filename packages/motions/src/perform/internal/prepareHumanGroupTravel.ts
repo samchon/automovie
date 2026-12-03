@@ -1,9 +1,10 @@
 import { AutoMovieEngineMotionBound } from "@automovie/engine";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
+import { HUMAN_GROUP_FIXED_TRANSLATION_CELL as FIXED } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
 import type { IHumanGroupTranslation as ITranslation } from "./IHumanGroupTranslation";
 import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGroupTranslationCell";
 import { boundHumanGroupCurve as bound } from "./boundHumanGroupCurve";
-import { HUMAN_GROUP_FIXED_TRANSLATION_CELL as FIXED } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
 
 /**
  * Bound relative motion on one cell of each displayed path. Shared powers

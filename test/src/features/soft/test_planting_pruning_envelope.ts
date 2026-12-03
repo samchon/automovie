@@ -9,11 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts, vclose } from "../internal/predicates";
 import { plantingRecipe } from "../internal/softFixtures";
 
-/** A vertical trunk of unit length under one pruning envelope. */
-function clipped(pruning: IAutoMoviePruningEnvelope): IAutoMoviePlantingState {
-  return AutoMovieEnginePlanting.growPlanting(plantingRecipe({ pruning }));
-}
-
 /**
  * Verify analytic box/sphere pruning and child survival through emitted branch
  * endpoints and ids.
@@ -240,4 +235,9 @@ export function test_planting_pruning_envelope(): void {
     ]),
     { differs: true, stable: true },
   );
+}
+
+/** A vertical trunk of unit length under one pruning envelope. */
+function clipped(pruning: IAutoMoviePruningEnvelope): IAutoMoviePlantingState {
+  return AutoMovieEnginePlanting.growPlanting(plantingRecipe({ pruning }));
 }

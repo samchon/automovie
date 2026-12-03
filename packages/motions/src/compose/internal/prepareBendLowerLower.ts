@@ -13,22 +13,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanTrunkPoseIncline } from "./prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { BEND_LOWER_HEEL } from "./BEND_LOWER_HEEL";
 import { BEND_LOWER_KNEE } from "./BEND_LOWER_KNEE";
 import type { BendLowerStrategy } from "./BendLowerStrategy";
 import { bendLowerHipDrop } from "./bendLowerHipDrop";
 import { bendLowerRetreat } from "./bendLowerRetreat";
 import { bendLowerStoopReach } from "./bendLowerStoopReach";
+import { prepareHumanTrunkPoseIncline } from "./prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 
 /*
  * A standing posture lowered by a strategy: the hips dropped by a ratio of

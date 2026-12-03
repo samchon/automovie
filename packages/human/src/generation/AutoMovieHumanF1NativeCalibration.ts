@@ -11,13 +11,12 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import "./AutoMovieHumanF1NativeSites";
+import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
+import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanNativeCalipers } from "./AutoMovieHumanNativeCalipers";
 import { AutoMovieHumanNativeProjectionPath } from "./AutoMovieHumanNativeProjectionPath";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
-import "./AutoMovieHumanF1NativeSites";
-
-import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
-import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1NativeCalibrationData } from "./internal/AutoMovieHumanF1NativeCalibrationData";
 
 /**

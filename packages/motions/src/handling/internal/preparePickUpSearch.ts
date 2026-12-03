@@ -14,18 +14,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
 import { humanGripCandidatesTilts } from "../../compose/internal/humanGripCandidatesTilts";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
-import { HumanGraspDemand } from "./HumanGraspDemand";
 import {
   prepareHumanGraspPlacements,
 } from "../../compose/internal/prepareHumanGraspPlacements";
+import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
 import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
-import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
-import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { PickUpSearchData } from "./PickUpSearchData";
 import { pickUpPosture } from "./pickUpPosture";
@@ -123,16 +123,17 @@ export function preparePickUpSearch(
   const prepareUse: (() => ReturnType<typeof HumanGraspUse.prepare>) | undefined =
     use === undefined
       ? undefined
-      : () => HumanGraspUse.prepare(
-          {
-            context,
-            prop: context.params.prop,
-            handle: context.params.handle,
-            side,
-            use,
-          },
-          closure,
-        );
+      : () =>
+          HumanGraspUse.prepare(
+            {
+              context,
+              prop: context.params.prop,
+              handle: context.params.handle,
+              side,
+              use,
+            },
+            closure,
+          );
   const demanded: ReturnType<typeof HumanGraspDemand.prepareKey> =
     HumanGraspDemand.prepareKey(body, side);
   const reachesFrom: ReturnType<typeof pickUpPosture.prepareReaches> =
@@ -187,7 +188,11 @@ export function preparePickUpSearch(
   const searchFrom: ReturnType<typeof prepareHumanGraspSearch> =
     prepareHumanGraspSearch(body, side, true);
   function prepareExpanded(): ReturnType<typeof prepareHumanGraspPlacements> {
-    return prepareHumanGraspPlacements(HumanGraspUse.AROUND, HumanGraspUse.OBLIQUE, goal);
+    return prepareHumanGraspPlacements(
+      HumanGraspUse.AROUND,
+      HumanGraspUse.OBLIQUE,
+      goal,
+    );
   }
   const entryPlacements: ReturnType<typeof prepareHumanGraspPlacements> =
     use === undefined

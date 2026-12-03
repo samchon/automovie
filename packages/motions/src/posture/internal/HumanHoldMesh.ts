@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanInteractionMesh,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_HOLD_MESH_LIMBS } from "./HUMAN_HOLD_MESH_LIMBS";

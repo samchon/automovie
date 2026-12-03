@@ -77,8 +77,12 @@ export function prepareHumanMeetingBearing<Instant extends string>(
     ? "sternum"
     : `${type}${side === "left" ? "Left" : "Right"}`;
   const site: AutoMovieHumanoidRegion = hold.on.site as AutoMovieHumanoidRegion;
-  const part: "chest" | "leftLowerArm" | "rightLowerArm" = side === undefined ? "chest" : `${side}LowerArm`;
-  const chain = side === undefined ? undefined : context.body.chains[`${side}Arm`]?.chain;
+  const part: "chest" | "leftLowerArm" | "rightLowerArm" = side === undefined
+    ? "chest"
+    : `${side}LowerArm`;
+  const chain = side === undefined
+    ? undefined
+    : context.body.chains[`${side}Arm`]?.chain;
   if (type === "chest" && site !== "upperBack")
     throw refusal("parameter", "holds[0].on.site", site, "the sternum hold needs the partner's upper back");
   const local: IAutoMovieHumanoidSurfaces.IFrame = context.body.surfaces.regions[region];
@@ -99,7 +103,9 @@ export function prepareHumanMeetingBearing<Instant extends string>(
     throw refusal("base", "anchor", anchor, "the partner's placed action needs to cover the contact on the film clock");
   const beneath: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ?? [];
   const partnerStill: boolean = stationary(placed.motion, first, last);
-  const actorStill: boolean = beneath.every((part): boolean => stationary(part, start, end));
+  const actorStill: boolean = beneath.every((part): boolean =>
+    stationary(part, start, end),
+  );
   const contact: IAutoMovieMotionHumanPreparedContact = {
     part,
     kind: "bear",
@@ -129,7 +135,9 @@ export function prepareHumanMeetingBearing<Instant extends string>(
     prepareHumanBeneath(context, phases.end)(start),
   ).pose;
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(pose);
-  const partnerBones: IAutoMovieResolvedBones = other.prepareBones()(context.offset + start);
+  const partnerBones: IAutoMovieResolvedBones = other.prepareBones()(
+    context.offset + start,
+  );
   const partnerPlants: readonly IAutoMovieMotionHumanPreparedContact[] =
     placed.motion.contacts.filter((contact): boolean =>
       contact.start * placed.motion.end <= first && contact.end * placed.motion.end >= last,
@@ -150,12 +158,24 @@ export function prepareHumanMeetingBearing<Instant extends string>(
     : [chain.upper, chain.lower, chain.effector];
   return prepareHumanPart({
     tracks: joints.map((bone): IAutoMovieMotionHumanPreparedTrack => {
-      const angle: IAutoMovieJointPose | undefined = pose.joints.find((joint) => joint.bone === bone);
+      const angle: IAutoMovieJointPose | undefined = pose.joints.find(
+        (joint) => joint.bone === bone,
+      );
       return prepareHumanJointTrack({
         bone,
         start,
         end: props.end === undefined ? Infinity : end,
-        angles: [{ type: "stop", time: start, value: { x: angle?.flexion ?? 0, y: angle?.abduction ?? 0, z: angle?.twist ?? 0 } }],
+        angles: [
+          {
+            type: "stop",
+            time: start,
+            value: {
+              x: angle?.flexion ?? 0,
+              y: angle?.abduction ?? 0,
+              z: angle?.twist ?? 0,
+            },
+          },
+        ],
         blend: "replace",
       });
     }),
@@ -185,9 +205,15 @@ function movingBearing(
         );
   if (own === undefined)
     throw movingRefusal("holds[0].effector", context.subject, "the performer needs a complete unplanted base with fixed joints and a direct world translation");
-  const theirs: IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined = constrained(placed.motion)
+  const theirs: IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined = constrained(
+    placed.motion,
+  )
     ? undefined
-    : prepareHumanBearingTranslation(placed.motion.tracks, partner, placed.offset);
+    : prepareHumanBearingTranslation(
+        placed.motion.tracks,
+        partner,
+        placed.offset,
+      );
   if (!shareHumanBearingTranslation(own, theirs))
     throw movingRefusal("anchor", anchor, "both prepared bodies need the same world displacement throughout the contact, using one affine or quadratic cell or matching minimum-jerk stops");
 
@@ -237,8 +263,12 @@ function verifyContact(
   partnerBones: IAutoMovieResolvedBones,
   { local, receiving, region }: IBearingSites,
 ): void {
-  const a: IAutoMovieRigidTransform = humanFrameScope.prepareSurfaced(local)(bones[AutoMovieEngineBoneIndex[local.bone]]!);
-  const b: IAutoMovieRigidTransform = humanFrameScope.prepareSurfaced(receiving)(partnerBones[AutoMovieEngineBoneIndex[receiving.bone]]!);
+  const a: IAutoMovieRigidTransform = humanFrameScope.prepareSurfaced(local)(
+    bones[AutoMovieEngineBoneIndex[local.bone]]!,
+  );
+  const b: IAutoMovieRigidTransform = humanFrameScope.prepareSurfaced(receiving)(
+    partnerBones[AutoMovieEngineBoneIndex[receiving.bone]]!,
+  );
   const gap: number = AutoMovieEngineVector3.distance(a.position, b.position);
   const normalA: IAutoMovieVector3 = normal(a);
   const normalB: IAutoMovieVector3 = normal(b);
@@ -249,8 +279,14 @@ function verifyContact(
       `the displayed ${region} and target need coincident points and opposed normals (gap ${(gap * 1000).toFixed(3)} mm, normal dot ${facing.toFixed(4)})`,
     );
   checkMaterial(
-    shapes(body, bones), shapes(other, partnerBones),
-    local.bone, receiving.bone, a.position, b.position, normalA, normalB,
+    shapes(body, bones),
+    shapes(other, partnerBones),
+    local.bone,
+    receiving.bone,
+    a.position,
+    b.position,
+    normalA,
+    normalB,
   );
 }
 
@@ -315,8 +351,13 @@ function verifyGround(
   contacts: readonly Pick<IAutoMovieMotionHumanPreparedContact, "part" | "kind" | "support">[],
   axis: string,
 ): void {
-  for (const [part, socket] of [["leftFoot", "soleLeft"], ["rightFoot", "soleRight"]] as const) {
-    const plant = contacts.find((contact): boolean => contact.part === part && contact.kind === "plant");
+  for (const [part, socket] of [
+    ["leftFoot", "soleLeft"],
+    ["rightFoot", "soleRight"],
+  ] as const) {
+    const plant = contacts.find(
+      (contact): boolean => contact.part === part && contact.kind === "plant",
+    );
     const support = plant?.support;
     const sole: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[socket];
     const bone = bones[AutoMovieEngineBoneIndex[sole.bone]];
@@ -332,7 +373,14 @@ function shapes(body: IAutoMovieMotionHumanBody, bones: IAutoMovieResolvedBones)
     throw refusal("affordance", "holds[0]", body.skeleton.id, "the hold needs both displayed collision profiles");
   return placed.flatMap(
     ({ bone, pose, shapes }: IAutoMovieMotionHumanColliders.IPlaced): IShape[] =>
-      shapes.map((shape): IShape => ({ bone, pose, shape, bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose) })),
+      shapes.map(
+        (shape): IShape => ({
+          bone,
+          pose,
+          shape,
+          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
+        }),
+      ),
   );
 }
 
@@ -351,16 +399,23 @@ function checkMaterial(
   for (const left of actor)
     for (const right of partner) {
       const gap: number = Math.max(
-        left.bounds.min.x - right.bounds.max.x, right.bounds.min.x - left.bounds.max.x,
-        left.bounds.min.y - right.bounds.max.y, right.bounds.min.y - left.bounds.max.y,
-        left.bounds.min.z - right.bounds.max.z, right.bounds.min.z - left.bounds.max.z,
+        left.bounds.min.x - right.bounds.max.x,
+        right.bounds.min.x - left.bounds.max.x,
+        left.bounds.min.y - right.bounds.max.y,
+        right.bounds.min.y - left.bounds.max.y,
+        left.bounds.min.z - right.bounds.max.z,
+        right.bounds.min.z - left.bounds.max.z,
       );
       const matching: boolean = left.bone === segment && right.bone === target;
       if (gap > (matching ? site : 0)) continue;
       const queryA: IShapeQuery = left.query ??= AutoMovieEnginePhysics.prepareShapeContact(left.shape);
       const queryB: IShapeQuery = right.query ??= AutoMovieEnginePhysics.prepareShapeContact(right.shape);
       const { distance } = AutoMovieEnginePhysics.readShapePairContact(
-        queryA, queryB, left.pose, right.pose, [left.bounds, right.bounds],
+        queryA,
+        queryB,
+        left.pose,
+        right.pose,
+        [left.bounds, right.bounds],
       );
       if (!Number.isFinite(distance) || distance < -AutoMovieEngineFilmTolerance.SELF)
         throw refusal(
@@ -382,19 +437,29 @@ function onSurface(query: IShapeQuery, pose: IAutoMovieRigidTransform, point: IA
 }
 
 function normal(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
+  return AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
 }
 
 function refusal(kind: AutoMovieMotionHumanRefusal["kind"], axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind, axis, value, reason,
+    kind,
+    axis,
+    value,
+    reason,
     fix: "stage the contacting regions on opposed material surfaces and keep their relative pose fixed",
   });
 }
 
 function movingRefusal(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
-    kind: "base", axis, value, reason,
+    kind: "base",
+    axis,
+    value,
+    reason,
     fix: "give both complete unplanted bases fixed joints and the same prepared world translation over the placed hold",
   });
 }

@@ -22,6 +22,7 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareClosePreparedLimb } from "../../perform/internal/prepareClosePreparedLimb";
@@ -54,7 +55,9 @@ export function setGripArrival(
   const next: number | undefined = position.times[index + 1];
   if (previous === undefined || next !== stop || track.input !== undefined)
     return refuseMovingGrip(closed, "the contact needs a fitted world key on each side");
-  const at: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(position);
+  const at: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(
+    position,
+  );
   const before: IAutoMovieVector3 = at(previous);
   const contact: IAutoMovieVector3 = at(closed);
   const after: IAutoMovieVector3 = at(next);
@@ -63,8 +66,14 @@ export function setGripArrival(
     const outgoing: number = (after[axis] - contact[axis]) / (next - closed);
     // Fritsch and Carlson (1980, Lemma 2): with the other endpoint at rest,
     // the tangent is between zero and three times the segment's slope.
-    const low: number = Math.max(Math.min(0, 3 * incoming), Math.min(0, 3 * outgoing));
-    const high: number = Math.min(Math.max(0, 3 * incoming), Math.max(0, 3 * outgoing));
+    const low: number = Math.max(
+      Math.min(0, 3 * incoming),
+      Math.min(0, 3 * outgoing),
+    );
+    const high: number = Math.min(
+      Math.max(0, 3 * incoming),
+      Math.max(0, 3 * outgoing),
+    );
     if (velocity[axis] < low || velocity[axis] > high)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -89,7 +98,12 @@ export function setGripArrival(
     (next - closed) / 2,
   );
   const rates: IGripArrivalRates = gripArrivalRates(
-    context, track, contact, velocity, closed, step,
+    context,
+    track,
+    contact,
+    velocity,
+    closed,
+    step,
   );
   return {
     ...track,
@@ -146,7 +160,10 @@ function gripArrivalRates(
     });
     const seed: IAutoMovieSwivelSeed | null = fit(
       assemble(under(closed + delta)).pose,
-      { ...goal, point: AutoMovieEngineVector3.addScaled(point, velocity, delta) },
+      {
+        ...goal,
+        point: AutoMovieEngineVector3.addScaled(point, velocity, delta),
+      },
       [],
       undefined,
       { ...near, tolerance: AutoMovieEngineRomTolerance },
@@ -169,7 +186,15 @@ function gripArrivalRates(
     ),
   };
   return refineGripArrivalRates(
-    context, track, under, point, rotation, velocity, closed, step, rates,
+    context,
+    track,
+    under,
+    point,
+    rotation,
+    velocity,
+    closed,
+    step,
+    rates,
   );
 }
 
@@ -204,8 +229,14 @@ function refineGripArrivalRates(
   // near the active joint limits at the forward probe.
   const elapsed: number = Math.min(step, Math.cbrt(Number.EPSILON));
   const perturb: number = Math.sqrt(Number.EPSILON);
-  const nextParent: IAutoMovieRigidTransform = parentAt(under(closed + elapsed));
-  const position: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(point, velocity, elapsed);
+  const nextParent: IAutoMovieRigidTransform = parentAt(
+    under(closed + elapsed),
+  );
+  const position: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    point,
+    velocity,
+    elapsed,
+  );
   const nextSwivel: number = swivel + elapsed * rates.swivel;
   const nextTwist: number = twist + elapsed * rates.twist;
   function sample(s: number, t: number): IAutoMovieVector3 {
@@ -213,7 +244,9 @@ function refineGripArrivalRates(
       nextParent,
       close(nextParent, { position, rotation, swivel: s, twist: t }),
     ).rotation;
-    return AutoMovieEnginePhysicalRotationVector.log(AutoMovieEngineQuaternion.multiply(q, inverse));
+    return AutoMovieEnginePhysicalRotationVector.log(
+      AutoMovieEngineQuaternion.multiply(q, inverse),
+    );
   }
   const error: IAutoMovieVector3 = sample(nextSwivel, nextTwist);
   const ds: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -272,7 +305,11 @@ function gripAngleArrival(
   // If an earlier or later key contradicts the local tangent, the approach
   // turns on that side. Keep the fitted tangent over its neighboring pose
   // interval and put the turn on its own stop instead of overshooting a span.
-  const enter: boolean = joinsGripAngle(angle - before, closed - previous, velocity);
+  const enter: boolean = joinsGripAngle(
+    angle - before,
+    closed - previous,
+    velocity,
+  );
   const leave: boolean = joinsGripAngle(after - angle, next - closed, velocity);
   const spans: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "scalar",
@@ -314,7 +351,11 @@ function replaceGripSpans(
   append(curve, index + 1, curve.times.length - 1);
   return {
     ...curve,
-    times: [...curve.times.slice(0, index - 1), ...spans.times, ...curve.times.slice(index + 2)],
+    times: [
+      ...curve.times.slice(0, index - 1),
+      ...spans.times,
+      ...curve.times.slice(index + 2),
+    ],
     degree,
     coefficients,
   };

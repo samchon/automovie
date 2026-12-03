@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -8,7 +9,6 @@ import type {
 import type { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The solved toe joints' world positions for a crutch posture. Stairs and the

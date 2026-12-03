@@ -12,14 +12,14 @@ export function prepareWindowHumanShuffle(
   const { lift, land, span, trail }: IHumanShuffle = shuffle;
   if (side === shuffle.pivot)
     return (index: number): IHumanShuffle.ISpan => {
-      const shift: number = index * span;
-      return { start: lift + shift, end: lift + shift + span };
-    };
+    const shift: number = index * span;
+    return { start: lift + shift, end: lift + shift + span };
+  };
   if (side === shuffle.first)
     return (index: number): IHumanShuffle.ISpan => {
-      const shift: number = index * span;
-      return { start: lift + shift, end: land + shift };
-    };
+    const shift: number = index * span;
+    return { start: lift + shift, end: land + shift };
+  };
   if (trail === undefined) return undefined;
   return (index: number): IHumanShuffle.ISpan => {
     const shift: number = index * span;

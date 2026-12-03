@@ -1,5 +1,5 @@
-import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
+import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 
 /*
  * Copy an owned upper band from P, add its proximal diagonal and provide

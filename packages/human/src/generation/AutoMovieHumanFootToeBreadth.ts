@@ -27,10 +27,17 @@ export namespace AutoMovieHumanFootToeBreadth {
   ): IAutoMovieHumanFootToeBreadth.IBreadth {
     const head: AutoMovieVector3Tuple = input.lines[input.index]!.head;
     const tip: AutoMovieVector3Tuple = input.lines[input.index]!.tip;
-    const length: number = Math.hypot(...AutoMovieHumanFootGeometry.sub(tip, head));
-    const tangent: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.unit(AutoMovieHumanFootGeometry.sub(tip, head));
+    const length: number = Math.hypot(
+      ...AutoMovieHumanFootGeometry.sub(tip, head),
+    );
+    const tangent: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.unit(
+      AutoMovieHumanFootGeometry.sub(tip, head),
+    );
     function pointAt(s: number): AutoMovieVector3Tuple {
-      return AutoMovieHumanFootGeometry.plus(head, AutoMovieHumanFootGeometry.scale(tangent, s));
+      return AutoMovieHumanFootGeometry.plus(
+        head,
+        AutoMovieHumanFootGeometry.scale(tangent, s),
+      );
     }
     const neighbours: IAutoMovieHumanFootToeLines.ILine[] = [
       input.index - 1,

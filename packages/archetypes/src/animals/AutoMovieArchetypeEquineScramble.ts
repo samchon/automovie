@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeEquineBank } from "./AutoMovieArchetypeEquineBank";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
@@ -225,7 +225,9 @@ export namespace AutoMovieArchetypeEquineScramble {
         bounds: window.bounds.slice(0, -1).map((start, index) => {
           const end: number = window.bounds[index + 1]!;
           const middle: number = (start + end) / 2;
-          const release: number = fore ? Math.max(window.from, start - (end - start) / 2) : start;
+          const release: number = fore
+            ? Math.max(window.from, start - (end - start) / 2)
+            : start;
           const landing: number = fore ? middle : end;
           const from: ReadLanding = prepareLanding(window, release);
           const to: ReadLanding = prepareLanding(window, landing);
@@ -253,8 +255,7 @@ export namespace AutoMovieArchetypeEquineScramble {
     ): QuadrupedRidePose.IGoal => {
       // A window holds the seconds strictly inside both of its ends.
       const span: ISpan | undefined = holding(t);
-      if (span === undefined || t <= span.start)
-        return goal;
+      if (span === undefined || t <= span.start) return goal;
       const window: IWindow = span.window;
       const amount: number = share(
         Math.min(
@@ -328,7 +329,9 @@ export namespace AutoMovieArchetypeEquineScramble {
         return () => landing;
       } catch (error) {
         // A future foothold can refuse only when its swing or stance is read.
-        return () => { throw error; };
+        return () => {
+          throw error;
+        };
       }
     }
 
@@ -339,7 +342,10 @@ export namespace AutoMovieArchetypeEquineScramble {
         return {
           point: AutoMovieEngineVector3.prepareLerp(first.point, last.point),
           normal: AutoMovieEngineVector3.prepareLerp(first.normal, last.normal),
-          rotation: AutoMovieEngineQuaternion.prepareSlerp(first.rotation, last.rotation),
+          rotation: AutoMovieEngineQuaternion.prepareSlerp(
+            first.rotation,
+            last.rotation,
+          ),
         };
       }
       if (!fixedFooting) return path;
@@ -347,7 +353,9 @@ export namespace AutoMovieArchetypeEquineScramble {
         const prepared: IPath = path();
         return () => prepared;
       } catch (error) {
-        return () => { throw error; };
+        return () => {
+          throw error;
+        };
       }
     }
   }

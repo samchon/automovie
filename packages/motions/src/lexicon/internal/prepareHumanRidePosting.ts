@@ -54,7 +54,9 @@ export function prepareHumanRidePosting(
     if (rising.kind === "period") return (t / rising.duration) % 1;
     const film: number = start + t;
     const window: IWindow | undefined = holding(film);
-    return window === undefined ? undefined : (film - window.start) / window.span;
+    return window === undefined
+      ? undefined
+      : (film - window.start) / window.span;
   }
   return {
     stride,

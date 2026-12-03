@@ -98,7 +98,11 @@ export function test_engine_sound_contact_foley_prior_sample(): void {
   }
 
   const lone: IAutoMovieProductionSoundEvent.IContact = planContact(["cup"]);
-  TestValidator.equals("lone striker only samples the current pose", samples, 1);
+  TestValidator.equals(
+    "lone striker only samples the current pose",
+    samples,
+    1,
+  );
   TestValidator.predicate(
     "recorded speed against the world",
     nclose(lone.impactSpeed, 5, 1e-9),

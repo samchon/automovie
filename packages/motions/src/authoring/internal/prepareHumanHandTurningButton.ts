@@ -54,11 +54,27 @@ export namespace prepareHumanHandTurningButton {
     const subject: string | undefined = button.entity;
     if (subject === undefined || opposite === undefined || opposite.entity !== subject || opposite.site === button.site)
       return buttonAffordance(fastener, "the turning button needs two different faces on one prop");
-    const reader: IAutoMovieMotionHumanPropReader = prepareHumanFastenGeometry.fixedFastenProp(context, subject, "fastener.button");
+    const reader: IAutoMovieMotionHumanPropReader = prepareHumanFastenGeometry.fixedFastenProp(
+      context,
+      subject,
+      "fastener.button",
+    );
     const { prop }: IAutoMovieMotionHumanPropReader = reader;
-    const thumb: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, button.site, "fastener.button");
-    const index: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, opposite.site, "fastener.button");
-    const hinge: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, turn.hinge, "fastener.turn");
+    const thumb: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(
+      reader,
+      button.site,
+      "fastener.button",
+    );
+    const index: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(
+      reader,
+      opposite.site,
+      "fastener.button",
+    );
+    const hinge: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(
+      reader,
+      turn.hinge,
+      "fastener.turn",
+    );
     const slider: IAutoMovieAffordance | undefined = prop.affordances?.find(
       (site: IAutoMovieAffordance): boolean => site.id === hinge.rides,
     );
@@ -68,13 +84,19 @@ export namespace prepareHumanHandTurningButton {
         prop.tracks?.length || prop.tethers?.length ||
         prop.affordances?.some((site: IAutoMovieAffordance): boolean => site.follows?.id === hinge.id || site.follows?.id === slider.id))
       return buttonAffordance(turn.hinge, "the button hinge needs an independent fixed-frame slider and independent authored angles");
-    const part: string | undefined = hinge.parts?.length === 1 ? hinge.parts[0] : undefined;
+    const part: string | undefined = hinge.parts?.length === 1
+      ? hinge.parts[0]
+      : undefined;
     const box = prop.shapes?.find((shape) => shape.id === part);
     if (box?.kind !== "box" || !(box.halfExtents.y > 0 && box.halfExtents.y < Math.min(box.halfExtents.x, box.halfExtents.z)) ||
         prop.affordances?.some((site: IAutoMovieAffordance): boolean => site.id !== hinge.id && site.parts?.includes(box.id) === true))
       return buttonAffordance(turn.hinge, "the hinge must own one flat box collider");
     admitFaces(box, hinge, thumb, index);
-    const opening: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(reader, fastener.opening.site, "fastener.opening");
+    const opening: IAutoMovieAffordance = prepareHumanFastenGeometry.fastenSite(
+      reader,
+      fastener.opening.site,
+      "fastener.opening",
+    );
     const { width, height, materialPart }: IAutoMovieAffordance = opening;
     if (fastener.opening.entity !== subject || opening.kind !== "aperture" ||
         !(width !== undefined && width > 0) || !(height !== undefined && height > 0) ||
@@ -85,13 +107,25 @@ export namespace prepareHumanHandTurningButton {
     const film: number = context.offset + time;
     const state: Readonly<Record<string, number>> = reader.state?.(film) ?? {};
     const sites: readonly IAutoMovieAffordance[] = prop.affordances!;
-    const from: number | null = AutoMovieEngineAffordanceArticulation.travel(sites, state, slider.id);
-    const angleFrom: number | null = AutoMovieEngineAffordanceArticulation.travel(sites, state, hinge.id);
+    const from: number | null = AutoMovieEngineAffordanceArticulation.travel(
+      sites,
+      state,
+      slider.id,
+    );
+    const angleFrom: number | null = AutoMovieEngineAffordanceArticulation.travel(
+      sites,
+      state,
+      hinge.id,
+    );
     if (from === null || angleFrom === null)
       return buttonAffordance(turn.hinge, "the displayed slider or hinge state is outside its declared limits");
-    const to: number = direction === "close" ? slider.travel : -(slider.reverse ?? 0);
+    const to: number = direction === "close"
+      ? slider.travel
+      : -(slider.reverse ?? 0);
     const angleTo: number = direction === "close" ? turn.closed : turn.open;
-    const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(hinge);
+    const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+      hinge,
+    );
     const low: number = minimum ?? -Infinity;
     const high: number = maximum ?? Infinity;
     if (turn.open < low || turn.open > high || turn.closed < low || turn.closed > high)
@@ -104,19 +138,34 @@ export namespace prepareHumanHandTurningButton {
         fix: "set the open and closed angles within the hinge's range",
       });
 
-    const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(slider.frame.rotation, X);
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(hinge.frame.rotation, UP);
+    const shift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      slider.frame.rotation,
+      X,
+    );
+    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      hinge.frame.rotation,
+      UP,
+    );
     const pivot: IAutoMovieVector3 = hinge.frame.translation;
-    const rotate: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    const rotate: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+      axis,
+    );
     // The model composes the slider translation after the hinge's own turn
     // about its rest pivot (AutoMovieArchetypeArticulation.prepareMotion).
     function motion(share: number): IAutoMovieRigidTransform {
-      const rotation: IAutoMovieRigidTransform["rotation"] = rotate(angleFrom! + (angleTo - angleFrom!) * share);
+      const rotation: IAutoMovieRigidTransform["rotation"] = rotate(
+        angleFrom! + (angleTo - angleFrom!) * share,
+      );
       const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        pivot, AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+        pivot,
+        AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
       );
       return {
-        position: AutoMovieEngineVector3.addScaled(displacement, shift, from! + (to - from!) * share),
+        position: AutoMovieEngineVector3.addScaled(
+          displacement,
+          shift,
+          from! + (to - from!) * share,
+        ),
         rotation,
       };
     }
@@ -124,7 +173,9 @@ export namespace prepareHumanHandTurningButton {
       AutoMovieEngineRigidTransform.prepareCompose(reader.frame(film));
     const material: IAutoMovieRigidTransform = frameOf(thumb);
     function frame(share: number): IAutoMovieRigidTransform {
-      return AutoMovieEngineRigidTransform.prepareCompose(world(motion(share)))(material);
+      return AutoMovieEngineRigidTransform.prepareCompose(world(motion(share)))(
+        material,
+      );
     }
     const first: IAutoMovieRigidTransform = frame(0);
     const last: IAutoMovieRigidTransform = frame(1);
@@ -133,7 +184,10 @@ export namespace prepareHumanHandTurningButton {
       AutoMovieEngineVector3.subtract(wrist, first.position),
     ) <= touch)
       return buttonAffordance(thumb.id, "the thumb face must point toward the approaching hand");
-    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(box.transform.position, pivot);
+    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      box.transform.position,
+      pivot,
+    );
     const radius: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(radial, axis)) +
       AutoMovieEngineVector3.length(box.halfExtents);
     const localShift: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalDirection(frameOf(opening))(
@@ -144,16 +198,35 @@ export namespace prepareHumanHandTurningButton {
       AutoMovieEngineRigidTransform.prepareRelative(frameOf(opening));
     const bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =
       AutoMovieEnginePhysics.preparePhysicalShapeBounds(box);
-    certifyOpening(opening.id, width, height, direction, {
-      x: Math.abs(localShift.x) + angularTravel,
-      y: Math.abs(localShift.y) + angularTravel,
-      z: Math.abs(localShift.z) + angularTravel,
-    }, (share: number): IAutoMoviePhysicalShapeBounds.IResult => bounds(inOpening(motion(share))));
+    certifyOpening(
+      opening.id,
+      width,
+      height,
+      direction,
+      {
+        x: Math.abs(localShift.x) + angularTravel,
+        y: Math.abs(localShift.y) + angularTravel,
+        z: Math.abs(localShift.z) + angularTravel,
+      },
+      (share: number): IAutoMoviePhysicalShapeBounds.IResult =>
+        bounds(inOpening(motion(share))),
+    );
     return {
-      subject, slider: slider.id, hinge: hinge.id, from, to, angleFrom, angleTo,
-      thumb: button, index: opposite,
-      indexLocal: AutoMovieEngineRigidTransform.prepareLocalPoint(material)(index.frame.translation),
-      first, last, frame,
+      subject,
+      slider: slider.id,
+      hinge: hinge.id,
+      from,
+      to,
+      angleFrom,
+      angleTo,
+      thumb: button,
+      index: opposite,
+      indexLocal: AutoMovieEngineRigidTransform.prepareLocalPoint(material)(
+        index.frame.translation,
+      ),
+      first,
+      last,
+      frame,
     };
   }
 
@@ -169,9 +242,14 @@ export namespace prepareHumanHandTurningButton {
     const turn: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalDirection> =
       AutoMovieEngineRigidTransform.prepareLocalDirection(box.transform);
     const sign: number = Math.sign(point(thumb.frame.translation).y);
-    for (const [site, face] of [[thumb, sign], [index, -sign]] as const) {
+    for (const [site, face] of [
+      [thumb, sign],
+      [index, -sign],
+    ] as const) {
       const local: IAutoMovieVector3 = point(site.frame.translation);
-      const normal: IAutoMovieVector3 = turn(AutoMovieEngineQuaternion.rotateVector(site.frame.rotation, UP));
+      const normal: IAutoMovieVector3 = turn(
+        AutoMovieEngineQuaternion.rotateVector(site.frame.rotation, UP),
+      );
       if (site.kind !== "surface" || site.rides !== hinge.id || site.follows !== undefined || site.materialPart !== box.id ||
           normal.y * face < 0.99 || Math.hypot(local.x, local.y - face * box.halfExtents.y, local.z) > AutoMovieEngineFilmTolerance.REFINEMENT)
         buttonAffordance(site.id, "both working sites must face outward from the opposite broad face centres of the hinged box");
@@ -226,11 +304,21 @@ export namespace prepareHumanHandTurningButton {
   }
 
   function buttonAffordance(value: unknown, reason: string): never {
-    return prepareHumanFastenGeometry.fastenAffordance("fastener.button", value, reason, "stage opposite faces on a hinged box carried by the slider");
+    return prepareHumanFastenGeometry.fastenAffordance(
+      "fastener.button",
+      value,
+      reason,
+      "stage opposite faces on a hinged box carried by the slider",
+    );
   }
 
   function blocked(id: string, reason: string): never {
-    return prepareHumanFastenGeometry.fastenAffordance("fastener.opening", id, reason, "align the crossing angle, extend the slider or widen the aperture");
+    return prepareHumanFastenGeometry.fastenAffordance(
+      "fastener.opening",
+      id,
+      reason,
+      "align the crossing angle, extend the slider or widen the aperture",
+    );
   }
 
   const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineLoftStations,
   AutoMovieEngineSolidChain,
   AutoMovieEngineSolidMesh,
   AutoMovieEngineSolidMeshTessellate,
   AutoMovieEngineSolidMeshWrite,
   AutoMovieEngineSolidVector,
-  AutoMovieEngineLoftStations,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -334,7 +334,12 @@ export namespace AutoMovieHumanBodySurfaceSolids {
             apex,
           ],
         );
-        AutoMovieEngineSolidMeshTessellate.close(mesh, fan, s, inverted.has(name));
+        AutoMovieEngineSolidMeshTessellate.close(
+          mesh,
+          fan,
+          s,
+          inverted.has(name),
+        );
       }
     }
 

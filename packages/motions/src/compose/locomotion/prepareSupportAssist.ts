@@ -19,15 +19,16 @@ import type {
   IAutoMovieResolveMutualGoal,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_TARGET_DEFAULTS } from "../internal/HUMAN_TARGET_DEFAULTS";
+
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareSupportKeyPreferred } from "./prepareSupportKeyPreferred";
-import { prepareSupportContactOnFloors } from "./prepareSupportContactOnFloors";
-import { prepareMotionMeetingPlace } from "../internal/prepareMotionMeetingPlace";
 import { getUpPoses } from "../floor/getUpPoses";
+import { HUMAN_TARGET_DEFAULTS } from "../internal/HUMAN_TARGET_DEFAULTS";
+import { prepareMotionMeetingPlace } from "../internal/prepareMotionMeetingPlace";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
 import { SUPPORT_ASSIST_ROLES } from "./SUPPORT_ASSIST_ROLES";
+import { prepareSupportContactOnFloors } from "./prepareSupportContactOnFloors";
+import { prepareSupportKeyPreferred } from "./prepareSupportKeyPreferred";
 import { supportAssistStep } from "./supportAssistStep";
 
 /*

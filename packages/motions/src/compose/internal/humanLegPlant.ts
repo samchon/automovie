@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
 import { placeHumanLeg } from "./placeHumanLeg";
 
 /*

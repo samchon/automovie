@@ -13,5 +13,9 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The coordinate differences between (4, 5, 1) and (1, 1, 1) are (3, 4, 0).
  */
 export function test_recovery_internal_sub(): void {
-  TestValidator.equals("difference", AutoMovieRecoveryGeometry.sub([4, 5, 1], [1, 1, 1]), [3, 4, 0]);
+  TestValidator.equals(
+    "difference",
+    AutoMovieRecoveryGeometry.sub([4, 5, 1], [1, 1, 1]),
+    [3, 4, 0],
+  );
 }

@@ -12,15 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { prepareWalkReachShort } from "../../compose/locomotion/prepareWalkReachShort";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { pickUpAdjust } from "./pickUpAdjust";
-import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
 import type { pickUpPosture } from "./pickUpPosture";
 import { pickUpStepReach } from "./pickUpStepReach";
-import { prepareWalkReachShort } from "../../compose/locomotion/prepareWalkReachShort";
+import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
 
 /*
  * A stance that takes one adjustment step toward a grip its arm still misses, a

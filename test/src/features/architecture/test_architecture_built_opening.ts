@@ -447,16 +447,14 @@ export function test_architecture_built_opening(): void {
   );
   TestValidator.predicate(
     "an unknown boundary refuses a wall cut",
-    throwsError(
-      (): IAutoMovieBoundaryWallCut =>
-        AutoMovieEngineBuiltEnvironment.boundaryWallCut(source, "missing"),
+    throwsError((): IAutoMovieBoundaryWallCut =>
+      AutoMovieEngineBuiltEnvironment.boundaryWallCut(source, "missing"),
     ),
   );
   TestValidator.predicate(
     "a boundary with no face refuses a wall cut",
-    throwsError(
-      (): IAutoMovieBoundaryWallCut =>
-        AutoMovieEngineBuiltEnvironment.boundaryWallCut(source, "threshold"),
+    throwsError((): IAutoMovieBoundaryWallCut =>
+      AutoMovieEngineBuiltEnvironment.boundaryWallCut(source, "threshold"),
     ),
   );
   TestValidator.predicate(

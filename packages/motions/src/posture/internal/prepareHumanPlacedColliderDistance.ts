@@ -14,8 +14,6 @@ import {
   prepareHumanColliderDistanceShape,
 } from "./prepareHumanColliderDistanceShape";
 
-type IShape = ReturnType<typeof prepareHumanColliderDistanceShape>;
-
 /*
  * Ordered signed-distance reduction over one actual collider placement. The
  * first strict minimum wins; conservative world spheres screen only shapes
@@ -32,11 +30,13 @@ export function prepareHumanPlacedColliderDistance<Result>(
 ) => Result {
   const readings: readonly IReading[] = placements.flatMap(
     ({ bone, pose, prepared }): IReading[] =>
-      prepared.map(({ sphere, distance }): IReading => ({
-        bone,
-        bound: sphere(pose),
-        distance: distance(pose),
-      })),
+      prepared.map(
+        ({ sphere, distance }): IReading => ({
+          bone,
+          bound: sphere(pose),
+          distance: distance(pose),
+        }),
+      ),
   );
   return (
     a: IAutoMovieVector3,
@@ -73,6 +73,8 @@ export function prepareHumanPlacedColliderDistance<Result>(
     return result(least, best.bone);
   };
 }
+
+type IShape = ReturnType<typeof prepareHumanColliderDistanceShape>;
 
 /*
  * A placed shape's bone and prepared readings.

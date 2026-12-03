@@ -10,31 +10,31 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
 import { HUMAN_GAIT_HURRY } from "../../compose/locomotion/HUMAN_GAIT_HURRY";
 import { HUMAN_GAIT_STROLL } from "../../compose/locomotion/HUMAN_GAIT_STROLL";
 import { HUMAN_GAIT_SWAGGER } from "../../compose/locomotion/HUMAN_GAIT_SWAGGER";
 import { HUMAN_GAIT_TRUDGE } from "../../compose/locomotion/HUMAN_GAIT_TRUDGE";
 import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
+import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { walkCadenceBeats } from "../../compose/locomotion/walkCadenceBeats";
+import { walkCadencePeriod } from "../../compose/locomotion/walkCadencePeriod";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { walkStationResolve } from "../../compose/locomotion/walkStationResolve";
+import { walkStationRests } from "../../compose/locomotion/walkStationRests";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
-import { prepareHumanGaitLimping } from "./prepareHumanGaitLimping";
 import { HumanGaitMiddle } from "./HumanGaitMiddle";
-import { prepareHumanGaitMood } from "./prepareHumanGaitMood";
-import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
+import { prepareHumanGaitLimping } from "./prepareHumanGaitLimping";
+import { prepareHumanGaitMood } from "./prepareHumanGaitMood";
 import { prepareHumanGaitSneaking } from "./prepareHumanGaitSneaking";
 import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
-import { walkCadenceBeats } from "../../compose/locomotion/walkCadenceBeats";
-import { walkCadencePeriod } from "../../compose/locomotion/walkCadencePeriod";
-import { walkStationResolve } from "../../compose/locomotion/walkStationResolve";
-import { walkStationRests } from "../../compose/locomotion/walkStationRests";
-import { walkCuts } from "../../compose/locomotion/walkCuts";
-import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
-import { walk } from "./walk";
 import { run } from "./run";
+import { walk } from "./walk";
 
 /*
  * Named ways of going somewhere on foot; the composition gives the destination.
@@ -241,10 +241,8 @@ export namespace HumanGait {
    * A sneak: slow short steps on bent knees, the arms held still and close.
    */
   export const sneak: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    prepareHumanGaitStyled(
-      "sneak",
-      (): IAutoMovieMotionHumanWalkGait =>
-        prepareHumanGaitSneaking({ bob: { mean: -SNEAK.drop, amplitude: 0 } }),
+    prepareHumanGaitStyled("sneak", (): IAutoMovieMotionHumanWalkGait =>
+      prepareHumanGaitSneaking({ bob: { mean: -SNEAK.drop, amplitude: 0 } }),
     );
 
   /*
@@ -257,10 +255,8 @@ export namespace HumanGait {
    * A prowl: the sneak on deeply bent knees.
    */
   export const prowl: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    prepareHumanGaitStyled(
-      "prowl",
-      (): IAutoMovieMotionHumanWalkGait =>
-        prepareHumanGaitSneaking({ bob: { mean: -PROWL, amplitude: 0 } }),
+    prepareHumanGaitStyled("prowl", (): IAutoMovieMotionHumanWalkGait =>
+      prepareHumanGaitSneaking({ bob: { mean: -PROWL, amplitude: 0 } }),
     );
 
   /*
@@ -343,9 +339,8 @@ export namespace HumanGait {
    * never set down.
    */
   export const tiptoe: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    prepareHumanGaitStyled(
-      "tiptoe",
-      (): IAutoMovieMotionHumanWalkGait => prepareHumanGaitSneaking({ heels: TIPTOE }),
+    prepareHumanGaitStyled("tiptoe", (): IAutoMovieMotionHumanWalkGait =>
+      prepareHumanGaitSneaking({ heels: TIPTOE }),
     );
 
   /*

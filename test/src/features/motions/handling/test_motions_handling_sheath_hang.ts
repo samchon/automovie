@@ -53,7 +53,10 @@ export async function test_motions_handling_sheath_hang(): Promise<void> {
   const reached: number[] = [];
   for (const name of ["f-small", "m-average"] as const) {
     const stored: IHumanFixture = await humanFixture(name);
-    const frame: IAutoMovieRigidTransform = AutoMovieMotionProp.hang(stored, hang);
+    const frame: IAutoMovieRigidTransform = AutoMovieMotionProp.hang(
+      stored,
+      hang,
+    );
     const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame.rotation,
       hang.mouth,

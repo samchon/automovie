@@ -217,7 +217,9 @@ function assertOpeningGrip(
   const bones = performance.preparePerformer(subject).prepareBones([hand]);
   const propAt = performance.prop(prop);
   function relative(t: number): IAutoMovieRigidTransform {
-    const wrist: IAutoMovieResolvedBone = bones(t)[AutoMovieEngineBoneIndex[hand]]!;
+    const wrist: IAutoMovieResolvedBone = bones(
+      t,
+    )[AutoMovieEngineBoneIndex[hand]]!;
     return AutoMovieEngineRigidTransform.prepareRelative({
       position: wrist.worldPosition,
       rotation: wrist.worldRotation,

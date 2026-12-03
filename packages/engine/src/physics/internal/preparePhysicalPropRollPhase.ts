@@ -36,12 +36,18 @@ export function preparePhysicalPropRollPhase(
   const speed: number = Vector.length(driver);
   const straight: boolean =
     brake === 0 || Vector.length(Vector.cross(driver, pull)) === 0;
-  const direction: IAutoMovieVector3 = Vector.normalize(speed === 0 ? pull : driver);
+  const direction: IAutoMovieVector3 = Vector.normalize(
+    speed === 0 ? pull : driver,
+  );
   const along: number = Vector.dot(pull, direction);
-  const change: number = speed === 0 ? Math.max(0, along - brake) : along - brake;
+  const change: number = speed === 0
+    ? Math.max(0, along - brake)
+    : along - brake;
   const straightRate: IAutoMovieVector3 =
     brake === 0 ? pull : Vector.scale(direction, change);
-  const turn: number = along < -brake && change < 0 ? -speed / change : Infinity;
+  const turn: number = along < -brake && change < 0
+    ? -speed / change
+    : Infinity;
   if (straight && turn > 0 && turn < duration && brake !== 0) {
     const first: (t: number) => IAutoMovieMotionFrameSample =
       preparePhysicalPropRollPhase(phase, turn);
@@ -60,14 +66,20 @@ export function preparePhysicalPropRollPhase(
       t < turn ? first(t) : second(t - turn);
   }
   if (straight) {
-    const acceleration: IAutoMovieVector3 = Vector.addScaled(coast, straightRate, carry);
+    const acceleration: IAutoMovieVector3 = Vector.addScaled(
+      coast,
+      straightRate,
+      carry,
+    );
     const spinRate: IAutoMovieVector3 = Vector.subtract(
       spin(Vector.add(from.velocity, acceleration), 1),
       from.angularVelocity,
     );
     if (Vector.length(Vector.cross(from.angularVelocity, spinRate)) === 0) {
       const axis: IAutoMovieVector3 = Vector.normalize(
-        Vector.length(from.angularVelocity) === 0 ? spinRate : from.angularVelocity,
+        Vector.length(from.angularVelocity) === 0
+          ? spinRate
+          : from.angularVelocity,
       );
       const angularSpeed: number = Vector.dot(from.angularVelocity, axis);
       const angularChange: number = Vector.dot(spinRate, axis);
@@ -75,7 +87,11 @@ export function preparePhysicalPropRollPhase(
         Quaternion.prepareAxisAngle(axis);
       const halfway: IAutoMovieVector3 = Vector.scale(acceleration, 0.5);
       return (t: number): IAutoMovieMotionFrameSample => {
-        const v: IAutoMovieVector3 = Vector.addScaled(from.velocity, acceleration, t);
+        const v: IAutoMovieVector3 = Vector.addScaled(
+          from.velocity,
+          acceleration,
+          t,
+        );
         const angle: number = (angularSpeed + angularChange * t / 2) * t;
         return {
           transform: {
@@ -125,7 +141,9 @@ export function preparePhysicalPropRollPhase(
       },
     });
   return (t: number): IAutoMovieMotionFrameSample => {
-    const { x, q }: IAutoMovieIntegrateMotionTrajectory.IState = trajectory.at(t);
+    const { x, q }: IAutoMovieIntegrateMotionTrajectory.IState = trajectory.at(
+      t,
+    );
     const current: IAutoMovieVector3 = { x: x[3]!, y: x[4]!, z: x[5]! };
     const v: IAutoMovieVector3 = velocity(current, t);
     return {

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
@@ -8,11 +11,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { putDownTargetTrack } from "./putDownTargetTrack";
+import type { IPutDownTargetTrack } from "./IPutDownTargetTrack";
+import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
 import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
 import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
-import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
-import type { IPutDownTargetTrack } from "./IPutDownTargetTrack";
+import { putDownTargetTrack } from "./putDownTargetTrack";
 
 /*
  * Admit horizontal translation of a directly placed rigid receiver. The
@@ -36,7 +39,10 @@ export function putDownTargetTranslation(
     context.params.onto;
   if (onto === undefined) return undefined;
   const receiver: IAutoMovieMotionHumanPropReader = context.prop(onto.prop);
-  const carrier: IPutDownTargetTrack | undefined = putDownTargetTrack(context, onto.prop);
+  const carrier: IPutDownTargetTrack | undefined = putDownTargetTrack(
+    context,
+    onto.prop,
+  );
   const socket: (filmTime: number) => IAutoMovieRigidTransform =
     preparePutDownTargetWorldSocket(receiver, onto.point);
   const mounts: readonly ((filmTime: number) => IAutoMovieRigidTransform)[] =

@@ -15,12 +15,14 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { prepareHumanTargetFallback } from "../../compose/internal/prepareHumanTargetFallback";
 import { prepareVaryHumanVariationPlace } from "../../compose/internal/prepareVaryHumanVariationPlace";
-import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -29,8 +31,6 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
 import { VariationSeries } from "./VariationSeries";
 import { VariationStrikes } from "./VariationStrikes";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
  * Capture cases of the seeded variation of symbolic slots on the polygon men,

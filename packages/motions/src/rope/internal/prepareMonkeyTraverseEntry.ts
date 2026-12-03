@@ -22,16 +22,6 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { ropeLine } from "./ropeLine";
 
-interface IEnteredStation {
-  station: number;
-  hold: IAutoMovieMotionHumanBase.IHold;
-}
-
-interface IMonkeyTraverseEntry {
-  hands: Record<AutoMovieHumanSide, IEnteredStation>;
-  feet: Record<AutoMovieHumanSide, IEnteredStation>;
-}
-
 /** Read the four stationary contacts that are still borne at the prior action's end. */
 export function prepareMonkeyTraverseEntry(
   context: IAutoMovieMotionHumanActionContext,
@@ -87,20 +77,26 @@ export function prepareMonkeyTraverseEntry(
         entering.support.subject !== support.subject || entering.support.point !== support.point)))
       return refuse(part, `the entered ${part} must still bear on the selected rope`);
     const target: ReturnType<typeof readStagedHangHold> = readStagedHangHold(
-      route.rope, support.point,
+      route.rope,
+      support.point,
     );
     if (target?.of.site !== route.line)
       throw ropeLine.refusal("line", route.line, `the entered ${part} bears on a different site`);
 
-    const held: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target })(0).position;
+    const held: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target })(
+      0,
+    ).position;
     const shown: IAutoMovieVector3 = hand
       ? AutoMovieMotionHumanObject.prepareGrip(body, { side })(bones).position
       : bones[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition;
     const station: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(held, line.low), line.axis,
+      AutoMovieEngineVector3.subtract(held, line.low),
+      line.axis,
     );
     const onLine: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      line.low, line.axis, Math.max(0, Math.min(line.length, station)),
+      line.low,
+      line.axis,
+      Math.max(0, Math.min(line.length, station)),
     );
     if (AutoMovieEngineVector3.distance(held, onLine) > AutoMovieEngineFilmTolerance.REFINEMENT ||
       AutoMovieEngineVector3.distance(shown, held) > AutoMovieEngineFilmTolerance.SITE / 2)
@@ -117,4 +113,14 @@ export function prepareMonkeyTraverseEntry(
       fix: "finish the preceding crawl with both grips and both foot hooks on the named bar",
     });
   }
+}
+
+interface IEnteredStation {
+  station: number;
+  hold: IAutoMovieMotionHumanBase.IHold;
+}
+
+interface IMonkeyTraverseEntry {
+  hands: Record<AutoMovieHumanSide, IEnteredStation>;
+  feet: Record<AutoMovieHumanSide, IEnteredStation>;
 }

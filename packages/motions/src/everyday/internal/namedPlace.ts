@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanTargetGrid,
 } from "@automovie/interface";
 
-import { WAVE_PLACE } from "./WAVE_PLACE";
 import { STOP_PLACE } from "./STOP_PLACE";
+import { WAVE_PLACE } from "./WAVE_PLACE";
 
 /*
  * The named place of a gesture whose stroke varies by the repeat's own offset

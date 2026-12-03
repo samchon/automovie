@@ -18,5 +18,7 @@ export function humanHandFrameBones(
   digital: boolean,
 ): readonly AutoMovieHumanoidBone[] {
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  return digital ? requiredBones(hand, region(body, side, surface).bone) : [hand];
+  return digital
+    ? requiredBones(hand, region(body, side, surface).bone)
+    : [hand];
 }

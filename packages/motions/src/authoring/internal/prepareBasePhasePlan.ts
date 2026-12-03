@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanPreparedPart,
+} from "@automovie/interface";
+
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import type { IBasePhaseKey } from "./IBasePhaseKey";

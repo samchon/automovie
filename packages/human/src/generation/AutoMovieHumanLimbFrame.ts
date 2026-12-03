@@ -125,11 +125,7 @@ export namespace AutoMovieHumanLimbFrame {
       return lo.map((v: number, i: number): number => (hi[i]! - v) / span);
     }
     function flat(f: IAutoMovieLoftSectionFrame): number[] {
-      return [
-      ...f.origin,
-      ...f.u,
-      ...f.v,
-    ];
+      return [...f.origin, ...f.u, ...f.v];
     }
     const d: number[] = slope(flat(before.frame), flat(after.frame));
     return {

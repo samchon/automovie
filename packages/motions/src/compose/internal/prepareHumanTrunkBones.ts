@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
@@ -5,11 +6,10 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanTrunkBonesInput } from "./IHumanTrunkBonesInput";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The trunk and head of a posture placed in the world without solving its

@@ -1,5 +1,13 @@
-import { AutoMovieEngineKinematics, AutoMovieEnginePhysicalInertiaTensor } from "@automovie/engine";
-import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysicalInertiaTensor,
+} from "@automovie/engine";
+import type {
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";

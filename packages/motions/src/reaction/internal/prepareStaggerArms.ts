@@ -8,13 +8,13 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import {
   prepareHumanArmJointCarry,
 } from "../../compose/internal/prepareHumanArmJointCarry";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecover } from "./staggerRecover";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * A stagger's arms: both abduct from the entry's angles as balance reactions,
@@ -57,12 +57,8 @@ export function prepareStaggerArms(
   const carry: ReturnType<typeof prepareHumanArmJointCarry> =
     prepareHumanArmJointCarry(body);
   function raised(t: number): number {
-    const rise: number = share(
-      Math.min(1, Math.max(0, (t - onset) / rising)),
-    );
-    const fall: number = share(
-      Math.min(1, Math.max(0, (t - end) / lowering)),
-    );
+    const rise: number = share(Math.min(1, Math.max(0, (t - onset) / rising)));
+    const fall: number = share(Math.min(1, Math.max(0, (t - end) / lowering)));
     return staggerBounds.ABDUCTION * Math.max(0, rise - fall);
   }
   return (

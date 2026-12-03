@@ -7,8 +7,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -25,21 +25,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
+import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
+import type { IHumanArmJointTrajectoryInput } from "../../compose/internal/IHumanArmJointTrajectoryInput";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/prepareHumanArmJointTrajectoryCarrier";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { prepareHandGoals } from "../../everyday/internal/prepareHandGoals";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
-import type { IHumanArmJointTrajectoryInput } from "../../compose/internal/IHumanArmJointTrajectoryInput";
-import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
-import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/prepareHumanArmJointTrajectoryCarrier";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * A relay baton pass, one role of it, performed over a run (`AutoMovieMotionHumanChain.over`):
@@ -152,8 +152,12 @@ export namespace relayPass {
         });
     }
     const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-    const upperArm: AutoMovieHumanoidBone = side === "left" ? "leftUpperArm" : "rightUpperArm";
-    const hand: "leftHand" | "rightHand" = side === "left" ? "leftHand" : "rightHand";
+    const upperArm: AutoMovieHumanoidBone = side === "left"
+      ? "leftUpperArm"
+      : "rightUpperArm";
+    const hand: "leftHand" | "rightHand" = side === "left"
+      ? "leftHand"
+      : "rightHand";
     const shoulderBones: readonly AutoMovieHumanoidBone[] = [upperArm];
     const palmBones: readonly AutoMovieHumanoidBone[] = [hand];
 
@@ -237,7 +241,9 @@ export namespace relayPass {
     const rotationOf: ReturnType<typeof HumanHand.prepareRotation> =
       HumanHand.prepareRotation(side);
     function preparePartnerPalm(): (t: number) => IAutoMovieVector3 {
-      const partner: IAutoMovieMotionHumanPerformerReader = context.performer(p.partner);
+      const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
+        p.partner,
+      );
       const point = HumanHand.preparePoint(partner.body, side, "palm", "flat");
       const bones = partner.prepareBones(palmBones);
       return (t: number): IAutoMovieVector3 =>
@@ -246,50 +252,50 @@ export namespace relayPass {
     type Goal = (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieMotionHumanArmTarget.ISided;
     function prepareGoal(palmAt: (t: number) => IAutoMovieVector3): Goal {
       return (posture, t) => {
-      const frame: IHumanFramePrepared = prepareHumanFrame({
-        origin: { x: 0, y: 0, z: 0 },
-        yaw: posture.yaw,
-      });
-      function dir(x: number, y: number, z: number): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.normalize(frame.direction({ x, y, z }));
-      }
-      const shoulder: IAutoMovieVector3 =
+        const frame: IHumanFramePrepared = prepareHumanFrame({
+          origin: { x: 0, y: 0, z: 0 },
+          yaw: posture.yaw,
+        });
+        function dir(x: number, y: number, z: number): IAutoMovieVector3 {
+          return AutoMovieEngineVector3.normalize(frame.direction({ x, y, z }));
+        }
+        const shoulder: IAutoMovieVector3 =
         trunkOf(posture)[shoulderIndex]!.worldPosition;
-      if (p.role === "outgoing") {
+        if (p.role === "outgoing") {
+          const rotation: IAutoMovieQuaternion = rotationOf({
+            fingers: dir(0, -0.96, -0.29),
+            palm: dir(0, 0.29, -0.96),
+          });
+          return {
+            side,
+            surface: "wrist",
+            shape: "flat",
+            point: AutoMovieEngineVector3.add(
+              shoulder,
+              frame.direction({
+                x: 0,
+                y: -BACK.down * arm,
+                z: -BACK.back * arm,
+              }),
+            ),
+            rotation,
+            bend: AutoMovieEngineVector3.add(
+              shoulder,
+              frame.direction({
+                x: sign * 0.3 * body.measure.upperArm,
+                y: -0.5 * body.measure.upperArm,
+                z: 0,
+              }),
+            ),
+          };
+        }
+      // The incoming hand pushes the baton forward into the palm ahead.
+        const palm: IAutoMovieVector3 = palmAt(t);
         const rotation: IAutoMovieQuaternion = rotationOf({
-          fingers: dir(0, -0.96, -0.29),
-          palm: dir(0, 0.29, -0.96),
+          fingers: dir(0, 0, 1),
+          palm: dir(-sign, 0, 0),
         });
         return {
-          side,
-          surface: "wrist",
-          shape: "flat",
-          point: AutoMovieEngineVector3.add(
-            shoulder,
-            frame.direction({
-              x: 0,
-              y: -BACK.down * arm,
-              z: -BACK.back * arm,
-            }),
-          ),
-          rotation,
-          bend: AutoMovieEngineVector3.add(
-            shoulder,
-            frame.direction({
-              x: sign * 0.3 * body.measure.upperArm,
-              y: -0.5 * body.measure.upperArm,
-              z: 0,
-            }),
-          ),
-        };
-      }
-      // The incoming hand pushes the baton forward into the palm ahead.
-      const palm: IAutoMovieVector3 = palmAt(t);
-      const rotation: IAutoMovieQuaternion = rotationOf({
-        fingers: dir(0, 0, 1),
-        palm: dir(-sign, 0, 0),
-      });
-      return {
         side,
         surface: "wrist",
         shape: "fist",
@@ -368,7 +374,11 @@ export namespace relayPass {
       goal: Goal,
     ): (...args: Parameters<IAutoMovieMotionHumanActionPlan.Read>) => IReached {
       return (t, projection, evaluation) => {
-        const posture: IAutoMovieMotionHumanPosture = readBase(t, projection, evaluation);
+        const posture: IAutoMovieMotionHumanPosture = readBase(
+          t,
+          projection,
+          evaluation,
+        );
         const w: number = weight(t);
         if (w <= 0) return { weight: w, posture };
         const reaching: IAutoMovieMotionHumanPosture = goalsOf(posture, [

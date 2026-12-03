@@ -5,8 +5,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
 import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
+import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
 
 /*
  * Read the socket in world metres at a film second. A receiver that publishes

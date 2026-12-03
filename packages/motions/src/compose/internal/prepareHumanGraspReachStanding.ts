@@ -1,13 +1,14 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 
 /*
  * Where another person's arm is predicted from and how a grip turns about its

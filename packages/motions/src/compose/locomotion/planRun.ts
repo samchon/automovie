@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanRun,
 } from "@automovie/interface";
+
 import { planHumanGait } from "./planHumanGait";
 import { runGait } from "./runGait";
 
@@ -20,5 +21,7 @@ import { runGait } from "./runGait";
 export function planRun(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
-  return planHumanGait(context, { gait: runGait(context.params.pace ?? "run") });
+  return planHumanGait(context, {
+    gait: runGait(context.params.pace ?? "run"),
+  });
 }

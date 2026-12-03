@@ -5,9 +5,9 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
 import type { IHumanMaterialContactInterval } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactInterval";
 import { prepareHumanMaterialContactIntervals } from "../../../../../packages/motions/src/posture/internal/prepareHumanMaterialContactIntervals";
+import { nclose } from "../../internal/nclose";
 
 /**
  * Check independent floor crossing intervals for tilted soles.
@@ -24,7 +24,11 @@ import { prepareHumanMaterialContactIntervals } from "../../../../../packages/mo
  * @evidence contracts/development/testing.md#independent-expectations The roots of the lower gap `(t - 0.5) ** 2 - 0.01` give the expected interval.
  */
 export function test_motions_carrier_seesaw_foot_support(): void {
-  const aboutDepth = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  const aboutDepth = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 0,
+    z: 1,
+  });
   const gap =
     (side: -1 | 1, roll: number) =>
     (seconds: number): number => {

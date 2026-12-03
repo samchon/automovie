@@ -287,9 +287,7 @@ function loft(
     ),
     front: {
       positive: outline((row): number => (side === 1 ? row.lower : row.upper)),
-      negative: outline((row): number =>
-        side === 1 ? -row.upper : -row.lower,
-      ),
+      negative: outline((row): number => side === 1 ? -row.upper : -row.lower),
     },
     side: {
       positive: outline((row): number => row.lateral),

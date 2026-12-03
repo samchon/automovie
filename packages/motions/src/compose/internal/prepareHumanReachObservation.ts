@@ -13,8 +13,8 @@ export function prepareHumanReachObservation(
 ): IAutoMovieMotionHumanActionContext {
   const time: number = context.offset;
   const prop: IAutoMovieMotionHumanPropReader = context.prop(entity);
-  const frame: () => IAutoMovieRigidTransform = prepareFirstHumanBinding(
-    () => prop.frame(time),
+  const frame: () => IAutoMovieRigidTransform = prepareFirstHumanBinding(() =>
+    prop.frame(time),
   );
   const prepareSite: IAutoMovieMotionHumanPropReader["prepareSite"] =
     prop.prepareSite?.bind(prop);

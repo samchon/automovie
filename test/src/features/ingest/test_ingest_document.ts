@@ -1,49 +1,13 @@
 import { AutoMovieIngestDocument } from "@automovie/ingest";
 import {
-  type IAutoMovieIngestResult,
   IAutoMovieNode,
+  type IAutoMovieIngestResult,
 } from "@automovie/interface";
 import { Document } from "@gltf-transform/core";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose, throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
-
-function byName(nodes: IAutoMovieNode[], name: string): IAutoMovieNode {
-  const n: IAutoMovieNode | undefined = nodes.find(
-    (x: IAutoMovieNode): boolean => x.name === name,
-  );
-  if (n === undefined) throw new Error(`node "${name}" missing`);
-  return n;
-}
-
-function makeAnimatedDoc(): {
-  doc: Document;
-  node: import("@gltf-transform/core").Node;
-  time: import("@gltf-transform/core").Accessor;
-  values: import("@gltf-transform/core").Accessor;
-  sampler: import("@gltf-transform/core").AnimationSampler;
-  channel: import("@gltf-transform/core").AnimationChannel;
-} {
-  const doc: Document = new Document();
-  const node: import("@gltf-transform/core").Node = doc.createNode("target");
-  doc.createScene().addChild(node);
-  const time: import("@gltf-transform/core").Accessor = doc
-    .createAccessor()
-    .setType("SCALAR")
-    .setArray(new Float32Array([0, 1]));
-  const values: import("@gltf-transform/core").Accessor = doc
-    .createAccessor()
-    .setType("VEC3")
-    .setArray(new Float32Array([0, 0, 0, 1, 1, 1]));
-  const sampler: import("@gltf-transform/core").AnimationSampler =
-    doc.createAnimationSampler();
-  const channel: import("@gltf-transform/core").AnimationChannel = doc
-    .createAnimationChannel()
-    .setTargetPath("translation");
-  doc.createAnimation("bad").addSampler(sampler).addChannel(channel);
-  return { doc, node, time, values, sampler, channel };
-}
 
 /**
  * Ingest a hand-built glTF {@link Document} into the core node graph and clips,
@@ -555,4 +519,40 @@ export function test_ingest_document(): void {
       [0, 0, 0, 1, 0, 1, 0, 0],
     ),
   );
+}
+
+function byName(nodes: IAutoMovieNode[], name: string): IAutoMovieNode {
+  const n: IAutoMovieNode | undefined = nodes.find(
+    (x: IAutoMovieNode): boolean => x.name === name,
+  );
+  if (n === undefined) throw new Error(`node "${name}" missing`);
+  return n;
+}
+
+function makeAnimatedDoc(): {
+  doc: Document;
+  node: import("@gltf-transform/core").Node;
+  time: import("@gltf-transform/core").Accessor;
+  values: import("@gltf-transform/core").Accessor;
+  sampler: import("@gltf-transform/core").AnimationSampler;
+  channel: import("@gltf-transform/core").AnimationChannel;
+} {
+  const doc: Document = new Document();
+  const node: import("@gltf-transform/core").Node = doc.createNode("target");
+  doc.createScene().addChild(node);
+  const time: import("@gltf-transform/core").Accessor = doc
+    .createAccessor()
+    .setType("SCALAR")
+    .setArray(new Float32Array([0, 1]));
+  const values: import("@gltf-transform/core").Accessor = doc
+    .createAccessor()
+    .setType("VEC3")
+    .setArray(new Float32Array([0, 0, 0, 1, 1, 1]));
+  const sampler: import("@gltf-transform/core").AnimationSampler =
+    doc.createAnimationSampler();
+  const channel: import("@gltf-transform/core").AnimationChannel = doc
+    .createAnimationChannel()
+    .setTargetPath("translation");
+  doc.createAnimation("bad").addSampler(sampler).addChannel(channel);
+  return { doc, node, time, values, sampler, channel };
 }

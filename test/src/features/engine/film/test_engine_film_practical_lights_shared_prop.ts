@@ -2,8 +2,8 @@ import { AutoMovieEngineShot } from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieModel,
-  IAutoMoviePerformedShot,
   IAutoMoviePerformShotProps,
+  IAutoMoviePerformedShot,
   IAutoMoviePointLight,
   IAutoMoviePracticalLightBinding,
   IAutoMovieTrack,
@@ -165,10 +165,11 @@ export function test_engine_film_practical_lights_shared_prop(): void {
     singleReads,
   );
   const clips: IAutoMovieClip[] = pair.shot.lightMotions ?? [];
-  TestValidator.equals("light order", clips.map(({ id }) => id), [
-    first.id,
-    second.id,
-  ]);
+  TestValidator.equals(
+    "light order",
+    clips.map(({ id }) => id),
+    [first.id, second.id],
+  );
   const nearTrack: IAutoMovieTrack = clips[0]!.tracks[0]!;
   const farTrack: IAutoMovieTrack = clips[1]!.tracks[0]!;
   TestValidator.equals("near light's times", nearTrack.times, [0, 0.5, 1]);

@@ -21,11 +21,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * The ground plant after a dismount. At touchdown a leg acquires its own
@@ -76,10 +76,16 @@ export function prepareMountOffFloor(
   const footIndex: number = AutoMovieEngineBoneIndex[foot];
   const resolve = prepareResolveHumanPosture(body);
   const readSeed = prepareReadHumanLimbSeed(body, limb);
-  const jointsBetween = bones.map((bone) => prepareBlendHumanJointBetween(body, bone));
+  const jointsBetween = bones.map((bone) =>
+    prepareBlendHumanJointBetween(body, bone),
+  );
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   const times: readonly number[] =
-    AutoMovieEngineMotionSampling.prepareWindowSampleTimes(start, end, 1 / step);
+    AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+      start,
+      end,
+      1 / step,
+    );
   const knots: IKnot[] = [];
   for (const t of times) {
     const at: IAutoMovieMotionHumanPosture = posture(t);
@@ -98,21 +104,24 @@ export function prepareMountOffFloor(
               AutoMovieEngineQuaternion.rotateVector(asked.rotation!, contact),
             ),
           }),
-        }, { near: previous === null
-          ? undefined
-          : left
-            ? {
-                leftLeg: {
-                  ...previous,
-                  tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        },
+        {
+          near: previous === null
+            ? undefined
+            : left
+              ? {
+                  leftLeg: {
+                    ...previous,
+                    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                  },
+                }
+              : {
+                  rightLeg: {
+                    ...previous,
+                    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                  },
                 },
-              }
-            : {
-                rightLeg: {
-                  ...previous,
-                  tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-                },
-              } },
+        },
       );
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const joint of placed.pose.joints)

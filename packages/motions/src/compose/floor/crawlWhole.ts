@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
@@ -69,7 +70,9 @@ function prepareDescent(
   window: IAutoMovieMotionHumanBalance.Window,
   crawl: crawlWhole.IPrepared["crawling"],
 ): IAutoMovieMotionHumanPrimitive["write"] {
-  const weight = HumanPhysics.prepareWeightAt(window?.by === "hips" ? window : null);
+  const weight = HumanPhysics.prepareWeightAt(
+    window?.by === "hips" ? window : null,
+  );
   return (posture, t): IAutoMovieMotionHumanPosture =>
     t < downAt ? down.write(posture, t, weight(t)) : crawl(posture, t);
 }

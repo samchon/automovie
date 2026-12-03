@@ -5,9 +5,9 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 
-import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
 import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwingProps } from "./IHumanForceExchangeSwingProps";
+import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
 
 /*
  * A throw's swing over the fulcrum, `I φ'' = M g r sin φ + τ` with `I = I_c

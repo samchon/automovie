@@ -19,12 +19,6 @@ const LEGACY_KEYS: readonly string[] = [
   "traits",
 ];
 
-function keysOf(value: object): string[] {
-  return Object.keys(value).sort((left: string, right: string): number =>
-    left < right ? -1 : left > right ? 1 : 0,
-  );
-}
-
 /**
  * Legacy omission and each enhanced feature preserve their admitted output
  * shape; explicit members select the declared prototype and refuse an
@@ -194,5 +188,11 @@ export function test_engine_instance_slot_variation(): void {
       ],
     ]),
     { named: true, missing: true },
+  );
+}
+
+function keysOf(value: object): string[] {
+  return Object.keys(value).sort((left: string, right: string): number =>
+    left < right ? -1 : left > right ? 1 : 0,
   );
 }

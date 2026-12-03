@@ -97,7 +97,11 @@ export function test_motions_posture_arm_planner_place_over_head_ribbon(): void 
       bases: clock.map((t) => ({
         ...base,
         others: [
-          { bone: "head", pose: { position: head(t), rotation }, shapes: [shape] },
+          {
+            bone: "head",
+            pose: { position: head(t), rotation },
+            shapes: [shape],
+          },
         ],
       })),
       arms: sides.map((side, a) => ({
@@ -127,7 +131,10 @@ export function test_motions_posture_arm_planner_place_over_head_ribbon(): void 
   );
 
   const corrected = HumanArmTrajectoryLaid.readmit(refused, held);
-  TestValidator.predicate("the corrected ribbon is admitted", corrected.admitted);
+  TestValidator.predicate(
+    "the corrected ribbon is admitted",
+    corrected.admitted,
+  );
   arms.forEach((arm, a) => {
     TestValidator.predicate(
       `${sides[a]} pad meets each authored cue`,

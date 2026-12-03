@@ -1,8 +1,8 @@
 import {
+  IAutoMovieGeometryResult,
   type IAutoMovieFilmTime,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryFilmTime,
-  IAutoMovieGeometryResult,
 } from "@automovie/interface";
 
 /*

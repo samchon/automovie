@@ -3,8 +3,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import {
-  type AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanVerdicts,
+  type AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -32,9 +32,10 @@ export function sdkAssertTake(
 ): void {
   const seconds: number[] = [];
   for (let i: number = 0; i / 30 <= take.end; ++i) seconds.push(i / 30);
-  const subjects = take.performers.map(
-    ({ subject }) => ({ subject, poseAt: take.pose(subject) }),
-  );
+  const subjects = take.performers.map(({ subject }) => ({
+    subject,
+    poseAt: take.pose(subject),
+  }));
   const read = (order: readonly number[]): Map<string, string> => {
     const poses: Map<string, string> = new Map();
     for (const t of order)

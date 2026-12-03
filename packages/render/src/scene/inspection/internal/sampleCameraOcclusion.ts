@@ -3,7 +3,6 @@ import {
   Box3,
   Camera,
   Frustum,
-  type Intersection,
   LessEqualDepth,
   Material,
   Matrix4,
@@ -20,6 +19,7 @@ import {
   Vector3,
   Vector4,
   WebGLCoordinateSystem,
+  type Intersection,
 } from "three";
 
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";

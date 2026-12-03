@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanFrame as Frame,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanFrame as Frame,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -43,7 +43,9 @@ const TOLERANCE: number = AutoMovieEngineFilmTolerance.REFINEMENT;
  * @evidence contracts/development/testing.md#independent-expectations A box collider gives the pelvis-local seat points by its extents, and independent link and carry reads fix the chest axes and grip midpoint.
  */
 export async function test_motions_authoring_frame_place_carry(): Promise<void> {
-  const fixture: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const fixture: IAutoMovieMotionHumanBody = await humanFixtureBody(
+    "m-average",
+  );
   const body: IAutoMovieMotionHumanBody = {
     ...fixture,
     colliders: {
@@ -54,16 +56,18 @@ export async function test_motions_authoring_frame_place_carry(): Promise<void> 
           bone: "hips",
           offset: { x: 0, y: 0.03, z: -0.02 },
           rotation: AutoMovieEngineQuaternion.identity(),
-          shapes: [{
-            id: "pelvis",
-            material: "skin",
-            kind: "box",
-            halfExtents: { x: 0.16, y: 0.09, z: 0.1 },
-            transform: {
-              position: ZERO,
-              rotation: AutoMovieEngineQuaternion.identity(),
+          shapes: [
+            {
+              id: "pelvis",
+              material: "skin",
+              kind: "box",
+              halfExtents: { x: 0.16, y: 0.09, z: 0.1 },
+              transform: {
+                position: ZERO,
+                rotation: AutoMovieEngineQuaternion.identity(),
+              },
             },
-          }],
+          ],
         },
       ],
     },
@@ -121,8 +125,12 @@ export async function test_motions_authoring_frame_place_carry(): Promise<void> 
   const hips = read({ type: "link", link: "hips" });
   const chest = read({ type: "link", link: "chest" });
   const box = read({ type: "place", name: "boxCarry" });
-  const seats = SIDES.map((side) => read({ type: "place", name: "hipSeat", side }));
-  const grips = SIDES.map((side) => read({ type: "place", name: "carry", side }));
+  const seats = SIDES.map((side) =>
+    read({ type: "place", name: "hipSeat", side }),
+  );
+  const grips = SIDES.map((side) =>
+    read({ type: "place", name: "carry", side }),
+  );
   TestValidator.predicate(
     "the carrier turns the displayed chest",
     !qclose(chest(0.75).rotation, chest(0).rotation),
@@ -132,11 +140,13 @@ export async function test_motions_authoring_frame_place_carry(): Promise<void> 
     const trunk: IAutoMovieRigidTransform = chest(t);
     for (const [i, side] of SIDES.entries()) {
       const seat: IAutoMovieRigidTransform = seats[i]!(t);
-      const expected: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(pelvis)({
-        x: side === "left" ? 0.16 : -0.16,
-        y: 0.12,
-        z: -0.02,
-      });
+      const expected: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(pelvis)(
+        {
+          x: side === "left" ? 0.16 : -0.16,
+          y: 0.12,
+          z: -0.02,
+        },
+      );
       TestValidator.predicate(
         `${side} pelvis surface at ${t}`,
         vclose(seat.position, expected, TOLERANCE) &&
@@ -160,7 +170,10 @@ export async function test_motions_authoring_frame_place_carry(): Promise<void> 
   const invalid: readonly (readonly [IAutoMovieMotionFrameTarget, string])[] = [
     [{ type: "place", name: "hipSeat" }, "target.side"],
     [{ type: "place", name: "boxCarry", side: "left" }, "target.side"],
-    [{ type: "place", name: "hipSeat", side: "right", limb: "leg" }, "target.limb"],
+    [
+      { type: "place", name: "hipSeat", side: "right", limb: "leg" },
+      "target.limb",
+    ],
     [{ type: "place", name: "boxCarry", limb: "leg" }, "target.limb"],
   ];
   for (const [target, axis] of invalid)

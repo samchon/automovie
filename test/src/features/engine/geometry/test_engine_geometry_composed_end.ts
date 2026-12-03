@@ -5,8 +5,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-type V3 = [number, number, number];
-
 /**
  * `AutoMovieEngineConstructionComposedEnd.create` composes an end from its
  * children's sections: the forks lie at the sections' crossings, each child
@@ -368,3 +366,5 @@ export function test_engine_geometry_composed_end(): void {
       Math.abs(distance(point) - distanceExpected) <= 1e-9,
     );
 }
+
+type V3 = [number, number, number];

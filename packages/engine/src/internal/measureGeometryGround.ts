@@ -1,7 +1,7 @@
 import {
+  IAutoMovieGeometryResult,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryGround,
-  IAutoMovieGeometryResult,
   type IAutoMovieReadGeometryGround,
 } from "@automovie/interface";
 

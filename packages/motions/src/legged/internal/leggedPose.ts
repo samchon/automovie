@@ -244,14 +244,12 @@ export namespace leggedPose {
             sum + AutoMovieEngineVector3.length(link.rest.position),
           0,
         );
-      const range: IAutoMovieMotionStride.IRange | undefined = leggedRange(
-        {
-          joint: rest.links[effector.chain[0]!].position,
-          tip: rest.links[effector.chain[n - 1]!].position,
-          sole,
-          reach: SOFTEN * length,
-        },
-      );
+      const range: IAutoMovieMotionStride.IRange | undefined = leggedRange({
+        joint: rest.links[effector.chain[0]!].position,
+        tip: rest.links[effector.chain[n - 1]!].position,
+        sole,
+        reach: SOFTEN * length,
+      });
       const placed:
         | IAutoMovieMotionStride.ISuccess
         | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
@@ -483,8 +481,8 @@ export namespace leggedPose {
     > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const base: IAutoMovieQuaternion[][] = limbs.map(
       (limb: ILimb<Link>): IAutoMovieQuaternion[] =>
-        limb.chain.map(
-          (): IAutoMovieQuaternion => AutoMovieEngineQuaternion.identity(),
+        limb.chain.map((): IAutoMovieQuaternion =>
+          AutoMovieEngineQuaternion.identity(),
         ),
     );
     // Include explicitly cued gaits that lie outside the table's speed order.
@@ -609,7 +607,9 @@ export namespace leggedPose {
     function carriedFrames(
       pose: IAutoMovieMotionPose<Link>,
     ): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> {
-      return carriedAt === undefined ? prepared.pose(pose).links : carriedAt(pose);
+      return carriedAt === undefined
+        ? prepared.pose(pose).links
+        : carriedAt(pose);
     }
 
     // The body at a second without its limbs and tail posed: its root, its

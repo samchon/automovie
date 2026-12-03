@@ -18,16 +18,16 @@ import type {
 import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import type { IHumanAuditModelFrame } from "../../posture/internal/IHumanAuditModelFrame";
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
+import { prepareHumanAuditModelFrame } from "../../posture/internal/prepareHumanAuditModelFrame";
+import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { EmbraceFromBehindSolveData } from "./EmbraceFromBehindSolveData";
 import { kiss } from "./kiss";
 import { prepareKissPose } from "./prepareKissPose";
-import type { IHumanAuditModelFrame } from "../../posture/internal/IHumanAuditModelFrame";
-import { prepareHumanAuditModelFrame } from "../../posture/internal/prepareHumanAuditModelFrame";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
 
 const flexNeck = prepareHumanHeadShare(0);
 const tiltNeck = prepareHumanHeadShare(1);

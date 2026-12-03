@@ -16,7 +16,10 @@ import { TestValidator } from "@nestia/e2e";
 export function test_recovery_internal_dot(): void {
   TestValidator.equals(
     "products",
-    [AutoMovieRecoveryGeometry.dot([1, 2, 3], [4, 5, 6]), AutoMovieRecoveryGeometry.dot([1, 0, 0], [0, 0, 1])],
+    [
+      AutoMovieRecoveryGeometry.dot([1, 2, 3], [4, 5, 6]),
+      AutoMovieRecoveryGeometry.dot([1, 0, 0], [0, 0, 1]),
+    ],
     [32, 0],
   );
 }

@@ -187,15 +187,27 @@ export namespace AutoMovieMotionHumanExchange {
       AutoMovieMotionHumanMeeting.share(context, {
         kind: "handshake",
         roles: [
-          { name: "initiator", subject: offers ? context.subject : partner, side },
-          { name: "responder", subject: offers ? partner : context.subject, side },
+          {
+            name: "initiator",
+            subject: offers ? context.subject : partner,
+            side,
+          },
+          {
+            name: "responder",
+            subject: offers ? partner : context.subject,
+            side,
+          },
         ],
       });
     const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "ready" | "relax" | "end"> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
           { name: "approach", length: meeting.time, fixed: true, event: false },
-          { name: "ready", length: AutoMovieMotionHumanMeeting.dwell(meeting), fixed: true },
+          {
+            name: "ready",
+            length: AutoMovieMotionHumanMeeting.dwell(meeting),
+            fixed: true,
+          },
           { name: "relax", length: meeting.time, fixed: true },
         ],
       });
@@ -203,15 +215,20 @@ export namespace AutoMovieMotionHumanExchange {
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       family: "handshake",
       phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases, ...(offers ? { releaseArm: side } : {}) }),
+      base: AutoMovieMotionHumanBase.entered(context, {
+        phases,
+        ...(offers ? { releaseArm: side } : {}),
+      }),
       parts: offers
-        ? [AutoMovieMotionHumanReach.openPalmReturn(context, {
-            side,
-            phases,
-            time: "ready",
-            holdEnd: "relax",
-            frame: meeting.frames.initiator!,
-          })]
+        ? [
+            AutoMovieMotionHumanReach.openPalmReturn(context, {
+              side,
+              phases,
+              time: "ready",
+              holdEnd: "relax",
+              frame: meeting.frames.initiator!,
+            }),
+          ]
         : [],
       interrupts: HANDSHAKE_CUTS,
     });
@@ -228,14 +245,24 @@ function retainedPhases(
   outcome: AutoMovieMotionHumanExchange.RetainedOutcome,
   names: Readonly<Partial<Record<"contact" | "release", RetainedCue>>>,
 ): IAutoMovieMotionHumanPhases<RetainedInstant> {
-  return AutoMovieMotionHumanPhases.sequence<"approach" | "contact" | "release", RetainedCue>(context, {
-    phases: [
-      { name: "approach", length: meeting.time, fixed: true, event: false },
-      { name: "contact", length: outcome === "withdraw" ? 0 : AutoMovieMotionHumanMeeting.dwell(meeting), fixed: true, event: false },
-      { name: "release", length: meeting.time, fixed: true, event: false },
-    ],
-    names,
-  });
+  return AutoMovieMotionHumanPhases.sequence<"approach" | "contact" | "release", RetainedCue>(
+    context,
+    {
+      phases: [
+        { name: "approach", length: meeting.time, fixed: true, event: false },
+        {
+          name: "contact",
+          length: outcome === "withdraw"
+            ? 0
+            : AutoMovieMotionHumanMeeting.dwell(meeting),
+          fixed: true,
+          event: false,
+        },
+        { name: "release", length: meeting.time, fixed: true, event: false },
+      ],
+      names,
+    },
+  );
 }
 
 /** Validate the named free grip and resolve both roles' waist-height meeting. */
@@ -265,8 +292,18 @@ function retainedMeeting(
 const RETAINED_OFFER_CUTS: IAutoMovieMotionHumanPreparedCuts =
   AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "stand", window: { start: "offerEnd", end: 1 }, blend: "deliberate", keep: ["grip"] },
-      { target: "walk", window: { start: "offerEnd", end: 1 }, blend: "deliberate", keep: ["grip"] },
+      {
+        target: "stand",
+        window: { start: "offerEnd", end: 1 },
+        blend: "deliberate",
+        keep: ["grip"],
+      },
+      {
+        target: "walk",
+        window: { start: "offerEnd", end: 1 },
+        blend: "deliberate",
+        keep: ["grip"],
+      },
     ],
   });
 
@@ -283,8 +320,20 @@ const EMPTY_HAND_CUTS: IAutoMovieMotionHumanPreparedCuts =
 const HANDSHAKE_CUTS: IAutoMovieMotionHumanPreparedCuts =
   AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "stand", window: { start: 0, end: "ready" }, blend: "deliberate" },
-      { target: "stand", window: { start: "relax", end: 1 }, blend: "deliberate" },
-      { target: "walk", window: { start: "relax", end: 1 }, blend: "deliberate" },
+      {
+        target: "stand",
+        window: { start: 0, end: "ready" },
+        blend: "deliberate",
+      },
+      {
+        target: "stand",
+        window: { start: "relax", end: 1 },
+        blend: "deliberate",
+      },
+      {
+        target: "walk",
+        window: { start: "relax", end: 1 },
+        blend: "deliberate",
+      },
     ],
   });

@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieJointPose,
 } from "@automovie/interface";
 
 /*

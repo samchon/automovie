@@ -213,10 +213,12 @@ export function test_engine_steer_crowd_contact_forces(): void {
     nclose(switched.at(solo.end).velocity.x, expected, 1e-7),
   );
 
-  const ignored: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
-    ...pair,
-    panic: { ...body, speed: 1.2, start: pair.end },
-  });
+  const ignored: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer(
+    {
+      ...pair,
+      panic: { ...body, speed: 1.2, start: pair.end },
+    },
+  );
   for (const i of [0, 1])
     for (const t of [pair.start, step / 2, pair.end])
       TestValidator.predicate(

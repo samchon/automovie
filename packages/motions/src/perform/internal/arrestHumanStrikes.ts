@@ -4,21 +4,37 @@ import {
   AutoMovieEngineMath,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedWeapon, IAutoMovieMotionHumanSegment, IAutoMovieMotionWeaponContact, IAutoMoviePlantChain, IAutoMovieResolveContactEvents, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedWeapon,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionWeaponContact,
+  IAutoMoviePlantChain,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 import {
   prepareHumanColliderDistanceBody,
 } from "../../posture/internal/prepareHumanColliderDistanceBody";
-import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
+import { haltHumanMotion } from "./haltHumanMotion";
 import { humanMotionChannels } from "./humanMotionChannels";
 import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
 import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
-import { haltHumanMotion } from "./haltHumanMotion";
 
 /*
  * Where each striking limb first meets another body, and its arrest there as

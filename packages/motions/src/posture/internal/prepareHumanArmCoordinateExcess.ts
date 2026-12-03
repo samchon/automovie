@@ -19,21 +19,19 @@ export function prepareHumanArmCoordinateExcess(
   >,
   a: number,
 ): (v: readonly number[]) => IHumanArmViolation[] {
-  const boxed: readonly IBoxed[] = c.free[a]!.flatMap(
-    (d: number): IBoxed[] => {
-      const bound: [number, number] | null | undefined = c.bounds[a]![d];
-      return bound === null || bound === undefined
-        ? []
-        : [
-            {
-              coordinate: d,
-              least: bound[0],
-              greatest: bound[1],
-              what: `coordinate ${d} out of its range`,
-            },
-          ];
-    },
-  );
+  const boxed: readonly IBoxed[] = c.free[a]!.flatMap((d: number): IBoxed[] => {
+    const bound: [number, number] | null | undefined = c.bounds[a]![d];
+    return bound === null || bound === undefined
+      ? []
+      : [
+          {
+            coordinate: d,
+            least: bound[0],
+            greatest: bound[1],
+            what: `coordinate ${d} out of its range`,
+          },
+        ];
+  });
   const radius: number = humanArmSwingRadius(c, a);
   return (v: readonly number[]): IHumanArmViolation[] => [
     ...boxed.map(

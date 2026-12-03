@@ -73,7 +73,12 @@ export namespace swipeTouchscreenStroke {
    * Admit the authored contact seconds or use Jeong's measured duration.
    */
   export function duration(request?: number): number {
-    return AutoMovieMotionHumanRefusal.Bound.above("duration", request ?? SWIPE_SECONDS, 0, "s");
+    return AutoMovieMotionHumanRefusal.Bound.above(
+      "duration",
+      request ?? SWIPE_SECONDS,
+      0,
+      "s",
+    );
   }
 }
 

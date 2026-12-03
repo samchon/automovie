@@ -1,6 +1,6 @@
 import {
-  AutoMovieHumanSegmentFrame as F,
   AutoMovieHumanF1Frames,
+  AutoMovieHumanSegmentFrame as F,
   AutoMovieHumanF1Joints as J,
 } from "@automovie/human";
 import type {

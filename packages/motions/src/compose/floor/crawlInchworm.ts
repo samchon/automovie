@@ -12,17 +12,18 @@ import type {
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
-import { standQuietKey } from "../locomotion/standQuietKey";
-import { motionManner } from "../internal/motionManner";
-import { crawlChain } from "./crawlChain";
-import { prepareCrawlChain } from "./prepareCrawlChain";
-import { crawlFrame } from "./crawlFrame";
-import { crawlInchwormPose } from "./crawlInchwormPose";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { floorEntry } from "./floorEntry";
+
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { motionManner } from "../internal/motionManner";
+import { standQuietKey } from "../locomotion/standQuietKey";
+import { crawlChain } from "./crawlChain";
+import { crawlFrame } from "./crawlFrame";
+import { crawlInchwormPose } from "./crawlInchwormPose";
+import { floorEntry } from "./floorEntry";
+import { prepareCrawlChain } from "./prepareCrawlChain";
 
 /*
  * The inchworm, the crawl's `inchworm` kind: from standing the body folds until
@@ -130,7 +131,12 @@ export namespace crawlInchworm {
     };
     const forward: ReturnType<typeof humanFrameForward> =
       humanFrameForward(standing.yaw);
-    const chain: crawlChain.IChain = prepareCrawlChain(body, standing, frame, forward);
+    const chain: crawlChain.IChain = prepareCrawlChain(
+      body,
+      standing,
+      frame,
+      forward,
+    );
     const laid: ReturnType<typeof crawlFrame.prepareLaid> =
       crawlFrame.prepareLaid(body, forward);
     const posed: ReturnType<typeof crawlInchwormPose.prepare> =

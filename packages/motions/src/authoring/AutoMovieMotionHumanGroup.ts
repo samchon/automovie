@@ -16,10 +16,10 @@ import type {
 
 import { HumanCrowd } from "../ensemble/internal/HumanCrowd";
 import { HumanEnsemble } from "../ensemble/internal/HumanEnsemble";
+import { HumanEnsembleMembers } from "../ensemble/internal/HumanEnsembleMembers";
 import { HumanFormation } from "../ensemble/internal/HumanFormation";
 import { HumanManoeuvre } from "../ensemble/internal/HumanManoeuvre";
 import { humanQueueMarks } from "../ensemble/internal/humanQueueMarks";
-import { HumanEnsembleMembers } from "../ensemble/internal/HumanEnsembleMembers";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanCue } from "../perform/AutoMovieMotionHumanCue";
 

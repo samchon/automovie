@@ -23,7 +23,6 @@ interface RecoveryPrismEdge {
 export namespace recoveryPrismOracle {
   /** Saved source-free input accepted by the public reconstruction operation. */
   export type Input = IAutoMovieRecoveryTensorFamiliesInput;
-  type Curve = Input["loft"]["sections"][number]["loops"][number]["curve"];
   /**
    * Author one closed 3-mm square at millimetre station y and lateral offset x.
    * Four linear cubic spans retain the supplied name; the enclosing fixture
@@ -281,4 +280,5 @@ export namespace recoveryPrismOracle {
         ),
     );
   }
+  type Curve = Input["loft"]["sections"][number]["loops"][number]["curve"];
 }

@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
+
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
-import { prepareHumanPostureRawTranslated } from "./prepareHumanPostureRawTranslated";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import { prepareHumanPosturePreparationPlacedAt } from "./prepareHumanPosturePreparationPlacedAt";
+import { prepareHumanPostureRawTranslated } from "./prepareHumanPostureRawTranslated";
 
 /*
  * Translate the raw root and world demands by one world-metre displacement.

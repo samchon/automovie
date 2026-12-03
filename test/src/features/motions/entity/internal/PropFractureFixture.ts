@@ -24,16 +24,18 @@ export namespace PropFractureFixture {
       profile: null,
       rig: {
         id: "stage-block-rig",
-        bones: [{
-          bone: "body",
-          parent: null,
-          joint: { type: "fixed" },
-          rest: {
-            translation: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-            scale: { x: 1, y: 1, z: 1 },
+        bones: [
+          {
+            bone: "body",
+            parent: null,
+            joint: { type: "fixed" },
+            rest: {
+              translation: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              scale: { x: 1, y: 1, z: 1 },
+            },
           },
-        }],
+        ],
       },
       bodies: [],
       sites: [],

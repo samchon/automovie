@@ -21,7 +21,11 @@ export function walkWalking(froude: number): IAutoMovieMotionHumanWalkGait {
       Math.min(longest, 1.2 * Math.sqrt(Math.sqrt(fr))),
     swing: 0.8,
     lift: WALK_LIFT,
-    arms: { shoulder: WALK_SHOULDER, elbow: WALK_ELBOW, swing: WALK_ELBOW_SWING },
+    arms: {
+      shoulder: WALK_SHOULDER,
+      elbow: WALK_ELBOW,
+      swing: WALK_ELBOW_SWING,
+    },
     lean: WALK_LEAN,
   };
 }

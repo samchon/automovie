@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareStandKeys } from "./prepareStandKeys";
+
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import type { IStandFootprints } from "./IStandFootprints";
+import { prepareStandKeys } from "./prepareStandKeys";
 
 /*
  * The stand a climb starts from, read at both ends: its first instant is the
@@ -19,7 +20,10 @@ import type { IStandFootprints } from "./IStandFootprints";
 export function standFootprints<Params extends object>(
   context: IAutoMovieMotionHumanActionContext<Params>,
 ): IStandFootprints {
-  const stood: ReturnType<typeof prepareStandKeys> = prepareStandKeys(context, 1);
+  const stood: ReturnType<typeof prepareStandKeys> = prepareStandKeys(
+    context,
+    1,
+  );
   const standing: IAutoMovieMotionHumanPosture = stood.entry();
   const settled: IAutoMovieMotionHumanPosture = stood.settled();
   function placement(

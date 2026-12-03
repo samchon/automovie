@@ -1,8 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+} from "@automovie/interface";
 
 import { type IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
-import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
 import type { IHumanTraceLimits } from "./IHumanTraceLimits";
+import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
 
 /*
  * A traced path's layout, timing, pass size and contact windows, shared by

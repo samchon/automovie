@@ -1,8 +1,8 @@
 import {
   AutoMovieArchetypeEquineFord,
-  type AutoMovieArchetypeEquineFordPlan,
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeHorse,
+  type AutoMovieArchetypeEquineFordPlan,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieModelPart,

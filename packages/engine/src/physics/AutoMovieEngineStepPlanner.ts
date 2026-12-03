@@ -89,7 +89,7 @@ export class AutoMovieEngineStepPlanner implements IAutoMovieStepPlanner {
         )
       )
         throw new Error(`Invalid footfall limb ${limb.bone}`);
-      }
+    }
     this.bones = limbs.map(
       (limb: (typeof limbs)[number]): string => limb.bone,
     );

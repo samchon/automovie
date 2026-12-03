@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import {
   prepareExternalHumanFrame,
 } from "../../authoring/internal/prepareExternalHumanFrame";
@@ -21,8 +22,12 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
   contact: IAutoMovieMotionHumanBase.ISupportContact<Instant>,
   index: number,
 ): IHumanKeyedSupportContact {
-  const start: number = contact.start === undefined ? 0 : phases.time(contact.start);
-  const end: number = contact.end === undefined ? phases.end : phases.time(contact.end);
+  const start: number = contact.start === undefined
+    ? 0
+    : phases.time(contact.start);
+  const end: number = contact.end === undefined
+    ? phases.end
+    : phases.time(contact.end);
   const lift: number = contact.lift ?? 0.05;
   const axis: string = `contacts[${index}]`;
   if (!(start >= 0 && end > start && end <= phases.end))
@@ -43,7 +48,10 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
         : effector.point;
   if (contact.kind === "grip" && effector.type !== "hand")
     throw parameter(`${axis}.kind`, contact.kind, "only a hand can take a gripping support", "bear the body part or name the hand that grips");
-  const read: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(context, contact.target);
+  const read: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(
+    context,
+    contact.target,
+  );
   const fixed: boolean = contact.target.type === "world";
   const frames: Map<number, IAutoMovieRigidTransform> = new Map();
   return {
@@ -65,8 +73,13 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     },
     window: {
       part: shaped.part,
-      kind: contact.kind === "grip" ? "grip" : shaped.part === "seat" ? "seat"
-        : effector.type === "foot" ? "plant" : "bear",
+      kind: contact.kind === "grip"
+        ? "grip"
+        : shaped.part === "seat"
+          ? "seat"
+          : effector.type === "foot"
+            ? "plant"
+            : "bear",
       start: start / phases.end,
       end: end / phases.end,
       support: owner(context, contact.target),
@@ -89,13 +102,18 @@ function surface(
 ): ISurface {
   const { regions, sockets }: IAutoMovieHumanoidSurfaces.ISurfaces =
     context.body.surfaces;
-  const side: "Left" | "Right" = "side" in effector && effector.side === "right" ? "Right" : "Left";
+  const side: "Left" | "Right" = "side" in effector && effector.side === "right"
+    ? "Right"
+    : "Left";
   function named(region: AutoMovieHumanoidRegion, part: ISurface["part"]): ISurface {
     return { region, part, frame: regions[region] };
   }
   switch (effector.type) {
     case "foot":
-      return { part: `${effector.side}Foot`, frame: sockets[`${effector.point ?? "sole"}${side}`] };
+      return {
+        part: `${effector.side}Foot`,
+        frame: sockets[`${effector.point ?? "sole"}${side}`],
+      };
     case "hand": {
       const name = effector.surface ?? "palm";
       if (name === "grip" || name === "fist")
@@ -115,18 +133,36 @@ function surface(
     case "knee":
       return named(`knee${side}`, `${effector.side}LowerLeg`);
     case "pelvis":
-      return named(effector.point === "leftHip" ? "hipLeft" : effector.point === "rightHip" ? "hipRight" : "seat", "seat");
+      return named(
+        effector.point === "leftHip"
+          ? "hipLeft"
+          : effector.point === "rightHip"
+            ? "hipRight"
+            : "seat",
+        "seat",
+      );
     case "back":
       return named("upperBack", "back");
     case "chest":
       return named("sternum", "chest");
     case "head":
-      return named(effector.point === "back" ? "headBack" : effector.point ?? "forehead", "head");
+      return named(
+        effector.point === "back" ? "headBack" : (effector.point ?? "forehead"),
+        "head",
+      );
     case "region":
-      return named(effector.region, bodyPart(effector.region, regions[effector.region].bone));
+      return named(
+        effector.region,
+        bodyPart(effector.region, regions[effector.region].bone),
+      );
     case "held":
     case "worn":
-      throw parameter(`${axis}.effector`, effector.type, "this support needs an anatomical point on the body", "use the part carrying the prop or bear through the prop separately");
+      throw parameter(
+        `${axis}.effector`,
+        effector.type,
+        "this support needs an anatomical point on the body",
+        "use the part carrying the prop or bear through the prop separately",
+      );
   }
 }
 
@@ -155,14 +191,34 @@ function owner(
   try {
     context.performer(subject);
     return target.type === "site"
-      ? { kind: "person", subject, type: "region", region: target.site as AutoMovieHumanoidRegion }
-      : { kind: "person", subject, type: "bone", bone: target.type === "link" ? target.link as AutoMovieHumanoidBone : "hips" };
+      ? {
+          kind: "person",
+          subject,
+          type: "region",
+          region: target.site as AutoMovieHumanoidRegion,
+        }
+      : {
+          kind: "person",
+          subject,
+          type: "bone",
+          bone: target.type === "link"
+            ? target.link as AutoMovieHumanoidBone
+            : "hips",
+        };
   } catch (error: unknown) {
     if (!(error instanceof Error)) throw error;
-    return target.type === "site" ? { kind: "prop", subject, point: target.site } : { kind: "prop", subject };
+    return target.type === "site"
+      ? { kind: "prop", subject, point: target.site }
+      : { kind: "prop", subject };
   }
 }
 
 function parameter(axis: string, value: unknown, reason: string, fix: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({ kind: "parameter", axis, value, reason, fix });
+  return new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis,
+    value,
+    reason,
+    fix,
+  });
 }

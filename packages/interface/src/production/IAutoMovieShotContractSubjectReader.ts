@@ -3,8 +3,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieSceneNode } from "../scene/IAutoMovieSceneNode";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieCompiledFormation } from "./IAutoMovieCompiledFormation";
-import type { IAutoMovieShotSpatialSelector } from "./IAutoMovieShotSpatialSelector";
 import type { IAutoMovieShotPredicateJointAngle } from "./IAutoMovieShotPredicateJointAngle";
+import type { IAutoMovieShotSpatialSelector } from "./IAutoMovieShotSpatialSelector";
 import type { IAutoMovieSubjectBox } from "./IAutoMovieSubjectBox";
 
 /**

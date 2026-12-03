@@ -35,37 +35,6 @@ const HEIGHTS: Readonly<
 };
 
 /**
- * One axis's pick through a fresh session, as a producer makes it.
- *
- * @param archetype The producer's name.
- * @param axis The axis.
- * @param value The model given, or undefined.
- * @param models The models on the axis.
- * @param seed The seed.
- * @param fixed The dimensions the author fixed.
- * @returns The pick.
- */
-function model<Name extends string>(
-  archetype: string,
-  axis: string,
-  value: Name | undefined,
-  models:
-    | Readonly<
-        Partial<Record<Name, Readonly<Partial<Record<Dimension, number>>>>>
-      >
-    | undefined,
-  seed: number | undefined,
-  fixed: Partial<Record<Dimension, number>> = {},
-): AutoMovieArchetypeDrawSession.IModel<Name, Dimension> {
-  return new AutoMovieArchetypeDrawSession<Dimension>(
-    archetype,
-    UNITS,
-    seed,
-    fixed,
-  ).model<Name>(axis, value, models);
-}
-
-/**
  * A model is one of a variant's read models on a named axis, given or picked
  * whole with its figures; each axis draws on its own stream, a dependent axis
  * picks among the models an earlier pick admits, and a variant without models
@@ -227,4 +196,35 @@ export function test_archetype_draw_model(): void {
     findings,
     [],
   );
+}
+
+/**
+ * One axis's pick through a fresh session, as a producer makes it.
+ *
+ * @param archetype The producer's name.
+ * @param axis The axis.
+ * @param value The model given, or undefined.
+ * @param models The models on the axis.
+ * @param seed The seed.
+ * @param fixed The dimensions the author fixed.
+ * @returns The pick.
+ */
+function model<Name extends string>(
+  archetype: string,
+  axis: string,
+  value: Name | undefined,
+  models:
+    | Readonly<
+        Partial<Record<Name, Readonly<Partial<Record<Dimension, number>>>>>
+      >
+    | undefined,
+  seed: number | undefined,
+  fixed: Partial<Record<Dimension, number>> = {},
+): AutoMovieArchetypeDrawSession.IModel<Name, Dimension> {
+  return new AutoMovieArchetypeDrawSession<Dimension>(
+    archetype,
+    UNITS,
+    seed,
+    fixed,
+  ).model<Name>(axis, value, models);
 }

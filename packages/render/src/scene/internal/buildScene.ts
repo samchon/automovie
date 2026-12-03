@@ -119,7 +119,11 @@ export function buildScene(
   // child, so the mask palette's child indices are untouched by declaring it.
   AutoMovieRenderSceneEnvironment.applySceneFog(root, scene.fog);
   AutoMovieRenderMedium.apply(root, scene.medium);
-  AutoMovieRenderSceneEnvironment.applySceneEnvironment(root, scene.environment, environmentTexture);
+  AutoMovieRenderSceneEnvironment.applySceneEnvironment(
+    root,
+    scene.environment,
+    environmentTexture,
+  );
 
   AutoMovieRenderSceneShadow.applyParticipation(root);
 

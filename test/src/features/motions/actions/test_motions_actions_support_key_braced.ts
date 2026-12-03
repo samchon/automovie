@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -6,20 +7,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
-import { motionHumanBody } from "../../internal/motionHumanBody";
-import { nclose } from "../../internal/nclose";
-import { prepareSupportContactForm } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactForm";
+
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import { prepareSupportContactForm } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactForm";
 import {
   prepareSupportContactPoints,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactPoints";
 import {
   prepareSupportKeySolved,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeySolved";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { motionHumanBody } from "../../internal/motionHumanBody";
+import { nclose } from "../../internal/nclose";
 
 /**
  * A braced support key lifts a foot without rolling the body.

@@ -13,16 +13,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { prepareHumanTouchEffectorGoal } from "./prepareHumanTouchEffectorGoal";
 import { prepareHumanTouchEffectorPad } from "./prepareHumanTouchEffectorPad";
-import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { prepareHumanTouchFormTangent } from "./prepareHumanTouchFormTangent";
 import { prepareHumanTouchLaidLie } from "./prepareHumanTouchLaidLie";
 import { prepareHumanTouchUprightTip } from "./prepareHumanTouchUprightTip";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareMotionClockWave } from "./prepareMotionClockWave";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 
 /*
  * The goal a touch's arm is carried toward at each second: the effector laid on
@@ -73,11 +73,7 @@ export function prepareTouchGoal(
   const about: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const oscillation: (t: number) => number =
-    prepareMotionClockWave(
-      clock,
-      ["strokeStart", "strokeEnd"],
-      props.count,
-    );
+    prepareMotionClockWave(clock, ["strokeStart", "strokeEnd"], props.count);
   const strokeLinear: (t: number) => number = clock.linear(
     "strokeStart",
     "strokeEnd",

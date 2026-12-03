@@ -221,11 +221,6 @@ class Campus extends AutoMovieEngineSubjectGroup<null, Wings> {
   }
 }
 
-/** Order field names lexically so the contributed key list is compared stably. */
-function alphabetical(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
-}
-
 /**
  * Render existing subject groups and compare their ordered merged contributions
  * with the authored leaf contributions.
@@ -340,4 +335,9 @@ export function test_architecture_built_environment_composition(): void {
     Object.keys(looped.render(context)).sort(alphabetical),
     ["builtEnvironments", "models", "set", "spaces"],
   );
+}
+
+/** Order field names lexically so the contributed key list is compared stably. */
+function alphabetical(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
 }

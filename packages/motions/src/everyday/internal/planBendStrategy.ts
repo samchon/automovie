@@ -21,39 +21,40 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanHandShape } from "../../compose/internal/humanHandShape";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
+import { prepareBendLowerLateralTilt } from "../../compose/internal/prepareBendLowerLateralTilt";
+import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
+import { prepareHumanGazeAim } from "../../compose/internal/prepareHumanGazeAim";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { planStand } from "../../compose/locomotion/planStand";
+import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
-import { prepareHumanGazeAim } from "../../compose/internal/prepareHumanGazeAim";
-import { prepareAdmitBendBrace } from "./prepareAdmitBendBrace";
 import { bend } from "./bend";
-import { prepareBendFloorHand } from "./prepareBendFloorHand";
-import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { prepareBendLowerLateralTilt } from "../../compose/internal/prepareBendLowerLateralTilt";
-import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
-import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
-import { prepareBendReleasedFingers } from "./prepareBendReleasedFingers";
 import { braceOnThigh } from "./braceOnThigh";
+import { prepareAdmitBendBrace } from "./prepareAdmitBendBrace";
+import { prepareBendFloorHand } from "./prepareBendFloorHand";
 import { prepareBendGoal } from "./prepareBendGoal";
+import { prepareBendReleasedFingers } from "./prepareBendReleasedFingers";
 import { prepareBendSquat } from "./prepareBendSquat";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { planStand } from "../../compose/locomotion/planStand";
-import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 
 /*
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,
@@ -148,7 +149,10 @@ export function planBendStrategy(
   // The body stands under the bend, its sway signed in the bending side's
   // frame, so a left bend mirrors a right one (`stand.plan`).
   const standing: IAutoMovieMotionHumanActionPlan = planStand(
-    { ...context, params: { hold: 2 * down, ...(sway === undefined ? {} : { sway }) } },
+    {
+      ...context,
+      params: { hold: 2 * down, ...(sway === undefined ? {} : { sway }) },
+    },
     side,
   );
   const atContact: IAutoMovieMotionHumanPosture = standing.posture(down);

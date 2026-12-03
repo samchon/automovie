@@ -30,13 +30,6 @@ import { TestValidator } from "@nestia/e2e";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
-/** A stop prefix retained by a placed action's callback. */
-interface ISnapshot {
-  subject: string;
-  contacts: readonly IAutoMovieMotionWeaponContact[];
-  names: readonly string[];
-}
-
 /**
  * The sweep supplies a fresh, ordered prefix of the stops on one action.
  *
@@ -68,7 +61,8 @@ export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
   );
   const contact: number = 0.25;
   const marker: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "marker", { affordances: [] },
+    "marker",
+    { affordances: [] },
     { at: { x: 0, y: body.measure.hipHeight, z: 0 }, yaw: 0 },
   );
   function weapon(
@@ -77,8 +71,15 @@ export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
   ): IAutoMovieMotionHumanPreparedWeapon {
     const centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     return {
-      id, bone, prop: marker.subject, tip: centre, tail: centre,
-      radius: 0.25, start: contact, end: 0.75, speed: 0,
+      id,
+      bone,
+      prop: marker.subject,
+      tip: centre,
+      tail: centre,
+      radius: 0.25,
+      start: contact,
+      end: 0.75,
+      speed: 0,
     };
   }
   function stage(
@@ -167,25 +168,38 @@ export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
   const settled: Record<string, string[][]> = {};
   const film: AutoMovieMotionHumanPerformance = stage(snapshots, settled);
   const fresh: AutoMovieMotionHumanPerformance = stage([]);
-  TestValidator.equals("each settled template receives its ordered stops once", settled, {
-    first: [["a", "b"]],
-    second: [["c"]],
-  });
+  TestValidator.equals(
+    "each settled template receives its ordered stops once",
+    settled,
+    {
+      first: [["a", "b"]],
+      second: [["c"]],
+    },
+  );
   const hits = film.hits("target");
   TestValidator.equals(
-    "three separate hits", hits.map(({ actor }) => actor), ["first", "first", "second"],
+    "three separate hits",
+    hits.map(({ actor }) => actor),
+    ["first", "first", "second"],
   );
   TestValidator.predicate(
-    "the capsules hit at their common opening", hits.every(({ time }) => nclose(time, contact)),
+    "the capsules hit at their common opening",
+    hits.every(({ time }) => nclose(time, contact)),
   );
   TestValidator.equals(
     "fresh hit identity and order",
     hits.map(({ id }) => id),
     fresh.hits("target").map(({ id }) => id),
   );
-  const first: ISnapshot[] = snapshots.filter(({ subject }) => subject === "first");
-  const prefix: ISnapshot | undefined = first.find(({ names }) => names.length === 1);
-  const extended: ISnapshot | undefined = first.find(({ names }) => names.length === 2);
+  const first: ISnapshot[] = snapshots.filter(
+    ({ subject }) => subject === "first",
+  );
+  const prefix: ISnapshot | undefined = first.find(
+    ({ names }) => names.length === 1,
+  );
+  const extended: ISnapshot | undefined = first.find(
+    ({ names }) => names.length === 2,
+  );
   TestValidator.predicate(
     "the extension gives the callback fresh contact records",
     prefix !== undefined && extended !== undefined && prefix.contacts[0] !== extended.contacts[0],
@@ -196,10 +210,13 @@ export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
   );
   for (const { subject, contacts, names } of snapshots) {
     TestValidator.equals<readonly string[]>(
-      "the retained prefix is unchanged", contacts.map(({ weapon }) => weapon), names,
+      "the retained prefix is unchanged",
+      contacts.map(({ weapon }) => weapon),
+      names,
     );
     TestValidator.equals(
-      "only the action's own stops in order", names,
+      "only the action's own stops in order",
+      names,
       subject === "first" ? ["a", "b"].slice(0, names.length) : ["c"],
     );
   }
@@ -211,7 +228,11 @@ export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
       "stationary pose across fresh and shuffled reads",
       nclose(pose(t).root!.translation.x, recomputed(t).root!.translation.x),
     );
-  TestValidator.equals("playback adds no stop callback", snapshots.length, preparedCalls);
+  TestValidator.equals(
+    "playback adds no stop callback",
+    snapshots.length,
+    preparedCalls,
+  );
 
   const target: IAutoMovieResolvedBones = body.poseResolution
     .prepareBones(["leftLowerArm", "leftHand"])
@@ -224,6 +245,16 @@ export async function test_motions_perform_strike_stop_prefix(): Promise<void> {
   TestValidator.equals(
     "both capsules stop at the incoming capsule's first contact",
     mutual.map(({ actor, target, time }) => [actor, target, time]),
-    [["first", "target", contact], ["target", "first", contact]],
+    [
+      ["first", "target", contact],
+      ["target", "first", contact],
+    ],
   );
+}
+
+/** A stop prefix retained by a placed action's callback. */
+interface ISnapshot {
+  subject: string;
+  contacts: readonly IAutoMovieMotionWeaponContact[];
+  names: readonly string[];
 }

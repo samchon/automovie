@@ -18,10 +18,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-type Link = "root" | "branch";
-type Input = AutoMovieMotionProp.IVegetationPose<Link>;
-type Output = ReturnType<typeof AutoMovieMotionProp.vegetationPose<Link>>;
-
 /**
  * A placed branch shows its prepared wind bend through the actual rig hinge.
  *
@@ -41,7 +37,9 @@ type Output = ReturnType<typeof AutoMovieMotionProp.vegetationPose<Link>>;
 export function test_motions_entity_prop_vegetation_pose(): void {
   const placement: IAutoMovieRigidTransform = {
     position: { x: 3, y: 1, z: 2 },
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      90,
+    ),
   };
   const hinge: IAutoMovieJoint = {
     type: "continuous",
@@ -67,7 +65,9 @@ export function test_motions_entity_prop_vegetation_pose(): void {
   const plan: IAutoMovieMotionEntityPlan<Link> = admitted(input);
   const display: ReturnType<typeof AutoMovieEngineEntity.prepareReader<Link>> =
     AutoMovieEngineEntity.prepareReader(plan);
-  const branch: (t: number) => IAutoMovieRigidTransform = display.link("branch");
+  const branch: (t: number) => IAutoMovieRigidTransform = display.link(
+    "branch",
+  );
   const anchor: IAutoMovieVector3 = { x: 4, y: 2, z: 2 };
 
   // A cylindrical cantilever under a uniform transverse drag load has tip
@@ -143,14 +143,19 @@ export function test_motions_entity_prop_vegetation_pose(): void {
   };
   for (const { changed, axis } of [
     {
-      changed: { entity: tree({ type: "continuous", axis: { x: 0, y: 0, z: 1 } }) },
+      changed: {
+        entity: tree({ type: "continuous", axis: { x: 0, y: 0, z: 1 } }),
+      },
       axis: "link.axis",
     },
     { changed: { entity: tree({ type: "fixed" }) }, axis: "link" },
     { changed: { entity: tree(limit) }, axis: "link" },
     { changed: { start: 9 }, axis: "end" },
   ]) {
-    const result: Output = AutoMovieMotionProp.vegetationPose({ ...input, ...changed });
+    const result: Output = AutoMovieMotionProp.vegetationPose({
+      ...input,
+      ...changed,
+    });
     TestValidator.predicate(
       `typed refusal at ${axis}`,
       !result.success &&
@@ -159,6 +164,10 @@ export function test_motions_entity_prop_vegetation_pose(): void {
     );
   }
 }
+type Link = "root" | "branch";
+type Input = AutoMovieMotionProp.IVegetationPose<Link>;
+
+type Output = ReturnType<typeof AutoMovieMotionProp.vegetationPose<Link>>;
 
 function admitted(input: Input): IAutoMovieMotionEntityPlan<Link> {
   const result: Output = AutoMovieMotionProp.vegetationPose(input);

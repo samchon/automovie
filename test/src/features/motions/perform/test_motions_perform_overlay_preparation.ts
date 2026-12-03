@@ -95,7 +95,11 @@ export async function test_motions_perform_overlay_preparation(): Promise<void> 
     20,
     15,
   );
-  TestValidator.equals("no sampler bindings during playback", bindings, expected);
+  TestValidator.equals(
+    "no sampler bindings during playback",
+    bindings,
+    expected,
+  );
 
   function motion(
     name: Track,

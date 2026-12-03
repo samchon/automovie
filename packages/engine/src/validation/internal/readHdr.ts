@@ -1,4 +1,5 @@
 import type { IAutoMovieTextureImageFacts } from "@automovie/interface";
+
 import { ascii } from "./ascii";
 
 /*

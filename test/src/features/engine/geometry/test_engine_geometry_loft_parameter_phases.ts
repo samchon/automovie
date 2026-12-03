@@ -35,7 +35,10 @@ export function test_engine_geometry_loft_parameter_phases(): void {
             (i: number): [number, number] => [...base[(i + start) % 4]!],
           );
           const before: string = JSON.stringify(polygon);
-          const phases: number[] = AutoMovieEngineLoftParameter.phases(rule, polygon);
+          const phases: number[] = AutoMovieEngineLoftParameter.phases(
+            rule,
+            polygon,
+          );
           const label: string = `${rule}/${scale}/${sign}/${start}`;
           TestValidator.equals(`${label} count`, phases.length, 4);
           TestValidator.predicate(
@@ -48,6 +51,10 @@ export function test_engine_geometry_loft_parameter_phases(): void {
               );
             }),
           );
-          TestValidator.equals(`${label} source kept`, JSON.stringify(polygon), before);
+          TestValidator.equals(
+            `${label} source kept`,
+            JSON.stringify(polygon),
+            before,
+          );
         }
 }

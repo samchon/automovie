@@ -5,7 +5,12 @@ import {
 import { IAutoMovieSpace, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { hasViolation, namedFacts, nclose, vclose } from "../internal/predicates";
+import {
+  hasViolation,
+  namedFacts,
+  nclose,
+  vclose,
+} from "../internal/predicates";
 
 function v(x: number, z: number, y: number = 0): IAutoMovieVector3 {
   return { x, y, z };
@@ -66,7 +71,9 @@ export function test_space_support_contacts(): void {
   TestValidator.equals("centered box has four contacts", centered.length, 4);
   TestValidator.predicate(
     "contacts sit at the table height",
-    centered.every((contact: IAutoMovieVector3): boolean => nclose(contact.y, 1)),
+    centered.every((contact: IAutoMovieVector3): boolean =>
+      nclose(contact.y, 1),
+    ),
   );
   TestValidator.predicate(
     "contact keeps its plan position",

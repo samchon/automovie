@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionJointTiming,
 } from "@automovie/interface";
 
-import { agreeMotionJointTiming } from "../../compose/internal/agreeMotionJointTiming";
 import type { IAgreeMotionJointTimingRole } from "../../compose/internal/IAgreeMotionJointTimingRole";
+import { agreeMotionJointTiming } from "../../compose/internal/agreeMotionJointTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceMeeting } from "./HumanPerformanceMeeting";
 

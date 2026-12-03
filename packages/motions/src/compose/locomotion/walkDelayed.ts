@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
+
 import { prepareWalkClockPosture } from "./prepareWalkClockPosture";
 
 /*

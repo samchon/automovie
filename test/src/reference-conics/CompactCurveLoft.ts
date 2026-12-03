@@ -149,8 +149,8 @@ export namespace CompactCurveLoft {
         continue;
       }
       const a: Readonly<AutoMovieVector2Tuple>[] | undefined = rings.get(
-          loop.key,
-        ),
+        loop.key,
+      ),
         b: Readonly<AutoMovieVector2Tuple>[] | undefined = rings.get(next.key);
       if (a === undefined || b === undefined) {
         ++result.audit.omittedStrips;

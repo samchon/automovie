@@ -133,7 +133,9 @@ export function archetypeQuadrupedMarks(
     const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
     // The rulers report exact heights at each part's horizontal centre.
     for (const part of animal.parts) {
-      const height: number = QuadrupedRestFloor.prepare(part, cells)(part.transform);
+      const height: number = QuadrupedRestFloor.prepare(part, cells)(
+        part.transform,
+      );
       const centre: IAutoMovieVector3 = part.transform!.translation;
       marks.push(
         mark(
@@ -152,7 +154,9 @@ export function archetypeQuadrupedMarks(
       const terminal: AutoMovieArchetypeQuadrupedBody.Bone =
         AutoMovieArchetypeQuadrupedBody.BONES[limb][3]!;
       const part: IAutoMovieModelPart = parts.get(terminal)!;
-      const height: number = QuadrupedRestFloor.prepare(part, cells)(part.transform);
+      const height: number = QuadrupedRestFloor.prepare(part, cells)(
+        part.transform,
+      );
       marks.push(
         mark(
           `sole/${limb}`,

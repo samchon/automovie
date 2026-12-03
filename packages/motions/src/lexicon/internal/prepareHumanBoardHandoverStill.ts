@@ -20,12 +20,12 @@ import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHuman
 import {
   prepareHumanArmPlannedStands,
 } from "../../compose/internal/prepareHumanArmPlannedStands";
+import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { HumanBoardHandover } from "./HumanBoardHandover";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 
 /*
  * Whether a boarding holds a set of hands on a partner at a second: the holds

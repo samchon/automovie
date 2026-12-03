@@ -7,18 +7,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of one matrix product of unit rotations. */
-const ROUNDING: number = 1e-12;
-
-/** A pure translation. */
-function move(x: number, y: number, z: number): IAutoMovieTransform {
-  return {
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-}
-
 /**
  * `recompose` writes each descendant's world matrix as its parent's world
  * matrix times its own local matrix, walking the children map.
@@ -62,4 +50,16 @@ export function test_engine_resolve_recompose(): void {
       nclose(grand[13]!, 3, ROUNDING) &&
       nclose(grand[14]!, 3, ROUNDING),
   );
+}
+
+/** Rounding of one matrix product of unit rotations. */
+const ROUNDING: number = 1e-12;
+
+/** A pure translation. */
+function move(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
 }

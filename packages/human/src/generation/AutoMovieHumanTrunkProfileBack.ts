@@ -38,7 +38,8 @@ export namespace AutoMovieHumanTrunkProfileBack {
     );
 
     return {
-      at: (y: number): number => AutoMovieEngineNaturalSpline.evaluate(spline, y),
+      at: (y: number): number =>
+        AutoMovieEngineNaturalSpline.evaluate(spline, y),
       marks: used.map((k: IAutoMovieHumanTrunkKey): [number, number] => [
         k.y,
         k.back!,

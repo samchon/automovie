@@ -10,13 +10,13 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HUMAN_ARM_CLEARING_BESIDE";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { clearHumanLimbGoal } from "../../posture/internal/clearHumanLimbGoal";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { prepareHumanArmChainBlend } from "./prepareHumanArmChainBlend";
-import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HUMAN_ARM_CLEARING_BESIDE";
 import { prepareHumanArmClearing } from "../../posture/internal/prepareHumanArmClearing";
 import { prepareSolveHumanArmClearingAt } from "../../posture/internal/prepareSolveHumanArmClearingAt";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { prepareHumanArmChainBlend } from "./prepareHumanArmChainBlend";
 
 /*
  * Build the arm trajectories from the exact goals and plan pose. With fixed input

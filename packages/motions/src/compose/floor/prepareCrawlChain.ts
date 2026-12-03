@@ -18,25 +18,26 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import {
-  prepareResolveHumanPosture,
-} from "../../posture/internal/prepareResolveHumanPosture";
-import { CrawlChainData } from "./CrawlChainData";
-import { crawlFrame } from "./crawlFrame";
+  prepareHumanColliderPlacement,
+} from "../../posture/internal/prepareHumanColliderPlacement";
 import {
   prepareHumanFootPivot,
 } from "../../posture/internal/prepareHumanFootPivot";
 import {
   prepareHumanFootPoint,
 } from "../../posture/internal/prepareHumanFootPoint";
-import {
-  prepareHumanColliderPlacement,
-} from "../../posture/internal/prepareHumanColliderPlacement";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import {
+  prepareResolveHumanPosture,
+} from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
+import { CrawlChainData } from "./CrawlChainData";
 import { crawlChain } from "./crawlChain";
+import { crawlFrame } from "./crawlFrame";
 
 /*
  * Build the chain for a body.
@@ -387,7 +388,10 @@ function prepareThighMeetsTrunk(
         trunk.flatMap((other) =>
           other.shapes.map((against) => ({
             pose: other.pose,
-            contact: AutoMovieEnginePhysics.prepareShapePairContact(shape, against),
+            contact: AutoMovieEnginePhysics.prepareShapePairContact(
+              shape,
+              against,
+            ),
           })),
         ),
       ),
@@ -400,10 +404,7 @@ function prepareThighMeetsTrunk(
           ...segment.pose,
           position: AutoMovieEngineVector3.add(
             hip,
-            AutoMovieEngineQuaternion.rotateVector(
-              turn,
-              segment.offset,
-            ),
+            AutoMovieEngineQuaternion.rotateVector(turn, segment.offset),
           ),
           rotation: AutoMovieEngineQuaternion.multiply(
             turn,

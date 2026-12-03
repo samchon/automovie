@@ -6,6 +6,20 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
+/**
+ * Cue constructors produce ordered recurring beats, section arrivals, commands,
+ * clock instants and dialogue accents. The scenarios also exercise malformed
+ * timings, invalid beat domains, and indexed consumption of a generated track.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Timed beat, wave, command, clock, and dialogue tracks exercise both ordered output and malformed declarations.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the cue owners with explicit tempos, sections, orders, instants and dialogue. The test reads an emitted beat track by both beat and downbeat index, checks rejects for invalid timing, count, meter and capacity, and compares complete cue order.
+ * @evidence contracts/development/testing.md#independent-expectations At 90 BPM beats are 2/3 s apart. At 7.5 BPM the interval is 8 s, so starting at -1 s gives beat index 1 at 7 s and downbeat index 1 at 15 s for meter 2. A capacity of 2^32-1 cannot hold that many beats plus one downbeat. The authored wave reaches sections at 2, 3.5 and 7 s.
+ */
+export function test_motions_perform_human_cue(): void {
+  scenario_test_motions_perform_human_cue_beats();
+  scenario_test_motions_perform_human_cue_tracks();
+}
+
 /** Rounding of one product, one quotient and one sum, seconds. */
 const ROUNDING: number = 1e-12;
 
@@ -280,18 +294,4 @@ function scenario_test_motions_perform_human_cue_tracks(): void {
   TestValidator.error("an accent outside", () =>
     AutoMovieMotionHumanCue.dialogue([{ start: 1, end: 3, accents: [4] }]),
   );
-}
-
-/**
- * Cue constructors produce ordered recurring beats, section arrivals, commands,
- * clock instants and dialogue accents. The scenarios also exercise malformed
- * timings, invalid beat domains, and indexed consumption of a generated track.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Timed beat, wave, command, clock, and dialogue tracks exercise both ordered output and malformed declarations.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the cue owners with explicit tempos, sections, orders, instants and dialogue. The test reads an emitted beat track by both beat and downbeat index, checks rejects for invalid timing, count, meter and capacity, and compares complete cue order.
- * @evidence contracts/development/testing.md#independent-expectations At 90 BPM beats are 2/3 s apart. At 7.5 BPM the interval is 8 s, so starting at -1 s gives beat index 1 at 7 s and downbeat index 1 at 15 s for meter 2. A capacity of 2^32-1 cannot hold that many beats plus one downbeat. The authored wave reaches sections at 2, 3.5 and 7 s.
- */
-export function test_motions_perform_human_cue(): void {
-  scenario_test_motions_perform_human_cue_beats();
-  scenario_test_motions_perform_human_cue_tracks();
 }

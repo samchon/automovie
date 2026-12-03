@@ -12,11 +12,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
-import { motionMeetingMean } from "./motionMeetingMean";
-import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
-import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
+import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
+import { motionMeetingMean } from "./motionMeetingMean";
+import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
 
 /*
  * The meeting of a mutual action.
@@ -170,28 +170,26 @@ function met(
   // these three in it.
   const [readied, struck, relaxed]: readonly IAutoMovieMotionJointTiming.IPhase[] =
     agreeMotionJointTiming(
-    ordered.map(
-      (r: IAutoMovieMotionMeetingRole): IAgreeMotionJointTimingRole => {
-        const t: IAutoMovieMotionMeetingTiming = kind.timing(r, world);
-        return {
-          subject: r.subject,
-          start: r.start ?? context.start,
-          needs: [
-            { name: "ready", least: t.ready },
-            { name: "stroke", least: t.stroke - t.ready },
-            { name: "relax", least: t.relax - t.stroke },
-          ],
-        };
-      },
-    ),
-  ).phases;
+      ordered.map(
+        (r: IAutoMovieMotionMeetingRole): IAgreeMotionJointTimingRole => {
+          const t: IAutoMovieMotionMeetingTiming = kind.timing(r, world);
+          return {
+            subject: r.subject,
+            start: r.start ?? context.start,
+            needs: [
+              { name: "ready", least: t.ready },
+              { name: "stroke", least: t.stroke - t.ready },
+              { name: "relax", least: t.relax - t.stroke },
+            ],
+          };
+        },
+      ),
+    ).phases;
 
   // A window moves the whole meeting later to its start and holds the
   // contact to its end.
   const shift: number =
-    window?.start === undefined
-      ? 0
-      : Math.max(0, window.start - struck!.end);
+    window?.start === undefined ? 0 : Math.max(0, window.start - struck!.end);
   const stroke: number = struck!.end + shift;
   if (window?.end !== undefined && window.end < stroke - 1e-9)
     throw new AutoMovieMotionHumanRefusal({

@@ -52,24 +52,52 @@ export function test_engine_geometry_loft_mixed_view_laws(): void {
         kind: "shoulder",
         shoulder: {
           knots: [
-            { site: "bottom", station: 0, value: AutoMovieEngineViewSection.ELLIPSE },
-            { site: "top", station: 100, value: AutoMovieEngineViewSection.ELLIPSE },
+            {
+              site: "bottom",
+              station: 0,
+              value: AutoMovieEngineViewSection.ELLIPSE,
+            },
+            {
+              site: "top",
+              station: 100,
+              value: AutoMovieEngineViewSection.ELLIPSE,
+            },
           ],
         },
       },
       order: 16,
       samples: 16,
     };
-    const chain: IAutoMovieLoftChain | null = AutoMovieEngineViewLoft.create(part).chain;
+    const chain: IAutoMovieLoftChain | null = AutoMovieEngineViewLoft.create(
+      part,
+    ).chain;
     if (chain === null || chain.nativeSource === undefined) throw new Error(`the made ${name} did not loft with its own source`);
     return chain;
   }
-  const plain: IAutoMovieLoftChain = family("plain", (s: number): number => 20 + 0.1 * s, (s: number): number => 20 + 0.1 * s);
-  const line: IAutoMovieLoftChain = family("line", (s: number): number => 24 + 0.1 * s, (s: number): number => 17 + 0.05 * s);
+  const plain: IAutoMovieLoftChain = family(
+    "plain",
+    (s: number): number => 20 + 0.1 * s,
+    (s: number): number => 20 + 0.1 * s,
+  );
+  const line: IAutoMovieLoftChain = family(
+    "line",
+    (s: number): number => 24 + 0.1 * s,
+    (s: number): number => 17 + 0.05 * s,
+  );
   const source = (chain: IAutoMovieLoftChain): IAutoMovieLoftViewSource.ISource => chain.nativeSource!.data;
   const blended: IAutoMovieLoftChain = {
     ...plain,
-    sectionSpans: [{ kind: "mixed", from: 30, to: 70, nativeEnd: "inside", taper: 10, native: source(line), basis: source(plain) }],
+    sectionSpans: [
+      {
+        kind: "mixed",
+        from: 30,
+        to: 70,
+        nativeEnd: "inside",
+        taper: 10,
+        native: source(line),
+        basis: source(plain),
+      },
+    ],
   };
   const at = (chain: IAutoMovieLoftChain, s: number, t: number): AutoMovieVector3Tuple =>
     AutoMovieEngineLoftPoint.point(chain, s, t);
@@ -78,20 +106,30 @@ export function test_engine_geometry_loft_mixed_view_laws(): void {
   // 1.
   TestValidator.predicate(
     "the core is the line",
-    [40, 50, 60].every((s: number): boolean => phases.every((t: number): boolean => norm(sub(at(blended, s, t), at(line, s, t))) < 1e-9)),
+    [40, 50, 60].every((s: number): boolean =>
+      phases.every(
+        (t: number): boolean => norm(sub(at(blended, s, t), at(line, s, t))) < 1e-9,
+      ),
+    ),
   );
 
   // 2.
   TestValidator.predicate(
     "outside, the plain",
-    [10, 25, 75, 90].every((s: number): boolean => phases.every((t: number): boolean => norm(sub(at(blended, s, t), at(plain, s, t))) < 1e-9)),
+    [10, 25, 75, 90].every((s: number): boolean =>
+      phases.every(
+        (t: number): boolean => norm(sub(at(blended, s, t), at(plain, s, t))) < 1e-9,
+      ),
+    ),
   );
 
   // 3.
   TestValidator.predicate(
     "the taper's middle is the mean",
     [35, 65].every((s: number): boolean =>
-      phases.every((t: number): boolean => norm(sub(at(blended, s, t), scale(add(at(plain, s, t), at(line, s, t)), 0.5))) < 1e-9),
+      phases.every(
+        (t: number): boolean => norm(sub(at(blended, s, t), scale(add(at(plain, s, t), at(line, s, t)), 0.5))) < 1e-9,
+      ),
     ),
   );
 
@@ -101,17 +139,57 @@ export function test_engine_geometry_loft_mixed_view_laws(): void {
     for (const t of phases) {
       const p = (k: number): AutoMovieVector3Tuple => at(blended, s + k * h, t);
       // Second-order one-sided first derivatives, and first-order one-sided second derivatives, from each side.
-      const ahead: AutoMovieVector3Tuple = scale(add(add(scale(p(0), -3), scale(p(1), 4)), scale(p(2), -1)), 1 / (2 * h));
-      const behind: AutoMovieVector3Tuple = scale(add(add(scale(p(0), 3), scale(p(-1), -4)), p(-2)), 1 / (2 * h));
-      const aheadTwice: AutoMovieVector3Tuple = scale(add(add(scale(p(0), 2), scale(p(1), -5)), add(scale(p(2), 4), scale(p(3), -1))), 1 / (h * h));
-      const behindTwice: AutoMovieVector3Tuple = scale(add(add(scale(p(0), 2), scale(p(-1), -5)), add(scale(p(-2), 4), scale(p(-3), -1))), 1 / (h * h));
-      TestValidator.predicate(`C1 at station ${s} phase ${t}`, norm(sub(ahead, behind)) < 1e-4);
-      TestValidator.predicate(`C2 at station ${s} phase ${t}`, norm(sub(aheadTwice, behindTwice)) < 2e-2);
+      const ahead: AutoMovieVector3Tuple = scale(
+        add(add(scale(p(0), -3), scale(p(1), 4)), scale(p(2), -1)),
+        1 / (2 * h),
+      );
+      const behind: AutoMovieVector3Tuple = scale(
+        add(add(scale(p(0), 3), scale(p(-1), -4)), p(-2)),
+        1 / (2 * h),
+      );
+      const aheadTwice: AutoMovieVector3Tuple = scale(
+        add(
+          add(scale(p(0), 2), scale(p(1), -5)),
+          add(scale(p(2), 4), scale(p(3), -1)),
+        ),
+        1 / (h * h),
+      );
+      const behindTwice: AutoMovieVector3Tuple = scale(
+        add(
+          add(scale(p(0), 2), scale(p(-1), -5)),
+          add(scale(p(-2), 4), scale(p(-3), -1)),
+        ),
+        1 / (h * h),
+      );
+      TestValidator.predicate(
+        `C1 at station ${s} phase ${t}`,
+        norm(sub(ahead, behind)) < 1e-4,
+      );
+      TestValidator.predicate(
+        `C2 at station ${s} phase ${t}`,
+        norm(sub(aheadTwice, behindTwice)) < 2e-2,
+      );
     }
 
   // 5.
   TestValidator.error("an inside law with no taper is refused", () =>
-    at({ ...plain, sectionSpans: [{ kind: "mixed", from: 30, to: 70, nativeEnd: "inside", native: source(line), basis: source(plain) }] }, 50, 0),
+    at(
+      {
+        ...plain,
+        sectionSpans: [
+          {
+            kind: "mixed",
+            from: 30,
+            to: 70,
+            nativeEnd: "inside",
+            native: source(line),
+            basis: source(plain),
+          },
+        ],
+      },
+      50,
+      0,
+    ),
   );
 }
 

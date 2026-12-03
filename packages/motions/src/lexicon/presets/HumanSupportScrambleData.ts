@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
+
 import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 export namespace HumanSupportScrambleData {

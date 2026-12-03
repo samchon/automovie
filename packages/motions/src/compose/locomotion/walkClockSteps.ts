@@ -4,17 +4,13 @@ import type {
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
-import { type IWalkTempoClock } from "./IWalkTempoClock";
-import { planWalkSteps } from "./planWalkSteps";
+
 import { type IWalkStepsOpening } from "./IWalkStepsOpening";
 import { type IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
-import { walkWindowsEvents } from "./walkWindowsEvents";
+import { type IWalkTempoClock } from "./IWalkTempoClock";
+import { planWalkSteps } from "./planWalkSteps";
 import { walkClockEntrainment } from "./walkClockEntrainment";
-
-interface IWalkClockStepsResult {
-  plan: IWalkStepsPlanResult;
-  clock?: IWalkTempoClock | null;
-}
+import { walkWindowsEvents } from "./walkWindowsEvents";
 
 /*
  * Fit a designated station's film-time travel to the same clock used by the
@@ -32,7 +28,12 @@ export function walkClockSteps(
   input: IAutoMovieMotionHumanWalkSteps.IInput,
   lead?: AutoMovieHumanSide,
 ): IWalkClockStepsResult {
-  let plan: IWalkStepsPlanResult = planWalkSteps(input, undefined, undefined, lead);
+  let plan: IWalkStepsPlanResult = planWalkSteps(
+    input,
+    undefined,
+    undefined,
+    lead,
+  );
   const travel: IAutoMovieMotionHumanWalkSteps.IInput["travel"] =
     input.travel;
   if (travel === undefined || context.params.cadence === undefined)
@@ -62,4 +63,9 @@ export function walkClockSteps(
     if (fitted.end === plan.end) return { plan: fitted, clock };
     plan = fitted;
   }
+}
+
+interface IWalkClockStepsResult {
+  plan: IWalkStepsPlanResult;
+  clock?: IWalkTempoClock | null;
 }

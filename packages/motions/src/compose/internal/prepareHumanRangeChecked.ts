@@ -12,6 +12,12 @@ export function prepareHumanRangeChecked(
   return (amount: IAutoMovieMotionHumanRangeExplicit): void => {
     if (amount.source.trim() === "")
       throw new Error("Explicit degrees state their source");
-    AutoMovieMotionHumanRefusal.Bound.within(what, amount.degrees, 0, most, "degrees");
+    AutoMovieMotionHumanRefusal.Bound.within(
+      what,
+      amount.degrees,
+      0,
+      most,
+      "degrees",
+    );
   };
 }

@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
-import { kneelKeys } from "./kneelKeys";
+
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareHumanLegArc } from "../internal/prepareHumanLegArc";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanLegArc } from "../internal/prepareHumanLegArc";
+import { kneelKeys } from "./kneelKeys";
 
 /*
  * Prepare one foot's trajectory between fixed kneeling keys. A stationary toe joint

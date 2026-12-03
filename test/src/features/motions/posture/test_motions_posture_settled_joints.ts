@@ -9,9 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { humanSettledJoints } from "../../../../../packages/motions/src/posture/internal/humanSettledJoints";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
-/** The digits and toes, written after the limbs outside the clamp. */
-const WRITTEN: RegExp = /(Thumb|Index|Middle|Ring|Little|Toes)/u;
-
 /**
  * `humanSettledJoints` is the set of joints whose range clamp gives back the
  * record it issued, so a displayed pose's final clamp may keep them: a joint
@@ -71,3 +68,6 @@ export async function test_motions_posture_settled_joints(): Promise<void> {
       }),
   );
 }
+
+/** The digits and toes, written after the limbs outside the clamp. */
+const WRITTEN: RegExp = /(Thumb|Index|Middle|Ring|Little|Toes)/u;

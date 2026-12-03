@@ -1,4 +1,5 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
+
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import type { ICollisionRegion } from "./ICollisionRegion";

@@ -16,11 +16,11 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 export namespace floorSeat {
   /*
@@ -149,37 +149,6 @@ export namespace floorSeat {
   ];
 
   /*
-   * A folded leg's goal, of its ankle's and knee's places on the floor, at the
-   * floor's frame, the leg's foot and lower leg as its joints hold them and the
-   * ratio folded.
-   */
-  function prepareLeg(
-    ankle: IAutoMovieVector3,
-    knee: IAutoMovieVector3,
-  ): (
-    floor: IHumanFramePrepared,
-    foot: IAutoMovieResolvedBone,
-    lower: IAutoMovieResolvedBone,
-    ratio: number,
-  ) => IAutoMovieHumanLimbGoal {
-    return (
-      floor: IHumanFramePrepared,
-      foot: IAutoMovieResolvedBone,
-      lower: IAutoMovieResolvedBone,
-      ratio: number,
-    ): IAutoMovieHumanLimbGoal => ({
-      point: AutoMovieEngineVector3.prepareLerp(
-        foot.worldPosition,
-        floor.point(ankle),
-      )(ratio),
-      bend: AutoMovieEngineVector3.prepareLerp(
-        lower.worldPosition,
-        floor.point(knee),
-      )(ratio),
-    });
-  }
-
-  /*
    * A posture's legs moved a ratio of the way from where its joints hold them
    * to a folded sitting, and for side sitting its left hand to the floor. Each
    * changing posture still supplies its own hips, limbs and heading.
@@ -305,5 +274,36 @@ export namespace floorSeat {
       }
       return { ...posture, limbs };
     };
+  }
+
+  /*
+   * A folded leg's goal, of its ankle's and knee's places on the floor, at the
+   * floor's frame, the leg's foot and lower leg as its joints hold them and the
+   * ratio folded.
+   */
+  function prepareLeg(
+    ankle: IAutoMovieVector3,
+    knee: IAutoMovieVector3,
+  ): (
+    floor: IHumanFramePrepared,
+    foot: IAutoMovieResolvedBone,
+    lower: IAutoMovieResolvedBone,
+    ratio: number,
+  ) => IAutoMovieHumanLimbGoal {
+    return (
+      floor: IHumanFramePrepared,
+      foot: IAutoMovieResolvedBone,
+      lower: IAutoMovieResolvedBone,
+      ratio: number,
+    ): IAutoMovieHumanLimbGoal => ({
+      point: AutoMovieEngineVector3.prepareLerp(
+        foot.worldPosition,
+        floor.point(ankle),
+      )(ratio),
+      bend: AutoMovieEngineVector3.prepareLerp(
+        lower.worldPosition,
+        floor.point(knee),
+      )(ratio),
+    });
   }
 }

@@ -90,10 +90,11 @@ export async function test_motions_dressing_wardrobe_template_plan_zip(): Promis
     assert.ok(nclose(claim.end, release, CLOCK_ERROR));
     const occupied: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanWardrobe.wardrobe({
-        ...context,
-        entry: { ...context.entry, holds: { [side]: "other" } },
-      }),
+      () =>
+        AutoMovieMotionHumanWardrobe.wardrobe({
+          ...context,
+          entry: { ...context.entry, holds: { [side]: "other" } },
+        }),
     );
     assert.equal(occupied?.kind, "affordance");
     assert.equal(occupied?.axis, "side");
@@ -119,13 +120,16 @@ export async function test_motions_dressing_wardrobe_template_plan_zip(): Promis
     assert.equal(supporting?.axis, "side");
     const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
       AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanWardrobe.wardrobe({
-        ...context,
-        prop: (subject: string): IAutoMovieMotionHumanPropReader => {
-          const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
-          return { ...reader, prop: { ...reader.prop, affordances: [] } };
-        },
-      }),
+      () =>
+        AutoMovieMotionHumanWardrobe.wardrobe({
+          ...context,
+          prop: (subject: string): IAutoMovieMotionHumanPropReader => {
+            const reader: IAutoMovieMotionHumanPropReader = context.prop(
+              subject,
+            );
+            return { ...reader, prop: { ...reader.prop, affordances: [] } };
+          },
+        }),
     );
     assert.equal(missing?.kind, "affordance");
     assert.equal(missing?.axis, "opening");
@@ -182,7 +186,10 @@ function zipContext(
     affordances: [slider],
     shapes: [pull],
     articulate: ({ zip = 0 }): IAutoMovieMotionHumanProp.IPosed => {
-      const translation: IAutoMovieVector3 = { ...position, y: position.y + zip };
+      const translation: IAutoMovieVector3 = {
+        ...position,
+        y: position.y + zip,
+      };
       return {
         affordances: [{ ...slider, frame: { ...slider.frame, translation } }],
         shapes: [

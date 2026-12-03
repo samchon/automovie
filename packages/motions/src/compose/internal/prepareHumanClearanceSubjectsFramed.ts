@@ -4,17 +4,17 @@ import type {
   IAutoMovieMotionHumanClearanceOwn,
 } from "@automovie/interface";
 
-import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
-import {
-  type IHumanClearanceSubjectReader,
-} from "./IHumanClearanceSubjectReader";
-import {
-  prepareHumanClearanceSubjectsLay,
-} from "./prepareHumanClearanceSubjectsLay";
+import type { IHumanClearanceFramed } from "./IHumanClearanceFramed";
 import type {
   IHumanClearanceFramedReader,
 } from "./IHumanClearanceFramedReader";
-import type { IHumanClearanceFramed } from "./IHumanClearanceFramed";
+import {
+  type IHumanClearanceSubjectReader,
+} from "./IHumanClearanceSubjectReader";
+import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
+import {
+  prepareHumanClearanceSubjectsLay,
+} from "./prepareHumanClearanceSubjectsLay";
 
 /*
  * The colliders of a clearance subject other than the performer's own body,

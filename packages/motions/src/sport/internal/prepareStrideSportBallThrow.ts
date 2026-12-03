@@ -21,8 +21,6 @@ import {
 import { AutoMovieMotionHumanRefusal } from "../../law";
 import type { IStrideSportBallThrow } from "./IStrideSportBallThrow";
 
-type Instant = "start" | "stride" | "plant" | "release" | "end";
-
 /** Compose the stride, arm delivery and spherical release on one clock. */
 export function prepareStrideSportBallThrow(
   context: IAutoMovieMotionHumanActionContext<IStrideSportBallThrow>,
@@ -38,7 +36,9 @@ export function prepareStrideSportBallThrow(
     });
   AutoMovieMotionHumanEntry.held(context, { prop: ball, side, axis: "ball" });
   const prop = context.prop(ball).prop;
-  const sphere: IAutoMoviePhysicalShapeSphere | undefined = AutoMovieMotionHumanCustody.rigidSphere(prop);
+  const sphere: IAutoMoviePhysicalShapeSphere | undefined = AutoMovieMotionHumanCustody.rigidSphere(
+    prop,
+  );
   if (sphere === undefined || AutoMovieMotionHumanEntry.holding(context, ball).length !== 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -59,15 +59,21 @@ export function prepareStrideSportBallThrow(
         { name: "release", length: 0.55, fixed: true },
       ],
     });
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.lunge(context, {
-    phases,
-    side: side === "right" ? "left" : "right",
-    travel: stride,
-    start: "stride",
-    time: "plant",
-    back: "end",
-  });
-  const based: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.lunge(
+    context,
+    {
+      phases,
+      side: side === "right" ? "left" : "right",
+      travel: stride,
+      start: "stride",
+      time: "plant",
+      back: "end",
+    },
+  );
+  const based: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
+    context,
+    [base],
+  );
   // Use the overarm row's wrist landmark after the lead foot has landed.
   const released: IAutoMovieMotionHumanCustody.IWristReleaseFrame =
     AutoMovieMotionHumanCustody.wristRelease(based, {
@@ -83,19 +89,25 @@ export function prepareStrideSportBallThrow(
     speed,
   );
 
-  const arm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.strike(based, {
-    phases,
-    side,
-    limb: `${side}Arm`,
-    goal: { effector: { type: "held", prop: ball }, target: { type: "world", transform: released.release } },
-    drive: { type: "speed", speed },
-    impact: 1,
-    through,
-    follow: AutoMovieMotionHumanFrame.distance(context, "arm", 0.12),
-    start: "start",
-    time: "release",
-    end: "end",
-  });
+  const arm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.strike(
+    based,
+    {
+      phases,
+      side,
+      limb: `${side}Arm`,
+      goal: {
+        effector: { type: "held", prop: ball },
+        target: { type: "world", transform: released.release },
+      },
+      drive: { type: "speed", speed },
+      impact: 1,
+      through,
+      follow: AutoMovieMotionHumanFrame.distance(context, "arm", 0.12),
+      start: "start",
+      time: "release",
+      end: "end",
+    },
+  );
   const launch: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.launch(
     AutoMovieMotionHumanAuthoring.over(based, [arm]),
     {
@@ -110,7 +122,18 @@ export function prepareStrideSportBallThrow(
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base,
-    parts: [arm, launch, AutoMovieMotionHumanHand.shape(context, { phases, side, shape: "flat", start: "release" })],
+    parts: [
+      arm,
+      launch,
+      AutoMovieMotionHumanHand.shape(context, {
+        phases,
+        side,
+        shape: "flat",
+        start: "release",
+      }),
+    ],
     decisive: "release",
   });
 }
+
+type Instant = "start" | "stride" | "plant" | "release" | "end";

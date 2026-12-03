@@ -1,14 +1,15 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalHullFaces,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
-  IAutoMoviePhysicalHullFaces,
 } from "@automovie/interface";
+
 import { WALK_LEG_CAPSULES_IDENTITY } from "./WALK_LEG_CAPSULES_IDENTITY";
 
 /*
@@ -34,7 +35,9 @@ export function prepareWalkLegBindingInside(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     shape.transform.rotation,
   );
-  const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysics.physicalShapeHull(shape);
+  const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysics.physicalShapeHull(
+    shape,
+  );
   return (local: IAutoMovieVector3, floor: number): number => {
     const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       inverse,

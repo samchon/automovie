@@ -8,10 +8,10 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import { solveXpbdArticulationContacts } from "./solveXpbdArticulationContacts";
 import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
-import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 /*
  * The joint motors' velocity pass over whole articulations, by the
@@ -115,21 +115,6 @@ export namespace solveXpbdArticulation {
     };
   }
 
-  function singleton(
-    body: AutoMovieEngineXpbdBody,
-  ): AutoMovieEngineXpbdArticulation.ITree {
-    const origin: IAutoMovieVector3 = body.center;
-    const places: (number | undefined)[] = [];
-    places[body.handle] = 0;
-    return {
-      origin,
-      free: body.dynamic,
-      states: [state(body, origin)],
-      edges: [],
-      places,
-    };
-  }
-
   /*
    * The world's forest: its bodies' nodes and the joints outside it, the
    * model's connectivity (its parent array, Featherstone 2008, section 4.1.2).
@@ -199,12 +184,6 @@ export namespace solveXpbdArticulation {
     return { nodes, roots, rootsByHandle, loops };
   }
 
-  function root(node: INode): INode {
-    let top: INode = node;
-    while (top.parent !== undefined) top = top.parent;
-    return top;
-  }
-
   /*
    * One body of the forest.
    */
@@ -270,6 +249,27 @@ export namespace solveXpbdArticulation {
       }
       return { origin, free: top.body.dynamic, states, edges: current, places };
     };
+  }
+
+  function singleton(
+    body: AutoMovieEngineXpbdBody,
+  ): AutoMovieEngineXpbdArticulation.ITree {
+    const origin: IAutoMovieVector3 = body.center;
+    const places: (number | undefined)[] = [];
+    places[body.handle] = 0;
+    return {
+      origin,
+      free: body.dynamic,
+      states: [state(body, origin)],
+      edges: [],
+      places,
+    };
+  }
+
+  function root(node: INode): INode {
+    let top: INode = node;
+    while (top.parent !== undefined) top = top.parent;
+    return top;
   }
 
   interface IPreparedEdge {
@@ -391,32 +391,32 @@ export namespace solveXpbdArticulation {
     const parentFrame = joint.parentFrame();
     const childFrame = joint.childFrame();
     return (origin) => {
-    const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      joint.parent.orientation,
-      parentFrame.rotation,
-    );
-    const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(
-        joint.child.center,
-        AutoMovieEngineQuaternion.rotateVector(
-          joint.child.orientation,
-          AutoMovieEngineVector3.subtract(
-            childFrame.position,
-            joint.child.centerOfMass,
+      const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        joint.parent.orientation,
+        parentFrame.rotation,
+      );
+      const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.add(
+          joint.child.center,
+          AutoMovieEngineQuaternion.rotateVector(
+            joint.child.orientation,
+            AutoMovieEngineVector3.subtract(
+              childFrame.position,
+              joint.child.centerOfMass,
+            ),
           ),
         ),
-      ),
-      origin,
-    );
-    const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      joint.child.angularVelocity,
-      joint.parent.angularVelocity,
-    );
+        origin,
+      );
+      const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        joint.child.angularVelocity,
+        joint.parent.angularVelocity,
+      );
     // A sequential chart moves each axis with the rotations composed before
     // it, so the motion subspace is the chart's axes at the joint's present
     // configuration (`AutoMovieEnginePhysicalJointChart.directions`).
-    const { chart } = joint;
-    const directions: IAutoMovieVector3[] | undefined =
+      const { chart } = joint;
+      const directions: IAutoMovieVector3[] | undefined =
       chart === undefined
         ? undefined
         : chart.directions(
@@ -430,7 +430,7 @@ export namespace solveXpbdArticulation {
               ),
             ),
           );
-    return joint.axes.map(
+      return joint.axes.map(
       (
         fixed: AutoMovieEngineXpbdJoint.IAxis,
         index: number,

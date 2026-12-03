@@ -1,8 +1,14 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type { AutoMovieHumanLimb, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedTrack, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanLimb,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { composeHumanSegment } from "./composeHumanSegment";
 import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
-import { composeHumanSegment } from "./composeHumanSegment";
 
 /*
  * A placed action's own world-space limb point before fitting, for a reader

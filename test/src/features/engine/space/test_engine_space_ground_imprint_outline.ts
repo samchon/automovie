@@ -77,7 +77,10 @@ export function test_engine_space_ground_imprint_outline(): void {
   const rejected = AutoMovieEngineGroundImprint.prepare({
     ground,
     material,
-    contacts: [first, { ...second, outline: (): readonly IAutoMovieVector3[] => square(1) }],
+    contacts: [
+      first,
+      { ...second, outline: (): readonly IAutoMovieVector3[] => square(1) },
+    ],
   });
   TestValidator.predicate(
     "intersecting interiors are refused",

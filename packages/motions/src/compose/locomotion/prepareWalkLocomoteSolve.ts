@@ -5,66 +5,24 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { walkReachPrepareSwing } from "./walkReachPrepareSwing";
-import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
-import { type IWalkReachGround } from "./IWalkReachGround";
-import { prepareWalkReachSwingPrepareFlexion } from "./prepareWalkReachSwingPrepareFlexion";
 import { type IPrepareWalkReachSwingReached } from "./IPrepareWalkReachSwingReached";
-import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
+import type { IWalkLocomoteSolveContext } from "./IWalkLocomoteSolveContext";
 import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import type { IWalkPostureReached } from "./IWalkPostureReached";
+import type { IWalkPostureSettled } from "./IWalkPostureSettled";
+import { type IWalkReachGround } from "./IWalkReachGround";
+import type { IWalkReachStance } from "./IWalkReachStance";
 import type { IWalkStepFootFlight } from "./IWalkStepFootFlight";
 import type { IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
 import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLERANCE";
-import type { IWalkPostureSettled } from "./IWalkPostureSettled";
-import type { IWalkPostureReached } from "./IWalkPostureReached";
-import type { IWalkReachStance } from "./IWalkReachStance";
-import type { IWalkLocomoteSolveContext } from "./IWalkLocomoteSolveContext";
-
-/*
- * A leg's swing kept inside its ranges under a settled pelvis.
- */
-type Ranged = (
-  settled: IWalkReachGround,
-  foot: IAutoMovieMotionHumanWalkFoot.IFoot,
-  ratio?: number,
-  leaving?: IAutoMovieVector3,
-  given?: number,
-  flexion?: number,
-) => IPrepareWalkReachSwingReached;
-
-/*
- * A swing as the solve reads it.
- */
-interface ISwing {
-  /*
-   * The swing joining its settled stance ends, at a ratio of it.
-   */
-  read: (u: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
-
-  /*
-   * A running swing's departure excess: how far its leg's reach moves the stance
-   * it leaves, world metres; none for a walk's.
-   */
-  excess: IAutoMovieVector3 | undefined;
-
-  /*
-   * A backward walking swing's thigh flexion bound, radians; none otherwise.
-   */
-  flexion: number | undefined;
-
-  /*
-   * Its floor-clearing lift at a ratio of it, metres.
-   */
-  lift: (u: number) => number[];
-
-  /*
-   * Whether its ranges fade to its landing.
-   */
-  fades: boolean;
-}
+import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
+import { prepareWalkReachSwingPrepareFlexion } from "./prepareWalkReachSwingPrepareFlexion";
+import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
+import { walkReachPrepareSwing } from "./walkReachPrepareSwing";
 
 /*
  * Prepare the legs' solve: both legs' range readers, the footfalls taken in
@@ -168,12 +126,20 @@ export function prepareWalkLocomoteSolve(
       }),
     );
   const reachedLeft: IReach = prepareReach(
-    "left", leftRanged, places.left, prepared,
+    "left",
+    leftRanged,
+    places.left,
+    prepared,
   );
   const reachedRight: IReach = prepareReach(
-    "right", rightRanged, places.right, prepared,
+    "right",
+    rightRanged,
+    places.right,
+    prepared,
   );
-  const scheduled: IReach = (_settled, foot) => walkLocomoteGroundScheduled(foot);
+  const scheduled: IReach = (_settled, foot) => walkLocomoteGroundScheduled(
+    foot,
+  );
   return (legs: readonly AutoMovieHumanSide[]): WalkSolve => {
     const left: IReach = legs.includes("left") ? reachedLeft : scheduled;
     const right: IReach = legs.includes("right") ? reachedRight : scheduled;
@@ -205,6 +171,49 @@ export function prepareWalkLocomoteSolve(
       };
     };
   };
+}
+
+/*
+ * A leg's swing kept inside its ranges under a settled pelvis.
+ */
+type Ranged = (
+  settled: IWalkReachGround,
+  foot: IAutoMovieMotionHumanWalkFoot.IFoot,
+  ratio?: number,
+  leaving?: IAutoMovieVector3,
+  given?: number,
+  flexion?: number,
+) => IPrepareWalkReachSwingReached;
+
+/*
+ * A swing as the solve reads it.
+ */
+interface ISwing {
+  /*
+   * The swing joining its settled stance ends, at a ratio of it.
+   */
+  read: (u: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
+
+  /*
+   * A running swing's departure excess: how far its leg's reach moves the stance
+   * it leaves, world metres; none for a walk's.
+   */
+  excess: IAutoMovieVector3 | undefined;
+
+  /*
+   * A backward walking swing's thigh flexion bound, radians; none otherwise.
+   */
+  flexion: number | undefined;
+
+  /*
+   * Its floor-clearing lift at a ratio of it, metres.
+   */
+  lift: (u: number) => number[];
+
+  /*
+   * Whether its ranges fade to its landing.
+   */
+  fades: boolean;
 }
 
 type PrepareWalkSolve = (legs: readonly AutoMovieHumanSide[]) => WalkSolve;

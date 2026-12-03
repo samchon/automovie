@@ -1,4 +1,5 @@
 import nodePath from "node:path";
+
 import { FamilyConicConvert as T } from "./FamilyConicConvert";
 import { FamilyConicExcursion as X } from "./FamilyConicExcursion";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
@@ -18,9 +19,13 @@ export namespace FamilyConicConvertNose {
 
   /** The nose's sections in the path's chart, with their closures. */
   export async function sections(): Promise<T.ISection[]> {
-    const part: X.IPart | undefined = X.PARTS.find((p: X.IPart): boolean => p.name === "nose");
+    const part: X.IPart | undefined = X.PARTS.find(
+      (p: X.IPart): boolean => p.name === "nose",
+    );
     if (part === undefined) throw new Error("No nose excursion");
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     return X.sections(source, part)
       .filter((row): boolean => row.section !== null)
       .map((row): T.ISection => {
@@ -56,7 +61,10 @@ export namespace FamilyConicConvertNose {
 
   /** Convert, lay out, loft and render the nose. */
   export async function main(): Promise<void> {
-    await T.report("nose", await sections(), { note: "the nose excursion's level sections about [11, 0] in its chart (u forward, v to +z); arcs behind both skin ends are its invented closure", loft: PATH });
+    await T.report("nose", await sections(), {
+      note: "the nose excursion's level sections about [11, 0] in its chart (u forward, v to +z); arcs behind both skin ends are its invented closure",
+      loft: PATH,
+    });
   }
 }
 

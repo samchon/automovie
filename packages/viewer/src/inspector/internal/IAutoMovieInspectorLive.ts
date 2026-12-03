@@ -1,7 +1,7 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import type {
-  IAutoMovieRenderDrawScene,
   AutoMovieRenderInspectionCamera,
+  IAutoMovieRenderDrawScene,
   IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
 import type * as THREE from "three";

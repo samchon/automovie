@@ -19,6 +19,7 @@ import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanObjectCord } from "./HumanObjectCord";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
@@ -161,19 +162,6 @@ export namespace HumanPerformanceSoftBoundary {
     };
   }
 
-  /** The bones an actor's fixed boundaries and grip windows read. */
-  interface ISoftBoneDemand {
-    readonly fixed: Set<AutoMovieHumanoidBone>;
-    readonly windows: IGripBoneWindow[];
-  }
-
-  /** The inclusive steps where a hand can supply a grip observation. */
-  interface IGripBoneWindow {
-    first: number;
-    last: number;
-    hand: 1 | 2;
-  }
-
   /*
    * The grips holding particles at a second, in input order. On a shared
    * particle, the most recent active close owns the boundary and its load.
@@ -192,33 +180,6 @@ export namespace HumanPerformanceSoftBoundary {
     return grips.filter(
       (grip: IGripAnchor): boolean => held.get(grip.particle) === grip,
     );
-  }
-
-  /*
-   * A hand's grip socket in the world at a step.
-   */
-  function prepareGripSocket(
-    state: IAutoMovieMotionHumanPerformanceState,
-    bones: BoneReader,
-    person: string,
-    side: AutoMovieHumanSide,
-  ): (k: number) => IAutoMovieVector3 {
-    const { sockets } = HumanPerformanceRead.person(state, person).performer
-      .body.surfaces;
-    const socket: IAutoMovieHumanoidSurfaces.IFrame =
-      sockets[side === "left" ? "gripLeft" : "gripRight"];
-    const read: (k: number) => IAutoMovieResolvedBones = bones(person);
-    const index: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-    return (k: number): IAutoMovieVector3 => {
-      const hand: IAutoMovieResolvedBone = read(k)[index]!;
-      return AutoMovieEngineVector3.add(
-        hand.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
-          hand.worldRotation,
-          socket.point,
-        ),
-      );
-    };
   }
 
   /* Prepare each hand's fixed socket and bone reader once for all replays. */
@@ -295,6 +256,46 @@ export namespace HumanPerformanceSoftBoundary {
       out[a.particle * 3 + 2] = a.position.z;
     }
     return out;
+  }
+
+  /** The bones an actor's fixed boundaries and grip windows read. */
+  interface ISoftBoneDemand {
+    readonly fixed: Set<AutoMovieHumanoidBone>;
+    readonly windows: IGripBoneWindow[];
+  }
+
+  /** The inclusive steps where a hand can supply a grip observation. */
+  interface IGripBoneWindow {
+    first: number;
+    last: number;
+    hand: 1 | 2;
+  }
+
+  /*
+   * A hand's grip socket in the world at a step.
+   */
+  function prepareGripSocket(
+    state: IAutoMovieMotionHumanPerformanceState,
+    bones: BoneReader,
+    person: string,
+    side: AutoMovieHumanSide,
+  ): (k: number) => IAutoMovieVector3 {
+    const { sockets } = HumanPerformanceRead.person(state, person).performer
+      .body.surfaces;
+    const socket: IAutoMovieHumanoidSurfaces.IFrame =
+      sockets[side === "left" ? "gripLeft" : "gripRight"];
+    const read: (k: number) => IAutoMovieResolvedBones = bones(person);
+    const index: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+    return (k: number): IAutoMovieVector3 => {
+      const hand: IAutoMovieResolvedBone = read(k)[index]!;
+      return AutoMovieEngineVector3.add(
+        hand.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          hand.worldRotation,
+          socket.point,
+        ),
+      );
+    };
   }
 
   /*

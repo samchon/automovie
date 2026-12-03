@@ -93,10 +93,16 @@ export function test_engine_geometry_construction_fill(): void {
   const stationShare: number = 0.5;
   const phase: number = 0.4;
   const [x, y, z] = surface.jet(start + stationShare * (end - start), phase).p;
-  const fromPoint = realize([{ point: [x / 1000, y / 1000, z / 1000], radius }]);
+  const fromPoint = realize([
+    { point: [x / 1000, y / 1000, z / 1000], radius },
+  ]);
   const fromFace = realize([
     { anchor: { face: surface.name, stationShare, phase }, radius },
   ]);
   TestValidator.equals("face anchor admitted", fromFace.diagnostics.length, 0);
-  TestValidator.equals("same faired positions", fromFace.mesh.positions, fromPoint.mesh.positions);
+  TestValidator.equals(
+    "same faired positions",
+    fromFace.mesh.positions,
+    fromPoint.mesh.positions,
+  );
 }

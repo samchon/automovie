@@ -254,4 +254,3 @@ function oppositeSide(
     );
   return far("hold") >= far("brace") ? "hold" : "brace";
 }
-

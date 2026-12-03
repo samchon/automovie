@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
@@ -29,28 +28,28 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-
 import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanTrunkReachLower } from "../../compose/internal/prepareHumanTrunkReachLower";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";
 import { HumanBikeGuideData } from "./HumanBikeGuideData";
 import { HumanBikeGuideHeading } from "./HumanBikeGuideHeading";
 import { HumanBikeGuidePath } from "./HumanBikeGuidePath";
-import { prepareHumanBikeGuidePlace } from "./prepareHumanBikeGuidePlace";
-import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { HumanBikeGuidePrint } from "./HumanBikeGuidePrint";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanTrunkReachLower } from "../../compose/internal/prepareHumanTrunkReachLower";
-import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
+import { prepareHumanBikeGuidePlace } from "./prepareHumanBikeGuidePlace";
 
 /*
  * Wheel a bicycle by hand beside it, as a triathlete does through the
@@ -537,7 +536,10 @@ function planHumanBikeGuide(
     arm: IAutoMovieHumanLimbGoal;
   }
   function solve(): ISolved {
-    const at: IAutoMovieMotionHumanPosture = upright(HumanBikeGuideData.REACH, 0);
+    const at: IAutoMovieMotionHumanPosture = upright(
+      HumanBikeGuideData.REACH,
+      0,
+    );
     const handle = handleAt(start + HumanBikeGuideData.REACH)[0]!.world;
     const sink: number = sunk(at, handle);
     return { sink, arm: taken(sink, handle) };

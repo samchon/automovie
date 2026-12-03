@@ -5,21 +5,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
-function bonesOf(bones: IAutoMovieBone[]): string[] {
-  return bones
-    .map(
-      (
-        b: IAutoMovieBone,
-      ): import("@automovie/interface").AutoMovieHumanoidBone => b.bone,
-    )
-    .sort(
-      (
-        a: import("@automovie/interface").AutoMovieHumanoidBone,
-        b: import("@automovie/interface").AutoMovieHumanoidBone,
-      ): number => a.localeCompare(b),
-    );
-}
-
 /**
  * Multi-skin documents map humanoid slots over every skin's joints, not only
  * `skins[0]` (#1104): exporters bind clothes/hair as their own skins with no
@@ -149,4 +134,19 @@ export function test_ingest_humanoid_skeleton_multi_skin(): void {
     "the earlier skin's node owns a slot both skins name",
     test12ValuesClose(dupSpine.rest.translation.y, 0.25),
   );
+}
+
+function bonesOf(bones: IAutoMovieBone[]): string[] {
+  return bones
+    .map(
+      (
+        b: IAutoMovieBone,
+      ): import("@automovie/interface").AutoMovieHumanoidBone => b.bone,
+    )
+    .sort(
+      (
+        a: import("@automovie/interface").AutoMovieHumanoidBone,
+        b: import("@automovie/interface").AutoMovieHumanoidBone,
+      ): number => a.localeCompare(b),
+    );
 }

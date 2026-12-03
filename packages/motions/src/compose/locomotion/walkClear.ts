@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionObstacleAperture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanObstacle } from "../../perform/internal/HumanObstacle";
 

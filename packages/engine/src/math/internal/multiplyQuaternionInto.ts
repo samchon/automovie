@@ -76,19 +76,19 @@ export namespace multiplyQuaternionInto {
         ) => Result,
         context: Context,
       ): Result => {
-        if (a.y !== 0 || a.z !== 0) return read(a, b, visit, context);
-        const x: number = a.w * b.x + a.x * b.w;
-        const y: number = a.w * b.y - a.x * b.z;
-        const z: number = a.w * b.z + a.x * b.y;
-        const w: number = a.w * b.w - a.x * b.x;
-        return visit(
-          x !== 0 ? x : productX(a, b),
-          y !== 0 ? y : productY(a, b),
-          z !== 0 ? z : productZ(a, b),
-          w !== 0 ? w : productW(a, b),
-          context,
-        );
-      };
+      if (a.y !== 0 || a.z !== 0) return read(a, b, visit, context);
+      const x: number = a.w * b.x + a.x * b.w;
+      const y: number = a.w * b.y - a.x * b.z;
+      const z: number = a.w * b.z + a.x * b.y;
+      const w: number = a.w * b.w - a.x * b.x;
+      return visit(
+        x !== 0 ? x : productX(a, b),
+        y !== 0 ? y : productY(a, b),
+        z !== 0 ? z : productZ(a, b),
+        w !== 0 ? w : productW(a, b),
+        context,
+      );
+    };
     if (index === 1)
       return <Result, Context>(
         a: IAutoMovieQuaternion,
@@ -102,19 +102,19 @@ export namespace multiplyQuaternionInto {
         ) => Result,
         context: Context,
       ): Result => {
-        if (a.z !== 0 || a.x !== 0) return read(a, b, visit, context);
-        const x: number = a.w * b.x + a.y * b.z;
-        const y: number = a.w * b.y + a.y * b.w;
-        const z: number = a.w * b.z - a.y * b.x;
-        const w: number = a.w * b.w - a.y * b.y;
-        return visit(
-          x !== 0 ? x : productX(a, b),
-          y !== 0 ? y : productY(a, b),
-          z !== 0 ? z : productZ(a, b),
-          w !== 0 ? w : productW(a, b),
-          context,
-        );
-      };
+      if (a.z !== 0 || a.x !== 0) return read(a, b, visit, context);
+      const x: number = a.w * b.x + a.y * b.z;
+      const y: number = a.w * b.y + a.y * b.w;
+      const z: number = a.w * b.z - a.y * b.x;
+      const w: number = a.w * b.w - a.y * b.y;
+      return visit(
+        x !== 0 ? x : productX(a, b),
+        y !== 0 ? y : productY(a, b),
+        z !== 0 ? z : productZ(a, b),
+        w !== 0 ? w : productW(a, b),
+        context,
+      );
+    };
     return <Result, Context>(
       a: IAutoMovieQuaternion,
       b: IAutoMovieQuaternion,

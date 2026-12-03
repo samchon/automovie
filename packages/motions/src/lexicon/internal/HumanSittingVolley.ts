@@ -18,23 +18,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
+import {
+  prepareHumanHandTargetFrame,
+} from "../../posture/internal/prepareHumanHandTargetFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSittingVolleyData } from "./HumanSittingVolleyData";
 import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
 import { prepareHumanSittingVolleyPhases } from "./prepareHumanSittingVolleyPhases";
-import {
-  prepareHumanHandTargetFrame,
-} from "../../posture/internal/prepareHumanHandTargetFrame";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Shift a court-supported seat by pressing on one stationary palm, then release
@@ -367,8 +367,8 @@ function planHumanSittingVolley(
       const released:
         | ReturnType<ReturnType<typeof palmFrame>["place"]>
         | undefined = returningHand
-        ? palmFrame(supported).place(floorPoint)
-        : undefined;
+          ? palmFrame(supported).place(floorPoint)
+          : undefined;
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         released?.point ?? restingPoint,
         beyond,
@@ -422,9 +422,7 @@ function planHumanSittingVolley(
     ],
   ] as const) {
     const sample: IAutoMovieMotionHumanPosture = posture(ratio * duration);
-    const displayed: IAutoMovieResolvedBones = readBones(
-      resolve(sample).pose,
-    );
+    const displayed: IAutoMovieResolvedBones = readBones(resolve(sample).pose);
     for (const side of sides) {
       const handBone: IAutoMovieResolvedBone =
         displayed[

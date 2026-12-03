@@ -17,8 +17,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
-import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
 import { humanContactSeconds } from "./humanContactSeconds";
+import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
 
 /*
  * An action composed of part primitives over a base.
@@ -545,12 +545,7 @@ export function composeMotionHumanAction(
     let choices = base.armChoices;
     for (const [i, source] of parts.entries()) {
       const prepareBefore = (): IAutoMovieMotionHumanPrimitive.Reader =>
-        prepareReader(
-          prefix,
-          prepareBase(base, written, ALL),
-          scope,
-          choices,
-        );
+        prepareReader(prefix, prepareBase(base, written, ALL), scope, choices);
       const arm: IArmSlot | undefined = stagedArms[i];
       let staged: IAutoMovieMotionHumanPrimitive | undefined;
       if (stage === "prepare" && arm !== undefined) {
@@ -737,7 +732,12 @@ export function composeMotionHumanAction(
         primitive.write(
           posture,
           own,
-          prepareReader(read, current.base, scope, current.evaluation?.armChoices),
+          prepareReader(
+            read,
+            current.base,
+            scope,
+            current.evaluation?.armChoices,
+          ),
           current.projection,
           current.evaluation,
         ),

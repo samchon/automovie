@@ -121,7 +121,9 @@ export namespace AutoMovieArchetypeQuadrupedRest {
     const parts: readonly IAutoMovieModelPart[] = animal.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => structuredClone(part),
     );
-    const floors: readonly QuadrupedRestFloor.PartFloor[] = QuadrupedRestFloor.preparePose(animal);
+    const floors: readonly QuadrupedRestFloor.PartFloor[] = QuadrupedRestFloor.preparePose(
+      animal,
+    );
     for (const [place, part] of animal.parts.entries())
       floors[place]!(part, part.transform);
     const trunk: IAutoMovieModelPart = bar("trunk");
@@ -353,9 +355,11 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         animal: posed,
         joints,
         root,
-        feet: new Map(AutoMovieArchetypeQuadrupedBody.LIMBS.map(
-          (limb, place) => [limb, feet[place]!] as const,
-        )),
+        feet: new Map(
+          AutoMovieArchetypeQuadrupedBody.LIMBS.map(
+            (limb, place) => [limb, feet[place]!] as const,
+          ),
+        ),
         floorClearance: lowest,
         bellySupported: Math.abs(belly) <= roundoff,
         phase,

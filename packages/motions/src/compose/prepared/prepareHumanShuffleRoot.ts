@@ -1,5 +1,4 @@
 import {
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineAnkleDorsiflexion,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKeyframeSearch,
@@ -7,6 +6,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -23,11 +23,11 @@ import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadP
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
 import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
+import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 
@@ -114,7 +114,9 @@ export function prepareHumanShuffleRoot(
     );
   const short: ReturnType<ReturnType<typeof prepareHumanPostureShort>> =
     prepareHumanPostureShort(context.body)(HUMAN_POSTURE_KNEE);
-  const leanOf: ReturnType<typeof prepareWalkLegLean> = prepareWalkLegLean(context.body);
+  const leanOf: ReturnType<typeof prepareWalkLegLean> = prepareWalkLegLean(
+    context.body,
+  );
   const dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
   const position: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "vector",

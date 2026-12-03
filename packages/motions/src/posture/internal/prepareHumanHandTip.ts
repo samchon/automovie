@@ -84,19 +84,19 @@ export function prepareHumanHandTip(
     : undefined;
   const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return (curl: number): IAutoMovieMotionHumanHand.IFrame => {
-  const bones: IAutoMovieResolvedBones = posing({
-    skeleton,
-    root: null,
-    joints: shaped.map(
-      ({ bone, flexion, abduction, twist, curls }: IShaped) => ({
-        bone,
-        flexion: flexion + (curls ? curl : 0),
-        abduction,
-        twist,
-      }),
-    ),
-  });
-  const placed: ReturnType<typeof place> = place(bones[rides]!);
+    const bones: IAutoMovieResolvedBones = posing({
+      skeleton,
+      root: null,
+      joints: shaped.map(
+        ({ bone, flexion, abduction, twist, curls }: IShaped) => ({
+          bone,
+          flexion: flexion + (curls ? curl : 0),
+          abduction,
+          twist,
+        }),
+      ),
+    });
+    const placed: ReturnType<typeof place> = place(bones[rides]!);
   // A pad is where its digit bears on a surface it lies on: the point of
   // the digit's own collider farthest along the pad's outward normal, the
   // point a support facing the pad meets, read from the posed digit as the
@@ -104,20 +104,20 @@ export function prepareHumanHandTip(
   // surface and the collider the floor and contact audits read are one
   // geometry. The surface table's point lies on the modelled skin, which a
   // digit's collider does not follow.
-  const point: IAutoMovieVector3 =
+    const point: IAutoMovieVector3 =
     padOf === undefined ? placed.point : padOf(bones, placed);
-  const hand: IAutoMovieResolvedBone = bones[wrist]!;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    hand.worldRotation,
-  );
-  return {
-    point: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(point, hand.worldPosition),
-    ),
-    normal: AutoMovieEngineQuaternion.rotateVector(inverse, placed.normal),
-    forward,
-  };
+    const hand: IAutoMovieResolvedBone = bones[wrist]!;
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      hand.worldRotation,
+    );
+    return {
+      point: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point, hand.worldPosition),
+      ),
+      normal: AutoMovieEngineQuaternion.rotateVector(inverse, placed.normal),
+      forward,
+    };
   };
 }
 
@@ -170,29 +170,29 @@ function preparePadOf(
     bones: IAutoMovieResolvedBones,
     placed: Pick<IAutoMovieHumanoidSurfaces.IPlaceResult, "point" | "normal">,
   ): IAutoMovieVector3 => {
-  let best: IAutoMovieVector3 = placed.point;
-  let reach: number = -Infinity;
-  const only: (IAutoMovieResolvedBone | undefined)[] = [];
-  only[rides] = bones[rides];
-  let next: number = 0;
-  for (const collider of place(only)) {
-    if (collider.bone !== bone) continue;
-    const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(collider.pose.rotation),
-      placed.normal,
-    );
-    for (let i: number = 0; i < collider.shapes.length; ++i) {
-      const anchor: IAutoMovieVector3 = anchors[next++]!(
-        collider.pose,
-        outward,
-      ).point;
-      const along: number = AutoMovieEngineVector3.dot(anchor, placed.normal);
-      if (along > reach) {
-        reach = along;
-        best = anchor;
+    let best: IAutoMovieVector3 = placed.point;
+    let reach: number = -Infinity;
+    const only: (IAutoMovieResolvedBone | undefined)[] = [];
+    only[rides] = bones[rides];
+    let next: number = 0;
+    for (const collider of place(only)) {
+      if (collider.bone !== bone) continue;
+      const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(collider.pose.rotation),
+        placed.normal,
+      );
+      for (let i: number = 0; i < collider.shapes.length; ++i) {
+        const anchor: IAutoMovieVector3 = anchors[next++]!(
+          collider.pose,
+          outward,
+        ).point;
+        const along: number = AutoMovieEngineVector3.dot(anchor, placed.normal);
+        if (along > reach) {
+          reach = along;
+          best = anchor;
+        }
       }
     }
-  }
-  return best;
+    return best;
   };
 }

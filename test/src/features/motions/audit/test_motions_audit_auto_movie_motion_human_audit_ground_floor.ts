@@ -9,9 +9,6 @@ import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of a few sums, metres. */
-const ROUNDING: number = 1e-9;
-
 /**
  * `AutoMovieMotionHumanAuditGround.floor` reads how deep any collider sinks
  * below the floor under the person: the floor's height less the collider's
@@ -68,3 +65,6 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_fl
     nclose(read(-0.1, 0.3).value - shallow.value, 0.3, ROUNDING),
   );
 }
+
+/** Rounding of a few sums, metres. */
+const ROUNDING: number = 1e-9;

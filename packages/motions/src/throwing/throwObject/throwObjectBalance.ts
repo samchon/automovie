@@ -19,9 +19,9 @@ import { prepareHumanArmMoveMove } from "../../compose/internal/prepareHumanArmM
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The balance arm's primitive.
@@ -99,7 +99,10 @@ function prepareTarget(
       origin: shoulder,
       yaw: posture.yaw,
     })(reach);
-    const direction = prepareHumanFramePoint({ origin: zero, yaw: posture.yaw });
+    const direction = prepareHumanFramePoint({
+      origin: zero,
+      yaw: posture.yaw,
+    });
     return {
       surface: "palm",
       shape: "relaxed",

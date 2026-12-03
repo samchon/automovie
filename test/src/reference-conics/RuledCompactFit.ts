@@ -62,14 +62,14 @@ export namespace RuledCompactFit {
     const started: number = performance.now();
     function empty(): Counts {
       return ({
-      curves: 0,
-      oldSpans: 0,
-      newSpans: 0,
-      adopted: 0,
-      retained: 0,
-      oldFloat64Entries: 0,
-      newFloat64Entries: 0,
-    });
+        curves: 0,
+        oldSpans: 0,
+        newSpans: 0,
+        adopted: 0,
+        retained: 0,
+        oldFloat64Entries: 0,
+        newFloat64Entries: 0,
+      });
     }
     const summary: Summary = {
       toleranceMm: 0.5,
@@ -120,7 +120,10 @@ export namespace RuledCompactFit {
               maximumQueries: 12000,
             };
             const fitted: IAutoMovieCompactCurveApproximation.IResult =
-              AutoMovieRecoveryCompactApproximation.approximate(prepared.source, options);
+              AutoMovieRecoveryCompactApproximation.approximate(
+                prepared.source,
+                options,
+              );
             queries = fitted.queries;
             const candidate: IAutoMovieCubicBezierCurve64 | null =
               A.materialize(original, prepared, fitted);

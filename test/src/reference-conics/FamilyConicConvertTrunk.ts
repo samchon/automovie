@@ -1,9 +1,7 @@
+import { AutoMovieHumanConicLoft, AutoMovieHumanF1 } from "@automovie/human";
 import fs from "node:fs/promises";
 import nodePath from "node:path";
-import {
-  AutoMovieHumanConicLoft,
-  AutoMovieHumanF1,
-} from "@automovie/human";
+
 import { FamilyConicConvert as T } from "./FamilyConicConvert";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 import { FamilyConicSource as R } from "./FamilyConicSource";
@@ -35,20 +33,6 @@ export namespace FamilyConicConvertTrunk {
     runs: number;
   }
 
-  /** The distance from a point to a closed polyline, mm. */
-  function distance(p: C.P, loop: readonly C.P[]): number {
-    let best: number = Infinity;
-    for (let k: number = 0; k < loop.length; ++k) {
-      const a: C.P = loop[k]!;
-      const b: C.P = loop[(k + 1) % loop.length]!;
-      const e: C.P = [b[0] - a[0], b[1] - a[1]];
-      const length2: number = e[0] * e[0] + e[1] * e[1];
-      const t: number = length2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / length2));
-      best = Math.min(best, Math.hypot(p[0] - a[0] - t * e[0], p[1] - a[1] - t * e[1]));
-    }
-    return best;
-  }
-
   /**
    * Mark a counter-clockwise loop's invented runs against the reference's own cut. An edge is invented when its middle stands off the cut:
    * a closure is often one straight chord, whose two ends lie on the skin, so its vertices alone do not show it.
@@ -60,16 +44,20 @@ export namespace FamilyConicConvertTrunk {
       const q: C.P = loop[(k + 1) % n]!;
       return distance([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], skin) > INVENTED_MM || distance(p, skin) > INVENTED_MM;
     });
-    const starts: number[] = invented.map((flag: boolean, k: number): number => (flag && !invented[(k - 1 + n) % n] ? k : -1)).filter((k: number): boolean => k >= 0);
+    const starts: number[] = invented.map((flag: boolean, k: number): number => (flag && !invented[(k - 1 + n) % n] ? k : -1)).filter(
+      (k: number): boolean => k >= 0,
+    );
     if (starts.length === 0) return { section: { s, points: loop }, runs: 0 };
     function phase(p: C.P): number {
       return Math.atan2(p[1], p[0]);
     }
-    const closures: [number, number][] = starts.map((start: number): [number, number] => {
-      let end: number = start;
-      while (invented[(end + 1) % n]) end = (end + 1) % n;
-      return [phase(loop[start]!), phase(loop[(end + 1) % n]!)];
-    });
+    const closures: [number, number][] = starts.map(
+      (start: number): [number, number] => {
+        let end: number = start;
+        while (invented[(end + 1) % n]) end = (end + 1) % n;
+        return [phase(loop[start]!), phase(loop[(end + 1) % n]!)];
+      },
+    );
     return { section: { s, points: loop, closures }, runs: closures.length };
   }
 
@@ -77,10 +65,16 @@ export namespace FamilyConicConvertTrunk {
   export async function main(): Promise<void> {
     const file: string | undefined = process.argv[2];
     if (file === undefined) throw new Error("usage: FamilyConicConvertTrunk <sections.json> <from> <to> [label]");
-    const from: number = Number(process.argv[3] ?? -Infinity), to: number = Number(process.argv[4] ?? Infinity);
+    const from: number = Number(
+      process.argv[3] ?? -Infinity,
+    ), to: number = Number(process.argv[4] ?? Infinity);
     const label: string = process.argv[5] ?? `trunk-${from}-${to}`;
-    const dumped = JSON.parse(await fs.readFile(file, "utf8")) as { s: number; loop: C.P[] | null }[];
-    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
+    const dumped = JSON.parse(
+      await fs.readFile(file, "utf8"),
+    ) as { s: number; loop: C.P[] | null }[];
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     const axis = AutoMovieHumanConicLoft.axis(AutoMovieHumanF1.BODY.trunk);
     const marked: IMarked[] = dumped
       .filter((row): boolean => row.loop !== null && row.s >= from - 1e-9 && row.s <= to + 1e-9)
@@ -93,7 +87,30 @@ export namespace FamilyConicConvertTrunk {
     for (const m of marked) counts.set(m.runs, (counts.get(m.runs) ?? 0) + 1);
     const note: string = `the trunk's sections ${from}..${to} mm on its path as its fit reads them, from ${file}; invented closures per section: ${[...counts.entries()].sort((a, b) => a[0] - b[0]).map(([runs, count]) => `${runs}: ${count}`).join(", ")}`;
     process.stdout.write(note + "\n");
-    await T.report(label, marked.map((m: IMarked): T.ISection => m.section), { ladder: T.LADDER, note });
+    await T.report(
+      label,
+      marked.map((m: IMarked): T.ISection => m.section),
+      { ladder: T.LADDER, note },
+    );
+  }
+
+  /** The distance from a point to a closed polyline, mm. */
+  function distance(p: C.P, loop: readonly C.P[]): number {
+    let best: number = Infinity;
+    for (let k: number = 0; k < loop.length; ++k) {
+      const a: C.P = loop[k]!;
+      const b: C.P = loop[(k + 1) % loop.length]!;
+      const e: C.P = [b[0] - a[0], b[1] - a[1]];
+      const length2: number = e[0] * e[0] + e[1] * e[1];
+      const t: number = length2 === 0
+        ? 0
+        : Math.max(
+            0,
+            Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / length2),
+          );
+      best = Math.min(best, Math.hypot(p[0] - a[0] - t * e[0], p[1] - a[1] - t * e[1]));
+    }
+    return best;
   }
 }
 

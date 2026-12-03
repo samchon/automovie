@@ -11,39 +11,35 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { prepareSupportElevatedHeel } from "./prepareSupportElevatedHeel";
-import { prepareSupportFloor } from "./prepareSupportFloor";
-import { type SupportFloorLaid } from "./SupportFloorLaid";
-import { prepareSupportPreferredPosture } from "./prepareSupportPreferredPosture";
-import { standQuietKey } from "./standQuietKey";
-import { prepareSupportAssist } from "./prepareSupportAssist";
-import { supportPlan } from "./supportPlan";
-import { type ISupportPlanKey } from "./ISupportPlanKey";
-import { prepareSupportStep } from "./prepareSupportStep";
-import { type ISupportStepped } from "./ISupportStepped";
-import { type ISupportStepKey } from "./ISupportStepKey";
-import { type SupportStepLocated } from "./SupportStepLocated";
-import { supportContactPlacements } from "./supportContactPlacements";
-import { supportContactsByIdentity } from "./supportContactsByIdentity";
-import { prepareSupportContactOnSurface } from "./prepareSupportContactOnSurface";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportContactStance } from "./ISupportContactStance";
-import { type SupportContactForm } from "./SupportContactForm";
-import { type SupportContactPlace } from "./SupportContactPlace";
-import { prepareSupportTrajectoryLevels } from "./prepareSupportTrajectoryLevels";
+import { type ISupportPlanKey } from "./ISupportPlanKey";
+import { type ISupportStepKey } from "./ISupportStepKey";
+import { type ISupportStepped } from "./ISupportStepped";
 import { type ISupportTrajectoryStaged } from "./ISupportTrajectoryStaged";
 import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
-import { prepareSupportKeySolved } from "./prepareSupportKeySolved";
-import { type SupportKeySolve } from "./SupportKeySolve";
-import { SUPPORT_SECONDS } from "./SUPPORT_SECONDS";
 import { SUPPORT_MISS } from "./SUPPORT_MISS";
-
-/*
- * A support point in world metres, or an unnamed floor place.
- */
-type Point = IAutoMovieVector3 | null;
+import { SUPPORT_SECONDS } from "./SUPPORT_SECONDS";
+import { type SupportContactForm } from "./SupportContactForm";
+import { type SupportContactPlace } from "./SupportContactPlace";
+import { type SupportFloorLaid } from "./SupportFloorLaid";
+import { type SupportKeySolve } from "./SupportKeySolve";
+import { type SupportStepLocated } from "./SupportStepLocated";
+import { prepareSupportAssist } from "./prepareSupportAssist";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { prepareSupportContactOnSurface } from "./prepareSupportContactOnSurface";
+import { prepareSupportElevatedHeel } from "./prepareSupportElevatedHeel";
+import { prepareSupportFloor } from "./prepareSupportFloor";
+import { prepareSupportKeySolved } from "./prepareSupportKeySolved";
+import { prepareSupportPreferredPosture } from "./prepareSupportPreferredPosture";
+import { prepareSupportStep } from "./prepareSupportStep";
+import { prepareSupportTrajectoryLevels } from "./prepareSupportTrajectoryLevels";
+import { standQuietKey } from "./standQuietKey";
+import { supportContactPlacements } from "./supportContactPlacements";
+import { supportContactsByIdentity } from "./supportContactsByIdentity";
+import { supportPlan } from "./supportPlan";
 
 /*
  * Plan a support sequence.
@@ -152,12 +148,10 @@ export function planSupport(
   const surfaces: readonly (
     | ReturnType<typeof prepareSupportContactOnSurface>
     | undefined
-  )[] = Array.from(
-    contacts,
-    (contact: ISupportContactPlaced | undefined) =>
-      contact?.target === "on"
-        ? prepareSupportContactOnSurface(body, contact)
-        : undefined,
+  )[] = Array.from(contacts, (contact: ISupportContactPlaced | undefined) =>
+    contact?.target === "on"
+      ? prepareSupportContactOnSurface(body, contact)
+      : undefined,
   );
   // The aim of each contact's target, by identity, and of the surface.
   const aims: readonly (
@@ -430,3 +424,8 @@ export function planSupport(
     ? plan
     : { ...plan, events: eventsOf!(plan.events, events) };
 }
+
+/*
+ * A support point in world metres, or an unnamed floor place.
+ */
+type Point = IAutoMovieVector3 | null;

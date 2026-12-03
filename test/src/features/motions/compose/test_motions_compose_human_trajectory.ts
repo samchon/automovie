@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanTrajectory,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTrajectory,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -14,12 +14,6 @@ import {
 } from "../../../../../packages/motions/src/compose/internal/prepareHumanTrajectorySolver";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-
-/** A one-second trajectory at half film frames has 48 knot intervals. */
-const INTERVALS: number = 48;
-
-/** Clamping reads the same knot or the same cubic input, preserving its bits. */
-const CLAMP_TOLERANCE: number = 0;
 
 /**
  * `solveHumanTrajectory` traces the hips so the body's
@@ -263,3 +257,9 @@ export async function test_motions_compose_human_trajectory(): Promise<void> {
       prepareHumanTrajectory(fixed)(fixed.end),
   );
 }
+
+/** A one-second trajectory at half film frames has 48 knot intervals. */
+const INTERVALS: number = 48;
+
+/** Clamping reads the same knot or the same cubic input, preserving its bits. */
+const CLAMP_TOLERANCE: number = 0;

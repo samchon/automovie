@@ -134,7 +134,11 @@ export namespace lieDownRelease {
       );
       return Math.max(0, clearance - (ankle.y + lowest));
     }
-    const up: number = rise(start.worldPosition, start.worldRotation, fromToes[0]);
+    const up: number = rise(
+      start.worldPosition,
+      start.worldRotation,
+      fromToes[0],
+    );
     const down: number = rise(end.worldPosition, end.worldRotation, toToes[0]);
     const travel: number = Math.max(
       AutoMovieEngineFilmTolerance.REFINEMENT,
@@ -146,9 +150,15 @@ export namespace lieDownRelease {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const ankleAt: (weight: number) => IAutoMovieVector3 =
-      AutoMovieEngineVector3.prepareLerp(start.worldPosition, end.worldPosition);
+      AutoMovieEngineVector3.prepareLerp(
+        start.worldPosition,
+        end.worldPosition,
+      );
     const turnAt: (weight: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareSlerp(start.worldRotation, end.worldRotation);
+      AutoMovieEngineQuaternion.prepareSlerp(
+        start.worldRotation,
+        end.worldRotation,
+      );
     const bendAt: (weight: number) => IAutoMovieVector3 =
       AutoMovieEngineVector3.prepareLerp(
         startBones[knee]!.worldPosition,

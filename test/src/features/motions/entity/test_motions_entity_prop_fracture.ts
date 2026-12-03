@@ -20,13 +20,6 @@ type IStageBlock = PropFractureFixture.IStageBlock;
 type Link = PropFractureFixture.Link;
 const { bounds, stageBlock }: typeof PropFractureFixture = PropFractureFixture;
 
-interface IRefusalCase {
-  label: string;
-  override: Partial<AutoMovieMotionProp.IFracture<Link>>;
-  type: "time" | "entity" | "geometry";
-  axis: string;
-}
-
 /**
  * Replace a moving convex prop at the exact film time with held rigid pieces.
  *
@@ -96,28 +89,73 @@ export function test_motions_entity_prop_fracture(): void {
     ...entity,
     rig: {
       ...entity.rig,
-      bones: [...entity.rig.bones, {
-        ...entity.rig.bones[0]!,
-        bone: "panel",
-        parent: "body",
-      }],
+      bones: [
+        ...entity.rig.bones,
+        {
+          ...entity.rig.bones[0]!,
+          bone: "panel",
+          parent: "body",
+        },
+      ],
     },
   };
   const linked: AutoMovieMotionProp.IRootResult<Link> =
     AutoMovieMotionProp.slide({ entity: articulated, motion });
   if (!linked.success) throw new Error(linked.fix);
   const cases: readonly IRefusalCase[] = [
-    { label: "before the source span", override: { time: 2.999 }, type: "time", axis: "time" },
-    { label: "after the source span", override: { time: 5.001 }, type: "time", axis: "time" },
-    { label: "multi-link prop", override: { source: linked.value }, type: "entity", axis: "source.entity.rig" },
-    { label: "a single site", override: { geometry: { corners, sites: [sites[0]!] } }, type: "geometry", axis: "geometry.sites" },
-    { label: "a coplanar hull", override: { geometry: { corners: corners.filter(({ z }) => z === 0), sites } }, type: "geometry", axis: "geometry" },
-    { label: "duplicate sites", override: { geometry: { corners, sites: [sites[0]!, sites[0]!] } }, type: "geometry", axis: "geometry" },
-    { label: "an outside site", override: { geometry: { corners, sites: [sites[0]!, { x: 2, y: 0.5, z: 0.5 }] } }, type: "geometry", axis: "geometry" },
+    {
+      label: "before the source span",
+      override: { time: 2.999 },
+      type: "time",
+      axis: "time",
+    },
+    {
+      label: "after the source span",
+      override: { time: 5.001 },
+      type: "time",
+      axis: "time",
+    },
+    {
+      label: "multi-link prop",
+      override: { source: linked.value },
+      type: "entity",
+      axis: "source.entity.rig",
+    },
+    {
+      label: "a single site",
+      override: { geometry: { corners, sites: [sites[0]!] } },
+      type: "geometry",
+      axis: "geometry.sites",
+    },
+    {
+      label: "a coplanar hull",
+      override: {
+        geometry: { corners: corners.filter(({ z }) => z === 0), sites },
+      },
+      type: "geometry",
+      axis: "geometry",
+    },
+    {
+      label: "duplicate sites",
+      override: { geometry: { corners, sites: [sites[0]!, sites[0]!] } },
+      type: "geometry",
+      axis: "geometry",
+    },
+    {
+      label: "an outside site",
+      override: {
+        geometry: { corners, sites: [sites[0]!, { x: 2, y: 0.5, z: 0.5 }] },
+      },
+      type: "geometry",
+      axis: "geometry",
+    },
   ];
   for (const { label, override, type, axis } of cases) {
     const refused = AutoMovieMotionProp.fracture({ ...props, ...override });
-    TestValidator.predicate(label, !refused.success && refused.type === type && refused.axis === axis);
+    TestValidator.predicate(
+      label,
+      !refused.success && refused.type === type && refused.axis === axis,
+    );
   }
 
   const end: number = 4.75;
@@ -184,4 +222,11 @@ export function test_motions_entity_prop_fracture(): void {
         refused.type === (axis === "end" ? "span" : "floor"),
     );
   }
+}
+
+interface IRefusalCase {
+  label: string;
+  override: Partial<AutoMovieMotionProp.IFracture<Link>>;
+  type: "time" | "entity" | "geometry";
+  axis: string;
 }

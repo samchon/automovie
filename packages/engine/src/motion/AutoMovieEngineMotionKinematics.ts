@@ -35,32 +35,32 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwingTwistRange } from "../kinematics/AutoMovieEngineSwingTwistRange";
 import { AutoMovieEngineSwivelArcs } from "../kinematics/AutoMovieEngineSwivelArcs";
-import { prepareDistalEndSwivelAdmitted } from "../kinematics/internal/prepareDistalEndSwivelAdmitted";
 import { hingedSwivelAhead } from "../kinematics/internal/hingedSwivelAhead";
+import { prepareDistalEndSwivelAdmitted } from "../kinematics/internal/prepareDistalEndSwivelAdmitted";
 import { prepareReadsSwingTwistFrame } from "../kinematics/internal/prepareReadsSwingTwistFrame";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
-import type { IAutoMovieEngineChainContinuationObserver } from "./IAutoMovieEngineChainContinuationObserver";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "./AutoMovieEngineMotionJointProjection";
+import type { IAutoMovieEngineChainContinuationObserver } from "./IAutoMovieEngineChainContinuationObserver";
 import { basisOf } from "./internal/basisOf";
 import { bindChainFitOptions } from "./internal/bindChainFitOptions";
 import { continueHingedOrientation } from "./internal/continueHingedOrientation";
-import { prepareDistalTwistRange } from "./internal/prepareDistalTwistRange";
 import { fitHingedClosedRoots } from "./internal/fitHingedClosedRoots";
 import { hingedChainSide } from "./internal/hingedChainSide";
+import { prepareChainFit } from "./internal/prepareChainFit";
+import { prepareChainFitSource } from "./internal/prepareChainFitSource";
+import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
+import { prepareDistalTwistRange } from "./internal/prepareDistalTwistRange";
+import { prepareHingedChainSource } from "./internal/prepareHingedChainSource";
 import { prepareHingedReferenceInterval } from "./internal/prepareHingedReferenceInterval";
 import { prepareHingedRotationStart } from "./internal/prepareHingedRotationStart";
 import { prepareHingedTwistStart } from "./internal/prepareHingedTwistStart";
 import { preparePosedHingeSwing } from "./internal/preparePosedHingeSwing";
-import { prepareChainFit } from "./internal/prepareChainFit";
-import { prepareChainFitSource } from "./internal/prepareChainFitSource";
-import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
-import { prepareHingedChainSource } from "./internal/prepareHingedChainSource";
-import { readHingeRange } from "./internal/readHingeRange";
 import { prepareSolveChainContinuation } from "./internal/prepareSolveChainContinuation";
 import { prepareSolveChainFit } from "./internal/prepareSolveChainFit";
+import { readHingeRange } from "./internal/readHingeRange";
 
 /** Public articulated-chain fitting operations for Auto Movie Engine Motion. */
 export namespace AutoMovieEngineMotionKinematics {
@@ -404,11 +404,7 @@ export namespace AutoMovieEngineMotionKinematics {
     readAuthored?: ISeededChainReadAuthored,
     poseResolution?: ISeededChainFitSkeletonResolution,
   ): ISeededChainFitPreparedSource {
-    return prepareChainFitSource(
-      source,
-      readAuthored,
-      poseResolution,
-    );
+    return prepareChainFitSource(source, readAuthored, poseResolution);
   }
 
   /** Prepare one set of fit options over a prepared source. */
@@ -939,13 +935,7 @@ export namespace AutoMovieEngineMotionKinematics {
     const turn: IHingedRotationError | null =
       rotation === undefined
         ? null
-        : prepareFitHingedRotationError(
-            source,
-            prepared,
-            axes,
-            rotation,
-            rig,
-          );
+        : prepareFitHingedRotationError(source, prepared, axes, rotation, rig);
     const root: IAutoMovieVector3 = prepared.upper.worldPosition;
 
     // Across the line from the root along a unit axis.
@@ -1186,9 +1176,7 @@ export namespace AutoMovieEngineMotionKinematics {
         );
       }
       const admitted: number | undefined =
-        legalOnly && obstruction === undefined
-          ? jointOvershoot()
-          : undefined;
+        legalOnly && obstruction === undefined ? jointOvershoot() : undefined;
       if (admitted !== undefined && admitted !== 0) return null;
 
       // Task priority reads no hint midpoint. A reference also replaces its
@@ -1445,8 +1433,8 @@ export namespace AutoMovieEngineMotionKinematics {
           direction: (swivel: number) => IAutoMovieVector3,
         ) => IHingedMiss | null)
       | null = missed
-      ? AutoMovieEngineKinematics.prepareDistalEndSwivelMiss(pointed!)
-      : null;
+        ? AutoMovieEngineKinematics.prepareDistalEndSwivelMiss(pointed!)
+        : null;
     function missOf(posed: IHingedPoser): IHingedMiss | null {
       const boxed: IHingedMiss | null = boxMiss!(pointing(posed));
       const twisted: IHingedMiss | null =
@@ -2739,4 +2727,3 @@ interface IFitHingedChainCandidateScoreResult {
   exact?: () => number;
   tiebreak?: () => number;
 }
-

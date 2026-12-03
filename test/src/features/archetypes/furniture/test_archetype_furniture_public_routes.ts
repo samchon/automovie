@@ -9,9 +9,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** Covers rounding of catalogue inches and metre-scale contact placements. */
-const METRE_TOLERANCE: number = 1e-12;
-
 /**
  * Reads seeded and default furniture contacts through the public producers.
  *
@@ -128,3 +125,6 @@ export function test_archetype_furniture_public_routes(): void {
       ),
   );
 }
+
+/** Covers rounding of catalogue inches and metre-scale contact placements. */
+const METRE_TOLERANCE: number = 1e-12;

@@ -1,7 +1,8 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ObstacleDraw } from "./internal/ObstacleDraw";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { ObstacleDraw } from "./internal/ObstacleDraw";
 
 /** Public operations for Auto Movie Archetype Sandbag. */
 export namespace AutoMovieArchetypeSandbag {

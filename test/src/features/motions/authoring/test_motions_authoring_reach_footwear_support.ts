@@ -89,9 +89,15 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   assert.ok(sit.ends);
   const seated: IAutoMovieMotionHumanPosture =
     AutoMovieMotionHumanEvaluator.prepareRead(body, sit)(
-      down.time("settle"), [], undefined, standing.entry.posture,
+      down.time("settle"),
+      [],
+      undefined,
+      standing.entry.posture,
     );
-  const { shoe, held } = wardrobeTemplatePlanFixtures.stagedWardrobeShoe(body, seated);
+  const { shoe, held } = wardrobeTemplatePlanFixtures.stagedWardrobeShoe(
+    body,
+    seated,
+  );
   const context = {
     ...motionActionContext(body, { prop: shoe.subject }, {
       posture: held, base: sit.ends, props: [shoe], holds: { left: shoe.subject },
@@ -107,19 +113,20 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
     return wrist(position, rotation);
   };
   const pull = wardrobeHands.site(shoe, "hold", "handle");
-  const envelope = prepareWardrobeFootHandEnvelope(body, "left", context.entry.pose);
-  const passage = wardrobeFootPassage(
-    context, "right", "left", false,
-    {
-      opening: wardrobeHands.site(shoe, "opening", "aperture"),
-      wear: wardrobeHands.site(shoe, "wear", "socket"),
-      pull,
-      fingerHeight: (shoe, wrist) =>
-        envelope.height(shoe, { position: wrist.point, rotation: wrist.rotation }),
-      wrist: wristOf,
-      clearWrist: prepareWardrobeFootPullRoll(body, "right", pull),
-    },
+  const envelope = prepareWardrobeFootHandEnvelope(
+    body,
+    "left",
+    context.entry.pose,
   );
+  const passage = wardrobeFootPassage(context, "right", "left", false, {
+    opening: wardrobeHands.site(shoe, "opening", "aperture"),
+    wear: wardrobeHands.site(shoe, "wear", "socket"),
+    pull,
+    fingerHeight: (shoe, wrist) =>
+      envelope.height(shoe, { position: wrist.point, rotation: wrist.rotation }),
+    wrist: wristOf,
+    clearWrist: prepareWardrobeFootPullRoll(body, "right", pull),
+  });
   const at: number = 0.898;
   let deepest: wardrobeFootPassage.IPassage | undefined;
   let pitch: number = -Infinity;
@@ -145,7 +152,12 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "approach", length: placedOpening, fixed: true, event: false },
-      { name: "insert", length: placedClear - placedOpening, fixed: true, event: false },
+      {
+        name: "insert",
+        length: placedClear - placedOpening,
+        fixed: true,
+        event: false,
+      },
       { name: "seated", length: natural.end - clear, fixed: true, event: false },
     ],
   });
@@ -154,14 +166,18 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
     end,
     events: natural.events.map(({ name, time }) => ({
       name,
-      time: time < opening ? 1.2 * time : time < clear
-        ? placedOpening + 1.4 * (time - opening)
-        : placedClear + time - clear,
+      time: time < opening
+        ? 1.2 * time
+        : time < clear
+          ? placedOpening + 1.4 * (time - opening)
+          : placedClear + time - clear,
     })),
     posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = time < placedOpening ? time / 1.2 : time < placedClear
-        ? opening + (time - placedOpening) / 1.4
-        : clear + time - placedClear;
+      const t: number = time < placedOpening
+        ? time / 1.2
+        : time < placedClear
+          ? opening + (time - placedOpening) / 1.4
+          : clear + time - placedClear;
       const { limbs, digits: _digits, ...posture } = natural.posture(t);
       return {
         ...posture,
@@ -181,13 +197,19 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   });
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const display = motionActionContext.prepareDisplay(body);
-  const entry: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
+  const entry: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    context.entry.pose,
+  );
   const t: number = 1.2 * at;
   const shown: IAutoMovieResolvedBones =
     display(read(t, [], undefined, held)).bones;
   const { seat, heelLeft, ballLeft } = body.surfaces.sockets;
   const { RIGID, SITE, SLIP } = AutoMovieEngineFilmTolerance;
-  check("support ankle", (bones) => bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition, RIGID);
+  check(
+    "support ankle",
+    (bones) => bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+    RIGID,
+  );
   check("seat", socketPoint(seat), SITE);
   check("support heel", socketPoint(heelLeft), SLIP);
   check("support ball", socketPoint(ballLeft), SLIP);
@@ -196,7 +218,9 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   // against right upper leg. The neutral collider offset must ride the posed
   // thigh, including the actual working leg goal when the shoe opening arrives.
   const challenged = passage({ knee: 86, abduction: 11, lean: "range" });
-  const hovered: IAutoMovieMotionHumanPosture = challenged.plan.posture(opening);
+  const hovered: IAutoMovieMotionHumanPosture = challenged.plan.posture(
+    opening,
+  );
   assert.ok(
     hovered.limbs.rightLeg!.point.y > challenged.worn.limbs.rightLeg!.point.y,
     "the pinned wrist arrives while the working leg is raised",
@@ -204,11 +228,16 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   const thigh = body.colliders.segments.find(
     ({ bone }) => bone === "rightUpperLeg",
   )!;
-  const visible = display(hovered).bones[AutoMovieEngineBoneIndex.rightUpperLeg]!;
+  const visible = display(
+    hovered,
+  ).bones[AutoMovieEngineBoneIndex.rightUpperLeg]!;
   const expectedThigh: IAutoMovieRigidTransform = {
     position: AutoMovieEngineVector3.add(
       visible.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(visible.worldRotation, thigh.offset),
+      AutoMovieEngineQuaternion.rotateVector(
+        visible.worldRotation,
+        thigh.offset,
+      ),
     ),
     rotation: AutoMovieEngineQuaternion.multiply(
       visible.worldRotation,
@@ -251,8 +280,16 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   assert.ok(vclose(bendAt(placedOpening), expected.opening));
   assert.ok(vclose(bendAt(sliding), expected.slide));
   const quarter: number = placedOpening + (transition - placedOpening) / 4;
-  const delta = AutoMovieEngineVector3.subtract(expected.transition, expected.opening);
-  assert.ok(vclose(bendAt(quarter), AutoMovieEngineVector3.addScaled(expected.opening, delta, 53 / 512)));
+  const delta = AutoMovieEngineVector3.subtract(
+    expected.transition,
+    expected.opening,
+  );
+  assert.ok(
+    vclose(
+      bendAt(quarter),
+      AutoMovieEngineVector3.addScaled(expected.opening, delta, 53 / 512),
+    ),
+  );
   assert.ok(vclose(bendAt(0), transport));
   assert.ok(vclose(bendAt(end), transport));
   bendAt(placedOpening).x += 1;
@@ -276,7 +313,11 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
 function socketPoint(
   socket: IAutoMovieHumanoidSurfaces.IFrame,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
-  const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
+  const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    socket,
+  );
   const index: number = AutoMovieEngineBoneIndex[socket.bone];
-  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => point(bones[index]!);
+  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => point(
+    bones[index]!,
+  );
 }

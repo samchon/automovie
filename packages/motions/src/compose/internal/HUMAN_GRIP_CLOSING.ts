@@ -1,4 +1,7 @@
-import type { AutoMovieGripKind, IAutoMovieMotionHumanGrip } from "@automovie/interface";
+import type {
+  AutoMovieGripKind,
+  IAutoMovieMotionHumanGrip,
+} from "@automovie/interface";
 
 /*
  * A hand closing on an object: which digits close for a grip kind, each digit's

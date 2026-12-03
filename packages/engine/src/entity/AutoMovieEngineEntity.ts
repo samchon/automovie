@@ -801,46 +801,49 @@ function prepareReadSegmentFace(
   ): IAutoMovieRigidTransform | undefined => {
   // GodotPhysicsDirectSpaceState3D::intersect_ray also finds the hit in the
   // collider's local coordinates before returning a world point and normal.
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    worldAxis,
-  );
-  const station: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, ratio);
-  const reach: number = AutoMovieEngineVector3.dot(
-    outward,
-    AutoMovieEngineVector3.subtract(edge, station),
-  );
-  if (!Number.isFinite(reach) || reach < 0) return undefined;
-  const hit = AutoMovieEnginePhysicalShapeRay.cast(
-    colliders.read,
-    AutoMovieEngineVector3.addScaled(station, outward, reach),
-    AutoMovieEngineVector3.scale(outward, -1),
-    reach,
-  );
-  if (
+    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(frame.rotation),
+      worldAxis,
+    );
+    const station: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      axis,
+      ratio,
+    );
+    const reach: number = AutoMovieEngineVector3.dot(
+      outward,
+      AutoMovieEngineVector3.subtract(edge, station),
+    );
+    if (!Number.isFinite(reach) || reach < 0) return undefined;
+    const hit = AutoMovieEnginePhysicalShapeRay.cast(
+      colliders.read,
+      AutoMovieEngineVector3.addScaled(station, outward, reach),
+      AutoMovieEngineVector3.scale(outward, -1),
+      reach,
+    );
+    if (
     hit === undefined ||
     !(AutoMovieEngineVector3.dot(hit.normal, outward) > 0)
   )
     return undefined;
-  const y: IAutoMovieVector3 = hit.normal;
-  let along: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-    axis,
-    y,
-    -AutoMovieEngineVector3.dot(axis, y),
-  );
-  if (AutoMovieEngineVector3.length(along) <= 1e-10) {
-    const reference: IAutoMovieVector3 =
+    const y: IAutoMovieVector3 = hit.normal;
+    let along: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      axis,
+      y,
+      -AutoMovieEngineVector3.dot(axis, y),
+    );
+    if (AutoMovieEngineVector3.length(along) <= 1e-10) {
+      const reference: IAutoMovieVector3 =
       Math.abs(y.y) < Math.abs(y.z)
         ? { x: 0, y: 1, z: 0 }
         : FACE_DIRECTIONS.front;
-    along = AutoMovieEngineVector3.addScaled(
+      along = AutoMovieEngineVector3.addScaled(
       reference,
       y,
       -AutoMovieEngineVector3.dot(reference, y),
     );
-  }
-  const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(along);
-  return prepareCompose({
+    }
+    const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(along);
+    return prepareCompose({
     position: hit.point,
     rotation: AutoMovieEngineMath.quaternionFromBasis(
       AutoMovieEngineVector3.cross(y, z),

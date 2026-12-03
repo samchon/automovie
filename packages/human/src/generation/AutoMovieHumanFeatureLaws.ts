@@ -1,6 +1,7 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import { AutoMovieHumanFeatureTemplate } from "./AutoMovieHumanFeatureTemplate";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
  * The body's surface features below the head as laws: which landmarks place each, what length sizes it, and its sizes as shares of that
@@ -107,13 +108,34 @@ export namespace AutoMovieHumanFeatureLaws {
 
   /** The catalogue's forms the wall carries. */
   export const WALL: readonly INone[] = [
-    { name: "spinal-furrow", why: "a groove of 6.6 mm mean and 10.9 mm greatest depth along the whole back median: the wall's own inflection line" },
-    { name: "sternal-channel", why: "a groove of 4.7 mm mean depth from the notch down, made by the thorax's wall and the two breasts' mounds" },
-    { name: "acromion", why: "a convex corner of the shoulder's top profile, 12.2 mm above its chord, with no rim round it" },
-    { name: "humeral-epicondyles", why: "the elbow section's two extremes along the flexion axis; under 0.8 mm over their surroundings" },
-    { name: "styloids", why: "the wrist section's diameter's ends; under 0.8 mm over their surroundings" },
-    { name: "achilles-tendon", why: "the shank's back itself above the heel, not a ridge on a wider surface" },
-    { name: "thenar", why: "a mound as wide as the palm's side it stands on: its window has no rim on the hand" },
+    {
+      name: "spinal-furrow",
+      why: "a groove of 6.6 mm mean and 10.9 mm greatest depth along the whole back median: the wall's own inflection line",
+    },
+    {
+      name: "sternal-channel",
+      why: "a groove of 4.7 mm mean depth from the notch down, made by the thorax's wall and the two breasts' mounds",
+    },
+    {
+      name: "acromion",
+      why: "a convex corner of the shoulder's top profile, 12.2 mm above its chord, with no rim round it",
+    },
+    {
+      name: "humeral-epicondyles",
+      why: "the elbow section's two extremes along the flexion axis; under 0.8 mm over their surroundings",
+    },
+    {
+      name: "styloids",
+      why: "the wrist section's diameter's ends; under 0.8 mm over their surroundings",
+    },
+    {
+      name: "achilles-tendon",
+      why: "the shank's back itself above the heel, not a ridge on a wider surface",
+    },
+    {
+      name: "thenar",
+      why: "a mound as wide as the palm's side it stands on: its window has no rim on the hand",
+    },
     { name: "hypothenar", why: "as the thenar, on the ulnar side" },
   ];
 
@@ -122,15 +144,36 @@ export namespace AutoMovieHumanFeatureLaws {
     { name: "sternoclavicular-head", why: "0.92 mm against a floor of 2.66 mm" },
     { name: "scapular-spine", why: "no station of 61 over 0.5 mm" },
     { name: "scapula-medial-border", why: "no station of 61 over 0.5 mm" },
-    { name: "scapula-inferior-angle", why: "0.79 mm at the window's edge against a floor of 1.15 mm" },
-    { name: "iliac-crest", why: "iliocristale 1.33 mm at the window's edge against 1.85 mm; the anterior superior iliac spine 0.37 mm against 0.51 mm" },
+    {
+      name: "scapula-inferior-angle",
+      why: "0.79 mm at the window's edge against a floor of 1.15 mm",
+    },
+    {
+      name: "iliac-crest",
+      why: "iliocristale 1.33 mm at the window's edge against 1.85 mm; the anterior superior iliac spine 0.37 mm against 0.51 mm",
+    },
     { name: "sacral-dimples", why: "0.54 mm against a floor of 0.62 mm" },
-    { name: "olecranon", why: "1.48 mm with 1.31 mm of the opposite sign beside it, against a floor of 1.92 mm: a baseline's misfit" },
-    { name: "parapatellar-hollows", why: "0.46 and 0.32 mm against floors of 1.12 and 0.56 mm" },
+    {
+      name: "olecranon",
+      why: "1.48 mm with 1.31 mm of the opposite sign beside it, against a floor of 1.92 mm: a baseline's misfit",
+    },
+    {
+      name: "parapatellar-hollows",
+      why: "0.46 and 0.32 mm against floors of 1.12 and 0.56 mm",
+    },
     { name: "tibial-tuberosity", why: "0.39 mm against a floor of 0.86 mm" },
-    { name: "retromalleolar-hollow-lateral", why: "0.79 mm against a floor of 0.81 mm" },
-    { name: "extensor-tendons", why: "six stations of 244 over 0.5 mm; a tendon is 4.39 (0.71) mm wide and 1.29 (0.19) mm thick (Meng et al. 2010, ultrasound), which bounds a ridge and states none" },
-    { name: "mastoid", why: "0.88 mm against a floor of 1.90 mm, behind the auricle" },
+    {
+      name: "retromalleolar-hollow-lateral",
+      why: "0.79 mm against a floor of 0.81 mm",
+    },
+    {
+      name: "extensor-tendons",
+      why: "six stations of 244 over 0.5 mm; a tendon is 4.39 (0.71) mm wide and 1.29 (0.19) mm thick (Meng et al. 2010, ultrasound), which bounds a ridge and states none",
+    },
+    {
+      name: "mastoid",
+      why: "0.88 mm against a floor of 1.90 mm, behind the auricle",
+    },
   ];
 
   /**
@@ -152,11 +195,34 @@ export namespace AutoMovieHumanFeatureLaws {
     if (scale <= 0) throw new Error("feature law: the length of " + law.name + " must be positive");
     if (law.landmarks.length === 2) {
       if (datums.to === undefined) throw new Error("feature law: " + law.name + " runs between two landmarks and was given one");
-      return AutoMovieHumanFeatureTemplate.between(datums.from, datums.to, { name: law.name, class: law.class, segment: law.segment, outward: datums.outward, half: law.across * scale, height: law.height * scale });
+      return AutoMovieHumanFeatureTemplate.between(datums.from, datums.to, {
+        name: law.name,
+        class: law.class,
+        segment: law.segment,
+        outward: datums.outward,
+        half: law.across * scale,
+        height: law.height * scale,
+      });
     }
     if (datums.along === undefined || law.along === undefined) throw new Error("feature law: " + law.name + " has one landmark and needs a long direction and a share along it");
-    const outward: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(datums.outward);
-    const along: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.perpendicular(datums.along, outward);
-    return { name: law.name, class: law.class, segment: law.segment, centre: [...datums.from], along, across: AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.cross(outward, along)), extent: { along: law.along * scale, across: law.across * scale }, height: law.height * scale };
+    const outward: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
+      datums.outward,
+    );
+    const along: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.perpendicular(
+      datums.along,
+      outward,
+    );
+    return {
+      name: law.name,
+      class: law.class,
+      segment: law.segment,
+      centre: [...datums.from],
+      along,
+      across: AutoMovieHumanSegmentFrame.unit(
+        AutoMovieHumanSegmentFrame.cross(outward, along),
+      ),
+      extent: { along: law.along * scale, across: law.across * scale },
+      height: law.height * scale,
+    };
   }
 }

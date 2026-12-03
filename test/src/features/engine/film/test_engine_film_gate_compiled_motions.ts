@@ -1,7 +1,4 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  gatePerformShotCompiledMotions
-} from "../../../../../packages/engine/src/film/internal/gatePerformShotCompiledMotions";
 import type {
   IAutoMovieCompiledPerformance,
   IAutoMovieMotion,
@@ -9,6 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import {
+  gatePerformShotCompiledMotions,
+} from "../../../../../packages/engine/src/film/internal/gatePerformShotCompiledMotions";
 import { createSkeleton } from "../../internal/createSkeleton";
 import { joint } from "../../internal/joint";
 import { keyframe } from "../../internal/keyframe";
@@ -57,8 +57,7 @@ export function test_engine_film_gate_compiled_motions(): void {
     out,
     compiled,
     ["$input.draft[0].region", "$input.draft[1].region"],
-    (node: string): IAutoMovieSkeleton | null =>
-      node === "dancer" ? rig : null,
+    (node: string): IAutoMovieSkeleton | null => node === "dancer" ? rig : null,
   );
   TestValidator.equals(
     "the only findings concern the selected mask and rigged actor",

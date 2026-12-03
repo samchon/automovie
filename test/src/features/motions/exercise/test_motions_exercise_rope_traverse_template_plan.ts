@@ -39,14 +39,22 @@ export async function test_motions_exercise_rope_traverse_template_plan(): Promi
     limbs: {},
   };
   const bones = motionActionContext.prepareDisplay(body)(posture).bones;
-  const first: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" })(bones).position;
+  const first: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" })(
+    bones,
+  ).position;
   const rail: IAutoMovieMotionHumanProp = {
     subject: "bar",
     fixed: true,
-    frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    frame: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
     points: {
       first: { point: first, normal: { x: 0, y: 1, z: 0 } },
-      second: { point: { ...first, x: first.x + 0.22 }, normal: { x: 0, y: 1, z: 0 } },
+      second: {
+        point: { ...first, x: first.x + 0.22 },
+        normal: { x: 0, y: 1, z: 0 },
+      },
     },
   };
   const params: AutoMovieMotionHumanApparatus.IRopeTraverse = {
@@ -61,11 +69,18 @@ export async function test_motions_exercise_rope_traverse_template_plan(): Promi
     posture,
     base: { kind: "hanging" },
     props: [rail],
-    supports: [{
-      part: "rightHand",
-      kind: "grip",
-      support: { kind: "prop", subject: rail.subject, point: "first", carries: false },
-    }],
+    supports: [
+      {
+        part: "rightHand",
+        kind: "grip",
+        support: {
+          kind: "prop",
+          subject: rail.subject,
+          point: "first",
+          carries: false,
+        },
+      },
+    ],
   });
   const plan = AutoMovieMotionHumanApparatus.ropeTraverse(context);
   assert.equal(plan.ends?.kind, "hanging");
@@ -76,8 +91,12 @@ export async function test_motions_exercise_rope_traverse_template_plan(): Promi
 
   const [release, grasp] = plan.contacts;
   assert.equal(plan.contacts.length, 2);
-  assert.ok(release?.part === "rightHand" && release.kind === "grip" && release.start === 0);
-  assert.ok(grasp?.part === "leftHand" && grasp.kind === "grip" && grasp.end === 1);
+  assert.ok(
+    release?.part === "rightHand" && release.kind === "grip" && release.start === 0,
+  );
+  assert.ok(
+    grasp?.part === "leftHand" && grasp.kind === "grip" && grasp.end === 1,
+  );
   assert.equal(grasp.support.kind, "prop");
   assert.equal(grasp.support.point, "second");
   assert.ok(nclose(release.end * plan.end, 1.5));

@@ -8,13 +8,13 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_ARM_DIMENSIONS } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_DIMENSIONS";
+import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareDecodeHumanArm";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
-import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
@@ -33,7 +33,9 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations Two arms and three keys give six independent reads, and the authored 125 mm translation moves only the independently placed right shoulder.
  */
 export async function test_motions_posture_arm_frame_shared_pose(): Promise<void> {
-  const original: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const original: IAutoMovieMotionHumanBody = await humanFixtureBody(
+    "m-average",
+  );
   const pose: IAutoMoviePose = motionActionContext(original, {}).entry.pose;
   let reads: number = 0;
   const body: IAutoMovieMotionHumanBody = {
@@ -113,7 +115,11 @@ export async function test_motions_posture_arm_frame_shared_pose(): Promise<void
     undefined,
     placed,
   );
-  TestValidator.equals("the right base and tip each keep three reads", reads, 7);
+  TestValidator.equals(
+    "the right base and tip each keep three reads",
+    reads,
+    7,
+  );
   TestValidator.predicate(
     "the different base changes only the right shoulder",
     split.frames[0]!.every((frame, k) =>

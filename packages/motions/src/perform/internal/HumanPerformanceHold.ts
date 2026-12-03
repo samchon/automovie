@@ -9,23 +9,22 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanCustody } from "./IHumanCustody";
-import { selectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
-import { prepareGuideHumanSharedCarry } from "./prepareGuideHumanSharedCarry";
-import { continuesHumanDrive } from "./continuesHumanDrive";
-import { seatHumanDrivenGrip } from "./seatHumanDrivenGrip";
-import { refuseHumanMissing } from "./refuseHumanMissing";
-import { prepareRefuseHumanMountCycle } from "./prepareRefuseHumanMountCycle";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropHold } from "./HumanPropHold";
-
-import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
-import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
-import { prepareSolveHumanHoldMoved } from "./prepareSolveHumanHoldMoved";
-import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
+import type { IHumanCustody } from "./IHumanCustody";
+import { continuesHumanDrive } from "./continuesHumanDrive";
 import { findHumanProp } from "./findHumanProp";
+import { prepareGuideHumanSharedCarry } from "./prepareGuideHumanSharedCarry";
+import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
+import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
+import { prepareRefuseHumanMountCycle } from "./prepareRefuseHumanMountCycle";
+import { prepareSolveHumanHoldMoved } from "./prepareSolveHumanHoldMoved";
+import { refuseHumanMissing } from "./refuseHumanMissing";
+import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
+import { seatHumanDrivenGrip } from "./seatHumanDrivenGrip";
+import { selectHumanCustody } from "./selectHumanCustody";
+import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
 
 /*
  * A prop's world frame as the grips that hold it carry it: the reader
@@ -123,7 +122,10 @@ export namespace HumanPerformanceHold {
       const { active, since }: IHumanCustody = custody;
       const settled: number = state?.driven?.at(t)?.end ?? -Infinity;
       if (active?.bone === undefined || t < settled || active.start < settled) return undefined;
-      const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined = guided(t, custody);
+      const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined = guided(
+        t,
+        custody,
+      );
       return (episode === undefined || episode.start < settled) &&
         flying(t, Math.max(settled, since)) === undefined
         ? { subject: active.subject, bone: active.bone }
@@ -369,7 +371,10 @@ export namespace HumanPerformanceHold {
       // flies until a later grip takes it (a grip, then a worn bone,
       // then a flight or its rest).
       const settled: number = drive?.end ?? -Infinity;
-      const flown: IAutoMovieRigidTransform | undefined = flying(t, Math.max(settled, since));
+      const flown: IAutoMovieRigidTransform | undefined = flying(
+        t,
+        Math.max(settled, since),
+      );
       if (flown !== undefined) return flown;
       const episode:
         | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
@@ -422,11 +427,7 @@ export namespace HumanPerformanceHold {
           w.mount !== undefined ||
           w.subject !== own.subject
         ) {
-          return prepareHumanHoldCarrier(self, w)(
-            time,
-            own,
-            visited,
-          );
+          return prepareHumanHoldCarrier(self, w)(time, own, visited);
         }
         const body: IAutoMovieMotionHumanBody = HumanPerformanceRead.person(
           self,

@@ -9,12 +9,12 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 import { preparePhysicalGeometryQueries } from "./preparePhysicalGeometryQueries";
 
@@ -32,12 +32,18 @@ export function prepareAssertPhysicalReturnPath(
   const nativeRate: number = input.rate * input.substeps!;
   const tolerance: number = input.contactTolerance!;
   const geometry = bound.geometry ?? preparePhysicalGeometryQueries.createNativePhysicalGeometryQueries();
-  const jointReads = input.bodies.map((body) => body.profile.joints.map((joint) => ({
-    joint,
-    parentAnchor: AutoMovieEnginePhysics.preparePhysicalSupportPoint(joint.parentFrame.position),
-    childAnchor: AutoMovieEnginePhysics.preparePhysicalSupportPoint(joint.childFrame.position),
-    project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
-  })));
+  const jointReads = input.bodies.map((body) =>
+    body.profile.joints.map((joint) => ({
+      joint,
+      parentAnchor: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+        joint.parentFrame.position,
+      ),
+      childAnchor: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+        joint.childFrame.position,
+      ),
+      project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
+    })),
+  );
   const shapes: readonly IReturnShape[] = input.bodies.flatMap(
     (body: IAutoMoviePhysicalSimulationInput.IBody, at): IReturnShape[] =>
       body.profile.segments.flatMap(
@@ -100,7 +106,9 @@ export function prepareAssertPhysicalReturnPath(
           (rigid: AutoMovieEngineXpbdBody): IAutoMovieRigidTransform => {
             const predicted: boolean = phase === "before" && rigid.isKinematic();
             return {
-              position: predicted ? rigid.nextTranslation() : rigid.translation(),
+              position: predicted
+                ? rigid.nextTranslation()
+                : rigid.translation(),
               rotation: predicted ? rigid.nextRotation() : rigid.rotation(),
             };
           },

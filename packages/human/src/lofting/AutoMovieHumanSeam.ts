@@ -195,7 +195,9 @@ export namespace AutoMovieHumanSeam {
     axis: number = 2,
   ): IAutoMovieHumanSeam.ISurfaceJet {
     function mirror(v: readonly number[], sign: number): number[] {
-      return v.map((x: number, k: number): number => (k === axis ? -x : x) * sign);
+      return v.map(
+        (x: number, k: number): number => (k === axis ? -x : x) * sign,
+      );
     }
     return {
       point: mirror(jet.point, 1),

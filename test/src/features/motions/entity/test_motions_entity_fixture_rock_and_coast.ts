@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionFixture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { fixtureEntities } from "../../internal/fixtureEntities";
 import { nclose } from "../../internal/nclose";
 
@@ -99,9 +100,9 @@ export function test_motions_entity_fixture_rock_and_coast(): void {
   const tooSoon:
     | IAutoMovieMotionFixture.ISuccess<"frame" | "hanger">
     | IAutoMovieMotionFixture.IFailure = AutoMovieMotionFixture.seesaw({
-    ...seesawProps,
-    pushes: [3, 3.5],
-  });
+      ...seesawProps,
+      pushes: [3, 3.5],
+    });
   TestValidator.predicate(
     "overlapping push-off",
     !tooSoon.success && tooSoon.axis === "pushes[1]",
@@ -109,9 +110,9 @@ export function test_motions_entity_fixture_rock_and_coast(): void {
   const tooLate:
     | IAutoMovieMotionFixture.ISuccess<"frame" | "spindle">
     | IAutoMovieMotionFixture.IFailure = AutoMovieMotionFixture.turntable({
-    ...turntableProps,
-    release: 4.1,
-  });
+      ...turntableProps,
+      release: 4.1,
+    });
   TestValidator.predicate(
     "release outside the push",
     !tooLate.success && tooLate.axis === "release",
@@ -119,10 +120,10 @@ export function test_motions_entity_fixture_rock_and_coast(): void {
   const stopped:
     | IAutoMovieMotionFixture.ISuccess<"frame" | "leaf">
     | IAutoMovieMotionFixture.IFailure = AutoMovieMotionFixture.turntable({
-    ...turntableProps,
-    entity: fixtureEntities.door(),
-    spindle: "leaf",
-  });
+      ...turntableProps,
+      entity: fixtureEntities.door(),
+      spindle: "leaf",
+    });
   TestValidator.predicate(
     "finite hinge cannot coast",
     !stopped.success && stopped.axis === "spindle",

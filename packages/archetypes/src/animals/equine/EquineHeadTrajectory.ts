@@ -1,7 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieQuaternion,
   IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -117,7 +122,11 @@ export namespace EquineHeadTrajectory {
     let best: IClearance = clearance(direct);
     if (best.gap >= 0) return direct;
     for (const dip of DIPS) {
-      const via: EquineHeadReach.ITurn = EquineHeadReach.pitched(bars, dip, dip / 2);
+      const via: EquineHeadReach.ITurn = EquineHeadReach.pitched(
+        bars,
+        dip,
+        dip / 2,
+      );
       const first: TurnReader = prepareLeg(start, via);
       const second: TurnReader = prepareLeg(via, goal);
       const path: TurnReader = (share: number): EquineHeadReach.ITurn =>
@@ -138,7 +147,6 @@ export namespace EquineHeadTrajectory {
   export function rest(): EquineHeadReach.ITurn {
     return { neck: IDENTITY, head: IDENTITY };
   }
-
 
   /* Prepare the fixed neck and head endpoints for a candidate leg. */
   export function prepareLeg(
@@ -166,11 +174,14 @@ export namespace EquineHeadTrajectory {
     radii: IRadii,
     obstacles: readonly IPreparedObstacle[],
   ): (turnAt: TurnReader) => IClearance {
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(bars.head, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      bars.head,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     const nose: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       bars.poll,
       along,
@@ -226,7 +237,9 @@ export namespace EquineHeadTrajectory {
       // Godot's convex polygon shape builds its hull in _setup and reuses it
       // for segment queries. This reader belongs to the current obstacle pose.
       const distance: AutoMovieEnginePhysics.ISegmentDistance =
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(obstacle.shape)(ORIGIN);
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(obstacle.shape)(
+          ORIGIN,
+        );
       return {
         id: obstacle.id,
         gap: (

@@ -142,10 +142,7 @@ export function everydayGestureCases(
         within(
           "fingertip on the eye-to-target line",
           angle(
-            AutoMovieEngineVector3.subtract(
-              tipPoint(mid).point,
-              eye,
-            ),
+            AutoMovieEngineVector3.subtract(tipPoint(mid).point, eye),
             AutoMovieEngineVector3.subtract(goal, eye),
           ),
           2,

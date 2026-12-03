@@ -6,8 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareProjectPhysicalTargets } from "./prepareProjectPhysicalTargets";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { prepareProjectPhysicalTargets } from "./prepareProjectPhysicalTargets";
 
 /*
  * Project a body's authored joint limits and place the coherent tree at its
@@ -34,10 +34,7 @@ export function prepareInitialPhysicalContactTargets(
       prepareProjectPhysicalTargets(profile);
     const rebase = AutoMovieEnginePhysics.prepareRebasePhysicalTargets(root);
     return ({ targets, actual }) =>
-      rebase(
-        project(targets).targets,
-        actual[body]![root]!,
-      );
+      rebase(project(targets).targets, actual[body]![root]!);
   } catch (error) {
     // Preserve the planner's earlier admission checks before replaying this fault.
     return (): never => {

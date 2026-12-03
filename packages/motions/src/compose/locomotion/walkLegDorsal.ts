@@ -13,5 +13,7 @@ import { AutoMovieEngineAnkleDorsiflexion } from "@automovie/engine";
  * Returns: Degrees.
  */
 export function walkLegDorsal(share: number): number {
-  return share > 0 ? AutoMovieEngineAnkleDorsiflexion.loaded : AutoMovieEngineAnkleDorsiflexion.unloaded;
+  return share > 0
+    ? AutoMovieEngineAnkleDorsiflexion.loaded
+    : AutoMovieEngineAnkleDorsiflexion.unloaded;
 }

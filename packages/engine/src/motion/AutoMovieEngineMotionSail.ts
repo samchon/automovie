@@ -3,9 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMotionProfile } from "./AutoMovieEngineMotionProfile";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineEnvelope } from "./AutoMovieEngineEnvelope";
+import { AutoMovieEngineMotionProfile } from "./AutoMovieEngineMotionProfile";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**

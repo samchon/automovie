@@ -18,28 +18,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { CourtStrokeProfiles } from "./CourtStrokeProfiles";
 import { courtRacketWrist } from "./courtRacketWrist";
 import { courtStrokeFeet } from "./courtStrokeFeet";
-import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 
 /*
  * Plan the court athlete from entry stance through support, load, strike and
@@ -274,12 +274,13 @@ export function courtStroke(
   );
   const drive: IAutoMovieVector3 = local(profile.drive, arm * manner.extent);
   const strike: number = clock.time("stroke");
-  const through = prepareMotionClockThrough(clock, ["ready", "stroke", "strokeEnd"]);
+  const through = prepareMotionClockThrough(clock, [
+    "ready",
+    "stroke",
+    "strokeEnd",
+  ]);
   function straight(t: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(
-      drive,
-      through(t) - 1,
-    );
+    return AutoMovieEngineVector3.scale(drive, through(t) - 1);
   }
   const dominant: IAutoMovieVector3 = local(profile.reach, arm);
   const finish: IAutoMovieVector3 | undefined =

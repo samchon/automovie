@@ -18,11 +18,16 @@ export namespace ClothCapsuleExchangeFixture {
   export function poles(plan: IPlan, t: number): readonly [IAutoMovieVector3, IAutoMovieVector3] {
     const shape = plan.prop.entity.bodies[0]!.shapes[0]!;
     if (shape.kind !== "capsule") throw new Error("Expected the capsule fixture.");
-    const link: IAutoMovieRigidTransform = AutoMovieEngineEntity.prepare(plan.prop.entity).pose(plan.prop.pose(t)).links.root;
+    const link: IAutoMovieRigidTransform = AutoMovieEngineEntity.prepare(plan.prop.entity).pose(
+      plan.prop.pose(t),
+    ).links.root;
     const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
       AutoMovieEngineRigidTransform.prepareCompose(link)(shape.transform),
     );
-    return [place({ x: 0, y: -shape.halfLength, z: 0 }), place({ x: 0, y: shape.halfLength, z: 0 })];
+    return [
+      place({ x: 0, y: -shape.halfLength, z: 0 }),
+      place({ x: 0, y: shape.halfLength, z: 0 }),
+    ];
   }
 
   /** Cloth and pin inputs for a capsule mounted on the fixture's root link. */
@@ -78,43 +83,67 @@ export namespace ClothCapsuleExchangeFixture {
     return {
       domain,
       start: 4 + 1 / 8,
-      pins: [still, still, still, [{ particle: 1, position: { x: 9 / 8, y: 0, z: 0 } }, still[1]!]],
+      pins: [
+        still,
+        still,
+        still,
+        [{ particle: 1, position: { x: 9 / 8, y: 0, z: 0 } }, still[1]!],
+      ],
       prop: {
         id: "capsule-prop",
         profile: null,
         rig: {
           id: "fixed-capsule",
-          bones: [{
-            bone: "root",
-            parent: null,
-            rest: {
-              translation: { x: 1 / 8, y: 0, z: 0 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-              scale: { x: 1, y: 1, z: 1 },
+          bones: [
+            {
+              bone: "root",
+              parent: null,
+              rest: {
+                translation: { x: 1 / 8, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+                scale: { x: 1, y: 1, z: 1 },
+              },
+              joint: { type: "fixed" },
             },
-            joint: { type: "fixed" },
-          }],
+          ],
         },
-        bodies: [{ link: "root", body: { mass: 2, centerOfMass: null }, shapes: [capsule], parts: [] }],
+        bodies: [
+          {
+            link: "root",
+            body: { mass: 2, centerOfMass: null },
+            shapes: [capsule],
+            parts: [],
+          },
+        ],
         sites: [],
         slots: [],
         effectors: [],
       },
-      from: { position: { x: -5 / 8, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      from: {
+        position: { x: -5 / 8, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
       velocity: { x: 3 / 4, y: 0, z: 0 },
     };
   }
 
   /** Read the admitted stage plan through the package entry point. */
   export function prepare(props: IExchange): IPlan {
-    const result: ReturnType<typeof AutoMovieMotionCloth.capsuleExchange<"root">> = AutoMovieMotionCloth.capsuleExchange(props);
+    const result: ReturnType<typeof AutoMovieMotionCloth.capsuleExchange<"root">> = AutoMovieMotionCloth.capsuleExchange(
+      props,
+    );
     if (!result.success) throw new Error(JSON.stringify(result.violations));
     return result.value;
   }
 
   /** Expect a located staging refusal. */
   export function refuses(props: IExchange, path: string, value?: string): void {
-    const result: ReturnType<typeof AutoMovieMotionCloth.capsuleExchange<"root">> = AutoMovieMotionCloth.capsuleExchange(props);
-    TestValidator.predicate(path, !result.success && result.violations.some((violation): boolean => violation.path === path && (value === undefined || violation.value === value)));
+    const result: ReturnType<typeof AutoMovieMotionCloth.capsuleExchange<"root">> = AutoMovieMotionCloth.capsuleExchange(
+      props,
+    );
+    TestValidator.predicate(
+      path,
+      !result.success && result.violations.some((violation): boolean => violation.path === path && (value === undefined || violation.value === value)),
+    );
   }
 }

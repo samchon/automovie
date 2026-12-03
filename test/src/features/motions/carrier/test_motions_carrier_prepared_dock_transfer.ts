@@ -146,11 +146,13 @@ export async function test_motions_carrier_prepared_dock_transfer(): Promise<voi
     lead: "left",
     duration: 2,
   };
-  const supports: IAutoMovieMotionHumanEntryState["supports"] = sides.map((side) => ({
-    part: `${side}Foot`,
-    kind: "plant",
-    support: { kind: "prop", subject: "platform" },
-  }));
+  const supports: IAutoMovieMotionHumanEntryState["supports"] = sides.map(
+    (side) => ({
+      part: `${side}Foot`,
+      kind: "plant",
+      support: { kind: "prop", subject: "platform" },
+    }),
+  );
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupportTransfer> =
     motionActionContext(body, params, {
       offset,
@@ -166,7 +168,10 @@ export async function test_motions_carrier_prepared_dock_transfer(): Promise<voi
     {
       cues: template.events.map(({ name }) => name),
       decisive: template.decisive,
-      cuts: [template.interrupts.stand?.[0]?.window.start, template.interrupts.walk?.[0]?.window.start],
+      cuts: [
+        template.interrupts.stand?.[0]?.window.start,
+        template.interrupts.walk?.[0]?.window.start,
+      ],
     },
     {
       cues: ["leadToeOff", "leadContact", "trailToeOff", "trailContact"],
@@ -199,7 +204,10 @@ export async function test_motions_carrier_prepared_dock_transfer(): Promise<voi
   TestValidator.equals(
     "two independent carrier inputs",
     motion.inputs.map(({ target }) => target),
-    [{ type: "root", entity: "platform" }, { type: "root", entity: "deck" }],
+    [
+      { type: "root", entity: "platform" },
+      { type: "root", entity: "deck" },
+    ],
   );
   TestValidator.equals(
     "the trailing touchdown is decisive",
@@ -220,7 +228,12 @@ export async function test_motions_carrier_prepared_dock_transfer(): Promise<voi
       ["rightFoot", { kind: "prop", subject: "deck" }],
     ],
   );
-  const windows = [[0, 0.55], [0.82, 1], [0, 0.18], [0.44, 1]] as const;
+  const windows = [
+    [0, 0.55],
+    [0.82, 1],
+    [0, 0.18],
+    [0.44, 1],
+  ] as const;
   TestValidator.predicate(
     "plant windows open and close with the landings",
     motion.contacts.every(({ start, end }, index: number): boolean =>
@@ -240,7 +253,15 @@ export async function test_motions_carrier_prepared_dock_transfer(): Promise<voi
       nclose(time, times[index]!, 1e-9),
     ),
   );
-  const dockReads: readonly number[] = [0, contact, 0.36, 0.62, 0.88, 1.1, 1.37];
+  const dockReads: readonly number[] = [
+    0,
+    contact,
+    0.36,
+    0.62,
+    0.88,
+    1.1,
+    1.37,
+  ];
   for (const samples of Object.values(reads))
     TestValidator.predicate(
       "each moving carrier is read once per authored key on the film clock",
@@ -314,12 +335,14 @@ export async function test_motions_carrier_prepared_dock_transfer(): Promise<voi
     z: (stance.left.ankle.z + stance.right.ankle.z) / 2,
   };
   function pose(time: number): IAutoMoviePose {
-    return display(read(
-      time,
-      inputs.map((sample) => sample(time)),
-      undefined,
-      context.entry.posture,
-    ));
+    return display(
+      read(
+        time,
+        inputs.map((sample) => sample(time)),
+        undefined,
+        context.entry.posture,
+      ),
+    );
   }
   function expected(
     side: AutoMovieHumanSide,
@@ -334,7 +357,18 @@ export async function test_motions_carrier_prepared_dock_transfer(): Promise<voi
       z: landing + stance[side].ankle.z - centre.z,
     };
   }
-  for (const time of [0, 0.25, 0.88, 1, contact, settledTime, 1.82, 1, contact, 0.25]) {
+  for (const time of [
+    0,
+    0.25,
+    0.88,
+    1,
+    contact,
+    settledTime,
+    1.82,
+    1,
+    contact,
+    0.25,
+  ]) {
     const shown: IAutoMoviePose = pose(time);
     for (const side of sides) {
       const landed: boolean = time >= (side === "right" ? 0.88 : contact);
@@ -392,10 +426,11 @@ export async function test_motions_carrier_prepared_dock_transfer(): Promise<voi
 
   const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanStep.dock(context, {
-      ...otherLead,
-      to: { ...params.to, surface: "missing" },
-    }),
+    () =>
+      AutoMovieMotionHumanStep.dock(context, {
+        ...otherLead,
+        to: { ...params.to, surface: "missing" },
+      }),
   );
   TestValidator.equals(
     "missing rigid geometry produces a typed refusal",
@@ -429,7 +464,11 @@ export async function test_motions_carrier_prepared_dock_transfer(): Promise<voi
     const index: number = AutoMovieEngineBoneIndex[socket.bone];
     const point: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
-    return (pose: IAutoMoviePose): IAutoMovieVector3 => point(demand.map(pose)[index]!);
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      socket,
+    );
+    return (pose: IAutoMoviePose): IAutoMovieVector3 => point(
+      demand.map(pose)[index]!,
+    );
   }
 }

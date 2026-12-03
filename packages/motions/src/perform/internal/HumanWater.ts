@@ -142,8 +142,8 @@ export namespace HumanWater {
       const centres: readonly (readonly IAutoMovieVector3[])[] = times.map(
         (time: number): readonly IAutoMovieVector3[] => {
           const bones: IAutoMovieResolvedBones = bonesAt(time);
-          return segments.map(
-            (segment: ISegment): IAutoMovieVector3 => segment.centreAt(bones),
+          return segments.map((segment: ISegment): IAutoMovieVector3 =>
+            segment.centreAt(bones),
           );
         },
       );

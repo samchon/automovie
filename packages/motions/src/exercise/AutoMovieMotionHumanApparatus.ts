@@ -85,7 +85,10 @@ export namespace AutoMovieMotionHumanApparatus {
   }
 
   /** A hanging traverse between fixed named holds. */
-  export interface IRopeTraverse extends Pick<IAutoMovieMotionHumanBaseClimbHands, "body"> {
+  export interface IRopeTraverse extends Pick<
+    IAutoMovieMotionHumanBaseClimbHands,
+    "body"
+  > {
     /** Take these holds in order, starting with the one already gripped. */
     holds: readonly [ISite, ISite, ...ISite[]];
 
@@ -162,12 +165,7 @@ export namespace AutoMovieMotionHumanApparatus {
         },
         {
           name: "supported",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "hold",
-            hold,
-            0,
-            "s",
-          ),
+          length: AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s"),
           fixed: true,
         },
         { name: "held", length: 0 },
@@ -224,9 +222,7 @@ export namespace AutoMovieMotionHumanApparatus {
     const { seconds, amplitude, grips }: ISwing = context.params;
     const phases: IAutoMovieMotionHumanPhases<"start" | "swing" | "end"> =
       AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "swing", length: seconds, fixed: true, event: false },
-        ],
+        phases: [{ name: "swing", length: seconds, fixed: true, event: false }],
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
@@ -235,11 +231,13 @@ export namespace AutoMovieMotionHumanApparatus {
         start: "start",
         end: "end",
         amplitude,
-        holds: grips.map(({ side, target }): IAutoMovieMotionHumanBase.IHold => ({
-          effector: { type: "hand", side },
-          target,
-          kind: "grip",
-        })),
+        holds: grips.map(
+          ({ side, target }): IAutoMovieMotionHumanBase.IHold => ({
+            effector: { type: "hand", side },
+            target,
+            kind: "grip",
+          }),
+        ),
       }),
       parts: [],
       interrupts: {
@@ -452,20 +450,41 @@ const SUSPENDED: ISupport = {
 const BOUNCE_CUTS: IAutoMovieMotionHumanPreparedCuts =
   AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "stand", window: "fromRelax", keep: ["stanceFoot"], blend: "smooth" },
-      { target: "trampolineBounce", window: "fromRelax", keep: ["stanceFoot"], blend: "smooth" },
+      {
+        target: "stand",
+        window: "fromRelax",
+        keep: ["stanceFoot"],
+        blend: "smooth",
+      },
+      {
+        target: "trampolineBounce",
+        window: "fromRelax",
+        keep: ["stanceFoot"],
+        blend: "smooth",
+      },
     ],
   });
 
 const ROPE_LANDING_CUTS: IAutoMovieMotionHumanPreparedCuts =
   AutoMovieMotionHumanCut.table({
-    rows: [{ target: "stand", window: "fromRelax", keep: ["stanceFoot"], blend: "smooth" }],
+    rows: [
+      {
+        target: "stand",
+        window: "fromRelax",
+        keep: ["stanceFoot"],
+        blend: "smooth",
+      },
+    ],
   });
 
 const ROPE_TRAVERSE_CUTS: IAutoMovieMotionHumanPreparedCuts =
   AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "ropeTraverse", window: { start: "settle", end: 1 }, keep: ["grip"] },
+      {
+        target: "ropeTraverse",
+        window: { start: "settle", end: 1 },
+        keep: ["grip"],
+      },
     ],
   });
 

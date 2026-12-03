@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { crawlFeet } from "./crawlFeet";
-import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { crawlFeet } from "./crawlFeet";
+import { crawlFrame } from "./crawlFrame";
 
 /*
  * The posture on hands and knees with each limb at a place and the hips' middle

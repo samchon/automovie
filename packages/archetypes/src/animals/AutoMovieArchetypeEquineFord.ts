@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeEquineFordPlan } from "./AutoMovieArchetypeEquineFordPlan";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
@@ -23,9 +23,9 @@ import { EquineFordBarReads } from "./equine/EquineFordBarReads";
 import { EquineFordConstants } from "./equine/EquineFordConstants";
 import { prepareEquineSwimPose } from "./equine/prepareEquineSwimPose";
 import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
-import { prepareQuadrupedFootingClearance } from "./quadruped/prepareQuadrupedFootingClearance";
 import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 import { QuadrupedWorldPose } from "./quadruped/QuadrupedWorldPose";
+import { prepareQuadrupedFootingClearance } from "./quadruped/prepareQuadrupedFootingClearance";
 
 /** Operations for an equid crossing authored water and banks. */
 export namespace AutoMovieArchetypeEquineFord {
@@ -205,11 +205,7 @@ function equineFord<Id extends string, D extends string>(
   const swimPose: ReturnType<typeof prepareEquineSwimPose> =
     prepareEquineSwimPose(world.neutral);
   function swimming(t: number): QuadrupedWorldPose.IPose {
-    return swimPose(
-      carriage(t),
-      phases((t - float) / swim.cycle),
-      swim.neck,
-    );
+    return swimPose(carriage(t), phases((t - float) / swim.cycle), swim.neck);
   }
 
   // Admission: the ford floats the animal, the stroke's lowest sole and the far bank's soles.

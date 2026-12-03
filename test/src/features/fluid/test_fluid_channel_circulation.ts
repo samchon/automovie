@@ -8,66 +8,6 @@ import { TestValidator } from "@nestia/e2e";
 import { flatBasin } from "../internal/fluidFixtures";
 import { nclose } from "../internal/predicates";
 
-/** Original square channel side length in cells. */
-const SIDE: number = 7;
-/** Middle row and column of the seven-cell channel. */
-const MID: number = 3;
-
-/**
- * Build the original symmetric channel around a dry 3x3 island, with west feed
- * and east sill-gated return; no validator or solver executes during record
- * construction.
- */
-function courtyardChannel(): IAutoMovieFluidDomain {
-  const cells: number = SIDE * SIDE;
-  const solid: boolean[] = new Array<boolean>(cells).fill(false);
-  const depth: number[] = new Array<number>(cells).fill(0.25);
-  for (let row: number = 2; row <= 4; ++row)
-    for (let column: number = 2; column <= 4; ++column) {
-      solid[row * SIDE + column] = true;
-      depth[row * SIDE + column] = 0;
-    }
-  return flatBasin({
-    columns: SIDE,
-    rows: SIDE,
-    depth: 0.25,
-    overrides: {
-      id: "courtyard-channel",
-      solid,
-      depth,
-      solver: {
-        fixedStepDuration: 0.015625,
-        gravity: 8,
-        drag: 0.25,
-        dryDepth: 0,
-        referenceDepth: 0.5,
-        maxSteps: 5_000,
-      },
-      sources: [
-        {
-          id: "feed",
-          column: 0,
-          row: MID,
-          flowRate: 0.04,
-          start: 0,
-          end: null,
-        },
-      ],
-      drains: [
-        {
-          id: "return",
-          column: SIDE - 1,
-          row: MID,
-          flowRate: 0.04,
-          sillLevel: 0.25,
-          start: 0,
-          end: null,
-        },
-      ],
-    },
-  });
-}
-
 /**
  * A source and return separated by a solid island produce far-side depth
  * change, nonzero X/Z velocities and sampled depth symmetry in a
@@ -171,4 +111,64 @@ export function test_fluid_channel_circulation(): void {
     "channel books zero boundary outflow",
     Object.is(last.outflowVolume, 0) && nclose(last.outflowVolume, 0, 0),
   );
+}
+/** Original square channel side length in cells. */
+const SIDE: number = 7;
+
+/** Middle row and column of the seven-cell channel. */
+const MID: number = 3;
+
+/**
+ * Build the original symmetric channel around a dry 3x3 island, with west feed
+ * and east sill-gated return; no validator or solver executes during record
+ * construction.
+ */
+function courtyardChannel(): IAutoMovieFluidDomain {
+  const cells: number = SIDE * SIDE;
+  const solid: boolean[] = new Array<boolean>(cells).fill(false);
+  const depth: number[] = new Array<number>(cells).fill(0.25);
+  for (let row: number = 2; row <= 4; ++row)
+    for (let column: number = 2; column <= 4; ++column) {
+      solid[row * SIDE + column] = true;
+      depth[row * SIDE + column] = 0;
+    }
+  return flatBasin({
+    columns: SIDE,
+    rows: SIDE,
+    depth: 0.25,
+    overrides: {
+      id: "courtyard-channel",
+      solid,
+      depth,
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: 8,
+        drag: 0.25,
+        dryDepth: 0,
+        referenceDepth: 0.5,
+        maxSteps: 5_000,
+      },
+      sources: [
+        {
+          id: "feed",
+          column: 0,
+          row: MID,
+          flowRate: 0.04,
+          start: 0,
+          end: null,
+        },
+      ],
+      drains: [
+        {
+          id: "return",
+          column: SIDE - 1,
+          row: MID,
+          flowRate: 0.04,
+          sillLevel: 0.25,
+          start: 0,
+          end: null,
+        },
+      ],
+    },
+  });
 }

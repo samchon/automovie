@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
 /*
  * A carried hand's planted goal on its frame bone.

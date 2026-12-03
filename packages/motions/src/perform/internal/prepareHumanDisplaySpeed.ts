@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedRoot, IAutoMovieMotionHumanSegment, IAutoMovieMotionInterval, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { hasDirectHumanDisplay as hasDirectDisplay } from "./hasDirectHumanDisplay";
 
 /**

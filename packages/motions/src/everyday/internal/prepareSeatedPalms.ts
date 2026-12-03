@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHandReach } from "./prepareHandReach";
-import { prepareThighSkin } from "./prepareThighSkin";
 import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
+import { prepareThighSkin } from "./prepareThighSkin";
 
 /*
  * Prepare thigh-local rays and the flat palms' geometry for a seated shift. The

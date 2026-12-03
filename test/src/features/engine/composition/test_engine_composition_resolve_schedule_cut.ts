@@ -122,7 +122,10 @@ export function test_engine_composition_resolve_schedule_cut(): void {
 
   let previous: number = -Infinity;
   for (const share of [0.1, 0.3, 0.5, 0.7, 0.9]) {
-    const e: IAutoMovieSchedule = run(kick({ type: "share", ratio: share }), step);
+    const e: IAutoMovieSchedule = run(
+      kick({ type: "share", ratio: share }),
+      step,
+    );
     TestValidator.predicate(
       `next start moves with the cut (${share})`,
       close(e.entries[1]!.start, 2 * share) && e.entries[1]!.start > previous,

@@ -67,7 +67,12 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
       reason: `a rider leaves a saddle they sit in, and the performer is ${entered.kind}`,
       fix: "sit on the carrier first",
     });
-  AutoMovieMotionHumanRefusal.Bound.least("release", params.release ?? 0, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least(
+    "release",
+    params.release ?? 0,
+    0,
+    "s",
+  );
   AutoMovieMotionHumanRefusal.Bound.least("lie", params.lie ?? 1, 0, "s");
   if (params.push !== undefined)
     AutoMovieMotionHumanRefusal.Bound.above("push", params.push, 0, "m/s");
@@ -426,14 +431,19 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     before: IAutoMovieMotionHumanActionPlan.Read,
     after: IAutoMovieMotionHumanActionPlan.Read,
   ): IAutoMovieMotionHumanActionPlan.Read =>
-    (t, projection, evaluation) => (t < leave ? before : after)(t, projection, evaluation);
+    (t, projection, evaluation) => (t < leave ? before : after)(
+      t,
+      projection,
+      evaluation,
+    );
   return {
     ...traced,
     posture: prepareRelease(goals.posture, traced.posture),
-    preparePosture: (channels) => prepareRelease(
-      goals.preparePosture?.(channels) ?? goals.posture,
-      traced.preparePosture?.(channels) ?? traced.posture,
-    ),
+    preparePosture: (channels) =>
+      prepareRelease(
+        goals.preparePosture?.(channels) ?? goals.posture,
+        traced.preparePosture?.(channels) ?? traced.posture,
+      ),
   };
 }
 

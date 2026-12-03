@@ -171,7 +171,12 @@ export namespace AutoMovieEngineSwivelJointReadings {
               type: "middle",
               sine: AutoMovieEngineSwivelArcs.scaled(entry(1, 2), -1),
             },
-            abduction: { type: "outer", y: entry(0, 2), x: entry(2, 2), turn: 1 },
+            abduction: {
+              type: "outer",
+              y: entry(0, 2),
+              x: entry(2, 2),
+              turn: 1,
+            },
             twist: {
               type: "outer",
               y: entry(1, 0),

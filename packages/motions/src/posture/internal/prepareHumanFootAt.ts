@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -7,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 
 /*
  * Prepare a foot's fixed articulation while its sole contact moves in space.

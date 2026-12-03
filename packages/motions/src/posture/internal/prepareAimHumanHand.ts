@@ -24,15 +24,15 @@ export function prepareAimHumanHand(
 ): (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
   const to: IAutoMovieVector3 = { x: 0, y: toward === "up" ? 1 : -1, z: 0 };
   return (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion => {
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(rotation, digit),
-  );
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-  const cos: number = Math.max(
-    -1,
-    Math.min(1, AutoMovieEngineVector3.dot(from, to)),
-  );
-  const arc: IAutoMovieQuaternion =
+    const from: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineQuaternion.rotateVector(rotation, digit),
+    );
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
+    const cos: number = Math.max(
+      -1,
+      Math.min(1, AutoMovieEngineVector3.dot(from, to)),
+    );
+    const arc: IAutoMovieQuaternion =
     AutoMovieEngineVector3.length(axis) > 1e-9
       ? AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
           (Math.atan2(AutoMovieEngineVector3.length(axis), cos) * 180) /
@@ -48,9 +48,9 @@ export function prepareAimHumanHand(
                 : { x: 0, y: 0, z: 1 },
             ),
           )(180);
-  return AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(arc, rotation),
-  );
+    return AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(arc, rotation),
+    );
   };
 }
 

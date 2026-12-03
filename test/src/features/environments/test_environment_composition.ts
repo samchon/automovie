@@ -136,7 +136,9 @@ export function test_environment_composition(): void {
     ),
     ["estate/marker", "estate/right", "estate/left"],
   );
-  const heightAt = AutoMovieEngineSpace.prepareHeightAt(environment.stage.space!);
+  const heightAt = AutoMovieEngineSpace.prepareHeightAt(
+    environment.stage.space!,
+  );
   TestValidator.predicate(
     "prop and stage share the marker model, and both landmarks share their original mesh",
     environment.runtime.props[0]?.model === environment.runtime.models[0] &&

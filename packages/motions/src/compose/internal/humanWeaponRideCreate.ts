@@ -15,11 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanWeaponRideProps } from "./IHumanWeaponRideProps";
+import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 import type { IHumanWeaponRide } from "./IHumanWeaponRide";
 import type { IHumanWeaponRideContact } from "./IHumanWeaponRideContact";
 import type { IHumanWeaponRideFrame } from "./IHumanWeaponRideFrame";
-import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
+import type { IHumanWeaponRideProps } from "./IHumanWeaponRideProps";
 
 /*
  * A stopped weapon riding the body it met: after a strike's limb has stopped on
@@ -283,4 +283,3 @@ function contact(props: IHumanWeaponRideProps): IHumanWeaponRideContact | null {
     bone: geometry.segment(a, b).bone,
   };
 }
-

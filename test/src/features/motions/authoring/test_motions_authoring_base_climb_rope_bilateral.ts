@@ -24,10 +24,14 @@ export async function test_motions_authoring_base_climb_rope_bilateral(): Promis
   assert.ok(moves.length > 0);
   for (const move of moves) {
     const { hand, time } = move;
-    assert.ok(both.active(hand === "leftHand" ? "rightHand" : "leftHand", time));
+    assert.ok(
+      both.active(hand === "leftHand" ? "rightHand" : "leftHand", time),
+    );
     locked(both, move);
   }
-  const initialLock: number = both.events.find(({ name }) => name === "lock")!.time;
+  const initialLock: number = both.events.find(
+    ({ name }) => name === "lock",
+  )!.time;
   const firstRegrip: number = Math.min(...moves.map(({ time }) => time));
   const firstLocked: IAutoMovieResolvedBones = both.bones(initialLock);
   const raised: IAutoMovieResolvedBones = both.bones(firstRegrip);

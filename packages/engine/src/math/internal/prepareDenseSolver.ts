@@ -1,6 +1,6 @@
-import { prepareBackSubstituteDense } from "./prepareBackSubstituteDense";
 import { eliminateDenseRows } from "./eliminateDenseRows";
 import { largestDenseEntry } from "./largestDenseEntry";
+import { prepareBackSubstituteDense } from "./prepareBackSubstituteDense";
 
 /*
  * Factor an unchanged square matrix for repeated right-hand sides using

@@ -16,10 +16,10 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
 import { AutoMovieHumanArmLaw } from "./AutoMovieHumanArmLaw";
 import { AutoMovieHumanArmLayers } from "./AutoMovieHumanArmLayers";
+import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanArmScye } from "./AutoMovieHumanArmScye";
 import { AutoMovieHumanArmShoulder } from "./AutoMovieHumanArmShoulder";
 import { AutoMovieHumanHandConstruction } from "./AutoMovieHumanHandConstruction";
@@ -78,7 +78,10 @@ export namespace AutoMovieHumanArmConstruction {
         ...calibration.chains,
         ...limbs.flatMap((l: ILimb): IAutoMovieLoftChain[] => l.chains),
       ],
-      events: [...calibration.events, ...AutoMovieHumanArmConstructionData.events(form)],
+      events: [
+        ...calibration.events,
+        ...AutoMovieHumanArmConstructionData.events(form),
+      ],
       poles: [
         ...calibration.poles,
         ...limbs.flatMap((l: ILimb): IAutoMovieHumanSurfacePole[] => l.poles),

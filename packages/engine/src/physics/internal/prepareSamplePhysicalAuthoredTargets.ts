@@ -19,9 +19,7 @@ export function prepareSamplePhysicalAuthoredTargets(
   target: IAutoMoviePhysicalSimulationInput.ITarget,
   step: number,
 ) => (t: number) => Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
-  const bones: string[] = body.profile.segments.map(
-    ({ bone }): string => bone,
-  );
+  const bones: string[] = body.profile.segments.map(({ bone }): string => bone);
   return (
     target: IAutoMoviePhysicalSimulationInput.ITarget,
     step: number,

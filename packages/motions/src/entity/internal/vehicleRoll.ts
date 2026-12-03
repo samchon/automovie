@@ -31,23 +31,6 @@ export namespace vehicleRoll {
     readonly speed: number;
   }
 
-  /* A trajectory state at a quadrature node, with the node's weight. */
-  interface INode {
-    readonly state: ISample;
-    readonly weight: number;
-  }
-
-  /* The scaled interval and states for one Gauss–Legendre evaluation. */
-  interface IQuadrature {
-    readonly half: number;
-    readonly nodes: readonly INode[];
-  }
-
-  /* A grid piece and its prepared quadrature. */
-  interface IPiece extends IQuadrature {
-    readonly start: number;
-  }
-
   /* The shared inputs of any roll at one clamped time. */
   export interface IRollSample extends IQuadrature {
     readonly piece: number;
@@ -88,11 +71,6 @@ export namespace vehicleRoll {
   }
 
   export type IPreparedBelt = IPreparedRolls;
-
-  interface IBeltFactors {
-    readonly left: number;
-    readonly right: number;
-  }
 
   /* Prepare the fixed quadrature points before deriving any wheel tracks. */
   export function prepareGrid(
@@ -223,6 +201,47 @@ export namespace vehicleRoll {
     }
   }
 
+  /*
+   * The trajectory's knots with each interval cut into `PIECES` equal pieces:
+   * the grid every integral and crossing search on a trajectory runs over.
+   */
+  export function grid(knots: readonly number[]): number[] {
+    const edges: number[] = [knots[0]!];
+    for (let i: number = 1; i < knots.length; ++i) {
+      const start: number = knots[i - 1]!;
+      const end: number = knots[i]!;
+      for (let step: number = 1; step < vehicleRoll.PIECES; ++step)
+        edges.push(start + ((end - start) * step) / vehicleRoll.PIECES);
+      edges.push(end);
+    }
+    return edges;
+  }
+
+  /* Pieces each knot interval is cut into. */
+  export const PIECES: number = 4;
+
+  /* A trajectory state at a quadrature node, with the node's weight. */
+  interface INode {
+    readonly state: ISample;
+    readonly weight: number;
+  }
+
+  /* The scaled interval and states for one Gauss–Legendre evaluation. */
+  interface IQuadrature {
+    readonly half: number;
+    readonly nodes: readonly INode[];
+  }
+
+  /* A grid piece and its prepared quadrature. */
+  interface IPiece extends IQuadrature {
+    readonly start: number;
+  }
+
+  interface IBeltFactors {
+    readonly left: number;
+    readonly right: number;
+  }
+
   interface IIntegral {
     readonly prefixes: number[];
     before: number;
@@ -305,25 +324,6 @@ export namespace vehicleRoll {
   function sign(state: ISample, signed: boolean): number {
     return signed && state.reverse ? -1 : 1;
   }
-
-  /*
-   * The trajectory's knots with each interval cut into `PIECES` equal pieces:
-   * the grid every integral and crossing search on a trajectory runs over.
-   */
-  export function grid(knots: readonly number[]): number[] {
-    const edges: number[] = [knots[0]!];
-    for (let i: number = 1; i < knots.length; ++i) {
-      const start: number = knots[i - 1]!;
-      const end: number = knots[i]!;
-      for (let step: number = 1; step < vehicleRoll.PIECES; ++step)
-        edges.push(start + ((end - start) * step) / vehicleRoll.PIECES);
-      edges.push(end);
-    }
-    return edges;
-  }
-
-  /* Pieces each knot interval is cut into. */
-  export const PIECES: number = 4;
 }
 
 /*
@@ -336,4 +336,3 @@ const GAUSS: readonly (readonly [number, number])[] = [
   [-Math.sqrt(5 + 2 * Math.sqrt(10 / 7)) / 3, (322 - 13 * Math.sqrt(70)) / 900],
   [Math.sqrt(5 + 2 * Math.sqrt(10 / 7)) / 3, (322 - 13 * Math.sqrt(70)) / 900],
 ];
-

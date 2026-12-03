@@ -49,59 +49,59 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { operate as operateLaw } from "../affordance/internal/operate";
 import { operateDrive } from "../affordance/internal/operateDrive";
-import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../compose/internal/HUMAN_GRIP_CANDIDATES_CONTACT";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
-import { prepareHumanGripOnAt } from "../compose/internal/prepareHumanGripOnAt";
+import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../compose/internal/HUMAN_GRIP_CANDIDATES_CONTACT";
+import { HUMAN_GRIP_CLOSING } from "../compose/internal/HUMAN_GRIP_CLOSING";
+import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoiceChosen";
+import type { IHumanGripChoiceProps } from "../compose/internal/IHumanGripChoiceProps";
 import type { IHumanGripOnHeld } from "../compose/internal/IHumanGripOnHeld";
 import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
-import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCustodyPlaced";
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
+import { prepareCloseHumanGrip } from "../compose/internal/prepareCloseHumanGrip";
+import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCustodyPlaced";
+import { prepareHumanGripBones } from "../compose/internal/prepareHumanGripBones";
+import { prepareHumanGripClearance } from "../compose/internal/prepareHumanGripClearance";
+import { prepareHumanGripOnAt } from "../compose/internal/prepareHumanGripOnAt";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import {
   prepareHumanStopScalarCurve,
 } from "../compose/prepared/prepareHumanStopScalarCurve";
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
-import { HUMAN_GRIP_CLOSING } from "../compose/internal/HUMAN_GRIP_CLOSING";
-import { prepareHumanGripBones } from "../compose/internal/prepareHumanGripBones";
-import { prepareHumanGripClearance } from "../compose/internal/prepareHumanGripClearance";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
-import { preparePickUpDigitTrajectory } from "../handling/internal/preparePickUpDigitTrajectory";
 import { preparePickUp as preparePickupMotion } from "../handling/internal/preparePickUp";
+import { preparePickUpDigitTrajectory } from "../handling/internal/preparePickUpDigitTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
-import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { prepareCloseHumanGrip } from "../compose/internal/prepareCloseHumanGrip";
-import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { prepareHumanGripFixedHingeDriveProfile } from "./internal/prepareHumanGripFixedHingeDriveProfile";
-import { alongGrip } from "./internal/alongGrip";
-import { atGripPoint } from "./internal/atGripPoint";
-import { gripSlide } from "./internal/gripSlide";
-import { prepareHumanGripBodyGoal } from "./internal/prepareHumanGripBodyGoal";
-import { readGripArrival } from "./internal/readGripArrival";
-import { refuseMovingGrip } from "./internal/refuseMovingGrip";
-import { setGripArrival } from "./internal/setGripArrival";
-import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
-import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoiceChosen";
-import type { IHumanGripChoiceProps } from "../compose/internal/IHumanGripChoiceProps";
-import { planHumanAction } from "../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import { operate as operateLaw } from "../affordance/internal/operate";
+import { HumanHandShape } from "../posture/internal/HumanHandShape";
 import {
   prepareAlignHumanHandSurface,
 } from "../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanHandAlignment } from "../posture/internal/prepareHumanHandAlignment";
-import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { alongGrip } from "./internal/alongGrip";
+import { atGripPoint } from "./internal/atGripPoint";
+import { gripSlide } from "./internal/gripSlide";
+import { prepareHumanGripBodyGoal } from "./internal/prepareHumanGripBodyGoal";
+import { prepareHumanGripFixedHingeDriveProfile } from "./internal/prepareHumanGripFixedHingeDriveProfile";
+import { readGripArrival } from "./internal/readGripArrival";
+import { refuseMovingGrip } from "./internal/refuseMovingGrip";
+import { setGripArrival } from "./internal/setGripArrival";
 
 const prepareHandBackTurn: (degrees: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
@@ -481,7 +481,9 @@ export namespace AutoMovieMotionHumanGrip {
       props.start === undefined ? 0 : props.phases.time(props.start);
     const closed: number = props.phases.time(props.time);
     const release: number | undefined =
-      props.release === undefined ? undefined : props.phases.time(props.release);
+      props.release === undefined
+        ? undefined
+        : props.phases.time(props.release);
     const reader: IAutoMovieMotionHumanPropReader | undefined =
       props.target.entity === undefined
         ? undefined
@@ -641,7 +643,10 @@ export namespace AutoMovieMotionHumanGrip {
         ? undefined
         : attached
           ? readGripArrival(context, grasp.goal.target, closed)
-          : refuseMovingGrip(closed, "a moving grip must carry the prop as it brakes");
+          : refuseMovingGrip(
+              closed,
+              "a moving grip must carry the prop as it brakes",
+            );
     const brakeAt: Instant | undefined =
       velocity === undefined
         ? undefined
@@ -651,25 +656,29 @@ export namespace AutoMovieMotionHumanGrip {
     const brake: IAutoMovieMotionHumanReach.IStage<Instant>[] =
       velocity === undefined || (hold === undefined && later.length !== 0)
         ? []
-        : [{
-            type: "goal",
-            start: brakeAt!,
-            touch: true,
-            goal: {
-              ...grasp.goal,
-              setback: 0,
-              track: "frozen",
-              target: {
-                type: "world",
-                transform: {
-                  ...grasp.socket!,
-                  position: AutoMovieEngineVector3.addScaled(
-                    grasp.socket!.position, velocity, (braked! - closed) / 2,
-                  ),
+        : [
+            {
+              type: "goal",
+              start: brakeAt!,
+              touch: true,
+              goal: {
+                ...grasp.goal,
+                setback: 0,
+                track: "frozen",
+                target: {
+                  type: "world",
+                  transform: {
+                    ...grasp.socket!,
+                    position: AutoMovieEngineVector3.addScaled(
+                      grasp.socket!.position,
+                      velocity,
+                      (braked! - closed) / 2,
+                    ),
+                  },
                 },
               },
             },
-          }];
+          ];
     if (
       braked !== undefined &&
       (!(braked > closed) || (brake.length === 0 && later[0]?.type !== "goal"))
@@ -772,21 +781,23 @@ export namespace AutoMovieMotionHumanGrip {
           const held = grasp.fingers?.[track.bone];
           if (held === undefined) return [track];
           const read = prepareReadPreparedVector(track.angles);
-          return [{
-            ...track,
-            angles: prepareHumanCurve({
-              type: "vector",
-              keys: track.angles.times.map(
-                (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-                  type: "stop",
-                  time,
-                  value: time < closed && track.angles.times.length > 1
-                    ? read(time)
-                    : { x: held[0], y: held[1], z: held[2] },
-                }),
-              ),
-            }),
-          }];
+          return [
+            {
+              ...track,
+              angles: prepareHumanCurve({
+                type: "vector",
+                keys: track.angles.times.map(
+                  (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+                    type: "stop",
+                    time,
+                    value: time < closed && track.angles.times.length > 1
+                      ? read(time)
+                      : { x: held[0], y: held[1], z: held[2] },
+                  }),
+                ),
+              }),
+            },
+          ];
         },
       ),
     };
@@ -1908,12 +1919,22 @@ function prepareAffordance<Instant extends string>(
       time: t,
       ...(rides.length === 0 ? {} : { rides }),
     };
-    let chosen: IHumanGripChoiceChosen = motionHumanGripChoice(choosing, options);
+    let chosen: IHumanGripChoiceChosen = motionHumanGripChoice(
+      choosing,
+      options,
+    );
     const close = prepareCloseHumanGrip(context.body, props.side, chosen.grip);
     let closure: IAutoMovieMotionHumanGrip.ICloseResult =
       close(chosen.wrist, chosen.colliders);
     const calibrated = calibrateGripCapsule(
-      context, reader, declared, shift, options, chosen, closure, close,
+      context,
+      reader,
+      declared,
+      shift,
+      options,
+      chosen,
+      closure,
+      close,
     );
     if (calibrated !== undefined) {
       chosen = calibrated.chosen;
@@ -2058,7 +2079,8 @@ function calibrateGripCapsule(
     options,
   );
   const held: IAutoMovieMotionHumanGrip.ICloseResult = close(
-    chosen.wrist, nominal.colliders,
+    chosen.wrist,
+    nominal.colliders,
   );
   const joints: IAutoMovieMotionHumanPosture["joints"] | undefined =
     preparePickUpDigitTrajectory(context.body, options.side, collider).close(
@@ -2068,7 +2090,10 @@ function calibrateGripCapsule(
     );
   return joints === undefined
     ? undefined
-    : { chosen: { ...chosen, aperture: nominal.aperture }, closure: { joints, gaps: {} } };
+    : {
+        chosen: { ...chosen, aperture: nominal.aperture },
+        closure: { joints, gaps: {} },
+      };
 }
 
 /**
@@ -2699,10 +2724,7 @@ function clearPreshape(
     (k: IBound, i: number): IDigitKey => ({
       time: k.time,
       joints: closure(
-        Math.min(
-          bound[i]!,
-          share((k.time - start) / (end - start)),
-        ),
+        Math.min(bound[i]!, share((k.time - start) / (end - start))),
       ),
     }),
   );
@@ -2914,7 +2936,6 @@ const STILL_PLACE: number = 1e-9;
 
 /** The largest turn of a held prop that leaves it still, degrees. */
 const STILL_TURN: number = 1e-7;
-
 
 /** A prop of the performance, or none where the subject names no prop. */
 function readProp(

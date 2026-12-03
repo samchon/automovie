@@ -107,7 +107,9 @@ export function prepareHumanToolTrace(
   const beneath: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context);
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
-    context.beneath?.length ? prepareAssembleHumanPosture(context.body) : undefined;
+    context.beneath?.length
+      ? prepareAssembleHumanPosture(context.body)
+      : undefined;
   const readFrame: ReturnType<typeof prepareLiveHumanFrame> =
     prepareLiveHumanFrame(context, frame);
   const bindElbow: ReturnType<typeof prepareToolTraceElbow> =
@@ -211,15 +213,15 @@ function prepareToolTraceTimes(
     return humanTraceRatioTimes(clock.ratios, points.length, start, clock.end, "a held stroke");
   let end: number;
   let times: number[];
-    const distances: number[] = [0];
-    for (let i: number = 1; i < points.length; ++i)
+  const distances: number[] = [0];
+  for (let i: number = 1; i < points.length; ++i)
       distances.push(
         distances[i - 1]! +
           AutoMovieEngineVector3.distance(points[i - 1]!, points[i]!),
       );
-    const length: number = distances[distances.length - 1]!;
-    if (clock.type === "pace") {
-      if (!(clock.speed > 0))
+  const length: number = distances[distances.length - 1]!;
+  if (clock.type === "pace") {
+    if (!(clock.speed > 0))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "speed",
@@ -227,8 +229,8 @@ function prepareToolTraceTimes(
           reason: "the stroke needs a positive speed",
           fix: "give the course speed in metres per second",
         });
-      end = start + length / clock.speed;
-      if (end > clock.limit)
+    end = start + length / clock.speed;
+    if (end > clock.limit)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "end",
@@ -236,15 +238,15 @@ function prepareToolTraceTimes(
           reason: "the stroke ends after the action at the requested speed",
           fix: "allow enough action time for the course length divided by its speed",
         });
-      times = distances.map(
+    times = distances.map(
         (distance: number): number => start + distance / clock.speed,
       );
-    } else {
-      end = clock.end;
-      times = distances.map(
+  } else {
+    end = clock.end;
+    times = distances.map(
         (distance: number): number => start + (end - start) * (distance / length),
       );
-    }
+  }
   return humanTraceRatioTimes.admit(times, end);
 }
 
@@ -260,9 +262,12 @@ function prepareToolTracePosition(
     const b: IAutoMovieVector3 = to.goal.point;
     const seconds: number = to.time - from.time;
     coefficients.push(
-      a.x, (b.x - a.x) / seconds,
-      a.y, (b.y - a.y) / seconds,
-      a.z, (b.z - a.z) / seconds,
+      a.x,
+      (b.x - a.x) / seconds,
+      a.y,
+      (b.y - a.y) / seconds,
+      a.z,
+      (b.z - a.z) / seconds,
     );
   }
   return {

@@ -234,7 +234,9 @@ export namespace EquineBodyPose {
     const carriers: ReturnType<typeof QuadrupedCarriage.of> =
       QuadrupedCarriage.of(animal, AutoMovieArchetypeQuadruped.species(animal));
     // Each part's floor reader, at the part's place; every posed model keeps the parts in order.
-    const floors: readonly QuadrupedRestFloor.PartFloor[] = QuadrupedRestFloor.preparePose(animal);
+    const floors: readonly QuadrupedRestFloor.PartFloor[] = QuadrupedRestFloor.preparePose(
+      animal,
+    );
 
     function chain(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,

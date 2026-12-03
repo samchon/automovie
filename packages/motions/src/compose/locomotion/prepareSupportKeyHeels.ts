@@ -9,19 +9,20 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
+
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { supportContactOnFloor } from "./supportContactOnFloor";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { ISupportKeyHeelsPlaced } from "./ISupportKeyHeelsPlaced";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*
  * Keep the horizontal heel datum of a foot already on an unnamed floor

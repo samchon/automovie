@@ -91,7 +91,9 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
   const start: IAutoMovieVector3 = { x: -0.25, y: 0.75, z: 0 };
   const end: IAutoMovieVector3 = { x: 0.25, y: 0.75, z: 0 };
   const taper: readonly [number, number] = [0, 0.125];
-  const cubeAt = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(raw);
+  const cubeAt = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+    raw,
+  );
   TestValidator.predicate(
     "preparation admits the raw cube once before placement",
     pointReads === 1,

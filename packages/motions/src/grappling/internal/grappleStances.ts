@@ -6,10 +6,11 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
+
+import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { clinch } from "./clinch";
 import { grappleSumo } from "./grappleSumo";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*
  * Floor support keys and hand regions for preplanned grappling performances.

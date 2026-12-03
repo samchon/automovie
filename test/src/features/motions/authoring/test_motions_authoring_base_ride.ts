@@ -15,10 +15,18 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPhases } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPhases,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -26,9 +34,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import {
-  prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 
 /**
  * `AutoMovieMotionHumanBase.ride` carries the entry posture on a moving site
@@ -63,15 +68,23 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const phases = AutoMovieMotionHumanPhases.sequence(motionActionContext(body, {}), {
-    phases: [{ name: "ride", length: 2, fixed: true }],
-  });
+  const phases = AutoMovieMotionHumanPhases.sequence(
+    motionActionContext(body, {}),
+    {
+      phases: [{ name: "ride", length: 2, fixed: true }],
+    },
+  );
   function ride(context: IAutoMovieMotionHumanActionContext, props: IAutoMovieMotionHumanBase.IRide<string>) {
     const base = AutoMovieMotionHumanBase.ride(context, props);
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [],
+    });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return {
-      contacts: motion.contacts, defaults: motion.defaults,
+      contacts: motion.contacts,
+      defaults: motion.defaults,
       posture: (time: number) => read(time, [], undefined, rest),
     };
   }
@@ -128,7 +141,11 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
   );
   // 4. A pitching deck carries the body with half the deck's pitch.
   const attitudeReads: number[] = [];
-  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const pitchingContext: IAutoMovieMotionHumanActionContext = moving(
     body,
     rest,
@@ -215,16 +232,13 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
     ),
     0.5,
   );
-  const level = ride(
-    bobbing,
-    {
-      phases,
-      site: TREAD,
-      posture: "seat",
-      share: 0,
-      average: true,
-    },
-  );
+  const level = ride(bobbing, {
+    phases,
+    site: TREAD,
+    posture: "seat",
+    share: 0,
+    average: true,
+  });
   TestValidator.predicate(
     "the averaged site rides level over the stride",
     [0.1, 0.37, 0.9].every((s: number): boolean =>
@@ -241,19 +255,16 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     }),
   );
-  const roman = ride(
-    apart,
-    {
-      phases,
-      site: TREAD,
-      posture: "stand",
-      share: 0,
-      feet: {
-        left: { type: "site", entity: "deck", site: "left" },
-        right: { type: "site", entity: "deck", site: "right" },
-      },
+  const roman = ride(apart, {
+    phases,
+    site: TREAD,
+    posture: "stand",
+    share: 0,
+    feet: {
+      left: { type: "site", entity: "deck", site: "left" },
+      right: { type: "site", entity: "deck", site: "right" },
     },
-  );
+  });
   const leftSupport: IAutoMovieMotionHumanContactWindow.ISupport =
     roman.contacts[0]!.support;
   TestValidator.predicate(
@@ -293,18 +304,21 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
     },
   );
   const defaulted = ride(defaultedContext, {
-      phases,
-      site: TREAD,
-      posture: "seat",
-    });
+    phases,
+    site: TREAD,
+    posture: "seat",
+  });
   defaultReads.length = 0;
   const defaultedUp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     humanPostureHeading(defaulted.posture(0.2)),
     { x: 0, y: 1, z: 0 },
   );
-  const leanShare: number = AutoMovieMotionHumanDefaults.number(defaultedContext, {
-    key: "ride.leanShare",
-  }).value;
+  const leanShare: number = AutoMovieMotionHumanDefaults.number(
+    defaultedContext,
+    {
+      key: "ride.leanShare",
+    },
+  ).value;
   TestValidator.predicate(
     "an absent share reads ride.leanShare and reports it",
     defaulted.defaults?.length === 1 &&

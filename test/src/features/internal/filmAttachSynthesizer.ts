@@ -1,7 +1,7 @@
 import {
   IAutoMovieActionCall,
-  type IAutoMovieActionSynthesizer,
   IAutoMovieMotion,
+  type IAutoMovieActionSynthesizer,
 } from "@automovie/interface";
 
 import { validSynthesizer } from "./filmFixtures";

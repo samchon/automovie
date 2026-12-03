@@ -7,12 +7,11 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -22,15 +21,11 @@ import {
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRepeat,
 } from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
-
-/**
- * How closely the arm's fit puts the palm on a goal it can meet, metres: a
- * hundredth of a millimetre.
- */
-const FIT: number = 1e-5;
 
 /**
  * `AutoMovieMotionHumanRepeat.of` strokes an arm on top of the hold beneath
@@ -59,10 +54,21 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
   const rest: IAutoMovieMotionHumanPosture = motionActionContext(body, {})
     .entry.posture;
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const demand = body.poseResolution.prepareBones(["rightHand", "rightLowerArm"]);
-  const bones = (posture: IAutoMovieMotionHumanPosture) => demand.map(display(posture));
-  const surface = AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "palm");
-  const palm = (posture: IAutoMovieMotionHumanPosture) => surface(bones(posture));
+  const demand = body.poseResolution.prepareBones([
+    "rightHand",
+    "rightLowerArm",
+  ]);
+  const bones = (posture: IAutoMovieMotionHumanPosture) => demand.map(
+    display(posture),
+  );
+  const surface = AutoMovieMotionHumanHandFrame.prepareOf(
+    body,
+    "right",
+    "palm",
+  );
+  const palm = (posture: IAutoMovieMotionHumanPosture) => surface(
+    bones(posture),
+  );
   const resting = bones(rest);
   const loose: IAutoMovieMotionHumanPosture = {
     ...rest,
@@ -91,7 +97,11 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
       },
     },
   };
-  const context = motionActionContext(body, {}, { subject: "a", posture: held });
+  const context = motionActionContext(
+    body,
+    {},
+    { subject: "a", posture: held },
+  );
   const A = palm(held);
   const B: IAutoMovieVector3 = AutoMovieEngineVector3.add(A.point, {
     x: -0.15,
@@ -133,7 +143,11 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
   });
   const base = AutoMovieMotionHumanBase.entered(context, { phases });
   function act(part: IAutoMovieMotionHumanPreparedPart) {
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [part] });
+    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [part],
+    });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     return (time: number) => read(time, [], undefined, held);
   }
@@ -144,7 +158,10 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
     phases,
     stroke: {
       type: "between",
-      from: { effector: { type: "hand", side: "right" }, target: world(A.point) },
+      from: {
+        effector: { type: "hand", side: "right" },
+        target: world(A.point),
+      },
       to: { effector: { type: "hand", side: "right" }, target: world(B) },
     },
     count: 3,
@@ -159,7 +176,10 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
   const periods: readonly number[] = [0, 1, 2].map((n): number =>
     draw(`repeat.period.${n}`),
   );
-  const total: number = periods.reduce((sum, period): number => sum + period, 0);
+  const total: number = periods.reduce(
+    (sum, period): number => sum + period,
+    0,
+  );
   const bounds: readonly number[] = [
     0.6,
     0.6 + (1.6 * periods[0]!) / total,
@@ -213,7 +233,11 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
   const twisted = act(
     AutoMovieMotionHumanRepeat.of(context, {
       phases,
-      stroke: { type: "twist", effector: { type: "hand", side: "right" }, angle: 30 },
+      stroke: {
+        type: "twist",
+        effector: { type: "hand", side: "right" },
+        angle: 30,
+      },
       count: 3,
       start: "wave",
       end: "rest",
@@ -241,3 +265,9 @@ export async function test_motions_authoring_repeat_arm(): Promise<void> {
     }),
   );
 }
+
+/**
+ * How closely the arm's fit puts the palm on a goal it can meet, metres: a
+ * hundredth of a millimetre.
+ */
+const FIT: number = 1e-5;

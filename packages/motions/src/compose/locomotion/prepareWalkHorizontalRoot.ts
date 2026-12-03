@@ -3,12 +3,13 @@ import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-import { walkReachTurn } from "./walkReachTurn";
-import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
+
 import { prepareHumanTrunkPosePelvisPitch } from "../internal/prepareHumanTrunkPosePelvisPitch";
-import type { WalkStationHorizontalPoint } from "./WalkStationHorizontalPoint";
+import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
 import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
 import type { IWalkTempoPlan } from "./IWalkTempoPlan";
+import type { WalkStationHorizontalPoint } from "./WalkStationHorizontalPoint";
+import { walkReachTurn } from "./walkReachTurn";
 
 /*
  * Prepare the displayed root's horizontal path for speed matching.
@@ -36,7 +37,14 @@ export function prepareWalkHorizontalRoot(
       right: steps.foot("right", inside),
     }).yaw;
     return pivot(
-      { root: steps.root(inside, film), yaw, pitch: 0, roll: 0, joints: {}, limbs: {} },
+      {
+        root: steps.root(inside, film),
+        yaw,
+        pitch: 0,
+        roll: 0,
+        joints: {},
+        limbs: {},
+      },
       tilt(inside, pelvisPitch(lean * steps.amount(inside))),
     ).root;
   };

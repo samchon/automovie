@@ -9,11 +9,11 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanDrinkingPool } from "../../compose/internal/prepareHumanDrinkingPool";
+import { prepareHumanTouchArmReference } from "../../compose/internal/prepareHumanTouchArmReference";
 import { prepareHumanTouchDrinkDrinking } from "../../compose/internal/prepareHumanTouchDrinkDrinking";
 import { prepareHumanTouchDrinkHeld } from "../../compose/internal/prepareHumanTouchDrinkHeld";
 import { prepareHumanTouchLaidBend } from "../../compose/internal/prepareHumanTouchLaidBend";
 import { prepareHumanTouchLaidRest } from "../../compose/internal/prepareHumanTouchLaidRest";
-import { prepareHumanTouchArmReference } from "../../compose/internal/prepareHumanTouchArmReference";
 
 /*
  * One hand's arm at the face.

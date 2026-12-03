@@ -7,10 +7,10 @@ import { PRODUCTION_CONTRACTS } from "../../internal/PRODUCTION_CONTRACTS";
 import type { AutoMovieEvidenceProductionStage } from "../AutoMovieEvidenceProductionStage";
 import type { AuthoredLayer } from "./AuthoredLayer";
 import type { IPackagePopulationContractProps } from "./IPackagePopulationContractProps";
+import type { IWorkContractAddress } from "./IWorkContractAddress";
 import { BODY_ROOT } from "./utilities/BODY_ROOT";
 import { createEvidenceFiles } from "./utilities/createEvidenceFiles";
 import { createUnitFiles } from "./utilities/createUnitFiles";
-import type { IWorkContractAddress } from "./IWorkContractAddress";
 import { workContractAddress } from "./workContractAddress";
 
 /*
@@ -24,9 +24,7 @@ import { workContractAddress } from "./workContractAddress";
 export function createPackagePopulationContract(
   props: IPackagePopulationContractProps,
 ): IEvidenceClaim[] {
-  const address: IWorkContractAddress = workContractAddress(
-    props.document,
-  );
+  const address: IWorkContractAddress = workContractAddress(props.document);
   if (address.family !== "obligations")
     throw new Error(
       `${props.document}: a population obligation must be one exact work/obligations/...md document.`,

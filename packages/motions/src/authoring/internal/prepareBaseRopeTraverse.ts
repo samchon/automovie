@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { planHumanHang } from "../../compose/internal/planHumanHang";
 import type { IStationaryHangOpening } from "../../compose/internal/IStationaryHangOpening";
+import { planHumanHang } from "../../compose/internal/planHumanHang";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -60,11 +60,19 @@ export function prepareBaseRopeTraverse(
   const monkey: boolean = p.style === "monkey";
   const fromHanging: boolean = "entry" in p && p.entry === "hanging";
   if (monkey) {
-    AutoMovieMotionHumanEntry.base(context, [fromHanging ? "hanging" : "standing"]);
+    AutoMovieMotionHumanEntry.base(context, [
+      fromHanging ? "hanging" : "standing",
+    ]);
     if (!fromHanging) {
       AutoMovieMotionHumanEntry.planted(context);
-      AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "leftHand" });
-      AutoMovieMotionHumanEntry.free(context, { side: "right", axis: "rightHand" });
+      AutoMovieMotionHumanEntry.free(context, {
+        side: "left",
+        axis: "leftHand",
+      });
+      AutoMovieMotionHumanEntry.free(context, {
+        side: "right",
+        axis: "rightHand",
+      });
     }
     if (
       context.carrier !== undefined ||
@@ -163,7 +171,10 @@ export function prepareBaseRopeTraverse(
         AutoMovieEngineVector3.subtract(context.entry.posture.root, line.low),
         line.axis,
       )
-    : front({ left: entered.hands.left.station, right: entered.hands.right.station });
+    : front({
+        left: entered.hands.left.station,
+        right: entered.hands.right.station,
+      });
   const end: number = here + p.along;
   if (end < 0 || end > line.length)
     throw ropeLine.refusal("along", p.along, "the traverse runs past the rope's end");
@@ -177,7 +188,8 @@ export function prepareBaseRopeTraverse(
   }
   const leads: AutoMovieHumanSide =
     entered === undefined && sign * (shoulder("left") - shoulder("right")) > 0
-      ? "left" : "right";
+      ? "left"
+      : "right";
   // Each hand's place along the rope, passed on from one step to the next.
   const start: Record<AutoMovieHumanSide, number> = {
     left: entered?.hands.left.station ?? here + ((leads === "left" ? 1 : -1) * sign * step) / 2,
@@ -229,11 +241,14 @@ export function prepareBaseRopeTraverse(
   // The body first turns under the rope on the hands alone, still hanging,
   // then swings each foot up over it.
   let grips: IAutoMovieMotionHumanBase.IHold[] = entered === undefined
-    ? hands(start) : [entered.hands.right.hold, entered.hands.left.hold];
+    ? hands(start)
+    : [entered.hands.right.hold, entered.hands.left.hold];
   let trailing: IAutoMovieMotionHumanBase.IHold[] = entered === undefined
-    ? feet(start) : [entered.feet.left.hold, entered.feet.right.hold];
+    ? feet(start)
+    : [entered.feet.left.hold, entered.feet.right.hold];
   const opening: IStationaryHangOpening | undefined = entered === undefined
-    ? undefined : { holds: [...grips, ...trailing] };
+    ? undefined
+    : { holds: [...grips, ...trailing] };
   if (entered === undefined) {
     const left: IAutoMovieMotionHumanBase.IHold = ground("left");
     const right: IAutoMovieMotionHumanBase.IHold = ground("right");
@@ -309,7 +324,7 @@ export function prepareBaseRopeTraverse(
       throw ropeLine.refusal("line", p.line, "the crawl needs a stationary rope");
   }
   const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(
-    planHumanHang(context, clock, undefined, monkey ? opening ?? true : false),
+    planHumanHang(context, clock, undefined, monkey ? (opening ?? true) : false),
   );
   return {
     phases: clock.phases,

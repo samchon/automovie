@@ -53,27 +53,27 @@ export function prepareEquineBlend<Id extends string, D extends string>(
     toPlacement: IAutoMovieTransform,
     share: number,
   ): AutoMovieArchetype<Id, D> {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    toPlacement.rotation,
-  );
-  function local(frame: IAutoMovieTransform): IAutoMovieTransform {
-    return {
-      ...frame,
-      rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
-      translation: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(
-          frame.translation,
-          toPlacement.translation,
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      toPlacement.rotation,
+    );
+    function local(frame: IAutoMovieTransform): IAutoMovieTransform {
+      return {
+        ...frame,
+        rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+        translation: AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          AutoMovieEngineVector3.subtract(
+            frame.translation,
+            toPlacement.translation,
+          ),
         ),
-      ),
-    };
-  }
-  function mix(
+      };
+    }
+    function mix(
     a: IAutoMovieTransform,
     b: IAutoMovieTransform,
   ): IAutoMovieTransform {
-    return local({
+      return local({
       ...b,
       rotation: AutoMovieEngineQuaternion.prepareSlerp(
         a.rotation,
@@ -84,9 +84,9 @@ export function prepareEquineBlend<Id extends string, D extends string>(
         b.translation,
       )(share),
     });
-  }
+    }
   // Both poses are of one animal, so a part or contact of one stands at the same place in the other.
-  let parts: IAutoMovieModelPart[] = to.parts.map(
+    let parts: IAutoMovieModelPart[] = to.parts.map(
     (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
       const was: IAutoMovieModelPart | undefined = from.parts[index];
       if (
@@ -106,7 +106,7 @@ export function prepareEquineBlend<Id extends string, D extends string>(
   );
 
   // Hold the blended body on the floor by its lowest part.
-  const lowest: number = Math.min(
+    const lowest: number = Math.min(
     ...parts.flatMap((part: IAutoMovieModelPart, place: number): number[] =>
       part.transform === null
         ? []
@@ -117,15 +117,15 @@ export function prepareEquineBlend<Id extends string, D extends string>(
           ],
     ),
   );
-  const lift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    inverse,
-    {
-      x: 0,
-      y: Math.max(0, -lowest),
-      z: 0,
-    },
-  );
-  parts = parts.map(
+    const lift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      {
+        x: 0,
+        y: Math.max(0, -lowest),
+        z: 0,
+      },
+    );
+    parts = parts.map(
     (part: IAutoMovieModelPart): IAutoMovieModelPart =>
       part.transform === null
         ? part
@@ -140,7 +140,7 @@ export function prepareEquineBlend<Id extends string, D extends string>(
             },
           },
   );
-  return to.reposed(
+    return to.reposed(
     parts,
     to.affordances.map(
       (

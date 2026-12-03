@@ -1,4 +1,7 @@
-import { AutoMovieEngineStationHermite, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineStationHermite,
+} from "@automovie/engine";
 import type {
   IAutoMovieStationHermite,
   IAutoMovieVector3,

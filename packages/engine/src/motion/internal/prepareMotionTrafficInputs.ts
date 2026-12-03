@@ -35,8 +35,12 @@ export function prepareMotionTrafficInputs(
   }
   const lanes: prepareMotionTrafficInputs.ITrafficLane[] = [];
   for (const [index, lane] of props.lanes.entries()) {
-    const left: number | undefined = lane.left === undefined ? undefined : slots.get(lane.left);
-    const right: number | undefined = lane.right === undefined ? undefined : slots.get(lane.right);
+    const left: number | undefined = lane.left === undefined
+      ? undefined
+      : slots.get(lane.left);
+    const right: number | undefined = lane.right === undefined
+      ? undefined
+      : slots.get(lane.right);
     if ((lane.left !== undefined && left === undefined) ||
         (lane.right !== undefined && right === undefined) || left === index || right === index)
       return refuseKernel("lanes", `lanes[${index}]`, index, "Name a different, known adjacent lane.");
@@ -47,7 +51,8 @@ export function prepareMotionTrafficInputs(
         return refuseKernel("lanes", `lanes[${index}].next`, index, "Name an existing next lane.");
       const successor: Traffic.ILane = props.lanes[slot]!;
       const joinError: number = AutoMovieEngineVector3.distance(
-        lane.path.at(lane.path.length).point, successor.path.at(0).point,
+        lane.path.at(lane.path.length).point,
+        successor.path.at(0).point,
       );
       if (joinError > AutoMovieEngineFilmTolerance.REFINEMENT)
         return refuseKernel("lanes", `lanes[${index}].next`, joinError,
@@ -95,18 +100,32 @@ export function prepareMotionTrafficInputs(
         return refuseKernel("lanes", `${axis}.route`, index, "Name an existing branch lane.");
       route.push(slot);
     }
-    const varied: Traffic.IDriver = props.seed === undefined ? { ...driver } :
-      varyDriver(driver, AutoMovieEngineRandom.createRandom(
-        AutoMovieEngineRandom.deriveSeed(props.seed, "traffic", vehicle.id)), spread);
-    vehicles.push({ source: vehicle, lane, route, haste, driver: varied,
-      closing: 2 * Math.sqrt(varied.acceleration) * Math.sqrt(varied.braking) });
+    const varied: Traffic.IDriver = props.seed === undefined
+      ? { ...driver }
+      : varyDriver(
+          driver,
+          AutoMovieEngineRandom.createRandom(
+            AutoMovieEngineRandom.deriveSeed(props.seed, "traffic", vehicle.id),
+          ),
+          spread,
+        );
+    vehicles.push({
+      source: vehicle,
+      lane,
+      route,
+      haste,
+      driver: varied,
+      closing: 2 * Math.sqrt(varied.acceleration) * Math.sqrt(varied.braking),
+    });
     keys.push(vehicle.start);
   }
 
   const signals: prepareMotionTrafficInputs.ITrafficSignal[] = [];
   for (const [index, source] of (props.signals ?? []).entries()) {
     const lane: number | undefined = slots.get(source.lane);
-    const record: prepareMotionTrafficInputs.ITrafficLane | undefined = lane === undefined ? undefined : lanes[lane];
+    const record: prepareMotionTrafficInputs.ITrafficLane | undefined = lane === undefined
+      ? undefined
+      : lanes[lane];
     if (lane === undefined || record === undefined || !(source.distance >= 0 && source.distance <= record.source.path.length))
       return refuseKernel("lanes", `signals[${index}]`, source.distance, "Place the stop line on an existing lane.");
     record.controls.push(source.distance);
@@ -119,7 +138,9 @@ export function prepareMotionTrafficInputs(
     const seen: Set<number> = new Set();
     for (const span of crossing.spans) {
       const lane: number | undefined = slots.get(span.lane);
-      const record: prepareMotionTrafficInputs.ITrafficLane | undefined = lane === undefined ? undefined : lanes[lane];
+      const record: prepareMotionTrafficInputs.ITrafficLane | undefined = lane === undefined
+        ? undefined
+        : lanes[lane];
       if (lane === undefined || record === undefined || seen.has(lane) ||
           !(span.from >= 0 && span.from < span.to && span.to <= record.source.path.length))
         return refuseKernel("lanes", `crossings[${index}].spans`, span.from,
@@ -133,8 +154,15 @@ export function prepareMotionTrafficInputs(
     crossings.push({ spans, priority: crossing.priority });
   }
   keys.sort((a: number, b: number): number => a - b);
-  return { lanes, vehicles, signals, crossings,
-    keys: keys.filter((time: number, index: number): boolean => index === 0 || time > keys[index - 1]!) };
+  return {
+    lanes,
+    vehicles,
+    signals,
+    crossings,
+    keys: keys.filter(
+      (time: number, index: number): boolean => index === 0 || time > keys[index - 1]!,
+    ),
+  };
 }
 
 export namespace prepareMotionTrafficInputs {
@@ -186,9 +214,13 @@ export namespace prepareMotionTrafficInputs {
 function varyDriver(driver: Traffic.IDriver, random: IAutoMovieRandom, spread: number): Traffic.IDriver {
   const factor = (i: number): number => 1 + spread * (2 * random.uint32(i) / 2 ** 32 - 1);
   return {
-    headway: driver.headway * factor(0), gap: driver.gap * factor(1),
-    acceleration: driver.acceleration * factor(2), braking: driver.braking * factor(3),
-    politeness: Math.min(1, driver.politeness * factor(4)), threshold: driver.threshold * factor(5),
-    safe: driver.safe * factor(6), change: driver.change * factor(7),
+    headway: driver.headway * factor(0),
+    gap: driver.gap * factor(1),
+    acceleration: driver.acceleration * factor(2),
+    braking: driver.braking * factor(3),
+    politeness: Math.min(1, driver.politeness * factor(4)),
+    threshold: driver.threshold * factor(5),
+    safe: driver.safe * factor(6),
+    change: driver.change * factor(7),
   };
 }

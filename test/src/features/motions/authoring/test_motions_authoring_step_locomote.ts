@@ -164,8 +164,8 @@ async function reversal(): Promise<void> {
   });
   const segment: IAutoMovieMotionHumanSegment = action(take);
   const landings: readonly IAutoMovieMotionEvent[] =
-    segment.motion.events.filter(
-      (event): boolean => /HeelStrike\d+$/.test(event.name),
+    segment.motion.events.filter((event): boolean =>
+      /HeelStrike\d+$/.test(event.name),
     );
   TestValidator.predicate(
     "some landing reaches the reversal waypoint",
@@ -241,7 +241,10 @@ async function backpedal(): Promise<void> {
 /** A fixed-facing route keeps its measured footfall clock when placed. */
 async function fixedFacing(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const request: IAutoMovieMotionHumanStep.IMeasureLocomote = {
     mode: "walk",
     path: [{ x: 0, y: 0, z: 2 }],

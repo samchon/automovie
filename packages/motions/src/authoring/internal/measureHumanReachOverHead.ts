@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import type { HumanOverHeadInput } from "./HumanOverHeadInput";
@@ -16,12 +17,19 @@ export function measureHumanReachOverHead(
 ): IHumanOverHeadMeasure {
   if ("type" in props) return measureHumanReachNeckLoop(context, props);
   if (props.direction === "off") return measureHumanReachRemoveHelmet(context, props);
-  const { entry, lifted, placed }: IOverHeadRoute = prepareRoute(context, props);
+  const { entry, lifted, placed }: IOverHeadRoute = prepareRoute(
+    context,
+    props,
+  );
   const raised: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(entry.position, lifted.position),
   );
   const landed: number = raised + humanTimingTransport(
     AutoMovieEngineVector3.distance(lifted.position, placed.position),
   );
-  return { lifted: raised, placed: landed, release: landed + humanTimingSeconds("brief") };
+  return {
+    lifted: raised,
+    placed: landed,
+    release: landed + humanTimingSeconds("brief"),
+  };
 }

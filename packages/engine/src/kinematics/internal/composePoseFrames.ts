@@ -235,7 +235,9 @@ export namespace composePoseFrames {
       const originZ: number = rootTranslation.z;
       const count: number = indices?.length ?? tables.count;
       for (let ordinal: number = 0; ordinal < count; ++ordinal) {
-        const index: number = indices === undefined ? ordinal : indices[ordinal]!;
+        const index: number = indices === undefined
+          ? ordinal
+          : indices[ordinal]!;
         const q: number = 4 * index;
         const v: number = 3 * index;
 

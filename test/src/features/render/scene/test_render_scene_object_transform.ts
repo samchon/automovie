@@ -1,9 +1,10 @@
 import { AutoMovieRenderSceneMotion } from "@automovie/render";
-import {
-  objectTransform
-} from "../../../../../packages/render/src/scene/internal/objectTransform";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
+
+import {
+  objectTransform,
+} from "../../../../../packages/render/src/scene/internal/objectTransform";
 
 /**
  * `objectTransform` reads an object's transform as plain, detached numbers.

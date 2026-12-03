@@ -6,8 +6,8 @@ import type {
   IAutoMovieHumanoidSurfaceRegionsStation,
 } from "@automovie/interface";
 
-import { AutoMovieHumanoidSurfaceRegionsData } from "./internal/AutoMovieHumanoidSurfaceRegionsData";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieHumanoidSurfaceRegionsData } from "./internal/AutoMovieHumanoidSurfaceRegionsData";
 
 /**
  * The definitions of the anatomical regions a humanoid's surfaces resolve

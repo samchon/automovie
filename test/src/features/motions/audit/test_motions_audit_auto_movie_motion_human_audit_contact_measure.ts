@@ -5,17 +5,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
 import { AutoMovieMotionHumanAuditContact } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
 import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-
-/** Rounding of a few quotients, metres and metres per second. */
-const ROUNDING: number = 1e-9;
-
-/** How fast the body slides, metres per second: four times the rest speed. */
-const SLIDE: number = 0.2;
 
 /**
  * `AutoMovieMotionHumanAuditContact.measure` infers floor contact from the
@@ -195,3 +190,9 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
       nclose(raised.afloat.value, quiet + 0.02, 1e-6),
   );
 }
+
+/** Rounding of a few quotients, metres and metres per second. */
+const ROUNDING: number = 1e-9;
+
+/** How fast the body slides, metres per second: four times the rest speed. */
+const SLIDE: number = 0.2;

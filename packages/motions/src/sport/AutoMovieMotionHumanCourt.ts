@@ -84,14 +84,22 @@ export namespace AutoMovieMotionHumanCourt {
     AutoMovieMotionHumanEntry.base(context, ["standing"]);
     AutoMovieMotionHumanEntry.planted(context);
     AutoMovieMotionHumanEntry.held(context, { prop, axis: "prop" });
-    const sphere: IAutoMoviePhysicalShapeSphere = chestPassSphere(context, prop);
+    const sphere: IAutoMoviePhysicalShapeSphere = chestPassSphere(
+      context,
+      prop,
+    );
     const carrying: readonly AutoMovieHumanSide[] =
       AutoMovieMotionHumanEntry.holding(context, prop);
     const lead: AutoMovieHumanSide = carrying[0]!;
     const heldGrip: IChestPassGrip = {
       prop,
       side: lead,
-      rotation: AutoMovieMotionHumanCustody.preparePalmGrip(context, prop, "grip", lead),
+      rotation: AutoMovieMotionHumanCustody.preparePalmGrip(
+        context,
+        prop,
+        "grip",
+        lead,
+      ),
     };
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -226,8 +234,10 @@ export namespace AutoMovieMotionHumanCourt {
   }
 
   /** A two-palm reception of a launched sphere. */
-  export interface IStageCatchPaired
-    extends Omit<IStageCatchOneHand, "hand" | "hands"> {
+  export interface IStageCatchPaired extends Omit<
+    IStageCatchOneHand,
+    "hand" | "hands"
+  > {
     /** The left and right palms that receive the ball together. */
     hands: readonly ["left", "right"];
 
@@ -487,8 +497,16 @@ function catchInterrupts(
   const transition: { blend?: number } = blend === undefined ? {} : { blend };
   return AutoMovieMotionHumanCut.table({
     rows: [
-      { target: "ballSport", window: { start: "secured", end: 1 }, ...transition },
-      { target: "throwObject", window: { start: "secured", end: 1 }, ...transition },
+      {
+        target: "ballSport",
+        window: { start: "secured", end: 1 },
+        ...transition,
+      },
+      {
+        target: "throwObject",
+        window: { start: "secured", end: 1 },
+        ...transition,
+      },
       {
         target: "stand",
         window: { start: "secured", end: 1 },
@@ -564,7 +582,9 @@ function chestPassGoal(
   grip?: IChestPassGrip,
 ): IAutoMovieMotionHumanEffectorGoal {
   const { height, forward, spread } = CHEST_PASS_KEYS[key];
-  const palm: IAutoMovieQuaternion = CHEST_PASS_PALMS[grip?.side ?? side][key === "strokeEnd" ? "follow" : "push"];
+  const palm: IAutoMovieQuaternion = CHEST_PASS_PALMS[grip?.side ?? side][key === "strokeEnd"
+    ? "follow"
+    : "push"];
   return {
     effector:
       grip === undefined
@@ -646,7 +666,11 @@ function contestPalm(
       type: "offset",
       of: { type: "place", name: "shoulder", side },
       transform: {
-        position: AutoMovieMotionHumanFrame.armOffset(context, side, { x: 0.1, y: height, z: forward }),
+        position: AutoMovieMotionHumanFrame.armOffset(context, side, {
+          x: 0.1,
+          y: height,
+          z: forward,
+        }),
         rotation: CONTEST_PALM,
       },
     },

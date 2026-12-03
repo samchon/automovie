@@ -1,25 +1,25 @@
-import type { IAutoMovieMotionHumanPour } from "./IAutoMovieMotionHumanPour";
-import type { IAutoMovieMotionHumanPlayWindInstrument } from "./IAutoMovieMotionHumanPlayWindInstrument";
-import type { IAutoMovieMotionHumanSwipeTouchscreen } from "./IAutoMovieMotionHumanSwipeTouchscreen";
+import type { IAutoMovieMotionHumanBowViolinParams } from "./IAutoMovieMotionHumanBowViolinParams";
+import type { IAutoMovieMotionHumanConduct } from "./IAutoMovieMotionHumanConduct";
+import type { IAutoMovieMotionHumanCymbalStrike } from "./IAutoMovieMotionHumanCymbalStrike";
 import type { IAutoMovieMotionHumanDrawFromCarrier } from "./IAutoMovieMotionHumanDrawFromCarrier";
+import type { IAutoMovieMotionHumanFirefight } from "./IAutoMovieMotionHumanFirefight";
 import type { IAutoMovieMotionHumanGuitarChord } from "./IAutoMovieMotionHumanGuitarChord";
 import type { IAutoMovieMotionHumanGuitarNote } from "./IAutoMovieMotionHumanGuitarNote";
 import type { IAutoMovieMotionHumanHeldWork } from "./IAutoMovieMotionHumanHeldWork";
 import type { IAutoMovieMotionHumanManipulate } from "./IAutoMovieMotionHumanManipulate";
+import type { IAutoMovieMotionHumanPanToss } from "./IAutoMovieMotionHumanPanToss";
 import type { IAutoMovieMotionHumanPianoPedal } from "./IAutoMovieMotionHumanPianoPedal";
 import type { IAutoMovieMotionHumanPianoPerformance } from "./IAutoMovieMotionHumanPianoPerformance";
 import type { IAutoMovieMotionHumanPianoScore } from "./IAutoMovieMotionHumanPianoScore";
 import type { IAutoMovieMotionHumanPickUp } from "./IAutoMovieMotionHumanPickUp";
 import type { IAutoMovieMotionHumanPickUpMoving } from "./IAutoMovieMotionHumanPickUpMoving";
+import type { IAutoMovieMotionHumanPlayWindInstrument } from "./IAutoMovieMotionHumanPlayWindInstrument";
+import type { IAutoMovieMotionHumanPour } from "./IAutoMovieMotionHumanPour";
 import type { IAutoMovieMotionHumanPutDownAperture } from "./IAutoMovieMotionHumanPutDownAperture";
+import type { IAutoMovieMotionHumanSideDrumStrike } from "./IAutoMovieMotionHumanSideDrumStrike";
+import type { IAutoMovieMotionHumanSwipeTouchscreen } from "./IAutoMovieMotionHumanSwipeTouchscreen";
 import type { IAutoMovieMotionHumanThrowPottery } from "./IAutoMovieMotionHumanThrowPottery";
 import type { IAutoMovieMotionHumanWrite } from "./IAutoMovieMotionHumanWrite";
-import type { IAutoMovieMotionHumanBowViolinParams } from "./IAutoMovieMotionHumanBowViolinParams";
-import type { IAutoMovieMotionHumanConduct } from "./IAutoMovieMotionHumanConduct";
-import type { IAutoMovieMotionHumanCymbalStrike } from "./IAutoMovieMotionHumanCymbalStrike";
-import type { IAutoMovieMotionHumanFirefight } from "./IAutoMovieMotionHumanFirefight";
-import type { IAutoMovieMotionHumanSideDrumStrike } from "./IAutoMovieMotionHumanSideDrumStrike";
-import type { IAutoMovieMotionHumanPanToss } from "./IAutoMovieMotionHumanPanToss";
 
 /**
  * Open parameters of the manipulate lexicon family, keyed by each runtime

@@ -19,41 +19,33 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
-import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
-import { humanBaseStill } from "../internal/humanBaseStill";
-import { prepareHumanTrunkRegion } from "../internal/prepareHumanTrunkRegion";
 import {
   humanPostureHeading,
 } from "../../posture/internal/humanPostureHeading";
-import { humanArmPhraseSwing } from "../internal/humanArmPhraseSwing";
-import { prepareHumanHeadShare } from "../internal/prepareHumanHeadShare";
-import { humanJointsAdd } from "../internal/humanJointsAdd";
 import {
   prepareHumanFramePoint,
 } from "../../posture/internal/prepareHumanFramePoint";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
+import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
+import { humanArmPhraseSwing } from "../internal/humanArmPhraseSwing";
+import { humanBaseStill } from "../internal/humanBaseStill";
+import { humanJointsAdd } from "../internal/humanJointsAdd";
+import { prepareHumanHeadShare } from "../internal/prepareHumanHeadShare";
+import { prepareHumanTrunkRegion } from "../internal/prepareHumanTrunkRegion";
+import { SURFACE_SWIM_CYCLE_CLEAR } from "./SURFACE_SWIM_CYCLE_CLEAR";
 import { SURFACE_SWIM_CYCLE_COORDINATION } from "./SURFACE_SWIM_CYCLE_COORDINATION";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { SURFACE_SWIM_CYCLE_PROPULSIVE } from "./SURFACE_SWIM_CYCLE_PROPULSIVE";
-import { surfaceSwimCycleInstants } from "./surfaceSwimCycleInstants";
 import { SURFACE_SWIM_CYCLE_PULL } from "./SURFACE_SWIM_CYCLE_PULL";
 import { SURFACE_SWIM_CYCLE_ROLL } from "./SURFACE_SWIM_CYCLE_ROLL";
 import { SURFACE_SWIM_CYCLE_TURN } from "./SURFACE_SWIM_CYCLE_TURN";
-import { SURFACE_SWIM_CYCLE_CLEAR } from "./SURFACE_SWIM_CYCLE_CLEAR";
-
-interface IProps {
-  entry: IAutoMovieMotionHumanPosture;
-  water: number;
-  prone: boolean;
-  stationary?: boolean;
-  cycles: number;
-  modifiers: IAutoMovieMotionManner.IModifiers;
-}
+import { surfaceSwimCycleInstants } from "./surfaceSwimCycleInstants";
 
 export function planSurfaceSwimCycle(
   context: IAutoMovieMotionHumanActionContext,
@@ -152,6 +144,15 @@ export function planSurfaceSwimCycle(
     events,
     ...(variations.length === 0 ? {} : { variations }),
   };
+}
+
+interface IProps {
+  entry: IAutoMovieMotionHumanPosture;
+  water: number;
+  prone: boolean;
+  stationary?: boolean;
+  cycles: number;
+  modifiers: IAutoMovieMotionManner.IModifiers;
 }
 
 /*

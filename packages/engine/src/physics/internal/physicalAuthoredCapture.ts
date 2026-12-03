@@ -49,11 +49,15 @@ export namespace physicalAuthoredCapture {
     sense: ISense,
     state: Readonly<IAutoMoviePhysicalRecoveryState>,
   ) => IAutoMovieVector3 {
-    const segments = profile.segments.map((segment: IAutoMoviePhysicalSegment) => ({
-      bone: segment.bone,
-      weight: segment.mass / profile.mass,
-      center: AutoMovieEnginePhysics.preparePhysicalSupportPoint(segment.centerOfMass),
-    }));
+    const segments = profile.segments.map(
+      (segment: IAutoMoviePhysicalSegment) => ({
+        bone: segment.bone,
+        weight: segment.mass / profile.mass,
+        center: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          segment.centerOfMass,
+        ),
+      }),
+    );
     return (sense, state) => {
       const offset: IAutoMovieVector3 = state.rootOffset ?? { x: 0, y: 0, z: 0 };
       const authored: IAutoMovieVector3 =

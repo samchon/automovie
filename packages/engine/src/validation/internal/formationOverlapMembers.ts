@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { FORMATION_OVERLAP_MEMBER_LIMIT } from "./FORMATION_OVERLAP_MEMBER_LIMIT";
 import type { IFormationMemberPoint } from "./IFormationMemberPoint";
 

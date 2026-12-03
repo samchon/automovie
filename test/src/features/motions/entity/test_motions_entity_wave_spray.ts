@@ -138,7 +138,9 @@ export function test_motions_entity_wave_spray(): void {
       vclose(farJet[0]!.position, { x: 4, y: 6.46875, z: -2 }, 1e-12) &&
       nclose(farJet[0]!.ageRatio, 0.75, 1e-12),
   );
-  const mistPosition: IAutoMovieFluidSprayParticle["position"] = mistAt(middle).position;
+  const mistPosition: IAutoMovieFluidSprayParticle["position"] = mistAt(
+    middle,
+  ).position;
   TestValidator.predicate(
     "seeded motion repeats after a reverse seek and changes with the emitter seed",
     middle.particles !== replay.particles &&
@@ -154,7 +156,10 @@ export function test_motions_entity_wave_spray(): void {
     { domain, states: [{ ...states[0]!, domain: "other" }], start: 4 },
     "$input.states[0].domain",
   );
-  rejects({ domain, states: [states[0]!, states[2]!], start: 4 }, "$input.states[1]");
+  rejects(
+    { domain, states: [states[0]!, states[2]!], start: 4 },
+    "$input.states[1]",
+  );
   rejects(
     { domain, states: [{ ...states[0]!, depth: [] }], start: 4 },
     "$input.states[0].depth",

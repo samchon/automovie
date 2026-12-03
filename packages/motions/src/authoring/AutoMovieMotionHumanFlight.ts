@@ -28,12 +28,12 @@ import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
+import type { IHumanPoseBones } from "../posture/internal/IHumanPoseBones";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
 } from "../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanPostureRawTranslated } from "../posture/internal/prepareHumanPostureRawTranslated";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import type { IHumanPoseBones } from "../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
@@ -291,8 +291,8 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IFeetFirstWaterEntry,
   ): IAutoMovieMotionHumanFlight.IPreparedFeetFirstWaterEntry {
-    return prepareHumanFlightFeetFirstImmersion(
-      context, props, () => waterEntrySupport(context, props.support),
+    return prepareHumanFlightFeetFirstImmersion(context, props, () =>
+      waterEntrySupport(context, props.support),
     );
   }
 
@@ -719,7 +719,10 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFlightTakeoffLanding.prepareHumanFlightTakeoff(context, props);
+    return prepareHumanFlightTakeoffLanding.prepareHumanFlightTakeoff(
+      context,
+      props,
+    );
   }
 
   /**
@@ -744,7 +747,10 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ILand<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFlightTakeoffLanding.prepareHumanFlightLanding(context, props);
+    return prepareHumanFlightTakeoffLanding.prepareHumanFlightLanding(
+      context,
+      props,
+    );
   }
 
   /**
@@ -768,8 +774,15 @@ export namespace AutoMovieMotionHumanFlight {
     const { phases, side, depth, heel, velocity, height = 0 } = props;
     return prepareHumanFlightOneFootSupport(context, {
       type: "rebound",
-      start: phases.time(props.start), pivot: phases.time(props.pivot), end: phases.time(props.end),
-      clockEnd: phases.end, side, depth, heel, velocity, height,
+      start: phases.time(props.start),
+      pivot: phases.time(props.pivot),
+      end: phases.time(props.end),
+      clockEnd: phases.end,
+      side,
+      depth,
+      heel,
+      velocity,
+      height,
     });
   }
 
@@ -792,8 +805,14 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanPreparedPart {
     const { phases, mat, land, frequency, travel } = props;
     return prepareHumanFlightMatArrival(context, {
-      start: phases.time(props.start), through: phases.time(props.through), end: phases.time(props.end),
-      clockEnd: phases.end, mat, land, frequency, travel,
+      start: phases.time(props.start),
+      through: phases.time(props.through),
+      end: phases.time(props.end),
+      clockEnd: phases.end,
+      mat,
+      land,
+      frequency,
+      travel,
     });
   }
 
@@ -816,7 +835,9 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.IDive,
   ): IAutoMovieMotionHumanFlight.IPreparedDive {
     const prepared: ReturnType<typeof prepareHumanFlightDiveLineup.prepare> =
-      prepareHumanFlightDiveLineup.prepare(context, props, (entry) => prepareWaterEntry(context, entry));
+      prepareHumanFlightDiveLineup.prepare(context, props, (entry) =>
+        prepareWaterEntry(context, entry),
+      );
     return {
       entry: prepared.entry,
       prepareLineup<Instant extends string>(
@@ -995,7 +1016,11 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanFlight.IPreparedFall {
     AutoMovieMotionHumanRefusal.Bound.least("start", start, 0, "s");
     const stature: number = context.body.measure.stature;
-    const { entry, path }: IPreparedFallAt = prepareFallAt(context, props, start);
+    const { entry, path }: IPreparedFallAt = prepareFallAt(
+      context,
+      props,
+      start,
+    );
     return {
       measure: { ...path.measure },
       inflatedDuration: props.canopy === undefined
@@ -1038,7 +1063,7 @@ export namespace AutoMovieMotionHumanFlight {
   ): IAutoMovieMotionHumanFlight.IFallMeasure {
     try {
       const origin: IAutoMovieVector3 = (context.beneath?.length ?? 0) === 0
-        ? context.entry.pose.root?.translation ?? context.entry.posture.root
+        ? (context.entry.pose.root?.translation ?? context.entry.posture.root)
         : prepareHumanBeneath(context)(0).root;
       return prepareHumanFall.prepare(context, props, origin, 0).measure;
     } catch (error) {
@@ -1176,8 +1201,13 @@ function prepareFallAt(
   props: IAutoMovieMotionHumanFlight.IMeasureFall,
   start: number,
 ): IPreparedFallAt {
-  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(start);
-  return { entry, path: prepareHumanFall.prepare(context, props, entry.root, start) };
+  const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
+    start,
+  );
+  return {
+    entry,
+    path: prepareHumanFall.prepare(context, props, entry.root, start),
+  };
 }
 
 /** Read the placement window before laying out its trajectory and keys. */
@@ -1189,7 +1219,6 @@ function readFallClock<Instant extends string>(
   AutoMovieMotionHumanRefusal.Bound.above("end", end, start, "s");
   return { start, end };
 }
-
 
 /* The horizontal launch surface, frozen at action origin. */
 function waterEntrySupport(

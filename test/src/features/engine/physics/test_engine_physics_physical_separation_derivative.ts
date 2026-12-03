@@ -16,22 +16,6 @@ import { TestValidator } from "@nestia/e2e";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 import { capsuleBoxSeparation } from "../../internal/capsuleBoxSeparation";
 
-/** The probe's step across a tangency, metres: a tenth of a millimetre. */
-const PROBE: number = 1e-4;
-
-/**
- * How far a native signed distance may stand from its closed form near a
- * tangency, metres: the native query's micrometre resolution.
- */
-const NATIVE: number = 1e-6;
-
-/**
- * How far the linear model may miss the native distance after a small rigid
- * motion, metres: its second-order remainder, the motion's square over the
- * shapes' radius of order 0.1 m, under 2e-5 for motions of about a millimetre.
- */
-const FIRST_ORDER: number = 2e-5;
-
 /**
  * Prepared self-separation rows follow local changes in signed distance.
  *
@@ -136,20 +120,20 @@ export async function test_engine_physics_physical_separation_derivative(): Prom
       ) => IAutoMoviePhysicalShapePairContact =
         AutoMovieEnginePhysics.prepareShapePairContact(a, b);
       function place(distance: number): IAutoMovieRigidTransform {
-        return {
-          position: AutoMovieEngineVector3.add(
-            first.position,
-            AutoMovieEngineVector3.scale(approach, distance),
-          ),
-          rotation: secondRotation,
-        };
-      }
+      return {
+        position: AutoMovieEngineVector3.add(
+          first.position,
+          AutoMovieEngineVector3.scale(approach, distance),
+        ),
+        rotation: secondRotation,
+      };
+    }
       function signed(
         poseA: IAutoMovieRigidTransform,
         poseB: IAutoMovieRigidTransform,
       ): number {
-        return contact(poseA, poseB).distance;
-      }
+      return contact(poseA, poseB).distance;
+    }
       let near: number = 0;
       let far: number = 1;
       for (let iteration: number = 0; iteration < 48; ++iteration) {
@@ -303,3 +287,19 @@ export async function test_engine_physics_physical_separation_derivative(): Prom
     );
   }
 }
+
+/** The probe's step across a tangency, metres: a tenth of a millimetre. */
+const PROBE: number = 1e-4;
+
+/**
+ * How far a native signed distance may stand from its closed form near a
+ * tangency, metres: the native query's micrometre resolution.
+ */
+const NATIVE: number = 1e-6;
+
+/**
+ * How far the linear model may miss the native distance after a small rigid
+ * motion, metres: its second-order remainder, the motion's square over the
+ * shapes' radius of order 0.1 m, under 2e-5 for motions of about a millimetre.
+ */
+const FIRST_ORDER: number = 2e-5;

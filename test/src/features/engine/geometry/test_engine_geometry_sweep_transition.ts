@@ -10,8 +10,6 @@ import { sweepTransitionDeviation } from "../../internal/sweepTransitionDeviatio
 import { sweepTransitionTube } from "../../internal/sweepTransitionTube";
 import { throwsError } from "../../internal/throwsError";
 
-type Corner = { s: number; t: number };
-
 /**
  * `layoutSurfaceTransition` changes a sweep's column count with quads only, and
  * the sampled cage (`sampleSurfaceNetwork`) and tier map (`mapSurfaceTier`)
@@ -168,3 +166,5 @@ export function test_engine_geometry_sweep_transition(): void {
       ),
     );
 }
+
+type Corner = { s: number; t: number };

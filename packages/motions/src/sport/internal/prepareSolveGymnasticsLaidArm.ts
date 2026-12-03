@@ -17,8 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Prepare a wheel's laid arm (`GymnasticsWheelPlants`) solved on its laid goal

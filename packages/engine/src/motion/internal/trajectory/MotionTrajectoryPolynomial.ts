@@ -24,9 +24,9 @@ export namespace MotionTrajectoryPolynomial {
   ): (u: number) => number {
     if (e === undefined)
       return (u: number): number => {
-        const w: number = 1 - u;
-        return u * (a + w * (b + u * (c + w * d)));
-      };
+      const w: number = 1 - u;
+      return u * (a + w * (b + u * (c + w * d)));
+    };
     return (u: number): number => {
       const w: number = 1 - u;
       return u * (a + w * (b + u * (c + w * (d + u * e))));
@@ -50,9 +50,9 @@ export namespace MotionTrajectoryPolynomial {
       (2 * u - 6 * u2 + 4 * u3) * d;
     if (e === undefined)
       return (u: number): number => {
-        const u2: number = u * u;
-        return quartic(u, u2, u2 * u);
-      };
+      const u2: number = u * u;
+      return quartic(u, u2, u2 * u);
+    };
     return (u: number): number => {
       const u2: number = u * u;
       const u3: number = u2 * u;

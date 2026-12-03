@@ -1,10 +1,10 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
@@ -32,15 +32,15 @@ import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJoint
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
 import { HUMAN_DIGIT_NAMES } from "../../posture/internal/HUMAN_DIGIT_NAMES";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
+import { certifyHumanHandSequence } from "./certifyHumanHandSequence";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
-import { certifyHumanHandSequence } from "./certifyHumanHandSequence";
 
 /** Fit digit goals at their own key postures (Handrix §5.2.1) and publish joint curves. */
 export function prepareHumanHandSequence<Instant extends string>(
@@ -49,7 +49,9 @@ export function prepareHumanHandSequence<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const { body, entry } = context;
   const { phases, side } = props;
-  const start: number = props.start === undefined ? 0 : phases.time(props.start);
+  const start: number = props.start === undefined
+    ? 0
+    : phases.time(props.start);
   const back: number | undefined =
     props.back === undefined ? undefined : phases.time(props.back);
   if (props.keys.length === 0)
@@ -72,8 +74,17 @@ export function prepareHumanHandSequence<Instant extends string>(
       body.topology.reachableBones.includes(bone),
     ),
   );
-  const beneath: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(context);
-  const keys: readonly IKey[] = admitKeys(context, props, digits, beneath, start, back);
+  const beneath: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(
+    context,
+  );
+  const keys: readonly IKey[] = admitKeys(
+    context,
+    props,
+    digits,
+    beneath,
+    start,
+    back,
+  );
   const events: IAutoMovieMotionEvent[] = keys.flatMap(
     (key: IKey): IAutoMovieMotionEvent[] =>
       key.event === undefined ? [] : [{ name: key.event, time: key.time }],
@@ -83,10 +94,13 @@ export function prepareHumanHandSequence<Instant extends string>(
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body, entry.pose);
   const fit: ReturnType<typeof prepareFitHumanDigits> | undefined = keys.some(
-    (key: IKey): boolean => key.digits.some(
-      (digit: ISequenceDigit): boolean => digit.authored.type === "contact",
-    ),
-  ) ? prepareFitHumanDigits(body) : undefined;
+    (key: IKey): boolean =>
+      key.digits.some(
+        (digit: ISequenceDigit): boolean => digit.authored.type === "contact",
+      ),
+  )
+    ? prepareFitHumanDigits(body)
+    : undefined;
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const touch: IAutoMovieMotionHumanDefault.IValued =
     AutoMovieMotionHumanDefaults.value(context, { key: "contact.touch" });
@@ -139,15 +153,24 @@ export function prepareHumanHandSequence<Instant extends string>(
         command: "AutoMovieMotionHumanHand.sequence",
       });
       const pose: IAutoMoviePose = display(beneath(key.time));
-      const fitted: IAutoMoviePose = fit!(writeAngles(pose, digits, angles), goals);
+      const fitted: IAutoMoviePose = fit!(
+        writeAngles(pose, digits, angles),
+        goals,
+      );
       const result: Angles = anglesOf(fitted.joints);
       const bones = bonesOf(fitted);
       for (const contact of bound) {
         const actual: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareFrame(
           body, side, contact.authored.digit,
         )(bones);
-        const miss: number = AutoMovieEngineVector3.distance(actual.point, contact.frame.position);
-        const facing: number = -AutoMovieEngineVector3.dot(actual.normal, contact.outward);
+        const miss: number = AutoMovieEngineVector3.distance(
+          actual.point,
+          contact.frame.position,
+        );
+        const facing: number = -AutoMovieEngineVector3.dot(
+          actual.normal,
+          contact.outward,
+        );
         if (miss > tolerance || facing < MIN_FACING)
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
@@ -179,22 +202,25 @@ export function prepareHumanHandSequence<Instant extends string>(
   }
 
   const tracks: IAutoMovieMotionHumanPreparedJoint[] = digits.flatMap(
-    (digit: IDigit): IAutoMovieMotionHumanPreparedJoint[] => digit.bones.map(
-      (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
-        const slot: number = AutoMovieEngineBoneIndex[bone];
-        return prepareHumanJointTrack({
-          bone,
-          start,
-          end: phases.end,
-          blend: "replace",
-          angles: staged.map((key: IStagedKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-            type: key.stop ? "stop" : "pass",
-            time: key.time,
-            value: key.angles[slot] ?? ZERO,
-          })),
-        });
-      },
-    ),
+    (digit: IDigit): IAutoMovieMotionHumanPreparedJoint[] =>
+      digit.bones.map(
+        (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
+          const slot: number = AutoMovieEngineBoneIndex[bone];
+          return prepareHumanJointTrack({
+            bone,
+            start,
+            end: phases.end,
+            blend: "replace",
+            angles: staged.map(
+              (key: IStagedKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+                type: key.stop ? "stop" : "pass",
+                time: key.time,
+                value: key.angles[slot] ?? ZERO,
+              }),
+            ),
+          });
+        },
+      ),
   );
   if (tracks.length !== 0)
     certifyHumanHandSequence(
@@ -226,8 +252,12 @@ function admitKeys<Instant extends string>(
     const given: ISequenceDigit[] = [];
     for (const [slot, authored] of key.digits.entries()) {
       const axis: string = `keys[${index}].digits[${slot}]`;
-      const name: string = authored.type === "pose" ? authored.digit : authored.digit.slice(0, -3);
-      const digit: IDigit | undefined = digits.find((item: IDigit): boolean => item.name === name);
+      const name: string = authored.type === "pose"
+        ? authored.digit
+        : authored.digit.slice(0, -3);
+      const digit: IDigit | undefined = digits.find(
+        (item: IDigit): boolean => item.name === name,
+      );
       if (digit === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "participant", axis, value: authored.digit,
@@ -245,7 +275,12 @@ function admitKeys<Instant extends string>(
           : {}),
       });
     }
-    keys.push({ time, stop: key.stop ?? false, digits: given, ...(key.event === undefined ? {} : { event: key.event }) });
+    keys.push({
+      time,
+      stop: key.stop ?? false,
+      digits: given,
+      ...(key.event === undefined ? {} : { event: key.event }),
+    });
   }
   if (back !== undefined && (back <= keys.at(-1)!.time || back > props.phases.end))
     throw refusal("back", back, "the return must follow the last key within the phases", "move back after the last key");
@@ -315,8 +350,13 @@ function contactWindow(
   const name: string = contact.authored.digit;
   const region: AutoMovieHumanoidRegion = `${name}${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion;
   return {
-    part: `${side}Hand`, kind: "bear", load: 0, region, support,
-    start: start / duration, end: end / duration,
+    part: `${side}Hand`,
+    kind: "bear",
+    load: 0,
+    region,
+    support,
+    start: start / duration,
+    end: end / duration,
     material: {
       bone: context.body.surfaces.regions[region].bone,
       point: local.position,
@@ -333,7 +373,11 @@ function anglesOf(joints: readonly IAutoMovieJointPose[]): Angles {
 }
 
 function vector(joint: IAutoMovieJointPose): IAutoMovieVector3 {
-  return { x: joint.flexion ?? 0, y: joint.abduction ?? 0, z: joint.twist ?? 0 };
+  return {
+    x: joint.flexion ?? 0,
+    y: joint.abduction ?? 0,
+    z: joint.twist ?? 0,
+  };
 }
 
 function writeAngles(
@@ -368,7 +412,13 @@ function sameAngles(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
 }
 
 function refusal(axis: string, value: unknown, reason: string, fix: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({ kind: "parameter", axis, value, reason, fix });
+  return new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis,
+    value,
+    reason,
+    fix,
+  });
 }
 
 type Digit = IAutoMovieMotionHumanHeldWork.Digit;
@@ -410,4 +460,6 @@ interface IBoundContact {
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const MIN_FACING: number = Math.cos((AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180);
+const MIN_FACING: number = Math.cos(
+  (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+);

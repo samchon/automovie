@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
+
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { prepareHumanLimbGoalWorld } from "../../posture/internal/prepareHumanLimbGoalWorld";
 

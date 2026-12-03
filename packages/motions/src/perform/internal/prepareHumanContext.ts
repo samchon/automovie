@@ -9,13 +9,13 @@ import type {
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanForce,
-  IAutoMovieMotionJointTiming,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionJointTiming,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
@@ -27,11 +27,7 @@ import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { composeHumanSegment } from "./composeHumanSegment";
 import { HumanForce } from "./HumanForce";
-import { prepareHumanCarrier } from "./prepareHumanCarrier";
-import { prepareHumanAheadDemands } from "./prepareHumanAheadDemands";
-import { readHumanAheadCut } from "./readHumanAheadCut";
 import { HumanPerformanceAim } from "./HumanPerformanceAim";
 import { HumanPerformanceJoint } from "./HumanPerformanceJoint";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
@@ -41,7 +37,11 @@ import { HumanPerformancePlaceCue } from "./HumanPerformancePlaceCue";
 import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
 import { HumanPerformancePlaceProp } from "./HumanPerformancePlaceProp";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
+import { composeHumanSegment } from "./composeHumanSegment";
+import { prepareHumanAheadDemands } from "./prepareHumanAheadDemands";
+import { prepareHumanCarrier } from "./prepareHumanCarrier";
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
+import { readHumanAheadCut } from "./readHumanAheadCut";
 
 /*
  * What one placed intent prepares from: its performer's entry state and the
@@ -108,7 +108,9 @@ export function prepareHumanContext(
   const prior: ReadonlySet<number> | undefined =
     carrier === undefined
       ? undefined
-      : new Set([...person.segments, ...priorOverlays].map(({ entry }) => entry));
+      : new Set(
+          [...person.segments, ...priorOverlays].map(({ entry }) => entry),
+        );
   const own: IAutoMovieMotionHumanActionContext = {
     subject: intent.subject,
     body,

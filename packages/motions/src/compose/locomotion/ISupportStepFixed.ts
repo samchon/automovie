@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
+
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
 import { type SupportContactForm } from "./SupportContactForm";
 import { type SupportContactPlace } from "./SupportContactPlace";
 import type { SupportFloorLaid } from "./SupportFloorLaid";

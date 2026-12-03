@@ -192,7 +192,10 @@ export namespace AutoMovieEngineGroundImprint {
           "Use full compression for loaded imprints.",
         );
       const outline: readonly IAutoMovieVector3[] = contact.outline(start);
-      const box: prepareGroundImprintGrid.IGroundImprintBounds | null = rectangle(outline, spacing);
+      const box: prepareGroundImprintGrid.IGroundImprintBounds | null = rectangle(
+        outline,
+        spacing,
+      );
       const grid: ReturnType<typeof prepareGroundImprintGrid> =
         box === null ? prepareGroundImprintGrid(outline, spacing) : null;
       const bounds: prepareGroundImprintGrid.IGroundImprintBounds | undefined = box ?? grid?.bounds;
@@ -346,8 +349,11 @@ function stampOverlaps(
   if (stamp.parts === undefined && parts === undefined) return true;
   const prior: readonly prepareGroundImprintGrid.IGroundImprintBounds[] = stamp.parts ?? [stamp.bounds];
   const next: readonly prepareGroundImprintGrid.IGroundImprintBounds[] = parts ?? [bounds];
-  return prior.some((a: prepareGroundImprintGrid.IGroundImprintBounds): boolean =>
-    next.some((b: prepareGroundImprintGrid.IGroundImprintBounds): boolean => overlaps(a, b)),
+  return prior.some(
+    (a: prepareGroundImprintGrid.IGroundImprintBounds): boolean =>
+      next.some((b: prepareGroundImprintGrid.IGroundImprintBounds): boolean =>
+        overlaps(a, b),
+      ),
   );
 }
 
@@ -398,7 +404,9 @@ function prepareIndex(stamps: readonly IStamp[]): IStampTree {
     if (indices.length === 1)
       return { bounds: stamps[initial]!.bounds, first: initial };
 
-    const bounds: prepareGroundImprintGrid.IGroundImprintBounds = { ...stamps[initial]!.bounds };
+    const bounds: prepareGroundImprintGrid.IGroundImprintBounds = {
+      ...stamps[initial]!.bounds,
+    };
     for (let i: number = 1; i < indices.length; ++i) {
       const other: prepareGroundImprintGrid.IGroundImprintBounds = stamps[indices[i]!]!.bounds;
       bounds.left = Math.min(bounds.left, other.left);

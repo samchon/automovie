@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
@@ -14,9 +17,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
+import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
 import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
 import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
-import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -77,7 +80,9 @@ export async function test_motions_authoring_repeat_trace(): Promise<void> {
   const reader =
     (goal: IAutoMovieMotionHumanEffectorGoal) =>
     (_posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieHumanLimbGoal => {
-      const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(seconds).position;
+      const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal.target })(
+        seconds,
+      ).position;
       return { point, bend: { x: point.x, y: point.y - 0.3, z: point.z } };
     };
   const frameAt = (rotation: IAutoMovieQuaternion): IAutoMovieMotionFrameTarget => ({
@@ -93,7 +98,9 @@ export async function test_motions_authoring_repeat_trace(): Promise<void> {
     frame: frameAt(rotation),
   });
   const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    90,
+  );
   const prepare = (rotation: IAutoMovieQuaternion, until: number = UNTIL) =>
     humanStrokeArm(context, {
       stroke: strokeIn(rotation),

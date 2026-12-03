@@ -6,10 +6,11 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IRunStanceStance } from "./IRunStanceStance";
+import { type IWalkStepFootStep } from "./IWalkStepFootStep";
 import type { WalkPace } from "./WalkPace";
 import type { WalkPath } from "./WalkPath";
-import { type IWalkStepFootStep } from "./IWalkStepFootStep";
-import type { IRunStanceStance } from "./IRunStanceStance";
 
 /*
  * What a walk's feet and pelvis read and what they are.

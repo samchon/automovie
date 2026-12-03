@@ -181,8 +181,10 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** One authored footfall or bearing slide on the terrain. */
-  export interface ITraverseStep
-    extends Omit<IAutoMovieMotionHumanBase.IFootfall, "leave" | "time"> {
+  export interface ITraverseStep extends Omit<
+    IAutoMovieMotionHumanBase.IFootfall,
+    "leave" | "time"
+  > {
     /** Seconds from the previous landing, or from entry for the first step. */
     seconds: number;
   }

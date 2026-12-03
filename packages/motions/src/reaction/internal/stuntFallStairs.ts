@@ -21,13 +21,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import {
   prepareHumanShapeBlendTo,
 } from "../../posture/internal/prepareHumanShapeBlendTo";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { stuntFallPose } from "./stuntFallPose";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * Fall down a staircase from the tread the performer stands on: a tumble on the

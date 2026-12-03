@@ -14,20 +14,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import type { ITrajectoryArmGoalContext } from "../../compose/internal/ITrajectoryArmGoalContext";
+import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { prepareTouchPartnerRest } from "../../touch/internal/prepareTouchPartnerRest";
-import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
-import type { ITrajectoryArmGoalContext } from "../../compose/internal/ITrajectoryArmGoalContext";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
-import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
+import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareTouchPartnerRest } from "../../touch/internal/prepareTouchPartnerRest";
 
 /*
  * The spooning body's free arm draped over its partner. The arm a spooning body

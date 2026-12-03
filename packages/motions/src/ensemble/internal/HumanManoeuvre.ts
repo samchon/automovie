@@ -14,10 +14,11 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanGait } from "../../lexicon/internal/HumanGait";
 import { run } from "../../lexicon/internal/run";
@@ -27,8 +28,6 @@ import { HumanFormation } from "./HumanFormation";
 import { manoeuvreCrossings } from "./manoeuvreCrossings";
 import { manoeuvreSteered } from "./manoeuvreSteered";
 import { manoeuvreWheel } from "./manoeuvreWheel";
-import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
-import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * Manoeuvres planned as each member's own travel, and appended to the members'

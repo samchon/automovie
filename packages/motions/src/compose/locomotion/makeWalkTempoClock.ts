@@ -1,11 +1,12 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import type { IWalkTempoStrike } from "./IWalkTempoStrike";
+
 import type { IWalkTempoClock } from "./IWalkTempoClock";
-import type { IWalkTempoClockStep as IMakeClockStepsItem } from "./IWalkTempoClockStep";
 import type { IWalkTempoClockEnd as IMakeClockEnd } from "./IWalkTempoClockEnd";
-import { walkTempoStepProgress as stepProgress } from "./walkTempoStepProgress";
+import type { IWalkTempoClockStep as IMakeClockStepsItem } from "./IWalkTempoClockStep";
+import type { IWalkTempoStrike } from "./IWalkTempoStrike";
 import { invertWalkTempoStep as invertStep } from "./invertWalkTempoStep";
+import { walkTempoStepProgress as stepProgress } from "./walkTempoStepProgress";
 
 /*
  * Prepare the monotone two-way clock over a sequence of heel strikes.

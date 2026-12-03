@@ -11,9 +11,9 @@ import type {
 
 import { seated } from "../../everyday/internal/seated";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { HumanMountedStirrups } from "./HumanMountedStirrups";
 import { prepareRespondHumanMounted } from "./prepareRespondHumanMounted";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*
  * The bank seats of a mounted performance: down a bank the rider sits with the
@@ -82,10 +82,7 @@ export namespace HumanMountedBank {
     return {
       ...key,
       ...attitude,
-      root: seated.prepareRoot(body)(
-        seated.prepareSocket(body)(key),
-        attitude,
-      ),
+      root: seated.prepareRoot(body)(seated.prepareSocket(body)(key), attitude),
       joints,
     };
   }

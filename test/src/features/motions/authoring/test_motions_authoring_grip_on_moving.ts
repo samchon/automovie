@@ -201,8 +201,18 @@ export async function test_motions_authoring_grip_on_moving(): Promise<void> {
     AutoMovieEngineVector3.add(meet, advance),
     0.001,
   );
-  closeVector("wrist velocity just before rest", rate(wrist(stop - delta), braked), zero, 0.003);
-  closeVector("bar velocity just before rest", rate(prop(stop - delta), stopped), zero, 0.003);
+  closeVector(
+    "wrist velocity just before rest",
+    rate(wrist(stop - delta), braked),
+    zero,
+    0.003,
+  );
+  closeVector(
+    "bar velocity just before rest",
+    rate(prop(stop - delta), stopped),
+    zero,
+    0.003,
+  );
 
   function closeVector(
     label: string,
@@ -230,7 +240,11 @@ export async function test_motions_authoring_grip_on_moving(): Promise<void> {
         arrive: "moving",
       }),
     );
-    TestValidator.equals(`${label} refuses moving custody`, refused?.axis, "arrive");
+    TestValidator.equals(
+      `${label} refuses moving custody`,
+      refused?.axis,
+      "arrive",
+    );
   }
 
   const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ ...zero, y: 1 });
@@ -243,7 +257,11 @@ export async function test_motions_authoring_grip_on_moving(): Promise<void> {
       }),
     }),
   );
-  TestValidator.equals("a turning mount refuses moving custody", turn?.axis, "arrive");
+  TestValidator.equals(
+    "a turning mount refuses moving custody",
+    turn?.axis,
+    "arrive",
+  );
 
   function rate(from: IAutoMovieVector3, to: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineVector3.scale(

@@ -19,9 +19,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 
 /*
  * The model-aligned frame of a carrier's contact at each film second.
@@ -269,19 +269,29 @@ export namespace HumanMountedFrame {
     ) => IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {
     const toLocal = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
-      (t, projection, evaluation) => move(read(t, projection, evaluation), carrier(start + t), LOCAL);
+      (t, projection, evaluation) => move(
+        read(t, projection, evaluation),
+        carrier(start + t),
+        LOCAL,
+      );
     const toWorld = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
-      (t, projection, evaluation) => move(read(t, projection, evaluation), LOCAL, carrier(start + t));
+      (t, projection, evaluation) => move(
+        read(t, projection, evaluation),
+        LOCAL,
+        carrier(start + t),
+      );
     const local: IAutoMovieMotionHumanActionPlan = {
       ...plan,
       posture: toLocal(plan.posture),
-      preparePosture: (channels) => toLocal(plan.preparePosture?.(channels) ?? plan.posture),
+      preparePosture: (channels) =>
+        toLocal(plan.preparePosture?.(channels) ?? plan.posture),
     };
     const laid: IAutoMovieMotionHumanActionPlan = lay(local);
     return {
       ...laid,
       posture: toWorld(laid.posture),
-      preparePosture: (channels) => toWorld(laid.preparePosture?.(channels) ?? laid.posture),
+      preparePosture: (channels) =>
+        toWorld(laid.preparePosture?.(channels) ?? laid.posture),
     };
   }
 

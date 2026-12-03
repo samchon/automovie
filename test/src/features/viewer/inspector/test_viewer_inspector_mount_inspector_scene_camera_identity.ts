@@ -1,8 +1,8 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 import {
-  AutoMovieViewerInspectorPlayhead,
   AutoMovieViewerInspector,
+  AutoMovieViewerInspectorPlayhead,
   type IAutoMovieViewerInspectorScene,
 } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";

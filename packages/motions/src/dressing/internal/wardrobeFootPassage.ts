@@ -28,20 +28,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HUMAN_TRUNK_POSE_RHYTHM";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { wardrobeHands } from "./wardrobeHands";
+import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HUMAN_TRUNK_POSE_RHYTHM";
 import { prepareHumanTrunkPoseBend } from "../../compose/internal/prepareHumanTrunkPoseBend";
 import { prepareHumanTrunkPoseBendRoom } from "../../compose/internal/prepareHumanTrunkPoseBendRoom";
 import { prepareHumanTrunkPoseHingeRoom } from "../../compose/internal/prepareHumanTrunkPoseHingeRoom";
 import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/prepareHumanTrunkPosePelvisPitch";
 import { prepareHumanTrunkPoseTwist } from "../../compose/internal/prepareHumanTrunkPoseTwist";
+import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareWardrobeFootOutboard } from "./prepareWardrobeFootOutboard";
+import { wardrobeHands } from "./wardrobeHands";
 
 /*
  * Keep the seat and other foot fixed while the working foot passes into or out
@@ -539,7 +539,9 @@ export function wardrobeFootPassage(
     presentation: wardrobeFootPassage.IPresentation,
     yaw: number = 0,
   ): wardrobeFootPassage.IPassage => {
-    let hips: Map<number, IFooting> | undefined = footings.get(presentation.knee);
+    let hips: Map<number, IFooting> | undefined = footings.get(
+      presentation.knee,
+    );
     if (hips === undefined) {
       hips = new Map();
       footings.set(presentation.knee, hips);
@@ -866,7 +868,10 @@ export namespace wardrobeFootPassage {
           (local: IAutoMovieVector3): IAutoMovieVector3 =>
             AutoMovieEngineVector3.add(
               shape.transform.position,
-              AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, local),
+              AutoMovieEngineQuaternion.rotateVector(
+                shape.transform.rotation,
+                local,
+              ),
             ),
         );
       cores.set(shape, points);
@@ -899,12 +904,14 @@ export namespace wardrobeFootPassage {
         parts.flatMap((part: IPlacedSegment): IAutoMovieVector3[] =>
           part.shapes.flatMap(
             ({ shape }: IPreparedShape): IAutoMovieVector3[] =>
-              core(shape).map(
-                (local: IAutoMovieVector3): IAutoMovieVector3 =>
-                  AutoMovieEngineVector3.add(
-                    part.pose.position,
-                    AutoMovieEngineQuaternion.rotateVector(part.pose.rotation, local),
+              core(shape).map((local: IAutoMovieVector3): IAutoMovieVector3 =>
+                AutoMovieEngineVector3.add(
+                  part.pose.position,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    part.pose.rotation,
+                    local,
                   ),
+                ),
               ),
           ),
         ),

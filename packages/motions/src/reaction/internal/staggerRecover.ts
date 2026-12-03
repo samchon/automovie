@@ -9,14 +9,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { StaggerPendulum } from "./StaggerPendulum";
 import { prepareStaggerAdmission } from "./prepareStaggerAdmission";
-import { staggerBounds } from "./staggerBounds";
 import { prepareStaggerCapture } from "./prepareStaggerCapture";
 import { prepareStaggerClose } from "./prepareStaggerClose";
+import { staggerBounds } from "./staggerBounds";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerStep } from "./staggerStep";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * A stagger's recovery from a push (`stagger`): the steps the capture-point

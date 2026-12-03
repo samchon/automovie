@@ -1,11 +1,7 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanTargetGrid } from "@automovie/interface";
-
-/*
- * How far above the shoulder a hand raised overhead stands, as a share of the
- * arm (provisional: the arm nearly straight, from the `raiseHand` and `cheer`
- * gestures, checked by their "hand above the head" verdicts).
- */
-const HUMAN_TARGET_GRID_OVERHEAD: number = 0.92;
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanTargetGrid,
+} from "@automovie/interface";
 
 /*
  * A height name as a share of the stature.
@@ -43,3 +39,10 @@ export function prepareHumanTargetGridHeight(
     }
   };
 }
+
+/*
+ * How far above the shoulder a hand raised overhead stands, as a share of the
+ * arm (provisional: the arm nearly straight, from the `raiseHand` and `cheer`
+ * gestures, checked by their "hand above the head" verdicts).
+ */
+const HUMAN_TARGET_GRID_OVERHEAD: number = 0.92;

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -251,7 +255,10 @@ export namespace HumanMountedAids {
                   point,
                   AutoMovieEngineVector3.scale(
                     AutoMovieEngineVector3.normalize(
-                      AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, grip.axis),
+                      AutoMovieEngineVector3.cross(
+                        { x: 0, y: 1, z: 0 },
+                        grip.axis,
+                      ),
                     ),
                     sign * across * w,
                   ),
@@ -317,7 +324,11 @@ export namespace HumanMountedAids {
         if (goal?.contact === undefined || goal.rotation === undefined)
           continue;
         const axis: IAutoMovieVector3 = kick
-          ? AutoMovieEngineQuaternion.rotateVector(goal.rotation, { x: 1, y: 0, z: 0 })
+          ? AutoMovieEngineQuaternion.rotateVector(goal.rotation, {
+              x: 1,
+              y: 0,
+              z: 0,
+            })
           : { x: 0, y: left ? -1 : 1, z: 0 };
         const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
           axis,

@@ -1,11 +1,11 @@
 import {
-  type AutoMovieArchetypeEquine,
   AutoMovieArchetypeEquineExpression,
-  type AutoMovieArchetypeEquineExpressionCue,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeRefusal,
   AutoMovieArchetypeRide,
   AutoMovieArchetypeTrajectory,
+  type AutoMovieArchetypeEquine,
+  type AutoMovieArchetypeEquineExpressionCue,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieModelPart,
@@ -149,11 +149,19 @@ export function test_archetype_equine_head_clearance(): void {
   );
   TestValidator.predicate(
     "the tracked sample reports the same overlap in the same displayed pose",
-    nclose(overlap(() => tracked.at(1)), fixedDepth, 1e-12),
+    nclose(
+      overlap(() => tracked.at(1)),
+      fixedDepth,
+      1e-12,
+    ),
   );
   TestValidator.predicate(
     "the overlap still belongs to the left humerus after the parts are swapped",
-    nclose(overlap(() => tracked.at(1.25)), fixedDepth, 1e-12),
+    nclose(
+      overlap(() => tracked.at(1.25)),
+      fixedDepth,
+      1e-12,
+    ),
   );
   tracked.at(0.75);
 }

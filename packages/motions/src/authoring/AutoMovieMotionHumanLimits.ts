@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanRangeLimit } from "../compose/internal/prepareHumanRangeLimit";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The body's joint ranges, the one source every fit and every check reads, and

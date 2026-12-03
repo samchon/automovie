@@ -17,17 +17,18 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { preparePoseBones } from "./preparePoseBones";
-import type { IHumanFreeCurveFitScope } from "./IHumanFreeCurveFitScope";
+
+import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
+import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveFitObserved } from "./IHumanFreeCurveFitObserved";
-import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
+import type { IHumanFreeCurveFitScope } from "./IHumanFreeCurveFitScope";
+import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import { humanPosturePreparationPrepare } from "./humanPosturePreparationPrepare";
-import { prepareHumanPosturePreparationSource } from "./prepareHumanPosturePreparationSource";
-import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
-import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
+import { prepareHumanPosturePreparationSource } from "./prepareHumanPosturePreparationSource";
+import { preparePoseBones } from "./preparePoseBones";
 
 /*
  * The fits and physical gates of a free-leg curve (`prepareHumanFreeCurve`):

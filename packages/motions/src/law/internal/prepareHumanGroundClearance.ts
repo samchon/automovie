@@ -9,7 +9,8 @@ export function prepareHumanGroundClearance(
   frame: IAutoMovieRigidTransform,
 ): (point: IAutoMovieVector3) => number {
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    frame.rotation, { x: 0, y: 1, z: 0 },
+    frame.rotation,
+    { x: 0, y: 1, z: 0 },
   );
   const { position }: IAutoMovieRigidTransform = frame;
   return (point: IAutoMovieVector3): number =>

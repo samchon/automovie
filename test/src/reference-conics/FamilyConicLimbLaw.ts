@@ -1,14 +1,12 @@
-import { FamilyConicFit as F } from "./FamilyConicFit";
-import { FamilyConicLoft as K } from "./FamilyConicLoft";
-import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
-import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
-import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieEngineLoftPoint, AutoMovieEngineViewChain } from "@automovie/engine";
 import {
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineViewChain,
+} from "@automovie/engine";
+import {
+  AutoMovieHumanF1,
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
   AutoMovieHumanSegmentFrame as SF,
-  AutoMovieHumanF1,
   AutoMovieHumanF1Placing as T,
 } from "@automovie/human";
 import type {
@@ -24,6 +22,12 @@ import type {
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import nodePath from "node:path";
+
+import { FamilyConicFit as F } from "./FamilyConicFit";
+import { FamilyConicLoft as K } from "./FamilyConicLoft";
+import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
+import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
+import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 
 /**
  * A provisional limb law on f1 (issue #3151, step 2): the arm's and the leg's walls as functions of their segments' lengths and of the
@@ -177,7 +181,11 @@ namespace FamilyConicLimbLaw {
   function joints(family: Family): number[] {
     const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
     const length: number = pathLength(family);
-    return family.centres.map((c, k: number): number => (k === 0 ? 0 : k === family.centres.length - 1 ? length : nearest(axis, length, c)));
+    return family.centres.map((c, k: number): number => (k === 0
+      ? 0
+      : k === family.centres.length - 1
+        ? length
+        : nearest(axis, length, c)));
   }
 
   /** A station of one path carried to another by its run and `tau`. */
@@ -209,13 +217,35 @@ namespace FamilyConicLimbLaw {
   /** The reach fields of a limb layout, by guide: `+u`, `+v`, `-u`, `-v`, each with its offset field and the two reaches across it. */
   function reaches(layout: IAutoMovieHumanConicSection.ILayout): { direction: string; field: number; offset: number; across: [string, string] }[] {
     const at: number[] = S.offsets(layout).at;
-    const guides: number[] = layout.anchors.map((a: IAutoMovieHumanConicSection.IAnchor, k: number): number => (a.guide === true ? k : -1)).filter((k: number): boolean => k >= 0);
+    const guides: number[] = layout.anchors.map((a: IAutoMovieHumanConicSection.IAnchor, k: number): number => (a.guide === true ? k : -1)).filter(
+      (k: number): boolean => k >= 0,
+    );
     if (guides.length !== 4 || layout.mirror) throw new Error("reaches: a limb layout of four guides is expected");
     return [
-      { direction: "+u", field: at[guides[0]!]!, offset: at[guides[0]!]! + 1, across: ["+v", "-v"] },
-      { direction: "+v", field: at[guides[1]!]! + 1, offset: at[guides[1]!]!, across: ["+u", "-u"] },
-      { direction: "-u", field: at[guides[2]!]!, offset: at[guides[2]!]! + 1, across: ["+v", "-v"] },
-      { direction: "-v", field: at[guides[3]!]! + 1, offset: at[guides[3]!]!, across: ["+u", "-u"] },
+      {
+        direction: "+u",
+        field: at[guides[0]!]!,
+        offset: at[guides[0]!]! + 1,
+        across: ["+v", "-v"],
+      },
+      {
+        direction: "+v",
+        field: at[guides[1]!]! + 1,
+        offset: at[guides[1]!]!,
+        across: ["+u", "-u"],
+      },
+      {
+        direction: "-u",
+        field: at[guides[2]!]!,
+        offset: at[guides[2]!]! + 1,
+        across: ["+v", "-v"],
+      },
+      {
+        direction: "-v",
+        field: at[guides[3]!]! + 1,
+        offset: at[guides[3]!]!,
+        across: ["+u", "-u"],
+      },
     ];
   }
 
@@ -228,8 +258,32 @@ namespace FamilyConicLimbLaw {
     const arm: Family = AutoMovieHumanF1.BODY.arm;
     const leg: Family = AutoMovieHumanF1.BODY.leg;
     return [
-      { name: "arm", family: arm, lengths: [{ segment: "humerus", joint: "forearm" }, { segment: "forearm", joint: "hand" }], held: joints(arm)[1]!, bellies: [{ name: "biceps", direction: "+u", run: 1 }, { name: "forearm mass", direction: "-u", run: 2 }] },
-      { name: "leg", family: leg, lengths: [{ segment: "femur", joint: "tibia" }, { segment: "tibia", joint: "foot" }], held: 0, bellies: [{ name: "quadriceps", direction: "+u", run: 0 }, { name: "gastrocnemius", direction: "-u", run: 1 }] },
+      {
+        name: "arm",
+        family: arm,
+        lengths: [
+          { segment: "humerus", joint: "forearm" },
+          { segment: "forearm", joint: "hand" },
+        ],
+        held: joints(arm)[1]!,
+        bellies: [
+          { name: "biceps", direction: "+u", run: 1 },
+          { name: "forearm mass", direction: "-u", run: 2 },
+        ],
+      },
+      {
+        name: "leg",
+        family: leg,
+        lengths: [
+          { segment: "femur", joint: "tibia" },
+          { segment: "tibia", joint: "foot" },
+        ],
+        held: 0,
+        bellies: [
+          { name: "quadriceps", direction: "+u", run: 0 },
+          { name: "gastrocnemius", direction: "-u", run: 1 },
+        ],
+      },
     ];
   }
 
@@ -240,11 +294,15 @@ namespace FamilyConicLimbLaw {
 
   /** The chain with some segments' lengths scaled: the offset of the joint at each segment's far end. */
   function chainWith(scales: Record<string, number>, limb: ILimb): IAutoMovieHumanSegmentJoint[] {
-    return T.CHAIN.map((joint: IAutoMovieHumanSegmentJoint): IAutoMovieHumanSegmentJoint => {
-      const by: { segment: string; joint: string } | undefined = limb.lengths.find((l): boolean => l.joint === joint.name);
-      const k: number = by === undefined ? 1 : (scales[by.segment] ?? 1);
-      return { ...joint, offset: SF.scale(joint.offset, k) };
-    });
+    return T.CHAIN.map(
+      (joint: IAutoMovieHumanSegmentJoint): IAutoMovieHumanSegmentJoint => {
+        const by: { segment: string; joint: string } | undefined = limb.lengths.find(
+          (l): boolean => l.joint === joint.name,
+        );
+        const k: number = by === undefined ? 1 : (scales[by.segment] ?? 1);
+        return { ...joint, offset: SF.scale(joint.offset, k) };
+      },
+    );
   }
 
   /** The sites of a limb on f1, each by its standard's definition read on the stored wall. */
@@ -257,14 +315,23 @@ namespace FamilyConicLimbLaw {
     function site(name: string, definition: string, station: number): ISite {
       let run: number = 0;
       while (run < J.length - 2 && station > J[run + 1]!) ++run;
-      return { name, definition, station, run, tau: (station - J[run]!) / (J[run + 1]! - J[run]!) };
+      return {
+        name,
+        definition,
+        station,
+        run,
+        tau: (station - J[run]!) / (J[run + 1]! - J[run]!),
+      };
     }
     function extreme(from: number, to: number, pick: 1 | -1): number {
       let best: number = from;
       for (let s: number = from; s <= to; s += STEP_MM) if (pick * girth(read(s), family.layout) > pick * girth(read(best), family.layout)) best = s;
       return best;
     }
-    const frames: Map<string, IAutoMovieHumanSegmentFrame> = SF.world(T.CHAIN, (): undefined => undefined);
+    const frames: Map<string, IAutoMovieHumanSegmentFrame> = SF.world(
+      T.CHAIN,
+      (): undefined => undefined,
+    );
     function mid(a: string, b: string): V3 {
       return SF.mid(pointUnder(frames, a), pointUnder(frames, b));
     }
@@ -276,14 +343,32 @@ namespace FamilyConicLimbLaw {
         site("wrist", "ANSUR II wrist circumference: over stylion; the station nearest the radial and ulnar styloids' midpoint", nearest(axis, length, mid("styloidRadial", "styloidUlnar"))),
       ];
     const trunk: Family = AutoMovieHumanF1.BODY.trunk;
-    const crotchY: number = (H.axis(trunk).at(trunk.knots[0]!).origin as number[])[1]!;
+    const crotchY: number = (H.axis(trunk).at(
+      trunk.knots[0]!,
+    ).origin as number[])[1]!;
     let thigh: number = 0;
     while (thigh < J[1]! && (axis.at(thigh).origin as number[])[1]! > crotchY) thigh += 0.25;
     return [
-      site("thigh", "ANSUR II thigh circumference: at the gluteal furrow, perpendicular to the thigh's axis; the furrow is not in f1's table, so the crotch's height (the trunk's first knot) stands in for it", thigh),
-      site("knee", "knee girth at the knee's joint centre, the femoral epicondyles' level", J[1]!),
-      site("calf", "ANSUR II calf circumference: maximum; the largest wall girth in the shank run", extreme(J[1]!, J[2]!, 1)),
-      site("ankle", "ANSUR II ankle circumference: minimum; the smallest wall girth in the shank run's distal half", extreme((J[1]! + J[2]!) / 2, J[2]!, -1)),
+      site(
+        "thigh",
+        "ANSUR II thigh circumference: at the gluteal furrow, perpendicular to the thigh's axis; the furrow is not in f1's table, so the crotch's height (the trunk's first knot) stands in for it",
+        thigh,
+      ),
+      site(
+        "knee",
+        "knee girth at the knee's joint centre, the femoral epicondyles' level",
+        J[1]!,
+      ),
+      site(
+        "calf",
+        "ANSUR II calf circumference: maximum; the largest wall girth in the shank run",
+        extreme(J[1]!, J[2]!, 1),
+      ),
+      site(
+        "ankle",
+        "ANSUR II ankle circumference: minimum; the smallest wall girth in the shank run's distal half",
+        extreme((J[1]! + J[2]!) / 2, J[2]!, -1),
+      ),
     ];
   }
 
@@ -306,7 +391,10 @@ namespace FamilyConicLimbLaw {
    */
   function naturalCubic(x: readonly number[], y: readonly number[]): (t: number) => [number, number, number] {
     const m: number = x.length;
-    const h: number[] = Array.from({ length: m - 1 }, (_: unknown, i: number): number => x[i + 1]! - x[i]!);
+    const h: number[] = Array.from(
+      { length: m - 1 },
+      (_: unknown, i: number): number => x[i + 1]! - x[i]!,
+    );
     const M: number[] = new Array<number>(m).fill(0);
     if (m > 2) {
       const [b, c, r]: number[][] = [[], [], []];
@@ -333,7 +421,11 @@ namespace FamilyConicLimbLaw {
       if (t > x[m - 1]!) return [y[m - 1]! + slope(1) * (t - x[m - 1]!), slope(1), 0];
       const A: number = (x[i + 1]! - t) / hi;
       const B: number = (t - x[i]!) / hi;
-      return [A * y[i]! + B * y[i + 1]! + (((A * A * A - A) * M[i]! + (B * B * B - B) * M[i + 1]!) * hi * hi) / 6, (y[i + 1]! - y[i]!) / hi + ((-(3 * A * A - 1) * M[i]! + (3 * B * B - 1) * M[i + 1]!) * hi) / 6, A * M[i]! + B * M[i + 1]!];
+      return [
+        A * y[i]! + B * y[i + 1]! + (((A * A * A - A) * M[i]! + (B * B * B - B) * M[i + 1]!) * hi * hi) / 6,
+        (y[i + 1]! - y[i]!) / hi + ((-(3 * A * A - 1) * M[i]! + (3 * B * B - 1) * M[i + 1]!) * hi) / 6,
+        A * M[i]! + B * M[i + 1]!,
+      ];
     };
   }
 
@@ -343,10 +435,17 @@ namespace FamilyConicLimbLaw {
    * site's ratio past it and at 1 before the first anchor.
    */
   function depthProfile(limb: ILimb, fields: IFields, f1Sites: ISite[], direction: string, linear: boolean = false, spline: boolean = false): (s: number) => [number, number, number] {
-    const anchors: [number, number][] = [[limb.held, 1] as [number, number], ...f1Sites.filter((x: ISite): boolean => x.station !== null).map((x: ISite): [number, number] => [x.station!, fields.depths[x.name]?.[direction] ?? 1])].sort((a, b): number => a[0] - b[0]);
+    const anchors: [number, number][] = [[limb.held, 1] as [number, number], ...f1Sites.filter((x: ISite): boolean => x.station !== null).map((x: ISite): [number, number] => [x.station!, fields.depths[x.name]?.[direction] ?? 1])].sort(
+      (a, b): number => a[0] - b[0],
+    );
     if (spline) {
-      const through: (s: number) => [number, number, number] = naturalCubic(anchors.map((a): number => a[0]), anchors.map((a): number => a[1]));
-      return (s: number): [number, number, number] => (s <= anchors[0]![0] ? [1, 0, 0] : through(s));
+      const through: (s: number) => [number, number, number] = naturalCubic(
+        anchors.map((a): number => a[0]),
+        anchors.map((a): number => a[1]),
+      );
+      return (s: number): [number, number, number] => (s <= anchors[0]![0]
+        ? [1, 0, 0]
+        : through(s));
     }
     return (s: number): [number, number, number] => {
       if (s <= anchors[0]![0]) return [1, 0, 0];
@@ -356,7 +455,11 @@ namespace FamilyConicLimbLaw {
           const x: number = (s - anchors[k - 1]![0]) / L;
           const d: number = anchors[k]![1] - anchors[k - 1]![1];
           if (linear) return [anchors[k - 1]![1] + x * d, d / L, 0];
-          return [anchors[k - 1]![1] + smooth(x) * d, (30 * x * x * (1 - x) * (1 - x) * d) / L, (60 * x * (1 - x) * (1 - 2 * x) * d) / (L * L)];
+          return [
+            anchors[k - 1]![1] + smooth(x) * d,
+            (30 * x * x * (1 - x) * (1 - x) * d) / L,
+            (60 * x * (1 - x) * (1 - 2 * x) * d) / (L * L),
+          ];
         }
       return [anchors.at(-1)![1], 0, 0];
     };
@@ -366,14 +469,23 @@ namespace FamilyConicLimbLaw {
   function law(limb: ILimb, fields: IFields, f1Sites: ISite[], linear: boolean = false, spline: boolean = false): Family {
     const family: Family = limb.family;
     const J: number[] = joints(family);
-    const frames: Map<string, IAutoMovieHumanSegmentFrame> = SF.world(chainWith(fields.lengths, limb), (): undefined => undefined);
-    const centres: V3[] = T.PATHS[family.name]!.map((n: string): V3 => pointUnder(frames, n));
+    const frames: Map<string, IAutoMovieHumanSegmentFrame> = SF.world(
+      chainWith(fields.lengths, limb),
+      (): undefined => undefined,
+    );
+    const centres: V3[] = T.PATHS[family.name]!.map((n: string): V3 =>
+      pointUnder(frames, n),
+    );
     const moved: Family = { ...family, centres, reliefs: [] };
     const J2: number[] = joints(moved);
     function ratio(direction: string, s: number): number {
-      return depthProfile(limb, fields, f1Sites, direction, linear, spline)(s)[0];
+      return depthProfile(limb, fields, f1Sites, direction, linear, spline)(
+        s,
+      )[0];
     }
-    const values: number[][] = family.values.map((field: number[]): number[] => [...field]);
+    const values: number[][] = family.values.map(
+      (field: number[]): number[] => [...field],
+    );
     family.knots.forEach((s: number, m: number): void => {
       if (s < limb.held) return;
       for (const r of reaches(family.layout)) {
@@ -424,7 +536,9 @@ namespace FamilyConicLimbLaw {
    * its inflections, an S pair that a ripple drew) until every lobe left stands at least `LOBE_MM` off its chord.
    */
   function significant(profile: number[], at: number[]): number[] {
-    return inflectionTrace(profile, at).kept.map((k: { station: number }): number => k.station);
+    return inflectionTrace(profile, at).kept.map(
+      (k: { station: number }): number => k.station,
+    );
   }
 
   /**
@@ -459,11 +573,23 @@ namespace FamilyConicLimbLaw {
       }
       if (marks.length === 0 || least >= LOBE_MM) break;
       // Lobe `which` spans ends[which] .. ends[which + 1]; its inflections are marks[which - 1] and marks[which].
-      const dropped: number[] = which === 0 ? marks.splice(0, 1) : which === ends.length - 2 ? marks.splice(marks.length - 1, 1) : marks.splice(which - 1, 2);
+      const dropped: number[] = which === 0
+        ? marks.splice(0, 1)
+        : which === ends.length - 2
+          ? marks.splice(marks.length - 1, 1)
+          : marks.splice(which - 1, 2);
       for (const i of dropped) removed.push({ station: at[i]!, sagitta: least });
     }
     const ends: number[] = [0, ...marks, profile.length - 1];
-    const kept: { station: number; lobe: number }[] = marks.map((i: number, k: number): { station: number; lobe: number } => ({ station: at[i]!, lobe: Math.min(sagitta(ends[k]!, ends[k + 1]!), sagitta(ends[k + 1]!, ends[k + 2]!)) }));
+    const kept: { station: number; lobe: number }[] = marks.map(
+      (i: number, k: number): { station: number; lobe: number } => ({
+        station: at[i]!,
+        lobe: Math.min(
+          sagitta(ends[k]!, ends[k + 1]!),
+          sagitta(ends[k + 1]!, ends[k + 2]!),
+        ),
+      }),
+    );
     return { raw, removed, kept };
   }
 
@@ -478,7 +604,9 @@ namespace FamilyConicLimbLaw {
     for (let s: number = Math.max(first, limb.held); s <= last; s += DENSE_MM) {
       const t: number[] = read(s);
       const fault: string | null = S.chain(t, family.layout).fault;
-      const least: number = fault === null ? Math.min(...F.leastMeetings(t, family.layout)) : -Infinity;
+      const least: number = fault === null
+        ? Math.min(...F.leastMeetings(t, family.layout))
+        : -Infinity;
       if (fault !== null || least < MARGIN) refused.push(back(s));
     }
     const native: string[] = K.refusals({ ...family, reliefs: [] });
@@ -506,8 +634,12 @@ namespace FamilyConicLimbLaw {
     const maxima: Record<string, { station: number; prominence: number }[]> = {};
     for (const belly of limb.bellies) {
       const line = lines[belly.direction]!;
-      const inRun: number[] = line.at.map((_: number, i: number): number => i).filter((i: number): boolean => line.at[i]! >= J[belly.run]! && line.at[i]! <= J[belly.run + 1]!);
-      const values: number[] = inRun.map((i: number): number => line.profile[i]!);
+      const inRun: number[] = line.at.map((_: number, i: number): number => i).filter(
+        (i: number): boolean => line.at[i]! >= J[belly.run]! && line.at[i]! <= J[belly.run + 1]!,
+      );
+      const values: number[] = inRun.map(
+        (i: number): number => line.profile[i]!,
+      );
       let count: number = 0;
       maxima[belly.name] = [];
       for (let i: number = 1; i + 1 < values.length; ++i) {
@@ -516,7 +648,10 @@ namespace FamilyConicLimbLaw {
         for (let l: number = i - 1; l >= 0 && values[l]! <= values[i]!; --l) left = Math.min(left, values[l]!);
         for (let rr: number = i + 1; rr < values.length && values[rr]! <= values[i]!; ++rr) right = Math.min(right, values[rr]!);
         if (values[i]! - Math.max(left, right) >= LOBE_MM) ++count;
-        maxima[belly.name]!.push({ station: back(line.at[inRun[i]!]!), prominence: values[i]! - Math.max(left, right) });
+        maxima[belly.name]!.push({
+          station: back(line.at[inRun[i]!]!),
+          prominence: values[i]! - Math.max(left, right),
+        });
       }
       bellies[belly.name] = count;
     }
@@ -543,7 +678,17 @@ namespace FamilyConicLimbLaw {
       order["knee < thigh"] = girths["knee"]! < girths["thigh"]!;
       order["calf max < thigh"] = girths["calf max"]! < girths["thigh"]!;
     }
-    return { refused, native, inflections, bellies, girths, order, traces, maxima, profiles: carried };
+    return {
+      refused,
+      native,
+      inflections,
+      bellies,
+      girths,
+      order,
+      traces,
+      maxima,
+      profiles: carried,
+    };
   }
 
   /** A case's reading against f1's: new refusals, the inflections that appear or vanish beyond `MOVED_MM`, belly and order changes. */
@@ -552,15 +697,27 @@ namespace FamilyConicLimbLaw {
       return list.some((x: number): boolean => Math.abs(x - s) <= 1);
     }
     function match(a: IInflection, list: readonly IInflection[]): boolean {
-      return list.some((b: IInflection): boolean => b.line === a.line && Math.abs(b.station - a.station) <= MOVED_MM);
+      return list.some(
+        (b: IInflection): boolean => b.line === a.line && Math.abs(b.station - a.station) <= MOVED_MM,
+      );
     }
-    const newRefused: number[] = got.refused.filter((s: number): boolean => !near(f1.refused, s));
+    const newRefused: number[] = got.refused.filter(
+      (s: number): boolean => !near(f1.refused, s),
+    );
     return {
       newRefused,
-      appeared: got.inflections.filter((x: IInflection): boolean => !match(x, f1.inflections)),
-      vanished: f1.inflections.filter((x: IInflection): boolean => !match(x, got.inflections)),
-      bellies: Object.entries(got.bellies).filter(([k, n]): boolean => n !== f1.bellies[k]).map(([k, n]): string => `${k} ${n} maxima (f1 ${f1.bellies[k]})`),
-      order: Object.entries(got.order).filter(([k, ok]): boolean => ok !== f1.order[k]).map(([k, ok]): string => `${k} ${ok ? "now holds" : "broken"}`),
+      appeared: got.inflections.filter(
+        (x: IInflection): boolean => !match(x, f1.inflections),
+      ),
+      vanished: f1.inflections.filter(
+        (x: IInflection): boolean => !match(x, got.inflections),
+      ),
+      bellies: Object.entries(got.bellies).filter(([k, n]): boolean => n !== f1.bellies[k]).map(
+        ([k, n]): string => `${k} ${n} maxima (f1 ${f1.bellies[k]})`,
+      ),
+      order: Object.entries(got.order).filter(([k, ok]): boolean => ok !== f1.order[k]).map(
+        ([k, ok]): string => `${k} ${ok ? "now holds" : "broken"}`,
+      ),
       native: got.native.filter((x: string): boolean => !f1.native.includes(x)),
     };
   }
@@ -577,9 +734,16 @@ namespace FamilyConicLimbLaw {
     const J: number[] = joints(family);
     const R = reaches(family.layout);
     const mid: number = (J[limb.bellies[0]!.run]! + J[limb.bellies[0]!.run + 1]!) / 2;
-    const closest: number = family.knots.reduce((b: number, s: number, m: number): number => (Math.abs(s - mid) < Math.abs(family.knots[b]! - mid) ? m : b), 0);
+    const closest: number = family.knots.reduce(
+      (b: number, s: number, m: number): number => (Math.abs(s - mid) < Math.abs(family.knots[b]! - mid)
+        ? m
+        : b),
+      0,
+    );
     function edit(change: (values: number[][]) => void): Family {
-      const values: number[][] = family.values.map((f: number[]): number[] => [...f]);
+      const values: number[][] = family.values.map((f: number[]): number[] => [
+        ...f,
+      ]);
       change(values);
       return { ...family, reliefs: [], values };
     }
@@ -611,7 +775,23 @@ namespace FamilyConicLimbLaw {
           v[plusV.field]![closest] = -v[plusV.field]![closest]!;
         }),
       },
-      { name: "made straight profile, every site -20%", family: law(limb, { lengths: {}, depths: Object.fromEntries(f1Sites.map((x: ISite): [string, Record<string, number>] => [x.name, { "+u": 0.8, "+v": 0.8, "-u": 0.8, "-v": 0.8 }])) }, f1Sites, true) },
+      {
+        name: "made straight profile, every site -20%",
+        family: law(
+          limb,
+          {
+            lengths: {},
+            depths: Object.fromEntries(
+              f1Sites.map((x: ISite): [string, Record<string, number>] => [
+                x.name,
+                { "+u": 0.8, "+v": 0.8, "-u": 0.8, "-v": 0.8 },
+              ]),
+            ),
+          },
+          f1Sites,
+          true,
+        ),
+      },
     ];
   }
 
@@ -621,14 +801,20 @@ namespace FamilyConicLimbLaw {
     const last: number = family.knots[family.knots.length - 1]!;
     const end: number = family.tips?.[1]?.from ?? last;
     for (let s: number = family.knots[0]!; s <= end; s += 1) stations.push(s);
-    const loft: IAutoMovieViewLoft.IResult = H.create({ ...family, reliefs: [] }, stations);
+    const loft: IAutoMovieViewLoft.IResult = H.create(
+      { ...family, reliefs: [] },
+      stations,
+    );
     if (loft.chain === null) return null;
     const chain: Chain = loft.chain;
     const M: number = 256;
     const positions: number[] = [];
     const indices: number[] = [];
     for (const s of stations) {
-      const sample: (t: number) => [number, number, number] = AutoMovieEngineLoftPoint.sampler(chain, s);
+      const sample: (t: number) => [number, number, number] = AutoMovieEngineLoftPoint.sampler(
+        chain,
+        s,
+      );
       for (let j: number = 0; j < M; ++j) {
         const p: number[] = sample((2 * Math.PI * j) / M);
         positions.push(p[0]! / 1000, p[1]! / 1000, p[2]! / 1000);
@@ -643,7 +829,10 @@ namespace FamilyConicLimbLaw {
   }
 
   function fileName(s: string): string {
-    return s.replace(/%/g, "pc").replace(/\+/g, "plus").replace(/[^A-Za-z0-9.-]+/g, "-");
+    return s.replace(/%/g, "pc").replace(/\+/g, "plus").replace(
+      /[^A-Za-z0-9.-]+/g,
+      "-",
+    );
   }
 
   /** The run's cases for a limb: each segment's length at its two ends, each site's depth at ±`DEPTH_STEP`, every site at once, and every length at once. */
@@ -668,23 +857,47 @@ namespace FamilyConicLimbLaw {
    * its residual SD, not the correlations between girths.
    */
   async function girthCorrelations(root: string): Promise<string[]> {
-    const text: string = await fs.readFile(nodePath.join(root, "packages/motions/src/executable/population/HumanPopulationSurvey.ts"), "utf8");
-    const names: string[] = [...text.slice(text.indexOf("VARIABLES"), text.indexOf("];", text.indexOf("VARIABLES"))).matchAll(/"([A-Za-z]+)"/g)].map((m: RegExpMatchArray): string => m[1]!);
+    const text: string = await fs.readFile(
+      nodePath.join(
+        root,
+        "packages/motions/src/executable/population/HumanPopulationSurvey.ts",
+      ),
+      "utf8",
+    );
+    const names: string[] = [...text.slice(text.indexOf("VARIABLES"), text.indexOf("];", text.indexOf("VARIABLES"))).matchAll(/"([A-Za-z]+)"/g)].map(
+      (m: RegExpMatchArray): string => m[1]!,
+    );
     const matrices: number[][][] = [];
-    for (let from: number = text.indexOf("r: ["); from >= 0; from = text.indexOf("r: [", from + 1)) {
+    for (let from: number = text.indexOf(
+      "r: [",
+    ); from >= 0; from = text.indexOf("r: [", from + 1)) {
       let depth: number = 0;
       let end: number = from + 3;
       for (; end < text.length; ++end) {
         if (text[end] === "[") ++depth;
         else if (text[end] === "]" && --depth === 0) break;
       }
-      matrices.push(JSON.parse(text.slice(from + 3, end + 1).replace(/\s+/g, "").replace(/,\]/g, "]")) as number[][]);
+      matrices.push(
+        JSON.parse(text.slice(from + 3, end + 1).replace(/\s+/g, "").replace(/,\]/g, "]")) as number[][],
+      );
     }
     const r = (m: number[][], a: string, b: string): number => {
-      const [i, j]: number[] = [names.indexOf(a), names.indexOf(b)].sort((x: number, y: number): number => y - x);
+      const [i, j]: number[] = [names.indexOf(a), names.indexOf(b)].sort(
+        (x: number, y: number): number => y - x,
+      );
       return m[i! - 1]![j!]!;
     };
-    const pairs: [string, string][] = [["bicepsFlexed", "elbow"], ["elbow", "forearmFlexed"], ["forearmFlexed", "wrist"], ["bicepsFlexed", "forearmFlexed"], ["bicepsFlexed", "wrist"], ["elbow", "wrist"], ["thigh", "knee"], ["knee", "calf"], ["thigh", "calf"]];
+    const pairs: [string, string][] = [
+      ["bicepsFlexed", "elbow"],
+      ["elbow", "forearmFlexed"],
+      ["forearmFlexed", "wrist"],
+      ["bicepsFlexed", "forearmFlexed"],
+      ["bicepsFlexed", "wrist"],
+      ["elbow", "wrist"],
+      ["thigh", "knee"],
+      ["knee", "calf"],
+      ["thigh", "calf"],
+    ];
     return [
       `ANSUR 1988 (the survey constants, ${names.length} measures, ${matrices.length} matrices: women then men), the correlations of neighbouring limb girths:`,
       ...pairs.map(([a, b]: [string, string]): string => `  ${a} - ${b}: women ${r(matrices[0]!, a, b).toFixed(4)}, men ${r(matrices[1]!, a, b).toFixed(4)}`),
@@ -708,10 +921,22 @@ namespace FamilyConicLimbLaw {
    */
   async function survey(): Promise<void> {
     const root: string = nodePath.resolve(process.cwd(), "..");
-    const out: string = nodePath.join(root, "test/.shots/family-conic-limb-law", "survey-" + new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(
+      root,
+      "test/.shots/family-conic-limb-law",
+      "survey-" + new Date().toISOString().replaceAll(":", "-"),
+    );
     await fs.mkdir(out, { recursive: true });
-    const lines: string[] = ["f1 limb law: what each form change of the run is (issue #3151, step 2); measurement only", ""];
-    const counts: Record<string, number> = { "threshold crossing": 0, "profile bend": 0, "knot sampling": 0, other: 0 };
+    const lines: string[] = [
+      "f1 limb law: what each form change of the run is (issue #3151, step 2); measurement only",
+      "",
+    ];
+    const counts: Record<string, number> = {
+      "threshold crossing": 0,
+      "profile bend": 0,
+      "knot sampling": 0,
+      other: 0,
+    };
     for (const limb of limbs()) {
       const family: Family = limb.family;
       const J: number[] = joints(family);
@@ -746,10 +971,18 @@ namespace FamilyConicLimbLaw {
       const f1Lines = traced(f1Wall);
       function bend(read: (s: number) => number, s: number): [number, number, number] {
         const h: number = 0.5;
-        return [read(s), (read(s + h) - read(s - h)) / (2 * h), (read(s + h) - 2 * read(s) + read(s - h)) / (h * h)];
+        return [
+          read(s),
+          (read(s + h) - read(s - h)) / (2 * h),
+          (read(s + h) - 2 * read(s) + read(s - h)) / (h * h),
+        ];
       }
-      lines.push(`${limb.name.toUpperCase()}: f1's inflections per line with their smaller lobe (mm): ${Object.entries(f1Lines).map(([d, t]): string => `${d} ${t.kept.map((k): string => `${k.station}:${k.lobe.toFixed(2)}`).join(" ")}`).join("; ")}`);
-      lines.push(`  f1's raw sign changes merged away (station:sagitta when merged): ${Object.entries(f1Lines).map(([d, t]): string => `${d} ${t.removed.map((k): string => `${k.station}:${k.sagitta.toFixed(2)}`).join(" ")}`).join("; ")}`);
+      lines.push(
+        `${limb.name.toUpperCase()}: f1's inflections per line with their smaller lobe (mm): ${Object.entries(f1Lines).map(([d, t]): string => `${d} ${t.kept.map((k): string => `${k.station}:${k.lobe.toFixed(2)}`).join(" ")}`).join("; ")}`,
+      );
+      lines.push(
+        `  f1's raw sign changes merged away (station:sagitta when merged): ${Object.entries(f1Lines).map(([d, t]): string => `${d} ${t.removed.map((k): string => `${k.station}:${k.sagitta.toFixed(2)}`).join(" ")}`).join("; ")}`,
+      );
       for (const c of casesOf(limb, f1Sites)) {
         const made: Family = law(limb, c.fields, f1Sites);
         const got: IForm = form(limb, made, f1Sites, J);
@@ -761,22 +994,39 @@ namespace FamilyConicLimbLaw {
           const f1T = f1Lines[x.line]!;
           const caseT = caseLines[x.line]!;
           function rawNear(raw: number[]): number | null {
-            return raw.reduce((best: number | null, r: number): number | null => (Math.abs(r - x.station) <= MOVED_MM && (best === null || Math.abs(r - x.station) < Math.abs(best - x.station)) ? r : best), null);
+            return raw.reduce(
+              (best: number | null, r: number): number | null => (Math.abs(r - x.station) <= MOVED_MM && (best === null || Math.abs(r - x.station) < Math.abs(best - x.station))
+                ? r
+                : best),
+              null,
+            );
           }
           function lobeAt(t: ReturnType<typeof inflectionTrace>): string {
-            const kept = t.kept.find((k): boolean => Math.abs(k.station - x.station) <= MOVED_MM);
+            const kept = t.kept.find(
+              (k): boolean => Math.abs(k.station - x.station) <= MOVED_MM,
+            );
             if (kept !== undefined) return `${kept.lobe.toFixed(2)} (kept at ${kept.station})`;
-            const merged = t.removed.filter((k): boolean => Math.abs(k.station - x.station) <= MOVED_MM).sort((a, b): number => Math.abs(a.station - x.station) - Math.abs(b.station - x.station))[0];
-            return merged === undefined ? "none (no sign change)" : `${merged.sagitta.toFixed(2)} (merged at ${merged.station})`;
+            const merged = t.removed.filter((k): boolean => Math.abs(k.station - x.station) <= MOVED_MM).sort(
+              (a, b): number => Math.abs(a.station - x.station) - Math.abs(b.station - x.station),
+            )[0];
+            return merged === undefined
+              ? "none (no sign change)"
+              : `${merged.sagitta.toFixed(2)} (merged at ${merged.station})`;
           }
           function lobeValue(t: ReturnType<typeof inflectionTrace>): number {
-            const kept = t.kept.find((k): boolean => Math.abs(k.station - x.station) <= MOVED_MM);
+            const kept = t.kept.find(
+              (k): boolean => Math.abs(k.station - x.station) <= MOVED_MM,
+            );
             if (kept !== undefined) return kept.lobe;
-            const merged = t.removed.filter((k): boolean => Math.abs(k.station - x.station) <= MOVED_MM).sort((a, b): number => Math.abs(a.station - x.station) - Math.abs(b.station - x.station))[0];
+            const merged = t.removed.filter((k): boolean => Math.abs(k.station - x.station) <= MOVED_MM).sort(
+              (a, b): number => Math.abs(a.station - x.station) - Math.abs(b.station - x.station),
+            )[0];
             return merged === undefined ? NaN : merged.sagitta;
           }
           const [f1Raw, caseRaw] = [rawNear(f1T.raw), rawNear(caseT.raw)];
-          const [p, p1, p2] = depthProfile(limb, c.fields, f1Sites, x.line)(x.station);
+          const [p, p1, p2] = depthProfile(limb, c.fields, f1Sites, x.line)(
+            x.station,
+          );
           const [r, r1, r2] = bend(f1T.read, x.station);
           const [, , c2] = bend(caseT.read, x.station);
           const profileTerm: number = p2 * r + 2 * p1 * r1;
@@ -790,7 +1040,11 @@ namespace FamilyConicLimbLaw {
           let cls: string;
           if (f1Raw !== null && caseRaw !== null && Number.isFinite(f1Lobe) && ((f1Lobe >= NEAR_LOBE[0] && f1Lobe <= NEAR_LOBE[1]) || (f1Lobe >= LOBE_MM) !== (f1Lobe * p >= LOBE_MM))) cls = "threshold crossing";
           else {
-            const largest: number = Math.max(Math.abs(profileTerm), Math.abs(scaleTerm), Math.abs(samplingTerm));
+            const largest: number = Math.max(
+              Math.abs(profileTerm),
+              Math.abs(scaleTerm),
+              Math.abs(samplingTerm),
+            );
             cls = largest === Math.abs(profileTerm) ? "profile bend" : largest === Math.abs(samplingTerm) ? "knot sampling" : "other";
           }
           counts[cls] = (counts[cls] ?? 0) + 1;
@@ -809,10 +1063,14 @@ namespace FamilyConicLimbLaw {
         // (3) The uniform cases: the profile's anchors and its bend between the held end and the first site.
         if (c.name.startsWith("every site")) {
           const P = depthProfile(limb, c.fields, f1Sites, "+u");
-          const first: number = Math.min(...f1Sites.map((x: ISite): number => x.station!));
+          const first: number = Math.min(
+            ...f1Sites.map((x: ISite): number => x.station!),
+          );
           let most: number = 0;
           for (let s: number = limb.held; s <= first; s += 0.5) most = Math.max(most, Math.abs(P(s)[2]));
-          lines.push(`    the profile: 1 at the held end (${round3(limb.held)}), ${P(first)[0]} at the first site (${round3(first)}) and every site after; its bend between them up to ${most.toExponential(3)} /mm2, none past the first site; the offsets scale by the mean of the two across ratios, the same ${P(first)[0]} past the first site; a lobe scales by the ratio, so one under ${(LOBE_MM / P(first)[0]).toFixed(2)} mm on f1 crosses ${LOBE_MM} mm`);
+          lines.push(
+            `    the profile: 1 at the held end (${round3(limb.held)}), ${P(first)[0]} at the first site (${round3(first)}) and every site after; its bend between them up to ${most.toExponential(3)} /mm2, none past the first site; the offsets scale by the mean of the two across ratios, the same ${P(first)[0]} past the first site; a lobe scales by the ratio, so one under ${(LOBE_MM / P(first)[0]).toFixed(2)} mm on f1 crosses ${LOBE_MM} mm`,
+          );
         }
         // (4) The forearm mass in elbow +20 %.
         if (compared.bellies.length > 0)
@@ -821,31 +1079,51 @@ namespace FamilyConicLimbLaw {
             const caseLine = caseLines[belly.direction]!;
             const [a, b] = [J[belly.run]!, J[belly.run + 1]!];
             function maxima(t: { at: number[]; profile: number[] }): string {
-              return t.profile
+            return t.profile
                 .map((v: number, i: number): number => (t.at[i]! >= a && t.at[i]! <= b && i > 0 && i + 1 < t.profile.length && v > t.profile[i - 1]! && v >= t.profile[i + 1]! ? i : -1))
                 .filter((i: number): boolean => i >= 0)
                 .map((i: number): string => `${t.at[i]}: ${t.profile[i]!.toFixed(2)}`)
                 .join(", ") || "none";
-            }
+          }
             const every: string[] = [];
             for (let s: number = Math.ceil(a / 5) * 5; s <= b; s += 5) every.push(`${s} ${f1Line.read(s).toFixed(2)}|${caseLine.read(s).toFixed(2)}|${depthProfile(limb, c.fields, f1Sites, belly.direction)(s)[0].toFixed(3)}`);
-            lines.push(`    ${belly.name} (${belly.direction} over ${round3(a)}..${round3(b)}): local maxima f1 ${maxima(f1Line)}; case ${maxima(caseLine)}`, `      station f1|case|profile every 5 mm: ${every.join("; ")}`);
+            lines.push(
+              `    ${belly.name} (${belly.direction} over ${round3(a)}..${round3(b)}): local maxima f1 ${maxima(f1Line)}; case ${maxima(caseLine)}`,
+              `      station f1|case|profile every 5 mm: ${every.join("; ")}`,
+            );
           }
       }
       lines.push("");
     }
-    lines.push(`counts by class: ${Object.entries(counts).map(([k, n]): string => `${k} ${n}`).join(", ")}`, "", ...(await girthCorrelations(root)));
-    await fs.writeFile(nodePath.join(out, "survey.txt"), lines.join("\n") + "\n");
+    lines.push(
+      `counts by class: ${Object.entries(counts).map(([k, n]): string => `${k} ${n}`).join(", ")}`,
+      "",
+      ...(await girthCorrelations(root)),
+    );
+    await fs.writeFile(
+      nodePath.join(out, "survey.txt"),
+      lines.join("\n") + "\n",
+    );
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
   /** The population constants' tables, read from their tracked text as `girthCorrelations` reads them: measure names, and per sex (women first) means, SDs and correlation matrices. */
   async function surveyTables(root: string): Promise<{ names: string[]; mean: number[][]; sd: number[][]; r: number[][][] }> {
-    const text: string = await fs.readFile(nodePath.join(root, "packages/motions/src/executable/population/HumanPopulationSurvey.ts"), "utf8");
-    const names: string[] = [...text.slice(text.indexOf("VARIABLES"), text.indexOf("];", text.indexOf("VARIABLES"))).matchAll(/"([A-Za-z]+)"/g)].map((m: RegExpMatchArray): string => m[1]!);
+    const text: string = await fs.readFile(
+      nodePath.join(
+        root,
+        "packages/motions/src/executable/population/HumanPopulationSurvey.ts",
+      ),
+      "utf8",
+    );
+    const names: string[] = [...text.slice(text.indexOf("VARIABLES"), text.indexOf("];", text.indexOf("VARIABLES"))).matchAll(/"([A-Za-z]+)"/g)].map(
+      (m: RegExpMatchArray): string => m[1]!,
+    );
     function arrays<X>(key: string): X[] {
       const found: X[] = [];
-      for (let from: number = text.indexOf(key + ": ["); from >= 0; from = text.indexOf(key + ": [", from + 1)) {
+      for (let from: number = text.indexOf(
+        key + ": [",
+      ); from >= 0; from = text.indexOf(key + ": [", from + 1)) {
         const open: number = from + key.length + 2;
         let depth: number = 0;
         let end: number = open;
@@ -853,11 +1131,18 @@ namespace FamilyConicLimbLaw {
           if (text[end] === "[") ++depth;
           else if (text[end] === "]" && --depth === 0) break;
         }
-        found.push(JSON.parse(text.slice(open, end + 1).replace(/\s+/g, "").replace(/,\]/g, "]")) as X);
+        found.push(
+          JSON.parse(text.slice(open, end + 1).replace(/\s+/g, "").replace(/,\]/g, "]")) as X,
+        );
       }
       return found;
     }
-    return { names, mean: arrays<number[]>("mean"), sd: arrays<number[]>("sd"), r: arrays<number[][]>("r") };
+    return {
+      names,
+      mean: arrays<number[]>("mean"),
+      sd: arrays<number[]>("sd"),
+      r: arrays<number[][]>("r"),
+    };
   }
 
   /**
@@ -869,13 +1154,28 @@ namespace FamilyConicLimbLaw {
    * from the survey constants (`surveyTables`). The ankle has no survey measure, so no correlation.
    */
   const SITE_GIRTHS: Record<string, { mean?: number; sd?: number; measure: string | null; neighbours: string[] }> = {
-    "upper arm": { mean: 305.6, sd: 30.8, measure: "bicepsFlexed", neighbours: ["elbow"] },
+    "upper arm": {
+      mean: 305.6,
+      sd: 30.8,
+      measure: "bicepsFlexed",
+      neighbours: ["elbow"],
+    },
     elbow: { measure: "elbow", neighbours: ["upper arm", "forearm"] },
-    forearm: { mean: 264.1, sd: 18.5, measure: "forearmFlexed", neighbours: ["elbow", "wrist"] },
+    forearm: {
+      mean: 264.1,
+      sd: 18.5,
+      measure: "forearmFlexed",
+      neighbours: ["elbow", "wrist"],
+    },
     wrist: { mean: 154.8, sd: 7.8, measure: "wrist", neighbours: ["forearm"] },
     thigh: { mean: 616.1, sd: 55.8, measure: "thigh", neighbours: ["knee"] },
     knee: { measure: "knee", neighbours: ["thigh", "calf"] },
-    calf: { mean: 373.3, sd: 28.5, measure: "calf", neighbours: ["knee", "ankle"] },
+    calf: {
+      mean: 373.3,
+      sd: 28.5,
+      measure: "calf",
+      neighbours: ["knee", "ankle"],
+    },
     ankle: { mean: 215.7, sd: 14.9, measure: null, neighbours: ["calf"] },
   };
 
@@ -895,9 +1195,14 @@ namespace FamilyConicLimbLaw {
       return of[0]![tables.names.indexOf(measure)]!;
     }
     function rho(a: string, b: string): number | null {
-      const [ma, mb] = [SITE_GIRTHS[a]?.measure ?? null, SITE_GIRTHS[b]?.measure ?? null];
+      const [ma, mb] = [
+        SITE_GIRTHS[a]?.measure ?? null,
+        SITE_GIRTHS[b]?.measure ?? null,
+      ];
       if (ma === null || mb === null) return null;
-      const [i, j]: number[] = [tables.names.indexOf(ma), tables.names.indexOf(mb)].sort((x: number, y: number): number => y - x);
+      const [i, j]: number[] = [tables.names.indexOf(ma), tables.names.indexOf(mb)].sort(
+        (x: number, y: number): number => y - x,
+      );
       return tables.r[0]![i! - 1]![j!]!;
     }
     const basis: string[] = [];
@@ -907,15 +1212,21 @@ namespace FamilyConicLimbLaw {
       const mean: number = g.mean ?? women(g.measure!, tables.mean);
       const sd: number = g.sd ?? women(g.measure!, tables.sd);
       const cv: number = sd / mean;
-      const known: number[] = g.neighbours.map((n: string): number | null => rho(site.name, n)).filter((x: number | null): x is number => x !== null);
+      const known: number[] = g.neighbours.map((n: string): number | null => rho(site.name, n)).filter(
+        (x: number | null): x is number => x !== null,
+      );
       const rhoMax: number = known.length === 0 ? 0 : Math.max(...known);
       ends[site.name] = { together: END_DEVIATE * cv, alone: END_DEVIATE * cv * Math.sqrt(1 - rhoMax * rhoMax) };
-      basis.push(`  ${site.name}: girth ${mean.toFixed(1)} (${sd.toFixed(1)}) mm, CV ${cv.toFixed(4)}; neighbour correlations ${g.neighbours.map((n: string): string => `${n} ${rho(site.name, n)?.toFixed(4) ?? "not available"}`).join(", ")}; rho max ${rhoMax.toFixed(4)}; together ±${(100 * ends[site.name]!.together).toFixed(2)} %, alone ±${(100 * ends[site.name]!.alone).toFixed(2)} %`);
+      basis.push(
+        `  ${site.name}: girth ${mean.toFixed(1)} (${sd.toFixed(1)}) mm, CV ${cv.toFixed(4)}; neighbour correlations ${g.neighbours.map((n: string): string => `${n} ${rho(site.name, n)?.toFixed(4) ?? "not available"}`).join(", ")}; rho max ${rhoMax.toFixed(4)}; together ±${(100 * ends[site.name]!.together).toFixed(2)} %, alone ±${(100 * ends[site.name]!.alone).toFixed(2)} %`,
+      );
     }
     function all(k: number): Record<string, number> {
       return ({ "+u": k, "+v": k, "-u": k, "-v": k });
     }
-    const cases: { name: string; fields: IFields }[] = casesOf(limb, f1Sites).filter((c): boolean => Object.keys(c.fields.depths).length === 0);
+    const cases: { name: string; fields: IFields }[] = casesOf(limb, f1Sites).filter(
+      (c): boolean => Object.keys(c.fields.depths).length === 0,
+    );
     for (const site of f1Sites) for (const sign of [-1, 1]) cases.push({ name: `${site.name} alone ${sign > 0 ? "+" : "-"}${(100 * ends[site.name]!.alone).toFixed(1)}%`, fields: { lengths: {}, depths: { [site.name]: all(1 + sign * ends[site.name]!.alone) } } });
     for (const sign of [-1, 1]) cases.push({ name: `every site at its ${sign > 0 ? "95th" : "5th"}`, fields: { lengths: {}, depths: Object.fromEntries(f1Sites.map((x: ISite): [string, Record<string, number>] => [x.name, all(1 + sign * ends[x.name]!.together)])) } });
     return { cases, basis };
@@ -933,20 +1244,33 @@ namespace FamilyConicLimbLaw {
     function near(list: readonly number[], s: number): boolean {
       return list.some((x: number): boolean => Math.abs(x - s) <= 1);
     }
-    const newRefused: number[] = got.refused.filter((s: number): boolean => !near(f1.refused, s));
+    const newRefused: number[] = got.refused.filter(
+      (s: number): boolean => !near(f1.refused, s),
+    );
     if (newRefused.length > 0) changes.push({ kind: "refused", line: "-", station: newRefused[0]!, detail: `${newRefused.length} new stations under the margin (${newRefused[0]} .. ${newRefused.at(-1)})` });
     for (const x of got.native.filter((x: string): boolean => !f1.native.includes(x))) changes.push({ kind: "native refusal", line: "-", station: NaN, detail: x.slice(0, 160) });
     for (const [line, trace] of Object.entries(f1.traces!)) {
       const other = got.traces![line]!;
       function heightNear(s: number): number | null {
-        const kept = other.kept.filter((k): boolean => Math.abs(k.station - s) <= MOVED_MM).sort((a, b): number => Math.abs(a.station - s) - Math.abs(b.station - s))[0];
+        const kept = other.kept.filter((k): boolean => Math.abs(k.station - s) <= MOVED_MM).sort(
+          (a, b): number => Math.abs(a.station - s) - Math.abs(b.station - s),
+        )[0];
         if (kept !== undefined) return kept.lobe;
-        const merged = other.removed.filter((k): boolean => Math.abs(k.station - s) <= MOVED_MM).sort((a, b): number => Math.abs(a.station - s) - Math.abs(b.station - s))[0];
+        const merged = other.removed.filter((k): boolean => Math.abs(k.station - s) <= MOVED_MM).sort(
+          (a, b): number => Math.abs(a.station - s) - Math.abs(b.station - s),
+        )[0];
         return merged === undefined ? null : merged.sagitta;
       }
       for (const k of trace.kept) {
-        if (!other.raw.some((r: number): boolean => Math.abs(r - k.station) <= MOVED_MM)) {
-          changes.push({ kind: "sign turned", line, station: k.station, detail: `f1's lobe ${k.lobe.toFixed(2)} mm; no sign change of the case's bend within ${MOVED_MM} mm` });
+        if (!other.raw.some(
+          (r: number): boolean => Math.abs(r - k.station) <= MOVED_MM,
+        )) {
+          changes.push({
+            kind: "sign turned",
+            line,
+            station: k.station,
+            detail: `f1's lobe ${k.lobe.toFixed(2)} mm; no sign change of the case's bend within ${MOVED_MM} mm`,
+          });
           continue;
         }
         const h: number | null = heightNear(k.station);
@@ -957,7 +1281,12 @@ namespace FamilyConicLimbLaw {
         if (!trace.kept.some((f): boolean => Math.abs(f.station - k.station) <= MOVED_MM)) changes.push({ kind: "gained", line, station: k.station, detail: `a lobe of ${k.lobe.toFixed(2)} mm f1 does not have at this scale (f1 ${trace.raw.some((r: number): boolean => Math.abs(r - k.station) <= MOVED_MM) ? "has a sign change here under the lobe scale" : "has no sign change here"})` });
     }
     for (const [name, list] of Object.entries(f1.maxima!)) {
-      const main = list.reduce((a, b): { station: number; prominence: number } => (b.prominence > a.prominence ? b : a), list[0]!);
+      const main = list.reduce(
+        (a, b): { station: number; prominence: number } => (b.prominence > a.prominence
+          ? b
+          : a),
+        list[0]!,
+      );
       const other = got.maxima![name]!;
       const floor: number = 0.5 * main.prominence * ratio(bellyLine(name), main.station);
       const kept = other.filter((m): boolean => m.prominence >= floor);
@@ -981,10 +1310,17 @@ namespace FamilyConicLimbLaw {
    */
   async function population(): Promise<void> {
     const root: string = nodePath.resolve(process.cwd(), "..");
-    const out: string = nodePath.join(root, "test/.shots/family-conic-limb-law", "population-" + new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(
+      root,
+      "test/.shots/family-conic-limb-law",
+      "population-" + new Date().toISOString().replaceAll(":", "-"),
+    );
     await fs.mkdir(out, { recursive: true });
     const tables = await surveyTables(root);
-    const lines: string[] = ["f1 limb law on the population's cases, the detector by the form rule (issue #3151, step 2)", ""];
+    const lines: string[] = [
+      "f1 limb law on the population's cases, the detector by the form rule (issue #3151, step 2)",
+      "",
+    ];
     const prepared = limbs().map((limb: ILimb) => {
       const family: Family = limb.family;
       const J: number[] = joints(family);
@@ -996,7 +1332,11 @@ namespace FamilyConicLimbLaw {
 
     // (3) The profiles' premise on every line, under every depth case.
     function bendOf(read: (s: number) => number, s: number): [number, number, number] {
-      return [read(s), (read(s + 0.5) - read(s - 0.5)) / 1, (read(s + 0.5) - 2 * read(s) + read(s - 0.5)) / 0.25];
+      return [
+        read(s),
+        (read(s + 0.5) - read(s - 0.5)) / 1,
+        (read(s + 0.5) - 2 * read(s) + read(s - 0.5)) / 0.25,
+      ];
     }
     const verdict: Record<string, number> = {};
     for (const { limb, basis } of prepared) lines.push(`${limb.name.toUpperCase()}: the sites in the population (women):`, ...basis);
@@ -1004,16 +1344,31 @@ namespace FamilyConicLimbLaw {
     lines.push("", "(1) THE DETECTOR BY THE FORM RULE:");
     for (const { limb, family, J, f1Sites, f1Form } of prepared) {
       function check(made: Family): { kind: string; line: string; station: number; detail: string }[] {
-        return formRule(f1Form, form(limb, made, f1Sites, J), (): number => 1, (name: string): string => limb.bellies.find((b: IBelly): boolean => b.name === name)!.direction);
+        return formRule(
+          f1Form,
+          form(limb, made, f1Sites, J),
+          (): number => 1,
+          (name: string): string => limb.bellies.find((b: IBelly): boolean => b.name === name)!.direction,
+        );
       }
-      lines.push(`  ${limb.name} f1 against itself (green): ${check({ ...family, reliefs: [] }).length} changes`);
+      lines.push(
+        `  ${limb.name} f1 against itself (green): ${check({ ...family, reliefs: [] }).length} changes`,
+      );
       for (const made of breaks(limb, f1Sites)) {
         const changes = check(made.family);
-        lines.push(`  ${limb.name} ${made.name} (red): ${changes.length === 0 ? "no change" : changes.map((x): string => `${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"}`).join("; ")}`);
+        lines.push(
+          `  ${limb.name} ${made.name} (red): ${changes.length === 0 ? "no change" : changes.map((x): string => `${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"}`).join("; ")}`,
+        );
       }
     }
-    lines.push("", "(3) THE PROFILES' PREMISE: inside f1's lobes, where |r''| >= 8 LOBE_MM / L^2, (ratio r)'' keeps r'''s sign; per limb, case and line, the stations where it turns (mm on f1's path) and the largest turned (ratio r)''");
-    for (const [label, spline] of [["smoothstep", false], ["natural cubic", true]] as [string, boolean][]) {
+    lines.push(
+      "",
+      "(3) THE PROFILES' PREMISE: inside f1's lobes, where |r''| >= 8 LOBE_MM / L^2, (ratio r)'' keeps r'''s sign; per limb, case and line, the stations where it turns (mm on f1's path) and the largest turned (ratio r)''",
+    );
+    for (const [label, spline] of [
+      ["smoothstep", false],
+      ["natural cubic", true],
+    ] as [string, boolean][]) {
       let failures: number = 0;
       let realized: number = 0;
       const turned: Map<string, { stations: number[]; most: number }> = new Map();
@@ -1025,20 +1380,35 @@ namespace FamilyConicLimbLaw {
           const madeRead = H.reader(made);
           const MJ: number[] = joints(made);
           for (const r of reaches(family.layout)) {
-            const kept: number[] = f1Form.traces![r.direction]!.kept.map((k): number => k.station);
+            const kept: number[] = f1Form.traces![r.direction]!.kept.map(
+              (k): number => k.station,
+            );
             const lastKnot: number = family.knots[family.knots.length - 1]!;
             const end: number = family.tips?.[1]?.from ?? lastKnot;
             const start: number = Math.max(family.knots[0]!, limb.held);
-            const bounds: number[] = [start, ...kept.filter((s: number): boolean => s > start && s < end), end];
+            const bounds: number[] = [
+              start,
+              ...kept.filter((s: number): boolean => s > start && s < end),
+              end,
+            ];
             function f1Line(s: number): number {
               return Math.abs(read(s)[r.field]!);
             }
             function caseLine(s: number): number {
               return Math.abs(madeRead(carry(s, J, MJ))[r.field]!);
             }
-            const P = depthProfile(limb, c.fields, f1Sites, r.direction, false, spline);
+            const P = depthProfile(
+              limb,
+              c.fields,
+              f1Sites,
+              r.direction,
+              false,
+              spline,
+            );
             for (let s: number = Math.ceil(start); s <= end - 1; s += 1) {
-              const lobe: number = bounds.findIndex((b: number, i: number): boolean => i + 1 < bounds.length && s >= b && s < bounds[i + 1]!);
+              const lobe: number = bounds.findIndex(
+                (b: number, i: number): boolean => i + 1 < bounds.length && s >= b && s < bounds[i + 1]!,
+              );
               if (lobe < 0) continue;
               const L: number = bounds[lobe + 1]! - bounds[lobe]!;
               const [v, v1, v2] = bendOf(f1Line, s);
@@ -1064,7 +1434,11 @@ namespace FamilyConicLimbLaw {
         let from: number = stations[0]!;
         for (let i: number = 1; i <= stations.length; ++i)
           if (i === stations.length || stations[i] !== stations[i - 1]! + 1) {
-            out.push(from === stations[i - 1]! ? `${from}` : `${from}..${stations[i - 1]!}`);
+            out.push(
+              from === stations[i - 1]!
+                ? `${from}`
+                : `${from}..${stations[i - 1]!}`,
+            );
             from = stations[i]!;
           }
         return out.join(", ");
@@ -1075,10 +1449,17 @@ namespace FamilyConicLimbLaw {
         `    the realized line (the spline through the knots' scaled values) turns it at ${realized} stations`,
       );
     }
-    const chosen: string | null = verdict["smoothstep"] === 0 ? "smoothstep" : verdict["natural cubic"] === 0 ? "natural cubic" : null;
+    const chosen: string | null = verdict["smoothstep"] === 0
+      ? "smoothstep"
+      : verdict["natural cubic"] === 0
+        ? "natural cubic"
+        : null;
     lines.push(`  taken: ${chosen ?? "neither holds; the law is not run"}`, "");
     if (chosen === null) {
-      await fs.writeFile(nodePath.join(out, "population.txt"), lines.join("\n") + "\n");
+      await fs.writeFile(
+        nodePath.join(out, "population.txt"),
+        lines.join("\n") + "\n",
+      );
       process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
       return;
     }
@@ -1088,14 +1469,27 @@ namespace FamilyConicLimbLaw {
     NodeCanvasRaster.initialize();
     const counts: Record<string, number> = {};
     for (const { limb, family, J, f1Sites, f1Form, cases, basis } of prepared) {
-      lines.push(`${limb.name.toUpperCase()} (the profile: ${chosen}):`, "  the sites in the population:", ...basis);
+      lines.push(
+        `${limb.name.toUpperCase()} (the profile: ${chosen}):`,
+        "  the sites in the population:",
+        ...basis,
+      );
       function one(made: Family, fields: IFields): { kind: string; line: string; station: number; detail: string }[] {
-        return formRule(f1Form, form(limb, made, f1Sites, J), (d: string, s: number): number => depthProfile(limb, fields, f1Sites, d, false, spline)(s)[0], (name: string): string => limb.bellies.find((b: IBelly): boolean => b.name === name)!.direction);
+        return formRule(
+          f1Form,
+          form(limb, made, f1Sites, J),
+          (d: string, s: number): number => depthProfile(limb, fields, f1Sites, d, false, spline)(s)[0],
+          (name: string): string => limb.bellies.find((b: IBelly): boolean => b.name === name)!.direction,
+        );
       }
-      lines.push(`  f1 against itself (green): ${one({ ...family, reliefs: [] }, { lengths: {}, depths: {} }).length} changes`);
+      lines.push(
+        `  f1 against itself (green): ${one({ ...family, reliefs: [] }, { lengths: {}, depths: {} }).length} changes`,
+      );
       for (const made of breaks(limb, f1Sites)) {
         const changes = one(made.family, { lengths: {}, depths: {} });
-        lines.push(`  ${made.name} (red): ${changes.length === 0 ? "no change" : changes.map((x): string => `${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"}`).join("; ")}`);
+        lines.push(
+          `  ${made.name} (red): ${changes.length === 0 ? "no change" : changes.map((x): string => `${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"}`).join("; ")}`,
+        );
       }
       const f1Read = H.reader(family);
       for (const c of cases) {
@@ -1110,35 +1504,74 @@ namespace FamilyConicLimbLaw {
         lines.push(`  ${c.name}: ${changes.length} changes`);
         for (const x of changes) {
           let cls: string = "other";
-          const r = reaches(family.layout).find((q): boolean => q.direction === x.line);
+          const r = reaches(family.layout).find(
+            (q): boolean => q.direction === x.line,
+          );
           if (r !== undefined && Number.isFinite(x.station)) {
-            const [v, v1, v2] = bendOf((s: number): number => Math.abs(f1Read(s)[r.field]!), x.station);
-            const c2: number = bendOf((s: number): number => Math.abs(madeRead(carry(s, J, MJ))[r.field]!), x.station)[2];
-            const [p, p1, p2] = depthProfile(limb, c.fields, f1Sites, x.line, false, spline)(x.station);
-            const parts: [string, number][] = [["profile bend", p2 * v + 2 * p1 * v1], ["knot sampling", c2 - (p2 * v + 2 * p1 * v1 + p * v2)], ["scaling", (p - 1) * v2]];
+            const [v, v1, v2] = bendOf(
+              (s: number): number => Math.abs(f1Read(s)[r.field]!),
+              x.station,
+            );
+            const c2: number = bendOf(
+              (s: number): number =>
+                Math.abs(madeRead(carry(s, J, MJ))[r.field]!),
+              x.station,
+            )[2];
+            const [p, p1, p2] = depthProfile(limb, c.fields, f1Sites, x.line, false, spline)(
+              x.station,
+            );
+            const parts: [string, number][] = [
+              ["profile bend", p2 * v + 2 * p1 * v1],
+              ["knot sampling", c2 - (p2 * v + 2 * p1 * v1 + p * v2)],
+              ["scaling", (p - 1) * v2],
+            ];
             cls = x.detail.includes("has a sign change here under the lobe scale") ? "threshold crossing" : parts.reduce((a, b): [string, number] => (Math.abs(b[1]) > Math.abs(a[1]) ? b : a))[0];
             x.detail += `; ratio ${p.toFixed(4)}; bend change ${(c2 - v2).toExponential(2)} = profile ${parts[0]![1].toExponential(2)} + knot sampling ${parts[1]![1].toExponential(2)} + scaling ${parts[2]![1].toExponential(2)}`;
           }
           counts[cls] = (counts[cls] ?? 0) + 1;
-          lines.push(`    ${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"} (${cls}): ${x.detail}`);
+          lines.push(
+            `    ${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"} (${cls}): ${x.detail}`,
+          );
         }
-        const meshes: (N.Mesh | null)[] = [mesh(limb.name + ".f1", family), mesh(limb.name + "." + c.name, made)];
+        const meshes: (N.Mesh | null)[] = [
+          mesh(limb.name + ".f1", family),
+          mesh(limb.name + "." + c.name, made),
+        ];
         const points: N.Point[] = [];
         for (let i: number = 0; i < meshes[0]!.positions.length; i += 3) points.push([meshes[0]!.positions[i]!, meshes[0]!.positions[i + 1]!, meshes[0]!.positions[i + 2]!]);
         for (const view of ["front", "left"]) {
-          const camera: N.Camera = NodeCanvasCamera.fit(view, points, 700, 1100);
-          for (const [stage, m] of [["f1", meshes[0]], [fileName(c.name), meshes[1]]] as [string, N.Mesh | null][]) {
+          const camera: N.Camera = NodeCanvasCamera.fit(
+            view,
+            points,
+            700,
+            1100,
+          );
+          for (const [stage, m] of [
+            ["f1", meshes[0]],
+            [fileName(c.name), meshes[1]],
+          ] as [string, N.Mesh | null][]) {
             if (m === null) continue;
-            const file: string = nodePath.join(out, `${limb.name}.${view}.${stage}.png`);
-            await fs.writeFile(file, NodeCanvasRaster.render(camera, [m], [], "depth", `f1 ${limb.name} wall, limb law (${chosen}) | ${stage} | ${view}`).png);
+            const file: string = nodePath.join(
+              out,
+              `${limb.name}.${view}.${stage}.png`,
+            );
+            await fs.writeFile(
+              file,
+              NodeCanvasRaster.render(camera, [m], [], "depth", `f1 ${limb.name} wall, limb law (${chosen}) | ${stage} | ${view}`).png,
+            );
             lines.push(`      ${file}`);
           }
         }
       }
       lines.push("");
     }
-    lines.push(`changes by class: ${Object.entries(counts).map(([k, n]): string => `${k} ${n}`).join(", ") || "none"}`);
-    await fs.writeFile(nodePath.join(out, "population.txt"), lines.join("\n") + "\n");
+    lines.push(
+      `changes by class: ${Object.entries(counts).map(([k, n]): string => `${k} ${n}`).join(", ") || "none"}`,
+    );
+    await fs.writeFile(
+      nodePath.join(out, "population.txt"),
+      lines.join("\n") + "\n",
+    );
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -1148,20 +1581,32 @@ namespace FamilyConicLimbLaw {
     const read = H.reader(family);
     let count: number = 0;
     for (const r of reaches(family.layout)) {
-      const kept: number[] = f1Form.traces![r.direction]!.kept.map((k): number => k.station);
+      const kept: number[] = f1Form.traces![r.direction]!.kept.map(
+        (k): number => k.station,
+      );
       const lastKnot: number = family.knots[family.knots.length - 1]!;
       const end: number = family.tips?.[1]?.from ?? lastKnot;
       const start: number = Math.max(family.knots[0]!, limb.held);
-      const bounds: number[] = [start, ...kept.filter((s: number): boolean => s > start && s < end), end];
+      const bounds: number[] = [
+        start,
+        ...kept.filter((s: number): boolean => s > start && s < end),
+        end,
+      ];
       function line(s: number): number {
         return Math.abs(read(s)[r.field]!);
       }
       const P = depthProfile(limb, fields, f1Sites, r.direction, false, spline);
       for (let s: number = Math.ceil(start); s <= end - 1; s += 1) {
-        const lobe: number = bounds.findIndex((b: number, i: number): boolean => i + 1 < bounds.length && s >= b && s < bounds[i + 1]!);
+        const lobe: number = bounds.findIndex(
+          (b: number, i: number): boolean => i + 1 < bounds.length && s >= b && s < bounds[i + 1]!,
+        );
         if (lobe < 0) continue;
         const L: number = bounds[lobe + 1]! - bounds[lobe]!;
-        const [v, v1, v2] = [line(s), line(s + 0.5) - line(s - 0.5), (line(s + 0.5) - 2 * line(s) + line(s - 0.5)) / 0.25];
+        const [v, v1, v2] = [
+          line(s),
+          line(s + 0.5) - line(s - 0.5),
+          (line(s + 0.5) - 2 * line(s) + line(s - 0.5)) / 0.25,
+        ];
         if (Math.abs(v2) < (8 * LOBE_MM) / (L * L)) continue;
         const [p, p1, p2] = P(s);
         if (Math.sign(p2 * v + 2 * p1 * v1 + p * v2) !== Math.sign(v2)) ++count;
@@ -1178,14 +1623,29 @@ namespace FamilyConicLimbLaw {
     const end: number = family.tips?.[1]?.from ?? lastKnot;
     const curves: number[][][] = [[], [], [], []];
     for (let s: number = family.knots[0]!; s <= end; s += 2) {
-      const chain: IAutoMovieHumanConicSection.IChain = S.resolve(read(s), family.layout);
+      const chain: IAutoMovieHumanConicSection.IChain = S.resolve(
+        read(s),
+        family.layout,
+      );
       const frame = axis.at(s);
       chain.guides.forEach((g: number, q: number): void => {
         const p = chain.input.points[g]!;
-        curves[q]!.push([0, 1, 2].map((c: number): number => (frame.origin[c]! + frame.u[c]! * p[0] + frame.v[c]! * p[1]) / 1000));
+        curves[q]!.push(
+          [0, 1, 2].map(
+            (c: number): number => (frame.origin[c]! + frame.u[c]! * p[0] + frame.v[c]! * p[1]) / 1000,
+          ),
+        );
       });
     }
-    return curves.map((points: number[][], q: number): N.Curve => ({ id: `${id}${q}`, points: points as N.Point[], closed: false, xray: true, colour }));
+    return curves.map(
+      (points: number[][], q: number): N.Curve => ({
+        id: `${id}${q}`,
+        points: points as N.Point[],
+        closed: false,
+        xray: true,
+        colour,
+      }),
+    );
   }
 
   /**
@@ -1198,32 +1658,62 @@ namespace FamilyConicLimbLaw {
    */
   async function profiles(): Promise<void> {
     const root: string = nodePath.resolve(process.cwd(), "..");
-    const out: string = nodePath.join(root, "test/.shots/family-conic-limb-law", "profiles-" + new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(
+      root,
+      "test/.shots/family-conic-limb-law",
+      "profiles-" + new Date().toISOString().replaceAll(":", "-"),
+    );
     await fs.mkdir(out, { recursive: true });
     const tables = await surveyTables(root);
-    const lines: string[] = ["f1 limb law: both depth profiles on every population case, read by the form rule (issue #3151, step 2); measurement only", ""];
+    const lines: string[] = [
+      "f1 limb law: both depth profiles on every population case, read by the form rule (issue #3151, step 2); measurement only",
+      "",
+    ];
     const prepared = limbs().map((limb: ILimb) => {
       const family: Family = limb.family;
       const J: number[] = joints(family);
       const f1Sites: ISite[] = sites(limb);
       const f1Form: IForm = form(limb, { ...family, reliefs: [] }, f1Sites, J);
-      return { limb, family, J, f1Sites, f1Form, cases: populationCases(limb, f1Sites, tables).cases };
+      return {
+        limb,
+        family,
+        J,
+        f1Sites,
+        f1Form,
+        cases: populationCases(limb, f1Sites, tables).cases,
+      };
     });
-    const bellyLine = (limb: ILimb) => (name: string): string => limb.bellies.find((b: IBelly): boolean => b.name === name)!.direction;
-    lines.push("THE DETECTOR (proven in population-2026-11-15T06-00-33.841Z): the made breaks again, the straight profile listed apart where the rule finds none:");
+    const bellyLine = (limb: ILimb) => (name: string): string => limb.bellies.find(
+      (b: IBelly): boolean => b.name === name,
+    )!.direction;
+    lines.push(
+      "THE DETECTOR (proven in population-2026-11-15T06-00-33.841Z): the made breaks again, the straight profile listed apart where the rule finds none:",
+    );
     for (const { limb, family, J, f1Sites, f1Form } of prepared) {
-      lines.push(`  ${limb.name} f1 against itself: ${formRule(f1Form, form(limb, { ...family, reliefs: [] }, f1Sites, J), (): number => 1, bellyLine(limb)).length} changes`);
+      lines.push(
+        `  ${limb.name} f1 against itself: ${formRule(f1Form, form(limb, { ...family, reliefs: [] }, f1Sites, J), (): number => 1, bellyLine(limb)).length} changes`,
+      );
       for (const made of breaks(limb, f1Sites)) {
-        const changes = formRule(f1Form, form(limb, made.family, f1Sites, J), (): number => 1, bellyLine(limb));
+        const changes = formRule(
+          f1Form,
+          form(limb, made.family, f1Sites, J),
+          (): number => 1,
+          bellyLine(limb),
+        );
         const straight: boolean = made.name.startsWith("made straight profile");
-        lines.push(`  ${limb.name} ${made.name}: ${changes.length === 0 ? (straight ? "not a break under the rule: its earlier red came from lobes near 1 mm shrinking under the absolute 1 mm gate, which the rule reads against half of f1's lobe times the ratio" : "no change (the detector misses it)") : changes.map((x): string => `${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"}`).join("; ")}`);
+        lines.push(
+          `  ${limb.name} ${made.name}: ${changes.length === 0 ? (straight ? "not a break under the rule: its earlier red came from lobes near 1 mm shrinking under the absolute 1 mm gate, which the rule reads against half of f1's lobe times the ratio" : "no change (the detector misses it)") : changes.map((x): string => `${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"}`).join("; ")}`,
+        );
       }
     }
     lines.push("");
     const totals: Record<string, number> = {};
     const worst: Record<string, { count: number; limb: string; name: string; family: Family; f1: Family } | null> = {};
     const zones: Record<string, Record<string, number>> = {};
-    for (const [label, spline] of [["smoothstep", false], ["natural cubic", true]] as [string, boolean][]) {
+    for (const [label, spline] of [
+      ["smoothstep", false],
+      ["natural cubic", true],
+    ] as [string, boolean][]) {
       totals[label] = 0;
       worst[label] = null;
       zones[label] = {};
@@ -1233,29 +1723,56 @@ namespace FamilyConicLimbLaw {
         function site(name: string): number {
           return f1Sites.find((x: ISite): boolean => x.name === name)!.station!;
         }
-        const first: number = Math.min(...f1Sites.map((x: ISite): number => x.station!));
+        const first: number = Math.min(
+          ...f1Sites.map((x: ISite): number => x.station!),
+        );
         function zoneOf(s: number): string {
-          return (!Number.isFinite(s) ? "others" : s >= limb.held && s <= first ? "held-end transition" : limb.name === "arm" && s >= site("elbow") && s <= site("forearm") ? "elbow and forearm sites" : "others");
+          return (!Number.isFinite(s)
+            ? "others"
+            : s >= limb.held && s <= first
+              ? "held-end transition"
+              : limb.name === "arm" && s >= site("elbow") && s <= site("forearm")
+                ? "elbow and forearm sites"
+                : "others");
         }
         for (const c of cases) {
           const made: Family = law(limb, c.fields, f1Sites, false, spline);
           function ratio(d: string, s: number): number {
-            return depthProfile(limb, c.fields, f1Sites, d, false, spline)(s)[0];
+            return depthProfile(limb, c.fields, f1Sites, d, false, spline)(
+              s,
+            )[0];
           }
-          const changes = formRule(f1Form, form(limb, made, f1Sites, J), ratio, bellyLine(limb));
-          const premise: number = premiseCount(limb, f1Form, f1Sites, c.fields, spline);
+          const changes = formRule(
+            f1Form,
+            form(limb, made, f1Sites, J),
+            ratio,
+            bellyLine(limb),
+          );
+          const premise: number = premiseCount(
+            limb,
+            f1Form,
+            f1Sites,
+            c.fields,
+            spline,
+          );
           if (changes.length === 0) {
-            lines.push(`  ${limb.name} | ${c.name}: form kept (premise stations ${premise})`);
+            lines.push(
+              `  ${limb.name} | ${c.name}: form kept (premise stations ${premise})`,
+            );
             continue;
           }
           totals[label] = totals[label]! + changes.length;
           if (worst[label] === null || changes.length > worst[label]!.count) worst[label] = { count: changes.length, limb: limb.name, name: c.name, family: made, f1: family };
           const madeRead = H.reader(made);
           const MJ: number[] = joints(made);
-          lines.push(`  ${limb.name} | ${c.name}: ${changes.length} changes (premise stations ${premise})`);
+          lines.push(
+            `  ${limb.name} | ${c.name}: ${changes.length} changes (premise stations ${premise})`,
+          );
           for (const x of changes) {
             let cls: string = "other";
-            const r = reaches(family.layout).find((q): boolean => q.direction === x.line);
+            const r = reaches(family.layout).find(
+              (q): boolean => q.direction === x.line,
+            );
             if (r !== undefined && Number.isFinite(x.station)) {
               const field: number = r.field;
               function f1Line(s: number): number {
@@ -1264,24 +1781,47 @@ namespace FamilyConicLimbLaw {
               function caseLine(s: number): number {
                 return Math.abs(madeRead(carry(s, J, MJ))[field]!);
               }
-              const [v, v1, v2] = [f1Line(x.station), f1Line(x.station + 0.5) - f1Line(x.station - 0.5), (f1Line(x.station + 0.5) - 2 * f1Line(x.station) + f1Line(x.station - 0.5)) / 0.25];
+              const [v, v1, v2] = [
+                f1Line(x.station),
+                f1Line(x.station + 0.5) - f1Line(x.station - 0.5),
+                (f1Line(x.station + 0.5) - 2 * f1Line(x.station) + f1Line(x.station - 0.5)) / 0.25,
+              ];
               const c2: number = (caseLine(x.station + 0.5) - 2 * caseLine(x.station) + caseLine(x.station - 0.5)) / 0.25;
-              const [p, p1, p2] = depthProfile(limb, c.fields, f1Sites, x.line, false, spline)(x.station);
-              const parts: [string, number][] = [["profile bend", p2 * v + 2 * p1 * v1], ["knot sampling", c2 - (p2 * v + 2 * p1 * v1 + p * v2)], ["scaling", (p - 1) * v2]];
+              const [p, p1, p2] = depthProfile(limb, c.fields, f1Sites, x.line, false, spline)(
+                x.station,
+              );
+              const parts: [string, number][] = [
+                ["profile bend", p2 * v + 2 * p1 * v1],
+                ["knot sampling", c2 - (p2 * v + 2 * p1 * v1 + p * v2)],
+                ["scaling", (p - 1) * v2],
+              ];
               cls = x.detail.includes("has a sign change here under the lobe scale") ? "threshold crossing" : parts.reduce((a, b): [string, number] => (Math.abs(b[1]) > Math.abs(a[1]) ? b : a))[0];
               x.detail += `; ratio ${p.toFixed(4)}; bend change ${(c2 - v2).toExponential(2)} = profile ${parts[0]![1].toExponential(2)} + knot sampling ${parts[1]![1].toExponential(2)} + scaling ${parts[2]![1].toExponential(2)}`;
             }
             const zone: string = zoneOf(x.station);
             zones[label]![`${zone} | ${cls}`] = (zones[label]![`${zone} | ${cls}`] ?? 0) + 1;
-            lines.push(`    ${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"} [${zone}] (${cls}): ${x.detail}`);
+            lines.push(
+              `    ${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"} [${zone}] (${cls}): ${x.detail}`,
+            );
           }
         }
       }
-      lines.push(`  ${label}: ${totals[label]} changes in all; by zone and class: ${Object.entries(zones[label]!).map(([k, n]): string => `${k} ${n}`).join("; ") || "none"}`, "");
+      lines.push(
+        `  ${label}: ${totals[label]} changes in all; by zone and class: ${Object.entries(zones[label]!).map(([k, n]): string => `${k} ${n}`).join("; ") || "none"}`,
+        "",
+      );
     }
-    const better: string = totals["smoothstep"]! <= totals["natural cubic"]! ? "smoothstep" : "natural cubic";
-    const keeps: string[] = Object.entries(totals).filter(([, n]): boolean => n === 0).map(([k]): string => k);
-    lines.push(keeps.length > 0 ? `the form is kept on every case by: ${keeps.join(", ")}` : `neither profile keeps the form on every case; the better, ${better}, with ${totals[better]} changes`);
+    const better: string = totals["smoothstep"]! <= totals["natural cubic"]!
+      ? "smoothstep"
+      : "natural cubic";
+    const keeps: string[] = Object.entries(totals).filter(([, n]): boolean => n === 0).map(
+      ([k]): string => k,
+    );
+    lines.push(
+      keeps.length > 0
+        ? `the form is kept on every case by: ${keeps.join(", ")}`
+        : `neither profile keeps the form on every case; the better, ${better}, with ${totals[better]} changes`,
+    );
     const w = worst[better];
     if (w !== null && w !== undefined) {
       NodeCanvasRaster.initialize();
@@ -1289,16 +1829,30 @@ namespace FamilyConicLimbLaw {
       if (clay !== null) {
         const points: N.Point[] = [];
         for (let i: number = 0; i < clay.positions.length; i += 3) points.push([clay.positions[i]!, clay.positions[i + 1]!, clay.positions[i + 2]!]);
-        const curves: N.Curve[] = [...guideCurves({ ...w.f1, reliefs: [] }, "2f6fd0", "f1"), ...guideCurves(w.family, "e01b1b", "case")];
-        lines.push(`the worst failing case of ${better}: ${w.limb} | ${w.name} (${w.count} changes); frames, its guide lines (red) over f1's (blue) on its clay:`);
+        const curves: N.Curve[] = [
+          ...guideCurves({ ...w.f1, reliefs: [] }, "2f6fd0", "f1"),
+          ...guideCurves(w.family, "e01b1b", "case"),
+        ];
+        lines.push(
+          `the worst failing case of ${better}: ${w.limb} | ${w.name} (${w.count} changes); frames, its guide lines (red) over f1's (blue) on its clay:`,
+        );
         for (const view of ["front", "left", "right"]) {
-          const file: string = nodePath.join(out, `${w.limb}.${view}.${fileName(w.name)}.png`);
-          await fs.writeFile(file, NodeCanvasRaster.render(NodeCanvasCamera.fit(view, points, 700, 1100), [clay], curves, "depth", `f1 ${w.limb} wall, limb law (${better}) | ${w.name} | red: the case's guide lines, blue: f1's | ${view}`).png);
+          const file: string = nodePath.join(
+            out,
+            `${w.limb}.${view}.${fileName(w.name)}.png`,
+          );
+          await fs.writeFile(
+            file,
+            NodeCanvasRaster.render(NodeCanvasCamera.fit(view, points, 700, 1100), [clay], curves, "depth", `f1 ${w.limb} wall, limb law (${better}) | ${w.name} | red: the case's guide lines, blue: f1's | ${view}`).png,
+          );
           lines.push(`  ${file}`);
         }
       }
     }
-    await fs.writeFile(nodePath.join(out, "profiles.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, "profiles.txt"),
+      lines.join("\n") + "\n",
+    );
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -1317,7 +1871,9 @@ namespace FamilyConicLimbLaw {
    * station of that distance (its extreme) and its sign.
    */
   function lobesOf(line: { at: number[]; profile: number[] }, kept: readonly number[]): ILobe[] {
-    const marks: number[] = kept.map((s: number): number => line.at.indexOf(s)).filter((i: number): boolean => i >= 0);
+    const marks: number[] = kept.map((s: number): number => line.at.indexOf(s)).filter(
+      (i: number): boolean => i >= 0,
+    );
     const ends: number[] = [0, ...marks, line.profile.length - 1];
     const out: ILobe[] = [];
     for (let k: number = 0; k + 1 < ends.length; ++k) {
@@ -1328,7 +1884,13 @@ namespace FamilyConicLimbLaw {
         const d: number = line.profile[i]! - (line.profile[a]! + ((line.profile[b]! - line.profile[a]!) * (i - a)) / Math.max(1, b - a));
         if (Math.abs(d) > Math.abs(most)) [most, best] = [d, i];
       }
-      out.push({ sign: Math.sign(most), from: line.at[a]!, to: line.at[b]!, extreme: line.at[best]!, depth: Math.abs(most) });
+      out.push({
+        sign: Math.sign(most),
+        from: line.at[a]!,
+        to: line.at[b]!,
+        extreme: line.at[best]!,
+        depth: Math.abs(most),
+      });
     }
     return out;
   }
@@ -1342,14 +1904,35 @@ namespace FamilyConicLimbLaw {
    * its bounds), a feature moved from its landmark. The refusals, the bellies and the order relations as `formRule` reads them.
    */
   function lobeRule(f1: IForm, got: IForm, ratio: (direction: string, s: number) => number, bellyLine: (name: string) => string): { kind: string; line: string; station: number; detail: string }[] {
-    const changes = formRule(f1, got, ratio, bellyLine).filter((x): boolean => !["sign turned", "under half", "gained"].includes(x.kind));
+    const changes = formRule(f1, got, ratio, bellyLine).filter(
+      (x): boolean => !["sign turned", "under half", "gained"].includes(x.kind),
+    );
     for (const line of Object.keys(f1.profiles!)) {
-      const A: ILobe[] = lobesOf(f1.profiles![line]!, f1.traces![line]!.kept.map((k): number => k.station));
-      const B: ILobe[] = lobesOf(got.profiles![line]!, got.traces![line]!.kept.map((k): number => k.station));
+      const A: ILobe[] = lobesOf(
+        f1.profiles![line]!,
+        f1.traces![line]!.kept.map((k): number => k.station),
+      );
+      const B: ILobe[] = lobesOf(
+        got.profiles![line]!,
+        got.traces![line]!.kept.map((k): number => k.station),
+      );
       // The alignment of least cost, by dynamic programming over the two runs.
-      const cost: number[][] = Array.from({ length: A.length + 1 }, (_: unknown, i: number): number[] => Array.from({ length: B.length + 1 }, (_x: unknown, j: number): number => (i === 0 ? j : j === 0 ? i : Infinity)));
+      const cost: number[][] = Array.from(
+        { length: A.length + 1 },
+        (_: unknown, i: number): number[] =>
+          Array.from(
+            { length: B.length + 1 },
+            (_x: unknown, j: number): number => (i === 0
+              ? j
+              : j === 0
+                ? i
+                : Infinity),
+          ),
+      );
       function match(a: ILobe, b: ILobe): number {
-        return (a.sign === b.sign ? 0.5 * Math.min(1, Math.abs(b.extreme - a.extreme) / Math.max(1, a.to - a.from)) : Infinity);
+        return (a.sign === b.sign
+          ? 0.5 * Math.min(1, Math.abs(b.extreme - a.extreme) / Math.max(1, a.to - a.from))
+          : Infinity);
       }
       for (let i: number = 1; i <= A.length; ++i)
         for (let j: number = 1; j <= B.length; ++j) cost[i]![j] = Math.min(cost[i - 1]![j]! + 1, cost[i]![j - 1]! + 1, cost[i - 1]![j - 1]! + match(A[i - 1]!, B[j - 1]!));
@@ -1378,8 +1961,20 @@ namespace FamilyConicLimbLaw {
    */
   function monotoneCubic(x: readonly number[], y: readonly number[]): (t: number) => number {
     const n: number = x.length;
-    const d: number[] = Array.from({ length: n - 1 }, (_: unknown, i: number): number => (y[i + 1]! - y[i]!) / (x[i + 1]! - x[i]!));
-    const m: number[] = Array.from({ length: n }, (_: unknown, i: number): number => (i === 0 ? d[0]! : i === n - 1 ? d[n - 2]! : d[i - 1]! * d[i]! <= 0 ? 0 : (d[i - 1]! + d[i]!) / 2));
+    const d: number[] = Array.from(
+      { length: n - 1 },
+      (_: unknown, i: number): number => (y[i + 1]! - y[i]!) / (x[i + 1]! - x[i]!),
+    );
+    const m: number[] = Array.from(
+      { length: n },
+      (_: unknown, i: number): number => (i === 0
+        ? d[0]!
+        : i === n - 1
+          ? d[n - 2]!
+          : d[i - 1]! * d[i]! <= 0
+            ? 0
+            : (d[i - 1]! + d[i]!) / 2),
+    );
     for (let i: number = 0; i < n - 1; ++i) {
       if (d[i] === 0) {
         m[i] = 0;
@@ -1412,22 +2007,43 @@ namespace FamilyConicLimbLaw {
     const family: Family = limb.family;
     const belly: IBelly = limb.bellies[0]!;
     const line = f1Form.profiles![belly.direction]!;
-    const lobes: ILobe[] = lobesOf(line, f1Form.traces![belly.direction]!.kept.map((k): number => k.station));
-    const main = f1Form.maxima![belly.name]!.reduce((a, b) => (b.prominence > a.prominence ? b : a));
-    const lobe: ILobe | undefined = lobes.find((l: ILobe): boolean => main.station >= l.from && main.station <= l.to);
+    const lobes: ILobe[] = lobesOf(
+      line,
+      f1Form.traces![belly.direction]!.kept.map((k): number => k.station),
+    );
+    const main = f1Form.maxima![belly.name]!.reduce(
+      (a, b) => (b.prominence > a.prominence ? b : a),
+    );
+    const lobe: ILobe | undefined = lobes.find(
+      (l: ILobe): boolean => main.station >= l.from && main.station <= l.to,
+    );
     if (lobe === undefined) return `no lobe of the ${belly.direction} line holds the ${belly.name}'s maximum`;
     const shift: number = 1.5 * (lobe.to - lobe.from);
     const [start, end] = [line.at[0]!, line.at.at(-1)!];
-    const target: number = lobe.extreme + shift < end - 10 ? lobe.extreme + shift : lobe.extreme - shift > start + 10 ? lobe.extreme - shift : NaN;
+    const target: number = lobe.extreme + shift < end - 10
+      ? lobe.extreme + shift
+      : lobe.extreme - shift > start + 10
+        ? lobe.extreme - shift
+        : NaN;
     if (!Number.isFinite(target)) return `the ${belly.name}'s lobe ${lobe.from}..${lobe.to} cannot move 1.5 times its width, ${shift.toFixed(1)} mm, within the line ${start}..${end}`;
-    const source = monotoneCubic([start, target, end], [start, lobe.extreme, end]);
-    const r = reaches(family.layout).find((q): boolean => q.direction === belly.direction)!;
+    const source = monotoneCubic(
+      [start, target, end],
+      [start, lobe.extreme, end],
+    );
+    const r = reaches(family.layout).find(
+      (q): boolean => q.direction === belly.direction,
+    )!;
     const read: (s: number) => number[] = H.reader(family);
-    const values: number[][] = family.values.map((f: number[]): number[] => [...f]);
+    const values: number[][] = family.values.map((f: number[]): number[] => [
+      ...f,
+    ]);
     family.knots.forEach((s: number, m: number): void => {
       if (s >= start && s <= end) values[r.field]![m] = read(source(s))[r.field]!;
     });
-    return { name: `made moved ${belly.name} (its extreme ${lobe.extreme} to ${target.toFixed(1)}, 1.5 times its lobe's width ${(lobe.to - lobe.from).toFixed(1)} mm)`, family: { ...family, reliefs: [], values } };
+    return {
+      name: `made moved ${belly.name} (its extreme ${lobe.extreme} to ${target.toFixed(1)}, 1.5 times its lobe's width ${(lobe.to - lobe.from).toFixed(1)} mm)`,
+      family: { ...family, reliefs: [], values },
+    };
   }
 
   /**
@@ -1439,35 +2055,68 @@ namespace FamilyConicLimbLaw {
    */
   async function lobeRun(): Promise<void> {
     const root: string = nodePath.resolve(process.cwd(), "..");
-    const out: string = nodePath.join(root, "test/.shots/family-conic-limb-law", "lobes-" + new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(
+      root,
+      "test/.shots/family-conic-limb-law",
+      "lobes-" + new Date().toISOString().replaceAll(":", "-"),
+    );
     await fs.mkdir(out, { recursive: true });
     const tables = await surveyTables(root);
-    const lines: string[] = ["f1 limb law: both depth profiles on every population case, read by the form rule's lobe runs (issue #3151, step 2); measurement only", ""];
+    const lines: string[] = [
+      "f1 limb law: both depth profiles on every population case, read by the form rule's lobe runs (issue #3151, step 2); measurement only",
+      "",
+    ];
     const prepared = limbs().map((limb: ILimb) => {
       const family: Family = limb.family;
       const J: number[] = joints(family);
       const f1Sites: ISite[] = sites(limb);
       const f1Form: IForm = form(limb, { ...family, reliefs: [] }, f1Sites, J);
-      return { limb, family, J, f1Sites, f1Form, cases: populationCases(limb, f1Sites, tables).cases };
+      return {
+        limb,
+        family,
+        J,
+        f1Sites,
+        f1Form,
+        cases: populationCases(limb, f1Sites, tables).cases,
+      };
     });
-    const bellyLine = (limb: ILimb) => (name: string): string => limb.bellies.find((b: IBelly): boolean => b.name === name)!.direction;
+    const bellyLine = (limb: ILimb) => (name: string): string => limb.bellies.find(
+      (b: IBelly): boolean => b.name === name,
+    )!.direction;
     lines.push("THE DETECTOR:");
     for (const { limb, family, J, f1Sites, f1Form } of prepared) {
-      lines.push(`  ${limb.name} f1's lobe runs: ${Object.entries(f1Form.profiles!).map(([d, p]): string => `${d} ${lobesOf(p, f1Form.traces![d]!.kept.map((k): number => k.station)).map((l: ILobe): string => `${l.sign > 0 ? "+" : "-"}${l.from}..${l.to}(${l.depth.toFixed(1)})`).join(" ")}`).join("; ")}`);
-      lines.push(`  ${limb.name} f1 against itself (green): ${lobeRule(f1Form, form(limb, { ...family, reliefs: [] }, f1Sites, J), (): number => 1, bellyLine(limb)).length} changes`);
+      lines.push(
+        `  ${limb.name} f1's lobe runs: ${Object.entries(f1Form.profiles!).map(([d, p]): string => `${d} ${lobesOf(p, f1Form.traces![d]!.kept.map((k): number => k.station)).map((l: ILobe): string => `${l.sign > 0 ? "+" : "-"}${l.from}..${l.to}(${l.depth.toFixed(1)})`).join(" ")}`).join("; ")}`,
+      );
+      lines.push(
+        `  ${limb.name} f1 against itself (green): ${lobeRule(f1Form, form(limb, { ...family, reliefs: [] }, f1Sites, J), (): number => 1, bellyLine(limb)).length} changes`,
+      );
       const moved = movedBelly(limb, f1Form);
-      const made: { name: string; family: Family }[] = [...breaks(limb, f1Sites), ...(typeof moved === "string" ? [] : [moved])];
+      const made: { name: string; family: Family }[] = [
+        ...breaks(limb, f1Sites),
+        ...(typeof moved === "string" ? [] : [moved]),
+      ];
       if (typeof moved === "string") lines.push(`  ${limb.name} made moved belly: not made, ${moved}`);
       for (const m of made) {
-        const changes = lobeRule(f1Form, form(limb, m.family, f1Sites, J), (): number => 1, bellyLine(limb));
+        const changes = lobeRule(
+          f1Form,
+          form(limb, m.family, f1Sites, J),
+          (): number => 1,
+          bellyLine(limb),
+        );
         const straight: boolean = m.name.startsWith("made straight profile");
-        lines.push(`  ${limb.name} ${m.name} (red): ${changes.length === 0 ? (straight ? "not a break under the rule" : "NO CHANGE: the detector misses it") : changes.map((x): string => `${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"}`).slice(0, 12).join("; ") + (changes.length > 12 ? `; and ${changes.length - 12} more` : "")}`);
+        lines.push(
+          `  ${limb.name} ${m.name} (red): ${changes.length === 0 ? (straight ? "not a break under the rule" : "NO CHANGE: the detector misses it") : changes.map((x): string => `${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"}`).slice(0, 12).join("; ") + (changes.length > 12 ? `; and ${changes.length - 12} more` : "")}`,
+        );
       }
     }
     lines.push("");
     const totals: Record<string, number> = {};
     const failing: Record<string, { limb: string; name: string; family: Family; f1: Family }[]> = {};
-    for (const [label, spline] of [["smoothstep", false], ["natural cubic", true]] as [string, boolean][]) {
+    for (const [label, spline] of [
+      ["smoothstep", false],
+      ["natural cubic", true],
+    ] as [string, boolean][]) {
       totals[label] = 0;
       failing[label] = [];
       const byClass: Record<string, number> = {};
@@ -1480,19 +2129,31 @@ namespace FamilyConicLimbLaw {
           function P(d: string): ((s: number) => [number, number, number]) {
             return depthProfile(limb, c.fields, f1Sites, d, false, spline);
           }
-          const changes = lobeRule(f1Form, form(limb, made, f1Sites, J), (d: string, s: number): number => P(d)(s)[0], bellyLine(limb));
+          const changes = lobeRule(
+            f1Form,
+            form(limb, made, f1Sites, J),
+            (d: string, s: number): number => P(d)(s)[0],
+            bellyLine(limb),
+          );
           if (changes.length === 0) {
             lines.push(`  ${limb.name} | ${c.name}: form kept`);
             continue;
           }
           totals[label] = totals[label]! + changes.length;
-          failing[label]!.push({ limb: limb.name, name: c.name, family: made, f1: family });
+          failing[label]!.push({
+            limb: limb.name,
+            name: c.name,
+            family: made,
+            f1: family,
+          });
           const madeRead = H.reader(made);
           const MJ: number[] = joints(made);
           lines.push(`  ${limb.name} | ${c.name}: ${changes.length} changes`);
           for (const x of changes) {
             let cls: string = "other";
-            const r = reaches(family.layout).find((q): boolean => q.direction === x.line);
+            const r = reaches(family.layout).find(
+              (q): boolean => q.direction === x.line,
+            );
             if (r !== undefined && Number.isFinite(x.station)) {
               const field: number = r.field;
               function f1Line(s: number): number {
@@ -1501,49 +2162,94 @@ namespace FamilyConicLimbLaw {
               function caseLine(s: number): number {
                 return Math.abs(madeRead(carry(s, J, MJ))[field]!);
               }
-              const [v, v1, v2] = [f1Line(x.station), f1Line(x.station + 0.5) - f1Line(x.station - 0.5), (f1Line(x.station + 0.5) - 2 * f1Line(x.station) + f1Line(x.station - 0.5)) / 0.25];
+              const [v, v1, v2] = [
+                f1Line(x.station),
+                f1Line(x.station + 0.5) - f1Line(x.station - 0.5),
+                (f1Line(x.station + 0.5) - 2 * f1Line(x.station) + f1Line(x.station - 0.5)) / 0.25,
+              ];
               const c2: number = (caseLine(x.station + 0.5) - 2 * caseLine(x.station) + caseLine(x.station - 0.5)) / 0.25;
               const [p, p1, p2] = P(x.line)(x.station);
-              const parts: [string, number][] = [["profile bend", p2 * v + 2 * p1 * v1], ["knot sampling", c2 - (p2 * v + 2 * p1 * v1 + p * v2)], ["scaling", (p - 1) * v2]];
+              const parts: [string, number][] = [
+                ["profile bend", p2 * v + 2 * p1 * v1],
+                ["knot sampling", c2 - (p2 * v + 2 * p1 * v1 + p * v2)],
+                ["scaling", (p - 1) * v2],
+              ];
               cls = parts.reduce((a, b): [string, number] => (Math.abs(b[1]) > Math.abs(a[1]) ? b : a))[0];
               x.detail += `; ratio ${p.toFixed(4)}; bend change ${(c2 - v2).toExponential(2)} = profile ${parts[0]![1].toExponential(2)} + knot sampling ${parts[1]![1].toExponential(2)} + scaling ${parts[2]![1].toExponential(2)}`;
             }
             // The change's cause (the supervisor's ruling on #3151, step 2): (A) the held seam's transition, between the held end and the
             // first site, which the held shoulder or hip owns (#3541); (C) a single site's change concentrating on its own stretch, between
             // its neighbouring anchors, which one person cannot identify (#3151 Method 3; a validation case for #3205); else other.
-            const anchors: number[] = [limb.held, ...f1Sites.map((y: ISite): number => y.station!)].sort((a: number, b: number): number => a - b);
-            const alone: ISite | undefined = f1Sites.find((y: ISite): boolean => c.name.startsWith(`${y.name} alone`));
-            const k: number = alone === undefined ? -1 : anchors.indexOf(alone.station!);
+            const anchors: number[] = [limb.held, ...f1Sites.map((y: ISite): number => y.station!)].sort(
+              (a: number, b: number): number => a - b,
+            );
+            const alone: ISite | undefined = f1Sites.find((y: ISite): boolean =>
+              c.name.startsWith(`${y.name} alone`),
+            );
+            const k: number = alone === undefined
+              ? -1
+              : anchors.indexOf(alone.station!);
             const cause: string =
-              Number.isFinite(x.station) && x.station >= limb.held && x.station <= anchors[1]! ? "(A)" : alone !== undefined && Number.isFinite(x.station) && x.station >= anchors[k - 1]! && x.station <= (anchors[k + 1] ?? Infinity) ? "(C)" : "other";
+              Number.isFinite(x.station) && x.station >= limb.held && x.station <= anchors[1]!
+                ? "(A)"
+                : alone !== undefined && Number.isFinite(x.station) && x.station >= anchors[k - 1]! && x.station <= (anchors[k + 1] ?? Infinity)
+                  ? "(C)"
+                  : "other";
             causes[cause] = (causes[cause] ?? 0) + 1;
             byClass[`${x.kind} | ${cls}`] = (byClass[`${x.kind} | ${cls}`] ?? 0) + 1;
-            lines.push(`    ${cause} ${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"} (${cls}): ${x.detail}`);
+            lines.push(
+              `    ${cause} ${x.kind} ${x.line}@${Number.isFinite(x.station) ? x.station : "-"} (${cls}): ${x.detail}`,
+            );
           }
         }
       }
-      lines.push(`  ${label}: ${totals[label]} changes in ${failing[label]!.length} cases; by cause: ${Object.entries(causes).map(([k, n]): string => `${k} ${n}`).join("; ") || "none"}; by kind and class: ${Object.entries(byClass).map(([k, n]): string => `${k} ${n}`).join("; ") || "none"}`, "");
+      lines.push(
+        `  ${label}: ${totals[label]} changes in ${failing[label]!.length} cases; by cause: ${Object.entries(causes).map(([k, n]): string => `${k} ${n}`).join("; ") || "none"}; by kind and class: ${Object.entries(byClass).map(([k, n]): string => `${k} ${n}`).join("; ") || "none"}`,
+        "",
+      );
     }
-    const keeps: string[] = Object.entries(totals).filter(([, n]): boolean => n === 0).map(([k]): string => k);
-    const better: string = totals["smoothstep"]! <= totals["natural cubic"]! ? "smoothstep" : "natural cubic";
-    lines.push(keeps.length > 0 ? `the form is kept on every case by: ${keeps.join(", ")}` : `neither profile keeps the form on every case; the better, ${better}, with ${totals[better]} changes in ${failing[better]!.length} cases`);
+    const keeps: string[] = Object.entries(totals).filter(([, n]): boolean => n === 0).map(
+      ([k]): string => k,
+    );
+    const better: string = totals["smoothstep"]! <= totals["natural cubic"]!
+      ? "smoothstep"
+      : "natural cubic";
+    lines.push(
+      keeps.length > 0
+        ? `the form is kept on every case by: ${keeps.join(", ")}`
+        : `neither profile keeps the form on every case; the better, ${better}, with ${totals[better]} changes in ${failing[better]!.length} cases`,
+    );
     if (failing[better]!.length > 0) {
       NodeCanvasRaster.initialize();
-      lines.push(`frames of every case ${better} fails, its guide lines (red) over f1's (blue) on its clay:`);
+      lines.push(
+        `frames of every case ${better} fails, its guide lines (red) over f1's (blue) on its clay:`,
+      );
       for (const w of failing[better]!) {
         const clay: N.Mesh | null = mesh(`${w.limb}.${w.name}`, w.family);
         if (clay === null) continue;
         const points: N.Point[] = [];
         for (let i: number = 0; i < clay.positions.length; i += 3) points.push([clay.positions[i]!, clay.positions[i + 1]!, clay.positions[i + 2]!]);
-        const curves: N.Curve[] = [...guideCurves({ ...w.f1, reliefs: [] }, "2f6fd0", "f1"), ...guideCurves(w.family, "e01b1b", "case")];
+        const curves: N.Curve[] = [
+          ...guideCurves({ ...w.f1, reliefs: [] }, "2f6fd0", "f1"),
+          ...guideCurves(w.family, "e01b1b", "case"),
+        ];
         for (const view of ["front", "left"]) {
-          const file: string = nodePath.join(out, `${w.limb}.${view}.${fileName(w.name)}.png`);
-          await fs.writeFile(file, NodeCanvasRaster.render(NodeCanvasCamera.fit(view, points, 700, 1100), [clay], curves, "depth", `f1 ${w.limb} wall, limb law (${better}) | ${w.name} | red: the case's guide lines, blue: f1's | ${view}`).png);
+          const file: string = nodePath.join(
+            out,
+            `${w.limb}.${view}.${fileName(w.name)}.png`,
+          );
+          await fs.writeFile(
+            file,
+            NodeCanvasRaster.render(NodeCanvasCamera.fit(view, points, 700, 1100), [clay], curves, "depth", `f1 ${w.limb} wall, limb law (${better}) | ${w.name} | red: the case's guide lines, blue: f1's | ${view}`).png,
+          );
           lines.push(`  ${file}`);
         }
       }
     }
-    await fs.writeFile(nodePath.join(out, "lobes.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, "lobes.txt"),
+      lines.join("\n") + "\n",
+    );
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -1553,30 +2259,66 @@ namespace FamilyConicLimbLaw {
     if (process.argv[2] === "survey") return survey();
     if (process.argv[2] === "population") return population();
     const root: string = nodePath.resolve(process.cwd(), "..");
-    const out: string = nodePath.join(root, "test/.shots/family-conic-limb-law", new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(
+      root,
+      "test/.shots/family-conic-limb-law",
+      new Date().toISOString().replaceAll(":", "-"),
+    );
     await fs.mkdir(out, { recursive: true });
     const report: Record<string, unknown> = {};
-    const lines: string[] = ["f1 limb law, provisional (issue #3151, step 2)", ""];
+    const lines: string[] = [
+      "f1 limb law, provisional (issue #3151, step 2)",
+      "",
+    ];
     NodeCanvasRaster.initialize();
     const frames: { file: string; sha256: string }[] = [];
     for (const limb of limbs()) {
       const family: Family = limb.family;
       const J: number[] = joints(family);
       const f1Sites: ISite[] = sites(limb);
-      const lengths: Record<string, number> = Object.fromEntries(limb.lengths.map((l): [string, number] => [l.segment, Math.hypot(...T.CHAIN.find((j: IAutoMovieHumanSegmentJoint): boolean => j.name === l.joint)!.offset)]));
-      lines.push(`${limb.name.toUpperCase()}: path centres at stations ${J.map(round3).join(", ")}; held before ${round3(limb.held)}; segment lengths ${Object.entries(lengths).map(([k, v]): string => k + " " + v.toFixed(2) + " mm").join(", ")}`);
-      const fieldTable = f1Sites.map((site: ISite) => ({ site: site.name, station: round3(site.station!), run: site.run, tau: round3(site.tau), depths: Object.fromEntries(Object.entries(depths(family, site)).map(([d, v]): [string, number] => [d, round3(v)])), girth: round3(girth(H.reader(family)(site.station!), family.layout)), definition: site.definition }));
+      const lengths: Record<string, number> = Object.fromEntries(
+        limb.lengths.map((l): [string, number] => [
+          l.segment,
+          Math.hypot(
+            ...T.CHAIN.find((j: IAutoMovieHumanSegmentJoint): boolean => j.name === l.joint)!.offset,
+          ),
+        ]),
+      );
+      lines.push(
+        `${limb.name.toUpperCase()}: path centres at stations ${J.map(round3).join(", ")}; held before ${round3(limb.held)}; segment lengths ${Object.entries(lengths).map(([k, v]): string => k + " " + v.toFixed(2) + " mm").join(", ")}`,
+      );
+      const fieldTable = f1Sites.map((site: ISite) => ({
+        site: site.name,
+        station: round3(site.station!),
+        run: site.run,
+        tau: round3(site.tau),
+        depths: Object.fromEntries(
+          Object.entries(depths(family, site)).map(
+            ([d, v]): [string, number] => [d, round3(v)],
+          ),
+        ),
+        girth: round3(girth(H.reader(family)(site.station!), family.layout)),
+        definition: site.definition,
+      }));
       for (const row of fieldTable) lines.push(`  site ${row.site}: station ${row.station} (run ${row.run}, tau ${row.tau}), girth ${row.girth} mm, depths ${JSON.stringify(row.depths)}`);
 
       // Round trip.
       const again: Family = law(limb, { lengths: {}, depths: {} }, f1Sites);
-      const valueDifference: number = Math.max(...family.values.map((field: number[], f: number): number => Math.max(...field.map((y: number, m: number): number => Math.abs(y - again.values[f]![m]!)))));
-      const knotShift: number = Math.max(...family.knots.map((s: number, m: number): number => Math.abs(s - again.knots[m]!)));
-      lines.push(`  round trip: largest value difference ${valueDifference.toExponential(3)}, largest knot shift ${knotShift.toExponential(3)} mm`);
+      const valueDifference: number = Math.max(
+        ...family.values.map((field: number[], f: number): number => Math.max(...field.map((y: number, m: number): number => Math.abs(y - again.values[f]![m]!)))),
+      );
+      const knotShift: number = Math.max(
+        ...family.knots.map((s: number, m: number): number => Math.abs(s - again.knots[m]!)),
+      );
+      lines.push(
+        `  round trip: largest value difference ${valueDifference.toExponential(3)}, largest knot shift ${knotShift.toExponential(3)} mm`,
+      );
 
       // The detectors on f1 (green) and on made breaks (red).
       const f1Form: IForm = form(limb, { ...family, reliefs: [] }, f1Sites, J);
-      lines.push(`  f1 (detectors green here): ${f1Form.refused.length} stations under the margin (f1's own, read as the baseline), native refusals ${f1Form.native.length}, inflections per line ${JSON.stringify(Object.fromEntries(["+u", "+v", "-u", "-v"].map((d: string): [string, number] => [d, f1Form.inflections.filter((x): boolean => x.line === d).length])))}, bellies ${JSON.stringify(f1Form.bellies)}, order ${JSON.stringify(f1Form.order)}, girths ${JSON.stringify(f1Form.girths)}`);
+      lines.push(
+        `  f1 (detectors green here): ${f1Form.refused.length} stations under the margin (f1's own, read as the baseline), native refusals ${f1Form.native.length}, inflections per line ${JSON.stringify(Object.fromEntries(["+u", "+v", "-u", "-v"].map((d: string): [string, number] => [d, f1Form.inflections.filter((x): boolean => x.line === d).length])))}, bellies ${JSON.stringify(f1Form.bellies)}, order ${JSON.stringify(f1Form.order)}, girths ${JSON.stringify(f1Form.girths)}`,
+      );
       function describe(c: ReturnType<typeof compare>): string {
         const parts: string[] = [
           ...(c.native.length > 0 ? [`native refusals ${c.native.length} (first ${c.native[0]!.slice(0, 160)})`] : []),
@@ -1601,13 +2343,25 @@ namespace FamilyConicLimbLaw {
       const shown: { stage: string; mesh: N.Mesh }[] = [];
       const f1Mesh: N.Mesh | null = mesh(limb.name + ".f1", family);
       if (f1Mesh !== null) shown.push({ stage: "f1", mesh: f1Mesh });
-      const pictured: string[] = ["every length 5th", "every length 95th", `every site -${DEPTH_STEP * 100}%`, `every site +${DEPTH_STEP * 100}%`];
+      const pictured: string[] = [
+        "every length 5th",
+        "every length 95th",
+        `every site -${DEPTH_STEP * 100}%`,
+        `every site +${DEPTH_STEP * 100}%`,
+      ];
       for (const c of cases) {
         const made: Family = law(limb, c.fields, f1Sites);
         const got: IForm = form(limb, made, f1Sites, J);
         const compared = compare(f1Form, got);
-        results.push({ case: c.name, girths: got.girths, bellyCounts: got.bellies, ...compared });
-        lines.push(`  ${c.name}: ${describe(compared)} | girths ${JSON.stringify(got.girths)}`);
+        results.push({
+          case: c.name,
+          girths: got.girths,
+          bellyCounts: got.bellies,
+          ...compared,
+        });
+        lines.push(
+          `  ${c.name}: ${describe(compared)} | girths ${JSON.stringify(got.girths)}`,
+        );
         if (pictured.includes(c.name)) {
           const m: N.Mesh | null = mesh(limb.name + "." + c.name, made);
           if (m !== null) shown.push({ stage: fileName(c.name), mesh: m });
@@ -1619,21 +2373,35 @@ namespace FamilyConicLimbLaw {
         const camera: N.Camera = NodeCanvasCamera.fit(view, points, 700, 1100);
         for (const { stage, mesh: m } of shown) {
           const file: string = `${limb.name}.${view}.${stage}.png`;
-          const png: Buffer = NodeCanvasRaster.render(camera, [m], [], "depth", `f1 ${limb.name} wall, limb law | ${stage} | ${view}`).png;
+          const png: Buffer = NodeCanvasRaster.render(
+            camera,
+            [m],
+            [],
+            "depth",
+            `f1 ${limb.name} wall, limb law | ${stage} | ${view}`,
+          ).png;
           await fs.writeFile(nodePath.join(out, file), png);
-          frames.push({ file, sha256: createHash("sha256").update(png).digest("hex") });
+          frames.push({
+            file,
+            sha256: createHash("sha256").update(png).digest("hex"),
+          });
         }
       }
       report[limb.name] = { joints: J, lengths, sites: fieldTable, roundTrip: { valueDifference, knotShift }, f1: f1Form, proofs, cases: results };
       lines.push("");
     }
     await fs.writeFile(nodePath.join(out, "law.txt"), lines.join("\n") + "\n");
-    await fs.writeFile(nodePath.join(out, "law.json"), JSON.stringify({ ...report, frames }, null, 2));
+    await fs.writeFile(
+      nodePath.join(out, "law.json"),
+      JSON.stringify({ ...report, frames }, null, 2),
+    );
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 }
 
 void FamilyConicLimbLaw.main().catch((error: unknown): void => {
-  process.stderr.write((error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n");
+  process.stderr.write(
+    (error instanceof Error ? (error.stack ?? error.message) : String(error)) + "\n",
+  );
   process.exitCode = 1;
 });

@@ -237,237 +237,6 @@ namespace FamilyConicCount {
     { family: "nostril", conic: 39, heights: 0 },
   ];
 
-  /** The part a family is counted under: the ear's and the nose's pieces together, the fingers and the toes each as one part. */
-  function partOf(name: string): string {
-    if (name.startsWith("finger.")) return "fingers";
-    if (name.startsWith("toe.")) return "toes";
-    if (["plate", "helix", "antihelix", "concha", "auricle"].includes(name)) return "ear";
-    if (name === "nostril") return "nose";
-    if (name === "axilla") return "armpit";
-    return name;
-  }
-
-  /** One relief net's row of the count. */
-  interface INet {
-    name: string;
-    rows: number;
-    columns: number;
-    heights: number;
-    /** The heights its module stores (`AutoMovieHumanConicRelief.stored`). */
-    stored: number;
-    zeros: number;
-    /** Heights of the three outer rings, which the engine's rule holds at zero. */
-    ring: number;
-    stations: { start: number; end: number };
-    phases: { start: number; end: number };
-    /** Smallest and largest height, mm. */
-    amplitude: [number, number];
-    cast: "fixed" | "turning";
-  }
-
-  /** One family's or cutter's row of the count. */
-  interface IRow {
-    part: string;
-    name: string;
-    role: "family" | "cutter";
-    mirrored: boolean;
-    anchors: number;
-    arcs: number;
-    knots: number;
-    fields: number;
-    wall: number;
-    units: Record<IAutoMovieHumanConicSection.Unit, number>;
-    centres: number;
-    halves: number;
-    /** Closed ends, and the numbers they hold (`from`, `tip`, a `centre`'s two). */
-    tips: number;
-    tipNumbers: number;
-    /** The roll's knots and values together. */
-    roll: number;
-    nets: INet[];
-  }
-
-  /** One scanned constant. */
-  interface IConstant {
-    file: string;
-    line: number;
-    name: string;
-    class: Class | "unclassified";
-    note: string;
-    /** Numeric literals of the block that are not mesh densities. */
-    numbers: number;
-    /** Numeric literals under `TESSELLATION_KEYS`. */
-    density: number;
-  }
-
-  /** The count's row of one member. */
-  function row(
-    family: IAutoMovieHumanConicLoft.IFamily,
-    role: "family" | "cutter",
-    mirrored: boolean,
-  ): IRow {
-    const units: IAutoMovieHumanConicSection.Unit[] =
-      AutoMovieHumanConicSection.units(family.layout);
-    if (units.length !== family.values.length)
-      throw new Error(
-        family.name +
-          ": " +
-          family.values.length +
-          " fields stored for a layout of " +
-          units.length,
-      );
-    const tips: IAutoMovieHumanConicLoft.ITip[] = [];
-    for (const tip of family.tips ?? []) if (tip !== null) tips.push(tip);
-    return {
-      part: partOf(family.name),
-      name: family.name,
-      role,
-      mirrored,
-      anchors: family.layout.anchors.length,
-      arcs: family.layout.mirror
-        ? family.layout.anchors.length - 1
-        : family.layout.anchors.length,
-      knots: family.knots.length,
-      fields: family.values.length,
-      wall: family.values.reduce(
-        (sum: number, field: number[]): number => sum + field.length,
-        0,
-      ),
-      units: {
-        mm: units.filter((u: string): boolean => u === "mm").length,
-        share: units.filter((u: string): boolean => u === "share").length,
-        angle: units.filter((u: string): boolean => u === "angle").length,
-      },
-      centres: family.centres.length,
-      halves: family.halves.length,
-      tips: tips.length,
-      tipNumbers: tips.reduce(
-        (sum: number, tip: IAutoMovieHumanConicLoft.ITip): number =>
-          sum + 2 + (tip.centre === undefined ? 0 : 2),
-        0,
-      ),
-      roll:
-        family.roll === undefined
-          ? 0
-          : family.roll.knots.length + family.roll.values.length,
-      nets: (family.reliefs ?? []).map((relief: IAutoMovieLoftRelief): INet => {
-        if (relief.heights.length !== relief.rows * relief.columns)
-          throw new Error(
-            relief.name +
-              ": " +
-              relief.heights.length +
-              " heights for " +
-              relief.rows +
-              " x " +
-              relief.columns,
-          );
-        if (relief.shift !== undefined)
-          throw new Error(
-            relief.name +
-              ": a station map is stored, which this count does not list",
-          );
-        return {
-          name: relief.name,
-          rows: relief.rows,
-          columns: relief.columns,
-          heights: relief.heights.length,
-          stored: AutoMovieHumanConicRelief.stored(relief),
-          zeros: relief.heights.filter((h: number): boolean => h === 0).length,
-          ring:
-            relief.rows * relief.columns -
-            Math.max(0, relief.rows - 6) * Math.max(0, relief.columns - 6),
-          stations: relief.stations,
-          phases: relief.phases,
-          amplitude: [Math.min(...relief.heights), Math.max(...relief.heights)],
-          cast: relief.turn === undefined ? "fixed" : "turning",
-        };
-      }),
-    };
-  }
-
-  /** A source's text with its comments and strings blanked, line structure kept. */
-  function bare(text: string): string {
-    return text
-      .replace(/\/\*[\s\S]*?\*\//g, (m: string): string =>
-        m.replace(/[^\n]/g, " "),
-      )
-      .replace(/\/\/[^\n]*/g, "")
-      .replace(
-        /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g,
-        (m: string): string => m.replace(/[^\n]/g, " "),
-      );
-  }
-
-  /** How many numeric literals a stretch of bare source holds. */
-  function literals(code: string): number {
-    return (
-      code.match(/(?<![\w$.])-?\d+(?:\.\d+)?(?:e[-+]?\d+)?(?![\w$])/g) ?? []
-    ).length;
-  }
-
-  /** Every `const UPPER_CASE` of a source with its initializer's numeric literals. */
-  function scan(file: string, text: string): IConstant[] {
-    const lines: string[] = bare(text).split("\n");
-    const out: IConstant[] = [];
-    for (let i: number = 0; i < lines.length; ++i) {
-      const head: RegExpMatchArray | null = lines[i]!.match(
-        /^ {0,2}(?:export )?const ([A-Z][A-Z0-9_]*)\b/,
-      );
-      if (head === null) continue;
-      const start: number = lines[i]!.indexOf(" = ");
-      if (start < 0) continue;
-      // The initializer runs to the first `;` at bracket depth zero.
-      let code: string = "";
-      let depth: number = 0;
-      let done: boolean = false;
-      for (let j: number = i; j < lines.length && !done; ++j) {
-        const piece: string = j === i ? lines[j]!.slice(start + 3) : lines[j]!;
-        for (const c of piece) {
-          if ("([{".includes(c)) ++depth;
-          else if (")]}".includes(c)) --depth;
-          else if (c === ";" && depth === 0) {
-            done = true;
-            break;
-          }
-          code += c;
-        }
-        code += "\n";
-      }
-      const keyed: RegExp = new RegExp(
-        "\\b(?:" + TESSELLATION_KEYS + "): *-?\\d+(?:\\.\\d+)?",
-        "g",
-      );
-      const density: number = (code.match(keyed) ?? []).length;
-      const numbers: number = literals(code.replace(keyed, ""));
-      if (numbers + density === 0) continue;
-      const known: [Class, string] | undefined = CONSTANTS[head[1]!];
-      out.push({
-        file,
-        line: i + 1,
-        name: head[1]!,
-        class: known?.[0] ?? "unclassified",
-        note: known?.[1] ?? "not named in the tool's list",
-        numbers,
-        density,
-      });
-    }
-    return out;
-  }
-
-  /** Every number in a value, and how many of them are neither 0 nor 1 nor -1. */
-  function numbers(value: unknown): [number, number] {
-    if (typeof value === "number")
-      return [1, value === 0 || Math.abs(value) === 1 ? 0 : 1];
-    if (value === null || typeof value !== "object") return [0, 0];
-    return Object.values(value as object).reduce(
-      (sum: [number, number], x: unknown): [number, number] => {
-        const [a, b]: [number, number] = numbers(x);
-        return [sum[0] + a, sum[1] + b];
-      },
-      [0, 0],
-    );
-  }
-
   /** Count the figure and write the two files. */
   export async function main(): Promise<void> {
     const root: string = nodePath.resolve(process.cwd(), "..");
@@ -575,13 +344,22 @@ namespace FamilyConicCount {
       return of.flatMap((r: IRow): INet[] => r.nets);
     }
     function heights(of: IRow[] = rows): number {
-      return nets(of).reduce((total: number, n: INet): number => total + n.heights, 0);
+      return nets(of).reduce(
+        (total: number, n: INet): number => total + n.heights,
+        0,
+      );
     }
     function stored(of: IRow[] = rows): number {
-      return nets(of).reduce((total: number, n: INet): number => total + n.stored, 0);
+      return nets(of).reduce(
+        (total: number, n: INet): number => total + n.stored,
+        0,
+      );
     }
     function zeros(of: IRow[] = rows): number {
-      return nets(of).reduce((total: number, n: INet): number => total + n.zeros, 0);
+      return nets(of).reduce(
+        (total: number, n: INet): number => total + n.zeros,
+        0,
+      );
     }
     const families: IRow[] = rows.filter(
       (r: IRow): boolean => r.role === "family",
@@ -1044,7 +822,10 @@ namespace FamilyConicCount {
       new Date().toISOString().replace(/[:.]/g, "-"),
     );
     await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(nodePath.join(out, "count.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(
+      nodePath.join(out, "count.txt"),
+      lines.join("\n") + "\n",
+    );
     await fs.writeFile(
       nodePath.join(out, "count.json"),
       JSON.stringify(
@@ -1062,6 +843,237 @@ namespace FamilyConicCount {
       ) + "\n",
     );
     process.stdout.write(lines.slice(0, 40).join("\n") + "\nout " + out + "\n");
+  }
+
+  /** The part a family is counted under: the ear's and the nose's pieces together, the fingers and the toes each as one part. */
+  function partOf(name: string): string {
+    if (name.startsWith("finger.")) return "fingers";
+    if (name.startsWith("toe.")) return "toes";
+    if (["plate", "helix", "antihelix", "concha", "auricle"].includes(name)) return "ear";
+    if (name === "nostril") return "nose";
+    if (name === "axilla") return "armpit";
+    return name;
+  }
+
+  /** One relief net's row of the count. */
+  interface INet {
+    name: string;
+    rows: number;
+    columns: number;
+    heights: number;
+    /** The heights its module stores (`AutoMovieHumanConicRelief.stored`). */
+    stored: number;
+    zeros: number;
+    /** Heights of the three outer rings, which the engine's rule holds at zero. */
+    ring: number;
+    stations: { start: number; end: number };
+    phases: { start: number; end: number };
+    /** Smallest and largest height, mm. */
+    amplitude: [number, number];
+    cast: "fixed" | "turning";
+  }
+
+  /** One family's or cutter's row of the count. */
+  interface IRow {
+    part: string;
+    name: string;
+    role: "family" | "cutter";
+    mirrored: boolean;
+    anchors: number;
+    arcs: number;
+    knots: number;
+    fields: number;
+    wall: number;
+    units: Record<IAutoMovieHumanConicSection.Unit, number>;
+    centres: number;
+    halves: number;
+    /** Closed ends, and the numbers they hold (`from`, `tip`, a `centre`'s two). */
+    tips: number;
+    tipNumbers: number;
+    /** The roll's knots and values together. */
+    roll: number;
+    nets: INet[];
+  }
+
+  /** One scanned constant. */
+  interface IConstant {
+    file: string;
+    line: number;
+    name: string;
+    class: Class | "unclassified";
+    note: string;
+    /** Numeric literals of the block that are not mesh densities. */
+    numbers: number;
+    /** Numeric literals under `TESSELLATION_KEYS`. */
+    density: number;
+  }
+
+  /** The count's row of one member. */
+  function row(
+    family: IAutoMovieHumanConicLoft.IFamily,
+    role: "family" | "cutter",
+    mirrored: boolean,
+  ): IRow {
+    const units: IAutoMovieHumanConicSection.Unit[] =
+      AutoMovieHumanConicSection.units(family.layout);
+    if (units.length !== family.values.length)
+      throw new Error(
+        family.name +
+          ": " +
+          family.values.length +
+          " fields stored for a layout of " +
+          units.length,
+      );
+    const tips: IAutoMovieHumanConicLoft.ITip[] = [];
+    for (const tip of family.tips ?? []) if (tip !== null) tips.push(tip);
+    return {
+      part: partOf(family.name),
+      name: family.name,
+      role,
+      mirrored,
+      anchors: family.layout.anchors.length,
+      arcs: family.layout.mirror
+        ? family.layout.anchors.length - 1
+        : family.layout.anchors.length,
+      knots: family.knots.length,
+      fields: family.values.length,
+      wall: family.values.reduce(
+        (sum: number, field: number[]): number => sum + field.length,
+        0,
+      ),
+      units: {
+        mm: units.filter((u: string): boolean => u === "mm").length,
+        share: units.filter((u: string): boolean => u === "share").length,
+        angle: units.filter((u: string): boolean => u === "angle").length,
+      },
+      centres: family.centres.length,
+      halves: family.halves.length,
+      tips: tips.length,
+      tipNumbers: tips.reduce(
+        (sum: number, tip: IAutoMovieHumanConicLoft.ITip): number =>
+          sum + 2 + (tip.centre === undefined ? 0 : 2),
+        0,
+      ),
+      roll:
+        family.roll === undefined
+          ? 0
+          : family.roll.knots.length + family.roll.values.length,
+      nets: (family.reliefs ?? []).map((relief: IAutoMovieLoftRelief): INet => {
+        if (relief.heights.length !== relief.rows * relief.columns)
+          throw new Error(
+            relief.name +
+              ": " +
+              relief.heights.length +
+              " heights for " +
+              relief.rows +
+              " x " +
+              relief.columns,
+          );
+        if (relief.shift !== undefined)
+          throw new Error(
+            relief.name +
+              ": a station map is stored, which this count does not list",
+          );
+        return {
+          name: relief.name,
+          rows: relief.rows,
+          columns: relief.columns,
+          heights: relief.heights.length,
+          stored: AutoMovieHumanConicRelief.stored(relief),
+          zeros: relief.heights.filter((h: number): boolean => h === 0).length,
+          ring:
+            relief.rows * relief.columns -
+            Math.max(0, relief.rows - 6) * Math.max(0, relief.columns - 6),
+          stations: relief.stations,
+          phases: relief.phases,
+          amplitude: [Math.min(...relief.heights), Math.max(...relief.heights)],
+          cast: relief.turn === undefined ? "fixed" : "turning",
+        };
+      }),
+    };
+  }
+
+  /** A source's text with its comments and strings blanked, line structure kept. */
+  function bare(text: string): string {
+    return text
+      .replace(/\/\*[\s\S]*?\*\//g, (m: string): string =>
+        m.replace(/[^\n]/g, " "),
+      )
+      .replace(/\/\/[^\n]*/g, "")
+      .replace(
+        /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g,
+        (m: string): string => m.replace(/[^\n]/g, " "),
+      );
+  }
+
+  /** How many numeric literals a stretch of bare source holds. */
+  function literals(code: string): number {
+    return (
+      code.match(/(?<![\w$.])-?\d+(?:\.\d+)?(?:e[-+]?\d+)?(?![\w$])/g) ?? []
+    ).length;
+  }
+
+  /** Every `const UPPER_CASE` of a source with its initializer's numeric literals. */
+  function scan(file: string, text: string): IConstant[] {
+    const lines: string[] = bare(text).split("\n");
+    const out: IConstant[] = [];
+    for (let i: number = 0; i < lines.length; ++i) {
+      const head: RegExpMatchArray | null = lines[i]!.match(
+        /^ {0,2}(?:export )?const ([A-Z][A-Z0-9_]*)\b/,
+      );
+      if (head === null) continue;
+      const start: number = lines[i]!.indexOf(" = ");
+      if (start < 0) continue;
+      // The initializer runs to the first `;` at bracket depth zero.
+      let code: string = "";
+      let depth: number = 0;
+      let done: boolean = false;
+      for (let j: number = i; j < lines.length && !done; ++j) {
+        const piece: string = j === i ? lines[j]!.slice(start + 3) : lines[j]!;
+        for (const c of piece) {
+          if ("([{".includes(c)) ++depth;
+          else if (")]}".includes(c)) --depth;
+          else if (c === ";" && depth === 0) {
+            done = true;
+            break;
+          }
+          code += c;
+        }
+        code += "\n";
+      }
+      const keyed: RegExp = new RegExp(
+        "\\b(?:" + TESSELLATION_KEYS + "): *-?\\d+(?:\\.\\d+)?",
+        "g",
+      );
+      const density: number = (code.match(keyed) ?? []).length;
+      const numbers: number = literals(code.replace(keyed, ""));
+      if (numbers + density === 0) continue;
+      const known: [Class, string] | undefined = CONSTANTS[head[1]!];
+      out.push({
+        file,
+        line: i + 1,
+        name: head[1]!,
+        class: known?.[0] ?? "unclassified",
+        note: known?.[1] ?? "not named in the tool's list",
+        numbers,
+        density,
+      });
+    }
+    return out;
+  }
+
+  /** Every number in a value, and how many of them are neither 0 nor 1 nor -1. */
+  function numbers(value: unknown): [number, number] {
+    if (typeof value === "number")
+      return [1, value === 0 || Math.abs(value) === 1 ? 0 : 1];
+    if (value === null || typeof value !== "object") return [0, 0];
+    return Object.values(value as object).reduce(
+      (sum: [number, number], x: unknown): [number, number] => {
+        const [a, b]: [number, number] = numbers(x);
+        return [sum[0] + a, sum[1] + b];
+      },
+      [0, 0],
+    );
   }
 }
 void FamilyConicCount.main().catch((error: unknown): void => {

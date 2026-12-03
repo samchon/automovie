@@ -42,7 +42,10 @@ export function test_motions_posture_arm_penalty_reuse(): void {
     [0, 2, 0, 2],
     [1.5, 2, 0.8, 2],
   ] as const) {
-    const x: Float64Array | undefined = solve([{ l: -bound, u: bound }], penalty);
+    const x: Float64Array | undefined = solve(
+      [{ l: -bound, u: bound }],
+      penalty,
+    );
     assert.ok(x !== undefined);
     assert.ok(nclose(x[0]!, expected, 1e-7));
     assert.ok(

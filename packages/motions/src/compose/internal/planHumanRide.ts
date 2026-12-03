@@ -21,11 +21,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { prepareHumanFrameScope } from "../../authoring/internal/prepareHumanFrameScope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanFrameScope } from "../../authoring/internal/prepareHumanFrameScope";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
@@ -211,8 +212,8 @@ function prepareRideFrame(
     // A carrier at rest has an infinite period: nothing to average over.
     if (period === Infinity) return site(t);
     return mean(
-      ratios.map(
-        (ratio: number): IAutoMovieRigidTransform => site(t + period * ratio),
+      ratios.map((ratio: number): IAutoMovieRigidTransform =>
+        site(t + period * ratio),
       ),
     );
   };

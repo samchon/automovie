@@ -1,10 +1,10 @@
 import {
   AutoMovieEngineIllinois,
   AutoMovieEngineLoftViewRead,
+  AutoMovieEngineSolidVector,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewSection,
   AutoMovieEngineViewSectionConic,
-  AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,

@@ -1,4 +1,3 @@
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineDefaultJointAxes,
   AutoMovieEngineHingedArmSwivel,
@@ -35,18 +34,19 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { readHumanArmObstacleBones } from "../../posture/internal/readHumanArmObstacleBones";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
-import { prepareHumanBendBound } from "./prepareHumanBendBound";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
+import { readHumanArmObstacleBones } from "../../posture/internal/readHumanArmObstacleBones";
+import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
-import { prepareHumanBendStrain } from "./prepareHumanBendStrain";
-import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
+import { prepareHumanBendBound } from "./prepareHumanBendBound";
+import { prepareHumanBendStrain } from "./prepareHumanBendStrain";
 import { prepareHumanBendStrainLeast } from "./prepareHumanBendStrainLeast";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 
 /*
  * The best elbow place of a prepared arm chain for a wrist's place under a

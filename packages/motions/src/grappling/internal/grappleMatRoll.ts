@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
+
 import { floorEntry } from "../../compose/floor/floorEntry";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
+import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 
 /*
  * Continue a grounded shoulder exchange into a mat roll as soon as the

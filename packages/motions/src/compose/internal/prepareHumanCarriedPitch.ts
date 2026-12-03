@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCouplingPoseRegion";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
  * A borne body pitched forward over its supports. The key's rigid registration
@@ -67,59 +67,63 @@ export function prepareHumanCarriedPitch(
     borne.massModel,
   );
   return (read: IHumanCarriedCouplingFitRead): IHumanCarriedCouplingFitRead => {
-  const chest: IAutoMovieResolvedBone | undefined =
+    const chest: IAutoMovieResolvedBone | undefined =
     read.theirs[AutoMovieEngineBoneIndex.chest];
-  if (chest === undefined) return read;
+    if (chest === undefined) return read;
 
   // The bearer's forward and left across the floor.
-  const yaw: number = (humanFrameHeading(chest.worldRotation) * Math.PI) / 180;
-  const forward: IAutoMovieVector3 = {
-    x: Math.sin(yaw),
-    y: 0,
-    z: Math.cos(yaw),
-  };
-  const left: IAutoMovieVector3 = { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
+    const yaw: number = (humanFrameHeading(chest.worldRotation) * Math.PI) / 180;
+    const forward: IAutoMovieVector3 = {
+      x: Math.sin(yaw),
+      y: 0,
+      z: Math.cos(yaw),
+    };
+    const left: IAutoMovieVector3 = {
+      x: Math.cos(yaw),
+      y: 0,
+      z: -Math.sin(yaw),
+    };
 
   // The supports where the fit places them, and the borne centre of mass.
-  const supports: IAutoMovieVector3[] = placers.map(
+    const supports: IAutoMovieVector3[] = placers.map(
     (placer: ReturnType<typeof prepareHumanCarriedCouplingPoseRegion>): IAutoMovieVector3 =>
       read.fit.place(placer(read.mine)),
   );
-  const centre: IAutoMovieVector3 = read.fit.place(massCentre(read.mine));
-  const rearmost: IAutoMovieVector3 = supports.reduce(
+    const centre: IAutoMovieVector3 = read.fit.place(massCentre(read.mine));
+    const rearmost: IAutoMovieVector3 = supports.reduce(
     (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieEngineVector3.dot(b, forward) <
       AutoMovieEngineVector3.dot(a, forward)
         ? b
         : a,
   );
-  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    centre,
-    rearmost,
-  );
-  const out: number = AutoMovieEngineVector3.dot(lever, forward);
-  if (out >= 0 || lever.y <= 0) return read;
+    const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      centre,
+      rearmost,
+    );
+    const out: number = AutoMovieEngineVector3.dot(lever, forward);
+    if (out >= 0 || lever.y <= 0) return read;
 
   // Pitch forward about the rearmost support, about the bearer's left: the
   // turn that carries up toward forward until the centre's reach is nil.
-  const degrees: number = (Math.atan2(-out, lever.y) * 180) / Math.PI;
-  const turn: IAutoMovieQuaternion =
+    const degrees: number = (Math.atan2(-out, lever.y) * 180) / Math.PI;
+    const turn: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(left)(degrees);
-  const { place }: IHumanCarriedCouplingFitRead["fit"] = read.fit;
-  return {
-    ...read,
-    fit: {
-      ...read.fit,
-      turn: AutoMovieEngineQuaternion.multiply(turn, read.fit.turn),
-      place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
-          rearmost,
-          AutoMovieEngineQuaternion.rotateVector(
-            turn,
-            AutoMovieEngineVector3.subtract(place(point), rearmost),
+    const { place }: IHumanCarriedCouplingFitRead["fit"] = read.fit;
+    return {
+      ...read,
+      fit: {
+        ...read.fit,
+        turn: AutoMovieEngineQuaternion.multiply(turn, read.fit.turn),
+        place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(
+            rearmost,
+            AutoMovieEngineQuaternion.rotateVector(
+              turn,
+              AutoMovieEngineVector3.subtract(place(point), rearmost),
+            ),
           ),
-        ),
-    },
-  };
+      },
+    };
   };
 }

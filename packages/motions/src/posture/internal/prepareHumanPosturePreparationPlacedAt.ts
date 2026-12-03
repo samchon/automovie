@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+} from "@automovie/interface";
+
+import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
+import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationSource";
 import { humanPostureHeading } from "./humanPostureHeading";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import type { IHumanPosturePreparationSource } from "./IHumanPosturePreparationSource";
-import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 
 /*
  * A posture placed from a source, and its solve: the source's solve with the

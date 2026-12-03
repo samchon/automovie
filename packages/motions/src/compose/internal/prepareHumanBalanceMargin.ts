@@ -1,8 +1,11 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
 
-import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
+import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
 
 /*
  * The static margin of stability of a posture: the horizontal distance from

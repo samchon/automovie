@@ -21,9 +21,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** Rounding of a pivot, metres or degrees. */
-const ROUNDING: number = 1e-9;
-
 /**
  * A rise holds the toes' joints fixed, raises the root and plants both legs.
  *
@@ -121,3 +118,6 @@ export async function test_motions_compose_human_rise(): Promise<void> {
     );
   }
 }
+
+/** Rounding of a pivot, metres or degrees. */
+const ROUNDING: number = 1e-9;

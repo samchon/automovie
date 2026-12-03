@@ -1,5 +1,10 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieBinary64Dyadic, IAutoMovieMotionHumanPreparedPosture, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBinary64Dyadic,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { HUMAN_BEARING_TRANSLATION_ZERO as ZERO } from "./HUMAN_BEARING_TRANSLATION_ZERO";
 
 /** Compare two placed root translations throughout the same film window. */

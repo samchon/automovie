@@ -13,9 +13,6 @@ import {
 import { applySampledObjectMotion } from "../../../../../packages/render/src/scene/internal/applySampledObjectMotion";
 import { nclose, vclose } from "../../internal/predicates";
 
-/** Assignments and comparisons here use exactly representable binary fractions. */
-const CHANNEL_TOLERANCE: number = 0;
-
 /**
  * Apply already sampled channels in parent-local transform and morph index
  * order.
@@ -119,6 +116,9 @@ export function test_render_scene_apply_sampled_object_motion(): void {
       nclose(pointWeights[2]!, 0.75, CHANNEL_TOLERANCE),
   );
 }
+
+/** Assignments and comparisons here use exactly representable binary fractions. */
+const CHANNEL_TOLERANCE: number = 0;
 
 /** One point with the requested number of relative shape positions. */
 function morphGeometry(count: number): BufferGeometry {

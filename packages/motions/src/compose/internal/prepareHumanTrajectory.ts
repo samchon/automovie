@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanTrajectory,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTrajectory,
 } from "@automovie/interface";
 
 import { prepareHumanTrajectorySolver } from "./prepareHumanTrajectorySolver";

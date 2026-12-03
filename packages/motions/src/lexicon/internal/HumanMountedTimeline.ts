@@ -1,10 +1,10 @@
-import { HumanMountedMembers } from "./HumanMountedMembers";
-
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanMounted,
 } from "@automovie/interface";
+
+import { HumanMountedMembers } from "./HumanMountedMembers";
 
 /*
  * The clock of a mounted performance.

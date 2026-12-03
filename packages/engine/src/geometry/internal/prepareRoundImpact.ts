@@ -430,7 +430,11 @@ function prepareRoundShape(
       "Supply a finite nonnegative half-length.",
     );
 
-  const halfAxis: Vector = [Exact.zero, Exact.from(shape.halfLength), Exact.zero];
+  const halfAxis: Vector = [
+    Exact.zero,
+    Exact.from(shape.halfLength),
+    Exact.zero,
+  ];
   const tip: Vector | undefined = center(shape.transform, halfAxis);
   if (tip === undefined)
     return refuse(
@@ -644,7 +648,10 @@ function prepareHermiteCenter(
     });
   }
   function at(t: number): Vector {
-    const index: number = Math.min(cells.length - 1, firstEndingAfter(cells, t));
+    const index: number = Math.min(
+      cells.length - 1,
+      firstEndingAfter(cells, t),
+    );
     const cell: IHermiteCell = cells[index]!;
     return evaluateCubic(cell.coefficients, cellFraction(cell, Exact.from(t)));
   }

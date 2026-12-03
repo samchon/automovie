@@ -12,5 +12,7 @@ export function HumanMountPushSquare(
     v,
     AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(axis, v)),
   );
-  return AutoMovieEngineVector3.length(across) < 1e-9 ? null : AutoMovieEngineVector3.normalize(across);
+  return AutoMovieEngineVector3.length(across) < 1e-9
+    ? null
+    : AutoMovieEngineVector3.normalize(across);
 }

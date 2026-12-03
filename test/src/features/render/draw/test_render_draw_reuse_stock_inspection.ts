@@ -97,7 +97,10 @@ export async function test_render_draw_reuse_stock_inspection(): Promise<void> {
   const request: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(
     (): undefined => undefined,
   );
-  const selected: IAutoMovieInspectionRequest = { ...request, parts: ["actor"] };
+  const selected: IAutoMovieInspectionRequest = {
+    ...request,
+    parts: ["actor"],
+  };
   const track = {
     fps: 4,
     lines: [
@@ -153,7 +156,10 @@ export async function test_render_draw_reuse_stock_inspection(): Promise<void> {
     await draw(0.5, request, "delivery");
     assert.equal(audits.length, 7);
 
-    assert.equal((await draw(0.5, selected, "delivery", true)).packet, undefined);
+    assert.equal(
+      (await draw(0.5, selected, "delivery", true)).packet,
+      undefined,
+    );
     await draw(0.5, request, "delivery");
     inspection.clear();
     placement.speak({ fps: 4, lines: [] });
@@ -261,6 +267,11 @@ export async function test_render_draw_reuse_stock_inspection(): Promise<void> {
       });
     pictures.push(seconds);
     sample.complete();
-    return { handle, packet, camera: resolved.camera, mouths: placement.mouths() };
+    return {
+      handle,
+      packet,
+      camera: resolved.camera,
+      mouths: placement.mouths(),
+    };
   }
 }

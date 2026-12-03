@@ -96,26 +96,24 @@ export function prepareSoftBodySkinTargets(
   ) => prepareSoftBodySkinTargets.IResult) => {
     const bound = particles.map(({ at, weights }) => ({
       at,
-      blend: weights.map(({ at, bone, weight }): IWeight => ({
-        bone,
-        weight,
-        offset: {
-          x: offsets[at]!,
-          y: offsets[at + 1]!,
-          z: offsets[at + 2]!,
-        },
-      })),
+      blend: weights.map(
+        ({ at, bone, weight }): IWeight => ({
+          bone,
+          weight,
+          offset: {
+            x: offsets[at]!,
+            y: offsets[at + 1]!,
+            z: offsets[at + 2]!,
+          },
+        }),
+      ),
     }));
     const components = bound.length * 3;
     return (
       bones: IAutoMovieResolvedBones,
     ): prepareSoftBodySkinTargets.IResult => {
-      const target: Float64Array<ArrayBuffer> = new Float64Array(
-        components,
-      );
-      const normal: Float64Array<ArrayBuffer> = new Float64Array(
-        target.length,
-      );
+      const target: Float64Array<ArrayBuffer> = new Float64Array(components);
+      const normal: Float64Array<ArrayBuffer> = new Float64Array(target.length);
       for (const { at, blend } of bound) {
         let x: number = 0;
         let y: number = 0;

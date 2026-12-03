@@ -100,5 +100,4 @@ export function prepareHumanGoalLimb(
  * The limb's goal at a key.
  */
 interface IGoal
-  extends IPreparedLimbGoal,
-    Pick<IHumanGoalKey, "type" | "time"> {}
+  extends IPreparedLimbGoal, Pick<IHumanGoalKey, "type" | "time"> {}

@@ -1,6 +1,7 @@
-import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import { prepareHumanPosturePreparationTryRigid } from "./prepareHumanPosturePreparationTryRigid";
 
 /*

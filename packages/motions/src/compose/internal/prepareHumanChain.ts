@@ -14,8 +14,8 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import type { IHumanChainPrepared } from "./IHumanChainPrepared";
 import { HUMAN_CHAIN_LIMB_BONES } from "./HUMAN_CHAIN_LIMB_BONES";
+import type { IHumanChainPrepared } from "./IHumanChainPrepared";
 import { prepareHumanChainAxesOf } from "./prepareHumanChainAxesOf";
 
 /*

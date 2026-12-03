@@ -147,28 +147,28 @@ export async function SurfaceQualitySeams(): Promise<void> {
       for (const q of phases)
         for (const candidate of [false, true]) {
           const aa: readonly IAutoMovieRegisteredPlanarCurvePiece[] = candidate
-              ? a.pieces
-              : a.source.pieces,
+            ? a.pieces
+            : a.source.pieces,
             bb: readonly IAutoMovieRegisteredPlanarCurvePiece[] = candidate
               ? b.pieces
               : b.source.pieces;
           const al: Readonly<AutoMovieVector2Tuple> = jet(
-              aa,
-              a.period,
-              q,
-              -1,
-              1,
-            ),
+            aa,
+            a.period,
+            q,
+            -1,
+            1,
+          ),
             ar: Readonly<AutoMovieVector2Tuple> = jet(aa, a.period, q, 1, 1),
             bl: Readonly<AutoMovieVector2Tuple> = jet(bb, b.period, q, -1, 1),
             br: Readonly<AutoMovieVector2Tuple> = jet(bb, b.period, q, 1, 1);
           const ap: Readonly<AutoMovieVector2Tuple> = jet(
-              aa,
-              a.period,
-              q,
-              1,
-              0,
-            ),
+            aa,
+            a.period,
+            q,
+            1,
+            0,
+          ),
             bp: Readonly<AutoMovieVector2Tuple> = jet(bb, b.period, q, 1, 0);
           const ds: N.Point = [(bp[0] - ap[0]) / h, 1, (bp[1] - ap[1]) / h];
           const angleA: number = D.angle([al[0], 0, al[1]], [ar[0], 0, ar[1]]),

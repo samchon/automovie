@@ -25,14 +25,14 @@ import type {
 import { HumanArmClearance } from "./HumanArmClearance";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
-import { humanLimbChain } from "./humanLimbChain";
 import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
 import { clearHumanLimbGoalExternal } from "./clearHumanLimbGoalExternal";
+import { humanLimbChain } from "./humanLimbChain";
+import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
+import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
+import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { preparePoseBones } from "./preparePoseBones";
-import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
-import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
 
 /*
  * The fit of a limb's own chain in the pose and frame given, with no mirror
@@ -86,9 +86,13 @@ export function prepareSolveHumanLimbChain(
   const fit = prepareHumanLimbFit(body, chain);
   const pass = preparePass(policy);
   const contact = prepareFitHumanLimbContact(side, !arm);
-  const aloneObstacles = arm ? HumanArmClearance.prepareObstacles(body, []) : undefined;
+  const aloneObstacles = arm
+    ? HumanArmClearance.prepareObstacles(body, [])
+    : undefined;
   const besideObstacles = arm
-    ? HumanArmClearance.prepareObstacles(body, [side === "left" ? "right" : "left"])
+    ? HumanArmClearance.prepareObstacles(body, [
+        side === "left" ? "right" : "left",
+      ])
     : undefined;
   return (
     pose: IAutoMoviePose,
@@ -101,7 +105,9 @@ export function prepareSolveHumanLimbChain(
     const hasOther: boolean =
       arm && placed.some((other: AutoMovieHumanSide): boolean => other !== side);
     const kept: typeof alone = hasOther ? beside : alone;
-    const names: ReadonlySet<AutoMovieHumanoidBone> = hasOther ? besideNames : aloneNames;
+    const names: ReadonlySet<AutoMovieHumanoidBone> = hasOther
+      ? besideNames
+      : aloneNames;
     const on: AutoMovieHumanoidBone | undefined = attached.on;
     const authored: IAutoMovieResolvedBones =
       on === undefined || names.has(on)
@@ -144,7 +150,9 @@ export function prepareSolveHumanLimbChain(
           ? undefined
           : (): IAutoMoviePreparedChainPlant | null => plant(pose, authored),
       );
-    const solve = AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(fitter);
+    const solve = AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(
+      fitter,
+    );
     const continuation = policy === "continuous"
       ? AutoMovieEngineMotionKinematics.prepareSolveContinuedChainFit(fitter)
       : undefined;
@@ -203,9 +211,7 @@ function preparePlant(
     authored: IAutoMovieResolvedBones,
   ): IAutoMoviePreparedChainPlant | null => {
     const parent: IAutoMovieResolvedBone | undefined = authored[index];
-    return parent === undefined
-      ? null
-      : place(parent);
+    return parent === undefined ? null : place(parent);
   };
 }
 
@@ -220,11 +226,9 @@ function preparePlant(
 function preparePass(policy: HumanLimbFitPolicy): Pass {
   if (policy === "continuous")
     return (solve, continuation, point, near, continued): IAutoMovieSeededChainFit => {
-      const from: IAutoMovieSwivelNear | undefined = continued ?? near;
-      return from === undefined
-        ? solve(point)
-        : continuation!(point, from);
-    };
+    const from: IAutoMovieSwivelNear | undefined = continued ?? near;
+    return from === undefined ? solve(point) : continuation!(point, from);
+  };
   return (
     solve,
     _continuation,

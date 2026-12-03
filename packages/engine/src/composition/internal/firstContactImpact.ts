@@ -27,8 +27,12 @@ export namespace firstContactImpact {
       return {
         id: body.id,
         distance: stopped.distance.bind(stopped),
-        axis: "axis" in stopped ? stopped.axis?.bind(stopped) : body.axis?.bind(body),
-        speed: "speed" in stopped ? stopped.speed?.bind(stopped) : body.speed?.bind(body),
+        axis: "axis" in stopped
+          ? stopped.axis?.bind(stopped)
+          : body.axis?.bind(body),
+        speed: "speed" in stopped
+          ? stopped.speed?.bind(stopped)
+          : body.speed?.bind(body),
         departure: "departure" in stopped
           ? stopped.departure?.bind(stopped)
           : body.departure?.bind(body),
@@ -153,7 +157,9 @@ export namespace firstContactImpact {
   ): IScanReader {
     const live: number = weapon.start ?? -Infinity;
     const gone: number = weapon.end ?? Infinity;
-    const sample: prepareSampleContactWeapon.IContactWeaponReader = prepareSampleContactWeapon(weapon);
+    const sample: prepareSampleContactWeapon.IContactWeaponReader = prepareSampleContactWeapon(
+      weapon,
+    );
     return (
       bodies: readonly IAutoMovieResolveContactEvents.IBody[],
       stops: IAutoMovieResolveContactEvents.IStops,
@@ -188,11 +194,16 @@ export namespace firstContactImpact {
           advance: (state) => ({ state, hit: undefined }),
         };
       const others: readonly IOther[] = bodies.flatMap(
-        (body, place): IOther[] => body.id === weapon.owner ? [] : [{
-          body,
-          place,
-          distance: prepareDistance(weapon, body),
-        }],
+        (body, place): IOther[] =>
+          body.id === weapon.owner
+            ? []
+            : [
+                {
+                  body,
+                  place,
+                  distance: prepareDistance(weapon, body),
+                },
+              ],
       );
 
       // The bounds each side closes at on this search's grid: every body's that
@@ -207,7 +218,9 @@ export namespace firstContactImpact {
         | undefined
       )[] = others.map(
         ({ body }: IOther): IAutoMovieResolveContactEvents.Speed | undefined =>
-          until <= start || weapon.speed === undefined ? undefined : body.speed?.(grid, stops),
+          until <= start || weapon.speed === undefined
+            ? undefined
+            : body.speed?.(grid, stops),
       );
       const moving: IAutoMovieResolveContactEvents.Speed | undefined =
         bounds.some(
@@ -414,8 +427,7 @@ export namespace firstContactImpact {
       }
       return {
         start: (): IScanStep => {
-          if (first !== 1)
-            return { state: opening, hit: undefined };
+          if (first !== 1) return { state: opening, hit: undefined };
           const read: IScanGapResult = gap(opening, start, true);
           const state: IScanState = {
             ...opening,
@@ -519,6 +531,74 @@ export namespace firstContactImpact {
   }
 
   /*
+   * Prepare one weapon's first new contact on the resolver's scan grid, horizon and
+   * live window: the first grid step whose signed gap is not positive brackets
+   * the crossing with the clear sample before it, and the crossing is found in
+   * that bracket by `bracketedRoot` to `RESOLUTION` seconds. The time reported
+   * is the bracket's touching end, the latest time measured at or inside the
+   * surface, so it is never a clear one. While the clear end measures no gap (a
+   * weapon not yet live there) the bracket is halved instead, down to the
+   * resolution or to two adjacent doubles, whichever is wider. A gap that jumps
+   * across zero is still bracketed, but the false-position search's order of
+   * convergence is stated for a smooth gap only; its limit of evaluations then
+   * decides how narrow the bracket gets.
+   *
+   * An initial contact is reported unless its body supplies a departure
+   * certificate. A certificate either rules out another entry in this search or
+   * supplies an actually clear instant with no new entry before it. Only that
+   * initial pair is then inactive before that witness; other bodies keep their
+   * original times. The caller's physical model owns that proof because an opaque
+   * signed-distance function alone cannot determine departure.
+   *
+   * Where the weapon and a body both state a speed bound, a gap read on the grid
+   * clears that body for the grid seconds within the gap over the two bounds
+   * together (conservative advancement, Mirtich 1996), so the scan reads it again
+   * only as the gap could close; where every body is cleared, the scan skips the
+   * cleared grid seconds altogether, and where the gap could close within a step
+   * the scan reads again at that clear time, between grid seconds, so a contact
+   * shorter than a step between bounded parties is found. A body without a bound
+   * is read at every grid step, with the stated blind spot of a contact shorter
+   * than one.
+   *
+   * The search is one scan (`firstContactImpact.prepareScan`) read to its end
+   * or to the horizon; the resolver reads several weapons' scans a grid step at a
+   * time instead.
+   */
+  export function prepareFirstContactImpact(
+    weapon: IAutoMovieResolveContactEvents.IWeapon,
+    input: Pick<IAutoMovieResolveContactEvents.IInput, "step" | "bodies">,
+  ): (
+    stops: IAutoMovieResolveContactEvents.IStops,
+    start: number,
+    end: number,
+    horizon: number,
+  ) => firstContactImpact.IScanHit | undefined {
+    const scan: firstContactImpact.IScanReader = firstContactImpact.prepareScan(
+      weapon,
+      input,
+    );
+    return (
+      stops: IAutoMovieResolveContactEvents.IStops,
+      start: number,
+      end: number,
+      horizon: number,
+    ): firstContactImpact.IScanHit | undefined => {
+      const until: number = Math.min(end, horizon);
+      if (until < start) return undefined;
+      const search: firstContactImpact.IScan = scan(
+        firstContactImpact.stopBodies(input.bodies, stops),
+        stops,
+        start,
+        until,
+      );
+      let step: firstContactImpact.IScanStep = search.start();
+      while (step.hit === undefined && step.state.next !== Infinity)
+        step = search.advance(step.state);
+      return step.hit;
+    };
+  }
+
+  /*
    * A body the weapon does not belong to, its place among the input's bodies and
    * the weapon's measure of it.
    */
@@ -592,74 +672,6 @@ export namespace firstContactImpact {
     distance: number;
     against: number;
     safe: number;
-  }
-
-  /*
-   * Prepare one weapon's first new contact on the resolver's scan grid, horizon and
-   * live window: the first grid step whose signed gap is not positive brackets
-   * the crossing with the clear sample before it, and the crossing is found in
-   * that bracket by `bracketedRoot` to `RESOLUTION` seconds. The time reported
-   * is the bracket's touching end, the latest time measured at or inside the
-   * surface, so it is never a clear one. While the clear end measures no gap (a
-   * weapon not yet live there) the bracket is halved instead, down to the
-   * resolution or to two adjacent doubles, whichever is wider. A gap that jumps
-   * across zero is still bracketed, but the false-position search's order of
-   * convergence is stated for a smooth gap only; its limit of evaluations then
-   * decides how narrow the bracket gets.
-   *
-   * An initial contact is reported unless its body supplies a departure
-   * certificate. A certificate either rules out another entry in this search or
-   * supplies an actually clear instant with no new entry before it. Only that
-   * initial pair is then inactive before that witness; other bodies keep their
-   * original times. The caller's physical model owns that proof because an opaque
-   * signed-distance function alone cannot determine departure.
-   *
-   * Where the weapon and a body both state a speed bound, a gap read on the grid
-   * clears that body for the grid seconds within the gap over the two bounds
-   * together (conservative advancement, Mirtich 1996), so the scan reads it again
-   * only as the gap could close; where every body is cleared, the scan skips the
-   * cleared grid seconds altogether, and where the gap could close within a step
-   * the scan reads again at that clear time, between grid seconds, so a contact
-   * shorter than a step between bounded parties is found. A body without a bound
-   * is read at every grid step, with the stated blind spot of a contact shorter
-   * than one.
-   *
-   * The search is one scan (`firstContactImpact.prepareScan`) read to its end
-   * or to the horizon; the resolver reads several weapons' scans a grid step at a
-   * time instead.
-   */
-  export function prepareFirstContactImpact(
-    weapon: IAutoMovieResolveContactEvents.IWeapon,
-    input: Pick<IAutoMovieResolveContactEvents.IInput, "step" | "bodies">,
-  ): (
-    stops: IAutoMovieResolveContactEvents.IStops,
-    start: number,
-    end: number,
-    horizon: number,
-  ) => firstContactImpact.IScanHit | undefined {
-    const scan: firstContactImpact.IScanReader = firstContactImpact.prepareScan(
-      weapon,
-      input,
-    );
-    return (
-      stops: IAutoMovieResolveContactEvents.IStops,
-      start: number,
-      end: number,
-      horizon: number,
-    ): firstContactImpact.IScanHit | undefined => {
-      const until: number = Math.min(end, horizon);
-      if (until < start) return undefined;
-      const search: firstContactImpact.IScan = scan(
-        firstContactImpact.stopBodies(input.bodies, stops),
-        stops,
-        start,
-        until,
-      );
-      let step: firstContactImpact.IScanStep = search.start();
-      while (step.hit === undefined && step.state.next !== Infinity)
-        step = search.advance(step.state);
-      return step.hit;
-    };
   }
 }
 

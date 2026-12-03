@@ -6,17 +6,6 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-/** Fixed nozzle and launch inputs shared by reads of one emitter. */
-interface IPreparedFluidSprayEmitter {
-  readonly spray: IAutoMovieFluidSpray;
-  readonly cell: number;
-  readonly x: number;
-  readonly bedY: number;
-  readonly z: number;
-  readonly axis: IAutoMovieVector3;
-  readonly halfGravity: number;
-}
-
 /** Bind the world-space bed position and normalized launch axis of one emitter. */
 export function prepareFluidSprayEmitter(
   domain: IAutoMovieFluidDomain,
@@ -40,4 +29,15 @@ export function prepareFluidSprayEmitter(
     },
     halfGravity: 0.5 * domain.solver.gravity,
   };
+}
+
+/** Fixed nozzle and launch inputs shared by reads of one emitter. */
+interface IPreparedFluidSprayEmitter {
+  readonly spray: IAutoMovieFluidSpray;
+  readonly cell: number;
+  readonly x: number;
+  readonly bedY: number;
+  readonly z: number;
+  readonly axis: IAutoMovieVector3;
+  readonly halfGravity: number;
 }

@@ -27,11 +27,11 @@ import type {
 
 import { dive } from "../../floor/internal/dive";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { vehicleFront } from "./vehicleFront";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Plan a near-miss dive clear of a moving car: the pedestrian stands while the
@@ -133,11 +133,7 @@ export function planVehicleDive(
   // The dive, shifted to start `delay` after the action's start.
   const total: number = delay + leap.end;
   const arrivalTime: number = arrival - context.offset;
-  const shift: (ratio: number) => number = prepareShift(
-    delay,
-    leap.end,
-    total,
-  );
+  const shift: (ratio: number) => number = prepareShift(delay, leap.end, total);
   function prepareDelayed(
     source: IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {

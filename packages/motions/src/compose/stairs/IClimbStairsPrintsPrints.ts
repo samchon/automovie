@@ -1,10 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
+
 import type { IClimbStairsPrintsPrint } from "./IClimbStairsPrintsPrint";
 
 /*

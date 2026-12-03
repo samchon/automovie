@@ -42,12 +42,19 @@ export function test_engine_math_bracketed_bisection(): void {
   TestValidator.predicate("downward", down <= 2 && down >= 2 - 1e-6);
   TestValidator.equals(
     "narrow",
-    AutoMovieEngineMath.bracketedBisection((x: number): boolean => x < 1, 0.99, 1.0, 0.5),
+    AutoMovieEngineMath.bracketedBisection(
+      (x: number): boolean => x < 1,
+      0.99,
+      1.0,
+      0.5,
+    ),
     1.0,
   );
   TestValidator.predicate(
     "tolerance",
-    throwsError(() => AutoMovieEngineMath.bracketedBisection((): boolean => true, 0, 1, 0)),
+    throwsError(() =>
+      AutoMovieEngineMath.bracketedBisection((): boolean => true, 0, 1, 0),
+    ),
   );
   const read: number[] = [];
   const root: number = AutoMovieEngineMath.bracketedBisection(

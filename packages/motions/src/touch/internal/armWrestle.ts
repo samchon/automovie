@@ -17,31 +17,31 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
   IAutoMoviePose,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanTrunkPoseTip } from "../../compose/internal/prepareHumanTrunkPoseTip";
-import { prepareHumanTrunkPoseTurned } from "../../compose/internal/prepareHumanTrunkPoseTurned";
+import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
 import type { IHumanArmJointTrajectoryInput } from "../../compose/internal/IHumanArmJointTrajectoryInput";
-import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
-import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/prepareHumanArmJointTrajectoryCarrier";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/prepareHumanArmJointTrajectoryCarrier";
+import { prepareHumanTrunkPoseTip } from "../../compose/internal/prepareHumanTrunkPoseTip";
+import { prepareHumanTrunkPoseTurned } from "../../compose/internal/prepareHumanTrunkPoseTurned";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import {
   prepareHumanMaterialContact,
 } from "../../posture/internal/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /*
  * Arm wrestling, one role of it: the elbow planted on a table's top, the hand
@@ -151,10 +151,7 @@ export namespace armWrestle {
     // The arm's two lengths are this body's own, between its rest joints: the
     // elbow falls on its place only on the circle those lengths allow.
     function span(of: typeof body, from: number, to: number): number {
-      return AutoMovieEngineVector3.distance(
-        of.rest[to]!,
-        of.rest[from]!,
-      );
+      return AutoMovieEngineVector3.distance(of.rest[to]!, of.rest[from]!);
     }
     const upperArm: number = span(body, upperIndex, lowerIndex);
     const forearm: number = span(body, lowerIndex, handIndex);
@@ -303,10 +300,7 @@ export namespace armWrestle {
     // that slides its elbow along the top has left it too.
     const asked: number = p.pin ?? PIN;
     AutoMovieMotionHumanRefusal.Bound.within("pin", asked, 0, 90);
-    const elbows: IHumanPoseBones = preparePoseBones(
-      body,
-      elbowBones,
-    );
+    const elbows: IHumanPoseBones = preparePoseBones(body, elbowBones);
     const resolve: ReturnType<typeof prepareResolveHumanPosture> =
       prepareResolveHumanPosture(body);
     function fitPin(degrees: number): IAutoMoviePose {
@@ -323,7 +317,10 @@ export namespace armWrestle {
     const pinnedPose: IAutoMoviePose = asked === 0 ? rest : fitPin(asked);
     const pinGap: number = asked === 0 ? upright : off(pinnedPose);
     if (pinGap > upright + HELD) {
-      const shoulderBonesOf: IHumanPoseBones = preparePoseBones(body, shoulderBones);
+      const shoulderBonesOf: IHumanPoseBones = preparePoseBones(
+        body,
+        shoulderBones,
+      );
       // What the fit made of the arm, for the refusal: the displayed
       // shoulder's distance to the elbow's place and the upper arm's
       // clinical angles, upright and at the asked angle.
@@ -475,7 +472,11 @@ export namespace armWrestle {
     ): IAutoMovieMotionHumanActionPlan.Read {
       return (t, projection, evaluation) => {
         const clamped: number = Math.min(duration, Math.max(0, t));
-        const one: IHumanArmJointTrajectoryInput = input(clamped, projection, evaluation);
+        const one: IHumanArmJointTrajectoryInput = input(
+          clamped,
+          projection,
+          evaluation,
+        );
         return carried === undefined
           ? carrier.carry(one)
           : carried(clamped, one.posture, one.weight);

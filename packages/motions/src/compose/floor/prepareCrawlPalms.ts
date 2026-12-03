@@ -7,13 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBendTrunk } from "../internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmTargetFromWrist } from "../internal/prepareHumanArmTargetFromWrist";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareHumanHandTargetFrame,
 } from "../../posture/internal/prepareHumanHandTargetFrame";
+import { prepareHumanArmTargetFromWrist } from "../internal/prepareHumanArmTargetFromWrist";
+import { prepareHumanBendTrunk } from "../internal/prepareHumanBendTrunk";
 
 /*
  * Prepare the crawl's two flat-palm frames. Each current palm is placed once,
@@ -64,8 +64,16 @@ export function prepareCrawlPalms(
     right: prepareHumanArmTargetFromWrist(contacts.right),
   };
   const solve = {
-    left: AutoMovieMotionHumanBend.prepareSolve({ body, side: "left", fallback: "hang" }),
-    right: AutoMovieMotionHumanBend.prepareSolve({ body, side: "right", fallback: "hang" }),
+    left: AutoMovieMotionHumanBend.prepareSolve({
+      body,
+      side: "left",
+      fallback: "hang",
+    }),
+    right: AutoMovieMotionHumanBend.prepareSolve({
+      body,
+      side: "right",
+      fallback: "hang",
+    }),
   };
   const trunkOf = prepareHumanBendTrunk(body);
   return (

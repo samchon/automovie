@@ -1,1 +1,4 @@
-export interface IWalkTempoClockEnd { plan: number; film: number }
+export interface IWalkTempoClockEnd {
+  plan: number;
+  film: number;
+}

@@ -1,11 +1,11 @@
 import {
   IAutoMovieRenderSpec,
   IAutoMovieSequence,
+  IAutoMovieShot,
   type IAutoMovieSequenceRenderFrame,
   type IAutoMovieSequenceRenderPlan,
   type IAutoMovieSequenceRenderShotSpan,
   type IAutoMovieSequenceRenderTransitionSpan,
-  IAutoMovieShot,
 } from "@automovie/interface";
 import { AutoMovieRenderSequence } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";

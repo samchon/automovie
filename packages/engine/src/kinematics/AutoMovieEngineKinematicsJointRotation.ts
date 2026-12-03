@@ -187,7 +187,10 @@ export namespace AutoMovieEngineKinematicsJointRotation {
       AutoMovieEngineQuaternion.prepareAxisAngle(basis.abduction);
     const twist: (angleDeg: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle(basis.twist);
-    const rigFlexion: IRigAngle = prepareReadRigAngle("flexion", frame?.flexion);
+    const rigFlexion: IRigAngle = prepareReadRigAngle(
+      "flexion",
+      frame?.flexion,
+    );
     const rigAbduction: IRigAngle = prepareReadRigAngle(
       "abduction",
       frame?.abduction,

@@ -7,8 +7,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
@@ -23,74 +23,19 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareHumanBalanceAlong } from "../../compose/internal/prepareHumanBalanceAlong";
 import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
-import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareBraceArms } from "./prepareBraceArms";
-import { prepareBraceHandTargets } from "./prepareBraceHandTargets";
-import { prepareBraceBody } from "./prepareBraceBody";
-import type { braceBody } from "./braceBody";
-import { prepareGroundedBalance } from "./prepareGroundedBalance";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
-
-/*
- * Knee flexion of the set posture, degrees (provisional: a slightly bent
- * ready stance, read from no measured source).
- */
-const KNEE: number = 25;
-
-/*
- * How far the rear foot steps back along the force's line, leg lengths
- * (provisional).
- */
-const STAGGER: number = 0.3;
-
-/*
- * The swing's share of the lead to the set. The everyday lead is 0.5 s,
- * giving a 0.4 s swing (Perry and Burnfield 2010, Gait Analysis, ch. 1;
- * Pachi and Ji 2005, Struct Eng 83(3):36).
- */
-const SWING_SHARE: number = 0.8;
-
-/*
- * The stepping foot's lift at mid-swing, metres (provisional: a shuffle's
- * clearance, read from no measured source).
- */
-const LIFT: number = 0.03;
-
-/*
- * The trunk's inclination into a force from straight ahead, degrees
- * (provisional).
- */
-const LEAN: number = 10;
-
-/*
- * How far ahead of the sternum the palms come up, a share of the arm (upper
- * arm and forearm) (provisional: the elbows bent, not reaching).
- */
-const AHEAD: number = 0.55;
-
-/*
- * How far out from the sternum each palm stands, a share of the half shoulder
- * width (provisional: just inside the shoulders).
- */
-const SPREAD: number = 0.9;
-
-/*
- * How far below the sternum the palms come to receive a falling body, a share
- * of stature (provisional).
- */
-const RECEIVE: number = 0.1;
-
-/*
- * The elbows' outward hint, a share of the upper arm (provisional: read from
- * no measured source).
- */
-const ELBOW_OUT: number = 0.2;
+import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import type { braceBody } from "./braceBody";
+import { prepareBraceArms } from "./prepareBraceArms";
+import { prepareBraceBody } from "./prepareBraceBody";
+import { prepareBraceHandTargets } from "./prepareBraceHandTargets";
+import { prepareGroundedBalance } from "./prepareGroundedBalance";
 
 /*
  * Bracing for an expected impact, push or a falling body: the stance widens and
@@ -382,6 +327,61 @@ export function prepareBrace(
 }
 
 /*
+ * Knee flexion of the set posture, degrees (provisional: a slightly bent
+ * ready stance, read from no measured source).
+ */
+const KNEE: number = 25;
+
+/*
+ * How far the rear foot steps back along the force's line, leg lengths
+ * (provisional).
+ */
+const STAGGER: number = 0.3;
+
+/*
+ * The swing's share of the lead to the set. The everyday lead is 0.5 s,
+ * giving a 0.4 s swing (Perry and Burnfield 2010, Gait Analysis, ch. 1;
+ * Pachi and Ji 2005, Struct Eng 83(3):36).
+ */
+const SWING_SHARE: number = 0.8;
+
+/*
+ * The stepping foot's lift at mid-swing, metres (provisional: a shuffle's
+ * clearance, read from no measured source).
+ */
+const LIFT: number = 0.03;
+
+/*
+ * The trunk's inclination into a force from straight ahead, degrees
+ * (provisional).
+ */
+const LEAN: number = 10;
+
+/*
+ * How far ahead of the sternum the palms come up, a share of the arm (upper
+ * arm and forearm) (provisional: the elbows bent, not reaching).
+ */
+const AHEAD: number = 0.55;
+
+/*
+ * How far out from the sternum each palm stands, a share of the half shoulder
+ * width (provisional: just inside the shoulders).
+ */
+const SPREAD: number = 0.9;
+
+/*
+ * How far below the sternum the palms come to receive a falling body, a share
+ * of stature (provisional).
+ */
+const RECEIVE: number = 0.1;
+
+/*
+ * The elbows' outward hint, a share of the upper arm (provisional: read from
+ * no measured source).
+ */
+const ELBOW_OUT: number = 0.2;
+
+/*
  * Aim the mass centre at the centroid of the set hull while preserving the
  * old directional reaches. Each hull edge moves inward by the greatest
  * outward projection of those reaches. The original hull stays hard if the
@@ -398,7 +398,11 @@ function braceSupportShift(
     AutoMovieEngineMath.prepareConvexHull2D()(set.points);
   if (hull.length < 3) return { x: 0, y: 0, z: 0 };
   const reaches: IAutoMovieVector3[] = [];
-  for (const direction of [left, AutoMovieEngineVector3.scale(left, -1), back]) {
+  for (const direction of [
+    left,
+    AutoMovieEngineVector3.scale(left, -1),
+    back,
+  ]) {
     const margin: number = prepareHumanBalanceAlong(entry.points, direction)(
       entry.centre,
     );

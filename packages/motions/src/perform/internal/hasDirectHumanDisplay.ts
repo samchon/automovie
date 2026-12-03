@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSegment, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 function hasDirectDisplay(
   person: IAutoMovieMotionHumanSegment.IPerson,

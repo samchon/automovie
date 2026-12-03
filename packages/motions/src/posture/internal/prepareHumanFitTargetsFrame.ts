@@ -1,8 +1,12 @@
-import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieResolvedBone } from "@automovie/interface";
-import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
-import type { IHumanFitTargetsFrame } from "./IHumanFitTargetsFrame";
-import { prepareHumanFitTargetsExpressed } from "./prepareHumanFitTargetsExpressed";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
+
+import type { IHumanFitTargetsFrame } from "./IHumanFitTargetsFrame";
+import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
+import { prepareHumanFitTargetsExpressed } from "./prepareHumanFitTargetsExpressed";
 
 /*
  * Read each new goal frame on its actual anchor, sharing that same inverse with

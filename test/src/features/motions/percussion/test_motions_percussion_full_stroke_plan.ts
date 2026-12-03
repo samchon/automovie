@@ -46,7 +46,10 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_percussion_full_stroke_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const rest: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const posture: IAutoMovieMotionHumanPosture = {
     ...rest.entry.posture,
     joints: {
@@ -56,7 +59,9 @@ export async function test_motions_percussion_full_stroke_plan(): Promise<void> 
     },
   };
   const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
-    body, {}, { posture },
+    body,
+    {},
+    { posture },
   );
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -80,7 +85,9 @@ export async function test_motions_percussion_full_stroke_plan(): Promise<void> 
   );
   const face: IAutoMovieRigidTransform = {
     position: AutoMovieEngineVector3.add(wrist.position, {
-      x: 0, y: -0.02, z: 0.27,
+      x: 0,
+      y: -0.02,
+      z: 0.27,
     }),
     rotation: facing,
   };
@@ -92,7 +99,9 @@ export async function test_motions_percussion_full_stroke_plan(): Promise<void> 
   const wristPoint: IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.prepareLocalPoint(wrist)(face.position);
   const surface: IAutoMovieVector3 = AutoMovieEngineVector3.add(face.position, {
-    x: 0, y: -0.125, z: 0,
+    x: 0,
+    y: -0.125,
+    z: 0,
   });
   const rows: readonly IRow[] = [
     {
@@ -117,7 +126,9 @@ export async function test_motions_percussion_full_stroke_plan(): Promise<void> 
     },
   ];
   for (const { axis, site, model, prepare } of rows) {
-    const local: IAutoMovieVector3 = model.affordances!.find(({ id }) => id === site)!.frame.translation;
+    const local: IAutoMovieVector3 = model.affordances!.find(
+      ({ id }) => id === site,
+    )!.frame.translation;
     const instrument: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "instrument",
       model,
@@ -132,13 +143,18 @@ export async function test_motions_percussion_full_stroke_plan(): Promise<void> 
       },
     );
     const context = (prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanActionContext =>
-      motionActionContext(body, {}, {
-        posture,
-        holds: { right: stick.subject },
-        props: [{ ...stick, frame: stickFrame }, prop],
-      });
+      motionActionContext(
+        body,
+        {},
+        {
+          posture,
+          holds: { right: stick.subject },
+          props: [{ ...stick, frame: stickFrame }, prop],
+        },
+      );
     const prepared: IAutoMovieMotionHumanPrepared = prepare(
-      context(instrument), "right",
+      context(instrument),
+      "right",
     );
     const cues: readonly IAutoMovieMotionEvent[] = prepared.events.filter(
       ({ name }) => name === "ready" || name === "contact1" || name === "recover",
@@ -151,7 +167,11 @@ export async function test_motions_percussion_full_stroke_plan(): Promise<void> 
     const ready: number = cues[0]!.time;
     const contact: number = cues[1]!.time;
     const recover: number = cues[2]!.time;
-    TestValidator.equals(`${axis} contact is decisive`, prepared.decisive, "contact1");
+    TestValidator.equals(
+      `${axis} contact is decisive`,
+      prepared.decisive,
+      "contact1",
+    );
     TestValidator.predicate(
       `${axis} has symmetric delivery and recovery spans`,
       0 < ready && ready < contact && contact < recover && recover < prepared.end &&
@@ -172,7 +192,12 @@ export async function test_motions_percussion_full_stroke_plan(): Promise<void> 
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
     const beadAt = (seconds: number): IAutoMovieVector3 => {
-      const shown: IAutoMovieMotionHumanPosture = read(seconds, [], undefined, posture);
+      const shown: IAutoMovieMotionHumanPosture = read(
+        seconds,
+        [],
+        undefined,
+        posture,
+      );
       const hand: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
         bones.map(display(shown))[AutoMovieEngineBoneIndex.rightHand]!,
       );

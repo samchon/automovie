@@ -1,7 +1,7 @@
-import { HUMAN_TIMING_INTERCEPT } from "./HUMAN_TIMING_INTERCEPT";
 import { HUMAN_TIMING_AMPLITUDE } from "./HUMAN_TIMING_AMPLITUDE";
-import { HUMAN_TIMING_WIDTH } from "./HUMAN_TIMING_WIDTH";
+import { HUMAN_TIMING_INTERCEPT } from "./HUMAN_TIMING_INTERCEPT";
 import { HUMAN_TIMING_SHORTEST } from "./HUMAN_TIMING_SHORTEST";
+import { HUMAN_TIMING_WIDTH } from "./HUMAN_TIMING_WIDTH";
 
 /*
  * The time of a movement that stops on a target.

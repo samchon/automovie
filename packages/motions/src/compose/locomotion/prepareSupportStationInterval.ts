@@ -15,16 +15,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
 import { HUMAN_SAMPLED_GAP } from "../../posture/internal/HUMAN_SAMPLED_GAP";
-import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 import { joinHumanSampledKnots } from "../../posture/internal/joinHumanSampledKnots";
+import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
+import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import type { ISupportInterval } from "./ISupportInterval";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportInterval } from "./ISupportInterval";
 import type { SupportContactPlace } from "./SupportContactPlace";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
 /*
  * Project a stationary support interval onto the points it keeps. Independent
@@ -50,7 +50,9 @@ export function prepareSupportStationInterval(
   const fit = prepareHumanBodyFitFit({ body });
   const display = prepareDisplayHumanPosture(body);
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const bones: AutoMovieHumanoidBone[] = body.skeleton.bones.map(({ bone }) => bone);
+  const bones: AutoMovieHumanoidBone[] = body.skeleton.bones.map(
+    ({ bone }) => bone,
+  );
   return (a, b, contacts, place, write) => {
     if (b.time <= a.time || !contacts.some(fixed)) return write;
     const forms = contacts.map((contact) => ({
@@ -60,7 +62,10 @@ export function prepareSupportStationInterval(
     const stations: readonly Target[] = forms.flatMap(({ target, fixed }) =>
       fixed ? [target] : [],
     );
-    const heldBones = preparePoseBones(body, stations.map(({ bone }) => bone));
+    const heldBones = preparePoseBones(
+      body,
+      stations.map(({ bone }) => bone),
+    );
     const bearing: RegExp[] = forms.flatMap(({ bearing }) =>
       bearing === undefined ? [] : [bearing],
     );

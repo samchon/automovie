@@ -35,15 +35,6 @@ import {
 } from "../internal/serviceFixtures";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
-function refuse(
-  network: IAutoMovieServiceNetwork = serviceNetwork(),
-): IAutoMovieValidation {
-  return AutoMovieEngineService.validateServiceNetwork({
-    network,
-    environment,
-  });
-}
-
 /**
  * Selected header, identity, load and spatial defects report their owning field
  * rather than an unrelated network property.
@@ -461,4 +452,13 @@ export function test_service_network_defects(): void {
   );
 
   assertServiceNetworkSpatialDefects(clean, refuse);
+}
+
+function refuse(
+  network: IAutoMovieServiceNetwork = serviceNetwork(),
+): IAutoMovieValidation {
+  return AutoMovieEngineService.validateServiceNetwork({
+    network,
+    environment,
+  });
 }

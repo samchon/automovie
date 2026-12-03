@@ -56,18 +56,18 @@ export function prepareHumanQuadraticRow(
   }
   if (ordered)
     return (k: Float64Array[], w: number): void => {
-      let first: number = begin;
-      for (let a: number = begin; a < end; ++a) {
-        const i: number = cols[a]!;
-        const row: Float64Array = k[i]!;
-        const weighted: number = w * vals[a]!;
-        while (cols[first]! < i) ++first;
-        for (let b: number = first; b < end; ++b) {
-          const offset: number = cols[b]! - i;
-          row[offset] = row[offset]! + weighted * vals[b]!;
-        }
+    let first: number = begin;
+    for (let a: number = begin; a < end; ++a) {
+      const i: number = cols[a]!;
+      const row: Float64Array = k[i]!;
+      const weighted: number = w * vals[a]!;
+      while (cols[first]! < i) ++first;
+      for (let b: number = first; b < end; ++b) {
+        const offset: number = cols[b]! - i;
+        row[offset] = row[offset]! + weighted * vals[b]!;
       }
-    };
+    }
+  };
   return (k: Float64Array[], w: number): void => {
     for (let a: number = begin; a < end; ++a) {
       const i: number = cols[a]!;

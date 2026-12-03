@@ -1,22 +1,22 @@
 import type {
+  AutoMovieBuiltinTexturePurpose,
   AutoMovieTextureBinding,
+  IAutoMovieMaterial,
+  IAutoMovieMaterialTextureSlotsMaterialTextureSlot,
   IAutoMovieMeasureRenderTextureClosure,
   IAutoMovieMeasureTextureStorage,
   IAutoMovieRenderTextureCost,
   IAutoMovieRenderTextureResidency,
+  IAutoMovieRenderTextureResident,
   IAutoMovieRenderTextureSource,
   IAutoMovieRenderTextureTarget,
   IAutoMovieSurfaceGraphicLayerFeed,
   IAutoMovieTextureReference,
-  IAutoMovieRenderTextureResident,
-  IAutoMovieMaterial,
-  IAutoMovieMaterialTextureSlotsMaterialTextureSlot,
-  AutoMovieBuiltinTexturePurpose,
 } from "@automovie/interface";
 
 import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
-import { AutoMovieEngineRenderTarget } from "./AutoMovieEngineRenderTarget";
 import { AutoMovieEngineRenderMaterial } from "./AutoMovieEngineRenderMaterial";
+import { AutoMovieEngineRenderTarget } from "./AutoMovieEngineRenderTarget";
 
 /** Public operations for Auto Movie Engine Render Texture. */
 export namespace AutoMovieEngineRenderTexture {
@@ -157,7 +157,10 @@ export namespace AutoMovieEngineRenderTexture {
           `Texture asset "${source.asset}" has conflicting decoded upload facts.`,
         );
       if (previous === undefined) {
-        scoped.set(position, { record: facts, identity: source.sourceIdentity });
+        scoped.set(position, {
+          record: facts,
+          identity: source.sourceIdentity,
+        });
         records.push(JSON.stringify([owner, role, facts]));
       }
       addGroup(
@@ -1152,7 +1155,9 @@ export namespace AutoMovieEngineRenderTexture {
     const color: number | null = measureAutoMovieTextureStorage({
       width: source.height,
       height: source.height,
-      bytesPerTexel: autoMovieTextureFormatBytes(source.environmentBackgroundFormat),
+      bytesPerTexel: autoMovieTextureFormatBytes(
+        source.environmentBackgroundFormat,
+      ),
       mipmapped: source.generateMipmaps ?? source.mipmapped,
     });
     const depth: number | null = measureAutoMovieTextureStorage({

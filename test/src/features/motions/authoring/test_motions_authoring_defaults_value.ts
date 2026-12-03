@@ -47,7 +47,9 @@ export async function test_motions_authoring_defaults_value(): Promise<void> {
       }),
   );
 
-  const average: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const average: IAutoMovieMotionHumanBody = await humanFixtureBody(
+    "m-average",
+  );
   const context = motionActionContext(average, {});
   TestValidator.predicate(
     "an unscaled key reads its entry with its use",

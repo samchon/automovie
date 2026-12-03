@@ -12,6 +12,7 @@ import type {
   IAutoMovieRootSearch,
   IAutoMovieViewOutline,
 } from "@automovie/interface";
+
 import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
 
 /**

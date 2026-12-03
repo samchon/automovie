@@ -10,9 +10,6 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-/** Metre rounding for normalizing a rotation and evaluating the rail diagonal. */
-const ROUNDING: number = 1e-9;
-
 /**
  * The inner rail separation comes from physical radii and the difference
  * between authored top heights.
@@ -36,13 +33,15 @@ export function test_archetypes_gym_uneven_bars_axes(): void {
   const fixtures: readonly number[] = [1.4, 1.7];
 
   for (const diagonal of fixtures) {
-    const bars: ReturnType<typeof AutoMovieArchetypeUnevenBars.create> = AutoMovieArchetypeUnevenBars.create({
-      diagonal,
-      lowHeight,
-      highHeight,
-      diameter,
-      length,
-    });
+    const bars: ReturnType<typeof AutoMovieArchetypeUnevenBars.create> = AutoMovieArchetypeUnevenBars.create(
+      {
+        diagonal,
+        lowHeight,
+        highHeight,
+        diameter,
+        length,
+      },
+    );
     const low: IAutoMovieAffordance = bars.affordance("lowBar");
     const high: IAutoMovieAffordance = bars.affordance("highBar");
     const lowAt: IAutoMovieVector3 = low.frame.translation;
@@ -86,3 +85,6 @@ export function test_archetypes_gym_uneven_bars_axes(): void {
     }
   }
 }
+
+/** Metre rounding for normalizing a rotation and evaluating the rail diagonal. */
+const ROUNDING: number = 1e-9;

@@ -30,12 +30,6 @@ import {
 import type { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { motionHumanBody } from "../internal/motionHumanBody";
 
-/** A scripted transfer whose start will be read from the native schedule. */
-type Crossing = Omit<
-  AutoMovieArchetypeEnvironment.ILiftCrossing,
-  "id" | "start"
->;
-
 /**
  * Stage a call, boarding, turn on the cab, ride and alighting on real lift prop
  * frames.
@@ -277,3 +271,9 @@ export function environmentLiftActor(input: {
     });
   return { film, actor: { node, position: at, facingDeg: yaw + 180 } };
 }
+
+/** A scripted transfer whose start will be read from the native schedule. */
+type Crossing = Omit<
+  AutoMovieArchetypeEnvironment.ILiftCrossing,
+  "id" | "start"
+>;

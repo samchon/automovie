@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineMath,
-  AutoMovieEngineVector3,
   AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmClearance,
@@ -10,24 +10,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
-import { prepareSolveHumanArmDifferentialStep } from "./prepareSolveHumanArmDifferentialStep";
-import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
-import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import {
-  prepareHumanArmTrajectoryContactCircle,
-} from "./prepareHumanArmTrajectoryContactCircle";
-import { preparePinnedHumanArmContact } from "./preparePinnedHumanArmContact";
 import { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
-import { windowHumanArmTrajectoryContext } from "./windowHumanArmTrajectoryContext";
+import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
+import {
+  prepareHumanArmTrajectoryContactCircle,
+} from "./prepareHumanArmTrajectoryContactCircle";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { preparePinnedHumanArmContact } from "./preparePinnedHumanArmContact";
+import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
+import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
+import { prepareSolveHumanArmDifferentialStep } from "./prepareSolveHumanArmDifferentialStep";
+import { windowHumanArmTrajectoryContext } from "./windowHumanArmTrajectoryContext";
 
 /*
  * Trace each feasible endpoint swivel component towards an admitted hold in

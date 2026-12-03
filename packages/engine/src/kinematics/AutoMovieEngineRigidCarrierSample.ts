@@ -159,22 +159,6 @@ export namespace AutoMovieEngineRigidCarrierSample {
     return current(prop)?.playback;
   }
 
-  /*
-   * The prop's still-current own callback pair, checked without calling
-   * getters.
-   */
-  function current(
-    prop: IAutoMovieMotionHumanProp & IAdaptable,
-  ): IAdapted | undefined {
-    const binding: IAdapted | undefined = prop.adapted;
-    return binding !== undefined &&
-      Object.getOwnPropertyDescriptor(prop, "motion")?.value ===
-        binding.motion &&
-      Object.getOwnPropertyDescriptor(prop, "point")?.value === binding.point
-      ? binding
-      : undefined;
-  }
-
   /**
    * A carrier's world frame at a film time.
    *
@@ -198,4 +182,20 @@ export namespace AutoMovieEngineRigidCarrierSample {
     t: number,
     state: Readonly<Record<string, number>>,
   ) => IAutoMovieTransform;
+
+  /*
+   * The prop's still-current own callback pair, checked without calling
+   * getters.
+   */
+  function current(
+    prop: IAutoMovieMotionHumanProp & IAdaptable,
+  ): IAdapted | undefined {
+    const binding: IAdapted | undefined = prop.adapted;
+    return binding !== undefined &&
+      Object.getOwnPropertyDescriptor(prop, "motion")?.value ===
+        binding.motion &&
+      Object.getOwnPropertyDescriptor(prop, "point")?.value === binding.point
+      ? binding
+      : undefined;
+  }
 }

@@ -38,11 +38,18 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_exercise_rope_swing_template_plan(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const neutral: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const neutral: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
   const hips: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(neutral, {
     target: { type: "link", link: "hips" },
   })(0).position;
-  const pivot: IAutoMovieVector3 = { x: hips.x + 0.8, y: hips.y + 2, z: hips.z };
+  const pivot: IAutoMovieVector3 = {
+    x: hips.x + 0.8,
+    y: hips.y + 2,
+    z: hips.z,
+  };
   const radius: number = Math.hypot(0.8, 2);
   const gravity: number = AutoMovieEngineGravity.STANDARD;
   const speed: number = radius * Math.atan(0.8 / 2) * Math.sqrt(gravity / radius);
@@ -57,7 +64,9 @@ export async function test_motions_exercise_rope_swing_template_plan(): Promise<
     neutral,
     { anchor, landing },
   );
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(neutral.entry.pose);
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    neutral.entry.pose,
+  );
   function palm(side: "palmLeft" | "palmRight"): IAutoMovieVector3 {
     const frame = body.surfaces.regions[side];
     return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
@@ -71,20 +80,25 @@ export async function test_motions_exercise_rope_swing_template_plan(): Promise<
     subject: "rope",
     points: {},
     frame: anchor.transform,
-    affordances: [{
-      kind: "bar",
-      id: "grip",
-      extent: null,
-      length: AutoMovieEngineVector3.length(span),
-      frame: {
-        translation: AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.prepareLerp(left, right)(0.5),
-          pivot,
-        ),
-        rotation: AutoMovieEngineMath.rotationBetween({ x: 1, y: 0, z: 0 }, span),
-        scale: { x: 1, y: 1, z: 1 },
+    affordances: [
+      {
+        kind: "bar",
+        id: "grip",
+        extent: null,
+        length: AutoMovieEngineVector3.length(span),
+        frame: {
+          translation: AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.prepareLerp(left, right)(0.5),
+            pivot,
+          ),
+          rotation: AutoMovieEngineMath.rotationBetween(
+            { x: 1, y: 0, z: 0 },
+            span,
+          ),
+          scale: { x: 1, y: 1, z: 1 },
+        },
       },
-    }],
+    ],
   };
   const params: AutoMovieMotionHumanApparatus.IRopeSwing = {
     anchor,
@@ -94,13 +108,26 @@ export async function test_motions_exercise_rope_swing_template_plan(): Promise<
     seconds: timing.duration,
   };
   const context = motionActionContext(body, params, { props: [rope] });
-  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanApparatus.ropeSwing(context);
+  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanApparatus.ropeSwing(
+    context,
+  );
   assert.equal(plan.decisive, "release");
-  assert.equal(plan.events.find(({ name }) => name === "release")?.time, params.release);
-  assert.equal(plan.events.find(({ name }) => name === "relax")?.time, params.seconds);
+  assert.equal(
+    plan.events.find(({ name }) => name === "release")?.time,
+    params.release,
+  );
+  assert.equal(
+    plan.events.find(({ name }) => name === "relax")?.time,
+    params.seconds,
+  );
   assert.deepEqual(
     plan.contacts.map(({ part, kind }) => [part, kind]),
-    [["leftHand", "grip"], ["rightHand", "grip"], ["leftFoot", "plant"], ["rightFoot", "plant"]],
+    [
+      ["leftHand", "grip"],
+      ["rightHand", "grip"],
+      ["leftFoot", "plant"],
+      ["rightFoot", "plant"],
+    ],
   );
   assert.ok(nclose(plan.contacts[0]!.end * plan.end, params.release));
   assert.equal(plan.contacts[2]!.end, 1);
@@ -118,5 +145,8 @@ export async function test_motions_exercise_rope_swing_template_plan(): Promise<
 
 /** A world target with a level frame. */
 function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
-  return { type: "world", transform: { position, rotation: AutoMovieEngineQuaternion.identity() } };
+  return {
+    type: "world",
+    transform: { position, rotation: AutoMovieEngineQuaternion.identity() },
+  };
 }

@@ -18,11 +18,11 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeutralBounds";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
-import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 
 /**
  * The rest-pose readers a humanoid's surfaces are resolved with
@@ -298,6 +298,15 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     ) => IAutoMovieHumanoidSurfaceRays.ISurfacePoint;
   }
 
+  /** A segment's neutral world-axis bounds, metres. */
+  export interface IBounds {
+    /** The least corner. */
+    min: IAutoMovieVector3;
+
+    /** The greatest corner. */
+    max: IAutoMovieVector3;
+  }
+
   /**
    * Prepare the fixed shape frame; every actual ray retains the original exact
    * intersection.
@@ -314,8 +323,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     centre.x = parentPosition.x + centre.x;
     centre.y = parentPosition.y + centre.y;
     centre.z = parentPosition.z + centre.z;
-    if (shape.kind === "sphere")
-      return prepareSphereExit(centre, shape.radius);
+    if (shape.kind === "sphere") return prepareSphereExit(centre, shape.radius);
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       frame.rotation,
       shape.transform.rotation,
@@ -389,7 +397,9 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     const inverse: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.inverse(rotation);
     const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] | undefined =
-      shape.kind === "hull" ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces : undefined;
+      shape.kind === "hull"
+        ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces
+        : undefined;
     return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number => {
       const o: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         inverse,
@@ -475,15 +485,6 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
 
     /** The collider left there. */
     left: IShapeReading;
-  }
-
-  /** A segment's neutral world-axis bounds, metres. */
-  export interface IBounds {
-    /** The least corner. */
-    min: IAutoMovieVector3;
-
-    /** The greatest corner. */
-    max: IAutoMovieVector3;
   }
 }
 
