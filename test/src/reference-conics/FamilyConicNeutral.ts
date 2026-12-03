@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineConstruction,
+  AutoMovieEngineGeometry,
   AutoMovieEngineLoftPoint,
   AutoMovieEngineViewJointedPath,
 } from "@automovie/engine";
@@ -21,12 +22,16 @@ import type {
   IAutoMovieHumanConicPose,
   IAutoMovieHumanF1,
   IAutoMovieHumanF1Placement,
+  IAutoMovieMesh,
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import nodePath from "node:path";
 
+import { FamilyConicInteriorGuides } from "./FamilyConicInteriorGuides";
+import { FamilyConicMeshTopology } from "./FamilyConicMeshTopology";
+import { FamilyConicRealizedSeams } from "./FamilyConicRealizedSeams";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
@@ -55,6 +60,9 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  * area and the sharpest fold between two triangles on an edge in the cell, the
  * sharpest first. The reference is not read: a comparison with it means nothing
  * at another pose.
+ * Add `--compare-bind` to draw the neutral shoulder, axilla and hip before
+ * and after the same bind, with published cycles and the same cameras. The
+ * comparison records topology from both sets of positions.
  *
  * `--pose-control=<directory> [--pose=<joint>,...]` realizes the whole figure
  * with the named joints on their reference rotations and every other
@@ -108,6 +116,9 @@ namespace FamilyConicNeutral {
 
   /** Write the pre-check. */
   export async function main(): Promise<void> {
+    const compareBind: boolean = process.argv.includes("--compare-bind");
+    if (compareBind && (process.argv.length !== 4 || !process.argv.includes("--realize")))
+      throw new Error("Use --realize --compare-bind for the neutral bind comparison.");
     const thumbBaseControl = process.argv
       .find((arg) => arg.startsWith("--thumb-base-control="))
       ?.slice("--thumb-base-control=".length);
@@ -126,12 +137,10 @@ namespace FamilyConicNeutral {
         identity && name === "thumb.metacarpal" ? IDENTITY : P.NEUTRAL(name),
       );
       await fs.mkdir(thumbBaseControl, { recursive: true });
-      await realize(
-        thumbBaseControl,
-        neutral,
-        identity ? "identity" : bound ? "bind" : "reference",
-        bound ? bind(neutral) : undefined,
-      );
+      await realize(thumbBaseControl, neutral, {
+        thumbBase: identity ? "identity" : bound ? "bind" : "reference",
+        deform: bound ? bind(neutral) : undefined,
+      });
       return;
     }
     // `--pose-control=<directory> [--pose=<joint>,...]`: the whole figure realized with the named joints on their reference rotations
@@ -153,7 +162,13 @@ namespace FamilyConicNeutral {
       if (region !== undefined && !(REGIONS as readonly string[]).includes(region))
         throw new Error("--region takes one of " + REGIONS.join(", "));
       await fs.mkdir(poseControl, { recursive: true });
-      await realize(poseControl, placed, undefined, undefined, region as (typeof REGIONS)[number] | undefined);
+      await realize(poseControl, placed, {
+        region: region as (typeof REGIONS)[number] | undefined,
+        pose:
+          held === undefined
+            ? "reference pose"
+            : `reference rotations (${held.join(", ")})`,
+      });
       return;
     }
     const output = process.argv
@@ -378,7 +393,7 @@ namespace FamilyConicNeutral {
       lines.push("");
     }
 
-    // The stations the bands' rails and the web's fine layers read, beside the first turn of their path.
+    // The stations the bands' rails and the web's fine layers read, beside the first turn of their nodePath.
     lines.push(
       "rails and reaches read along a posed family, each carried by the station map (`IAssembly.station`): station at the reference -> at neutral; the path's first turn at the reference -> at neutral",
     );
@@ -574,8 +589,8 @@ namespace FamilyConicNeutral {
     lines.push(
       "",
       premises.length === 0
-        ? "every premise holds"
-        : premises.length + " premises fail:",
+        ? "selected legacy course and port readings reported no refusals"
+        : premises.length + " selected legacy readings reported refusals",
       ...premises.map((text: string): string => "  " + text),
     );
     await fs.writeFile(nodePath.join(out, "precheck.txt"), lines.join("\n") + "\n");
@@ -584,7 +599,8 @@ namespace FamilyConicNeutral {
     );
     if (process.argv.includes("--measure"))
       await measure(out, reference, neutral, pose);
-    if (process.argv.includes("--realize")) await realize(out, neutral, undefined, bind(neutral));
+    if (process.argv.includes("--realize"))
+      await realize(out, neutral, { deform: bind(neutral), compareBind });
   }
 
   /** A lofted wall to read distances against: its path and its chain. */
@@ -1076,38 +1092,56 @@ namespace FamilyConicNeutral {
     };
   }
 
-  /**
-   * `--realize`: the neutral figure realized once, its diagnostics, frames and
-   * folds.
-   */
+  interface IRealizeOptions {
+    thumbBase?: "identity" | "reference" | "bind";
+    deform?: (
+      positions: number[],
+      owner: (v: number) => string,
+      mesh: Pick<
+        IAutoMovieConstructionRealization.IMesh,
+        "positions" | "coordinates" | "owners"
+      >,
+    ) => void;
+    region?: (typeof REGIONS)[number];
+    compareBind?: boolean;
+    pose?: string;
+  }
+
+  /** Realize one pose and record its diagnostics, frames and folds. */
   async function realize(
     out: string,
     neutral: IAutoMovieHumanF1.IAssembly,
-    thumbBase?: "identity" | "reference" | "bind",
-    deform?: (positions: number[], owner: (v: number) => string, mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "coordinates" | "owners">) => void,
-    region?: (typeof REGIONS)[number],
+    {
+      thumbBase,
+      deform,
+      region,
+      compareBind = false,
+      pose = "neutral",
+    }: IRealizeOptions = {},
   ): Promise<void> {
     function message(error: unknown): string {
       return error instanceof Error ? (error.stack ?? error.message) : String(error);
     }
     const started: number = performance.now();
     let real: ReturnType<typeof AutoMovieEngineConstruction.realize>;
+    let root: IAutoMovieConstructionNode;
     try {
       const declared: IAutoMovieHumanF1.IConstruction =
         AutoMovieHumanF1.constructionFrom(neutral);
+      root = region === undefined ? declared.root : regionRoot(declared, neutral, region);
       real = AutoMovieEngineConstruction.realize(
         region === undefined
-          ? { name: "f1.neutral", root: declared.root, fills: declared.fills }
-          : { name: "f1." + region, root: regionRoot(declared, neutral, region), fills: [] },
+          ? { name: "f1.neutral", root, fills: declared.fills }
+          : { name: "f1." + region, root, fills: [] },
         { chord: 0.001, sources: declared.sources },
       );
     } catch (error) {
       await fs.writeFile(
         nodePath.join(out, "realization.json"),
-        JSON.stringify({ realized: false, refusal: message(error) }, null, 2),
+        JSON.stringify({ realized: false, pose, refusal: message(error) }, null, 2),
       );
       process.stdout.write(
-        "neutral: REFUSED before a mesh: " +
+        pose + ": REFUSED before a mesh: " +
           message(error).split("\n")[0] +
           "\n",
       );
@@ -1121,10 +1155,10 @@ namespace FamilyConicNeutral {
     if (mesh === null) {
       await fs.writeFile(
         nodePath.join(out, "realization.json"),
-        JSON.stringify({ realized: false, diagnostics }, null, 2),
+        JSON.stringify({ realized: false, pose, diagnostics }, null, 2),
       );
       process.stdout.write(
-        "neutral: no mesh; " + diagnostics.length + " diagnostics\n",
+        pose + ": no mesh; " + diagnostics.length + " diagnostics\n",
       );
       return;
     }
@@ -1134,6 +1168,27 @@ namespace FamilyConicNeutral {
     // A bind moves the skin after it is realized: each zone's datum then follows its nearest skin vertex.
     const unbound: number[] | null = deform === undefined ? null : Array.from(mesh.positions);
     deform?.(mesh.positions, owner, mesh);
+    const comparison = !compareBind || unbound === null
+      ? undefined
+      : FamilyConicRealizedSeams(real, new Set(["root.arm", "root.arm.mirror", "band.leg", "band.leg.mirror"]));
+    const guides = comparison === undefined ? undefined : FamilyConicInteriorGuides(real, root);
+    if (comparison !== undefined && unbound !== null) {
+      /** Read topology from this exact indexed skin with one set of positions. */
+      function topology(positions: number[]) {
+        const surface: IAutoMovieMesh = { positions, indices: mesh!.indices, normals: null, uvs: null, skin: null };
+        return {
+          ...FamilyConicMeshTopology(surface),
+          pieces: AutoMovieEngineGeometry.measureMeshPieces(surface),
+        };
+      }
+      await fs.writeFile(nodePath.join(out, "bind-comparison.json"), JSON.stringify({
+        unbound: topology(unbound),
+        bound: topology(mesh.positions),
+        diagnostics,
+        seams: comparison.evidence,
+        interiorGuides: guides?.evidence(unbound, mesh.positions),
+      }, null, 2));
+    }
     function follow(p: number[]): number[] {
       if (unbound === null) return p;
       let best: number = 0;
@@ -1167,7 +1222,14 @@ namespace FamilyConicNeutral {
       },
     );
 
-    // The meshes: the whole skin in clay, and one mesh per owner in its colour.
+    const eyes: N.Mesh[] = AutoMovieHumanF1.eyePieces(neutral, real.joins).map(
+      ({ name, positions, indices, diagnostics: faults }): N.Mesh => {
+        diagnostics.push(...faults);
+        return { id: name, positions, indices, colour: [0.72, 0.71, 0.69] };
+      },
+    );
+    // The clay includes the eye pieces and the whole skin. The owner pass
+    // colours each component and each face of the skin independently.
     const clay: N.Mesh[] = [
       {
         id: "neutral",
@@ -1175,6 +1237,7 @@ namespace FamilyConicNeutral {
         indices: Array.from(mesh.indices),
         colour: [0.64, 0.65, 0.67],
       },
+      ...eyes,
     ];
     const palette: [number, number, number][] = [
       [0.85, 0.25, 0.25],
@@ -1214,13 +1277,16 @@ namespace FamilyConicNeutral {
               .indexOf(name) % palette.length
           ]!;
     }
-    const owners: N.Mesh[] = names.map(
-      (name: string): N.Mesh => ({
-        id: name,
-        ...groups.get(name)!,
-        colour: colour(name),
-      }),
-    );
+    const owners: N.Mesh[] = [
+      ...names.map(
+        (name: string): N.Mesh => ({
+          id: name,
+          ...groups.get(name)!,
+          colour: colour(name),
+        }),
+      ),
+      ...eyes,
+    ];
 
     if (thumbBase !== undefined)
       await fs.writeFile(
@@ -1239,6 +1305,15 @@ namespace FamilyConicNeutral {
     );
     NodeCanvasRaster.initialize();
     const frames: { file: string; sha256: string; camera?: N.Camera }[] = [];
+    const beforeMeshes: N.Mesh[] = comparison === undefined ? [] : [{ ...clay[0]!, positions: unbound! }];
+    const beforeCurves: N.Curve[] = unbound === null ? [] : [
+      ...(comparison?.curves(unbound) ?? []),
+      ...(guides?.curves(unbound) ?? []),
+    ];
+    const afterCurves: N.Curve[] = [
+      ...(comparison?.curves(mesh.positions) ?? []),
+      ...(guides?.curves(mesh.positions) ?? []),
+    ];
     async function shoot(
       file: string,
       camera: N.Camera,
@@ -1257,8 +1332,14 @@ namespace FamilyConicNeutral {
       frames.push({
         file,
         sha256: createHash("sha256").update(png).digest("hex"),
-        camera: thumbBase === undefined ? undefined : camera,
+        camera,
       });
+    }
+    /** Observe both poses using the bound view's exact camera and the same indices. */
+    async function shootComparison(prefix: string, camera: N.Camera): Promise<void> {
+      await shoot(`${prefix}.unbound.clay.png`, camera, beforeMeshes, "f1 | before neutral bind");
+      await shoot(`${prefix}.unbound.curves-over-clay.png`, camera, beforeMeshes, "f1 | before neutral bind | rails and interior guides", beforeCurves);
+      await shoot(`${prefix}.bound.curves-over-clay.png`, camera, clay, "f1 | after neutral bind | rails and interior guides", afterCurves);
     }
     if (region !== undefined) {
       // The region's own parts, without the host they leave: the digits and their bands, or the auricle on the head.
@@ -1289,27 +1370,27 @@ namespace FamilyConicNeutral {
       const lines: N.Curve[] = region === "ear" ? earLines(neutral) : [];
       for (const [view, direction, framed] of views) {
         const camera: N.Camera = aimed(view, direction, framed, 1000, 1000);
-        await shoot(region + "." + view + ".clay.png", camera, clay, "f1 | " + region + " | " + view);
-        await shoot(region + "." + view + ".owners.png", camera, owners, "f1 | " + region + " owners | " + view);
+        await shoot(region + "." + view + ".clay.png", camera, clay, `f1 | ${pose} | ${region} | ${view}`);
+        await shoot(region + "." + view + ".owners.png", camera, owners, `f1 | ${pose} | ${region} owners | ${view}`);
         if (lines.length > 0)
-          await shoot(region + "." + view + ".curves-over-clay.png", camera, clay, "f1 | " + region + " | " + view, lines);
+          await shoot(region + "." + view + ".curves-over-clay.png", camera, clay, `f1 | ${pose} | ${region} | ${view}`, lines);
       }
     }
     for (const view of thumbBase === undefined && region === undefined
-      ? ["front", "back", "left", "right", "top"]
+      ? ["front", "back", "left", "right", "top", "high-oblique", "low-oblique"]
       : []) {
       const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 1500);
       await shoot(
         "figure." + view + ".clay.png",
         camera,
         clay,
-        "f1 | neutral | " + view,
+        `f1 | ${pose} | ${view}`,
       );
       await shoot(
         "figure." + view + ".owners.png",
         camera,
         owners,
-        "f1 | neutral owners | " + view,
+        `f1 | ${pose} owners | ${view}`,
       );
     }
     const zones: [string, string, number, 1 | -1][] = [
@@ -1370,14 +1451,16 @@ namespace FamilyConicNeutral {
           zone + "." + view + ".clay.png",
           camera,
           clay,
-          "f1 | neutral | " + zone + " " + view,
+          `f1 | ${pose} | ${zone} ${view}`,
         );
+        if (comparison !== undefined && /^(?:shoulder|armpit|hip)(?:\.|$)/.test(zone))
+          await shootComparison(`${zone}.${view}`, camera);
         if (thumbBase !== undefined) {
           await shoot(
             zone + "." + view + ".owners.png",
             camera,
             owners,
-            "f1 | neutral owners | " + zone + " " + view,
+            `f1 | ${pose} owners | ${zone} ${view}`,
           );
           const name: string = "web.finger.thumb" + (side > 0 ? "" : ".mirror");
           const contact = real.joins.find((entry) => entry.name === name)?.join
@@ -1403,7 +1486,7 @@ namespace FamilyConicNeutral {
             zone + "." + view + ".curves-over-clay.png",
             camera,
             clay,
-            "f1 | neutral | " + zone + " " + view,
+            `f1 | ${pose} | ${zone} ${view}`,
             curves,
           );
           continue;
@@ -1412,7 +1495,7 @@ namespace FamilyConicNeutral {
           zone + "." + view + ".owners.png",
           camera,
           owners,
-          "f1 | neutral owners | " + zone + " " + view,
+          `f1 | ${pose} owners | ${zone} ${view}`,
         );
       }
     }
@@ -1694,6 +1777,7 @@ namespace FamilyConicNeutral {
       JSON.stringify(
         {
           realized: true,
+          pose,
           thumbBase,
           generationMs: Math.round(performance.now() - started),
           vertices,
@@ -1707,7 +1791,7 @@ namespace FamilyConicNeutral {
       ),
     );
     process.stdout.write(
-      "neutral: realized " +
+      pose + ": realized " +
         count +
         " triangles; " +
         diagnostics.length +

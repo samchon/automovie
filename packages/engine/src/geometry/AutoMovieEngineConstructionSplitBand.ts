@@ -994,8 +994,8 @@ export namespace AutoMovieEngineConstructionSplitBand {
       if (w === 0) return { success: true, value: own };
       // On the arc: from the host's own ribbon toward the ruling, inside the
       // host's tangent plane (the ruling's part square to the host normal and
-      // to the ribbon), so the band stays G1 to the host; its second
-      // derivative falls with the turn's share.
+      // to the ribbon). Read the second derivative in that turned direction
+      // on the same host surface.
       const ahead: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(own.first);
       const normal: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
         AutoMovieEngineSolidVector.cross(ring[k]!.u, ring[k]!.v),
@@ -1017,15 +1017,25 @@ export namespace AutoMovieEngineConstructionSplitBand {
           reason: `column ${k}: the seam's ruling has no direction in the host's tangent plane square to its ribbon`,
         };
       const angle: number = (Math.PI / 4) * w;
+      const V = AutoMovieEngineSolidVector;
+      const first: AutoMovieVector3Tuple = V.scale(
+        V.add(V.scale(ahead, Math.cos(angle)), V.scale(side, Math.sin(angle))),
+        L,
+      );
+      const { u, v, uu, uv, vv } = ring[k]!;
+      const area: number = V.dot(V.cross(u, v), normal);
+      const du: number = V.dot(V.cross(first, v), normal) / area;
+      const dv: number = V.dot(V.cross(u, first), normal) / area;
       return {
         success: true,
         value: {
           point: own.point,
-          first: AutoMovieEngineSolidVector.scale(
-            AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(ahead, Math.cos(angle)), AutoMovieEngineSolidVector.scale(side, Math.sin(angle))),
-            L,
-          ),
-          second: AutoMovieEngineSolidVector.scale(own.second, 1 - w),
+          first,
+          second: V.combine([
+            [du * du, uu],
+            [2 * du * dv, uv],
+            [dv * dv, vv],
+          ]),
         },
       };
     }

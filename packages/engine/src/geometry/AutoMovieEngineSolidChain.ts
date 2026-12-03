@@ -101,6 +101,13 @@ export namespace AutoMovieEngineSolidChain {
   export function surface(
     chain: IAutoMovieLoftChain,
   ): IAutoMovieSolidSurface | null {
+    if (chain.solid !== undefined) {
+      const surface: IAutoMovieSolidSurface = chain.solid.surface;
+      return surface.name === chain.name &&
+        surface.orientation === chain.orientation
+        ? surface
+        : null;
+    }
     if (!AutoMovieEngineLoftJet.carries(chain)) return null;
 
     // The outward sign at one regular point; a smooth closed tube keeps it

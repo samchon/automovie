@@ -4,6 +4,10 @@ Apply this policy with the multi-agent [supervisor](../multi-agent/supervisor.md
 
 ## Audit checks
 
+1. Confirm the checkout, branch, worktree state, published revision, active writers and next pending acceptance step. Read the issue, PR, handoff, last audit, applicable construction rule and evidence for the last accepted result. Record user corrections as requirements.
+2. Start the audit clock immediately. Set the next deadline ten minutes after the start and maintain that schedule during code edits, fits, verification, worker waits and CI waits. Bound waits by the next deadline. Use actual local time with its offset. When an audit runs late, record the scheduled and actual time and the reason. Continue on the established cadence.
+3. Assign one writer per coupled source. Give each worker the actual owners, scope, governing user rules, expected evidence and output locations. Use fewer workers when their work overlaps or shares a mutable input. Use PowerShell for shell commands and include that rule in every worker brief. For Campaign #3151, stay in the designated checkout and use tracked inspection tools. If those tools cannot read a reference format or expose the needed evidence, use a bounded temporary probe. Record the inputs and method, put reusable inspection at the owning tool and remove the scratch files. Keep private references and captures in Human's local ignored evidence directory.
+
 At each audit, record each check below as verified, violated or pending, with its evidence.
 
 - Scope and sequence

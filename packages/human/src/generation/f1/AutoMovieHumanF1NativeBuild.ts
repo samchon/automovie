@@ -77,25 +77,9 @@ export namespace AutoMovieHumanF1NativeBuild {
           );
     if (fields.breastProjection <= 0)
       throw new Error("breastProjection must be positive");
-    const wall: (station: number) => AutoMovieVector2Tuple =
-      AutoMovieHumanNativeScaleProfile.create(
-        AutoMovieHumanF1NativeCalibration.WALL.map(
-          ([name, station]: readonly [
-            keyof IFields["wall"],
-            number,
-          ]): readonly [number, AutoMovieVector2Tuple] => [
-            station,
-            AutoMovieHumanF1NativeCalibration.ratio(
-              fields.wall[name],
-              zero.wall[name],
-            ),
-          ],
-        ),
-      );
-    const trunkAxis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(
-      original.body.trunk,
-    );
-    // The person's trunk path in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
+    // Lengths enter through each family's course in material stations (NativeCourse).
+    const trunkAxis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(original.body.trunk);
+    // The person's trunk course in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
     // How far the pelvis moved: a person's legs stand the figure on the floor (`AutoMovieHumanF1SegmentLengths.stand`).
     const rootMove: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
       AutoMovieHumanF1Placement.frame("pelvis", bone.frames).origin,
@@ -116,9 +100,40 @@ export namespace AutoMovieHumanF1NativeBuild {
         tangent,
       );
     }
+    const sites: (readonly [number, AutoMovieVector2Tuple])[] = AutoMovieHumanF1NativeCalibration.WALL.map(
+      ([name, station]: readonly [keyof IFields["wall"], number]): readonly [
+        number,
+        AutoMovieVector2Tuple,
+      ] => [station, AutoMovieHumanF1NativeCalibration.ratio(fields.wall[name], zero.wall[name])],
+    );
+    // At the shoulder's joint the trunk is as broad as the joints stand apart: its wall there is the girdle's, not the chest's tissue.
+    // MakeHuman's weight targets hold it so: from the average to the greatest weight the trunk's side moves 4.5 to 6 % at the chest and
+    // 0.3 to 0.8 % at the joint's height, and the joint not at all.
+    const joint = (frames: IAutoMovieHumanF1.IAssembly["frames"]): number =>
+      AutoMovieHumanF1Placement.frame("humerus", frames).origin[2];
+    const shoulder: number = stationOf(
+      AutoMovieHumanF1Placement.frame("humerus", original.frames)
+        .origin as AutoMovieVector3Tuple,
+    );
+    const wall: (station: number) => AutoMovieVector2Tuple = AutoMovieHumanNativeScaleProfile.create(
+      [
+        ...sites,
+        [
+          shoulder,
+          [
+            AutoMovieHumanNativeScaleProfile.create(sites)(shoulder)[0],
+            joint(bone.frames) / joint(original.frames),
+          ],
+        ] satisfies [number, AutoMovieVector2Tuple],
+      ].sort(
+        (
+          p: readonly [number, AutoMovieVector2Tuple],
+          q: readonly [number, AutoMovieVector2Tuple],
+        ): number => p[0] - q[0],
+      ),
+    );
     /*
-     * Retained wall-only datum prior for the leg, head appendages and original
-     * fill datums.
+     * Retained wall-only datum prior for the ear and original fill datums.
      */
     function skinPoint(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
       const station: number = stationOf(point);
@@ -477,7 +492,6 @@ export namespace AutoMovieHumanF1NativeBuild {
         family,
         maps,
         generated,
-        skinPoint,
         rootMove,
         targets,
         measured,
@@ -488,6 +502,56 @@ export namespace AutoMovieHumanF1NativeBuild {
         trunk: family("trunk"),
         breast: family("breast"),
       };
+    const mammary = rootLoop("breast", 1);
+    if (
+      !AutoMovieHumanF1NativeCalibration.same(fields.wall.bustWall, zero.wall.bustWall) ||
+      !AutoMovieHumanF1NativeCalibration.same(fields.wall.underbustWall, zero.wall.underbustWall) ||
+      !AutoMovieHumanF1NativeCalibration.same(fields.roots.breast, zero.roots.breast)
+    ) {
+      const trunk = family("trunk");
+      const breast = family("breast");
+      const port = rootPorts.get(breast.name)!;
+      const { advance, wall } = AutoMovieHumanF1BreastProjection.attachment(
+        {
+          trunk: originals.get(trunk.name)!,
+          breast: originals.get(breast.name)!,
+          loop: original.roots.breast[0],
+          rail: AutoMovieHumanF1NativeCalibration.RAIL.breast,
+        },
+        {
+          trunk: AutoMovieHumanConicLoft.source(trunk),
+          breast: AutoMovieHumanConicLoft.source(breast),
+          loop: mammary,
+          rail: port.railDistances[0]!,
+        },
+        AutoMovieHumanF1NativeCalibration.WALL.find(([name]) => name === "underbustWall")![1],
+      );
+      if (wall.length !== 0 || advance !== 0) {
+        const host: IAutoMovieHumanConicLoft.IFamily = {
+          ...trunk,
+          reliefs: [...(trunk.reliefs ?? []), ...wall],
+        };
+        const mound = AutoMovieHumanF1BreastProjection.place(
+          breast,
+          port.railDistances[0]!,
+          advance,
+        );
+        generated.set("trunk", host);
+        generated.set("breast", mound);
+        const parent: IAutoMovieViewPart = AutoMovieHumanConicLoft.source(host);
+        for (const child of [mound, AutoMovieHumanConicLoft.mirror(mound, mound.name + ".mirror")]) {
+          const previous = rootPorts.get(child.name)!;
+          rootPorts.set(
+            child.name,
+            rootPrepared.get(child.name)!.resolve(AutoMovieHumanConicLoft.source(child), {
+              parent,
+              loop: previous.loop,
+              stationAdvance: Math.max(0, advance),
+            }),
+          );
+        }
+      }
+    }
     const fullFields: IFields = request.fields;
     const handScale: AutoMovieVector2Tuple =
       AutoMovieHumanF1NativeCalibration.ratio(
@@ -561,17 +625,31 @@ export namespace AutoMovieHumanF1NativeBuild {
       );
     }
     generated.set("ear", headGroup(original.body.ear, bone.body.ear));
+    const nostrilScale: AutoMovieVector2Tuple =
+      AutoMovieHumanF1NativeCalibration.ratio(
+        fullFields.roots.nose,
+        zero.roots.nose,
+      );
+    const [noseDepth, noseBreadth]: AutoMovieVector2Tuple = nostrilScale;
+    const noseDepthExcess: number = Math.max(0, noseDepth - noseBreadth);
+    const cutterAxis: IAutoMovieViewAxis.IAxis = rootPrepared
+      .get(original.body.nose.name)!
+      .cutterAxis(AutoMovieHumanConicLoft.axis(original.nostril));
+    const advance: number =
+      NOSTRIL_ADVANCE_MM *
+      (Math.max(0, Math.max(noseDepth, noseBreadth) - 1) +
+        Math.min(noseDepthExcess, Math.max(0, noseDepth - 1)));
     const nostril: IAutoMovieHumanConicLoft.IFamily = make(
       original.nostril,
       bone.nostril,
-      (): AutoMovieVector2Tuple =>
-        AutoMovieHumanF1NativeCalibration.ratio(
-          fullFields.roots.nose,
-          zero.roots.nose,
+      (): AutoMovieVector2Tuple => nostrilScale,
+      AutoMovieHumanF1NativeCalibration.translated(
+        cutterAxis,
+        AutoMovieHumanSegmentFrame.scale(
+          AutoMovieHumanF1Placement.frame("head", bone.frames).axes[0],
+          advance,
         ),
-      rootPrepared
-        .get(original.body.nose.name)!
-        .cutterAxis(AutoMovieHumanConicLoft.axis(original.nostril)),
+      ),
     );
     const digits: IAutoMovieHumanF1.IDigit[] = bone.digits.map(
       (
@@ -638,7 +716,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     };
     const roots: IAutoMovieHumanF1.IAssembly["roots"] = {
       arm: original.roots.arm,
-      breast: [rootLoop("breast", 1), rootLoop("breast", -1)],
+      breast: [mammary, rootLoop("breast", -1)],
       nose: rootLoop("nose", 1),
       ear: original.roots.ear,
     };
@@ -675,6 +753,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         nostril,
         roots,
         nativePorts: rootPorts,
+        nativeNoseDepthExcess: noseDepthExcess,
         nativeSeed,
         nativeSeedControls: seedControls,
         crotchProfile,
@@ -729,6 +808,10 @@ export namespace AutoMovieHumanF1NativeBuild {
     trunk: IAutoMovieHumanConicLoft.IFamily;
     breast: IAutoMovieHumanConicLoft.IFamily;
   }
+  // F1 estimate for forward placement. Both cuts clear with 0.6 mm of
+  // advance at coupled 20% growth and 1.2 mm at depth-only 20% growth.
+  const NOSTRIL_ADVANCE_MM: number = 3;
+
   type IFields = IAutoMovieHumanF1NativeLaw.IFields;
 
   type ISize = IAutoMovieHumanF1NativeLaw.ISize;

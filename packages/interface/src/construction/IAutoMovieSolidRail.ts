@@ -32,8 +32,9 @@ export namespace IAutoMovieSolidRail {
     sigma: number;
 
     /**
-     * The part's offset direction in its chart, from the curve's preimage
-     * toward its rail, the chart vector of unit world speed at the preimage.
+     * The part's offset direction toward its kept side, in chart units per
+     * world millimetre at the contact. A projected lean reports the direction
+     * on the tangent plane at the solved rail instead.
      */
     partAcross: [number, number];
 

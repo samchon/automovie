@@ -45,6 +45,29 @@ export namespace FamilyConicBodyCaseResolve {
   /** The long bones a `limbs` length case moves together. */
   const LIMBS: readonly ("upperArm" | "forearm" | "thigh" | "shank")[] = ["upperArm", "forearm", "thigh", "shank"];
 
+  /**
+   * What each site's depth and breadth become at the least and the greatest weight, over the average's: MakeHuman's weight targets
+   * (`macrodetails`, young woman), read on its base mesh as the extents of the trunk's slab at the site and the mean reach of a limb's
+   * skin about its bone. The skull, the nose, the neck, the wrist, the ankle, the hands, the feet and their digits move by under 1 %,
+   * the ankle's 3 % at the least weight excepted: they are not listed and hold. The breast was not read and holds. The forearm's least is over 1 there and is held at 1.
+   */
+  const TISSUE: Record<string, { least: [number, number]; greatest: [number, number] }> = {
+    hipSkin: { least: [0.895, 0.93], greatest: [1.056, 1.043] },
+    omphalionWall: { least: [0.963, 0.873], greatest: [1.125, 1.133] },
+    underbustWall: { least: [0.96, 0.946], greatest: [1.107, 1.055] },
+    bustWall: { least: [0.985, 0.925], greatest: [1.064, 1.054] },
+    arm: { least: [0.813, 0.813], greatest: [1.033, 1.033] },
+    leg: { least: [0.881, 0.881], greatest: [1.106, 1.106] },
+    upperArm: { least: [0.897, 0.897], greatest: [1.096, 1.096] },
+    elbow: { least: [0.965, 0.965], greatest: [1.044, 1.044] },
+    forearm: { least: [1, 1], greatest: [1.069, 1.069] },
+    knee: { least: [0.939, 0.939], greatest: [1.035, 1.035] },
+    calf: { least: [0.92, 0.92], greatest: [1.023, 1.023] },
+  };
+
+  /** The bony breadths a native tissue case holds by its own words: MakeHuman's weight moves none of them by over 1 %. */
+  const BONY: readonly string[] = ["headSkin", "neckSkin", "nose", "wrist", "ankle", "hand", "foot", "finger", "toe"];
+
   /** A deep copy of the fields a case may edit: every caliper record and the lengths with their bones. */
   function copy(base: IFields): IFields {
     function sizes<K extends string>(group: Record<K, { depth: number; breadth: number }>): Record<K, { depth: number; breadth: number }> {
@@ -77,9 +100,11 @@ export namespace FamilyConicBodyCaseResolve {
       at(fields)[row.kind] *= row.ratio;
     } else if (row.kind === "tissue") {
       for (const group of [fields.wall, fields.roots, fields.arm, fields.leg, fields.extremities] as Record<string, { depth: number; breadth: number }>[])
-        for (const size of Object.values(group)) {
-          size.depth *= row.ratio;
-          size.breadth *= row.ratio;
+        for (const [key, size] of Object.entries(group)) {
+          const weight: string = row.id.split("-")[1]!;
+          const [depth, breadth]: [number, number] = weight === "least" || weight === "greatest" ? (TISSUE[key]?.[weight] ?? [1, 1]) : BONY.includes(key) ? [1, 1] : [row.ratio, row.ratio];
+          size.depth *= depth;
+          size.breadth *= breadth;
         }
     } else if (row.kind === "length") {
       // The row's identifier is `length-<field>-<ratio>`, the native round's own wording of a length case.
@@ -96,7 +121,7 @@ export namespace FamilyConicBodyCaseResolve {
         rawDrivers: { mode: row.kind === "f1" ? "f1" : "full-field", ratios: { hip: 1, omphalion: 1, underbust: 1, bust: 1, neck: 1 }, hipJointCentreBreadth: fields.hipJointCentreBreadth },
         resolution: { status: "resolved", target: null, actual: null, residual: null, reason: null },
         girthResiduals: null,
-        qualification: ["the body round's case table: " + row.basis, "holds " + row.holds, "left side and median trunk; the right is the mirror"],
+        qualification: ["the body round's case table: " + row.basis, "requested constraints include " + row.holds, "left side and median trunk; the right is the mirror"],
       },
     };
   }

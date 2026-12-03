@@ -895,6 +895,29 @@ export namespace AutoMovieHumanConicSection {
     k: number,
   ): number[] {
     const chain: IAutoMovieViewChain.IInput = resolve(values, layout).input;
+    const matched: [number, number] = matchShoulders(chain, layout, k, 1);
+    const previous: number = (k + chain.points.length - 1) % chain.points.length;
+    const out: number[] = [...values];
+    const { shoulders }: { shoulders: number } = offsets(layout);
+    out[shoulders + previous] = matched[0];
+    out[shoulders + k] = matched[1];
+    return out;
+  }
+
+  /**
+   * Carry the curvature-matched shoulder pair onto a resolved section. An
+   * intermediate share interpolates their positive rational weights in log
+   * space. The anchors and tangents continue to own the control triangles.
+   */
+  export function matchShoulders(
+    chain: IAutoMovieViewChain.IInput,
+    layout: IAutoMovieHumanConicSection.ILayout,
+    k: number,
+    share: number,
+  ): [number, number] {
+    const count: number = chain.points.length;
+    const previous: number = (k + count - 1) % count;
+    if (share === 0) return [chain.shoulders[previous]!, chain.shoulders[k]!];
     function triangle(
       a: number,
     ): [
@@ -905,16 +928,15 @@ export namespace AutoMovieHumanConicSection {
       const p0: AutoMovieVector2Tuple = chain.points[
         a
       ] as AutoMovieVector2Tuple;
-      const p2: AutoMovieVector2Tuple = chain.points[
-        a + 1
-      ] as AutoMovieVector2Tuple;
+      const next: number = (a + 1) % count;
+      const p2: AutoMovieVector2Tuple = chain.points[next]!;
       return [
         p0,
         meet(
           p0,
           chain.tangents[a] as AutoMovieVector2Tuple,
           p2,
-          chain.tangents[a + 1] as AutoMovieVector2Tuple,
+          chain.tangents[next]!,
         ),
         p2,
       ];
@@ -936,7 +958,7 @@ export namespace AutoMovieHumanConicSection {
       AutoMovieVector2Tuple,
       AutoMovieVector2Tuple,
       AutoMovieVector2Tuple,
-    ] = triangle(k - 1);
+    ] = triangle(previous);
     const [a0, a1, a2]: [
       AutoMovieVector2Tuple,
       AutoMovieVector2Tuple,
@@ -954,21 +976,22 @@ export namespace AutoMovieHumanConicSection {
       return rho / (1 - rho);
     }
     const target: number = Math.sqrt(
-      (before / weight(chain.shoulders[k - 1]!) ** 2) *
+      (before / weight(chain.shoulders[previous]!) ** 2) *
         (after / weight(chain.shoulders[k]!) ** 2),
     );
+    if (!(target > 0) || !Number.isFinite(target))
+      return [chain.shoulders[previous]!, chain.shoulders[k]!];
     function shoulder(factor: number, arc: number): number {
-      const w: number = Math.sqrt(factor / target);
+      const matched: number = Math.sqrt(factor / target);
+      const original: number = weight(chain.shoulders[arc]!);
+      const w: number =
+        share === 1 ? matched : original * (matched / original) ** share;
       return Math.min(
         FAIR,
         Math.max(leastOf(layout, arc) ?? EDGE, w / (1 + w)),
       );
     }
-    const out: number[] = [...values];
-    const { shoulders }: { shoulders: number } = offsets(layout);
-    out[shoulders + k - 1] = shoulder(before, k - 1);
-    out[shoulders + k] = shoulder(after, k);
-    return out;
+    return [shoulder(before, previous), shoulder(after, k)];
   }
 
   /** Build the engine's native conic chain from a field vector. */

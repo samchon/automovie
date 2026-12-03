@@ -18,8 +18,8 @@ export namespace IAutoMovieHumanF1 {
   /** One generated surface piece. */
   export interface IPiece {
     /**
-     * `body` for the sewn skin, else a digit's chain name, with `.mirror` for
-     * the reflected twin.
+     * `body` for the sewn skin, otherwise the piece's chain name, with
+     * `.mirror` for the reflected twin.
      */
     name: string;
 
@@ -89,6 +89,9 @@ export namespace IAutoMovieHumanF1 {
      * posed assembly.
      */
     nativePorts?: ReadonlyMap<string, IAutoMovieHumanF1NativeRoot.IRootSpec>;
+
+    /** Excess of the native nose's depth ratio over its breadth ratio. */
+    nativeNoseDepthExcess?: number;
 
     /**
      * Transport the scoped cutter seed into this assembly's original or changed

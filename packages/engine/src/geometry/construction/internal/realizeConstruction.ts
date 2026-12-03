@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieConstruction,
   IAutoMovieConstructionChartPoint,
   IAutoMovieConstructionContinuation,
@@ -42,6 +43,7 @@ import { AutoMovieEngineViewLoft } from "../../AutoMovieEngineViewLoft";
 import { AutoMovieEngineConstruction } from "../../AutoMovieEngineConstruction";
 import { AutoMovieEngineSolidBodyMerge } from "../../AutoMovieEngineSolidBodyMerge";
 import { AutoMovieEngineSolidMeshWrite } from "../../AutoMovieEngineSolidMeshWrite";
+import { constructionContactPort } from "./constructionContactPort";
 
 /*
  * Realize operator and boundary records with no final skin when explicitly
@@ -299,6 +301,7 @@ export function realizeConstruction(
         AutoMovieEngineConstructionViews.parameter(node.parameter);
       let traced: IAutoMovieConstructionWidths.ITraced | null = null;
       if (
+        node.contactPort !== undefined ||
         AutoMovieEngineConstructionWidths.traced(node.partWidth) ||
         AutoMovieEngineConstructionWidths.traced(node.hostWidth)
       ) {
@@ -312,7 +315,10 @@ export function realizeConstruction(
             tolerance,
             grazing: node.grazing,
           });
-        if (r.curve === null) {
+        if (
+          r.curve === null ||
+          (node.contactPort !== undefined && r.diagnostics.length !== 0)
+        ) {
           absorb(node.name, r.diagnostics);
           return AutoMovieEngineConstructionState.restore(
             body,
@@ -347,20 +353,43 @@ export function realizeConstruction(
       };
     }
     if (node.kind === "diff") body.faces[partIndex]!.inverted = true;
-    const merged: IAutoMovieSolidBody.IMerged = AutoMovieEngineSolidBodyMerge.merge(
-      body,
-      {
-        name: node.name,
-        kind: node.kind,
-        part: partIndex,
-        join: input,
-        count: node.count,
-        rows: node.rows,
-      },
-    );
-    absorb(node.name, merged.diagnostics);
-    if (merged.blend === null || merged.join === null)
+    const merged: IAutoMovieSolidBody.IMerged = AutoMovieEngineSolidBodyMerge.merge(body, {
+      name: node.name,
+      kind: node.kind,
+      part: partIndex,
+      join: input,
+      count: node.count,
+      rows: node.rows,
+      ...(node.interiorGuide === undefined
+        ? {}
+        : { interiorGuide: node.interiorGuide }),
+    });
+    if (merged.blend === null || merged.join === null) {
+      if (
+        node.contactPort !== undefined &&
+        input.curve !== undefined &&
+        state.chains.has(node.seed.hostFace)
+      ) {
+        const part: IAutoMovieLoftChain | undefined =
+          state.chains.get(node.seed.partFace);
+        const port = part === undefined ? null : constructionContactPort(
+          node,
+          input.curve,
+          atlas.faces[face]!,
+          face,
+          part.layers[0]!.y,
+          node.contactPort * AutoMovieEngineConstructionViews.SCALE,
+        );
+        if (port !== null) {
+          AutoMovieEngineConstruction.constructionPortRealize(port, body, state, walk, report, snapshot);
+          if (!state.faces.has(node.name)) absorb(node.name, merged.diagnostics);
+          return;
+        }
+      }
+      absorb(node.name, merged.diagnostics);
       return AutoMovieEngineConstructionState.restore(body, state, snapshot);
+    }
+    absorb(node.name, merged.diagnostics);
     const blendFace: number = body.faces.length - 1;
     state.faces.set(node.name, blendFace);
     state.blendSurfaces.push(body.faces[blendFace]!.surface);
@@ -529,14 +558,43 @@ export function realizeConstruction(
         );
         continue;
       }
+      let point: AutoMovieVector3Tuple;
+      if ("point" in fill) {
+        point = [
+          fill.point[0] * AutoMovieEngineConstructionViews.SCALE,
+          fill.point[1] * AutoMovieEngineConstructionViews.SCALE,
+          fill.point[2] * AutoMovieEngineConstructionViews.SCALE,
+        ];
+      } else {
+        const { face, stationShare, phase } = fill.anchor;
+        const index: number | undefined = state.faces.get(face);
+        const surface: IAutoMovieSolidSurface | undefined =
+          index === undefined ? undefined : body.faces[index]?.surface;
+        if (
+          surface?.domain === undefined ||
+          !(stationShare >= 0 && stationShare <= 1) ||
+          !Number.isFinite(phase)
+        ) {
+          report(
+            construction.name,
+            "fill",
+            `fill ${k}: invalid anchor on ${face}`,
+          );
+          continue;
+        }
+        const [start, end]: [number, number] = surface.domain;
+        const station: number =
+          stationShare === 1 ? end : start + stationShare * (end - start);
+        point = surface.point?.(station, phase) ?? surface.jet(station, phase).p;
+      }
       const positions: number[] = body.mesh.positions;
       let nearest: number = -1;
       let distance: number = Infinity;
       for (let v: number = 0; 3 * v < positions.length; v++) {
         const d: number = Math.hypot(
-          positions[3 * v]! - fill.point[0] * AutoMovieEngineConstructionViews.SCALE,
-          positions[3 * v + 1]! - fill.point[1] * AutoMovieEngineConstructionViews.SCALE,
-          positions[3 * v + 2]! - fill.point[2] * AutoMovieEngineConstructionViews.SCALE,
+          positions[3 * v]! - point[0],
+          positions[3 * v + 1]! - point[1],
+          positions[3 * v + 2]! - point[2],
         );
         if (d < distance) [nearest, distance] = [v, d];
       }

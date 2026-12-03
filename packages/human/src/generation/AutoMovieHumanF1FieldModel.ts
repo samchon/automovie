@@ -171,7 +171,7 @@ export namespace AutoMovieHumanF1FieldModel {
       posture: "rigid",
       source: "f1's chain and datums",
       identifiable: "measured",
-      drives: ["digit first joints and hand/foot datums spread along and across", "later phalanx joints and digit ends", "toe joints by the foot's length (no source gives a toe's bones)"],
+      drives: ["digit first joints and hand/foot datums spread along and across", "later phalanx joints and digit ends", "toe joints by the foot's length (no source gives a toe's bones)", "a toe's sections, by how the foot's spread stretches their two directions (`stretch`, after MakeHuman's foot targets)"],
       owner: "AutoMovieHumanF1SegmentLengths",
     },
     {
