@@ -11,7 +11,6 @@ import type {
 import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
 import type { IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
 import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
-import { walkPoleFrameArm as arm } from "./walkPoleFrameArm";
 
 /*
  * Each holding hand's goal for the prop placed by its line.

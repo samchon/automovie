@@ -68,7 +68,8 @@ export function prepareBaseKneelRise<Instant extends string>(
     preceding.overlay !== true &&
     preceding.physical !== true &&
     preceding.balance === undefined &&
-    preceding.balanceWindow === undefined &&
+    (preceding.balanceWindow === undefined ||
+      preceding.balanceWindow === null) &&
     preceding.inputs.length === 0 &&
     preceding.tracks.length === 2 &&
     first?.type === "posture" &&

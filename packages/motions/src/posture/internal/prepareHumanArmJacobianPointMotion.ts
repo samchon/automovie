@@ -4,9 +4,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type {
   IHumanArmTrajectoryJacobiansMotion,
 } from "./IHumanArmTrajectoryJacobiansMotion";
-import {
-  humanArmJacobianTwistMotion as motion,
-} from "./humanArmJacobianTwistMotion";
 
 /*
  * A point's motion in millimetres at its offset from its segment's origin. Each
