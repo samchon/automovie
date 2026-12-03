@@ -55,6 +55,10 @@ export function prepareHumanQuadraticInteriorRun(
   return (start: IPoint): IRun => {
     let { x, t, lambda, e, nu }: IPoint = start;
     let fair: IAutoMovieMotionHumanQuadraticProgram.IState | undefined;
+    let matrices: IHumanQuadraticWorkspaceFactor | undefined;
+    let substitute:
+      | ReturnType<typeof prepareHumanQuadraticSubstitute>
+      | undefined;
 
     // The last iterate that met `ACCURACY`, with its point: the further
     // Newton steps below only confirm it, so where one of them is spoilt (a
@@ -115,8 +119,10 @@ export function prepareHumanQuadraticInteriorRun(
         fair = unscaled(x, at.value, lambda);
       if (it === ITERATIONS) break;
 
-      // The reduced matrix, factored once for the predictor and the corrector.
-      const matrices: IHumanQuadraticWorkspaceFactor = system();
+      // Refill the band consumed in place by the preceding factorization
+      // (LAPACK 6ec7f2bc, DPBTF2 and DPBTRS). Cholesky overwrites the packed
+      // forward rows before either predictor or corrector reads them.
+      matrices = system(matrices);
       for (let r: number = 0; r < m; ++r) {
         const both: number = at.stiff[2 * r]! + at.stiff[2 * r + 1]!;
         if (both > 0) rows[r]!(matrices.system, both);
@@ -134,10 +140,8 @@ export function prepareHumanQuadraticInteriorRun(
       // A row whose radicand falls under the rounding of its own inner
       // product (Higham 2002, section 3.1: w terms carry w machine epsilons)
       // is dependent, and its pivot is skipped (Wright 1999).
-      const substitute: ReturnType<typeof prepareHumanQuadraticSubstitute> =
-        prepareHumanQuadraticSubstitute(
-          HumanQuadraticCholesky(matrices, (band + 1) * Number.EPSILON),
-        );
+      HumanQuadraticCholesky(matrices, (band + 1) * Number.EPSILON);
+      substitute ??= prepareHumanQuadraticSubstitute(matrices);
       const point: IPoint = { x, t, lambda, e, nu };
 
       // The predictor, and the centring its longest step asks for.

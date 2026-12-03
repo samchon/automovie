@@ -2,17 +2,18 @@ import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 
 /*
- * Copy an owned upper band from P, add its proximal diagonal and provide
- * storage for its in-place factor, fresh at each read.
+ * Prepare the regularized upper band and the storage for in-place factorization.
  * Parameter s: Admitted scaled problem; only its in-range curvature band is read.
  * Parameter diagonal: Positive proximal regularization supplied by the solver.
- * Returns: Fresh owned storage initialized from the prepared upper band before
- * row assembly and in-place factorization.
+ * Returns: The allocator of fresh storage or the reset of storage from this
+ * allocator, restoring the upper band before assembly.
  */
 export function prepareHumanQuadraticSystem(
   s: Pick<IHumanQuadraticBandScaled, "n" | "band" | "p">,
   diagonal: number,
-): () => IHumanQuadraticWorkspaceFactor {
+): (
+  workspace?: IHumanQuadraticWorkspaceFactor,
+) => IHumanQuadraticWorkspaceFactor {
   const { n, band, p } = s;
   const starts: Float64Array = Float64Array.from(
     { length: n + 1 },
@@ -31,11 +32,17 @@ export function prepareHumanQuadraticSystem(
       return row;
     },
   );
-  return (): IHumanQuadraticWorkspaceFactor => ({
-    n,
-    band,
-    system: base.map((row: Float64Array): Float64Array => row.slice()),
-    forward: new Float64Array(starts[n]!),
-    forwardStart: starts,
-  });
+  return (workspace): IHumanQuadraticWorkspaceFactor => {
+    if (workspace !== undefined) {
+      for (let i: number = 0; i < n; ++i) workspace.system[i]!.set(base[i]!);
+      return workspace;
+    }
+    return {
+      n,
+      band,
+      system: base.map((row: Float64Array): Float64Array => row.slice()),
+      forward: new Float64Array(starts[n]!),
+      forwardStart: starts,
+    };
+  };
 }
