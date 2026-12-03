@@ -31,8 +31,10 @@ import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/pr
 import { prepareWardrobeFootBend } from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootBend";
 import {
   prepareWardrobeFootHandEnvelope,
+} from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootHandEnvelope";
+import {
   prepareWardrobeFootPullRoll,
-} from "../../../../../packages/motions/src/dressing/internal/wardrobeFootClearance";
+} from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootPullRoll";
 import { wardrobeFootPassage } from "../../../../../packages/motions/src/dressing/internal/wardrobeFootPassage";
 import { wardrobeHands } from "../../../../../packages/motions/src/dressing/internal/wardrobeHands";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";

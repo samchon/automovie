@@ -50,7 +50,8 @@ import { pickUpPosture } from "./pickUpPosture";
 import type { pickUpSearch } from "./pickUpSearch";
 import { pickUpStance } from "./pickUpStance";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
-import { resolvePickUpLift, type IPickUpLift } from "./resolvePickUpLift";
+import { resolvePickUpLift } from "./resolvePickUpLift";
+import type { IPickUpLift } from "./IPickUpLift";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*

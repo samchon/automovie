@@ -74,7 +74,9 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
-import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
@@ -97,8 +99,12 @@ import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTra
 import type { IHumanReachTrajectoryGoal } from "../compose/internal/IHumanReachTrajectoryGoal";
 import type { IHumanReachTrajectoryHold } from "../compose/internal/IHumanReachTrajectoryHold";
 import { humanReachEntityOf } from "../compose/internal/humanReachEntityOf";
-import { prepareHumanReachObservation } from "../compose/internal/humanReachEffectorFrame";
-import { prepareHumanReachTrajectory } from "../compose/internal/humanReachTrajectory";
+import {
+  prepareHumanReachObservation,
+} from "../compose/internal/prepareHumanReachObservation";
+import {
+  prepareHumanReachTrajectory,
+} from "../compose/internal/prepareHumanReachTrajectory";
 import { prepareHumanReachTrajectoryArm } from "../compose/internal/prepareHumanReachTrajectoryArm";
 import { prepareHumanReachTrajectoryBlend } from "../compose/internal/prepareHumanReachTrajectoryBlend";
 import { prepareHumanReachTrajectoryLeg } from "../compose/internal/prepareHumanReachTrajectoryLeg";
@@ -118,23 +124,20 @@ import { humanTracePlace } from "../compose/internal/humanTracePlace";
 import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
 import { prepareHumanTraceTimed } from "../compose/internal/prepareHumanTraceTimed";
 import { prepareHumanFrameLocal } from "../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFrame, prepareLiveHumanFrame } from "./internal/prepareHumanFrame";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
+import { prepareLiveHumanFrame } from "./internal/prepareLiveHumanFrame";
 import { prepareHumanReachFace } from "./internal/prepareHumanReachFace";
 import { prepareHumanReachMeet } from "./internal/prepareHumanReachMeet";
 import { measureHumanThreadOpening } from "./internal/measureHumanThreadOpening";
 import { prepareHumanOpenPalmReturn } from "./internal/prepareHumanOpenPalmReturn";
-import {
-  type HumanOverHeadInput,
-  type IHumanOverHeadMeasure,
-  measureHumanReachOverHead,
-  prepareHumanReachOverHead,
-} from "./internal/prepareHumanReachOverHead";
-import {
-  type HumanThreadInput,
-  type IHumanThreadMeasure,
-  measureHumanReachThread,
-  prepareHumanReachThread,
-} from "./internal/prepareHumanReachThread";
+import type { HumanOverHeadInput } from "./internal/HumanOverHeadInput";
+import type { IHumanOverHeadMeasure } from "./internal/IHumanOverHeadMeasure";
+import { measureHumanReachOverHead } from "./internal/measureHumanReachOverHead";
+import { prepareHumanReachOverHead } from "./internal/prepareHumanReachOverHead";
+import type { HumanThreadInput } from "./internal/HumanThreadInput";
+import type { IHumanThreadMeasure } from "./internal/IHumanThreadMeasure";
+import { measureHumanReachThread } from "./internal/measureHumanReachThread";
+import { prepareHumanReachThread } from "./internal/prepareHumanReachThread";
 
 /**
  * Moves a limb through goals, strokes and paths as one planned trajectory,

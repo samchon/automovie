@@ -26,7 +26,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";

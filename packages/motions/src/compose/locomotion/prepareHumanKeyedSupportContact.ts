@@ -8,7 +8,9 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { prepareExternalHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import {
+  prepareExternalHumanFrame,
+} from "../../authoring/internal/prepareExternalHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 

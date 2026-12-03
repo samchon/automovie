@@ -27,11 +27,11 @@ import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHum
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSittingVolleyData } from "./HumanSittingVolleyData";
+import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
+import { prepareHumanSittingVolleyPhases } from "./prepareHumanSittingVolleyPhases";
 import {
-  humanSittingVolleyPhases,
-  prepareHumanSittingVolleyPhases,
-} from "./humanSittingVolleyPhases";
-import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
+  prepareHumanHandTargetFrame,
+} from "../../posture/internal/prepareHumanHandTargetFrame";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";

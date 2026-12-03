@@ -3,7 +3,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-import type { IPreparedRideReinPalm } from "./placeRideReinPalm";
+import type { IPreparedRideReinPalm } from "./IPreparedRideReinPalm";
 
 /*
  * A holding hand's affordance and resting geometry, fixed for this ride.

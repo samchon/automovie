@@ -22,7 +22,9 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 
 /**
  * `AutoMovieMotionHumanMeeting.share` gives every role the context's meeting

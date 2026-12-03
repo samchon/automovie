@@ -33,16 +33,21 @@ import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
 import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
-import { prepareBernsteinHumanSegment } from "../../compose/prepared/rangeHumanSegment";
+import {
+  prepareBernsteinHumanSegment,
+} from "../../compose/prepared/prepareBernsteinHumanSegment";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanMeetingLink } from "./prepareHumanMeetingLink";
-import { prepareNativeStepFollow, prepareStepFollowWindow } from "./prepareStepFollow";
+import { prepareNativeStepFollow } from "./prepareNativeStepFollow";
+import { prepareStepFollowWindow } from "./prepareStepFollowWindow";
 import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /** Prepare both gait roots, retaining their world-space foot tracks. */

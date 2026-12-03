@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";

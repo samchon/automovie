@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
-import { prepareStrikingGuard } from "./StrikingGuard";
+import { prepareStrikingGuard } from "./prepareStrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
 import { StrikingReach } from "./StrikingReach";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";

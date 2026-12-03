@@ -23,7 +23,7 @@ import { prepareHumanArmObservationSite } from "../internal/prepareHumanArmObser
 import { motionHumanArmBase } from "../internal/motionHumanArmBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
-import { preparePosedHumanFrame } from "../../perform/internal/readHumanFrame";
+import { preparePosedHumanFrame } from "../../perform/internal/preparePosedHumanFrame";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";

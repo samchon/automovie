@@ -12,7 +12,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./IHumanLimbBeneathGoal";

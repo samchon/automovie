@@ -12,21 +12,19 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmShapes } from "./HumanArmShapes";
+import { emptyHumanArmTrajectoryBox } from "./emptyHumanArmTrajectoryBox";
+import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryShapeBox } from "./humanArmTrajectoryShapeBox";
+import { includeHumanArmTrajectoryBall } from "./includeHumanArmTrajectoryBall";
 import {
-  emptyHumanArmTrajectoryBox,
-  humanArmTrajectoryBoxGap,
-  humanArmTrajectoryShapeBox,
-  includeHumanArmTrajectoryBall,
   prepareHumanArmTrajectoryBoxCandidates,
-  type HumanArmTrajectoryBox,
-} from "./HumanArmTrajectoryBoxes";
+} from "./prepareHumanArmTrajectoryBoxCandidates";
+import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
 import { prepareHumanArmTrajectoryDeepestStep } from "./prepareHumanArmTrajectoryDeepestStep";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import {
-  prepareHumanArmTrajectoryLinks,
-  prepareHumanArmLinkShapes,
-  castHumanArmLink,
-} from "./HumanArmTrajectoryLinks";
+import { prepareHumanArmTrajectoryLinks } from "./prepareHumanArmTrajectoryLinks";
+import { prepareHumanArmLinkShapes } from "./prepareHumanArmLinkShapes";
+import { castHumanArmLink } from "./castHumanArmLink";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { prepareHumanArmSweepBound } from "./prepareHumanArmSweepBound";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";

@@ -13,7 +13,7 @@ import type {
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
-import { prepareHumanArmShapeBox } from "./HumanArmShapeBox";
+import { prepareHumanArmShapeBox } from "./prepareHumanArmShapeBox";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import type { HumanArmSegment } from "./HumanArmSegment";
 import type { HumanArmPart } from "./HumanArmPart";

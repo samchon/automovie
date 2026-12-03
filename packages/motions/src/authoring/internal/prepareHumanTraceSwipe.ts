@@ -29,23 +29,27 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_GRIP_CANDIDATES_STEP } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_STEP";
-import {
-  type IHumanTraceLimits,
-  humanTraceLimits,
-} from "../../compose/internal/humanTraceLimits";
+import type { IHumanTraceLimits } from "../../compose/internal/IHumanTraceLimits";
+import { humanTraceLimits } from "../../compose/internal/humanTraceLimits";
 import { HUMAN_PATH_FINEST } from "../../compose/prepared/HUMAN_PATH_FINEST";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareWritePreparedJoint } from "../../perform/internal/layPreparedJoint";
+import {
+  prepareWritePreparedJoint,
+} from "../../perform/internal/prepareWritePreparedJoint";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
+import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { AutoMovieMotionHumanTrace } from "../AutoMovieMotionHumanTrace";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";

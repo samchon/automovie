@@ -11,27 +11,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
+import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
 import { HumanArmShapes } from "./HumanArmShapes";
-import {
-  emptyHumanArmTrajectoryBox,
-  humanArmTrajectoryBoxGap,
-  humanArmTrajectoryProbeBox,
-  humanArmTrajectoryShapeBox,
-  includeHumanArmTrajectoryBall,
-  type HumanArmTrajectoryBox,
-} from "./HumanArmTrajectoryBoxes";
-import {
-  prepareHumanArmTrajectoryClusters,
-  prepareReachesHumanArmCluster,
-} from "./HumanArmTrajectoryClusters";
+import { emptyHumanArmTrajectoryBox } from "./emptyHumanArmTrajectoryBox";
+import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryProbeBox } from "./humanArmTrajectoryProbeBox";
+import { humanArmTrajectoryShapeBox } from "./humanArmTrajectoryShapeBox";
+import { includeHumanArmTrajectoryBall } from "./includeHumanArmTrajectoryBall";
+import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
+import { prepareHumanArmTrajectoryClusters } from "./prepareHumanArmTrajectoryClusters";
+import { prepareReachesHumanArmCluster } from "./prepareReachesHumanArmCluster";
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { noteHumanArmExcess } from "./noteHumanArmExcess";
 import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
 import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
-import { prepareHumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
-import type { IHumanArmPartContact } from "./prepareHumanArmPartContacts";
+import { prepareHumanArmTrajectoryLinks } from "./prepareHumanArmTrajectoryLinks";
+import type { IHumanArmPartContact } from "./IHumanArmPartContact";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";

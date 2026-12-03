@@ -12,7 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanCarriedWristCircle } from "./humanCarriedWristCircle";
-import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandMovingTarget,
+} from "../../posture/internal/prepareHumanHandMovingTarget";
 
 /*
  * Distance in metres beyond the bearing arm's real wrist reach, or at most

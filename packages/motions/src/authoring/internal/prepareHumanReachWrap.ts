@@ -28,10 +28,16 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareTouchPartnerRest } from "../../touch/internal/prepareTouchPartnerRest";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";

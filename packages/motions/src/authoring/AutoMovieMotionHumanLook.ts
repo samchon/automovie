@@ -45,7 +45,7 @@ import { prepareHumanGazeTurn } from "../compose/internal/prepareHumanGazeTurn";
 import { prepareSplitHumanGaze } from "../compose/internal/prepareSplitHumanGaze";
 import type { IHumanGazeShares } from "../compose/internal/IHumanGazeShares";
 import type { IHumanGazeTiming } from "../compose/internal/IHumanGazeTiming";
-import { prepareHumanArmSwing } from "../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../posture/internal/prepareHumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";

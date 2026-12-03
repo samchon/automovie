@@ -27,7 +27,7 @@ import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTru
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { BackToBackData } from "./BackToBackData";
-import { prepareBackToBackLoad } from "./backToBackLoad";
+import { prepareBackToBackLoad } from "./prepareBackToBackLoad";
 import { backToBackTogether } from "./backToBackTogether";
 import { prepareKissBody } from "./prepareKissBody";
 import { touchClock } from "./touchClock";

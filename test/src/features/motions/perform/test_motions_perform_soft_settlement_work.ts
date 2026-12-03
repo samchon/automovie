@@ -18,8 +18,10 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
 import {
   HumanPerformanceSoft,
-  solveHumanPerformanceSoft,
 } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSoft";
+import {
+  solveHumanPerformanceSoft,
+} from "../../../../../packages/motions/src/perform/internal/solveHumanPerformanceSoft";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { softPanel } from "../../internal/softPanel";

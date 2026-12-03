@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { staggerBounds } from "./staggerBounds";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { WALK_REACH_EXTENSION } from "../../compose/locomotion/walkReach";
+import { WALK_REACH_EXTENSION } from "../../compose/locomotion/WALK_REACH_EXTENSION";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

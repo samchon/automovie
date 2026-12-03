@@ -18,8 +18,8 @@ import {
 import {
   prepareHumanFootPoint,
 } from "../../posture/internal/prepareHumanFootPoint";
-import { WALK_REACH_FADE } from "../locomotion/walkReach";
-import { prepareWalkLegAnkleRange } from "../locomotion/walkLeg";
+import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
+import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import { prepareShuffleBone } from "./prepareShuffleBone";
 

@@ -25,7 +25,9 @@ import type {
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { humanHandForm } from "../../compose/internal/humanHandForm";
-import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandMovingTarget,
+} from "../../posture/internal/prepareHumanHandMovingTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";

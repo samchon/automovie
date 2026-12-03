@@ -2,10 +2,16 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   retimeWalk,
-  type IWalkTempoClock,
-  type IWalkTempoPlan,
+} from "../../../../../packages/motions/src/compose/locomotion/retimeWalk";
+import type {
+  IWalkTempoClock,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoClock";
+import type {
+  IWalkTempoPlan,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoPlan";
+import {
   walkTempoEntrainment,
-} from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+} from "../../../../../packages/motions/src/compose/locomotion/walkTempoEntrainment";
 import { nclose } from "../../internal/nclose";
 
 /**

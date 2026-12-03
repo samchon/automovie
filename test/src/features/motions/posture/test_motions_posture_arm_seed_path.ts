@@ -4,7 +4,9 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
-import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { TestValidator } from "@nestia/e2e";
 

@@ -25,7 +25,7 @@ import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { ropeLine } from "./ropeLine";
 import { ropeSwingTrajectory } from "./ropeSwingTrajectory";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 
 /*
  * Swing on an upright rope and let go onto a landing. The body hangs from the

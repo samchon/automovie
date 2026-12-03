@@ -30,7 +30,9 @@ import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemRe
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
-import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajectoryContext";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../../posture/internal/prepareHumanArmTrajectoryContext";
 import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
 import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
 import { HUMAN_ARM_PLANNED_LEAST } from "./HUMAN_ARM_PLANNED_LEAST";

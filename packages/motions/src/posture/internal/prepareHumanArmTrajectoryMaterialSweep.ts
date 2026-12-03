@@ -11,7 +11,7 @@ import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { placeHumanArmSurfaceProbe } from "./placeHumanArmSurfaceProbe";
 import type { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
-import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
+import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";

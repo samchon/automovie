@@ -5,7 +5,7 @@ import { createHumanRandomSeeds } from "./createHumanRandomSeeds";
 import { nextHumanRandomSeed } from "./nextHumanRandomSeed";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { prepareHumanMersenneTwisterUniformReal } from "./prepareHumanMersenneTwisterUniformReal";
-import type { IHumanMersenneTwisterDrawn } from "./humanMersenneTwisterNext";
+import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
 import { humanMersenneTwisterCreate } from "./humanMersenneTwisterCreate";
 import { humanMersenneTwisterUniform01 } from "./humanMersenneTwisterUniform01";
 

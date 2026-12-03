@@ -4,7 +4,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareStandPosture } from "../locomotion/stand";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistance";
+import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistanceBody";
 
 /*
  * The signed distance from a segment to a posed body: the least over the

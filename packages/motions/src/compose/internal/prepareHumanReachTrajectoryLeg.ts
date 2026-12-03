@@ -24,12 +24,14 @@ import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
 import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
 import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
-import { prepareHumanReachEffectorFrame } from "./humanReachEffectorFrame";
+import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
 
 /*
  * A leg goal's read: the ankle goal that lays the foot's named sole point on

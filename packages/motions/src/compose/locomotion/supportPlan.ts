@@ -17,10 +17,10 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
+import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import {
-  prepareHumanArmSwing,
   prepareSwingHumanArmTrajectory,
-} from "../../posture/internal/HumanArmSwing";
+} from "../../posture/internal/prepareSwingHumanArmTrajectory";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";

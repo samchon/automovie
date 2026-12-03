@@ -34,15 +34,11 @@ import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMount } from "./HumanMount";
-import {
-  HumanMountFlight,
-  prepareHumanMountFlight,
-} from "./HumanMountFlight";
+import { HumanMountFlight } from "./HumanMountFlight";
+import { prepareHumanMountFlight } from "./prepareHumanMountFlight";
 import { HumanMountOnTrajectories } from "./HumanMountOnTrajectories";
-import {
-  HumanMountOnFrame,
-  prepareHumanMountOnFrame,
-} from "./HumanMountOnFrame";
+import { HumanMountOnFrame } from "./HumanMountOnFrame";
+import { prepareHumanMountOnFrame } from "./prepareHumanMountOnFrame";
 import { HumanMountPlace } from "./HumanMountPlace";
 import { HumanMountPush } from "./HumanMountPush";
 import { prepareHumanMountTrack } from "./prepareHumanMountTrack";

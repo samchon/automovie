@@ -21,17 +21,17 @@ import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStrok
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanHandPlacedTarget } from "../../posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandPlacedTarget,
+} from "../../posture/internal/prepareHumanHandPlacedTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
-import {
-  prepareSwipeTouchscreenStroke,
-  swipeTouchscreenStroke,
-} from "./swipeTouchscreenStroke";
+import { prepareSwipeTouchscreenStroke } from "./prepareSwipeTouchscreenStroke";
+import { swipeTouchscreenStroke } from "./swipeTouchscreenStroke";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

@@ -28,7 +28,7 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { prepareMixHumanPosture } from "../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../posture/internal/prepareMixHumanPosture";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
 import { prepareReadHumanStance } from "./internal/prepareReadHumanStance";

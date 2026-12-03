@@ -12,7 +12,9 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { prepareBearPreparedToes } from "../../../../../packages/motions/src/perform/internal/bearPreparedToes";
+import {
+  prepareBearPreparedToes,
+} from "../../../../../packages/motions/src/perform/internal/prepareBearPreparedToes";
 import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";

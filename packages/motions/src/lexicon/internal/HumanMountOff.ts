@@ -26,7 +26,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -34,11 +34,11 @@ import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { seatedHands } from "../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_ARM_SWING_PHASES } from "../../posture/internal/HUMAN_ARM_SWING_PHASES";
 import {
-  HUMAN_ARM_SWING_PHASES,
   prepareCarryHumanArmSwing,
-  prepareHumanArmCarriage,
-} from "../../posture/internal/HumanArmSwing";
+} from "../../posture/internal/prepareCarryHumanArmSwing";
+import { prepareHumanArmCarriage } from "../../posture/internal/prepareHumanArmCarriage";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { prepareHumanHangingGoals } from "../../posture/internal/prepareHumanHangingGoals";

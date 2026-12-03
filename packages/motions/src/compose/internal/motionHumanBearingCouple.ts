@@ -48,7 +48,7 @@ import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
 import { prepareHumanSettle } from "./prepareHumanSettle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
@@ -66,7 +66,7 @@ import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatS
 import { prepareHumanCarriedGrip } from "./prepareHumanCarriedGrip";
 import { prepareHumanCarriedLeanTipped } from "./prepareHumanCarriedLeanTipped";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
+import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 

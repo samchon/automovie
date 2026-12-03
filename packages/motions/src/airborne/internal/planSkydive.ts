@@ -17,7 +17,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { skydivePath } from "./skydivePath";
 import { skydivePoses } from "./skydivePoses";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*

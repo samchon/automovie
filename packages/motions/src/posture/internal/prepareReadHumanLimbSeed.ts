@@ -16,10 +16,8 @@ import type {
 
 import { mirrorHumanLimb } from "./mirrorHumanLimb";
 import { mirrorHumanPose } from "./mirrorHumanPose";
-import {
-  prepareAdmitHumanLimbPose,
-  prepareHumanLimbView,
-} from "./HumanLimbView";
+import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
+import { prepareHumanLimbView } from "./prepareHumanLimbView";
 import { humanLimbChain } from "./humanLimbChain";
 import { prepareHumanLimbRequest } from "./prepareHumanLimbRequest";
 import { preparePoseBones } from "./preparePoseBones";

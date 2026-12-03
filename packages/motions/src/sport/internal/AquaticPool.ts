@@ -23,7 +23,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AquaticDive } from "./AquaticDive";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticWallContact } from "./AquaticWallContact";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 

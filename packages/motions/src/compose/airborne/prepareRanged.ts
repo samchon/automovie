@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareRangeSteppingFoot } from "../locomotion/rangeSteppingFoot";
+import { prepareRangeSteppingFoot } from "../locomotion/prepareRangeSteppingFoot";
 
 /*
  * A ground posture with its reaching foot in range; a landing has none.

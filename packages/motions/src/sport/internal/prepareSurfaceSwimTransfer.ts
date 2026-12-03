@@ -17,7 +17,9 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareMixHumanPostureShapeFrom } from "../../posture/internal/mixHumanPosture";
+import {
+  prepareMixHumanPostureShapeFrom,
+} from "../../posture/internal/prepareMixHumanPostureShapeFrom";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 
 /*

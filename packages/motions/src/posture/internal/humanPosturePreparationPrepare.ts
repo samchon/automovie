@@ -6,7 +6,7 @@ import type {
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import { prepareFitHumanPosture } from "./prepareFitHumanPosture";
-import { prepareAssembleHumanPosture } from "./assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
 
 /*

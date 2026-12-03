@@ -22,7 +22,9 @@ import { HumanHand } from "../../../../../packages/motions/src/posture/internal/
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 
 /**
  * How closely the arm's fit puts the palm on a goal it can meet, metres: a

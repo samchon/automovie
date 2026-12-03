@@ -24,14 +24,12 @@ import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import {
-  GymnasticsPalmRise,
-  prepareGymnasticsPalmRise,
-} from "./GymnasticsPalmRise";
+import { GymnasticsPalmRise } from "./GymnasticsPalmRise";
+import { prepareGymnasticsPalmRise } from "./prepareGymnasticsPalmRise";
 import { layGymnasticsWheelFoot } from "./layGymnasticsWheelFoot";
 import { prepareSolveGymnasticsLaidArm } from "./prepareSolveGymnasticsLaidArm";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
+import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*

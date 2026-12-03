@@ -41,7 +41,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../prepared/prepareHumanPlan";
-import { prepareHumanArmChainContinued } from "./AutoMovieMotionHumanArmChain";
+import { prepareHumanArmChainContinued } from "./prepareHumanArmChainContinued";
 import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
 import { prepareHumanArmTargetSurfaceGoal } from "./prepareHumanArmTargetSurfaceGoal";
 import { typeTextTiming } from "./typeTextTiming";

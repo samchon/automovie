@@ -18,7 +18,9 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { SpacecraftGlideData } from "./SpacecraftGlideData";
 import { spacecraftGlideClock } from "./spacecraftGlideClock";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

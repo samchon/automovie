@@ -16,11 +16,15 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanDigitHanging } from "../../posture/internal/prepareHumanDigitHanging";
+import type {
+  IHumanDigitColliderPlacement,
+} from "../../posture/internal/IHumanDigitColliderPlacement";
+import type {
+  PlaceHumanDigitColliders,
+} from "../../posture/internal/PlaceHumanDigitColliders";
 import {
-  type IHumanDigitColliderPlacement,
-  type PlaceHumanDigitColliders,
   prepareHumanDigitColliders,
-} from "../../posture/internal/readHumanDigitNearBody";
+} from "../../posture/internal/prepareHumanDigitColliders";
 import { prepareTestHumanDigitPenetration } from "../../posture/internal/prepareTestHumanDigitPenetration";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

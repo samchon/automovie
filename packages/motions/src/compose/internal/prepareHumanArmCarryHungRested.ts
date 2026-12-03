@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
+import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 
 /*
  * A posture with a carry's rest written on its arm and the arm's goal removed:

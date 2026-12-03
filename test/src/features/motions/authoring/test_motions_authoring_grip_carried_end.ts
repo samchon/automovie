@@ -25,7 +25,9 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { motionHumanGripChoice } from "../../../../../packages/motions/src/compose/internal/motionHumanGripChoice";
-import { prepareHumanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGrasp";
+import {
+  prepareHumanGraspTarget,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspTarget";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 

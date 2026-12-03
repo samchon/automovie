@@ -10,7 +10,9 @@ import { TestValidator } from "@nestia/e2e";
 import { HUMAN_ARM_DIMENSIONS } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_DIMENSIONS";
 import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareDecodeHumanArm";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
-import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
 import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

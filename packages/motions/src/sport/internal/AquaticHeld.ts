@@ -29,8 +29,10 @@ import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../compose/interna
 import type { TrajectoryLimbSwivelKnotsRates } from "../../compose/internal/TrajectoryLimbSwivelKnotsRates";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
-  trajectoryLimbSwivelKnotsRates,
-} from "../../compose/internal/trajectoryLimbSwivelKnots";
+} from "../../compose/internal/prepareTrajectoryLimbSwivelKnotsBetween";
+import {
+  prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
+} from "../../compose/internal/prepareTrajectoryLimbSwivelKnotsRates";
 
 /*
  * Arms that hold a moving control (a tiller, a scull's handle) through a span,

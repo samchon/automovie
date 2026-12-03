@@ -15,10 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  prepareHumanLegGeometry,
-  prepareHumanLegSwivel,
-} from "./prepareHumanLegGeometry";
+import { prepareHumanLegGeometry } from "./prepareHumanLegGeometry";
+import { prepareHumanLegSwivel } from "./prepareHumanLegSwivel";
 
 /*
  * The branch and swivel of a leg as shown.

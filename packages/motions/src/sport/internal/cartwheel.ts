@@ -24,7 +24,7 @@ import { GymnasticsWheel } from "./GymnasticsWheel";
 import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { standEntry } from "../../compose/locomotion/prepareStand";
+import { standEntry } from "../../compose/locomotion/standEntry";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

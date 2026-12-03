@@ -18,7 +18,7 @@ import type {
 
 import { humanRig } from "../../posture/internal/humanRig";
 import { prepareContinueHumanFrame } from "./prepareContinueHumanFrame";
-import { preparePosedHumanFrame } from "./readHumanFrame";
+import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 
 /*
  * The transition into an action: the difference at the cut between what its

@@ -26,7 +26,9 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 
 /**
  * `AutoMovieMotionHumanBase.ride` carries the entry posture on a moving site

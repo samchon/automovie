@@ -8,7 +8,9 @@ import type { IHumanQuinticSegmentBoundary } from "./IHumanQuinticSegmentBoundar
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
 import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import { prepareHumanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
+import {
+  prepareHumanMinimumJerkSplineDerivatives,
+} from "./prepareHumanMinimumJerkSplineDerivatives";
 
 /*
  * An arms' trajectory optimised on few knots and constrained on the whole frame

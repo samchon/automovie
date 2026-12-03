@@ -20,7 +20,7 @@ import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { seated } from "./seated";
 import { sitPlace } from "./sitPlace";
-import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
+import { prepareWalkFootSwing } from "../../compose/locomotion/prepareWalkFootSwing";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";

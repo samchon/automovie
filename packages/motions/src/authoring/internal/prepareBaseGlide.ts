@@ -30,14 +30,16 @@ import type {
 
 import { HumanSurfaceGlide } from "../../carrier/internal/HumanSurfaceGlide";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareExternalHumanFrame } from "./prepareHumanFrame";
+import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

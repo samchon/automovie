@@ -18,7 +18,9 @@ import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
+import {
+  prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
 

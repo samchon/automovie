@@ -12,7 +12,9 @@ import type {
 
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareHumanLegGoal } from "./humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "./prepareLiveHumanLegGoal";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import type { IHumanTrunkPoseKneeScope } from "./IHumanTrunkPoseKneeScope";
 import type { IHumanTrunkPoseKneeShares } from "./IHumanTrunkPoseKneeShares";

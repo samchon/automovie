@@ -32,8 +32,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { HumanBall } from "./HumanBall";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { planStand } from "../../compose/locomotion/stand";
-import { standEntry } from "../../compose/locomotion/prepareStand";
+import { planStand } from "../../compose/locomotion/planStand";
+import { standEntry } from "../../compose/locomotion/standEntry";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";

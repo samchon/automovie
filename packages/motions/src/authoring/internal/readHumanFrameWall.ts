@@ -17,13 +17,15 @@ import type {
 } from "@automovie/interface";
 
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import type {
+  IHumanPreparedMaterialContactSite,
+} from "../../posture/internal/IHumanPreparedMaterialContactSite";
 import {
-  type IHumanPreparedMaterialContactSite,
   prepareHumanMaterialContact,
-} from "../../posture/internal/humanMaterialContactPrepare";
+} from "../../posture/internal/prepareHumanMaterialContact";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import { frameHumanSurface } from "./frameHumanSurface";
-import { prepareExternalHumanFrame } from "./prepareHumanFrame";
+import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

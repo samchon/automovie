@@ -37,7 +37,7 @@ import { AutoMovieMotionHumanBalance } from "../AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBearing } from "../AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
-import { admitBasePhaseSupport } from "./prepareBasePhasePlan";
+import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 

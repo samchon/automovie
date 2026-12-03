@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IHumanHoldSeat } from "./IHumanHoldSeat";
-import { prepareMoveHumanHold } from "./moveHumanHold";
+import { prepareMoveHumanHold } from "./prepareMoveHumanHold";
 import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
 import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
 

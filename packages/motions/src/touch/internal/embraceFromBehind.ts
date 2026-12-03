@@ -58,7 +58,9 @@ import { touchClock } from "./touchClock";
 import { prepareTouchPartnerRest } from "./prepareTouchPartnerRest";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 

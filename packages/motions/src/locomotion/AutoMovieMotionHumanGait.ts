@@ -19,7 +19,8 @@ import { HUMAN_GAIT_HURRY } from "../compose/locomotion/HUMAN_GAIT_HURRY";
 import { HUMAN_GAIT_STROLL } from "../compose/locomotion/HUMAN_GAIT_STROLL";
 import { HUMAN_GAIT_SWAGGER } from "../compose/locomotion/HUMAN_GAIT_SWAGGER";
 import { HUMAN_GAIT_TRUDGE } from "../compose/locomotion/HUMAN_GAIT_TRUDGE";
-import { RUN_INTERRUPTS, RUN_YIELDS } from "../compose/locomotion/run";
+import { RUN_INTERRUPTS } from "../compose/locomotion/RUN_INTERRUPTS";
+import { RUN_YIELDS } from "../compose/locomotion/RUN_YIELDS";
 import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";
 import { walkCuts } from "../compose/locomotion/walkCuts";
 

@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { rest } from "../../everyday/internal/rest";
-import { HUMAN_GAPS } from "../../authoring/internal/humanGap";
+import { HUMAN_GAPS } from "../../authoring/internal/HUMAN_GAPS";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";

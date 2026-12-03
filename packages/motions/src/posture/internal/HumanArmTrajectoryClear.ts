@@ -8,16 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmShapes } from "./HumanArmShapes";
-import { prepareHumanArmSweepEnds } from "./HumanArmSweepGradient";
+import { prepareHumanArmSweepEnds } from "./prepareHumanArmSweepEnds";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
-import {
-  prepareHumanArmCarriedJacobian,
-  prepareHumanArmWaypointJacobian,
-} from "./HumanArmTrajectoryJacobians";
+import { prepareHumanArmCarriedJacobian } from "./prepareHumanArmCarriedJacobian";
+import { prepareHumanArmWaypointJacobian } from "./prepareHumanArmWaypointJacobian";
 import type { IHumanArmClearRow } from "./IHumanArmClearRow";
 
 /*

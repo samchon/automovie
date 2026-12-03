@@ -25,7 +25,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { planPickUpGrasp } from "./planPickUpGrasp";
-import { resolvePickUpLift, type IPickUpLift } from "./resolvePickUpLift";
+import { resolvePickUpLift } from "./resolvePickUpLift";
+import type { IPickUpLift } from "./IPickUpLift";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 

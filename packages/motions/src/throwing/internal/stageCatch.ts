@@ -6,10 +6,8 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { catchObject } from "../../compose/intercept/catchObject";
-import {
-  prepareStageCatch,
-  stageCatchHands,
-} from "../../compose/intercept/prepareStageCatch";
+import { prepareStageCatch } from "../../compose/intercept/prepareStageCatch";
+import { stageCatchHands } from "../../compose/intercept/stageCatchHands";
 
 /*
  * The physical-prop variant of the catch law, an action of the vocabulary.

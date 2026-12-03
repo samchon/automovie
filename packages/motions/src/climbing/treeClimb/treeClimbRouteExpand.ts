@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanLieDown } from "@automovie/interface";
 
-import { limbOf } from "../../compose/locomotion/supportContact";
+import { limbOf } from "../../compose/locomotion/limbOf";
 import type { treeClimbRoute } from "./treeClimbRoute";
 import { treeClimbRouteForms } from "./treeClimbRouteForms";
 

@@ -5,7 +5,9 @@ import type {
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 
-import { prepareHumanLegGoal } from "./humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "./prepareLiveHumanLegGoal";
 import { prepareHumanRiseFoot } from "./prepareHumanRiseFoot";
 
 /*

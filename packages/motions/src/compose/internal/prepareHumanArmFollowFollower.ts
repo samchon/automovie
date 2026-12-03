@@ -25,12 +25,16 @@ import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetu
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { prepareMotionIntervalProgress } from "./prepareMotionIntervalProgress";
-import { prepareHumanArmTrajectoryInvalid } from "../../posture/internal/HumanArmTrajectoryInvalid";
+import {
+  prepareHumanArmTrajectoryInvalid,
+} from "../../posture/internal/prepareHumanArmTrajectoryInvalid";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmObservationMoved } from "./prepareHumanArmObservationMoved";
 import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
 import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
-import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajectoryContext";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../../posture/internal/prepareHumanArmTrajectoryContext";
 
 /*
  * A planned arm that follows a person who moves: the feed-forward plan

@@ -51,7 +51,7 @@ import { ExerciseKey } from "./ExerciseKey";
 import { hangRings } from "./hangRings";
 import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareStandKeys } from "../../compose/locomotion/prepareStand";
+import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
 import { floorEntry } from "../../compose/floor/floorEntry";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";

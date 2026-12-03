@@ -11,7 +11,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "./HUMAN_ATTRIBUTE_EFFECTS";
+import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "./HUMAN_ATTRIBUTE_EFFECT_READERS";
 import { HumanAttribute } from "./HumanAttribute";
 import { instance } from "./instance";
 

@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { motionHumanChannel } from "../internal/motionHumanChannel";

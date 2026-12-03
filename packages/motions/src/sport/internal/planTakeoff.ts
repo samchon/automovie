@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsTakeoffData } from "./GymnasticsTakeoffData";
 import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
-import { planJump } from "../../compose/airborne/jump";
+import { planJump } from "../../compose/airborne/planJump";
 
 /*
  * Plan a take-off at the velocity a law asks for.

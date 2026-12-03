@@ -20,7 +20,7 @@ import type {
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { prepareHumanGraspSpan } from "../../compose/internal/HumanGrasp";
+import { prepareHumanGraspSpan } from "../../compose/internal/prepareHumanGraspSpan";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { handshake } from "./handshake";

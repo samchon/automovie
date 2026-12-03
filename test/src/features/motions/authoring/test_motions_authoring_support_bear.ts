@@ -16,7 +16,9 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 
 /**
  * `AutoMovieMotionHumanBearing.bear` records a body part bearing on a surface:

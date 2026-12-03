@@ -9,19 +9,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
+import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
 import { HumanArmShapes } from "./HumanArmShapes";
-import {
-  humanArmTrajectoryBoxGap,
-  humanArmTrajectoryProbeBox,
-  humanArmTrajectoryShapeBox,
-  type HumanArmTrajectoryBox,
-} from "./HumanArmTrajectoryBoxes";
+import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryProbeBox } from "./humanArmTrajectoryProbeBox";
+import { humanArmTrajectoryShapeBox } from "./humanArmTrajectoryShapeBox";
+import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { noteHumanArmExcess } from "./noteHumanArmExcess";
 import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
 import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
-import { prepareHumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
+import { prepareHumanArmTrajectoryLinks } from "./prepareHumanArmTrajectoryLinks";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";

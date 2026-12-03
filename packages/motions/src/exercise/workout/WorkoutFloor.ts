@@ -9,7 +9,7 @@ import { ExerciseKey } from "../internal/ExerciseKey";
 import { prepareWorkoutKeyFrames } from "../internal/prepareWorkoutKeyFrames";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutFloorData } from "./internal/WorkoutFloorData";
-import { standAbduction } from "../../compose/locomotion/stand";
+import { standAbduction } from "../../compose/locomotion/standAbduction";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 
 /*

@@ -6,7 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 
 /*
  * The trunk an arm chain stands on: the posture's root and heading, and the

@@ -31,7 +31,7 @@ import { prepareHandToFaceHeldPhone } from "../../daily/internal/prepareHandToFa
 import { handToFacePhone } from "../../daily/internal/handToFacePhone";
 import { prepareHandToFaceRegion } from "../../daily/internal/prepareHandToFaceRegion";
 import { handToFaceRows } from "../../daily/internal/handToFaceRows";
-import { prepareHandToFaceVessel } from "../../daily/internal/handToFaceVessel";
+import { prepareHandToFaceVessel } from "../../daily/internal/prepareHandToFaceVessel";
 import { HumanHeld } from "../../handling/internal/HumanHeld";
 import { HumanHeldEffector } from "../../handling/internal/HumanHeldEffector";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

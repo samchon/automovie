@@ -13,8 +13,12 @@ import { TestValidator } from "@nestia/e2e";
 
 import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanArmChain";
-import { prepareHumanArmSeedContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedContinuation";
-import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import {
+  prepareHumanArmSeedContinuation,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSeedContinuation";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

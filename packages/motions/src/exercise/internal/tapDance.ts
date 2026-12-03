@@ -29,7 +29,7 @@ import { tapDanceFlights } from "./tapDanceFlights";
 import { tapDanceSteps } from "./tapDanceSteps";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { WALK_LEG_ANKLE } from "../../compose/locomotion/walkLeg";
+import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 

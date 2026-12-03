@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
-import { prepareAlignHumanHandSurface } from "./alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "./prepareAlignHumanHandSurface";
 import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";
 import type { IHumanPinchSeed } from "./IHumanPinchSeed";
 import { preparePoseHumanJoints } from "./preparePoseHumanJoints";

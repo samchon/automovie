@@ -11,9 +11,15 @@ import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 import { prepareSupportContactForm } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactForm";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { prepareSupportContactPoints } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
-import { prepareSupportKeySolved } from "../../../../../packages/motions/src/compose/locomotion/supportKey";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import {
+  prepareSupportContactPoints,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactPoints";
+import {
+  prepareSupportKeySolved,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeySolved";
 
 /**
  * A braced support key lifts a foot without rolling the body.

@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { preparePoseStand } from "./preparePoseStand";
 import { prepareSwayStand } from "./prepareSwayStand";

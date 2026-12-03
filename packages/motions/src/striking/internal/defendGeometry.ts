@@ -24,7 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
-import { prepareStrikingGuard } from "./StrikingGuard";
+import { prepareStrikingGuard } from "./prepareStrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
 import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingQuality } from "./StrikingQuality";

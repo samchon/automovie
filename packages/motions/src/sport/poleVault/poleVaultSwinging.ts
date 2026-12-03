@@ -26,12 +26,10 @@ import { poleVaultBend } from "./poleVaultBend";
 import { poleVaultSwing } from "./poleVaultSwing";
 import { preparePoleVaultLinks } from "./preparePoleVaultLinks";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import {
-  walkPoleFrameWrite,
-  type IWalkPoleFrameHand,
-  type IWalkPoleFrameGoal,
-  type IWalkPoleFramePole,
-} from "../../compose/locomotion/walkPoleFrame";
+import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrameWrite";
+import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
+import type { IWalkPoleFrameGoal } from "../../compose/locomotion/IWalkPoleFrameGoal";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
 import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
 
 /*

@@ -1,10 +1,8 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
 import { preferHumanArmPlannedAxis } from "./preferHumanArmPlannedAxis";
-import {
-  type IHumanArmPlannedAxisFound,
-  searchHumanArmPlannedAxis,
-} from "./searchHumanArmPlannedAxis";
+import type { IHumanArmPlannedAxisFound } from "./IHumanArmPlannedAxisFound";
+import { searchHumanArmPlannedAxis } from "./searchHumanArmPlannedAxis";
 
 /*
  * The values an arms' plan reads its goals' families at

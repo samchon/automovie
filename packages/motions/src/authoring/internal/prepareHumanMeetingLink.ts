@@ -34,7 +34,9 @@ import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTr
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
@@ -42,7 +44,7 @@ import { AutoMovieMotionHumanVariation } from "../AutoMovieMotionHumanVariation"
 import { humanFrameScope } from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanMeetingBearing } from "./prepareHumanMeetingBearing";
-import { prepareStepFollowWindow } from "./prepareStepFollow";
+import { prepareStepFollowWindow } from "./prepareStepFollowWindow";
 
 const COMMAND: string = "AutoMovieMotionHumanMeeting.link";
 

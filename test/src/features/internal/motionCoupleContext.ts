@@ -9,7 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { motionActionContext } from "./motionActionContext";
-import { prepareStandPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 
 /**
  * Build a quiet-standing context for one performer in a coupling test.

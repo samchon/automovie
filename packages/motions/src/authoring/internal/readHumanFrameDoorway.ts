@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { humanTravelDoorWay } from "../../lexicon/internal/humanTravelDoorWay";
 import {
-  type humanTravelDoorWay,
   prepareHumanTravelDoorWay,
-} from "../../lexicon/internal/humanTravelDoorWay";
+} from "../../lexicon/internal/prepareHumanTravelDoorWay";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";

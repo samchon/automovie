@@ -11,8 +11,10 @@ import { TestValidator } from "@nestia/e2e";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import {
   prepareStandFeetOffset,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandFeetOffset";
+import {
   prepareWriteStandFeet,
-} from "../../../../../packages/motions/src/compose/locomotion/writeStandFeet";
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWriteStandFeet";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
 

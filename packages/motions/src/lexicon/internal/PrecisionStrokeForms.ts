@@ -29,7 +29,7 @@ import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
 import { prepareHoldPrecisionSwing } from "./prepareHoldPrecisionSwing";
 import { precisionStrokeTool } from "./precisionStrokeTool";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";

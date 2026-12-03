@@ -8,17 +8,31 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   WALK_FOOT_STANCE_HEEL_SHARE,
+} from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_HEEL_SHARE";
+import {
   WALK_FOOT_STANCE_RISE,
+} from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_RISE";
+import {
   WALK_FOOT_STANCE_STRIKE,
+} from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_STRIKE";
+import {
   prepareWalkFootStance,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkFootStance";
+import {
   walkFootStanceInstants,
+} from "../../../../../packages/motions/src/compose/locomotion/walkFootStanceInstants";
+import {
   walkFootStanceLanding,
+} from "../../../../../packages/motions/src/compose/locomotion/walkFootStanceLanding";
+import {
   walkFootStanceSpan,
-} from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+} from "../../../../../packages/motions/src/compose/locomotion/walkFootStanceSpan";
 import {
   walkStepFootRockers,
-  type IWalkStepFootStep,
-} from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
+} from "../../../../../packages/motions/src/compose/locomotion/walkStepFootRockers";
+import type {
+  IWalkStepFootStep,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkStepFootStep";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";

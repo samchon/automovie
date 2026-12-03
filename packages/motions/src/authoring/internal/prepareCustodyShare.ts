@@ -44,7 +44,9 @@ import { prepareHumanPropTrack } from "../../compose/prepared/prepareHumanPropTr
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanContactFreedom } from "../AutoMovieMotionHumanContactFreedom";

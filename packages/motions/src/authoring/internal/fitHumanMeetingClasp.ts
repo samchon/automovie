@@ -15,13 +15,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";

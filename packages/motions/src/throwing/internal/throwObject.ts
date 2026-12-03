@@ -39,7 +39,9 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { throwObjectAim } from "../throwObject/throwObjectAim";
 import { throwObjectBalance } from "../throwObject/throwObjectBalance";

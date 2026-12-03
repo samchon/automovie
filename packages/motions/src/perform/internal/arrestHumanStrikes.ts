@@ -6,7 +6,9 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedWeapon, IAutoMovieMotionHumanSegment, IAutoMovieMotionWeaponContact, IAutoMoviePlantChain, IAutoMovieResolveContactEvents, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { prepareHumanColliderDistanceBody } from "../../posture/internal/prepareHumanColliderDistance";
+import {
+  prepareHumanColliderDistanceBody,
+} from "../../posture/internal/prepareHumanColliderDistanceBody";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";

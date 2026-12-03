@@ -27,8 +27,10 @@ import { operateInsert } from "./operateInsert";
 import { operateState } from "./operateState";
 import {
   prepareHumanHandTargetFrame,
+} from "../../posture/internal/prepareHumanHandTargetFrame";
+import {
   prepareHumanHandMovingTarget,
-} from "../../posture/internal/HumanHandTarget";
+} from "../../posture/internal/prepareHumanHandMovingTarget";
 import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";

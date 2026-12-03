@@ -28,7 +28,7 @@ import type {
 
 import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../internal/humanArmPlannedTogether";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -36,7 +36,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOn } from "../../lexicon/internal/HumanMountOn";
-import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { mapHumanActionPlan } from "../prepared/mapHumanActionPlan";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
@@ -49,7 +49,8 @@ import { seated } from "../../everyday/internal/seated";
 import { seatedHands } from "../../everyday/internal/seatedHands";
 import { seatedTrajectory } from "../../everyday/internal/seatedTrajectory";
 import { sitCarried } from "../../everyday/internal/sitCarried";
-import { prepareSitHandSpans, sitHandSpans } from "../../everyday/internal/sitHandSpans";
+import { prepareSitHandSpans } from "../../everyday/internal/prepareSitHandSpans";
+import { sitHandSpans } from "../../everyday/internal/sitHandSpans";
 import { prepareSitHands } from "../../everyday/internal/prepareSitHands";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";

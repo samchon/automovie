@@ -32,8 +32,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareFindPreparedSegment } from "../../perform/internal/prepareFindPreparedSegment";
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { prepareAdmitHumanLimbReach } from "../../posture/internal/admitHumanLimbGoal";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAdmitHumanLimbReach,
+} from "../../posture/internal/prepareAdmitHumanLimbReach";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

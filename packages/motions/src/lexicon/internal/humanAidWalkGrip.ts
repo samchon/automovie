@@ -28,7 +28,7 @@ import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHum
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import type { HumanRideHands } from "./HumanRideHands";
-import { preparePlaceRideReinPalm } from "./placeRideReinPalm";
+import { preparePlaceRideReinPalm } from "./preparePlaceRideReinPalm";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 

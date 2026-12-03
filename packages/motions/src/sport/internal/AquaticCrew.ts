@@ -13,7 +13,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AquaticPosture } from "./AquaticPosture";

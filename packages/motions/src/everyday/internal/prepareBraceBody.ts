@@ -10,14 +10,16 @@ import type {
 
 import {
   prepareRangeSteppingFoot,
+} from "../../compose/locomotion/prepareRangeSteppingFoot";
+import {
   prepareRangeSteppingFootPitch,
-} from "../../compose/locomotion/rangeSteppingFoot";
+} from "../../compose/locomotion/prepareRangeSteppingFootPitch";
 import { prepareHumanHandFingers } from "../../compose/internal/prepareHumanHandFingers";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
+import { walkLegDorsal } from "../../compose/locomotion/walkLegDorsal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 import type { braceBody } from "./braceBody";

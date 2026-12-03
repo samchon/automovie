@@ -11,7 +11,7 @@ import { exercisePlan } from "../../exercise/internal/exercisePlan";
 import { workout } from "../../exercise/internal/workout";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_STANCE_MOUNTAIN_POSE } from "../presets/HUMAN_STANCE_MOUNTAIN_POSE";
-import { run } from "./HumanGait";
+import { run } from "./run";
 
 /*
  * Exercises, stretches, yoga poses, dance holds and turns, and a few sport acts

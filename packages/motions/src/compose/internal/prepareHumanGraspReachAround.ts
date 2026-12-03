@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
-import type { IHumanGraspFrame } from "./HumanGrasp";
+import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 
 /*
  * A target turned about its wrapped axis through the axis point, as a

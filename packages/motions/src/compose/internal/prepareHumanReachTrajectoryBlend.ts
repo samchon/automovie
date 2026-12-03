@@ -4,10 +4,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  captureHumanArmFitInput,
-  sameHumanArmFitInput,
-} from "./humanArmFitInput";
+import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
+import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
 
 /*
  * Two limb goals blended by a weight: the points and the bends linearly, the

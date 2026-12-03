@@ -1,7 +1,9 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-import { walkCadencePeriod } from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
+import {
+  walkCadencePeriod,
+} from "../../../../../packages/motions/src/compose/locomotion/walkCadencePeriod";
 
 /** Rounding of one subtraction of film seconds, seconds. */
 const ROUNDING: number = 1e-12;

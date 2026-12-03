@@ -12,7 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";

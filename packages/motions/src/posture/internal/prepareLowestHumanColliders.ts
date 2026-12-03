@@ -2,7 +2,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { prepareHumanColliderPlacementLowest } from "./humanColliderPlacementMinima";
+import {
+  prepareHumanColliderPlacementLowest,
+} from "./prepareHumanColliderPlacementLowest";
 
 /*
  * Exact floor minimum from every current placed shape, world metres.

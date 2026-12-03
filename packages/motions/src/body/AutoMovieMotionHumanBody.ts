@@ -17,10 +17,10 @@ import { AutoMovieMotionHumanBend } from "../authoring/AutoMovieMotionHumanBend"
 import { prepareBendFloorThumb } from "../everyday/internal/prepareBendFloorThumb";
 import { humanLimbReads } from "../posture/internal/humanLimbReads";
 import { humanSettledJoints } from "../posture/internal/humanSettledJoints";
-import { standUprightAlign } from "../compose/locomotion/standUpright";
+import { standUprightAlign } from "../compose/locomotion/standUprightAlign";
 import { standRelaxedSolve } from "../compose/locomotion/standRelaxedSolve";
 import { humanColliderPlacementSided } from "../posture/internal/humanColliderPlacementSided";
-import { STAND_RELAXED } from "../compose/locomotion/stand";
+import { STAND_RELAXED } from "../compose/locomotion/STAND_RELAXED";
 
 /** Prepare the rig data shared by a performer's motion laws. */
 export namespace AutoMovieMotionHumanBody {

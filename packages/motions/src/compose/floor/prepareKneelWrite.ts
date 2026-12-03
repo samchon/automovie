@@ -9,7 +9,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanLegGoal } from "../internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../internal/prepareLiveHumanLegGoal";
 import {
   humanPostureHeading,
 } from "../../posture/internal/humanPostureHeading";

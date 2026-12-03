@@ -22,7 +22,9 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 
-import { prepareHumanHandMovingTarget } from "../../../../../packages/motions/src/posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandMovingTarget,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanHandMovingTarget";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

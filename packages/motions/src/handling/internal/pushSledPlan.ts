@@ -32,7 +32,9 @@ import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveH
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -43,13 +45,15 @@ import { pushSledStance } from "./pushSledStance";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { planWalk } from "../../compose/locomotion/planWalk";
-import { planStand } from "../../compose/locomotion/stand";
+import { planStand } from "../../compose/locomotion/planStand";
 import { prepareHumanTrunkPoseSunk } from "../../compose/internal/prepareHumanTrunkPoseSunk";
 import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
 import type { IHumanArmJointTrajectoryInput } from "../../compose/internal/IHumanArmJointTrajectoryInput";
 import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
 import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/prepareHumanArmJointTrajectoryCarrier";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
 

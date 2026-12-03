@@ -18,16 +18,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/prepareHumanArmObservationReachingGoal";
-import { humanArmPlannedPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
 import { prepareHumanArmPlayedWritten } from "../../compose/internal/prepareHumanArmPlayedWritten";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareHumanArmTargetSidedTarget } from "../../compose/internal/prepareHumanArmTargetSidedTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import {
-  humanHandEmblem,
-  prepareAimHumanHand,
-  HumanHandShape,
-} from "../../posture/internal/HumanHandShape";
+import { humanHandEmblem } from "../../posture/internal/humanHandEmblem";
+import { prepareAimHumanHand } from "../../posture/internal/prepareAimHumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * A gesture's hands: each moving hand's request on the stroke's goal and its

@@ -16,7 +16,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

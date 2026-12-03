@@ -13,11 +13,12 @@ import type {
 import { motionManner } from "../../compose/internal/motionManner";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "../../compose/swim/surfaceSwimCycle";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "../../compose/swim/SURFACE_SWIM_CYCLE_CYCLE";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { BUTTERFLY_V50_SPEED, butterflyPeriod } from "../../sport/internal/SwimButterfly";
+import { BUTTERFLY_V50_SPEED } from "../../sport/internal/BUTTERFLY_V50_SPEED";
+import { butterflyPeriod } from "../../sport/internal/butterflyPeriod";
 
 interface IPreparedSwimPath {
   measure: IAutoMovieMotionHumanBaseSwum;

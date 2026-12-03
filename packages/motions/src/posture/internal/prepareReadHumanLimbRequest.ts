@@ -8,10 +8,8 @@ import type {
 import { mirrorHumanLimb } from "./mirrorHumanLimb";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "./mirrorHumanPose";
-import {
-  prepareAdmitHumanLimbPose,
-  prepareHumanLimbView,
-} from "./HumanLimbView";
+import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
+import { prepareHumanLimbView } from "./prepareHumanLimbView";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { prepareHumanLimbRequest } from "./prepareHumanLimbRequest";

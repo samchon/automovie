@@ -33,7 +33,9 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanGripFingers } from "../internal/prepareHumanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanToolTurn } from "./HumanToolTurn";
@@ -51,7 +53,9 @@ import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 import { humanHeldGrip } from "../internal/humanHeldGrip";
 import { humanHeldHold } from "../internal/humanHeldHold";
 import { prepareHumanHeldPoint } from "../internal/prepareHumanHeldPoint";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 import type { IToolWork } from "./IToolWork";

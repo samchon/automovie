@@ -10,7 +10,9 @@ import type {
 
 import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandMovingTarget,
+} from "../../posture/internal/prepareHumanHandMovingTarget";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

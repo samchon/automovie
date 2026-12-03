@@ -54,7 +54,9 @@ import { walkPoleCarriageGrips } from "./walkPoleCarriageGrips";
 import { walkPoleCarriageKept } from "./walkPoleCarriageKept";
 import { prepareWalkPoleCarriageWrite } from "./prepareWalkPoleCarriageWrite";
 import { type IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
-import { prepareCarryHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import {
+  prepareCarryHumanArmSwing,
+} from "../../posture/internal/prepareCarryHumanArmSwing";
 import type { IWalkFootEnd } from "./IWalkFootEnd";
 import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";

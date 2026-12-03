@@ -17,7 +17,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { crossingClearance } from "../../terrain/internal/crossingClearance";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
-import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
+import {
+  prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
 import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
 

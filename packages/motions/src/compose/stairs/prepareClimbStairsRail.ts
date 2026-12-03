@@ -34,7 +34,9 @@ import type { HumanArmJointTrajectoryReader } from "../internal/HumanArmJointTra
 import type { IHumanArmJointTrajectoryCarrier } from "../internal/IHumanArmJointTrajectoryCarrier";
 import type { IHumanArmJointTrajectoryInput } from "../internal/IHumanArmJointTrajectoryInput";
 import { prepareHumanArmJointTrajectoryCarrier } from "../internal/prepareHumanArmJointTrajectoryCarrier";
-import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandTargetFrame,
+} from "../../posture/internal/prepareHumanHandTargetFrame";
 
 /*
  * Carry a stance hand along a fixed rail on the stair's existing clock. The

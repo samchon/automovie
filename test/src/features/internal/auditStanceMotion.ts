@@ -9,7 +9,9 @@ import type {
 } from "@automovie/interface";
 import { preparePoseBones } from "../../../../packages/motions/src/posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
-import { prepareStandPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 
 /**
  * A typed synthetic audit motion for a unit test of one audit check: one person

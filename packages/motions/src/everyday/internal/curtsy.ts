@@ -24,7 +24,9 @@ import type {
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { humanLegPlant } from "../../compose/internal/humanLegPlant";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";

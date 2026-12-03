@@ -13,8 +13,10 @@ import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import {
   walkCadenceStrikes,
-  type IWalkCadenceContext,
-} from "../../../../../packages/motions/src/compose/locomotion/walkCadence";
+} from "../../../../../packages/motions/src/compose/locomotion/walkCadenceStrikes";
+import type {
+  IWalkCadenceContext,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkCadenceContext";
 
 /**
  * The closed-form recurrence and two log-normal transformations stay below 16

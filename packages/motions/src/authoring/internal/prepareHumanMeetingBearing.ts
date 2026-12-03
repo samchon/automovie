@@ -36,9 +36,13 @@ import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanBearingTranslation,
+} from "../../perform/internal/prepareHumanBearingTranslation";
+import {
   shareHumanBearingTranslation,
-} from "../../perform/internal/prepareHumanDisplaySpeed";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+} from "../../perform/internal/shareHumanBearingTranslation";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanFrameScope } from "./humanFrameScope";

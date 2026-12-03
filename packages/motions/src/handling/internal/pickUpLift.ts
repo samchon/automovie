@@ -20,7 +20,7 @@ import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTru
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import { prepareBendLowerStance } from "../../compose/internal/prepareBendLowerStance";
-import { prepareBendLowerSolve } from "../../everyday/internal/bendLowerSolve";
+import { prepareBendLowerSolve } from "../../everyday/internal/prepareBendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

@@ -12,10 +12,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import {
-  prepareHumanWeaponBones,
-  type IHumanWeaponBonesRead,
-} from "./HumanWeaponBones";
+import { prepareHumanWeaponBones } from "./prepareHumanWeaponBones";
+import type { IHumanWeaponBonesRead } from "./IHumanWeaponBonesRead";
 import type { IHumanWeaponTableRead } from "./IHumanWeaponTableRead";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";

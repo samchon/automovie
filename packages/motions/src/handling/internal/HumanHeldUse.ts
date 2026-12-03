@@ -35,11 +35,9 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import {
-  HUMAN_GRASP_TURNS,
-  type IHumanGraspFrame,
-} from "../../compose/internal/HumanGrasp";
-import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
+import type { IHumanGraspFrame } from "../../compose/internal/IHumanGraspFrame";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";

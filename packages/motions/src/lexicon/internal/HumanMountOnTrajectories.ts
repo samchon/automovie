@@ -6,14 +6,12 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import type { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seatedHands } from "../../everyday/internal/seatedHands";
-import {
-  prepareSitHandMeet,
-  sitHandMeet,
-} from "../../everyday/internal/sitHandMeet";
+import { prepareSitHandMeet } from "../../everyday/internal/prepareSitHandMeet";
+import { sitHandMeet } from "../../everyday/internal/sitHandMeet";
 import { HumanSwungLeg } from "./HumanSwungLeg";
 
 /*

@@ -21,8 +21,8 @@ import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveH
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
-import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
 import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
 import { prepareHumanGraspHandTurns } from "../../compose/internal/prepareHumanGraspHandTurns";

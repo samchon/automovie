@@ -19,7 +19,9 @@ import { prepareRefitHumanPosture } from "../../../../../packages/motions/src/po
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 
 /**

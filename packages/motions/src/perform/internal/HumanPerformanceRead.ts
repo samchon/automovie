@@ -38,7 +38,10 @@ import type {
 import { AutoMovieMotionHumanAuditGround } from "../../audit/internal/AutoMovieMotionHumanAuditGround";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { prepareHumanGroundClearance, prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+import {
+  prepareHumanGroundClearance,
+} from "../../law/internal/prepareHumanGroundClearance";
+import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

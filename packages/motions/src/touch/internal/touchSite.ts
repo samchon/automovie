@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanAffordanceSpan } from "../../authoring/internal/readHumanAffordanceSpan";
-import { drawHumanVariationDisc } from "../../compose/internal/humanVariationDrawUniforms";
+import { drawHumanVariationDisc } from "../../compose/internal/drawHumanVariationDisc";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*

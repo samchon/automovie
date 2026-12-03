@@ -17,7 +17,7 @@ import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
-import { prepareReadHumanFrame } from "./readHumanFrame";
+import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
 
 /*
  * A prepared weapon as the engine's contact search sweeps it: its capsule on

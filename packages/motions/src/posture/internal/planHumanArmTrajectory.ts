@@ -12,7 +12,9 @@ import { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTrajectoryAdmission";
-import { prepareHumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
+import {
+  prepareHumanArmTrajectoryContactCircle,
+} from "./prepareHumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
@@ -30,10 +32,8 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import {
-  prepareHumanArmTrajectoryContext,
-  windowHumanArmTrajectoryContext,
-} from "./HumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
+import { windowHumanArmTrajectoryContext } from "./windowHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /*

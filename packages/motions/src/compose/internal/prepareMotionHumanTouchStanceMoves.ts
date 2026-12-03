@@ -16,7 +16,9 @@ import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULD
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanLegGoal } from "./humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "./prepareLiveHumanLegGoal";
 import { prepareHumanRangeDegrees } from "./prepareHumanRangeDegrees";
 import { prepareHumanRiseFoot } from "./prepareHumanRiseFoot";
 import { prepareHumanRiseLift } from "./prepareHumanRiseLift";

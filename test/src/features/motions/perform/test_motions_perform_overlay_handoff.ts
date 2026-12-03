@@ -9,7 +9,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
-import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
+import {
+  preparePosedHumanFrame,
+} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";

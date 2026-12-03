@@ -40,17 +40,15 @@ import { gestureJoints } from "../../everyday/internal/gestureJoints";
 import { gesturePlanned } from "../../everyday/internal/gesturePlanned";
 import { gestureStroke } from "../../everyday/internal/gestureStroke";
 import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
-import { namedPlace } from "../../everyday/internal/gestureStrokeUpright";
+import { namedPlace } from "../../everyday/internal/namedPlace";
 import { prepareChinLiftTrack } from "../../everyday/internal/prepareChinLiftTrack";
 import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
 import { prepareGestureTransport } from "../../everyday/internal/prepareGestureTransport";
 import { humanTimingSeconds } from "./humanTimingSeconds";
 import { humanTimingTransport } from "./humanTimingTransport";
 import { prepareHumanVariationDuration } from "./prepareHumanVariationDuration";
-import {
-  prepareHumanHandDigit,
-  humanHandEmblem,
-} from "../../posture/internal/HumanHandShape";
+import { prepareHumanHandDigit } from "../../posture/internal/prepareHumanHandDigit";
+import { humanHandEmblem } from "../../posture/internal/humanHandEmblem";
 
 /*
  * A communicative gesture while standing: the hand, head or trunk moves through

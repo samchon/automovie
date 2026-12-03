@@ -19,7 +19,8 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanEquestrianRhythm, prepareHumanEquestrianRhythm } from "./humanEquestrianRhythm";
+import { humanEquestrianRhythm } from "./humanEquestrianRhythm";
+import { prepareHumanEquestrianRhythm } from "./prepareHumanEquestrianRhythm";
 
 /*
  * Prepare opt-in riding articulation from the support's film cues. Collected

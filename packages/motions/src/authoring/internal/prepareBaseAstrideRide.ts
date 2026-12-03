@@ -25,8 +25,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   HUMAN_PERFORMANCE_PROP_MATERIAL,
-  type IHumanPerformancePropMaterialReader,
-} from "../../perform/internal/HumanPerformancePropSnapshot";
+} from "../../perform/internal/HUMAN_PERFORMANCE_PROP_MATERIAL";
+import type {
+  IHumanPerformancePropMaterialReader,
+} from "../../perform/internal/IHumanPerformancePropMaterialReader";
 
 /**
  * Carry one seated pose whose soles already meet pegs on its seat's prop.

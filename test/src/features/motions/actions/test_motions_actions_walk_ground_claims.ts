@@ -10,14 +10,22 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { WALK_TICK } from "../../../../../packages/motions/src/compose/locomotion/WALK_TICK";
-import { runGait } from "../../../../../packages/motions/src/compose/locomotion/run";
+import { runGait } from "../../../../../packages/motions/src/compose/locomotion/runGait";
 import {
   prepareWalkLocomoteGround,
-  type IWalkLocomoteGroundContext,
-  type IWalkLocomoteGroundGround,
-} from "../../../../../packages/motions/src/compose/locomotion/walkLocomoteGround";
-import type { IWalkLocomoteSwingsSwing } from "../../../../../packages/motions/src/compose/locomotion/walkLocomoteSwings";
-import type { IWalkStepFootScheduled } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLocomoteGround";
+import type {
+  IWalkLocomoteGroundContext,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkLocomoteGroundContext";
+import type {
+  IWalkLocomoteGroundGround,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkLocomoteGroundGround";
+import type {
+  IWalkLocomoteSwingsSwing,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkLocomoteSwingsSwing";
+import type {
+  IWalkStepFootScheduled,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkStepFootScheduled";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";

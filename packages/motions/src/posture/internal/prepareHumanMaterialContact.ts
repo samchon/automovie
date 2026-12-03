@@ -14,9 +14,13 @@ import {
 } from "../../authoring/internal/prepareFirstHumanBinding";
 import {
   HUMAN_PERFORMANCE_PROP_MATERIAL,
-  type IHumanPerformancePropMaterial,
-  type IHumanPerformancePropMaterialReader,
-} from "../../perform/internal/HumanPerformancePropSnapshot";
+} from "../../perform/internal/HUMAN_PERFORMANCE_PROP_MATERIAL";
+import type {
+  IHumanPerformancePropMaterial,
+} from "../../perform/internal/IHumanPerformancePropMaterial";
+import type {
+  IHumanPerformancePropMaterialReader,
+} from "../../perform/internal/IHumanPerformancePropMaterialReader";
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 import type {
   IHumanMaterialContactSnapshot,

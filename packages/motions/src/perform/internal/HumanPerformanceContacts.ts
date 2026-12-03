@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanMotionDrives } from "./humanMotionChannels";
+import { humanMotionDrives } from "./humanMotionDrives";
 
 /*
  * The holds a person's placed actions take, hand over and leave.

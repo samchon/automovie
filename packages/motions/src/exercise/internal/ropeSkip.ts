@@ -12,7 +12,7 @@ import type {
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ropeSkipHop } from "./ropeSkipHop";
-import { prepareStandKeys } from "../../compose/locomotion/prepareStand";
+import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

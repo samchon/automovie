@@ -7,11 +7,11 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { clearHumanLimbGoal } from "../../posture/internal/humanLimbGoalClear";
+import { clearHumanLimbGoal } from "../../posture/internal/clearHumanLimbGoal";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
 import { prepareHumanArmObservationAim } from "./prepareHumanArmObservationAim";
-import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
+import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 import { prepareHumanArmObservationSite } from "./prepareHumanArmObservationSite";
 
 /*

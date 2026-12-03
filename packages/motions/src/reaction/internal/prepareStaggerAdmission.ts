@@ -20,28 +20,26 @@ import { preparePlaceHumanLeg } from "../../posture/internal/preparePlaceHumanLe
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
-import {
-  prepareStaggerDorsal,
-  type IStaggerDorsalFoot,
-  type IStaggerDorsalPlant,
-} from "./staggerDorsal";
+import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
+import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
+import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
 import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
 import { staggerRecover } from "./staggerRecover";
-import {
-  prepareWalkReachPelvis,
-  walkReachPrepareSwing,
-  type IWalkReachGround,
-  WALK_REACH_EXTENSION,
-} from "../../compose/locomotion/walkReach";
-import { prepareWalkLegTrailing } from "../../compose/locomotion/walkLeg";
+import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReachPelvis";
+import { walkReachPrepareSwing } from "../../compose/locomotion/walkReachPrepareSwing";
+import type { IWalkReachGround } from "../../compose/locomotion/IWalkReachGround";
+import { WALK_REACH_EXTENSION } from "../../compose/locomotion/WALK_REACH_EXTENSION";
+import { prepareWalkLegTrailing } from "../../compose/locomotion/prepareWalkLegTrailing";
 import { prepareWalkLegClearanceExcess } from "../../compose/locomotion/prepareWalkLegClearanceExcess";
-import {
-  prepareWalkLegCapsules,
-  type IWalkLegCapsulesPrepared,
-  type IWalkLegCapsulesCapsule,
-} from "../../compose/locomotion/walkLegCapsules";
-import type { IWalkFootEnd } from "../../compose/locomotion/walkFoot";
+import { prepareWalkLegCapsules } from "../../compose/locomotion/prepareWalkLegCapsules";
+import type {
+  IWalkLegCapsulesPrepared,
+} from "../../compose/locomotion/IWalkLegCapsulesPrepared";
+import type {
+  IWalkLegCapsulesCapsule,
+} from "../../compose/locomotion/IWalkLegCapsulesCapsule";
+import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*

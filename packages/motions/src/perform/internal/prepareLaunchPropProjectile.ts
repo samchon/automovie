@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { aimHumanCustodyAngle } from "../../compose/internal/humanCustodyAngled";
+import { aimHumanCustodyAngle } from "../../compose/internal/aimHumanCustodyAngle";
 
 /*
  * Construct the flight state from the displayed prop origin at release. An

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { prepareHumanVariationDrawUniforms } from "./humanVariationDrawUniforms";
+import { prepareHumanVariationDrawUniforms } from "./prepareHumanVariationDrawUniforms";
 
 /*
  * The truncated standard normal values of one repeat of a slot.

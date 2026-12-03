@@ -35,7 +35,9 @@ import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArm
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
-import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
+import {
+  prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
 import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";

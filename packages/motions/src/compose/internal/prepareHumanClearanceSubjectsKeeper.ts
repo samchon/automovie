@@ -6,10 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
-import {
-  type IHumanClearanceSubjectReader,
-  prepareHumanClearanceSubjectsLay,
-} from "./humanClearanceSubjectsLay";
+import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
+import { prepareHumanClearanceSubjectsLay } from "./prepareHumanClearanceSubjectsLay";
 
 /*
  * An arm's kept subjects laid on its goals (`IAutoMovieMotionHumanReach.IArm`'s

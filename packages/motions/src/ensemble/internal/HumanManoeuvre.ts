@@ -19,13 +19,15 @@ import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanGait, run, walk } from "../../lexicon/internal/HumanGait";
+import { HumanGait } from "../../lexicon/internal/HumanGait";
+import { run } from "../../lexicon/internal/run";
+import { walk } from "../../lexicon/internal/walk";
 import { HUMAN_MANOEUVRES } from "./HUMAN_MANOEUVRES";
 import { HumanFormation } from "./HumanFormation";
 import { manoeuvreCrossings } from "./manoeuvreCrossings";
 import { manoeuvreSteered } from "./manoeuvreSteered";
 import { manoeuvreWheel } from "./manoeuvreWheel";
-import { RUN_GAITS } from "../../compose/locomotion/run";
+import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*

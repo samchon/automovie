@@ -14,14 +14,14 @@ import type {
 import { HumanLimbPair } from "./HumanLimbPair";
 import { prepareApplyHumanLimbFit } from "./prepareApplyHumanLimbFit";
 import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
-import { prepareOrderHumanLimbs } from "./orderHumanLimbs";
+import { prepareOrderHumanLimbs } from "./prepareOrderHumanLimbs";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { prepareHumanLimbAt } from "./prepareHumanLimbAt";
 import { humanLimbChain } from "./humanLimbChain";
-import { prepareAdmitHumanLimbPose } from "./HumanLimbView";
+import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
 
 /*
  * Fit one person's already placed pose in attachment order, with independent

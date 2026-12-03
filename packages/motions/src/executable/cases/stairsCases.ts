@@ -15,8 +15,10 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { stairsCaseBoxes } from "./internal/stairsCaseBoxes";
 import {
   prepareClimbStairsFlightFlight,
+} from "../../compose/stairs/prepareClimbStairsFlightFlight";
+import {
   prepareClimbStairsFlightSurface,
-} from "../../compose/stairs/climbStairsFlight";
+} from "../../compose/stairs/prepareClimbStairsFlightSurface";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 

@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { clearHumanLimbGoal } from "../../posture/internal/humanLimbGoalClear";
+import { clearHumanLimbGoal } from "../../posture/internal/clearHumanLimbGoal";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanArmChainBlend } from "./prepareHumanArmChainBlend";
 import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HUMAN_ARM_CLEARING_BESIDE";

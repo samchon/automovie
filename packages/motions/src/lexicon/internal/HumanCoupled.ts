@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
-import { supportAssistStep } from "../../compose/locomotion/supportAssist";
+import { supportAssistStep } from "../../compose/locomotion/supportAssistStep";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*

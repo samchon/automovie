@@ -35,7 +35,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { operateInsert } from "./operateInsert";
 import type { operateInsertRoute } from "./operateInsertRoute";

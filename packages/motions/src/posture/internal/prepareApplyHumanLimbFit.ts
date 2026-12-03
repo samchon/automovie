@@ -11,10 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
-import {
-  prepareAdmitHumanLimbGoal,
-  prepareAdmitHumanLimbReach,
-} from "./admitHumanLimbGoal";
+import { prepareAdmitHumanLimbGoal } from "./prepareAdmitHumanLimbGoal";
+import { prepareAdmitHumanLimbReach } from "./prepareAdmitHumanLimbReach";
 import { prepareSolveHumanLimbFit } from "./prepareSolveHumanLimbFit";
 
 /*

@@ -32,14 +32,18 @@ import type {
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
-import { prepareHumanStopScalarCurve } from "../../compose/prepared/prepareHumanCurve";
+import {
+  prepareHumanStopScalarCurve,
+} from "../../compose/prepared/prepareHumanStopScalarCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareSolveHumanPinch } from "../../posture/internal/prepareSolveHumanPinch";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";

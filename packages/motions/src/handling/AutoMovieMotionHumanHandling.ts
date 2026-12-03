@@ -25,7 +25,9 @@ import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip"
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanCustodyDemands } from "../compose/internal/humanCustodyDemands";
+import {
+  prepareHumanCustodyDemands,
+} from "../compose/internal/prepareHumanCustodyDemands";
 import { admitPutDown } from "./internal/admitPutDown";
 
 const CARRIER_PICKUP_CUTS: IAutoMovieMotionHumanPreparedCuts =

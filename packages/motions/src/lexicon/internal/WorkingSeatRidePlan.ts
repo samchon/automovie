@@ -9,13 +9,13 @@ import type {
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
-import { prepareFixedSeatGrounded } from "./fixedSeatFootSwing";
-import type {
-  fixedSeatWorkingPostures,
-  prepareFixedSeatWorkingPostures,
-} from "./fixedSeatWorkingPostures";
+import { prepareFixedSeatGrounded } from "./prepareFixedSeatGrounded";
+import type { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
+import type { prepareFixedSeatWorkingPostures } from "./prepareFixedSeatWorkingPostures";
 
 /*
  * The native working-seat ride. It proposes torso articulation only when

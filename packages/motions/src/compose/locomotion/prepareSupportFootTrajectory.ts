@@ -13,7 +13,9 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanLegGoal } from "../internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../internal/prepareLiveHumanLegGoal";
 import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
 
 /*

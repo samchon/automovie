@@ -17,7 +17,7 @@ import { humanHandShape } from "./humanHandShape";
 import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
 import { humanPalmOnSphereAxes } from "./humanPalmOnSphereAxes";
 import { prepareHumanPalmOnSpherePlace } from "./prepareHumanPalmOnSpherePlace";
-import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
+import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
 
 /*
  * An arm carried to a place of the air: the hand surface laid on a point with a

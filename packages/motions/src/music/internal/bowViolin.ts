@@ -50,8 +50,10 @@ import { bowViolinHairAxis } from "./bowViolinHairAxis";
 import { bowViolinStroke } from "./bowViolinStroke";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
-import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 
 // Konczak, Vander Velden and Jaeger (2009, DOI 10.3200/JMBR.41.3.243-252)
 // measured less proximal excursion with practice. The elbow height used here

@@ -15,11 +15,9 @@ import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrun
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import {
-  BUTTERFLY_CUES,
-  butterflyPeriod,
-  butterflyStroke,
-} from "./SwimButterfly";
+import { BUTTERFLY_CUES } from "./BUTTERFLY_CUES";
+import { butterflyPeriod } from "./butterflyPeriod";
+import { butterflyStroke } from "./butterflyStroke";
 
 /*
  * The swimming strokes written as keyed postures on the water plane : the

@@ -34,7 +34,9 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

@@ -13,14 +13,12 @@ import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanCustody } from "./IHumanCustody";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import { findHumanPerson } from "./findHumanPerson";
-import { prepareMoveHumanHold } from "./moveHumanHold";
-import {
-  continuesHumanDrive,
-  seatHumanDrivenGrip,
-} from "./prepareHumanDrivenProp";
+import { prepareMoveHumanHold } from "./prepareMoveHumanHold";
+import { continuesHumanDrive } from "./continuesHumanDrive";
+import { seatHumanDrivenGrip } from "./seatHumanDrivenGrip";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { prepareRefuseHumanMountCycle } from "./prepareRefuseHumanMountCycle";
-import { prepareSelectFixedHumanCustody } from "./selectHumanCustody";
+import { prepareSelectFixedHumanCustody } from "./prepareSelectFixedHumanCustody";
 import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
 
 /*

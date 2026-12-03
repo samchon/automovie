@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import {
   prepareSwingHumanArmTrajectory,
-} from "../../posture/internal/HumanArmSwing";
+} from "../../posture/internal/prepareSwingHumanArmTrajectory";
 import type {
   HumanArmSwingAngles,
 } from "../../posture/internal/HumanArmSwingAngles";

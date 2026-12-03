@@ -17,8 +17,8 @@ import type {
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { planHumanGait } from "../../compose/locomotion/planHumanGait";
-import { runGait } from "../../compose/locomotion/run";
-import { WALK_FACING_BACKWARD } from "../../compose/locomotion/walkFacing";
+import { runGait } from "../../compose/locomotion/runGait";
+import { WALK_FACING_BACKWARD } from "../../compose/locomotion/WALK_FACING_BACKWARD";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

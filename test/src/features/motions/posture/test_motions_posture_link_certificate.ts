@@ -13,7 +13,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { prepareHumanLinkCertificateCertify } from "../../../../../packages/motions/src/posture/internal/prepareHumanLinkCertificateCertify";
-import { prepareHumanLinkCertificateClearance } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateClearance";
+import {
+  prepareHumanLinkCertificateClearance,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanLinkCertificateClearance";
 
 /** Rounding of a sphere pair's distance, metres. */
 const ROUNDING: number = 1e-12;

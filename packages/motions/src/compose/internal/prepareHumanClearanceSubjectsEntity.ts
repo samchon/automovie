@@ -10,11 +10,13 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   HUMAN_PERFORMANCE_PROP_MATERIAL,
-  type IHumanPerformancePropMaterialReader,
-} from "../../perform/internal/HumanPerformancePropSnapshot";
+} from "../../perform/internal/HUMAN_PERFORMANCE_PROP_MATERIAL";
+import type {
+  IHumanPerformancePropMaterialReader,
+} from "../../perform/internal/IHumanPerformancePropMaterialReader";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
-import type { IHumanClearanceSubjectReader } from "./humanClearanceSubjectsLay";
+import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
 import { humanClearanceSubjectsPerformerOf } from "./humanClearanceSubjectsPerformerOf";
 import { humanClearanceSubjectsPropOf } from "./humanClearanceSubjectsPropOf";
 

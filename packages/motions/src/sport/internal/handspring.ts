@@ -32,8 +32,9 @@ import { handspringKeys } from "./handspringKeys";
 import { handspringLanding } from "./handspringLanding";
 import { prepareGymnasticsPlacement } from "./prepareGymnasticsPlacement";
 import { salto } from "./salto";
-import { standEntry } from "../../compose/locomotion/prepareStand";
-import { JUMP_ABSORB, JUMP_RISE } from "../../compose/airborne/jump";
+import { standEntry } from "../../compose/locomotion/standEntry";
+import { JUMP_ABSORB } from "../../compose/airborne/JUMP_ABSORB";
+import { JUMP_RISE } from "../../compose/airborne/JUMP_RISE";
 
 /*
  * A front handspring: from standing, the body reaches forward into a lunge,

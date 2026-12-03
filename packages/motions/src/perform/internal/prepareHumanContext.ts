@@ -22,7 +22,7 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import { prepareHumanFrameScope } from "../../authoring/internal/humanFrameScope";
+import { prepareHumanFrameScope } from "../../authoring/internal/prepareHumanFrameScope";
 import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -41,7 +41,7 @@ import { HumanPerformancePlaceCue } from "./HumanPerformancePlaceCue";
 import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
 import { HumanPerformancePlaceProp } from "./HumanPerformancePlaceProp";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
-import { preparePosedHumanFrame } from "./readHumanFrame";
+import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 
 /*
  * What one placed intent prepares from: its performer's entry state and the

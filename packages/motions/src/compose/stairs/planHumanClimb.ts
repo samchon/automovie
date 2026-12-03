@@ -55,7 +55,8 @@ import { type IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
 import { type IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
 import { type IClimbStairsPrintsPrints } from "./IClimbStairsPrintsPrints";
 import { type IClimbStairsPrintsStep } from "./IClimbStairsPrintsStep";
-import { standFootprints, type IStandFootprints } from "../locomotion/stand";
+import { standFootprints } from "../locomotion/standFootprints";
+import type { IStandFootprints } from "../locomotion/IStandFootprints";
 import {
   prepareClimbStairsFlightFlight,
 } from "./prepareClimbStairsFlightFlight";

@@ -8,10 +8,8 @@ import type {
 
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { planWalk } from "../../compose/locomotion/planWalk";
-import {
-  humanTravelDoorWay,
-  prepareHumanTravelDoorWay,
-} from "./humanTravelDoorWay";
+import { humanTravelDoorWay } from "./humanTravelDoorWay";
+import { prepareHumanTravelDoorWay } from "./prepareHumanTravelDoorWay";
 import { planReducedOpening } from "./planReducedOpening";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";

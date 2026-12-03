@@ -21,7 +21,7 @@ import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorR
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { floorArmRoom } from "./floorArmRoom";
-import { prepareStandPosture } from "../locomotion/stand";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
 

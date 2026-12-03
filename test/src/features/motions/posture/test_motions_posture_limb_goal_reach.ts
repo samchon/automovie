@@ -16,7 +16,9 @@ import { prepareApplyHumanLimbFit } from "../../../../../packages/motions/src/po
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/prepareFitHumanLimb";
 
 /**

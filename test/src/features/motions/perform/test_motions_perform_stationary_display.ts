@@ -19,12 +19,18 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanRootTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanRootTrack";
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
-import { prepareFindSettledHumanSegment } from "../../../../../packages/motions/src/perform/internal/findEnteredHumanSegment";
+import {
+  prepareFindSettledHumanSegment,
+} from "../../../../../packages/motions/src/perform/internal/prepareFindSettledHumanSegment";
 import {
   prepareStationaryHumanDisplay,
-  prepareStationaryHumanMaterial,
 } from "../../../../../packages/motions/src/perform/internal/prepareStationaryHumanDisplay";
-import { prepareReadHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
+import {
+  prepareStationaryHumanMaterial,
+} from "../../../../../packages/motions/src/perform/internal/prepareStationaryHumanMaterial";
+import {
+  prepareReadHumanFrame,
+} from "../../../../../packages/motions/src/perform/internal/prepareReadHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose, vclose } from "../../internal/predicates";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";

@@ -5,7 +5,7 @@ import type {
 
 import type {
   IHumanPerformancePropSnapshot,
-} from "../../perform/internal/HumanPerformancePropSnapshot";
+} from "../../perform/internal/IHumanPerformancePropSnapshot";
 
 export interface IHumanMaterialContactSnapshot {
   frame: IAutoMovieRigidTransform;

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanFitBalance } from "./prepareHumanFitBalance";
-import { prepareHumanFloorReading } from "./HumanFloorReading";
+import { prepareHumanFloorReading } from "./prepareHumanFloorReading";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";

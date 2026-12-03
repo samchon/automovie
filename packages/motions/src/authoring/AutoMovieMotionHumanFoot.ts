@@ -32,7 +32,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
-import { prepareHumanLegGoal } from "../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../compose/internal/prepareLiveHumanLegGoal";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../compose/prepared/IHumanLimbTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
@@ -57,7 +59,9 @@ import { humanFootRoll } from "../posture/internal/humanFootRoll";
 import { humanFootHeadingPitch } from "../posture/internal/humanFootHeadingPitch";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../posture/internal/HUMAN_FOOT_ROTATION_PITCH";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../posture/internal/prepareAssembleHumanPosture";
 
 /**
  * Places a foot: planted on a surface bearing on a point, rocked about its

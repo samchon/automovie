@@ -7,7 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { prepareHumanRiseFoot } from "../../compose/internal/prepareHumanRiseFoot";
 import { prepareHumanRiseLift } from "../../compose/internal/prepareHumanRiseLift";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";

@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanArmPlannedPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
 import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
 import { prepareHumanArmPlayedWritten } from "../../compose/internal/prepareHumanArmPlayedWritten";
 import { prepareHumanClearanceSubjectsKeeper } from "../../compose/internal/prepareHumanClearanceSubjectsKeeper";

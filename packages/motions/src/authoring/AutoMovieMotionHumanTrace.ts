@@ -30,7 +30,9 @@ import type { IHumanTracePathTimed } from "../compose/internal/IHumanTracePathTi
 import type { IHumanTraceSize } from "../compose/internal/IHumanTraceSize";
 import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
 import { prepareHumanTraceContacts } from "../compose/internal/prepareHumanTraceContacts";
-import { prepareHumanTraceDefaulted } from "../compose/internal/humanTraceDefaulted";
+import {
+  prepareHumanTraceDefaulted,
+} from "../compose/internal/prepareHumanTraceDefaulted";
 import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
 import { humanTraceLimits } from "../compose/internal/humanTraceLimits";
 import { humanTracePathLayout } from "../compose/internal/humanTracePathLayout";
@@ -42,7 +44,9 @@ import { prepareHumanTraceTimed } from "../compose/internal/prepareHumanTraceTim
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";

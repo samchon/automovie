@@ -49,11 +49,13 @@ import { humanChainBetween } from "../compose/internal/humanChainBetween";
 import { prepareHumanChainPlace } from "../compose/internal/prepareHumanChainPlace";
 import { prepareHumanChainWrite } from "../compose/internal/prepareHumanChainWrite";
 import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
+import type { IHumanClearanceFramed } from "../compose/internal/IHumanClearanceFramed";
+import type {
+  IHumanClearanceFramedReader,
+} from "../compose/internal/IHumanClearanceFramedReader";
 import {
-  type IHumanClearanceFramed,
-  type IHumanClearanceFramedReader,
   prepareHumanClearanceSubjectsFramed,
-} from "../compose/internal/humanClearanceSubjectsFramed";
+} from "../compose/internal/prepareHumanClearanceSubjectsFramed";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";

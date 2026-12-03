@@ -29,14 +29,16 @@ import { ladderAccessSurface } from "./ladderAccessSurface";
 import { planLadderAccessBounds } from "./planLadderAccessBounds";
 import { seatLadderAccessGrips } from "./seatLadderAccessGrips";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { planSupport } from "../../compose/locomotion/support";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { planSupport } from "../../compose/locomotion/planSupport";
 import {
   supportContactPlacements,
-  type ISupportContactPlaced,
-  type ISupportContactStance,
-} from "../../compose/locomotion/supportContact";
-import type { ISupportTrajectoryStaged } from "../../compose/locomotion/supportTrajectory";
+} from "../../compose/locomotion/supportContactPlacements";
+import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
+import type { ISupportContactStance } from "../../compose/locomotion/ISupportContactStance";
+import type {
+  ISupportTrajectoryStaged,
+} from "../../compose/locomotion/ISupportTrajectoryStaged";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";

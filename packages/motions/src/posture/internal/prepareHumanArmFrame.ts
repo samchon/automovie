@@ -28,7 +28,7 @@ import { HumanColliderCorners } from "./HumanColliderCorners";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanArmShapeBox } from "./HumanArmShapeBox";
+import { prepareHumanArmShapeBox } from "./prepareHumanArmShapeBox";
 import type { IHumanBall } from "./IHumanBall";
 import type { HumanArmSegment } from "./HumanArmSegment";
 

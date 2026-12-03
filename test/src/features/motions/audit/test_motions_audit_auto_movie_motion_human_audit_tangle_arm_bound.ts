@@ -13,7 +13,9 @@ import { readHumanArmObstacleBones } from "../../../../../packages/motions/src/p
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderPlacement";
 
 /**

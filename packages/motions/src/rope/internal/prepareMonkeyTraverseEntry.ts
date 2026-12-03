@@ -16,7 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { readStagedHangHold } from "../../compose/internal/stagedHangHold";
+import { readStagedHangHold } from "../../compose/internal/readStagedHangHold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

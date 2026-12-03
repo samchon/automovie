@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBall } from "../../ballStrike/internal/HumanBall";
+import { prepareHumanBall } from "../../ballStrike/internal/prepareHumanBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { catchObject } from "./catchObject";
 import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";

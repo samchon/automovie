@@ -28,14 +28,16 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
-import { prepareHumanHandPlacedTarget } from "../../posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandPlacedTarget,
+} from "../../posture/internal/prepareHumanHandPlacedTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planStand } from "../../compose/locomotion/stand";
+import { planStand } from "../../compose/locomotion/planStand";
 import { MOTION_CLOCK_START } from "../../compose/internal/MOTION_CLOCK_START";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";

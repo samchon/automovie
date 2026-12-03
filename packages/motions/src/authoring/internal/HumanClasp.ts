@@ -23,11 +23,13 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanClaspCandidateFrames } from "./prepareHumanClaspCandidateFrames";
 import { HumanClaspClearance } from "./HumanClaspClearance";
-import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";

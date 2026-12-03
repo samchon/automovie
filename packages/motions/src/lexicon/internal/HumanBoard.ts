@@ -23,7 +23,7 @@ import type {
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { HumanBoardAdmit } from "./HumanBoardAdmit";
 import { HumanBoardData } from "./HumanBoardData";
 import { HumanBoardHandover } from "./HumanBoardHandover";

@@ -10,7 +10,8 @@ import {
 import {
   prepareHumanFootPoint,
 } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareWalkLegHeelRise, WALK_LEG_ROCKER } from "../locomotion/walkLeg";
+import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
+import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
 import {
   humanFootHeadingPitch,
 } from "../../posture/internal/humanFootHeadingPitch";

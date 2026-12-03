@@ -37,7 +37,7 @@ import { handshakeOffer } from "./handshakeOffer";
 import { handshakePlayback } from "./handshakePlayback";
 import { handshakeStance } from "./handshakeStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planStand } from "../../compose/locomotion/stand";
+import { planStand } from "../../compose/locomotion/planStand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

@@ -7,7 +7,9 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import { prepareHumanLimbBeneath } from "./prepareHumanLimbBeneath";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";

@@ -41,7 +41,7 @@ import { prepareHumanTrunkPoseHingeRoom } from "../../compose/internal/prepareHu
 import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/prepareHumanTrunkPosePelvisPitch";
 import { prepareHumanTrunkPoseTwist } from "../../compose/internal/prepareHumanTrunkPoseTwist";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { prepareWardrobeFootOutboard } from "./wardrobeFootClearance";
+import { prepareWardrobeFootOutboard } from "./prepareWardrobeFootOutboard";
 
 /*
  * Keep the seat and other foot fixed while the working foot passes into or out

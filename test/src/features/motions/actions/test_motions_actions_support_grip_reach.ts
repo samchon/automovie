@@ -10,9 +10,15 @@ import { HumanHand } from "../../../../../packages/motions/src/posture/internal/
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { prepareSupportContactPoints } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
-import { prepareSupportKeySolved } from "../../../../../packages/motions/src/compose/locomotion/supportKey";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import {
+  prepareSupportContactPoints,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportContactPoints";
+import {
+  prepareSupportKeySolved,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeySolved";
 
 /**
  * A support stance's hand grip that states its turn holds the hand at it.

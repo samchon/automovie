@@ -1,6 +1,8 @@
 import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
-import { prepareWalkReachSwingSaturate } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkReachSwing";
+import {
+  prepareWalkReachSwingSaturate,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkReachSwingSaturate";
 
 /** Rounding of an exponential and a few sums, metres. */
 const METRES: number = 1e-12;

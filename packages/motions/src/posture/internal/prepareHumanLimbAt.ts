@@ -15,7 +15,7 @@ import { HumanArmMirror } from "./HumanArmMirror";
 import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
 import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
-import { prepareMergeHumanLimbView } from "./HumanLimbView";
+import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
 
 /*
  * One limb of one pose placed toward any point of one goal at a prescribed

@@ -30,7 +30,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/prepareHumanArmObservationReachingGoal";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
 import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
@@ -40,7 +40,9 @@ import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHu
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { humanTouchFormCurled } from "../../compose/internal/humanTouchFormCurled";
 import { prepareHumanTouchFormPeriod } from "../../compose/internal/prepareHumanTouchFormPeriod";
-import { prepareHumanVariationDrawUniforms } from "../../compose/internal/humanVariationDrawUniforms";
+import {
+  prepareHumanVariationDrawUniforms,
+} from "../../compose/internal/prepareHumanVariationDrawUniforms";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -60,10 +62,8 @@ import { handToFacePhone } from "./handToFacePhone";
 import { prepareHandToFaceRegion } from "./prepareHandToFaceRegion";
 import { handToFaceRows } from "./handToFaceRows";
 import { handToFaceSheet } from "./handToFaceSheet";
-import {
-  prepareHandToFaceVessel,
-  type handToFaceVessel,
-} from "./handToFaceVessel";
+import { prepareHandToFaceVessel } from "./prepareHandToFaceVessel";
+import type { handToFaceVessel } from "./handToFaceVessel";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistance";
+import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistanceBody";
 
 /*
  * Query varying world segments and rays against one unchanged posed body

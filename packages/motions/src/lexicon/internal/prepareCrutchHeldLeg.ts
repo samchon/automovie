@@ -30,7 +30,7 @@ import { prepareCrutchHeldLegSweptDepth } from "./prepareCrutchHeldLegSweptDepth
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
-import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
+import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/WALK_FOOT_CLEARANCE";
 import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
 import { crutchHeldLeg } from "./crutchHeldLeg";
 

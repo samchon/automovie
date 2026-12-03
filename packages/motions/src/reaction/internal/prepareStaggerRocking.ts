@@ -16,7 +16,7 @@ import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import type { StaggerFeet } from "./StaggerFeet";
 import { staggerKnots } from "./staggerKnots";
 import { staggerRecover } from "./staggerRecover";
-import { walkReachWeight } from "../../compose/locomotion/walkReach";
+import { walkReachWeight } from "../../compose/locomotion/walkReachWeight";
 import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 

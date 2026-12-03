@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { motionManner } from "../../compose/internal/motionManner";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -33,10 +33,8 @@ import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 import { HumanWeaponPresentOnChest } from "./HumanWeaponPresentOnChest";
 import { prepareHumanWeaponPresentPlacedElbows } from "./prepareHumanWeaponPresentPlacedElbows";
-import {
-  humanWeaponFireRecoil,
-  prepareHumanWeaponFireRecoil,
-} from "./humanWeaponFireRecoil";
+import { humanWeaponFireRecoil } from "./humanWeaponFireRecoil";
+import { prepareHumanWeaponFireRecoil } from "./prepareHumanWeaponFireRecoil";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 

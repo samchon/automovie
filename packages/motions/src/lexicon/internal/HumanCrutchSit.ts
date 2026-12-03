@@ -9,7 +9,8 @@ import type {
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { prepareCrutchSitDown } from "./prepareCrutchSitDown";
-import { crutchSitKit, prepareCrutchSitKit } from "./crutchSitKit";
+import { crutchSitKit } from "./crutchSitKit";
+import { prepareCrutchSitKit } from "./prepareCrutchSitKit";
 import { prepareCrutchSitUp } from "./prepareCrutchSitUp";
 
 /*

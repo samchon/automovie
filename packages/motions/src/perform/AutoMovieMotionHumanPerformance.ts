@@ -40,7 +40,7 @@ import { HumanPerformanceObject } from "./internal/HumanPerformanceObject";
 import { HumanPerformanceRead } from "./internal/HumanPerformanceRead";
 import { refuseHumanMissing } from "./internal/refuseHumanMissing";
 import { HumanPerformanceSimulation } from "./internal/HumanPerformanceSimulation";
-import { prepareHumanPerformanceSite } from "./internal/HumanPerformanceSite";
+import { prepareHumanPerformanceSite } from "./internal/prepareHumanPerformanceSite";
 import { HumanPerformanceSoft } from "./internal/HumanPerformanceSoft";
 import { HumanPerformanceState } from "./internal/HumanPerformanceState";
 import { HumanPerformanceTether } from "./internal/HumanPerformanceTether";

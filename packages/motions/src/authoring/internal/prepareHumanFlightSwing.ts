@@ -14,9 +14,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { ropeSwingTrajectory } from "../../rope/internal/ropeSwingTrajectory";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";

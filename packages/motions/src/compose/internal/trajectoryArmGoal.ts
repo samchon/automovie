@@ -17,10 +17,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
-import {
-  type IHumanArmPlannedDecision,
-  humanArmPlannedTogether,
-} from "./AutoMovieMotionHumanArmPlanned";
+import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
+import { humanArmPlannedTogether } from "./humanArmPlannedTogether";
 import { prepareMotionIntervalProgress } from "./prepareMotionIntervalProgress";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { trajectoryArmGoalBase } from "./trajectoryArmGoalBase";
@@ -33,7 +31,7 @@ import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
 import { trajectoryArmGoalBones } from "./trajectoryArmGoalBones";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
-import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalBaseScope";
+import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalEndings";
 import { trajectoryArmGoalKnotted } from "./trajectoryArmGoalKnotted";
 import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
 

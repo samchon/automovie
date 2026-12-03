@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
-import { prepareHumanArmPlayedDigits } from "./humanArmPlayedGrasp";
+import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
+import { prepareHumanArmPlayedDigits } from "./prepareHumanArmPlayedDigits";
 
 /*
  * A posture with a planned arm written as joints and its hand's fingers as

@@ -15,7 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { prepareMotionIntervalLinear } from "../../compose/internal/prepareMotionIntervalLinear";
 import { curtsyCross } from "../../everyday/internal/curtsyCross";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

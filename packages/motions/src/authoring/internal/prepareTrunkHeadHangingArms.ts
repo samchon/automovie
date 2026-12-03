@@ -19,7 +19,9 @@ import type {
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 

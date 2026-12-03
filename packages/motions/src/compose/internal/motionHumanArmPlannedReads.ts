@@ -12,13 +12,11 @@ import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajecto
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanArmObservationLongest } from "./prepareHumanArmObservationLongest";
-import { prepareHumanArmPlayedGrasp } from "./humanArmPlayedGrasp";
+import { prepareHumanArmPlayedGrasp } from "./prepareHumanArmPlayedGrasp";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
 import { prepareAimHumanArms } from "./prepareAimHumanArms";
-import {
-  type IMotionHumanArmBaseArm,
-  motionHumanArmBase,
-} from "./motionHumanArmBase";
+import type { IMotionHumanArmBaseArm } from "./IMotionHumanArmBaseArm";
+import { motionHumanArmBase } from "./motionHumanArmBase";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";

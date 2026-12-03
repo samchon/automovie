@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
-import type { IHumanMersenneTwisterDrawn } from "./humanMersenneTwisterNext";
+import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
 import { prepareHumanMersenneTwisterUniformReal } from "./prepareHumanMersenneTwisterUniformReal";
 import { prepareHumanMersenneTwisterUniformInt } from "./prepareHumanMersenneTwisterUniformInt";
 

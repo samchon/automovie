@@ -4,11 +4,15 @@ import type {
 } from "@automovie/interface";
 import {
   prepareSupportWindowsBearing,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportWindowsBearing";
+import {
   supportWindows,
 } from "../../../../../packages/motions/src/compose/locomotion/supportWindows";
 import { TestValidator } from "@nestia/e2e";
 
-import type { ISupportContactPlaced } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
+import type {
+  ISupportContactPlaced,
+} from "../../../../../packages/motions/src/compose/locomotion/ISupportContactPlaced";
 import { nclose } from "../../internal/nclose";
 
 /** Two binary64 rounding units for dividing integral seconds into shares. */

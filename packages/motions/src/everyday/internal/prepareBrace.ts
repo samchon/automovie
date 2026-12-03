@@ -26,8 +26,10 @@ import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanB
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareBraceArms, prepareBraceHandTargets } from "./braceArms";
-import { prepareBraceBody, type braceBody } from "./braceBody";
+import { prepareBraceArms } from "./prepareBraceArms";
+import { prepareBraceHandTargets } from "./prepareBraceHandTargets";
+import { prepareBraceBody } from "./prepareBraceBody";
+import type { braceBody } from "./braceBody";
 import { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";

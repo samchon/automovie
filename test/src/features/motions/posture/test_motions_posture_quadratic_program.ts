@@ -3,7 +3,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { prepareHumanQuadraticValue } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuadraticValue";
-import { prepareHumanQuadraticInterior } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticInterior";
+import {
+  prepareHumanQuadraticInterior,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanQuadraticInterior";
 import { humanQuadraticProgramMultipliers } from "../../../../../packages/motions/src/posture/internal/humanQuadraticProgramMultipliers";
 import { humanQuadraticProgramSolve } from "../../../../../packages/motions/src/posture/internal/humanQuadraticProgramSolve";
 

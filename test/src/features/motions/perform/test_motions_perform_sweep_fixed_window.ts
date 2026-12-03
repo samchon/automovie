@@ -7,7 +7,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPropSweep } from "../../../../../packages/motions/src/perform/internal/HumanPropSweep";
-import { prepareFindSettledHumanSegment } from "../../../../../packages/motions/src/perform/internal/findEnteredHumanSegment";
+import {
+  prepareFindSettledHumanSegment,
+} from "../../../../../packages/motions/src/perform/internal/prepareFindSettledHumanSegment";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**

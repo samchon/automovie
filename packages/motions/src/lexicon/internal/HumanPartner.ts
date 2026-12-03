@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { HUMAN_GRAPPLE_JUDO_GRIP } from "../presets/HUMAN_GRAPPLE_JUDO_GRIP";
 import { HUMAN_TOUCH_PARTNER_DANCE_HOLD } from "../presets/HUMAN_TOUCH_PARTNER_DANCE_HOLD";
-import { walk } from "./HumanGait";
+import { walk } from "./walk";
 
 /*
  * Things two people do as partners in sport and dance, each a row of a law

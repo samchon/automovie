@@ -19,7 +19,9 @@ import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/pos
 import { readHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/readHumanArmSeedSpace";
 import { splitHumanArmCoordinates } from "../../../../../packages/motions/src/posture/internal/splitHumanArmCoordinates";
 import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
-import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";

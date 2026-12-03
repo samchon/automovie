@@ -11,7 +11,9 @@ import { prepareHumanBendTrunk } from "../internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetFromWrist } from "../internal/prepareHumanArmTargetFromWrist";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandTargetFrame,
+} from "../../posture/internal/prepareHumanHandTargetFrame";
 
 /*
  * Prepare the crawl's two flat-palm frames. Each current palm is placed once,

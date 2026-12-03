@@ -11,10 +11,20 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { motionHumanBody } from "../../internal/motionHumanBody";
-import { prepareJumpAirborneTurning, type IJumpAirborneTurningTurning } from "../../../../../packages/motions/src/compose/airborne/jumpAirborneTurning";
+import {
+  prepareJumpAirborneTurning,
+} from "../../../../../packages/motions/src/compose/airborne/prepareJumpAirborneTurning";
+import type {
+  IJumpAirborneTurningTurning,
+} from "../../../../../packages/motions/src/compose/airborne/IJumpAirborneTurningTurning";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
-import { prepareJumpFlightSolve, type IJumpFlightFlight } from "../../../../../packages/motions/src/compose/airborne/jumpFlight";
+import {
+  prepareJumpFlightSolve,
+} from "../../../../../packages/motions/src/compose/airborne/prepareJumpFlightSolve";
+import type {
+  IJumpFlightFlight,
+} from "../../../../../packages/motions/src/compose/airborne/IJumpFlightFlight";
 
 /** Rounding of a few square roots and products. */
 const ROUNDING: number = 1e-12;

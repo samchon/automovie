@@ -10,7 +10,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { clearHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/humanLimbGoalClear";
+import {
+  clearHumanLimbGoal,
+} from "../../../../../packages/motions/src/posture/internal/clearHumanLimbGoal";
 import { nclose } from "../../internal/nclose";
 
 /**

@@ -17,7 +17,7 @@ import type { IPreparedPostureLaid } from "./internal/IPreparedPostureLaid";
 import { prepareClosePreparedPosture } from "./internal/prepareClosePreparedPosture";
 import { prepareLayPreparedAim } from "./internal/prepareLayPreparedAim";
 import { prepareLayPreparedCompression } from "./internal/prepareLayPreparedCompression";
-import { prepareWritePreparedJoint } from "./internal/layPreparedJoint";
+import { prepareWritePreparedJoint } from "./internal/prepareWritePreparedJoint";
 import { prepareLayPreparedLevel } from "./internal/prepareLayPreparedLevel";
 import { prepareLayPreparedLimb } from "./internal/prepareLayPreparedLimb";
 import { prepareLayPreparedPosture } from "./internal/prepareLayPreparedPosture";

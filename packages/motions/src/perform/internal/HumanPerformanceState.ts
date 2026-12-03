@@ -42,7 +42,7 @@ import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
 import { prepareHumanGroupContacts } from "./prepareHumanGroupContacts";
 import { prepareHumanPerformance } from "./prepareHumanPerformance";
 import { prepareHumanDrivenProp } from "./prepareHumanDrivenProp";
-import { prepareFindSettledHumanSegment } from "./findEnteredHumanSegment";
+import { prepareFindSettledHumanSegment } from "./prepareFindSettledHumanSegment";
 import { findHumanPerson } from "./findHumanPerson";
 import { validateInitialPropMounts } from "./validateInitialPropMounts";
 

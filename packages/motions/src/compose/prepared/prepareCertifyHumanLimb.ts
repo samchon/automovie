@@ -7,7 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanClearance } from "./IHumanClearance";
 import type { IHumanLimbCertificate } from "./IHumanLimbCertificate";

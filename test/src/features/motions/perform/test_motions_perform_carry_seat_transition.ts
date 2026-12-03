@@ -9,7 +9,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanTransition } from "../../../../../packages/motions/src/perform/internal/prepareHumanTransition";
-import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
+import {
+  preparePosedHumanFrame,
+} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 

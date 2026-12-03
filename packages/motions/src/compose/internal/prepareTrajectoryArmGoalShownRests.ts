@@ -16,7 +16,7 @@ import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
+import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";

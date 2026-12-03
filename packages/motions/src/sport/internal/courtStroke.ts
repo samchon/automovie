@@ -22,7 +22,9 @@ import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHuman
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
 import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";

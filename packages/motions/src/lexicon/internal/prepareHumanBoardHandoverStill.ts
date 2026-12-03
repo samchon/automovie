@@ -17,7 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanArmPlannedStands } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import {
+  prepareHumanArmPlannedStands,
+} from "../../compose/internal/prepareHumanArmPlannedStands";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { HumanBoardHandover } from "./HumanBoardHandover";

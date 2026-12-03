@@ -21,9 +21,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanResponse } from "../../skill/internal/HumanResponse";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "./HUMAN_ATTRIBUTE_EFFECTS";
+import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "./HUMAN_ATTRIBUTE_EFFECT_READERS";
 import { HumanAttribute } from "./HumanAttribute";
-import { RUN_GAITS } from "../../compose/locomotion/run";
+import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*

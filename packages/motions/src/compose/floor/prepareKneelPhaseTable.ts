@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanKneel,
 } from "@automovie/interface";
 import type { kneel } from "./kneel";
-import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/walkRoot";
+import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
 import { kneelPhaseTable } from "./kneelPhaseTable";
 
 /*

@@ -21,13 +21,11 @@ import type {
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import {
-  type HangBracedLimb,
-  type IHangBracedHold,
-  type IHangBracedStance,
-  planHangBraced,
-} from "../../compose/locomotion/hangBraced";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import type { HangBracedLimb } from "../../compose/locomotion/HangBracedLimb";
+import type { IHangBracedHold } from "../../compose/locomotion/IHangBracedHold";
+import type { IHangBracedStance } from "../../compose/locomotion/IHangBracedStance";
+import { planHangBraced } from "../../compose/locomotion/planHangBraced";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";

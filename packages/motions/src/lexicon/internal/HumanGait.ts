@@ -15,7 +15,7 @@ import { HUMAN_GAIT_HURRY } from "../../compose/locomotion/HUMAN_GAIT_HURRY";
 import { HUMAN_GAIT_STROLL } from "../../compose/locomotion/HUMAN_GAIT_STROLL";
 import { HUMAN_GAIT_SWAGGER } from "../../compose/locomotion/HUMAN_GAIT_SWAGGER";
 import { HUMAN_GAIT_TRUDGE } from "../../compose/locomotion/HUMAN_GAIT_TRUDGE";
-import { RUN_GAITS } from "../../compose/locomotion/run";
+import { RUN_GAITS } from "../../compose/locomotion/RUN_GAITS";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HumanGaitCounted } from "./HumanGaitCounted";
@@ -27,14 +27,10 @@ import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRES
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
 import { prepareHumanGaitSneaking } from "./prepareHumanGaitSneaking";
 import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
-import {
-  walkCadenceBeats,
-  walkCadencePeriod,
-} from "../../compose/locomotion/walkCadence";
-import {
-  walkStationResolve,
-  walkStationRests,
-} from "../../compose/locomotion/walkStation";
+import { walkCadenceBeats } from "../../compose/locomotion/walkCadenceBeats";
+import { walkCadencePeriod } from "../../compose/locomotion/walkCadencePeriod";
+import { walkStationResolve } from "../../compose/locomotion/walkStationResolve";
+import { walkStationRests } from "../../compose/locomotion/walkStationRests";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 import { walk } from "./walk";

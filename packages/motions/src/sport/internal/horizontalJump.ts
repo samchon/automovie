@@ -18,11 +18,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import {
-  planJump,
-  JUMP_PHYSICAL,
-  JUMP_INTERRUPTS,
-} from "../../compose/airborne/jump";
+import { planJump } from "../../compose/airborne/planJump";
+import { JUMP_PHYSICAL } from "../../compose/airborne/JUMP_PHYSICAL";
+import { JUMP_INTERRUPTS } from "../../compose/airborne/JUMP_INTERRUPTS";
 
 /*
  * A long jump out of a run: the run is cut at the take-off foot's footfall on

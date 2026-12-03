@@ -4,14 +4,12 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import {
-  JUMP_INTERRUPTS,
-  JUMP_PHYSICAL,
-  JUMP_YIELDS,
-  planJump,
-} from "../../compose/airborne/jump";
+import { JUMP_INTERRUPTS } from "../../compose/airborne/JUMP_INTERRUPTS";
+import { JUMP_PHYSICAL } from "../../compose/airborne/JUMP_PHYSICAL";
+import { JUMP_YIELDS } from "../../compose/airborne/JUMP_YIELDS";
+import { planJump } from "../../compose/airborne/planJump";
 import { kickBall } from "../../ballStrike/internal/kickBall";
-import { run } from "./HumanGait";
+import { run } from "./run";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import {
   bowlingSlideHumanSportThrow,

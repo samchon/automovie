@@ -11,7 +11,9 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
 import type { IHumanLimbKey } from "./IHumanLimbKey";

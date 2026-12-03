@@ -23,8 +23,8 @@ import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { composeHumanSegment } from "./composeHumanSegment";
-import { humanMotionDrives } from "./humanMotionChannels";
-import { preparePosedHumanFrame } from "./readHumanFrame";
+import { humanMotionDrives } from "./humanMotionDrives";
+import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 
 /*
  * The holds a person's actions left, each with its holding arm in the moving

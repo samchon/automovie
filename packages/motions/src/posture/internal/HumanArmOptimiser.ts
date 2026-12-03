@@ -15,7 +15,7 @@ import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { prepareHumanArmTrajectoryQuadratic } from "./prepareHumanArmTrajectoryQuadratic";
 import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
-import { prepareHumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
+import { prepareHumanArmTrajectorySmooth } from "./prepareHumanArmTrajectorySmooth";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmTrajectoryStep } from "./prepareHumanArmTrajectoryStep";
 import { prepareHumanQuadraticValue } from "./prepareHumanQuadraticValue";

@@ -1,6 +1,8 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanSampledTracks } from "../../posture/internal/prepareHumanSampledTrajectory";
+import {
+  prepareHumanSampledTracks,
+} from "../../posture/internal/prepareHumanSampledTracks";
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import { walkLocomoteLoweringMarks } from "./walkLocomoteLoweringMarks";
 import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLERANCE";

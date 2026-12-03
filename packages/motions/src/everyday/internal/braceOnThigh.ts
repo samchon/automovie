@@ -24,7 +24,9 @@ import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepare
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHandReach } from "./prepareHandReach";
 import { palmSagitta } from "./palmSagitta";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 
 /*
  * A palm carried from the angles the arm held onto its own thigh just above the

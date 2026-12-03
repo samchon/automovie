@@ -8,7 +8,7 @@ import type { IHumanSequentialConvexConstraint } from "./IHumanSequentialConvexC
 import type { IHumanSequentialConvexCost } from "./IHumanSequentialConvexCost";
 import type { IHumanSequentialConvexDerivatives } from "./IHumanSequentialConvexDerivatives";
 import type { IHumanSequentialConvexFunctions } from "./IHumanSequentialConvexFunctions";
-import { prepareHumanQuadraticInteriorBox } from "./HumanQuadraticInterior";
+import { prepareHumanQuadraticInteriorBox } from "./prepareHumanQuadraticInteriorBox";
 import { prepareHumanQuadraticValue } from "./prepareHumanQuadraticValue";
 
 /*

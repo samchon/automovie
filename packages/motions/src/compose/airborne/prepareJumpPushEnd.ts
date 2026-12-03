@@ -11,7 +11,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { jumpPush } from "./jumpPush";
-import { prepareWalkLegHeelRise, WALK_LEG_ROCKER } from "../locomotion/walkLeg";
+import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
+import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";

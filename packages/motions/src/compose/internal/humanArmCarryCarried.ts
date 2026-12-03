@@ -1,4 +1,4 @@
-import { prepareHumanArmJointCarry } from "./motionHumanArmJointCarry";
+import { prepareHumanArmJointCarry } from "./prepareHumanArmJointCarry";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -12,21 +12,21 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { prepareHumanArmSwingEntry } from "../../posture/internal/HumanArmSwing";
+import {
+  prepareHumanArmSwingEntry,
+} from "../../posture/internal/prepareHumanArmSwingEntry";
 import { HumanHandAttitude } from "../../posture/internal/HumanHandAttitude";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanArmChainContinued } from "./AutoMovieMotionHumanArmChain";
+import { prepareHumanArmChainContinued } from "./prepareHumanArmChainContinued";
 import { prepareHumanArmFollowFollower } from "./prepareHumanArmFollowFollower";
-import {
-  humanArmPlannedPlanned,
-  humanArmPlannedTogether,
-  type IHumanArmPlannedDecision,
-} from "./AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedPlanned } from "./humanArmPlannedPlanned";
+import { humanArmPlannedTogether } from "./humanArmPlannedTogether";
+import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
 import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
 import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
 import { prepareHumanArmCarrySpan } from "./prepareHumanArmCarrySpan";
-import { prepareHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
+import { prepareHumanArmJointTrajectory } from "./prepareHumanArmJointTrajectory";
 import { prepareHumanArmCarryHungEntering } from "./prepareHumanArmCarryHungEntering";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";

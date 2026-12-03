@@ -38,7 +38,7 @@ import { lieDownRollSide } from "./lieDownRollSide";
 import { lieDownShift } from "./lieDownShift";
 import { floorEntry } from "./floorEntry";
 import { lieDownPoses } from "./lieDownPoses";
-import { standEntry } from "../locomotion/prepareStand";
+import { standEntry } from "../locomotion/standEntry";
 import { floorSeat } from "./floorSeat";
 import { floorArmRoom } from "./floorArmRoom";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";

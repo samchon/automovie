@@ -30,14 +30,10 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import {
-  HumanLanceCouchCarriage,
-  prepareHumanLanceCouchCarriage,
-} from "./HumanLanceCouchCarriage";
-import {
-  HumanLanceCouchClear,
-  prepareHumanLanceCouchClear,
-} from "./HumanLanceCouchClear";
+import { HumanLanceCouchCarriage } from "./HumanLanceCouchCarriage";
+import { prepareHumanLanceCouchCarriage } from "./prepareHumanLanceCouchCarriage";
+import { HumanLanceCouchClear } from "./HumanLanceCouchClear";
+import { prepareHumanLanceCouchClear } from "./prepareHumanLanceCouchClear";
 import { HumanLanceCouchData } from "./HumanLanceCouchData";
 import { HumanLanceCouchHanging } from "./HumanLanceCouchHanging";
 import { HumanLanceCouchPick } from "./HumanLanceCouchPick";

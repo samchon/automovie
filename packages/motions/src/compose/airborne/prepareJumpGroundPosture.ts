@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import type {
   HumanArmSwingAngles,
 } from "../../posture/internal/HumanArmSwingAngles";

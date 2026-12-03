@@ -19,7 +19,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -28,7 +30,9 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";

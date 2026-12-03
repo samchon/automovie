@@ -14,10 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import {
-  prepareRacketStanceTransfer,
-  racketStanceTransfer,
-} from "./racketStanceTransfer";
+import { prepareRacketStanceTransfer } from "./prepareRacketStanceTransfer";
+import { racketStanceTransfer } from "./racketStanceTransfer";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 
 /*

@@ -26,7 +26,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsMat } from "./GymnasticsMat";
-import { GymnasticsTakeoff, planTakeoff } from "./GymnasticsTakeoff";
+import { GymnasticsTakeoff } from "./GymnasticsTakeoff";
+import { planTakeoff } from "./planTakeoff";
 import { highJumpBar } from "./highJumpBar";
 import { highJumpFlight } from "./highJumpFlight";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";

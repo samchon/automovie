@@ -8,7 +8,7 @@ import type {
 
 import { staggerNearest } from "./staggerNearest";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
+import { walkLegDorsal } from "../../compose/locomotion/walkLegDorsal";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { Distance } from "./Distance";

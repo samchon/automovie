@@ -18,7 +18,9 @@ import { prepareHumanJacobian } from "../../../../../packages/motions/src/postur
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { prepareHumanJacobianTwist } from "../../../../../packages/motions/src/posture/internal/prepareHumanJacobianTwist";
 import { prepareHumanJacobianVelocity } from "../../../../../packages/motions/src/posture/internal/prepareHumanJacobianVelocity";
 

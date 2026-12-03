@@ -23,7 +23,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanShapeBlendTo } from "../../posture/internal/prepareHumanShapeBlend";
+import {
+  prepareHumanShapeBlendTo,
+} from "../../posture/internal/prepareHumanShapeBlendTo";
 import { stuntFallPose } from "./stuntFallPose";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 

@@ -30,12 +30,14 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanArmTargetGoal } from "./prepareHumanArmTargetGoal";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
 import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
 import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
-import { prepareHumanReachEffectorFrame } from "./humanReachEffectorFrame";
+import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
 import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
 
 /*

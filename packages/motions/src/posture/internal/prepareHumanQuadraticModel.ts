@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import {
-  type IHumanQuadraticInitial,
-  type IHumanQuadraticSolveResult,
-  prepareHumanQuadraticSolve,
-} from "./HumanQuadraticSolve";
+import type { IHumanQuadraticInitial } from "./IHumanQuadraticInitial";
+import type { IHumanQuadraticSolveResult } from "./IHumanQuadraticSolveResult";
+import { prepareHumanQuadraticSolve } from "./prepareHumanQuadraticSolve";
 import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 import type { IHumanQuadraticModelModel } from "./IHumanQuadraticModelModel";

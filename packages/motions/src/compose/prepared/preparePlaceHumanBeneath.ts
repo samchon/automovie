@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 
 /*
  * The body beneath placed at a second.

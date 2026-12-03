@@ -9,7 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
+import {
+  prepareHumanArmJointCarry,
+} from "../../compose/internal/prepareHumanArmJointCarry";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecover } from "./staggerRecover";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";

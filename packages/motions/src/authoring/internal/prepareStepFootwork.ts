@@ -29,7 +29,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { prepareAdmitHumanLimbReach } from "../../posture/internal/admitHumanLimbGoal";
+import {
+  prepareAdmitHumanLimbReach,
+} from "../../posture/internal/prepareAdmitHumanLimbReach";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 

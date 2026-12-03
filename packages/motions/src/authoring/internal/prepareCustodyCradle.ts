@@ -26,10 +26,12 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { holdInfantBasis } from "../../tasks/internal/holdInfantBasis";
-import { prepareHoldInfantCrook } from "../../tasks/internal/holdInfantCrook";
+import { prepareHoldInfantCrook } from "../../tasks/internal/prepareHoldInfantCrook";
 
 /**
  * Lay the same cradling forearm as holdInfant under the model's nape.

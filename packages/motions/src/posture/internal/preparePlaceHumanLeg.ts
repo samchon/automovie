@@ -12,10 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  prepareHumanLegGeometry,
-  prepareHumanLegSwivel,
-} from "./prepareHumanLegGeometry";
+import { prepareHumanLegGeometry } from "./prepareHumanLegGeometry";
+import { prepareHumanLegSwivel } from "./prepareHumanLegSwivel";
 
 /*
  * The leg posed from a held branch and swivel, its ankle at a target.

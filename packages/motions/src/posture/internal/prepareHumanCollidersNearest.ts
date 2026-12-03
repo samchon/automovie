@@ -8,10 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  prepareHumanColliderDistanceShape,
-  prepareHumanPlacedColliderDistance,
-} from "./HumanColliderDistance";
+import { prepareHumanColliderDistanceShape } from "./prepareHumanColliderDistanceShape";
+import { prepareHumanPlacedColliderDistance } from "./prepareHumanPlacedColliderDistance";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
 

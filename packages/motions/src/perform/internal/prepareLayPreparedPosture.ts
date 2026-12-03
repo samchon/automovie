@@ -11,7 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { prepareAssembleSelectedHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleSelectedHumanPosture,
+} from "../../posture/internal/prepareAssembleSelectedHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";

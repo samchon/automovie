@@ -7,7 +7,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanGazeLayer } from "../../../../../packages/motions/src/compose/internal/HumanGazeLayer";
+import {
+  prepareHumanGazeLayer,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeLayer";
 import { prepareHumanGazeAim } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeAim";
 import { prepareHumanGazeDirection } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeDirection";
 import { prepareHumanGazeSaccade } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeSaccade";

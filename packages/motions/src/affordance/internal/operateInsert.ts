@@ -12,7 +12,9 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import {
+  preparePlaceHumanHandSurface,
+} from "../../posture/internal/preparePlaceHumanHandSurface";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
 

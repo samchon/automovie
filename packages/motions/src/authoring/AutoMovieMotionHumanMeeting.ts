@@ -34,7 +34,7 @@ import { motionHumanMeetingKind } from "../compose/internal/motionHumanMeetingKi
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { humanMeetingClaspForward } from "./internal/fitHumanMeetingClasp";
+import { humanMeetingClaspForward } from "./internal/humanMeetingClaspForward";
 import { HumanClasp } from "./internal/HumanClasp";
 import { prepareHumanMeetingTabletop } from "./internal/prepareHumanMeetingTabletop";
 import { prepareHumanFramePoint } from "../posture/internal/prepareHumanFramePoint";

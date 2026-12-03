@@ -28,7 +28,9 @@ import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHum
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
 import { prepareHangHands } from "../../compose/locomotion/prepareHangHands";
-import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandTargetFrame,
+} from "../../posture/internal/prepareHumanHandTargetFrame";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*

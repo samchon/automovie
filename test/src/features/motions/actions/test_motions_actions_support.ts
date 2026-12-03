@@ -3,8 +3,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareSupportLiftTrajectory,
-  type IPrepareSupportLiftTrajectoryTrajectory,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
+import type {
+  IPrepareSupportLiftTrajectoryTrajectory,
+} from "../../../../../packages/motions/src/compose/locomotion/IPrepareSupportLiftTrajectoryTrajectory";
 import { nclose } from "../../internal/nclose";
 
 namespace part_prepare_support_lift_trajectory {

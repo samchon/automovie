@@ -18,7 +18,9 @@ import type {
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 
 /*
  * The body shapes held in flight: tuck, pike, layout, straddle and the twisting

@@ -12,10 +12,8 @@ import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../posture/internal/HumanArmTrajectoryContactContinuation";
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import {
-  captureHumanArmFitInput,
-  sameHumanArmFitInput,
-} from "./humanArmFitInput";
+import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
+import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
 import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import type { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";

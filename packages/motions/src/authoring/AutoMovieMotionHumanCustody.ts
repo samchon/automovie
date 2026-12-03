@@ -53,7 +53,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { aimHumanCustodyAngle } from "../compose/internal/humanCustodyAngled";
+import { aimHumanCustodyAngle } from "../compose/internal/aimHumanCustodyAngle";
 import { humanCustodyDemands } from "../compose/internal/humanCustodyDemands";
 import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
 import { humanCustodyGrip } from "../compose/internal/humanCustodyGrip";
@@ -101,10 +101,8 @@ import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { humanHeldHold } from "../compose/internal/humanHeldHold";
 import { prepareHumanHeldPoint } from "../compose/internal/prepareHumanHeldPoint";
-import {
-  handoverContact,
-  prepareCustodyOffer,
-} from "./internal/prepareCustodyOffer";
+import { handoverContact } from "./internal/handoverContact";
+import { prepareCustodyOffer } from "./internal/prepareCustodyOffer";
 
 /**
  * Who holds a prop and where it goes next: carried, set to rest, worn, mounted

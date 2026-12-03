@@ -38,11 +38,12 @@ import { walkLongestStep } from "../compose/locomotion/walkLongestStep";
 import { WALK_FROUDE } from "../compose/locomotion/WALK_FROUDE";
 import { walkWalking } from "../compose/locomotion/walkWalking";
 import { planHumanGait } from "../compose/locomotion/planHumanGait";
-import { runGait } from "../compose/locomotion/run";
+import { runGait } from "../compose/locomotion/runGait";
 import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import { type IPlannedWalk, planHumanWalk } from "../compose/locomotion/planHumanWalk";
+import type { IPlannedWalk } from "../compose/locomotion/IPlannedWalk";
+import { planHumanWalk } from "../compose/locomotion/planHumanWalk";
 import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
 import { prepareHumanShuffle } from "../compose/prepared/prepareHumanShuffle";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
@@ -79,14 +80,10 @@ import { prepareStepLocomotion } from "./internal/prepareStepLocomotion";
 import { prepareStepShuffleLocomotion } from "./internal/prepareStepShuffleLocomotion";
 import { prepareStepOver } from "./internal/prepareStepOver";
 import { prepareStepSlip } from "./internal/prepareStepSlip";
-import {
-  walkApproachChest,
-  planWalkApproach,
-} from "../compose/locomotion/walkApproach";
-import {
-  climbStairsStepTiming,
-  planHumanClimb,
-} from "../compose/stairs/climbStairsStep";
+import { walkApproachChest } from "../compose/locomotion/walkApproachChest";
+import { planWalkApproach } from "../compose/locomotion/planWalkApproach";
+import { climbStairsStepTiming } from "../compose/stairs/climbStairsStepTiming";
+import { planHumanClimb } from "../compose/stairs/planHumanClimb";
 import { walkCuts } from "../compose/locomotion/walkCuts";
 import type { IHumanWalkStep } from "../compose/locomotion/IHumanWalkStep";
 import { WALK_YIELDS } from "../compose/locomotion/WALK_YIELDS";

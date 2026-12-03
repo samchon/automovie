@@ -6,7 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { clearHumanLimbGoal, clearHumanLimbGoalExternal } from "../../posture/internal/humanLimbGoalClear";
+import { clearHumanLimbGoal } from "../../posture/internal/clearHumanLimbGoal";
+import {
+  clearHumanLimbGoalExternal,
+} from "../../posture/internal/clearHumanLimbGoalExternal";
 import type { IMotionHumanArmBaseArm } from "./IMotionHumanArmBaseArm";
 
 /*

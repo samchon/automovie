@@ -18,12 +18,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareLiveHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHumanFrame";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HumanHand } from "./HumanHand";
-import { prepareAssembleHumanPosture } from "./assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
 import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
 import { preparePoseBones } from "./preparePoseBones";

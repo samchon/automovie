@@ -20,12 +20,10 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanPerformanceAim } from "./HumanPerformanceAim";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import {
-  poseInitialHoldingArm,
-  prepareInitialHoldingArm,
-} from "./prepareInitialHoldingArm";
+import { poseInitialHoldingArm } from "./poseInitialHoldingArm";
+import { prepareInitialHoldingArm } from "./prepareInitialHoldingArm";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 
 /*

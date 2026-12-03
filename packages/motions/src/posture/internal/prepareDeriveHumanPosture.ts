@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { turnHumanPosture } from "./turnHumanPosture";
-import { prepareAssembleHumanPosture } from "./assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
 
 /*
  * The assembly of a posture, built from the assembly of another posture of the

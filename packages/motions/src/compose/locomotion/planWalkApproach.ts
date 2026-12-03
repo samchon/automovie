@@ -11,10 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
-import {
-  humanGap,
-  prepareHumanStandoff,
-} from "../../authoring/internal/humanGap";
+import { humanGap } from "../../authoring/internal/humanGap";
+import { prepareHumanStandoff } from "../../authoring/internal/prepareHumanStandoff";
 import { prepareHumanTrunkRegion } from "../internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareApproachAbeam } from "./prepareApproachAbeam";

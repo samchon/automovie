@@ -20,7 +20,9 @@ import { TestValidator } from "@nestia/e2e";
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
 import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
 import { settleHumanSegments } from "../../../../../packages/motions/src/perform/internal/settleHumanSegments";
-import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
+import {
+  preparePosedHumanFrame,
+} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
 import { prepareHumanLimbReference } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbReference";
 import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
 import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanLimbSeed";

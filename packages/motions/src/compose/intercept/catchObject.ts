@@ -34,14 +34,14 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanBall } from "../../ballStrike/internal/HumanBall";
+import { prepareHumanBall } from "../../ballStrike/internal/prepareHumanBall";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanArmMoveMove } from "../../compose/internal/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanHandTarget } from "../../posture/internal/HumanHandTarget";
+import { prepareHumanHandTarget } from "../../posture/internal/prepareHumanHandTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";

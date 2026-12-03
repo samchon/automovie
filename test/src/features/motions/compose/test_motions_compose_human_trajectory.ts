@@ -8,8 +8,10 @@ import { TestValidator } from "@nestia/e2e";
 import { prepareHumanBalanceCentre } from "../../../../../packages/motions/src/compose/internal/prepareHumanBalanceCentre";
 import {
   prepareHumanTrajectory,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanTrajectory";
+import {
   prepareHumanTrajectorySolver,
-} from "../../../../../packages/motions/src/compose/internal/solveHumanTrajectory";
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanTrajectorySolver";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

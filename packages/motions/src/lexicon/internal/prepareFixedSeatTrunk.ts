@@ -19,10 +19,8 @@ import type {
 
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import {
-  fixedSeatHarmonic,
-  prepareFixedSeatHarmonic,
-} from "./fixedSeatHarmonic";
+import { fixedSeatHarmonic } from "./fixedSeatHarmonic";
+import { prepareFixedSeatHarmonic } from "./prepareFixedSeatHarmonic";
 
 /*
  * Prepare the asymmetric upper-body articulation for two fixed working sites.

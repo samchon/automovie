@@ -11,10 +11,8 @@ import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
-import {
-  type IHumanArmTrajectoryLayTransport,
-  prepareHumanArmTrajectoryLay,
-} from "./HumanArmTrajectoryLay";
+import type { IHumanArmTrajectoryLayTransport } from "./IHumanArmTrajectoryLayTransport";
+import { prepareHumanArmTrajectoryLay } from "./prepareHumanArmTrajectoryLay";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -22,7 +20,7 @@ import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPl
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
-import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /*

@@ -27,22 +27,20 @@ import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { HumanArmMirror } from "./HumanArmMirror";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
-import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_BONES_ARMS } from "./HUMAN_BONES_ARMS";
-import { clearHumanLimbGoal } from "./humanLimbGoalClear";
+import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { prepareApplyHumanLimbFit } from "./prepareApplyHumanLimbFit";
-import {
-  compareHumanLimbPair,
-  prepareCompareHumanLimbPair,
-} from "./compareHumanLimbPair";
+import { compareHumanLimbPair } from "./compareHumanLimbPair";
+import { prepareCompareHumanLimbPair } from "./prepareCompareHumanLimbPair";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import { prepareReadHumanLimbSeed } from "./prepareReadHumanLimbSeed";
-import { prepareAdmitHumanLimbPose } from "./HumanLimbView";
+import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";

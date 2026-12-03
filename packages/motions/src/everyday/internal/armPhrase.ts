@@ -47,7 +47,9 @@ import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPo
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { prepareHumanHandDirection } from "../../posture/internal/prepareHumanHandDirection";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 
 /*
  * One arm phrase on a target: the hand visits a place, strokes along a path or

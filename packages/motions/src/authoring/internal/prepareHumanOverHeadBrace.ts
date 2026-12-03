@@ -13,7 +13,9 @@ import type {
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
 

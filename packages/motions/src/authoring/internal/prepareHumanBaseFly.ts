@@ -21,7 +21,7 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
@@ -35,7 +35,7 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { ReactionFeet } from "../../reaction/internal/ReactionFeet";
 import { wireFlight } from "../../reaction/internal/wireFlight";
-import { prepareWireFlightRoute } from "../../reaction/internal/wireFlightRoute";
+import { prepareWireFlightRoute } from "../../reaction/internal/prepareWireFlightRoute";
 import { wrapReactionDegrees } from "../../reaction/internal/wrapReactionDegrees";
 
 /*

@@ -40,16 +40,12 @@ import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import {
-  humanReachPathKeys,
-  prepareHumanReachPath,
-} from "../compose/internal/humanReachTrajectory";
+import { humanReachPathKeys } from "../compose/internal/humanReachPathKeys";
+import { prepareHumanReachPath } from "../compose/internal/prepareHumanReachPath";
 import { prepareHumanReachTrajectoryArm } from "../compose/internal/prepareHumanReachTrajectoryArm";
 import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
-import {
-  humanStrokeArm,
-  humanStrokeStops,
-} from "../compose/internal/humanStrokeArm";
+import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
+import { humanStrokeStops } from "../compose/internal/humanStrokeStops";
 import { humanStrokeClock } from "../compose/internal/humanStrokeClock";
 import { humanStrokeDecisive } from "../compose/internal/humanStrokeDecisive";
 import { humanStrokeMeetingFrame } from "../compose/internal/humanStrokeMeetingFrame";

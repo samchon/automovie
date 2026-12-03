@@ -29,7 +29,7 @@ import {
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { floorEntry } from "./floorEntry";
 import { getUpPoses } from "./getUpPoses";
-import { planSupport } from "../locomotion/support";
+import { planSupport } from "../locomotion/planSupport";
 import { lieDownPoses } from "./lieDownPoses";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";

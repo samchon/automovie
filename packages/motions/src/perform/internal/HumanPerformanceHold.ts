@@ -14,10 +14,8 @@ import { selectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 import { prepareGuideHumanSharedCarry } from "./prepareGuideHumanSharedCarry";
-import {
-  continuesHumanDrive,
-  seatHumanDrivenGrip,
-} from "./prepareHumanDrivenProp";
+import { continuesHumanDrive } from "./continuesHumanDrive";
+import { seatHumanDrivenGrip } from "./seatHumanDrivenGrip";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 import { prepareRefuseHumanMountCycle } from "./prepareRefuseHumanMountCycle";
 import { HumanPropFlight } from "./HumanPropFlight";

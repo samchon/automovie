@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
-import { requireHumanKeyCurve } from "../../compose/prepared/prepareHumanKeyReader";
+import { requireHumanKeyCurve } from "../../compose/prepared/requireHumanKeyCurve";
 import type { IBasePhaseKey } from "./IBasePhaseKey";
 
 /** Map a source plan to the authored clock before applying film-time support. */

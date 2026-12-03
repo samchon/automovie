@@ -26,20 +26,40 @@ import { TestValidator } from "@nestia/e2e";
 import { WalkTurn } from "../../../../../packages/motions/src/compose/locomotion/WalkTurn";
 import {
   prepareWalkHeadingAbout,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingAbout";
+import {
   prepareWalkHeadingAround,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingAround";
+import {
   prepareWalkHeadingLeaned,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingLeaned";
+import {
   prepareWalkHeadingOpening,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingOpening";
+import {
   prepareWalkHeadingSeparated,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingSeparated";
+import {
   prepareWalkHeadingUncrossed,
-  type IWalkHeadingSeparated,
-} from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
-import type { IWalkStationPlan } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkHeadingUncrossed";
+import type {
+  IWalkHeadingSeparated,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkHeadingSeparated";
+import type {
+  IWalkStationPlan,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkStationPlan";
 import {
   walkTempo,
-  walkTempoEntrainment,
-  walkTempoStrikes,
-  type IWalkTempoClock,
 } from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+import {
+  walkTempoEntrainment,
+} from "../../../../../packages/motions/src/compose/locomotion/walkTempoEntrainment";
+import {
+  walkTempoStrikes,
+} from "../../../../../packages/motions/src/compose/locomotion/walkTempoStrikes";
+import type {
+  IWalkTempoClock,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkTempoClock";
 import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

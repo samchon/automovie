@@ -3,9 +3,13 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 import {
   prepareWalkLegBehind,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLegBehind";
+import {
   prepareWalkLegTrailing,
-  type IWalkLegLegs,
-} from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkLegTrailing";
+import type {
+  IWalkLegLegs,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkLegLegs";
 
 /** Rounding of a few trigonometric products, degrees and radians. */
 const ROUNDING: number = 1e-9;

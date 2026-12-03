@@ -9,26 +9,20 @@ import type {
 import { prepareWalkReachGround } from "../../compose/locomotion/prepareWalkReachGround";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
-import {
-  prepareStaggerDorsal,
-  type IStaggerDorsalFoot,
-  type IStaggerDorsalPlant,
-  type IStaggerDorsalSwing,
-} from "./staggerDorsal";
+import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
+import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
+import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
+import type { IStaggerDorsalSwing } from "./IStaggerDorsalSwing";
 import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
 import { staggerRecover } from "./staggerRecover";
 import { staggerSwingBow } from "./staggerSwingBow";
-import {
-  walkReachPrepareSwing,
-  prepareWalkReachPelvis,
-  type IWalkReachGround,
-} from "../../compose/locomotion/walkReach";
+import { walkReachPrepareSwing } from "../../compose/locomotion/walkReachPrepareSwing";
+import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReachPelvis";
+import type { IWalkReachGround } from "../../compose/locomotion/IWalkReachGround";
 import { prepareWalkReachHeldTilt } from "../../compose/locomotion/prepareWalkReachHeldTilt";
-import {
-  prepareWalkFootSwing,
-  type IWalkFootEnd,
-} from "../../compose/locomotion/walkFoot";
+import { prepareWalkFootSwing } from "../../compose/locomotion/prepareWalkFootSwing";
+import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

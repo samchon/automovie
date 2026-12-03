@@ -7,7 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGroundClearance, prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+import {
+  prepareHumanGroundClearance,
+} from "../../law/internal/prepareHumanGroundClearance";
+import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
 import type { HumanAuditFloor } from "./HumanAuditFloor";
 
 /*

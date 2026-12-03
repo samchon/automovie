@@ -21,7 +21,7 @@ import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
 
 /*

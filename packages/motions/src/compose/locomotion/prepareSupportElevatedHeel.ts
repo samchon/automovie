@@ -26,8 +26,10 @@ import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMat
 import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
 import {
   prepareHumanMaterialContact,
-  type IHumanPreparedMaterialContactSite,
-} from "../../posture/internal/humanMaterialContactPrepare";
+} from "../../posture/internal/prepareHumanMaterialContact";
+import type {
+  IHumanPreparedMaterialContactSite,
+} from "../../posture/internal/IHumanPreparedMaterialContactSite";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";

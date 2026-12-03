@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
-import { humanArmPlannedTogether } from "../internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../internal/humanArmPlannedTogether";
 import { prepareBendFloorHand } from "../../everyday/internal/prepareBendFloorHand";
 import { braceOnThigh } from "../../everyday/internal/braceOnThigh";
 import type { kneelPhaseTable } from "./kneelPhaseTable";

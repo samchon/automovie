@@ -9,10 +9,8 @@ import type {
 } from "@automovie/interface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import type {
-  IWalkPoleFramePole,
-  IWalkPoleFrameHand,
-} from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
+import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*

@@ -33,10 +33,12 @@ import { crossingSurface } from "./crossingSurface";
 import { prepareVaultArmFrames } from "./prepareVaultArmFrames";
 import { stepVaultSupport } from "./stepVaultSupport";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { planSupport } from "../../compose/locomotion/support";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { planSupport } from "../../compose/locomotion/planSupport";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
+import type {
+  ISupportTrajectoryTrajectory,
+} from "../../compose/locomotion/ISupportTrajectoryTrajectory";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 

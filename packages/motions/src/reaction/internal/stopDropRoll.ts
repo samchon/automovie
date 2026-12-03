@@ -25,7 +25,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { prepareLayPreparedJoint } from "../../perform/internal/layPreparedJoint";
+import { prepareLayPreparedJoint } from "../../perform/internal/prepareLayPreparedJoint";
 import { prepareReadsPreparedTrack } from "../../perform/internal/prepareReadsPreparedTrack";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { collapse } from "./collapse";

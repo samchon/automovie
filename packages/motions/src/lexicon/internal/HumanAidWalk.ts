@@ -22,12 +22,12 @@ import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountRider } from "./HumanMountRider";
 import { humanAidWalkGrip } from "./humanAidWalkGrip";
+import { humanAidWalkSteps } from "./humanAidWalkSteps";
+import { prepareHumanAidWalkSteps } from "./prepareHumanAidWalkSteps";
 import {
-  humanAidWalkSteps,
-  prepareHumanAidWalkSteps,
-} from "./humanAidWalkSteps";
-import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
-import { planSupport } from "../../compose/locomotion/support";
+  prepareSupportContactOnFloors,
+} from "../../compose/locomotion/prepareSupportContactOnFloors";
+import { planSupport } from "../../compose/locomotion/planSupport";
 
 /*
  * A floor-aid gait with an explicit prop curve and body fitting on the same

@@ -41,7 +41,8 @@ import type {
 import { kneel as kneeling } from "../compose/floor/kneel";
 import { motionHumanCrawl } from "../compose/floor/motionHumanCrawl";
 import { crawlInchworm } from "../compose/floor/crawlInchworm";
-import { motionHumanGetUp, requireFloorRiseEntry } from "../compose/floor/motionHumanGetUp";
+import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
+import { requireFloorRiseEntry } from "../compose/floor/requireFloorRiseEntry";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
 import { prepareBaseLogRoll } from "../compose/floor/prepareBaseLogRoll";
@@ -50,10 +51,8 @@ import { planHumanRide } from "../compose/internal/planHumanRide";
 import { motionManner } from "../compose/internal/motionManner";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { HumanSeating } from "../compose/locomotion/HumanSeating";
-import {
-  planHumanTravel,
-  preparePlanHumanRoute,
-} from "../compose/locomotion/planHumanTravel";
+import { planHumanTravel } from "../compose/locomotion/planHumanTravel";
+import { preparePlanHumanRoute } from "../compose/locomotion/preparePlanHumanRoute";
 import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
 import { findHumanContactLimb } from "../compose/prepared/findHumanContactLimb";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
@@ -65,7 +64,7 @@ import { carryHumanRootEntryVelocity } from "../compose/prepared/carryHumanRootE
 import { prepareSurfaceStroke } from "../compose/swim/prepareSurfaceStroke";
 import { prepareBrace } from "../everyday/internal/prepareBrace";
 import { HumanPhysics } from "../law/internal/HumanPhysics";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "../compose/swim/surfaceSwimCycle";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "../compose/swim/SURFACE_SWIM_CYCLE_CYCLE";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { preparePaceHumanMotion } from "../perform/internal/preparePaceHumanMotion";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
@@ -79,34 +78,32 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { prepareBaseAstrideRide } from "./internal/prepareBaseAstrideRide";
 import { prepareBaseBracePalms } from "./internal/prepareBaseBracePalms";
 import { prepareBaseKneelDown } from "./internal/prepareBaseKneelDown";
-import { measureBaseClimb, prepareBaseClimb } from "./internal/prepareBaseClimb";
+import { measureBaseClimb } from "./internal/measureBaseClimb";
+import { prepareBaseClimb } from "./internal/prepareBaseClimb";
 import { prepareBaseRopeTranslation } from "./internal/prepareBaseRopeTranslation";
 import { prepareBaseRopeTraverse } from "./internal/prepareBaseRopeTraverse";
 import { prepareBaseDip } from "./internal/prepareBaseDip";
 import { prepareBaseGlide } from "./internal/prepareBaseGlide";
 import { prepareBaseLower } from "./internal/prepareBaseLower";
 import { prepareBaseNestle } from "./internal/prepareBaseNestle";
-import { prepareBasePump, prepareBaseSeatRide } from "./internal/prepareBaseSeatedCarrier";
+import { prepareBasePump } from "./internal/prepareBasePump";
+import { prepareBaseSeatRide } from "./internal/prepareBaseSeatRide";
 import { prepareHumanBaseFly } from "./internal/prepareHumanBaseFly";
-import { prepareExternalHumanFrame } from "./internal/prepareHumanFrame";
-import {
-  planHumanRoll,
-  HUMAN_ROLL_TUCK,
-  HUMAN_ROLL_CROUCH,
-  HUMAN_ROLL_TURN,
-  HUMAN_ROLL_SAMPLES,
-} from "../compose/floor/motionHumanRoll";
+import { prepareExternalHumanFrame } from "./internal/prepareExternalHumanFrame";
+import { planHumanRoll } from "../compose/floor/planHumanRoll";
+import { HUMAN_ROLL_TUCK } from "../compose/floor/HUMAN_ROLL_TUCK";
+import { HUMAN_ROLL_CROUCH } from "../compose/floor/HUMAN_ROLL_CROUCH";
+import { HUMAN_ROLL_TURN } from "../compose/floor/HUMAN_ROLL_TURN";
+import { HUMAN_ROLL_SAMPLES } from "../compose/floor/HUMAN_ROLL_SAMPLES";
 import { crabWalkClock } from "../compose/floor/crabWalkClock";
-import {
-  planHumanCrabWalk,
-  HUMAN_CRAB_WALK_SKIN,
-  HUMAN_CRAB_WALK_SHAPES,
-} from "../compose/floor/motionHumanCrabWalk";
+import { planHumanCrabWalk } from "../compose/floor/planHumanCrabWalk";
+import { HUMAN_CRAB_WALK_SKIN } from "../compose/floor/HUMAN_CRAB_WALK_SKIN";
+import { HUMAN_CRAB_WALK_SHAPES } from "../compose/floor/HUMAN_CRAB_WALK_SHAPES";
 import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
 import { prepareHumanFootwork } from "../compose/locomotion/prepareHumanFootwork";
 import { prepareHumanKeyedSupport } from "../compose/locomotion/prepareHumanKeyedSupport";
-import { standEntry as readStandEntry } from "../compose/locomotion/prepareStand";
-import { planSupport } from "../compose/locomotion/support";
+import { standEntry as readStandEntry } from "../compose/locomotion/standEntry";
+import { planSupport } from "../compose/locomotion/planSupport";
 import { supportBalance } from "../compose/locomotion/supportBalance";
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import { rise } from "../everyday/internal/rise";
@@ -115,17 +112,16 @@ import { seatedTrajectory } from "../everyday/internal/seatedTrajectory";
 import { prepareBaseBodySlide } from "./internal/prepareBaseBodySlide";
 import { prepareBaseCrawlDescent } from "./internal/prepareBaseCrawlDescent";
 import { prepareBaseFreeCoast } from "./internal/prepareBaseFreeCoast";
-import { measureBaseHangingSwing, prepareBaseHangingSwing } from "./internal/prepareBaseHangingSwing";
+import { measureBaseHangingSwing } from "./internal/measureBaseHangingSwing";
+import { prepareBaseHangingSwing } from "./internal/prepareBaseHangingSwing";
 import { prepareBaseLap } from "./internal/prepareBaseLap";
 import { prepareBaseSwimPath } from "./internal/prepareBaseSwimPath";
 import { prepareBaseTumble } from "./internal/prepareBaseTumble";
 import { seated } from "../everyday/internal/seated";
 import { shift } from "../everyday/internal/shift";
-import {
-  admitSeatTransitionTimes,
-  admitStationarySeat,
-  prepareSeatTransitionPart,
-} from "./internal/prepareSeatTransitionPart";
+import { admitSeatTransitionTimes } from "./internal/admitSeatTransitionTimes";
+import { admitStationarySeat } from "./internal/admitStationarySeat";
+import { prepareSeatTransitionPart } from "./internal/prepareSeatTransitionPart";
 
 /**
  * What carries the body during an act: the whole-body motion every channel

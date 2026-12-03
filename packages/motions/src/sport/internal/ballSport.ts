@@ -25,7 +25,7 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
@@ -36,7 +36,8 @@ import { prepareHumanTouchEffectorLocal } from "../../compose/internal/prepareHu
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanCourt } from "../AutoMovieMotionHumanCourt";
-import { ballCourt, BALL_SPORT_INTERRUPTS } from "./ballCourt";
+import { ballCourt } from "./ballCourt";
+import { BALL_SPORT_INTERRUPTS } from "./BALL_SPORT_INTERRUPTS";
 import { courtStroke } from "./courtStroke";
 import { throwInRelease } from "./throwInRelease";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

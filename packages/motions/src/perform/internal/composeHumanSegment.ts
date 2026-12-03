@@ -9,8 +9,8 @@ import {
 import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, AutoMovieMotionHumanChannelClaim, IAutoMovieBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionFrameSample, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanLimits, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionHumanPreparedInput, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieMotionHumanSegment, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieSeededChainFit, IAutoMovieSwivelNear, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
 import {
   prepareExternalHumanFrame,
-  prepareLiveHumanFrame,
-} from "../../authoring/internal/prepareHumanFrame";
+} from "../../authoring/internal/prepareExternalHumanFrame";
+import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHumanFrame";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { humanChannelClaims } from "../../compose/internal/humanChannelClaims";
 import { humanChannelCovers } from "../../compose/internal/humanChannelCovers";

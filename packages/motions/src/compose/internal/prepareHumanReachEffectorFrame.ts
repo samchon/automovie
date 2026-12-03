@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareLiveHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { HUMAN_REACH_IDENTITY } from "./HUMAN_REACH_IDENTITY";

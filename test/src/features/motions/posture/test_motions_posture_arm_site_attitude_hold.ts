@@ -17,7 +17,9 @@ import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../../../../../packages/motions/s
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { preparePinnedHumanArmContact } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactCircle";
+import {
+  preparePinnedHumanArmContact,
+} from "../../../../../packages/motions/src/posture/internal/preparePinnedHumanArmContact";
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
 
 /** One evaluation of the arm and its swivel circle's hold at the site. */

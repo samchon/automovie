@@ -10,7 +10,9 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanTouchEffectorLocal } from "../../compose/internal/prepareHumanTouchEffectorLocal";
 import { prepareHumanLevelTrack } from "../../compose/prepared/prepareHumanLevelTrack";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 
 interface ICustodyOffer {
   frame: IAutoMovieRigidTransform;

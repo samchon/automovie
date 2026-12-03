@@ -10,7 +10,9 @@ import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src
 import { prepareApplyHumanLimbFit } from "../../../../../packages/motions/src/posture/internal/prepareApplyHumanLimbFit";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/prepareFitHumanLimb";
 
 /**

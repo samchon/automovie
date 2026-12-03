@@ -28,9 +28,9 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareWalkLegLean } from "../../compose/locomotion/prepareWalkLegLean";
 import {
   prepareWalkLegAnkleRange,
-  WALK_LEG_ANKLE,
-  WALK_LEG_PLANTAR,
-} from "../../compose/locomotion/walkLeg";
+} from "../../compose/locomotion/prepareWalkLegAnkleRange";
+import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
+import { WALK_LEG_PLANTAR } from "../../compose/locomotion/WALK_LEG_PLANTAR";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";

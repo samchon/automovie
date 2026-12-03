@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareWalkLegAnkleRange } from "../locomotion/walkLeg";
+import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
 import type { IJumpStateLeg } from "./IJumpStateLeg";
 import type { IJumpStateState } from "./IJumpStateState";
 import {

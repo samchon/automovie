@@ -11,7 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { planHumanHang, type IStationaryHangOpening } from "../../compose/internal/planHumanHang";
+import { planHumanHang } from "../../compose/internal/planHumanHang";
+import type { IStationaryHangOpening } from "../../compose/internal/IStationaryHangOpening";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";

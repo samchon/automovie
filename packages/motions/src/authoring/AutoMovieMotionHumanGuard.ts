@@ -46,14 +46,17 @@ import { prepareHumanGuard } from "../compose/internal/prepareHumanGuard";
 import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
 import type { IHumanLegKey } from "../compose/prepared/IHumanLegKey";
 import type { IHumanPathKey } from "../compose/prepared/IHumanPathKey";
-import { prepareHumanCurve, prepareHumanStopScalarCurve } from "../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
+import {
+  prepareHumanStopScalarCurve,
+} from "../compose/prepared/prepareHumanStopScalarCurve";
 import { prepareHumanGoalLimb } from "../compose/prepared/prepareHumanGoalLimb";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPathKeys } from "../compose/prepared/prepareHumanPathKeys";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
-import { prepareSwingAnkle } from "../compose/prepared/prepareRangedShuffleFoot";
+import { prepareSwingAnkle } from "../compose/prepared/prepareSwingAnkle";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { preparePlacePreparedBone } from "../perform/internal/preparePlacePreparedBone";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";

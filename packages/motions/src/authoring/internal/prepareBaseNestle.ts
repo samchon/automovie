@@ -21,7 +21,7 @@ import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareExternalHumanFrame } from "./prepareHumanFrame";
+import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 
 /**
  * Translate the displayed entry across its support and attach at contact.

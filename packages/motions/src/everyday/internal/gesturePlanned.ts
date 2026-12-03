@@ -19,8 +19,10 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { prepareHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import {
+  prepareHumanArmJointCarry,
+} from "../../compose/internal/prepareHumanArmJointCarry";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import type { gestureAdmit } from "./gestureAdmit";

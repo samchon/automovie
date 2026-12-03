@@ -4,8 +4,10 @@ import type {
 } from "@automovie/interface";
 import {
   prepareHumanPostureCorrection,
-  prepareHumanPostureCorrectionMarks
 } from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
+import {
+  prepareHumanPostureCorrectionMarks,
+} from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrectionMarks";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

@@ -16,7 +16,9 @@ import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { solveHumanPerformanceSoft } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSoft";
+import {
+  solveHumanPerformanceSoft,
+} from "../../../../../packages/motions/src/perform/internal/solveHumanPerformanceSoft";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { softPanel } from "../../internal/softPanel";
 import { vclose } from "../../internal/vclose";

@@ -8,10 +8,10 @@ import {
 } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import {
   prepareHumanSampledTracks,
-} from "../../posture/internal/prepareHumanSampledTrajectory";
+} from "../../posture/internal/prepareHumanSampledTracks";
 import type { IClimbStairsFeetFoot } from "./IClimbStairsFeetFoot";
 import type { IClimbStairsRockerFoot } from "./IClimbStairsRockerFoot";
-import { walkLegDorsal } from "../locomotion/walkLeg";
+import { walkLegDorsal } from "../locomotion/walkLegDorsal";
 import type { IClimbStairsToesScope } from "./IClimbStairsToesScope";
 import type { IClimbStairsToesFrame } from "./IClimbStairsToesFrame";
 

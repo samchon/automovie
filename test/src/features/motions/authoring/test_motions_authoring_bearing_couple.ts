@@ -48,7 +48,9 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { humanFrameHeading } from "../../../../../packages/motions/src/posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
-import { prepareHumanHandGoal } from "../../../../../packages/motions/src/posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandGoal,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanHandGoal";
 import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbGoalWorld";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";

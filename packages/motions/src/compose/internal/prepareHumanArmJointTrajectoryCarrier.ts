@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanArmJointCarry } from "./motionHumanArmJointCarry";
+import { prepareHumanArmJointCarry } from "./prepareHumanArmJointCarry";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryCarrier } from "./IHumanArmJointTrajectoryCarrier";
-import { prepareHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
+import { prepareHumanArmJointTrajectory } from "./prepareHumanArmJointTrajectory";
 
 /*
  * A plan's joint-space carrier: a plan that carries its arms by

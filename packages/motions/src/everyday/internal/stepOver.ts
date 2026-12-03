@@ -19,7 +19,8 @@ import type {
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { type HumanObstacle, prepareHumanObstacle } from "./HumanObstacle";
+import type { HumanObstacle } from "./HumanObstacle";
+import { prepareHumanObstacle } from "./prepareHumanObstacle";
 import { stepOverPath } from "./stepOverPath";
 import { stepOverLeadClearance } from "./stepOverLeadClearance";
 import { stepOverSwing } from "./stepOverSwing";
@@ -34,7 +35,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
-import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/walkFootStance";
+import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/WALK_FOOT_STANCE_RISE";
 import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";

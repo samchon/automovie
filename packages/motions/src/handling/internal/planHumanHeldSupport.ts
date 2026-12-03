@@ -39,10 +39,8 @@ import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoM
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import {
-  humanArmPlannedPlanned,
-  humanArmPlannedTogether,
-} from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

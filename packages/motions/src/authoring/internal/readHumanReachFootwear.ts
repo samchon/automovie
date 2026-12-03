@@ -1,5 +1,5 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
-import { measureWardrobeFoot } from "../../dressing/internal/wardrobeFoot";
+import { measureWardrobeFoot } from "../../dressing/internal/measureWardrobeFoot";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 import type { HumanThreadInput } from "./HumanThreadInput";
 

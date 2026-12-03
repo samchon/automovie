@@ -13,7 +13,7 @@ import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { prepareHumanArmSurfaceLift } from "./prepareHumanArmSurfaceLift";
 import type { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import { prepareHumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
+import { prepareHumanArmTrajectoryLimits } from "./prepareHumanArmTrajectoryLimits";
 import { prepareHumanArmTrajectoryMaterialSweep } from "./prepareHumanArmTrajectoryMaterialSweep";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
@@ -33,7 +33,7 @@ import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
 import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
+import { humanArmSwingRadius } from "./humanArmSwingRadius";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 
 /*

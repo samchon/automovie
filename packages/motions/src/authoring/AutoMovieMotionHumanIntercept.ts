@@ -39,10 +39,12 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import {
   HUMAN_PERFORMANCE_PROP_FLIGHT,
-  type IHumanPerformancePropFlightReader,
-  type IHumanPropFlightOwnership,
-  type HumanPropLaunchRead,
+} from "../perform/internal/HUMAN_PERFORMANCE_PROP_FLIGHT";
+import type {
+  IHumanPerformancePropFlightReader,
 } from "../perform/internal/IHumanPerformancePropFlightReader";
+import type { IHumanPropFlightOwnership } from "../perform/internal/IHumanPropFlightOwnership";
+import type { HumanPropLaunchRead } from "../perform/internal/HumanPropLaunchRead";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";

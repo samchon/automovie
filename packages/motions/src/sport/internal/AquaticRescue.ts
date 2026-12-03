@@ -31,7 +31,9 @@ import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShape
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticRescueBounds } from "./AquaticRescueBounds";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

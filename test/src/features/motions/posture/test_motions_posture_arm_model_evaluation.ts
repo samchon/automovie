@@ -14,7 +14,9 @@ import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/pos
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanArmTrajectoryInvalid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryInvalid";
+import {
+  prepareHumanArmTrajectoryInvalid,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryInvalid";
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
 
 /**

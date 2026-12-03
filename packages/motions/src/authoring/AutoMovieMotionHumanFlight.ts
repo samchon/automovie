@@ -28,7 +28,9 @@ import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
-import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanPostureRawTranslated } from "../posture/internal/prepareHumanPostureRawTranslated";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import type { IHumanPoseBones } from "../posture/internal/IHumanPoseBones";

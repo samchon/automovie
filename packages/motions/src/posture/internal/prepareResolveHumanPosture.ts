@@ -6,7 +6,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareAssembleHumanPosture } from "./assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "./prepareFitHumanPosture";
 
 /*

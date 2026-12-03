@@ -29,7 +29,7 @@ import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOL
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
-import { prepareHumanQuadraticInteriorBox } from "./HumanQuadraticInterior";
+import { prepareHumanQuadraticInteriorBox } from "./prepareHumanQuadraticInteriorBox";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 import { prepareHumanFitTargetsResidual } from "./prepareHumanFitTargetsResidual";

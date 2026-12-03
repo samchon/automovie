@@ -18,13 +18,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  planHangBraced,
-  type IHangBracedHold,
-  type IHangBracedStance,
-} from "../locomotion/hangBraced";
-import { planSupport } from "../locomotion/support";
-import type { ISupportTrajectoryTrajectory } from "../locomotion/supportTrajectory";
+import { planHangBraced } from "../locomotion/planHangBraced";
+import type { IHangBracedHold } from "../locomotion/IHangBracedHold";
+import type { IHangBracedStance } from "../locomotion/IHangBracedStance";
+import { planSupport } from "../locomotion/planSupport";
+import type { ISupportTrajectoryTrajectory } from "../locomotion/ISupportTrajectoryTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

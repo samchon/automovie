@@ -20,10 +20,10 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmReachAttitude } from "../../compose/internal/prepareHumanArmReachAttitude";
-import { preparePutDownTarget } from "../../compose/internal/putDownTarget";
+import { preparePutDownTarget } from "../../compose/internal/preparePutDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { pickUpPosture } from "./pickUpPosture";
 import { putDown } from "./putDown";
 

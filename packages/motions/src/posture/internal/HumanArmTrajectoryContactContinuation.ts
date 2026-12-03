@@ -18,15 +18,15 @@ import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import {
   prepareHumanArmTrajectoryContactCircle,
-  preparePinnedHumanArmContact,
-} from "./HumanArmTrajectoryContactCircle";
+} from "./prepareHumanArmTrajectoryContactCircle";
+import { preparePinnedHumanArmContact } from "./preparePinnedHumanArmContact";
 import { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
-import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { windowHumanArmTrajectoryContext } from "./windowHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /*

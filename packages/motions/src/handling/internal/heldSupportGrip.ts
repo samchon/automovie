@@ -20,7 +20,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 

@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 import {
   prepareExternalHumanFrame,
-  prepareHumanFrame,
-} from "../../authoring/internal/prepareHumanFrame";
+} from "../../authoring/internal/prepareExternalHumanFrame";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { uprightHumanPropFrame } from "../../authoring/internal/uprightHumanPropFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { findHumanProp } from "./findHumanProp";

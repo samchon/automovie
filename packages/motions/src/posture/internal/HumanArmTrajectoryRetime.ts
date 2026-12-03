@@ -23,7 +23,9 @@ import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import { prepareHumanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
+import {
+  prepareHumanMinimumJerkSplineDerivatives,
+} from "./prepareHumanMinimumJerkSplineDerivatives";
 
 /*
  * A laid trajectory's time-optimal timing along its own path, and the trajectory

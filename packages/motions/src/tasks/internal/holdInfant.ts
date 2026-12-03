@@ -28,10 +28,13 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { holdInfantBasis } from "./holdInfantBasis";
-import { holdInfantCrook, prepareHoldInfantCrook } from "./holdInfantCrook";
+import { holdInfantCrook } from "./holdInfantCrook";
+import { prepareHoldInfantCrook } from "./prepareHoldInfantCrook";
 import { holdInfantEvents } from "./holdInfantEvents";
 import { prepareHoldInfantSway } from "./prepareHoldInfantSway";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

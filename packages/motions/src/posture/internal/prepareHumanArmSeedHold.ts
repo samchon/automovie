@@ -12,14 +12,14 @@ import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmSeed } from "./HumanArmSeed";
-import { prepareHumanArmSeedContinuation } from "./HumanArmSeedContinuation";
+import { prepareHumanArmSeedContinuation } from "./prepareHumanArmSeedContinuation";
 import type { prepareHumanArmSeedInstant } from "./prepareHumanArmSeedInstant";
-import {
-  HUMAN_ARM_SEED_RESTARTS_RESTARTS,
-  prepareHumanArmSeedRestarts,
-} from "./HumanArmSeedRestarts";
+import { HUMAN_ARM_SEED_RESTARTS_RESTARTS } from "./HUMAN_ARM_SEED_RESTARTS_RESTARTS";
+import { prepareHumanArmSeedRestarts } from "./prepareHumanArmSeedRestarts";
 import { prepareHumanArmSeedStarts } from "./prepareHumanArmSeedStarts";
-import { prepareHumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
+import {
+  prepareHumanArmTrajectoryContactCircle,
+} from "./prepareHumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmWristShell } from "./HumanArmWristShell";

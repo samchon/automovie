@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanGraspTarget } from "./HumanGrasp";
+import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
 import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
 import { humanContactFreedom } from "./humanContactFreedom";
 import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";

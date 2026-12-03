@@ -10,7 +10,7 @@ import { prepareIsHumanArmAlone } from "../../posture/internal/prepareIsHumanArm
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
-import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
+import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 import { prepareHumanArmObservationReachingPose } from "./prepareHumanArmObservationReachingPose";
 
 /*

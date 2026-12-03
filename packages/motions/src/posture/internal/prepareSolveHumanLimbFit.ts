@@ -11,23 +11,19 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmMirror } from "./HumanArmMirror";
-import {
-  HumanLimbFitFrame,
-  frameHumanLimbPose,
-  frameHumanLimbGoal,
-  frameHumanLimbPoint,
-} from "./HumanLimbFitFrame";
+import { HumanLimbFitFrame } from "./HumanLimbFitFrame";
+import { frameHumanLimbPose } from "./frameHumanLimbPose";
+import { frameHumanLimbGoal } from "./frameHumanLimbGoal";
+import { frameHumanLimbPoint } from "./frameHumanLimbPoint";
 import { mirrorHumanJoint } from "./mirrorHumanJoint";
 import { mirrorHumanLimb } from "./mirrorHumanLimb";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "./mirrorHumanPose";
 import { mirrorHumanSide } from "./mirrorHumanSide";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import {
-  prepareAdmitHumanLimbPose,
-  prepareHumanLimbView,
-  prepareMergeHumanLimbView,
-} from "./HumanLimbView";
+import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
+import { prepareHumanLimbView } from "./prepareHumanLimbView";
+import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
 import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
 import { prepareSolveHumanLimbChain } from "./prepareSolveHumanLimbChain";
 import type { IHumanLimbView } from "./IHumanLimbView";

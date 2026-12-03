@@ -6,12 +6,10 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
-import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
+import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
-import type {
-  ITrajectoryArmGoalBaseScope,
-  ITrajectoryArmGoalEndings,
-} from "./ITrajectoryArmGoalBaseScope";
+import type { ITrajectoryArmGoalBaseScope } from "./ITrajectoryArmGoalBaseScope";
+import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalEndings";
 import { prepareTrajectoryArmGoalBaseEnded } from "./prepareTrajectoryArmGoalBaseEnded";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
 

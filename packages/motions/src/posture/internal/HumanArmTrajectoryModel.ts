@@ -12,7 +12,7 @@ import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
-import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
+import { humanArmSwingRadius } from "./humanArmSwingRadius";
 import type { HumanArmPart } from "./HumanArmPart";
 import type { prepareHumanArmPartContacts } from "./prepareHumanArmPartContacts";
 import type { HumanArmSegment } from "./HumanArmSegment";

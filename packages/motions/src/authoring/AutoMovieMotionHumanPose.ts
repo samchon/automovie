@@ -38,7 +38,7 @@ import type {
 import { readHumanBone } from "../body/internal/readHumanBone";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { requireHumanKeyCurve } from "../compose/prepared/prepareHumanKeyReader";
+import { requireHumanKeyCurve } from "../compose/prepared/requireHumanKeyCurve";
 import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
 import { prepareHumanGoalTracks } from "../compose/prepared/prepareHumanGoalTracks";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";

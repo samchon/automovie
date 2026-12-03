@@ -18,7 +18,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFormation } from "./HumanFormation";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareFindEnteredHumanSegment } from "../../perform/internal/findEnteredHumanSegment";
+import {
+  prepareFindEnteredHumanSegment,
+} from "../../perform/internal/prepareFindEnteredHumanSegment";
 
 /*
  * Background members handed to the instanced population layer: their places as

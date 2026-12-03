@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
-import { prepareHumanTrunkPoseHingeWithin } from "./humanTrunkPoseHingeWithin";
+import { prepareHumanTrunkPoseHingeWithin } from "./prepareHumanTrunkPoseHingeWithin";
 
 /*
  * The least hinge that brings every asked wrist within its arm.

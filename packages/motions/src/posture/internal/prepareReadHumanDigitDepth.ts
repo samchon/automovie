@@ -9,10 +9,8 @@ import type {
 
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import { HUMAN_DIGIT_NAMES } from "./HUMAN_DIGIT_NAMES";
-import {
-  type IHumanDigitColliderPlacement,
-  prepareReadHumanDigitNearBody,
-} from "./readHumanDigitNearBody";
+import type { IHumanDigitColliderPlacement } from "./IHumanDigitColliderPlacement";
+import { prepareReadHumanDigitNearBody } from "./prepareReadHumanDigitNearBody";
 import { prepareReadHumanDigitPhalanges } from "./prepareReadHumanDigitPhalanges";
 
 /*

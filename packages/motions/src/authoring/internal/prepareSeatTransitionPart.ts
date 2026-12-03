@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { requireHumanKeyCurve } from "../../compose/prepared/prepareHumanKeyReader";
+import { requireHumanKeyCurve } from "../../compose/prepared/requireHumanKeyCurve";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 
 /**

@@ -12,12 +12,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { planSupport } from "../../compose/locomotion/support";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import type { ISupportContactPlaced } from "../../compose/locomotion/ISupportContactPlaced";
 import {
-  type ISupportContactPlaced,
   supportContactPlacements,
-} from "../../compose/locomotion/supportContact";
-import type { ISupportTrajectoryStaged } from "../../compose/locomotion/supportTrajectory";
+} from "../../compose/locomotion/supportContactPlacements";
+import type {
+  ISupportTrajectoryStaged,
+} from "../../compose/locomotion/ISupportTrajectoryStaged";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { bindTreeClimbRoute } from "../treeClimb/bindTreeClimbRoute";
 import { treeClimbDrop } from "../treeClimb/treeClimbDrop";

@@ -36,12 +36,18 @@ import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import type {
+  IHumanMaterialContactSnapshot,
+} from "../../posture/internal/IHumanMaterialContactSnapshot";
+import type {
+  IHumanPreparedMaterialContactSite,
+} from "../../posture/internal/IHumanPreparedMaterialContactSite";
 import {
-  type IHumanMaterialContactSnapshot,
-  type IHumanPreparedMaterialContactSite,
   prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
+import {
   readHumanMaterialContactSnapshot,
-} from "../../posture/internal/humanMaterialContactPrepare";
+} from "../../posture/internal/readHumanMaterialContactSnapshot";
 import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
 import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
 import { prepareMotionIntervalLinear } from "../internal/prepareMotionIntervalLinear";

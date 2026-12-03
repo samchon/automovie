@@ -15,7 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
+import {
+  prepareHumanArmChainContinued,
+} from "../../compose/internal/prepareHumanArmChainContinued";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

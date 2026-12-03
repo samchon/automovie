@@ -20,10 +20,11 @@ import type {
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { humanTrickSchedule, prepareHumanTrickSchedule } from "./humanTrickSchedule";
+import { humanTrickSchedule } from "./humanTrickSchedule";
+import { prepareHumanTrickSchedule } from "./prepareHumanTrickSchedule";
 
 /*
  * Trick-riding figures (`IAutoMovieMotionHumanTrick`): each figure is a key

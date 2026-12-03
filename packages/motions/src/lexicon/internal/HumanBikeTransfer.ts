@@ -19,10 +19,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanBikeTransferData } from "./HumanBikeTransferData";
 import { HumanMountOff } from "./HumanMountOff";
-import {
-  humanBikeTransferLine,
-  prepareHumanBikeTransferLine,
-} from "./humanBikeTransferLine";
+import { humanBikeTransferLine } from "./humanBikeTransferLine";
+import { prepareHumanBikeTransferLine } from "./prepareHumanBikeTransferLine";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 

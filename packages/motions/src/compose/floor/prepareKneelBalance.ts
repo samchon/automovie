@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBalanceCentre } from "../internal/prepareHumanBalanceCentre";
-import { prepareHumanTrajectorySolver } from "../internal/solveHumanTrajectory";
+import { prepareHumanTrajectorySolver } from "../internal/prepareHumanTrajectorySolver";
 import type { kneelKeys } from "./kneelKeys";
 import type { kneelWrite } from "./kneelWrite";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";

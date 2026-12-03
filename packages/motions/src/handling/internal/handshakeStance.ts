@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanTrunkSurfaceOf } from "../../compose/internal/prepareHumanTrunkSurfaceOf";
 import { prepareHumanTrunkBones } from "../../compose/internal/prepareHumanTrunkBones";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 
 /*
  * The handshake's standing shoulder and sternum offsets from one actual trunk.

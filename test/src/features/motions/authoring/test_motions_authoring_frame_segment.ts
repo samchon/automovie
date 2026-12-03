@@ -19,7 +19,9 @@ import {
   AutoMovieMotionHumanPosture,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
 import { prepareHumanCollidersDistance } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersDistance";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

@@ -30,7 +30,8 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ReactionFeet } from "./ReactionFeet";
-import { prepareWireFlightRoute, wireFlightRoute } from "./wireFlightRoute";
+import { prepareWireFlightRoute } from "./prepareWireFlightRoute";
+import { wireFlightRoute } from "./wireFlightRoute";
 import { wireFlightTouches } from "./wireFlightTouches";
 import { wrapReactionDegrees } from "./wrapReactionDegrees";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";

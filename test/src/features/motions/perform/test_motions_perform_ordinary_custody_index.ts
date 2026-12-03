@@ -19,8 +19,10 @@ import { TestValidator } from "@nestia/e2e";
 import { prepareHumanPropFrame } from "../../../../../packages/motions/src/perform/internal/prepareHumanPropFrame";
 import {
   prepareSelectFixedHumanCustody,
+} from "../../../../../packages/motions/src/perform/internal/prepareSelectFixedHumanCustody";
+import {
   prepareSelectHumanCustody,
-} from "../../../../../packages/motions/src/perform/internal/selectHumanCustody";
+} from "../../../../../packages/motions/src/perform/internal/prepareSelectHumanCustody";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";

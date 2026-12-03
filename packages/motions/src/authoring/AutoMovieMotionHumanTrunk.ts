@@ -78,7 +78,9 @@ import { prepareHumanTrunkPoseBalanced } from "../compose/internal/prepareHumanT
 import { prepareHumanTrunkPoseBend } from "../compose/internal/prepareHumanTrunkPoseBend";
 import { prepareHumanTrunkPoseBendRoom } from "../compose/internal/prepareHumanTrunkPoseBendRoom";
 import { prepareHumanTrunkPoseHingeNearest } from "../compose/internal/prepareHumanTrunkPoseHingeNearest";
-import { prepareHumanTrunkPoseHingeRanges } from "../compose/internal/humanTrunkPoseHingeWithin";
+import {
+  prepareHumanTrunkPoseHingeRanges,
+} from "../compose/internal/prepareHumanTrunkPoseHingeRanges";
 import { prepareHumanTrunkPoseKneeAngles } from "../compose/internal/prepareHumanTrunkPoseKneeAngles";
 import { humanTrunkPoseKneeInclineReach } from "../compose/internal/humanTrunkPoseKneeInclineReach";
 import { prepareHumanTrunkPoseKneeLegs } from "../compose/internal/prepareHumanTrunkPoseKneeLegs";

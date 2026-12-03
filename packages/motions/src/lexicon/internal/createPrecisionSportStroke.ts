@@ -37,7 +37,7 @@ import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 import { PrecisionStrokeKeys } from "./PrecisionStrokeKeys";
 import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
-import { prepareTrajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
+import { prepareTrajectoryPrecisionStroke } from "./prepareTrajectoryPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 

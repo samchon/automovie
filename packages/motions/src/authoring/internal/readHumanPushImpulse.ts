@@ -17,7 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanForce } from "../../perform/internal/HumanForce";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 

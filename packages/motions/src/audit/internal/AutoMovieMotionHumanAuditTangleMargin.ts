@@ -15,9 +15,13 @@ import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAudi
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
 import {
   prepareHumanLinkCertificateClearance,
+} from "../../posture/internal/prepareHumanLinkCertificateClearance";
+import {
   prepareHumanLinkCertificatePair,
+} from "../../posture/internal/prepareHumanLinkCertificatePair";
+import {
   prepareHumanLinkCertificateSegment,
-} from "../../posture/internal/humanLinkCertificateClearance";
+} from "../../posture/internal/prepareHumanLinkCertificateSegment";
 import { prepareHumanPartContacts } from "../../posture/internal/prepareHumanPartContacts";
 
 /*

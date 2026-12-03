@@ -32,11 +32,9 @@ import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
 import { HumanTendHorseData } from "./HumanTendHorseData";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
-import { preparePlaceRideReinPalm } from "./placeRideReinPalm";
-import {
-  humanRideGripTiming,
-  prepareHumanRideGripTiming,
-} from "./humanRideGripTiming";
+import { preparePlaceRideReinPalm } from "./preparePlaceRideReinPalm";
+import { humanRideGripTiming } from "./humanRideGripTiming";
+import { prepareHumanRideGripTiming } from "./prepareHumanRideGripTiming";
 
 /*
  * A handler's hand on a horse's actual moving contact while the handler stands:

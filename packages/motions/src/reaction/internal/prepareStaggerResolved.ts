@@ -5,9 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
-import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import type { staggerResolved } from "./staggerResolved";
 import type { IStaggerResolvedSeeds } from "./IStaggerResolvedSeeds";
 import type { IStaggerResolvedCarriage } from "./IStaggerResolvedCarriage";

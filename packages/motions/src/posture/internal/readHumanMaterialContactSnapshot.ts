@@ -2,9 +2,13 @@ import type { IAutoMovieMotionHumanPropReader } from "@automovie/interface";
 
 import {
   HUMAN_PERFORMANCE_PROP_MATERIAL,
-  type IHumanPerformancePropMaterialReader,
-  type IHumanPerformancePropSnapshot,
-} from "../../perform/internal/HumanPerformancePropSnapshot";
+} from "../../perform/internal/HUMAN_PERFORMANCE_PROP_MATERIAL";
+import type {
+  IHumanPerformancePropMaterialReader,
+} from "../../perform/internal/IHumanPerformancePropMaterialReader";
+import type {
+  IHumanPerformancePropSnapshot,
+} from "../../perform/internal/IHumanPerformancePropSnapshot";
 import type {
   IHumanMaterialContactSnapshot,
 } from "./IHumanMaterialContactSnapshot";

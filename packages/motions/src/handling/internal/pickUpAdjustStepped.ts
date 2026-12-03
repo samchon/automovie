@@ -20,7 +20,7 @@ import { pickUpAdjust } from "./pickUpAdjust";
 import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
 import type { pickUpPosture } from "./pickUpPosture";
 import { pickUpStepReach } from "./pickUpStepReach";
-import { prepareWalkReachShort } from "../../compose/locomotion/walkReachShort";
+import { prepareWalkReachShort } from "../../compose/locomotion/prepareWalkReachShort";
 
 /*
  * A stance that takes one adjustment step toward a grip its arm still misses, a

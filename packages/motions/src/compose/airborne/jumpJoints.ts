@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { standAbduction } from "../locomotion/stand";
+import { standAbduction } from "../locomotion/standAbduction";
 import { STAND_ELBOW } from "../locomotion/STAND_ELBOW";
 
 export namespace jumpJoints {

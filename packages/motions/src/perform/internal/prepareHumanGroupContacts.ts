@@ -28,11 +28,9 @@ import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHum
 import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanGroupArticulation } from "./prepareHumanGroupArticulation";
-import {
-  prepareHumanGroupTranslation,
-  prepareHumanGroupTravel,
-} from "./prepareHumanGroupTranslation";
-import { prepareReadHumanFrame } from "./readHumanFrame";
+import { prepareHumanGroupTranslation } from "./prepareHumanGroupTranslation";
+import { prepareHumanGroupTravel } from "./prepareHumanGroupTravel";
+import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
 
 /** Stage the planar placement and bind the final display admission of each group. */
 export function prepareHumanGroupContacts(

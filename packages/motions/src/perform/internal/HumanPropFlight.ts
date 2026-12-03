@@ -28,10 +28,8 @@ import { HumanPropSweep } from "./HumanPropSweep";
 import { prepareLaunchPropProjectile } from "./prepareLaunchPropProjectile";
 import { placeHumanRebound } from "./placeHumanRebound";
 import { findHumanProp } from "./findHumanProp";
-import type {
-  IHumanPropFlightOwnership,
-  HumanPropLaunchRead,
-} from "./IHumanPerformancePropFlightReader";
+import type { IHumanPropFlightOwnership } from "./IHumanPropFlightOwnership";
+import type { HumanPropLaunchRead } from "./HumanPropLaunchRead";
 import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
 
 /*

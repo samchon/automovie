@@ -11,9 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
-import { humanRomanStance, prepareHumanRomanStance } from "./humanRomanStance";
+import { humanRomanStance } from "./humanRomanStance";
+import { prepareHumanRomanStance } from "./prepareHumanRomanStance";
 
 /*
  * Roman riding (`IAutoMovieMotionHumanRoman`): each foot planted on its own

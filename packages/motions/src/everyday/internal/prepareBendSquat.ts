@@ -30,7 +30,9 @@ import { braceOnThigh } from "./braceOnThigh";
 import { prepareSeatedPairDepth } from "./prepareSeatedPairDepth";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";

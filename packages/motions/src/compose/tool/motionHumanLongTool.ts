@@ -27,8 +27,12 @@ import { LongToolStroke } from "./LongToolStroke";
 import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 import { prepareHumanHeldPoint } from "../internal/prepareHumanHeldPoint";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { prepareHumanLegGoal } from "../internal/humanLegGoal";
+import {
+  prepareHumanHandAlignment,
+} from "../../posture/internal/prepareHumanHandAlignment";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../internal/prepareLiveHumanLegGoal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 

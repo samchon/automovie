@@ -23,16 +23,21 @@ import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
 import { carryCrutchHands } from "./carryCrutchHands";
-import { crutchHeldLeg, prepareCrutchHeldLeg } from "./crutchHeldLeg";
+import { crutchHeldLeg } from "./crutchHeldLeg";
+import { prepareCrutchHeldLeg } from "./prepareCrutchHeldLeg";
 import { crutchStairsFlight } from "./crutchStairsFlight";
 import { prepareReadCrutchToePositions } from "./prepareReadCrutchToePositions";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import {
   prepareSupportContactPoints,
+} from "../../compose/locomotion/prepareSupportContactPoints";
+import {
   prepareSupportContactOnFloors,
-} from "../../compose/locomotion/supportContact";
-import { planSupport } from "../../compose/locomotion/support";
-import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
+} from "../../compose/locomotion/prepareSupportContactOnFloors";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import type {
+  ISupportTrajectoryTrajectory,
+} from "../../compose/locomotion/ISupportTrajectoryTrajectory";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*

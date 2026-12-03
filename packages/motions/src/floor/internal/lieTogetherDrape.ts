@@ -22,7 +22,9 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareTouchPartnerRest } from "../../touch/internal/prepareTouchPartnerRest";
 import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
 import type { ITrajectoryArmGoalContext } from "../../compose/internal/ITrajectoryArmGoalContext";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";

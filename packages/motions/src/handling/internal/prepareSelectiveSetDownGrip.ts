@@ -47,7 +47,9 @@ import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHuma
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { searchHumanArmPlannedAxis } from "../../compose/internal/searchHumanArmPlannedAxis";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../../posture/internal/prepareAlignHumanHandSurface";
 
 /*
  * One hand's two-item grip on the neutral wrist: an opposed thumb and index

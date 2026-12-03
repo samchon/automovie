@@ -19,7 +19,7 @@ import { grappleFront } from "./grappleFront";
 import { grappleMatRoll } from "./grappleMatRoll";
 import { grappleStances } from "./grappleStances";
 import { grappleSumo } from "./grappleSumo";
-import { planSupport } from "../../compose/locomotion/support";
+import { planSupport } from "../../compose/locomotion/planSupport";
 
 /*
  * One role of a scripted judo, wrestling or mat grappling scene. The actors

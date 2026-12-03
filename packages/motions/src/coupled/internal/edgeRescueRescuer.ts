@@ -23,7 +23,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { edgeRescueScene } from "./edgeRescueScene";
-import { planSupport } from "../../compose/locomotion/support";
+import { planSupport } from "../../compose/locomotion/planSupport";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
 

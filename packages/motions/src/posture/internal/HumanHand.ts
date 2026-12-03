@@ -16,14 +16,12 @@ import type {
 } from "@automovie/interface";
 
 import { prepareSolveHumanHandDirection } from "./prepareSolveHumanHandDirection";
-import { prepareHumanHandTip } from "./HumanHandShape";
-import { preparePlaceHumanHandSurface } from "./placeHumanHandSurface";
-import {
-  prepareReadHumanHandFrame,
-  humanHandFrameBones,
-  prepareHumanHandFramePoint,
-} from "./readHumanHandFrame";
-import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
+import { prepareHumanHandTip } from "./prepareHumanHandTip";
+import { preparePlaceHumanHandSurface } from "./preparePlaceHumanHandSurface";
+import { prepareReadHumanHandFrame } from "./prepareReadHumanHandFrame";
+import { humanHandFrameBones } from "./humanHandFrameBones";
+import { prepareHumanHandFramePoint } from "./prepareHumanHandFramePoint";
+import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
 import { prepareHumanCollidersReading } from "./prepareHumanCollidersReading";
 import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";
 

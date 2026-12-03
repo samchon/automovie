@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { preparePoseStand } from "./preparePoseStand";
 import { settleStand } from "./settleStand";

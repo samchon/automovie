@@ -24,8 +24,8 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { planSupport } from "../../compose/locomotion/support";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { planSupport } from "../../compose/locomotion/planSupport";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*

@@ -18,7 +18,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStrokeTables } from "./gestureStrokeTables";
-import { prepareGestureStrokeUpright } from "./gestureStrokeUpright";
+import { prepareGestureStrokeUpright } from "./prepareGestureStrokeUpright";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*

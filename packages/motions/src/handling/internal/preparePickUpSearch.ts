@@ -22,8 +22,8 @@ import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspH
 import { HumanGraspDemand } from "./HumanGraspDemand";
 import {
   prepareHumanGraspPlacements,
-  prepareHumanGraspSearch,
-} from "../../compose/internal/HumanGraspSearch";
+} from "../../compose/internal/prepareHumanGraspPlacements";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
 import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { HumanGraspUse } from "./HumanGraspUse";

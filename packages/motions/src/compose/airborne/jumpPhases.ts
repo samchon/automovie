@@ -39,7 +39,9 @@ import {
 } from "./IPrepareJumpPostureConstruction";
 import { jumpPath } from "./jumpPath";
 import { jumpJoints } from "./jumpJoints";
-import { prepareRangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
+import {
+  prepareRangeSteppingFootPitch,
+} from "../locomotion/prepareRangeSteppingFootPitch";
 import {
   prepareLowerHumanPosture,
 } from "../../posture/internal/prepareLowerHumanPosture";

@@ -18,7 +18,7 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { crabWalkClock } from "./crabWalkClock";
 import { crabWalkBounds } from "./crabWalkBounds";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";

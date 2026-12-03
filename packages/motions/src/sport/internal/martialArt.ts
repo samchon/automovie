@@ -31,9 +31,11 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
-import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
@@ -53,8 +55,10 @@ import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import {
   prepareRangeSteppingFoot,
+} from "../../compose/locomotion/prepareRangeSteppingFoot";
+import {
   prepareRangeSteppingFootPitch,
-} from "../../compose/locomotion/rangeSteppingFoot";
+} from "../../compose/locomotion/prepareRangeSteppingFootPitch";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";

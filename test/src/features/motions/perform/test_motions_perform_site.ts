@@ -12,8 +12,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareHumanPerformanceSite,
+} from "../../../../../packages/motions/src/perform/internal/prepareHumanPerformanceSite";
+import {
   prepareHumanPropSites,
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
+} from "../../../../../packages/motions/src/perform/internal/prepareHumanPropSites";
 import { drivenDoorState } from "../../internal/fixtures/drivenDoorState";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";

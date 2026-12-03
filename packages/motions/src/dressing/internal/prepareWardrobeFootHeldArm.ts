@@ -16,8 +16,12 @@ import type {
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
-import { prepareHumanArmTrajectoryContactCircle } from "../../posture/internal/HumanArmTrajectoryContactCircle";
-import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajectoryContext";
+import {
+  prepareHumanArmTrajectoryContactCircle,
+} from "../../posture/internal/prepareHumanArmTrajectoryContactCircle";
+import {
+  prepareHumanArmTrajectoryContext,
+} from "../../posture/internal/prepareHumanArmTrajectoryContext";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { prepareDecodeHumanArm } from "../../posture/internal/prepareDecodeHumanArm";
 import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";

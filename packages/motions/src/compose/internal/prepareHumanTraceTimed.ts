@@ -18,11 +18,10 @@ import { humanTraceKeyed } from "./humanTraceKeyed";
 import { humanTraceRatioTimes } from "./humanTraceRatioTimes";
 import type { IHumanTraceSize } from "./IHumanTraceSize";
 import type { IHumanTraceTimed } from "./IHumanTraceTimed";
-import { type IHumanTraceLimits, humanTraceLimits } from "./humanTraceLimits";
-import {
-  type IHumanTraceDefaulted,
-  prepareHumanTraceDefaulted,
-} from "./humanTraceDefaulted";
+import type { IHumanTraceLimits } from "./IHumanTraceLimits";
+import { humanTraceLimits } from "./humanTraceLimits";
+import type { IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
+import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
 import { prepareHumanTraceScaled } from "./prepareHumanTraceScaled";
 
 /*

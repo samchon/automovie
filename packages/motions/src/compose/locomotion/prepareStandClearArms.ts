@@ -17,10 +17,12 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareReadHumanDigitDepth } from "../../posture/internal/prepareReadHumanDigitDepth";
+import type {
+  PlaceHumanDigitColliders,
+} from "../../posture/internal/PlaceHumanDigitColliders";
 import {
-  type PlaceHumanDigitColliders,
   prepareHumanDigitColliders,
-} from "../../posture/internal/readHumanDigitNearBody";
+} from "../../posture/internal/prepareHumanDigitColliders";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 

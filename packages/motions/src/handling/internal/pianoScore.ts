@@ -34,7 +34,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { PianoScoreData } from "./PianoScoreData";
 import { prepareFitPianoScoreContact } from "./prepareFitPianoScoreContact";
 import { pianoScoreEvents } from "./pianoScoreEvents";
-import { pianoScoreHand, preparePianoScoreHand } from "./pianoScoreHand";
+import { pianoScoreHand } from "./pianoScoreHand";
+import { preparePianoScoreHand } from "./preparePianoScoreHand";
 import { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 

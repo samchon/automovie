@@ -10,7 +10,7 @@ import type {
 import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
 import { rankHumanTrack } from "../../compose/prepared/rankHumanTrack";
 import { retimeHumanTrack } from "../../compose/prepared/retimeHumanTrack";
-import { prepareWritePreparedJoint } from "./layPreparedJoint";
+import { prepareWritePreparedJoint } from "./prepareWritePreparedJoint";
 import { placeHumanTrackEnd } from "./placeHumanTrackEnd";
 import { prepareReadsPreparedTrack } from "./prepareReadsPreparedTrack";
 

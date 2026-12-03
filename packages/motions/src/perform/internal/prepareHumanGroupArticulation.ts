@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
-import { prepareHumanGroupCurveRate } from "./prepareHumanGroupTranslation";
+import { prepareHumanGroupCurveRate } from "./prepareHumanGroupCurveRate";
 import { prepareReadPreparedComponent } from "./prepareReadPreparedComponent";
 
 /**

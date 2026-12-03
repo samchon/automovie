@@ -2,10 +2,8 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import type {
-  IHumanArmPlannedRefusal,
-  humanArmPlannedPlanned,
-} from "./AutoMovieMotionHumanArmPlanned";
+import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
+import type { humanArmPlannedPlanned } from "./humanArmPlannedPlanned";
 import type { prepareHumanArmTrajectoryTrajectory } from "./prepareHumanArmTrajectoryTrajectory";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";

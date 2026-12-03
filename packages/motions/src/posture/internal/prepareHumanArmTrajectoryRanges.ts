@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
-import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
+import { humanArmSwingRadius } from "./humanArmSwingRadius";
 
 /*
  * Build the elastic domain rows at one arm's inner waypoint.

@@ -37,14 +37,14 @@ import { prepareGymnasticsPlacement } from "../internal/prepareGymnasticsPlaceme
 import type { poleVaultBend } from "./poleVaultBend";
 import type { poleVaultSwing } from "./poleVaultSwing";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import type {
-  IWalkPoleFrameHand,
-  IWalkPoleFramePole,
-} from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
+import {
+  prepareHumanMaterialContact,
+} from "../../posture/internal/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
 import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
 import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";

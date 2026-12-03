@@ -6,7 +6,12 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../../../../packages/motions/src/compose/internal/ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryLimbSwivelKnotsRates } from "../../../../../packages/motions/src/compose/internal/TrajectoryLimbSwivelKnotsRates";
-import { trajectoryLimbSwivelKnotsRates, prepareTrajectoryLimbSwivelKnotsBetween } from "../../../../../packages/motions/src/compose/internal/trajectoryLimbSwivelKnots";
+import {
+  prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
+} from "../../../../../packages/motions/src/compose/internal/prepareTrajectoryLimbSwivelKnotsRates";
+import {
+  prepareTrajectoryLimbSwivelKnotsBetween,
+} from "../../../../../packages/motions/src/compose/internal/prepareTrajectoryLimbSwivelKnotsBetween";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a quintic's evaluation, degrees. */

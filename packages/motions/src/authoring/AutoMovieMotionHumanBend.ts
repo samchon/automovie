@@ -34,13 +34,17 @@ import { prepareHumanBendChain } from "../compose/internal/prepareHumanBendChain
 import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
 import { prepareHumanBendSide } from "../compose/internal/prepareHumanBendSide";
 import { prepareHumanBendSweep } from "../compose/internal/prepareHumanBendSweep";
-import { prepareStandPosture } from "../compose/locomotion/stand";
+import { prepareStandPosture } from "../compose/locomotion/prepareStandPosture";
 import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { prepareAlignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+} from "../posture/internal/prepareAlignHumanHandSurface";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { preparePlaceHumanHandSurface } from "../posture/internal/placeHumanHandSurface";
+import {
+  preparePlaceHumanHandSurface,
+} from "../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
 import type { IHumanBendChain } from "../compose/internal/IHumanBendChain";

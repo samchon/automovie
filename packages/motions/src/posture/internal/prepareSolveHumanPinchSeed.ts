@@ -26,7 +26,8 @@ import type {
 import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
-import { humanHandEmblem, HumanHandShape } from "./HumanHandShape";
+import { humanHandEmblem } from "./humanHandEmblem";
+import { HumanHandShape } from "./HumanHandShape";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { humanTracePathLength } from "./humanTracePathLength";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
-import { prepareHumanStrokeTraceTimed } from "./humanStrokeTraceTimed";
+import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
 
 /*
  * How long one cycle of a trace stroke takes at a pace, seconds: the

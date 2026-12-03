@@ -4,8 +4,10 @@ import { HumanArmSeed } from "../../../../../packages/motions/src/posture/intern
 import type { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import {
   prepareHumanArmTrajectoryContext,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+import {
   windowHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/posture/internal/windowHumanArmTrajectoryContext";
 import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
 import { nclose } from "../../internal/nclose";
 

@@ -22,22 +22,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
+import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFramePlant";
+import { walkPoleFrameNeutral } from "../../compose/locomotion/walkPoleFrameNeutral";
 import {
-  walkPoleFrame,
-  walkPoleFramePlant,
-  walkPoleFrameNeutral,
   preparePlaceWalkPoleFrame,
-  walkPoleFrameWrite,
-  type IWalkPoleFramePole,
-  type IWalkPoleFramePlant,
-} from "../../compose/locomotion/walkPoleFrame";
+} from "../../compose/locomotion/preparePlaceWalkPoleFrame";
+import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrameWrite";
+import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
+import type { IWalkPoleFramePlant } from "../../compose/locomotion/IWalkPoleFramePlant";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
-import { planTakeoff } from "../internal/GymnasticsTakeoff";
+import { planTakeoff } from "../internal/planTakeoff";
 import { poleVaultFinish } from "./poleVaultFinish";
 import { poleVaultGrip } from "./poleVaultGrip";
 import { poleVaultLean } from "./poleVaultLean";

@@ -36,10 +36,15 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
-import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
-import { planSupport, SUPPORT_SECONDS } from "../../compose/locomotion/support";
+import {
+  prepareSupportContactOnFloors,
+} from "../../compose/locomotion/prepareSupportContactOnFloors";
+import { planSupport } from "../../compose/locomotion/planSupport";
+import { SUPPORT_SECONDS } from "../../compose/locomotion/SUPPORT_SECONDS";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
-import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
+import type {
+  ISupportTrajectoryTrajectory,
+} from "../../compose/locomotion/ISupportTrajectoryTrajectory";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

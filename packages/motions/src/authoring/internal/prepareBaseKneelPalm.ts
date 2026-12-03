@@ -28,7 +28,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanReachTrajectoryArm } from "../../compose/internal/prepareHumanReachTrajectoryArm";
-import { prepareHumanTrunkPoseHingeWithin } from "../../compose/internal/humanTrunkPoseHingeWithin";
+import {
+  prepareHumanTrunkPoseHingeWithin,
+} from "../../compose/internal/prepareHumanTrunkPoseHingeWithin";
 import { prepareHumanTrunkPoseLean } from "../../compose/internal/prepareHumanTrunkPoseLean";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
@@ -47,7 +49,7 @@ import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
-import type { admitBasePhaseSupport } from "./prepareBasePhasePlan";
+import type { admitBasePhaseSupport } from "./admitBasePhaseSupport";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 import { prepareReadHumanStance } from "./prepareReadHumanStance";

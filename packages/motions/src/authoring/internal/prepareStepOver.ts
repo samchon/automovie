@@ -26,10 +26,8 @@ import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJoint
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
-import {
-  type HumanObstacle,
-  prepareHumanObstacle,
-} from "../../everyday/internal/HumanObstacle";
+import type { HumanObstacle } from "../../everyday/internal/HumanObstacle";
+import { prepareHumanObstacle } from "../../everyday/internal/prepareHumanObstacle";
 import { stepOver } from "../../everyday/internal/stepOver";
 import { stepOverPath } from "../../everyday/internal/stepOverPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

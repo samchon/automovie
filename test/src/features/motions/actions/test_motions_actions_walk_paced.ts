@@ -3,7 +3,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareWalkPaced } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkPaced";
 import { nclose } from "../../internal/nclose";
-import type { IWalkStationPlan } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
+import type {
+  IWalkStationPlan,
+} from "../../../../../packages/motions/src/compose/locomotion/IWalkStationPlan";
 
 /** Rounding of a few linear products, seconds. */
 const ROUNDING: number = 1e-12;

@@ -23,16 +23,14 @@ import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import {
-  HumanObstacle,
-  prepareHumanObstacle,
-} from "../../everyday/internal/HumanObstacle";
+import { HumanObstacle } from "../../everyday/internal/HumanObstacle";
+import { prepareHumanObstacle } from "../../everyday/internal/prepareHumanObstacle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { crossingClearance } from "../../terrain/internal/crossingClearance";
 import {
-  crossingClearance,
   prepareCrossingClearance,
-} from "../../terrain/internal/crossingClearance";
+} from "../../terrain/internal/prepareCrossingClearance";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { AthleticsSwing } from "./AthleticsSwing";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";

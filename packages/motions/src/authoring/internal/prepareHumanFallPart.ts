@@ -17,7 +17,7 @@ import type {
 import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { requireHumanKeyCurve } from "../../compose/prepared/prepareHumanKeyReader";
+import { requireHumanKeyCurve } from "../../compose/prepared/requireHumanKeyCurve";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

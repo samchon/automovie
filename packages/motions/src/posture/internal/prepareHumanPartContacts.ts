@@ -9,7 +9,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanArmTrajectoryBoxGap } from "./HumanArmTrajectoryBoxes";
+import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
 
 /** Bind each audit part's geometry once, then prepare its signed pair contact. */
 export function prepareHumanPartContacts(

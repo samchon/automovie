@@ -28,7 +28,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareExternalHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import {
+  prepareExternalHumanFrame,
+} from "../../authoring/internal/prepareExternalHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
@@ -52,7 +54,9 @@ import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
 import { HUMAN_FOOT_RELAX_PASSES } from "../internal/HUMAN_FOOT_RELAX_PASSES";
 import { prepareHumanLegArc } from "../internal/prepareHumanLegArc";
-import { prepareHumanLegGoal } from "../internal/humanLegGoal";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../internal/prepareLiveHumanLegGoal";
 import { prepareHumanFootSwing } from "../internal/prepareHumanFootSwing";
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";

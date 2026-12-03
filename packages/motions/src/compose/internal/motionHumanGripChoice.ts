@@ -22,10 +22,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { type IHumanGraspFrame, prepareHumanGraspTarget } from "./HumanGrasp";
+import type { IHumanGraspFrame } from "./IHumanGraspFrame";
+import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
 import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
-import { prepareHumanGraspSearch } from "./HumanGraspSearch";
+import { prepareHumanGraspSearch } from "./prepareHumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";

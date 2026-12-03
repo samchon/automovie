@@ -38,7 +38,7 @@ import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator"
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import { prepareContinueHumanFrame } from "./prepareContinueHumanFrame";
 import { prepareReadHumanEntryPosture } from "./prepareReadHumanEntryPosture";
-import { preparePosedHumanFrame } from "./readHumanFrame";
+import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 import { prepareReadHumanSupports } from "./prepareReadHumanSupports";
 
 /*

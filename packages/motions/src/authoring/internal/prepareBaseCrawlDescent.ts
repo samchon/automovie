@@ -33,7 +33,8 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { admitBasePhaseSupport, prepareBasePhasePlan } from "./prepareBasePhasePlan";
+import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
+import { prepareBasePhasePlan } from "./prepareBasePhasePlan";
 
 /** Prepare the crawl kernel's descent without preparing a gait cycle. */
 export function prepareBaseCrawlDescent<Instant extends string>(

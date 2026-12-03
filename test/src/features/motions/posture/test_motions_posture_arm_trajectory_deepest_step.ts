@@ -18,7 +18,9 @@ import type { HumanArmTrajectorySweep } from "../../../../../packages/motions/sr
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanArmShapeBox } from "../../../../../packages/motions/src/posture/internal/HumanArmShapeBox";
+import {
+  prepareHumanArmShapeBox,
+} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmShapeBox";
 import type { IHumanArmTrajectoryLinksLink } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryLinksLink";
 
 /** The probe's allowance from the obstacle, metres. */

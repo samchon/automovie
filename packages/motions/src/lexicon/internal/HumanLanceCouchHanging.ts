@@ -6,14 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  HumanLanceCouchCarriage,
-  prepareHumanLanceCouchCarriage,
-} from "./HumanLanceCouchCarriage";
-import {
-  HumanLanceCouchClear,
-  prepareHumanLanceCouchClear,
-} from "./HumanLanceCouchClear";
+import { HumanLanceCouchCarriage } from "./HumanLanceCouchCarriage";
+import { prepareHumanLanceCouchCarriage } from "./prepareHumanLanceCouchCarriage";
+import { HumanLanceCouchClear } from "./HumanLanceCouchClear";
+import { prepareHumanLanceCouchClear } from "./prepareHumanLanceCouchClear";
 import { HumanLanceCouchPick } from "./HumanLanceCouchPick";
 import { HumanLanceCouchHangingData } from "./HumanLanceCouchHangingData";
 

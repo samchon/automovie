@@ -59,10 +59,10 @@ import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCusto
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import {
-  prepareHumanCurve,
   prepareHumanStopScalarCurve,
-} from "../compose/prepared/prepareHumanCurve";
+} from "../compose/prepared/prepareHumanStopScalarCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
@@ -84,15 +84,13 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { prepareHumanGripFixedHingeDriveProfile } from "./internal/prepareHumanGripFixedHingeDriveProfile";
-import {
-  alongGrip,
-  atGripPoint,
-  gripSlide,
-  prepareHumanGripBodyGoal,
-  readGripArrival,
-  refuseMovingGrip,
-  setGripArrival,
-} from "./internal/prepareHumanGripOnGeometry";
+import { alongGrip } from "./internal/alongGrip";
+import { atGripPoint } from "./internal/atGripPoint";
+import { gripSlide } from "./internal/gripSlide";
+import { prepareHumanGripBodyGoal } from "./internal/prepareHumanGripBodyGoal";
+import { readGripArrival } from "./internal/readGripArrival";
+import { refuseMovingGrip } from "./internal/refuseMovingGrip";
+import { setGripArrival } from "./internal/setGripArrival";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "../compose/internal/IHumanGripChoiceProps";
@@ -101,8 +99,8 @@ import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { operate as operateLaw } from "../affordance/internal/operate";
 import {
   prepareAlignHumanHandSurface,
-  prepareHumanHandAlignment,
-} from "../posture/internal/alignHumanHandSurface";
+} from "../posture/internal/prepareAlignHumanHandSurface";
+import { prepareHumanHandAlignment } from "../posture/internal/prepareHumanHandAlignment";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
 
 const prepareHandBackTurn: (degrees: number) => IAutoMovieQuaternion =

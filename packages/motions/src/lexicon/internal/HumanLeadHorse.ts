@@ -21,10 +21,8 @@ import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { admitLeadReach } from "./admitLeadReach";
-import {
-  humanRideGripTiming,
-  prepareHumanRideGripTiming,
-} from "./humanRideGripTiming";
+import { humanRideGripTiming } from "./humanRideGripTiming";
+import { prepareHumanRideGripTiming } from "./prepareHumanRideGripTiming";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*

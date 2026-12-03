@@ -17,10 +17,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { stepOver } from "../../everyday/internal/stepOver";
-import { prepareCrossingClearance } from "./crossingClearance";
+import { prepareCrossingClearance } from "./prepareCrossingClearance";
 import { crossingSurface } from "./crossingSurface";
-import { preparePlanNamedVault } from "./planNamedVault";
-import { planJump } from "../../compose/airborne/jump";
+import { preparePlanNamedVault } from "./preparePlanNamedVault";
+import { planJump } from "../../compose/airborne/planJump";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";

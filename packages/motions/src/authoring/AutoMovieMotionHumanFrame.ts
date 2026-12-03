@@ -23,10 +23,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { drawHumanVariationDisc } from "../compose/internal/humanVariationDrawUniforms";
+import { drawHumanVariationDisc } from "../compose/internal/drawHumanVariationDisc";
 import { prepareResolveHumanTarget } from "../compose/internal/prepareResolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanFrameScope, prepareHumanFramePosture } from "./internal/humanFrameScope";
+import { humanFrameScope } from "./internal/humanFrameScope";
+import { prepareHumanFramePosture } from "./internal/prepareHumanFramePosture";
 import { preparePointHumanLink } from "./internal/preparePointHumanLink";
 import { readHumanFrameBar } from "./internal/readHumanFrameBar";
 import { readHumanAffordanceSpan } from "./internal/readHumanAffordanceSpan";
@@ -40,7 +41,7 @@ import { prepareHumanHandContactVerification } from "./internal/prepareHumanHand
 import { prepareHumanOnTop } from "./internal/prepareHumanOnTop";
 import { readHumanFrameProp } from "./internal/readHumanFrameProp";
 import { frameHumanSurface } from "./internal/frameHumanSurface";
-import { prepareExternalHumanFrame } from "./internal/prepareHumanFrame";
+import { prepareExternalHumanFrame } from "./internal/prepareExternalHumanFrame";
 import { squareHumanFrameVector } from "./internal/squareHumanFrameVector";
 import { humanFrameForward } from "../posture/internal/humanFrameForward";
 import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
@@ -48,10 +49,12 @@ import { prepareHumanFrame as prepareFloorFrame } from "../posture/internal/prep
 import type { IHumanFramePrepared } from "../posture/internal/IHumanFramePrepared";
 import { humanFrameTurn } from "../posture/internal/humanFrameTurn";
 import type { IHumanMaterialContactFace } from "../posture/internal/IHumanMaterialContactFace";
+import type {
+  IHumanPreparedMaterialContactSite,
+} from "../posture/internal/IHumanPreparedMaterialContactSite";
 import {
-  type IHumanPreparedMaterialContactSite,
   prepareHumanMaterialContact,
-} from "../posture/internal/humanMaterialContactPrepare";
+} from "../posture/internal/prepareHumanMaterialContact";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second

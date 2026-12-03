@@ -28,9 +28,9 @@ import { closeRideHandGrips } from "./closeRideHandGrips";
 import { crossRideReinGrip } from "./crossRideReinGrip";
 import { prepareFixedSeatGripPosture } from "./prepareFixedSeatGripPosture";
 import { prepareFixedSeatGripReach } from "./prepareFixedSeatGripReach";
-import { prepareFixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
+import { prepareFixedSeatWorkingPostures } from "./prepareFixedSeatWorkingPostures";
 import { measureRidePalmDepth } from "./measureRidePalmDepth";
-import type { IPreparedRideReinPalm } from "./placeRideReinPalm";
+import type { IPreparedRideReinPalm } from "./IPreparedRideReinPalm";
 import { readRideHandles } from "./readRideHandles";
 import { sideRideGrips } from "./sideRideGrips";
 

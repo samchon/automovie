@@ -6,16 +6,16 @@ import type {
 } from "@automovie/interface";
 
 import { motionManner } from "../../compose/internal/motionManner";
-import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
+import {
+  WALK_ROOT_REFERENCE_HIP,
+} from "../../compose/locomotion/WALK_ROOT_REFERENCE_HIP";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { kneel } from "../../compose/floor/kneel";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  type IBasePhaseKey,
-  admitBasePhaseSupport,
-  prepareBasePhasePlan,
-} from "./prepareBasePhasePlan";
+import type { IBasePhaseKey } from "./IBasePhaseKey";
+import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
+import { prepareBasePhasePlan } from "./prepareBasePhasePlan";
 import { prepareBaseKneelPalm } from "./prepareBaseKneelPalm";
 import { prepareBaseKneelRise } from "./prepareBaseKneelRise";
 

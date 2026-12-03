@@ -4,10 +4,16 @@ import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import {
   WALK_REACH_TWIST,
+} from "../../../../../packages/motions/src/compose/locomotion/WALK_REACH_TWIST";
+import {
   walkReachFootPivot,
+} from "../../../../../packages/motions/src/compose/locomotion/walkReachFootPivot";
+import {
   walkReachTurn,
+} from "../../../../../packages/motions/src/compose/locomotion/walkReachTurn";
+import {
   walkReachWeight,
-} from "../../../../../packages/motions/src/compose/locomotion/walkReach";
+} from "../../../../../packages/motions/src/compose/locomotion/walkReachWeight";
 
 /** Rounding of a few angle sums, degrees. */
 const ROUNDING: number = 1e-9;

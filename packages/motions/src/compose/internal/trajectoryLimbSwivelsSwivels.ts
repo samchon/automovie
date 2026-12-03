@@ -14,12 +14,12 @@ import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS"
 import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import {
-  captureHumanArmFitInput,
-  sameHumanArmFitInput,
-} from "./humanArmFitInput";
+import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
+import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
 import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
-import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import {
+  prepareAssembleHumanPosture,
+} from "../../posture/internal/prepareAssembleHumanPosture";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
@@ -28,8 +28,10 @@ import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwiv
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
-  trajectoryLimbSwivelKnotsRates,
-} from "./trajectoryLimbSwivelKnots";
+} from "./prepareTrajectoryLimbSwivelKnotsBetween";
+import {
+  prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
+} from "./prepareTrajectoryLimbSwivelKnotsRates";
 import type { ITrajectoryLimbSwivelsPrepare } from "./ITrajectoryLimbSwivelsPrepare";
 import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "./TRAJECTORY_SWIVEL_STRIDES_ACCEPT";

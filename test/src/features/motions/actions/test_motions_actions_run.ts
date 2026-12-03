@@ -26,9 +26,18 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
-import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { planWalkSteps } from "../../../../../packages/motions/src/compose/locomotion/walkSteps";
-import { runSpeed, type IRunBody } from "../../../../../packages/motions/src/compose/locomotion/run";
+import {
+  prepareStandPosture,
+} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+import {
+  planWalkSteps,
+} from "../../../../../packages/motions/src/compose/locomotion/planWalkSteps";
+import {
+  runSpeed,
+} from "../../../../../packages/motions/src/compose/locomotion/runSpeed";
+import type {
+  IRunBody,
+} from "../../../../../packages/motions/src/compose/locomotion/IRunBody";
 
 /**
  * Carry the outgoing run's unplanted feet and scheduled next strike across a

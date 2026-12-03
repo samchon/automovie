@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanFrameScope } from "../../authoring/internal/humanFrameScope";
+import { prepareHumanFrameScope } from "../../authoring/internal/prepareHumanFrameScope";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*

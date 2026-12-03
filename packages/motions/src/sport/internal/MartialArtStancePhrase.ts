@@ -17,14 +17,16 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareStrikingFootPoint } from "../../striking/internal/StrikingFootPoint";
+import {
+  prepareStrikingFootPoint,
+} from "../../striking/internal/prepareStrikingFootPoint";
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";

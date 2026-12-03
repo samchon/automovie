@@ -8,14 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../AutoMovieMotionHumanObject";
-import { prepareSelectHumanCustody } from "./selectHumanCustody";
+import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPropFlight } from "./HumanPropFlight";
 
 import type { IHumanHoldSeat } from "./IHumanHoldSeat";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { findHumanProp } from "./findHumanProp";
-import { displaceHumanHold } from "./moveHumanHold";
+import { displaceHumanHold } from "./displaceHumanHold";
 
 /*
  * The offset a span keeps its prop at from its carrier.

@@ -10,11 +10,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { poleVaultLean } from "./poleVaultLean";
 import { poleVaultSwing } from "./poleVaultSwing";
 import { poleVaultTakeoffAngle } from "./poleVaultTakeoffAngle";
-import {
-  walkPoleFramePower,
-  walkPoleFramePlant,
-  type IWalkPoleFramePlant,
-} from "../../compose/locomotion/walkPoleFrame";
+import { walkPoleFramePower } from "../../compose/locomotion/walkPoleFramePower";
+import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFramePlant";
+import type { IWalkPoleFramePlant } from "../../compose/locomotion/IWalkPoleFramePlant";
 
 /*
  * The farthest from the planted end the top hand can grip the pole and still

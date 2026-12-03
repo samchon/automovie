@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
-import type { IHumanGraspFrame } from "./HumanGrasp";
+import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
 

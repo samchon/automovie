@@ -12,7 +12,8 @@ import { humanReachStance } from "./humanReachStance";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
 import { pickUpLift } from "./pickUpLift";
 import { pickUpPosture } from "./pickUpPosture";
-import { pickUpSearch, preparePickUpSearch } from "./pickUpSearch";
+import { pickUpSearch } from "./pickUpSearch";
+import { preparePickUpSearch } from "./preparePickUpSearch";
 
 /*
  * The body a pick up acts from.

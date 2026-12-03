@@ -7,7 +7,7 @@ import type {
 import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_TURNS";
 import {
   prepareHumanGraspPlacements,
-} from "../../compose/internal/HumanGraspSearch";
+} from "../../compose/internal/prepareHumanGraspPlacements";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { pickUpPosture } from "./pickUpPosture";
 

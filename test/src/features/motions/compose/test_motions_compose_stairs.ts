@@ -13,10 +13,16 @@ import { prepareClimbStairsPelvis } from "../../../../../packages/motions/src/co
 import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
 import {
   prepareClimbStairsToes,
+} from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsToes";
+import {
   preparePlaceClimbStairsToes,
-  type IClimbStairsToesFrame,
-  type IClimbStairsToesScope,
-} from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
+} from "../../../../../packages/motions/src/compose/stairs/preparePlaceClimbStairsToes";
+import type {
+  IClimbStairsToesFrame,
+} from "../../../../../packages/motions/src/compose/stairs/IClimbStairsToesFrame";
+import type {
+  IClimbStairsToesScope,
+} from "../../../../../packages/motions/src/compose/stairs/IClimbStairsToesScope";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -24,8 +30,10 @@ import { HumanFootRotation } from "../../../../../packages/motions/src/posture/i
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import {
   prepareClimbStairsFlightFlight,
+} from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsFlightFlight";
+import {
   prepareClimbStairsFlightSurface,
-} from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
+} from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsFlightSurface";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 

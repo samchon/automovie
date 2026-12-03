@@ -11,10 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmShapes } from "./HumanArmShapes";
-import {
-  prepareHumanArmTrajectoryJacobians,
-  prepareHumanArmCarriedJacobian,
-} from "./HumanArmTrajectoryJacobians";
+import { prepareHumanArmTrajectoryJacobians } from "./prepareHumanArmTrajectoryJacobians";
+import { prepareHumanArmCarriedJacobian } from "./prepareHumanArmCarriedJacobian";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { prepareHumanArmTrajectoryRanges } from "./prepareHumanArmTrajectoryRanges";
@@ -30,12 +28,12 @@ import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { readHumanArmTravelBack } from "./readHumanArmTravelBack";
 import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
 import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
-import { prepareHumanArmSmoothGradient } from "./HumanArmTrajectorySmooth";
+import { prepareHumanArmSmoothGradient } from "./prepareHumanArmSmoothGradient";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
 import type { IHumanArmTrajectoryJacobiansMotion } from "./IHumanArmTrajectoryJacobiansMotion";
-import { prepareHumanArmSweepEnds } from "./HumanArmSweepGradient";
+import { prepareHumanArmSweepEnds } from "./prepareHumanArmSweepEnds";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
-import { prepareHumanArmTrajectoryLimitRows } from "./HumanArmTrajectoryLimits";
+import { prepareHumanArmTrajectoryLimitRows } from "./prepareHumanArmTrajectoryLimitRows";
 import { humanContactFreedomResidual } from "./humanContactFreedomResidual";
 
 /*

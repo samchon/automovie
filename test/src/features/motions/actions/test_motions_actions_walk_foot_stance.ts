@@ -8,8 +8,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   WALK_FOOT_STANCE_STRIKE,
+} from "../../../../../packages/motions/src/compose/locomotion/WALK_FOOT_STANCE_STRIKE";
+import {
   prepareWalkFootStance,
-} from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+} from "../../../../../packages/motions/src/compose/locomotion/prepareWalkFootStance";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

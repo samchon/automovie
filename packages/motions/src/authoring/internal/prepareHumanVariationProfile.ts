@@ -14,7 +14,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { WALK_STEPS_WIDTH } from "../../compose/locomotion/walkSteps";
+import { WALK_STEPS_WIDTH } from "../../compose/locomotion/WALK_STEPS_WIDTH";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

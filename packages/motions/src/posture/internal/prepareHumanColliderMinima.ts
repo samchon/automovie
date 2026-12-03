@@ -5,7 +5,9 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { prepareHumanColliderPlacementMinima } from "./humanColliderPlacementMinima";
+import {
+  prepareHumanColliderPlacementMinima,
+} from "./prepareHumanColliderPlacementMinima";
 
 /*
  * Bind ordered floor minima for fixed bone-name groups. Omission requests one
