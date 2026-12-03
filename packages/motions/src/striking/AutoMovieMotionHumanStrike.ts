@@ -213,6 +213,16 @@ export namespace AutoMovieMotionHumanStrike {
           { name: "set", length: duration - 0.6 },
         ],
       });
+    const stance: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanGuard.take(context, {
+        phases,
+        start: "start",
+        end: "set",
+        ...(lead === undefined ? {} : { lead }),
+        ...(p.facing === undefined
+          ? {}
+          : { facing: AutoMovieMotionHumanFrame.of(context, { target: p.facing }) }),
+      });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       interrupts: AutoMovieMotionHumanCut.table({
         rows: [
@@ -226,16 +236,8 @@ export namespace AutoMovieMotionHumanStrike {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
-        AutoMovieMotionHumanGuard.take(context, {
-          phases,
-          start: "start",
-          end: "set",
-          ...(lead === undefined ? {} : { lead }),
-          ...(p.facing === undefined
-            ? {}
-            : { facing: AutoMovieMotionHumanFrame.of(context, { target: p.facing }) }),
-        }),
-        AutoMovieMotionHumanGuard.hold(context, {
+        stance,
+        AutoMovieMotionHumanGuard.hold(AutoMovieMotionHumanAuthoring.over(context, [stance]), {
           phases,
           start: "start",
           end: "end",

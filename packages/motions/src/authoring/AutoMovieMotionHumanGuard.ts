@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -25,7 +24,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanStep,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
+  IAutoMovieSeededChainFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -38,6 +37,9 @@ import { HUMAN_STANCE_TUCK } from "../compose/internal/HUMAN_STANCE_TUCK";
 import { HUMAN_STANCE_TURN } from "../compose/internal/HUMAN_STANCE_TURN";
 import { prepareHumanStanceFeet } from "../compose/internal/humanStanceFeet";
 import { prepareHumanStanceSink } from "../compose/internal/humanStanceSink";
+import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
+import { prepareHumanGoalLimb } from "../compose/prepared/prepareHumanGoalLimb";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
@@ -46,7 +48,7 @@ import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanLimb } from "../posture/internal/fitHumanLimb";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -56,6 +58,7 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { prepareHumanLegArc } from "../compose/internal/humanLegArc";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 
 /**
  * A fighter's guard: the fighting stance taken and read, and the gloves held
@@ -125,22 +128,24 @@ export namespace AutoMovieMotionHumanGuard {
             : AutoMovieEngineVector3.scale(left, -1);
     const pivot: AutoMovieHumanSide | undefined =
       length === 0 && turn !== 0 && !swap ? lead : undefined;
+    const step: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanStep.shuffle(context, {
+        phases,
+        travel: AutoMovieEngineVector3.scale(unit, length),
+        start: "lift",
+        end: "follow",
+        follow: { type: "step", start: "follow", end: count === 1 ? "end" : "rest" },
+        count,
+        turn: turn / count,
+        ...(pivot === undefined ? {} : { pivot }),
+        ...(p.lead === undefined ? {} : { lead: p.lead }),
+      });
     return {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
-        AutoMovieMotionHumanStep.shuffle(context, {
-          phases,
-          travel: AutoMovieEngineVector3.scale(unit, length),
-          start: "lift",
-          end: "follow",
-          follow: { type: "step", start: "follow", end: count === 1 ? "end" : "rest" },
-          count,
-          turn: turn / count,
-          ...(pivot === undefined ? {} : { pivot }),
-          ...(p.lead === undefined ? {} : { lead: p.lead }),
-        }),
-        hold(context, {
+        step,
+        hold(AutoMovieMotionHumanAuthoring.over(context, [step]), {
           phases,
           start: "start",
           end: "end",
@@ -404,15 +409,14 @@ export namespace AutoMovieMotionHumanGuard {
    * `AutoMovieMotionHumanReach.strike` or `AutoMovieMotionHumanWeapon.strike`
    * outside the window it holds here.
    *
-   * The places are read once, on the body the action is entered with
-   * (forward kinematics of its posture without its limb goals): the knuckles
-   * at the place, the elbow bending down and forward of the shoulder, the
-   * fist continuing the forearm, the arm fitted once at each end of the
-   * window. Hold the guard over a body that stays where it was entered; a
-   * stance or a step taken over the window needs its own guard after it.
+   * The fist continues the forearm, with the elbow below and ahead of the
+   * shoulder. Bind the stance or step with `AutoMovieMotionHumanAuthoring.over`.
+   * Fit the entered guard once on a steady body. Fit at the authored head and
+   * trunk keys when their shape changes. The hand's prepared track follows
+   * the displayed head between keys.
    *
-   * Result: a limb track per held arm over `[from, to]`, the hand at rest on
-   * its place. No event, no defaults.
+   * Result: a limb track per held arm, from the opening to the closing
+   * instant. No event, no defaults.
    *
    * Refusals: `parameter` when the window does not close after it opens (axis
    * `to`), or when `sides` names no arm (axis `sides`); a place the arm
@@ -460,55 +464,84 @@ export namespace AutoMovieMotionHumanGuard {
         reason: "the guard holds no arm",
         fix: "name at least one arm, or hold both by leaving sides out",
       });
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const goals: Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal> =
-      prepareHumanGuard(
-        context.body,
-        props.lead ?? stance(context).lead,
-        props.style,
-      )(entry);
-    const pose: IAutoMoviePose = AutoMovieMotionHumanPose.prepareResolve(
-      context,
-      context.entry.pose,
-    )({ ...entry, limbs: {} });
+    const beneath: readonly IAutoMovieMotionHumanPreparedPart[] =
+      context.beneath ?? [];
+    const read: (time: number) => IAutoMovieMotionHumanPosture =
+      beneath.length === 0
+        ? (): IAutoMovieMotionHumanPosture => context.entry.posture
+        : prepareHumanBeneath(context, props.phases.end);
+    const guard: ReturnType<typeof prepareHumanGuard> = prepareHumanGuard(
+      context.body,
+      props.lead ?? stance(context).lead,
+      props.style,
+    );
+    const resolve: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
+      AutoMovieMotionHumanPose.prepareResolve(context, context.entry.pose);
+    const keys: readonly IGuardKey[] = guardFitTimes(beneath, start, end).map(
+      (time: number): IGuardKey => {
+        const posture: IAutoMovieMotionHumanPosture = { ...read(time), limbs: {} };
+        return {
+          type: time === start || time === end ? "stop" : "pass",
+          time,
+          posture,
+          pose: resolve(posture),
+          goals: guard(posture),
+        };
+      },
+    );
     return prepareHumanPart({
       tracks: sides.map(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack => {
-          const left: boolean = side === "left";
-          const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
-          const goal: IAutoMovieHumanLimbGoal = left
-            ? goals.leftArm
-            : goals.rightArm;
-          // The fist continues the forearm: the hand takes the turn the arm's
-          // own fit leaves it, read once.
-          context.work?.({
-            kind: "fit",
-            operation: "fitHumanLimb",
-            command: "AutoMovieMotionHumanGuard.hold",
-          });
-          const hand: IAutoMovieQuaternion = preparePoseBones(context.body, [
-            left ? "leftHand" : "rightHand",
-          ])(prepareFitHumanLimb(context.body, limb)(pose, goal, []).pose)[
-            left
-              ? AutoMovieEngineBoneIndex.leftHand
-              : AutoMovieEngineBoneIndex.rightHand
-          ]!.worldRotation;
-          return prepareHumanLimbTrack({
+          const limb: "leftArm" | "rightArm" = `${side}Arm`;
+          const fit: ReturnType<typeof prepareFitHumanLimb> =
+            prepareFitHumanLimb(context.body, limb);
+          return prepareHumanGoalLimb(
+            context,
+            limb,
+            beneath.length === 0
+              ? undefined
+              : context.body.surfaces.regions.face.bone,
+            keys.map((key: IGuardKey, index: number): IHumanGoalKey.IShown => {
+              context.work?.({
+                kind: "fit",
+                operation: "fitHumanLimb",
+                command: "AutoMovieMotionHumanGuard.hold",
+              });
+              try {
+                const fitted: IAutoMovieSeededChainFit = fit(
+                  key.pose,
+                  key.goals[limb],
+                  [],
+                );
+                if (fitted.seed === null)
+                  throw new AutoMovieMotionHumanRefusal({
+                    kind: "reach",
+                    axis: "goal",
+                    value: key.goals[limb].point,
+                    reason: `the ${limb} took no swivel at its guard key`,
+                    fix: "move the goal within the limb's reach, off its root",
+                  });
+                return {
+                  type: key.type,
+                  time: key.time,
+                  posture: key.posture,
+                  pose: fitted.pose,
+                };
+              } catch (error: unknown) {
+                if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+                throw new AutoMovieMotionHumanRefusal({
+                  kind: error.kind,
+                  axis: `keys[${index}].${error.axis}`,
+                  value: error.value,
+                  feasible: error.feasible,
+                  reason: error.reason,
+                  fix: error.fix,
+                });
+              }
+            }),
             start,
             end,
-            body: context.body,
-            limb,
-            command: "AutoMovieMotionHumanGuard.hold",
-            ...(context.work === undefined ? {} : { work: context.work }),
-            keys: [start, end].map(
-              (time: number): IHumanLimbKey => ({
-                type: "stop",
-                time,
-                pose,
-                goal: { ...goal, rotation: hand },
-              }),
-            ),
-          });
+          );
         },
       ),
     });
@@ -686,6 +719,38 @@ export namespace AutoMovieMotionHumanGuard {
         )
       : { x: 0, y: 0, z: 0 };
   }
+}
+
+interface IGuardKey extends IHumanGoalKey.IShown {
+  goals: Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal>;
+}
+
+/* Prepare at the keys that change the shape of the guard's base. */
+function guardFitTimes(
+  beneath: readonly IAutoMovieMotionHumanPreparedPart[],
+  start: number,
+  end: number,
+): readonly number[] {
+  const times: Set<number> = new Set([start]);
+  for (const part of beneath)
+    for (const track of part.tracks) {
+      if (track.start >= end || track.end <= start) continue;
+      if (track.type === "joint" && track.entered !== true) {
+        const channel: ReturnType<typeof motionHumanChannel> =
+          motionHumanChannel(track.bone);
+        if (channel !== "head" && channel !== "trunk") continue;
+        for (const time of track.angles.times)
+          if (start < time && time < end) times.add(time);
+      } else if (
+        track.type !== "posture" ||
+        (!track.channels.includes("head") && !track.channels.includes("trunk"))
+      )
+        continue;
+      if (start < track.start && track.start < end) times.add(track.start);
+      if (start < track.end && track.end < end) times.add(track.end);
+      times.add(end);
+    }
+  return [...times].sort((a: number, b: number): number => a - b);
 }
 
 /*
