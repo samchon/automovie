@@ -1,6 +1,7 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawScene,
+  AutoMovieRenderInspectionCamera,
   IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
 import type * as THREE from "three";
@@ -40,6 +41,12 @@ export interface IAutoMovieInspectorLive {
    */
   transition: AutoMovieInspectorTransition;
 
+  /* The camera for the shown picture and its inspection. */
+  resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;
+
+  /* The camera for the transition layer held before the shown picture. */
+  resolveHeldView: typeof AutoMovieRenderInspectionCamera.resolveView;
+
   /*
    * The inspection applied to the subject's scene.
    */
@@ -49,6 +56,9 @@ export interface IAutoMovieInspectorLive {
    * The request that inspection was applied from.
    */
   applied: IAutoMovieCapturePlanRequest;
+
+  /* The placed mark reader for the inspection in force. */
+  readMarks: IAutoMovieRenderDrawScene["marks"];
 
   /*
    * The pending animation frame, if one is scheduled.

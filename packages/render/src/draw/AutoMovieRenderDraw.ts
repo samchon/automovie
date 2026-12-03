@@ -35,6 +35,7 @@ import { AutoMovieRenderSceneRenderMode } from "../scene/AutoMovieRenderSceneRen
 import type { IAutoMovieRenderInspectionHandle } from "../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderSceneSoftProps } from "../scene/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../scene/IAutoMovieRenderViewerSubjectBounds";
+import { matchInspectionPath } from "../scene/inspection/internal/matchInspectionPath";
 import { renderWithInspectionDiagnostics } from "../scene/inspection/internal/renderWithInspectionDiagnostics";
 import { sampleInspectionTrails } from "../scene/inspection/internal/sampleInspectionTrails";
 import { buildSceneSoftProps } from "../scene/internal/buildSceneSoftProps";
@@ -64,6 +65,29 @@ const MAXIMUM_PATTERNS: number = 16;
 
 /** Public capture and picture planning operations owned by Render's draw topic. */
 export namespace AutoMovieRenderDraw {
+  /**
+   * Bind a subject's marks to a picture request before reading the placed
+   * second. Colour assignments also need undeclared kinds for admission.
+   * Without either demand, the host has no supplied marks to read.
+   */
+  export function prepareInspectionMarks(
+    subject: IAutoMovieRenderDrawScene,
+    request: IAutoMovieInspectionRequest,
+  ): IAutoMovieRenderDrawScene["marks"] {
+    if (request.marks.length === 0 && request.color.length === 0)
+      return undefined;
+    if (subject.prepareMarks === undefined)
+      return subject.marks === undefined
+        ? undefined
+        : (seconds) => subject.marks?.(seconds) ?? [];
+    return subject.prepareMarks((kind: string): boolean =>
+      request.marks.some(
+        (pattern: string): boolean =>
+          pattern !== "" && matchInspectionPath(kind, pattern),
+      ),
+    );
+  }
+
   /** The capture-plan fields needed to plan one draw page call. */
   export interface IPlanCallProps {
     /** The width and height of the capture subject. */
@@ -558,6 +582,9 @@ export namespace AutoMovieRenderDraw {
           renderer,
           placement: new AutoMovieRenderDrawPlacement(name, scene, renderer),
           beauty: new AutoMovieDrawBeauty(renderer),
+          resolveView: AutoMovieRenderInspectionCamera.createViewResolver(),
+          resolvePreparedView:
+            AutoMovieRenderInspectionCamera.createViewResolver(),
         };
       }));
     }
@@ -596,10 +623,16 @@ export namespace AutoMovieRenderDraw {
           .then((loaded: ILoaded | undefined): void => {
             if (loaded === undefined) return;
 
-            loaded.placement.restore();
-            loaded.scene.dispose();
-            loaded.beauty.dispose();
-            loaded.renderer.dispose();
+            loaded.resolveView = AutoMovieRenderInspectionCamera.resolveView;
+            loaded.resolvePreparedView =
+              AutoMovieRenderInspectionCamera.resolveView;
+            restoreRenderModeState([
+              (): void => loaded.placement.restore(),
+              (): void => loaded.scene.dispose(),
+              (): void => loaded.beauty.dispose(),
+              // The renderer owns the scene's transmission targets.
+              (): void => loaded.renderer.dispose(),
+            ]);
           });
       },
       { once: true },
@@ -863,6 +896,12 @@ interface ILoaded {
    * nothing for a subject that never asks for them.
    */
   beauty: AutoMovieDrawBeauty;
+
+  /* The shown picture, including its picks and camera record. */
+  resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;
+
+  /* Preparation draws a held transition layer or shutter samples. */
+  resolvePreparedView: typeof AutoMovieRenderInspectionCamera.resolveView;
 }
 
 /*
@@ -908,8 +947,10 @@ async function drawCall(
   }
   function resolveAt(
     at: number,
+    resolveView: typeof AutoMovieRenderInspectionCamera.resolveView =
+      loaded.resolveView,
   ): AutoMovieRenderInspectionCamera.IResolveViewResult {
-    return AutoMovieRenderInspectionCamera.resolveView({
+    return resolveView({
       view,
       text: call.view,
       bounds,
@@ -921,7 +962,7 @@ async function drawCall(
     });
   }
   function cameraAt(at: number): THREE.Camera {
-    return resolveAt(at).camera;
+    return resolveAt(at, loaded.resolvePreparedView).camera;
   }
 
   // 3. The picture's plan: the shot it shows and, for the film picture, every
@@ -962,7 +1003,7 @@ async function drawCall(
       // Picks read the delivered surfaces, before the inspection swaps
       // materials or layers, through the camera the picture is drawn with.
       if (call.request.pick.length !== 0) {
-        const camera: THREE.Camera = cameraAt(call.seconds);
+        const camera: THREE.Camera = resolveAt(call.seconds).camera;
         picks = call.request.pick.map(
           (point: IAutoMovieInspectionPickPoint): IAutoMovieInspectionPick =>
             AutoMovieRenderInspection.pick({

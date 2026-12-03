@@ -2,6 +2,7 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieMark,
 } from "@automovie/interface";
+import { AutoMovieRenderDraw } from "@automovie/render";
 
 import type { IAutoMovieInspectorLive } from "./IAutoMovieInspectorLive";
 import { inspectInspectorRequest } from "./inspectInspectorRequest";
@@ -17,28 +18,40 @@ export function installInspectorRequest(
   props: IInstallInspectorRequestProps,
 ): boolean {
   const { now }: typeof props = props;
-  const marks: readonly IAutoMovieMark[] | undefined = now.instance.marks?.(
-    props.seconds,
-  );
-  const base: Omit<Parameters<typeof inspectInspectorRequest>[0], "request"> = {
-    instance: now.instance,
-    renderer: now.renderer,
-    marks:
-      props.trailMarks === undefined
-        ? marks
-        : [...(marks ?? []), ...props.trailMarks],
-  };
-  try {
+  const readMarks: typeof now.readMarks =
+    props.request.inspection === now.applied.inspection
+      ? now.readMarks
+      : AutoMovieRenderDraw.prepareInspectionMarks(
+          now.instance,
+          props.request.inspection,
+        );
+  const marks: readonly IAutoMovieMark[] | undefined = readMarks?.(props.seconds);
+  function install(
+    request: IAutoMovieCapturePlanRequest,
+    supplied: readonly IAutoMovieMark[] | undefined,
+  ): void {
     now.inspection = inspectInspectorRequest({
-      ...base,
-      request: props.request,
+      instance: now.instance,
+      renderer: now.renderer,
+      request,
+      marks:
+        props.trailMarks === undefined
+          ? supplied
+          : [...(supplied ?? []), ...props.trailMarks],
     });
+  }
+  try {
+    install(props.request, marks);
+    now.readMarks = readMarks;
     return true;
   } catch (error) {
-    now.inspection = inspectInspectorRequest({
-      ...base,
-      request: now.applied,
-    });
+    const shared: boolean =
+      readMarks === now.readMarks ||
+      (now.instance.prepareMarks === undefined && marks !== undefined);
+    install(
+      now.applied,
+      shared ? marks : now.readMarks?.(props.seconds),
+    );
     props.refused(error);
     return false;
   }

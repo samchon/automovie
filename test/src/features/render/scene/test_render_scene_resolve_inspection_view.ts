@@ -24,10 +24,12 @@ const CAMERA_TOLERANCE: number = 1e-9;
  * 5. A named view with nothing to frame, an unknown name and a picture of no size
  *    are refused.
  * 6. A crop or zoom changes the exact key while preserving the lens summary.
+ * 7. A reused camera takes a new raster, fixed view and fitted bounds without
+ *    rewriting its prior record or mutating another purpose's camera.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases describe film-camera reuse, fixed lens placement, orthographic image scale, timed subject views and refusal controls.
- * @evidence contracts/development/testing.md#behavioral-verification Checks that resolved camera and record retain the requested viewpoint and that missing bounds, unknown names, switches on subject views and zero raster size are refused.
- * @evidence contracts/development/testing.md#independent-expectations Uses the original film camera identity, literal view positions and `0.1 × 50 / 2 = 2.5` m for the orthographic half-height.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks the resolved camera, record, reusable resolver and projection across raster and view changes, as well as refusals for missing bounds, unknown names, switches on subject views and zero raster size.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the original film camera identity, literal view positions and orthographic half-heights given by pixel scale times half the raster height.
  */
 export function test_render_scene_resolve_inspection_view(): void {
   const film: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
@@ -39,8 +41,10 @@ export function test_render_scene_resolve_inspection_view(): void {
   function resolve(
     text: string,
     patch: Partial<AutoMovieRenderInspectionCamera.IResolveViewProps> = {},
+    resolveView: typeof AutoMovieRenderInspectionCamera.resolveView =
+      AutoMovieRenderInspectionCamera.resolveView,
   ): AutoMovieRenderInspectionCamera.IResolveViewResult {
-    return AutoMovieRenderInspectionCamera.resolveView({
+    return resolveView({
       view: AutoMovieRenderInspectionRequest.parseView(text),
       text,
       bounds: null,
@@ -141,4 +145,42 @@ export function test_render_scene_resolve_inspection_view(): void {
   TestValidator.error("no size", (): void => {
     resolve("film", { width: 0 });
   });
+
+  const shown: typeof AutoMovieRenderInspectionCamera.resolveView =
+    AutoMovieRenderInspectionCamera.createViewResolver();
+  const held: typeof AutoMovieRenderInspectionCamera.resolveView =
+    AutoMovieRenderInspectionCamera.createViewResolver();
+  const first = resolve("0,0,5:0,0,0@ortho=0.1", {}, shown);
+  const other = resolve("0,0,5:0,0,0@ortho=0.1", {}, held);
+  const resized = resolve("0,0,8:0,0,0@ortho=0.2", { height: 100 }, shown);
+  TestValidator.predicate(
+    "reusing one purpose leaves the other purpose's camera at its pose",
+    first.camera === resized.camera &&
+      other.camera.id !== resized.camera.id &&
+      Math.abs(other.camera.position.z - 5) < CAMERA_TOLERANCE &&
+      Math.abs(resized.camera.position.z - 8) < CAMERA_TOLERANCE,
+  );
+  TestValidator.predicate(
+    "the camera takes the new frame and clips while its prior record survives",
+    AutoMovieRenderThreeKind.isOrthographicCamera(resized.camera) &&
+      Math.abs(resized.camera.top - 10) < CAMERA_TOLERANCE &&
+      Math.abs(resized.camera.near - 2) < CAMERA_TOLERANCE &&
+      Math.abs(resized.camera.far - 28) < CAMERA_TOLERANCE &&
+      Math.abs(first.record.position.z - 5) < CAMERA_TOLERANCE &&
+      Math.abs((first.record.projectionIdentity?.viewToClip[5] ?? 0) - 0.4) <
+        CAMERA_TOLERANCE,
+  );
+  const fitted = resolve(
+    "front@ortho@follow",
+    {
+      bounds: { min: { x: -1, y: -2, z: -1 }, max: { x: 1, y: 2, z: 1 } },
+    },
+    shown,
+  );
+  TestValidator.predicate(
+    "the fitted front view reuses the camera and frames its current bounds",
+    fitted.camera === resized.camera &&
+      AutoMovieRenderThreeKind.isOrthographicCamera(fitted.camera) &&
+      Math.abs(fitted.camera.top - 2.5) < CAMERA_TOLERANCE,
+  );
 }

@@ -150,6 +150,16 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   marks?: (seconds: number) => readonly IAutoMovieMark[];
 
   /**
+   * Bind a placed mark reader to an inspection's kind selection. A subject may
+   * omit unselected kinds it declares in `markKinds`. Keep supplying any
+   * undeclared kinds so a colour assignment can name them. `marks` supplies all
+   * marks for subject discovery.
+   */
+  prepareMarks?: (
+    asks: (kind: string) => boolean,
+  ) => NonNullable<IAutoMovieRenderDrawScene["marks"]>;
+
+  /**
    * Optional source evidence for selected motion trails. Read after an admitted
    * trail seek, once per measured object and second. A request with no trail
    * paths performs no source reads.

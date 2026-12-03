@@ -10,6 +10,7 @@ import {
   AutoMovieRenderDraw,
   AutoMovieRenderFrameGrid,
   AutoMovieRenderInspection,
+  AutoMovieRenderInspectionCamera,
   AutoMovieRenderInspectionOverlay,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderDrawSubject,
@@ -644,8 +645,14 @@ export namespace AutoMovieViewerInspector {
           compositor,
           beauty,
           transition,
+          resolveView: AutoMovieRenderInspectionCamera.createViewResolver(),
+          resolveHeldView: AutoMovieRenderInspectionCamera.createViewResolver(),
           inspection,
           applied,
+          readMarks: AutoMovieRenderDraw.prepareInspectionMarks(
+            instance,
+            applied.inspection,
+          ),
           frame: undefined,
           lastMs: undefined,
           drawn: undefined,
@@ -754,7 +761,11 @@ export namespace AutoMovieViewerInspector {
           seconds: snapshot.seconds,
           paint: (): void => {
             if (!bindingTrails || current())
-              beauty(now, filmCamera(now, snapshot.seconds), snapshot.seconds);
+              beauty(
+                now,
+                filmCamera(now, snapshot.seconds, now.resolveHeldView),
+                snapshot.seconds,
+              );
           },
         });
         return trails;
@@ -814,7 +825,7 @@ export namespace AutoMovieViewerInspector {
           now.inspection.restore();
           if (installInspection(now, wanted, snapshot.seconds))
             now.applied = wanted;
-        } else now.inspection.update(instance.marks?.(snapshot.seconds));
+        } else now.inspection.update(now.readMarks?.(snapshot.seconds));
 
         const camera: THREE.Camera = filmCamera(now, snapshot.seconds);
         const picks: IAutoMovieInspectionPick[] | null = pickPoints(
@@ -874,8 +885,11 @@ export namespace AutoMovieViewerInspector {
     function filmCamera(
       now: IAutoMovieInspectorLive,
       seconds: number,
+      resolveView: typeof AutoMovieRenderInspectionCamera.resolveView =
+        now.resolveView,
     ): THREE.Camera {
       return resolveInspectorCamera({
+        resolveView,
         instance: now.instance,
         text: now.applied.views[0]!,
         inspection: now.inspection,

@@ -197,23 +197,34 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
     bodies: { id: string; profile: IAutoMoviePhysicalProfile }[];
     /** Exact world state used by the current displayed frame. */
     frame: () => IAutoMoviePhysicalFrame;
-    /** Actual geometric or solved contact episodes. */
-    contacts: () => readonly IAutoMovieContactReceipt[];
+    /**
+     * Actual geometric or solved contact episodes. A supplied history and all
+     * its records stay immutable for the mount. A reader supplies the episodes
+     * of the current placement and may update or reuse its records.
+     */
+    contacts:
+      | readonly IAutoMovieContactReceipt[]
+      | (() => readonly IAutoMovieContactReceipt[]);
     /**
      * Optional ownership history of the same physics cache or playback, which
      * tells the dynamic bodies a contact must reach from static and kinematic
-     * ones. Absent, no contact is flagged as unfelt.
+     * ones. A supplied history and its records stay immutable for the mount,
+     * while a reader supplies the current placement's history. Absent, no
+     * contact is flagged as unfelt.
      */
-    ownership?: () => readonly IAutoMoviePhysicalOwnershipEvent[];
+    ownership?:
+      | readonly IAutoMoviePhysicalOwnershipEvent[]
+      | (() => readonly IAutoMoviePhysicalOwnershipEvent[]);
     /**
      * Optional support wrenches of the same physics cache or playback, with the
-     * cache step each governs in seconds (the reciprocal of its rate). Absent,
-     * no support marks exist.
+     * cache step each governs in seconds (the reciprocal of its rate). A
+     * supplied history, including its interval and records, stays immutable for
+     * the mount. A reader supplies the current placement's wrenches and step.
+     * Absent, no support marks exist.
      */
-    supports?: () => {
-      wrenches: readonly IAutoMoviePhysicalSupportWrench[];
-      interval: number;
-    };
+    supports?:
+      | IAutoMovieRenderFilmProduction.ISupportHistory
+      | (() => IAutoMovieRenderFilmProduction.ISupportHistory);
     /**
      * Inspection vector length per newton of contact step-mean force or support
      * force.
@@ -287,6 +298,15 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
 }
 
 export namespace IAutoMovieRenderFilmProduction {
+  /** Support records and the duration in seconds each measurement governs. */
+  export interface ISupportHistory {
+    /** The support wrenches in the film's world and clock. */
+    readonly wrenches: readonly IAutoMoviePhysicalSupportWrench[];
+
+    /** The duration covered by each cache step, in seconds. */
+    readonly interval: number;
+  }
+
   /** The whole-performance findings and coverage shared by inspection samples. */
   export type IVerdicts = Pick<
     IAutoMovieInspectionDiagnostics,

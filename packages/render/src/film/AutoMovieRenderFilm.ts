@@ -106,7 +106,7 @@ export namespace AutoMovieRenderFilm {
         function clamp(seconds: number): number {
           return clampProductionSeconds(seconds, film.durationSeconds);
         }
-        const marks = prepareMarkFilmProduction(production);
+        const prepareMarks = prepareMarkFilmProduction(production);
         const subject: IAutoMovieRenderDrawScene = {
           scene: production.scene,
           camera: production.camera,
@@ -182,7 +182,8 @@ export namespace AutoMovieRenderFilm {
               ...(verdicts === undefined ? {} : { verdicts }),
               sample,
             }),
-          marks,
+          marks: (seconds) => prepareMarks(() => true)(seconds),
+          prepareMarks,
           seek: async (seconds: number): Promise<void> =>
             production.seek(clamp(seconds)),
           place: (seconds: number): void => production.seek(clamp(seconds)),

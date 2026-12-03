@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionView } from "@automovie/interface";
 import {
-  AutoMovieRenderInspectionCamera,
   AutoMovieRenderInspectionRequest,
+  type AutoMovieRenderInspectionCamera,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
@@ -28,7 +28,7 @@ export function resolveInspectorCamera(
   }
   const view: IAutoMovieInspectionView =
     AutoMovieRenderInspectionRequest.parseView(text);
-  return AutoMovieRenderInspectionCamera.resolveView({
+  return props.resolveView({
     view,
     text,
     bounds: view.type === "named" ? props.inspection.bounds(view.focus) : null,
@@ -41,6 +41,11 @@ export function resolveInspectorCamera(
 }
 
 interface IResolveInspectorCameraProps {
+  /*
+   * The resolver held by the mount for this drawing purpose.
+   */
+  resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;
+
   /*
    * The created subject, placed at `seconds`.
    */

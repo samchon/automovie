@@ -170,6 +170,8 @@ export class AutoMovieRenderDrawPlacement {
     onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
   ): Promise<IAutoMovieMark[]> {
     const scene: IAutoMovieRenderDrawScene = this.scene;
+    const readMarks: IAutoMovieRenderDrawScene["marks"] =
+      AutoMovieRenderDraw.prepareInspectionMarks(scene, request);
     const placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null =
       AutoMovieRenderDraw.planPicture(this.name, scene, seconds).placed;
     const name: string = this.name;
@@ -191,7 +193,7 @@ export class AutoMovieRenderDrawPlacement {
     await seek(seconds);
     onPlaced?.();
     const marks: IAutoMovieMark[] = [
-      ...(scene.marks?.(seconds) ?? []),
+      ...(readMarks?.(seconds) ?? []),
       ...AutoMovieRenderInspection.markTrails(trails, seconds),
     ];
     if (trails.length !== 0) onTrails?.(trails);

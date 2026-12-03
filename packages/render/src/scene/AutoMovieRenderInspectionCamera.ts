@@ -1197,6 +1197,28 @@ export namespace AutoMovieRenderInspectionCamera {
   export function resolveView(
     props: AutoMovieRenderInspectionCamera.IResolveViewProps,
   ): AutoMovieRenderInspectionCamera.IResolveViewResult {
+    return resolve(props, {});
+  }
+
+  /**
+   * Resolve successive pictures of one subject with stable camera identities.
+   *
+   * Give each drawing purpose its own resolver and consume the returned camera
+   * before resolving another picture with it. The resolver updates at most one
+   * camera of each projection type in place, so Three.js can reuse transmission
+   * targets keyed by camera ID in the renderer's scene state. The film view uses
+   * the subject's own camera, and each record describes its resolution alone.
+   */
+  export function createViewResolver(): typeof resolveView {
+    const cameras: IViewCameras = {};
+    return (props: IResolveViewProps): IResolveViewResult =>
+      resolve(props, cameras);
+  }
+
+  function resolve(
+    props: IResolveViewProps,
+    cameras: IViewCameras,
+  ): IResolveViewResult {
     if (props.width <= 0 || props.height <= 0)
       throw new Error(
         `Inspection picture ${props.width} x ${props.height} is not a positive size`,
@@ -1237,21 +1259,23 @@ export namespace AutoMovieRenderInspectionCamera {
           placed.target.z - placed.position.z,
         );
         const half: number = (view.metresPerPixel * props.height) / 2;
-        const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(
-          -half * aspect,
-          half * aspect,
-          half,
-          -half,
-          distance / 4,
-          distance * 3.5,
-        );
+        const camera: THREE.OrthographicCamera =
+          (cameras.orthographic ??= new THREE.OrthographicCamera());
+        camera.left = -half * aspect;
+        camera.right = half * aspect;
+        camera.top = half;
+        camera.bottom = -half;
+        camera.near = distance / 4;
+        camera.far = distance * 3.5;
+        camera.updateProjectionMatrix();
         aim(camera, placed.position, placed.target, up);
         return {
           camera,
           record: resolveInspectionViewRecord(props.text, camera, props, placed.target),
         };
       }
-      const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+      const camera: THREE.PerspectiveCamera = perspectiveViewCamera(
+        cameras,
         props.camera.fov,
         aspect,
         props.camera.near,
@@ -1291,7 +1315,8 @@ export namespace AutoMovieRenderInspectionCamera {
         viewpoint,
         { fovDeg: props.camera.fov, aspect },
       );
-      const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+      const camera: THREE.PerspectiveCamera = perspectiveViewCamera(
+        cameras,
         props.camera.fov,
         aspect,
         pose.near,
@@ -1323,7 +1348,8 @@ export namespace AutoMovieRenderInspectionCamera {
       Math.sin(elevation),
       Math.cos(azimuth) * Math.cos(elevation),
     );
-    const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera();
+    const camera: THREE.OrthographicCamera =
+      (cameras.orthographic ??= new THREE.OrthographicCamera());
     camera.near = radius / 2;
     camera.far = radius * 7;
     aim(
@@ -2005,12 +2031,31 @@ function aim(
   camera.position.set(position.x, position.y, position.z);
   camera.up.set(up.x, up.y, up.z);
   camera.lookAt(target.x, target.y, target.z);
-  if (
-    AutoMovieRenderThreeKind.isPerspectiveCamera(camera) ||
-    AutoMovieRenderThreeKind.isOrthographicCamera(camera)
-  )
-    camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
+}
+
+/* The two projections a drawing purpose may need in succession. */
+interface IViewCameras {
+  perspective?: THREE.PerspectiveCamera;
+  orthographic?: THREE.OrthographicCamera;
+}
+
+/* Set the complete perspective frustum of this inspection picture. */
+function perspectiveViewCamera(
+  cameras: IViewCameras,
+  fov: number,
+  aspect: number,
+  near: number,
+  far: number,
+): THREE.PerspectiveCamera {
+  const camera: THREE.PerspectiveCamera =
+    (cameras.perspective ??= new THREE.PerspectiveCamera());
+  camera.fov = fov;
+  camera.aspect = aspect;
+  camera.near = near;
+  camera.far = far;
+  camera.updateProjectionMatrix();
+  return camera;
 }
 
 /*
