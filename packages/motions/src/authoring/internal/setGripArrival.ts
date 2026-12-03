@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineMotionFrame,
   AutoMovieEnginePhysicalRotationVector,
@@ -11,31 +10,18 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionContactFreedom,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPropReader,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_TURNS";
-import { prepareHumanReachTrajectoryArm } from "../../compose/internal/prepareHumanReachTrajectoryArm";
-import { humanReachTrajectoryOwn } from "../../compose/internal/humanReachTrajectoryOwn";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareClosePreparedLimb } from "../../perform/internal/prepareClosePreparedLimb";
@@ -45,273 +31,12 @@ import { prepareReadPreparedLimb } from "../../perform/internal/prepareReadPrepa
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import { prepareHumanFrame } from "./prepareHumanFrame";
-
-/** Resolve the chosen bar point in affordance-local metres. */
-export function alongGrip<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
-  affordance: IAutoMovieAffordance,
-  frame: (time: number) => IAutoMovieRigidTransform,
-  start: number,
-  along: number | "nearest",
-): number {
-  const length: number | undefined = affordance.length;
-  if (length === undefined || !(length > 0))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "along",
-      value: along,
-      reason: `the affordance ${affordance.id} has no positive bar length`,
-      fix: "choose an affordance with a length, or omit along",
-    });
-  if (along !== "nearest") {
-    if (along >= 0 && along <= 1) return (along - 0.5) * length;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "along",
-      value: along,
-      feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-      reason: "the share along the bar must be between its two ends",
-      fix: "give a share from 0 to 1",
-    });
-  }
-  const beneath: IAutoMovieMotionHumanActionContext =
-    props.beneath === undefined
-      ? context
-      : { ...context, beneath: [...(context.beneath ?? []), props.beneath] };
-  const shoulder: IAutoMovieVector3 = prepareHumanFrame(beneath, {
-    type: "link",
-    link: `${props.side}UpperArm`,
-  })(prepareHumanBeneath(beneath)).at(start).position;
-  const site: IAutoMovieRigidTransform = frame(start);
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    site.rotation,
-    { x: 1, y: 0, z: 0 },
-  );
-  // Godot 7c97c297793ce4711679491d34693a5719a79ebe, core/math/geometry_3d.h,
-  // get_closest_point_to_segment, expressed in metres about the bar's centre.
-  return Math.max(
-    -length / 2,
-    Math.min(
-      length / 2,
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(shoulder, site.position),
-        axis,
-      ),
-    ),
-  );
-}
-
-/** Bind a translated grasp marker for candidate geometry, keeping the solid fixed. */
-export function atGripPoint(
-  context: IAutoMovieMotionHumanActionContext,
-  reader: IAutoMovieMotionHumanPropReader,
-  affordance: IAutoMovieAffordance,
-  shift: number,
-  aperture?: number,
-): IAutoMovieMotionHumanActionContext {
-  const original: IAutoMovieMotionHumanProp = reader.prop;
-  const bound: IAutoMovieMotionHumanPropReader = {
-    ...reader,
-    prop: {
-      ...original,
-      affordances: original.affordances!.map(
-        (site: IAutoMovieAffordance): IAutoMovieAffordance =>
-          site !== affordance
-            ? site
-            : {
-                ...site,
-                ...(aperture === undefined ? {} : { aperture }),
-                frame: {
-                  ...site.frame,
-                  translation: AutoMovieEngineVector3.add(
-                    site.frame.translation,
-                    AutoMovieEngineQuaternion.rotateVector(
-                      site.frame.rotation,
-                      { x: shift, y: 0, z: 0 },
-                    ),
-                  ),
-                },
-              },
-      ),
-    },
-  };
-  return {
-    ...context,
-    prop: (subject: string): IAutoMovieMotionHumanPropReader =>
-      subject === original.subject ? bound : context.prop(subject),
-  };
-}
-
-/** Move a cylinder's slide origin to the selected point in the hand's frame. */
-export function gripSlide(
-  freedom: IAutoMovieMotionContactFreedom | undefined,
-  shift: number,
-  hand: IAutoMovieQuaternion,
-  site: IAutoMovieRigidTransform,
-): IAutoMovieMotionContactFreedom | undefined {
-  if (shift === 0 || freedom?.type !== "cylinder" || freedom.slide === undefined)
-    return freedom;
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    site.rotation,
-    { x: 1, y: 0, z: 0 },
-  );
-  const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    hand,
-    freedom.axis,
-  );
-  const travel: number =
-    AutoMovieEngineVector3.dot(axis, direction) >= 0 ? shift : -shift;
-  return {
-    ...freedom,
-    slide: {
-      back: Math.max(0, freedom.slide.back + travel),
-      ahead: Math.max(0, freedom.slide.ahead - travel),
-    },
-  };
-}
-
-/**
- * Fit the palm to a body site at closure. A body site's tangent frame labels
- * the surface but supplies no handle axis. Rank rolls about its normal, with
- * the declared tangent first, and keep the first that seats the palm with a
- * hinged arm. The contact point and opposing normals are common to all rolls.
- */
-export function prepareHumanGripBodyGoal<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
-  time: number,
-): IAutoMovieMotionHumanEffectorGoal {
-  const { body, entry } = context;
-  const side: AutoMovieHumanSide = props.side;
-  const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-  const on: AutoMovieHumanoidBone | undefined =
-    humanReachTrajectoryOwn(context, props.target);
-  const base: IAutoMovieMotionHumanEffectorGoal = {
-    effector: { type: "hand", side, surface: "palm" },
-    target: props.target,
-    align: "contact",
-    freedom: props.freedom ?? { type: "fixed" },
-  };
-  // A partner's position can recruit the base through Reach.arm. A self site
-  // rides the body and needs a roll resolved against that body's contact pose.
-  if (on === undefined) return base;
-  const chain = body.chains[limb]!.chain;
-  if (on === chain.upper || on === chain.lower || on === chain.effector)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "target",
-      value: props.target.site,
-      reason: `the ${limb} would have to follow a site on its own moving chain`,
-      fix: "use the other hand to grip this site",
-    });
-  const beneath: IAutoMovieMotionHumanActionContext =
-    props.beneath === undefined
-      ? context
-      : { ...context, beneath: [...(context.beneath ?? []), props.beneath] };
-  const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(beneath)(time);
-  const pose: IAutoMoviePose = beneath.beneath?.length
-    ? prepareAssembleHumanPosture(body)(posture).pose
-    : entry.pose;
-  const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-  const readHand = preparePoseBones(body, [wrist]);
-  const palm = HumanHand.prepareOffset(body, side, "palm", "relaxed")();
-  const fit = prepareFitHumanLimb(body, limb);
-  const roll = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const normalLimit: number = Math.cos(
-    (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
-  );
-  for (const turn of BODY_ROLLS) {
-    const goal: IAutoMovieMotionHumanEffectorGoal =
-      turn === 0
-        ? base
-        : {
-            ...base,
-            offset: { position: { x: 0, y: 0, z: 0 }, rotation: roll(turn) },
-          };
-    const key: IAutoMovieHumanLimbGoal = prepareHumanReachTrajectoryArm(context, {
-      side,
-      goal,
-      shape: "relaxed",
-      opening: time,
-      contact: time,
-      back: 0,
-      uses: [],
-      variations: [],
-      ...(props.elbow === undefined ? {} : { bend: props.elbow }),
-    })(posture, time);
-    const fitted = fit(pose, { ...key, touch: true }, []);
-    if (fitted.seed === null) continue;
-    const shown: IAutoMovieResolvedBone = readHand(fitted.pose)[
-      AutoMovieEngineBoneIndex[wrist]
-    ]!;
-    const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      key.point,
-      AutoMovieEngineQuaternion.rotateVector(key.rotation!, palm.point),
-    );
-    const displayed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      shown.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(shown.worldRotation, palm.point),
-    );
-    if (
-      AutoMovieEngineVector3.distance(displayed, contact) <=
-        AutoMovieEngineFilmTolerance.SITE &&
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineQuaternion.rotateVector(shown.worldRotation, palm.normal),
-        AutoMovieEngineQuaternion.rotateVector(key.rotation!, palm.normal),
-      ) >= normalLimit
-    )
-      return goal;
-  }
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: "target",
-    value: props.target.site,
-    feasible: null,
-    reason: `the ${limb} cannot seat its palm on ${props.target.site} at ${time} s with its wrist and elbow in range`,
-    fix: "bring the site into the hand's reach or stage the body to expose the site",
-  });
-}
-
-/** Rank rolls in the existing round grasp family nearest its declared tangent. */
-const BODY_ROLLS: readonly number[] = [...HUMAN_GRIP_CANDIDATES_TURNS.round].sort(
-  (a: number, b: number): number => Math.abs(a) - Math.abs(b),
-);
-
-/** Read the translating site's incoming velocity before custody changes. */
-export function readGripArrival(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget,
-  closed: number,
-): IAutoMovieVector3 {
-  // Preparing the placed action can already see its own grip on the
-  // outgoing side. Keep all three frame samples strictly on the incoming
-  // side, including after the grip time's conversion to the film clock.
-  const margin: number =
-    4 * Number.EPSILON * Math.max(1, Math.abs(context.offset + closed));
-  const lookBack: number = AutoMovieEngineMotionFrame.STEP + margin;
-  const sample = prepareHumanFrame(context, target)().sample(closed - lookBack);
-  // Advance the central derivative to closure with its acceleration. This
-  // gives the three-point endpoint derivative for a quadratic path.
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-    sample.velocity,
-    sample.acceleration,
-    lookBack,
-  );
-  if (
-    AutoMovieEngineVector3.length(sample.angularVelocity) > 1e-9 ||
-    AutoMovieEngineVector3.length(velocity) <= 1e-9
-  )
-    refuseMovingGrip(closed, "the closing site must translate without turning");
-  return velocity;
-}
+import { refuseMovingGrip } from "./refuseMovingGrip";
 
 /** Match the translating site's velocity and keep the wrist's closure attitude. */
 export function setGripArrival(
@@ -591,15 +316,4 @@ function replaceGripSpans(
     degree,
     coefficients,
   };
-}
-
-/** Refuse a moving arrival whose site or trajectory cannot carry its tangent. */
-export function refuseMovingGrip(value: number, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis: "arrive",
-    value,
-    reason,
-    fix: "give a movable prop's translating grip time to brake, or use a still contact",
-  });
 }

@@ -2,41 +2,15 @@ import { AutoMovieEngineMath, AutoMovieEngineQuaternion } from "@automovie/engin
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
-  IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedLevel,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { prepareHumanTouchEffectorLocal } from "../../compose/internal/prepareHumanTouchEffectorLocal";
 import { prepareHumanLevelTrack } from "../../compose/prepared/prepareHumanLevelTrack";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-
-/** Require the local grip key to use the meeting's contact second. */
-export function handoverContact<Instant extends string>(
-  phases: IAutoMovieMotionHumanPhases<Instant>,
-  contact: Instant,
-  meeting: IAutoMovieMotionHumanMeeting.IShared,
-): number {
-  const time: number = phases.time(contact);
-  if (
-    time >= 0 &&
-    time < phases.end &&
-    Math.abs(time - meeting.time) <= 1e-9
-  )
-    return time;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis: "phases",
-    value: time,
-    reason: `contact at ${time} s must match the shared meeting at ${meeting.time} s within the action`,
-    fix: "place the contact phase at the meeting's second and leave time after it",
-  });
-}
 
 interface ICustodyOffer {
   frame: IAutoMovieRigidTransform;
@@ -87,4 +61,5 @@ export function prepareCustodyOffer(
 }
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

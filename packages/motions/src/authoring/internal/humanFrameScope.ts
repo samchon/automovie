@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  type AutoMovieEngineMotionFrame,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineSweepRotation,
@@ -8,18 +7,15 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionEntityReader,
-  IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -27,68 +23,16 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
-import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
+import type { HumanFrameDelay } from "./HumanFrameDelay";
 import { preparePointHumanLink } from "./preparePointHumanLink";
 import { prepareReadHumanCarrier } from "./prepareReadHumanCarrier";
-
-/*
- * The entities an action context sees, as the engine's frame reader takes them
- * (`IAutoMovieMotionEntityReader.IScope`): the acting performer, read on its
- * own posture so far, and every other performer and prop through the context's
- * readers. Reads take film seconds, as every entity reader does.
- *
- * The acting performer's posture at an action second is the `before` reader's,
- * else the carrier's for an overlay, else the entry posture held still. Its
- * frame leaves can take the posture reader from the timed input. The carrier
- * supplies its root sample when it carries the actor's posture. Other rates
- * are differentiated centrally by the engine.
- * Parameter context: The occurrence's context.
- * Returns: The scope on a posture so far.
- */
-export function prepareHumanFrameScope(
-  context: IAutoMovieMotionHumanActionContext,
-  delay: HumanFrameDelay = 0,
-): (before?: HumanFrameBefore) => HumanFrameScope {
-  return (before?: HumanFrameBefore): HumanFrameScope => {
-    const actor: () => HumanFrameEntityReader =
-      prepareFirstHumanBinding(() => acting(context, before));
-    return {
-      actor: context.subject,
-      reader: (entity: string): HumanFrameEntityReader =>
-        entity === context.subject ? actor() : other(context, entity, delay),
-    };
-  };
-}
-
-/* A reaction delay fixed for the reader or chosen by the film second. */
-export type HumanFrameDelay = number | ((film: number) => number);
-
-/* The posture before the frame's action, on action seconds. */
-export type HumanPostureAt = (t: number) => IAutoMovieMotionHumanPosture;
-
-/* Bind a posture reader now, take it from each read, or use the carrier. */
-export type HumanFrameBefore = HumanPostureAt | "live";
-
-type HumanFrameScope = AutoMovieEngineMotionFrame.IScope<HumanPostureAt>;
-type HumanFrameEntityReader = AutoMovieEngineMotionFrame.IReader<HumanPostureAt>;
-
-/* Select the posture on the action clock without binding a live input. */
-export function prepareHumanFramePosture(
-  context: IAutoMovieMotionHumanActionContext,
-  before: HumanFrameBefore | undefined,
-): (t: number, input?: HumanPostureAt) => IAutoMovieMotionHumanPosture {
-  if (before === "live")
-    return (t: number, input?: HumanPostureAt): IAutoMovieMotionHumanPosture =>
-      input!(t);
-  return before ?? prepareReadHumanCarrier(context);
-}
+import { readHumanFramePerformer as performerOf } from "./readHumanFramePerformer";
 
 export namespace humanFrameScope {
   /*
@@ -499,171 +443,6 @@ function prepareBone(
   const index: number = AutoMovieEngineBoneIndex[name];
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBone =>
     posed(posture)[index]!;
-}
-
-/*
- * The acting performer's reader on its posture so far: the `before` reader's,
- * else the carrier's for an overlay, else the entry posture held still.
- */
-function acting(
-  context: IAutoMovieMotionHumanActionContext,
-  before: HumanFrameBefore | undefined,
-): HumanFrameEntityReader {
-  const body: IAutoMovieMotionHumanBody = context.body;
-  const offset: number = context.offset;
-  const carrier: IAutoMovieMotionHumanActionContext.ICarrier | undefined =
-    before === undefined ? context.carrier : undefined;
-  const read = prepareHumanFramePosture(context, before);
-  const rests: boolean = before === undefined && carrier === undefined;
-  function posture(
-    film: number,
-    input?: HumanPostureAt,
-  ): IAutoMovieMotionHumanPosture {
-    return read(film - offset, input);
-  }
-  return {
-    entity: context.subject,
-    root: (film: number, input?: HumanPostureAt): IAutoMovieRigidTransform =>
-      humanFrameScope.root(posture(film, input)),
-    link: (link: string): ReturnType<HumanFrameEntityReader["link"]> => {
-      const read: (
-        posture: IAutoMovieMotionHumanPosture,
-      ) => IAutoMovieRigidTransform = humanFrameScope.prepareLink(
-        body,
-        link as AutoMovieHumanoidBone,
-      );
-      return (film: number, input?: HumanPostureAt): IAutoMovieRigidTransform =>
-        read(posture(film, input));
-    },
-    segment: (
-      link: string,
-      share: number,
-      face: IAutoMovieMotionFrameTargetSegment["face"],
-    ): ReturnType<HumanFrameEntityReader["segment"]> => {
-      const read: (
-        posture: IAutoMovieMotionHumanPosture,
-      ) => IAutoMovieRigidTransform = humanFrameScope.prepareLink(
-        body,
-        link as AutoMovieHumanoidBone,
-      );
-      const point: IAutoMovieRigidTransform = preparePointHumanLink(
-        body,
-        link as AutoMovieHumanoidBone,
-      )(share, face);
-      return (film: number, input?: HumanPostureAt): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.prepareCompose(
-          read(posture(film, input)),
-        )(point);
-    },
-    site: (site: string): ReturnType<HumanFrameEntityReader["site"]> => {
-      const read: (
-        posture: IAutoMovieMotionHumanPosture,
-      ) => IAutoMovieRigidTransform = humanFrameScope.prepareSite(body, site);
-      return (film: number, input?: HumanPostureAt): IAutoMovieRigidTransform =>
-        read(posture(film, input));
-    },
-    rate: (
-      target: IAutoMovieMotionEntityReader.ITarget,
-    ): ReturnType<HumanFrameEntityReader["rate"]> =>
-      target.type === "root" && carrier !== undefined
-        ? (film: number): IAutoMovieMotionFrameSample =>
-            carrier.frame(film - offset)
-        : (): null => null,
-    cycle: (): undefined => undefined,
-    instant: (): undefined => undefined,
-    claims: (): [] => [],
-    restsThrough: (): boolean => rests,
-  };
-}
-
-/*
- * Another performer's or a prop's reader. A subject the context knows as a
- * performer is read as one; any other is read as a prop, whose reader refuses
- * a subject the performance does not place.
- */
-function other(
-  context: IAutoMovieMotionHumanActionContext,
-  entity: string,
-  delay: HumanFrameDelay,
-): IAutoMovieMotionEntityReader {
-  const performer: IAutoMovieMotionHumanPerformerReader | undefined =
-    performerOf(context, entity);
-  if (performer !== undefined)
-    return humanFrameScope.performer(entity, performer, delay);
-  const prop: IAutoMovieMotionHumanPropReader = context.prop(entity);
-  return {
-    entity,
-    root: (t: number): IAutoMovieRigidTransform => prop.frame(t),
-    link: (link: string): never => {
-      throw new Error(`The prop ${entity} has no rig link ${link} to read`);
-    },
-    site: (site: string): ((t: number) => IAutoMovieRigidTransform) => {
-      const own: ((t: number) => IAutoMovieRigidTransform) | undefined =
-        prop.prepareSite?.(site);
-      if (own !== undefined)
-        return (t: number): IAutoMovieRigidTransform => own(t);
-      // A prop placed without a site reader is rigid: its declared
-      // affordance's frame rides its displayed frame.
-      const declared: IAutoMovieAffordance | undefined =
-        prop.prop.affordances?.find(
-          (a: IAutoMovieAffordance): boolean => a.id === site,
-        );
-      if (declared === undefined) {
-        const point: IAutoMovieVector3 | undefined = prop.prop.points[site]?.point;
-        if (point === undefined)
-          throw new Error(`The prop ${entity} reads no site ${site}`);
-        return (t: number): IAutoMovieRigidTransform => {
-          const frame: IAutoMovieRigidTransform = prop.frame(t);
-          return {
-            position: AutoMovieEngineRigidTransform.preparePoint(frame)(point),
-            rotation: AutoMovieEngineQuaternion.normalize(frame.rotation),
-          };
-        };
-      }
-      return (t: number): IAutoMovieRigidTransform => {
-        const frame: IAutoMovieRigidTransform = prop.frame(t);
-        return {
-          position: AutoMovieEngineVector3.add(
-            frame.position,
-            AutoMovieEngineQuaternion.rotateVector(
-              frame.rotation,
-              declared.frame.translation,
-            ),
-          ),
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              frame.rotation,
-              declared.frame.rotation,
-            ),
-          ),
-        };
-      };
-    },
-    segment: (link: string): never => {
-      throw new Error(`The prop ${entity} has no rig link ${link} to read`);
-    },
-    rate: (): (() => null) => (): null => null,
-    cycle: (): undefined => undefined,
-    instant: (): undefined => undefined,
-    claims: (): [] => [],
-    restsThrough: (t: number): boolean => prop.restsThrough?.(t) ?? false,
-  };
-}
-
-/*
- * The context's reader of a performer, or none when the subject is not one: a
- * context refuses a subject it does not place as a performer, and that subject
- * is then read as a prop.
- */
-function performerOf(
-  context: IAutoMovieMotionHumanActionContext,
-  subject: string,
-): IAutoMovieMotionHumanPerformerReader | undefined {
-  try {
-    return context.performer(subject);
-  } catch {
-    return undefined;
-  }
 }
 
 /*

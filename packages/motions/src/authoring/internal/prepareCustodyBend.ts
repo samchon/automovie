@@ -251,7 +251,11 @@ function trackTimes(track: IAutoMovieMotionHumanPreparedTrack): readonly number[
       return [...track.position.times, ...track.rotation.times];
     case "joint":
       return track.angles.times;
-    default:
+    case "aim":
+    case "compression":
+    case "goals":
+    case "level":
+    case "posture":
       return [track.start, track.end];
   }
 }

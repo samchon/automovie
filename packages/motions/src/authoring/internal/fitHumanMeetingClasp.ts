@@ -15,19 +15,19 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
 import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { HumanClasp } from "./HumanClasp";
 import { HumanClaspClearance } from "./HumanClaspClearance";
+import { humanMeetingClaspForward } from "./humanMeetingClaspForward";
 
 /** One role's palm at the shared placement. */
 interface IPalm {
@@ -89,15 +89,6 @@ export function fitHumanMeetingClasp(
     reason: `${first.role.subject} and ${second.role.subject} have no shared handshake turn that reaches the pump and clears both forearms at the clasp`,
     fix: "bring the performers within reach of a clear palm-to-palm clasp",
   });
-}
-
-/** Each hand starts level, with its fingers pointing across to the other role. */
-export function humanMeetingClaspForward(
-  normal: IAutoMovieVector3,
-  side: AutoMovieHumanSide,
-): IAutoMovieVector3 {
-  const sign: number = side === "right" ? 1 : -1;
-  return { x: -sign * normal.z, y: 0, z: sign * normal.x };
 }
 
 interface ICandidates {

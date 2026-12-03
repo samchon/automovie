@@ -1,8 +1,6 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
-  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEnginePhysics,
   type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineQuaternion,
@@ -10,180 +8,24 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanReach,
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
+import type { IHelmetRoute } from "./IHelmetRoute";
+import type { RigidOverHeadInput } from "./RigidOverHeadInput";
 import { custodySiteExtent } from "./custodySiteExtent";
-import type { IHumanOverHeadMeasure, RigidOverHeadInput } from "./prepareHumanReachOverHead";
-
-interface IHelmetRoute {
-  model: IAutoMovieMotionHumanPropReader;
-  seated: IAutoMovieRigidTransform;
-  raised: IAutoMovieRigidTransform;
-  brace: IAutoMovieAffordance;
-  hold: IAutoMovieAffordance;
-}
-
-interface IHelmetCapture extends IHelmetRoute {
-  capture: number;
-  lifted: number;
-  carried: number;
-}
-
-/** Time the slower hand's approach and the rigid lift from the displayed seat. */
-export function measureHumanReachRemoveHelmet(
-  context: IAutoMovieMotionHumanActionContext,
-  props: RigidOverHeadInput,
-): IHumanOverHeadMeasure {
-  const { seated, raised, brace, hold }: IHelmetRoute = prepareRoute(context, props);
-  const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-    AutoMovieEngineRigidTransform.preparePoint(seated);
-  const left: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOfPose(
-    context.body, "left", "grip",
-  )(context.entry.pose).point;
-  const right: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOfPose(
-    context.body, "right", "grip",
-  )(context.entry.pose).point;
-  const placed: number = humanTimingTransport(Math.max(
-    AutoMovieEngineVector3.distance(left, place(brace.frame.translation)),
-    AutoMovieEngineVector3.distance(right, place(hold.frame.translation)),
-  ));
-  const lifted: number = placed + humanTimingTransport(
-    AutoMovieEngineVector3.distance(seated.position, raised.position),
-  );
-  return { placed, lifted, release: lifted + humanTimingSeconds("brief") };
-}
-
-/** Bind the two-hand capture and admit the shell's full axial lift. */
-export function prepareHumanReachHelmetCapture<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanReach.IOverHead<Instant>,
-): IHelmetCapture {
-  const capture: number = props.phases.time(props.times.placed);
-  const lifted: number = props.phases.time(props.times.lifted);
-  const carried: number = props.phases.time(props.times.release);
-  if (capture <= 0 || lifted <= capture || carried < lifted || carried > props.phases.end)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "times",
-      value: [capture, lifted, carried],
-      reason: "helmet removal needs an approach, capture, and lift before the carry cue",
-      fix: "order placed, lifted and release inside the action, with time for the approach and lift",
-    });
-  return { ...prepareRoute(context, props, capture), capture, lifted, carried };
-}
-
-export interface IHelmetHandApproach {
-  keys: readonly IHumanLimbKey[];
-  fingers: (
-    bone: AutoMovieHumanoidBone,
-    closed: readonly [number, number, number],
-  ) => readonly AutoMovieEngineMotionKeyCurve.IVectorKey[];
-}
-
-interface IHelmetApproach {
-  defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
-  hand: (
-    side: AutoMovieHumanSide,
-    site: IAutoMovieAffordance,
-    wrist: IAutoMovieRigidTransform,
-  ) => IHelmetHandApproach;
-}
-
-/** Bind the open side approaches to the same keys as the subsequent grip. */
-export function prepareHumanHelmetApproach(
-  context: IAutoMovieMotionHumanActionContext,
-  frame: IAutoMovieRigidTransform,
-  capture: number,
-): IHelmetApproach {
-  const peak: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "grip.preshapePeak" });
-  const setback: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" });
-  const ready: number = capture * peak.value;
-  const pose: typeof context.entry.pose = context.entry.pose;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, HANDS)(pose);
-  const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(frame);
-  const point: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
-  const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    { x: 0, y: -context.body.measure.forearm, z: 0 },
-  );
-  return { defaults: [peak.use, setback.use], hand };
-
-  function hand(
-    side: AutoMovieHumanSide,
-    site: IAutoMovieAffordance,
-    wrist: IAutoMovieRigidTransform,
-  ): IHelmetHandApproach {
-    const entry: IAutoMovieRigidTransform = relative(AutoMovieEngineRigidTransform.bone(
-      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
-    ));
-    const elbow: IAutoMovieVector3 =
-      point(bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition);
-    const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      site.frame.rotation, { x: 0, y: 1, z: 0 },
-    );
-    const outside: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      wrist.position, outward, setback.value,
-    );
-    const entered: ReturnType<ReturnType<typeof prepareHumanGripFingers>> =
-      prepareHumanGripFingers(side)(pose);
-    const open: ReturnType<typeof HumanHandShape> = HumanHandShape(side, "flat");
-    return {
-      keys: [
-        {
-          type: "stop", time: 0, pose, frame,
-          goal: { point: entry.position, rotation: entry.rotation, bend: elbow, reach: "exact" },
-        },
-        {
-          type: "stop", time: ready, pose, frame,
-          goal: {
-            point: outside, rotation: wrist.rotation,
-            bend: AutoMovieEngineVector3.add(outside, down), reach: "exact",
-          },
-        },
-      ],
-      fingers: (bone, closed): readonly AutoMovieEngineMotionKeyCurve.IVectorKey[] => [
-        digitKey(0, entered[bone] ?? STILL_FINGERS),
-        digitKey(ready, open[bone] ?? STILL_FINGERS),
-        digitKey(capture, closed),
-      ],
-    };
-  }
-}
-
-function digitKey(
-  time: number,
-  [x, y, z]: readonly [number, number, number],
-): AutoMovieEngineMotionKeyCurve.IVectorKey {
-  return { type: "stop", time, value: { x, y, z } };
-}
 
 /** Reverse the shell's crown-normal descent from its actual worn registration. */
 function prepareRoute(
@@ -362,10 +204,9 @@ function refuse(
 }
 
 const HEAD: readonly AutoMovieHumanoidBone[] = ["head"];
+
 const UPPER: readonly AutoMovieHumanoidBone[] = [
   ...HEAD, "neck", "chest", "upperChest", "leftShoulder", "rightShoulder",
 ];
-const HANDS: readonly AutoMovieHumanoidBone[] = [
-  "leftLowerArm", "leftHand", "rightLowerArm", "rightHand",
-];
-const STILL_FINGERS: readonly [number, number, number] = [0, 0, 0];
+
+export { prepareRoute as prepareHumanHelmetRemovalRoute };

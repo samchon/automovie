@@ -55,13 +55,12 @@ import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../AutoMovieMotionHumanTrunk";
 import { admitHumanDrivenGripKeys } from "./admitHumanDrivenGripKeys";
+import { isFixedWorldFrameTarget } from "./isFixedWorldFrameTarget";
 import { prepareCustodyFixtureFrame } from "./prepareCustodyFixtureFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
-import {
-  type IHelmetHandApproach,
-  prepareHumanHelmetApproach,
-} from "./prepareHumanReachRemoveHelmet";
+import type { IHelmetHandApproach } from "./IHelmetHandApproach";
+import { prepareHumanHelmetApproach } from "./prepareHumanHelmetApproach";
 import { uprightHumanPropFrame } from "./uprightHumanPropFrame";
 
 /** Put each acting hand on the same independently driven rigid body. */
@@ -574,7 +573,7 @@ function prepareCourse<Instant extends string>(
   const end: number = Math.max(
     ...holders.map((holder: IShareHolder): number => holder.end),
   );
-  const frame: IAutoMovieMotionFrameTarget | undefined = fixedWorld(props.frame)
+  const frame: IAutoMovieMotionFrameTarget | undefined = isFixedWorldFrameTarget(props.frame)
     ? props.frame
     : prepareCustodyFixtureFrame(context, props.frame, end);
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
@@ -636,26 +635,6 @@ function prepareCourse<Instant extends string>(
       return track.upright === true ? uprightHumanPropFrame(world) : world;
     },
   };
-}
-
-/** A course frame that can be resolved without entering a displayed entity. */
-function fixedWorld(target: IAutoMovieMotionFrameTarget): boolean {
-  switch (target.type) {
-    case "world":
-      return true;
-    case "offset":
-      return fixedWorld(target.of);
-    case "mirror":
-      return fixedWorld(target.of) && fixedWorld(target.plane);
-    case "turn":
-      return (
-        fixedWorld(target.of) &&
-        fixedWorld(target.from) &&
-        fixedWorld(target.to)
-      );
-    default:
-      return false;
-  }
 }
 
 /** Fit the arm's branches at keys and bind its fixed wrist and finger poses. */

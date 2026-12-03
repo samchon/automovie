@@ -42,7 +42,7 @@ export function prepareTrunkHeadHangingArms(
       const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
       const index: number = AutoMovieEngineBoneIndex[bone];
       const record: IAutoMovieBone | undefined = body.bones[index];
-      if (record?.parent == null) return [];
+      if (record === undefined || record.parent === null) return [];
       const restInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         record.rest.rotation,
       );

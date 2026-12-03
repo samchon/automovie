@@ -4,16 +4,14 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
-type Motion = NonNullable<IAutoMovieMotionHumanProp["motion"]>;
-
-const VELOCITY = Symbol("rope translation velocity");
+import type { BaseRopeTranslationMotion as Motion } from "./BaseRopeTranslationMotion";
+import {
+  HUMAN_BASE_ROPE_TRANSLATION_VELOCITY as VELOCITY,
+} from "./HUMAN_BASE_ROPE_TRANSLATION_VELOCITY";
 
 /** Bind a prop motion and its exact horizontal velocity to the same inputs. */
 export function prepareBaseRopeTranslation(
@@ -42,9 +40,4 @@ export function prepareBaseRopeTranslation(
     rotation: turn,
   });
   return Object.freeze(Object.assign(read, { [VELOCITY]: rate }));
-}
-
-/** Only the prepared affine motion certifies translation between film times. */
-export function readBaseRopeTranslation(motion: Motion | undefined): IAutoMovieVector3 | undefined {
-  return (motion as (Motion & { [VELOCITY]?: IAutoMovieVector3 }) | undefined)?.[VELOCITY];
 }

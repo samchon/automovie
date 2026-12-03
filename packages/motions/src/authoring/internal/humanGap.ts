@@ -1,56 +1,6 @@
-import type {
-  IAutoMovieBodyMeasure,
-  IAutoMovieMotionHumanProxemics,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieBodyMeasure, IAutoMovieMotionHumanProxemics } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
-/*
- * Interpersonal distance: the gaps people keep, by relationship and purpose, as
- * the chest-to-target gap an approach stops at.
- *
- * Hall (1966, The Hidden Dimension) divides the space around a person into
- * zones by the interaction they afford, each with a close and a far phase:
- * intimate under 0.45 m, personal 0.45 to 1.2 m (close 0.45 to 0.75, far 0.75
- * to 1.2), social 1.2 to 3.6 m (close 1.2 to 2.1) and public beyond. The named
- * gaps here sit inside those zones:
- *
- * - `intimate` 0.3 m, the middle of the intimate far phase (0.15 to 0.45);
- * - `faceToFace` 0.6 m, the middle of the personal close phase, where two people
- *   stand squared up within arm's reach;
- * - `personal` 1.0 m, the far phase where conversation between acquaintances
- *   happens (Hall; Hayduk 1978, Psychol Bull 85:117, reviews measured
- *   comfortable distances of the same order, larger in front than behind);
- * - `fighting` 1.5 m, the middle of the 1.01 to 2.00 m two taekwondo fighters
- *   keep for 60 % of a fight (Maloney, Renshaw and Farrow 2021, Int J Perf Anal
- *   Sport 21:993, the kicking sport measured), where a kickboxing or karate
- *   bout squares off out of punching reach;
- * - `social` 1.6 m, the middle of the social close phase, impersonal business;
- * - `handing`: the gap at which both people's hands meet midway between their
- *   chests with the elbows flexed 35 degrees, the middle of the 20 to 50
- *   degrees the campaign assumes for a comfortable handover (provisional:
- *   Kopnarski et al. 2023 report where a handover happens, not at what
- *   distance), at the handover height midway between the two waists and chests
- *   (provisional).
- *
- * A gap is horizontal, measured from the front of the performer's chest (the
- * sternum region) to the target point: another person's sternum, a prop's point
- * or a free point.
- */
-
-/*
- * Fixed named gaps, metres.
- */
-export const HUMAN_GAPS: Readonly<
-  Record<Exclude<IAutoMovieMotionHumanProxemics.Band, "handing">, number>
-> = {
-  intimate: 0.3,
-  faceToFace: 0.6,
-  personal: 1.0,
-  fighting: 1.5,
-  social: 1.6,
-};
+import { HUMAN_GAPS } from "./HUMAN_GAPS";
 
 /*
  * Elbow flexion at a handover, degrees (provisional).
@@ -132,50 +82,6 @@ export function humanGap(
       fix: "give the gap in metres, or hand over between people whose arms reach that height",
     });
   return meeting;
-}
-
-/*
- * Where to stop: the floor point for the feet's midpoint so the front of the
- * chest is `gap` short of the target along the line from the start.
- * Parameter gap: The gap, metres.
- * Parameter chest: How far the front of the chest stands ahead of the feet's
- * midpoint, metres.
- * Returns: The reader of the feet's midpoint now and the target point, world
- * metres: the stop point on the floor and the heading to face, degrees.
- */
-export function prepareHumanStandoff(
-  gap: number,
-  chest: number,
-): (
-  from: IAutoMovieVector3,
-  target: IAutoMovieVector3,
-) => IAutoMovieMotionHumanProxemics.IStopResult {
-  const back: number = gap + chest;
-  return (
-    from: IAutoMovieVector3,
-    target: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanProxemics.IStopResult => {
-    const dx: number = target.x - from.x;
-    const dz: number = target.z - from.z;
-    const d: number = Math.hypot(dx, dz);
-    if (d < 1e-9)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "target",
-        value: null,
-        reason:
-          "An approach needs a target away from where the performer stands",
-        fix: "aim the approach at a target that is not where the performer stands",
-      });
-    return {
-      at: {
-        x: target.x - (dx / d) * back,
-        y: 0,
-        z: target.z - (dz / d) * back,
-      },
-      yaw: (Math.atan2(dx, dz) * 180) / Math.PI,
-    };
-  };
 }
 
 /*
