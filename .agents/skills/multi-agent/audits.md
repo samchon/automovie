@@ -30,6 +30,7 @@ Read each clock time you write from the system clock in the same step, with its 
 3. Apply the [roster](supervisor.md#roster) rules to the current work.
 4. Report the audit.
    - Give the revision, findings, fixes, roster changes and check status.
+   - Give the active subagent count and each subagent's current assignment.
    - Give the clock time, and for a late audit the scheduled time and reason.
 
 Push a revision only after an audit has read every commit in it and its validation results. Push only a HEAD that compiles by itself: a clean type-watch cycle checks the working tree, not HEAD. When a commit reads a declaration still uncommitted in another worker's tree, have that owner commit it first.
