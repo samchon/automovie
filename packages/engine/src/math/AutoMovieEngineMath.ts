@@ -1341,11 +1341,46 @@ export namespace AutoMovieEngineMath {
       lp[column + 1] = fill;
     }
 
+    // Bind the QDLDL elimination order and its lower CSC slots once. The
+    // topology depends on A and P, while a cone update changes only values.
+    const updateStarts: Int32Array = new Int32Array(size + 1);
+    const updateRows: Int32Array = new Int32Array(fill);
+    const updateSlots: Int32Array = new Int32Array(fill);
+    const li: Int32Array = new Int32Array(fill);
+    const next: Int32Array = lp.slice(0, size);
+    const pattern: Int32Array = new Int32Array(size);
+    const path: Int32Array = new Int32Array(size);
+    marks.fill(-1);
+    let scheduled: number = 0;
+    for (let column: number = 0; column < size; column++) {
+      let top: number = size;
+      marks[column] = column;
+      for (let at: number = ap[column]!; at < diagonal[column]!; at++) {
+        let row: number = ai[at]!;
+        let length: number = 0;
+        while (marks[row] !== column) {
+          path[length++] = row;
+          marks[row] = column;
+          row = parent[row]!;
+        }
+        while (length !== 0) pattern[--top] = path[--length]!;
+      }
+      for (; top < size; top++) {
+        const row: number = pattern[top]!;
+        const slot: number = next[row]!;
+        next[row] = slot + 1;
+        li[slot] = column;
+        updateRows[scheduled] = row;
+        updateSlots[scheduled++] = slot;
+      }
+      updateStarts[column + 1] = scheduled;
+    }
+
     /*
      * Solve stabilized factors in permuted coordinates.
      */
     function substitute(
-      { li, lx, pivots }: INumericFactor,
+      { lx, pivots }: INumericFactor,
       rhs: Float64Array,
     ): Float64Array {
       const target: Float64Array = new Float64Array(size);
@@ -1444,15 +1479,10 @@ export namespace AutoMovieEngineMath {
           h: Float64Array,
         ): ((rhs: Float64Array) => Float64Array | undefined) | null {
           const av: Float64Array = authored.slice();
-          const li: Int32Array = new Int32Array(fill);
           const lx: Float64Array = new Float64Array(fill);
           const pivots: Float64Array = new Float64Array(size);
-          const counts: Int32Array = new Int32Array(size);
-          const marks: Int32Array = new Int32Array(size).fill(-1);
           const y: Float64Array = new Float64Array(2 * size);
           const pivotSum: Float64Array = new Float64Array(2);
-          const pattern: Int32Array = new Int32Array(size);
-          const path: Int32Array = new Int32Array(size);
           let maxDiagonal: number = 0;
           for (let column: number = 0; column < size; column++) {
             const original: number = order[column]!;
@@ -1464,29 +1494,22 @@ export namespace AutoMovieEngineMath {
           const shift: number =
             1e-8 + Number.EPSILON * Number.EPSILON * maxDiagonal;
           for (let column: number = 0; column < size; column++) {
-            let top: number = size;
-            marks[column] = column;
             const sign: number = order[column]! < n ? 1 : -1;
             pivotSum[0] = av[diagonal[column]!]!;
             pivotSum[1] = 0;
             AutoMovieEngineMath.addQuadraticProduct(pivotSum, 0, sign, shift);
-            for (let at: number = ap[column]!; at < diagonal[column]!; at++) {
-              let row: number = ai[at]!;
-              AutoMovieEngineMath.addQuadraticProduct(y, row, av[at]!, 1);
-              let length: number = 0;
-              while (marks[row] !== column) {
-                path[length++] = row;
-                marks[row] = column;
-                row = parent[row]!;
-              }
-              while (length !== 0) pattern[--top] = path[--length]!;
-            }
-            for (; top < size; top++) {
-              const row: number = pattern[top]!;
+            for (let at: number = ap[column]!; at < diagonal[column]!; at++)
+              AutoMovieEngineMath.addQuadraticProduct(y, ai[at]!, av[at]!, 1);
+            for (
+              let entry: number = updateStarts[column]!;
+              entry < updateStarts[column + 1]!;
+              entry++
+            ) {
+              const row: number = updateRows[entry]!;
               const value: number = y[2 * row]! + y[2 * row + 1]!;
               y[2 * row] = 0;
               y[2 * row + 1] = 0;
-              const end: number = lp[row]! + counts[row]!;
+              const end: number = updateSlots[entry]!;
               for (let at: number = lp[row]!; at < end; at++)
                 AutoMovieEngineMath.addQuadraticProduct(
                   y,
@@ -1501,9 +1524,7 @@ export namespace AutoMovieEngineMath {
                 -value,
                 factor,
               );
-              li[end] = column;
               lx[end] = factor;
-              counts[row]++;
             }
             let pivot: number = pivotSum[0]! + pivotSum[1]!;
             if (pivot * sign < 1e-13) pivot = sign * 2e-7;
@@ -1512,7 +1533,7 @@ export namespace AutoMovieEngineMath {
               return null;
             pivots[column] = pivot;
           }
-          const factor: INumericFactor = { av, li, lx, pivots };
+          const factor: INumericFactor = { av, lx, pivots };
           // An owned solution, or a refusal of overflowing factors/refinement.
           return (rhs: Float64Array): Float64Array | undefined => {
             if (rhs.length !== size) return undefined;
@@ -5774,11 +5795,6 @@ interface INumericFactor {
    * The entries of the matrix, its true diagonal included.
    */
   av: Float64Array;
-
-  /*
-   * The row of each stored factor entry.
-   */
-  li: Int32Array;
 
   /*
    * The value of each stored factor entry.

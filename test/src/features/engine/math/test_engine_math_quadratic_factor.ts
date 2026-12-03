@@ -12,10 +12,11 @@ import { AutoMovieEngineMath } from "@automovie/engine";
  * 2. Changes to the dimensions, column starts, row order, edge order or value
  *    count throw RangeError before a numerical factor can be returned.
  * 3. Mutating the preparation input cannot change the accepted slot order.
+ * 4. Two cone diagonals reuse the same pattern and keep independent solvers.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Specifies which structures a factor owns and the consequences at binding.
  * @evidence contracts/development/testing.md#behavioral-verification Binds and solves through the public factor operations and checks rejection at the numeric binding call.
- * @evidence contracts/development/testing.md#independent-expectations The KKT matrix times the stated solution gives the right-hand side directly. A copied slot order is valid and different slot sequences are refused.
+ * @evidence contracts/development/testing.md#independent-expectations The KKT matrix times the stated solution gives the right-hand sides for both cone diagonals. A copied slot order is valid and different slot sequences are refused.
  */
 export function test_engine_math_quadratic_factor(): void {
   const pattern: Parameters<
@@ -61,6 +62,23 @@ export function test_engine_math_quadratic_factor(): void {
     assert.ok(solution.every((value, i) => Math.abs(value - (i + 1)) < 1e-10));
   }
   checkSolution();
+
+  const factor = bind(numeric);
+  const first = factor.update(Float64Array.of(1, 2));
+  const second = factor.update(Float64Array.of(2, 0));
+  assert.ok(first);
+  assert.ok(second);
+  const firstRhs: Float64Array = Float64Array.of(32, 30, 40, 14, 0);
+  const secondRhs: Float64Array = Float64Array.of(32, 30, 40, 10, 10);
+  const saved: Float64Array | undefined = second(secondRhs);
+  assert.ok(saved);
+  for (const solution of [first(firstRhs), saved, second(secondRhs)]) {
+    assert.ok(solution);
+    assert.ok(solution.every((value, i) => Math.abs(value - (i + 1)) < 1e-10));
+  }
+  saved[0] = 100;
+  assert.ok(Math.abs(second(secondRhs)![0]! - 1) < 1e-10);
+  assert.equal(first(firstRhs.subarray(1)), undefined);
 
   const invalid: Partial<typeof pattern>[] = [
     { n: 2, m: 3 },
