@@ -3,11 +3,9 @@ import {
   AutoMovieEngineMotionMechanism,
   AutoMovieEngineMotionProfile,
   AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
-import type {
-  AutoMovieEngineMotionPath,
-  IAutoMovieEngineMotionChainAlong,
-  IAutoMovieEngineRefusal,
+  type AutoMovieEngineMotionPath,
+  type IAutoMovieEngineMotionChainAlong,
+  type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,

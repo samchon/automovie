@@ -5,14 +5,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareJumpGroundPosture } from "./jumpGroundPosture";
-import { prepareJumpJoints } from "./jumpJoints";
+import {
+  prepareJumpJoints,
+  JUMP_JOINTS_TAKEOFF,
+  JUMP_JOINTS_LANDING,
+} from "./jumpJoints";
 import { prepareJumpPushEnd } from "./jumpPushEnd";
-import { prepareJumpState } from "./jumpState";
+import { prepareJumpState, type IJumpStateState } from "./jumpState";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { JUMP_JOINTS_TAKEOFF } from "./jumpJoints";
-import type { IJumpStateState } from "./jumpState";
-import { JUMP_JOINTS_LANDING } from "./jumpJoints";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import type { IJumpPushProps } from "./jumpPush";
 

@@ -3,14 +3,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanWalkFoot,
 } from "@automovie/interface";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { prepareWalkReachGround } from "./walkReachGround";
-import { prepareWalkReachPelvis } from "./walkReach";
+import { prepareWalkReachPelvis, type IWalkReachPelvis } from "./walkReach";
 import { walkRootDistalShare } from "./walkRoot";
-import type { IWalkReachPelvis } from "./walkReach";
 import { WALK_LEG_ROCKER } from "./walkLeg";
-import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import type { IWalkStepsPlanResult } from "./walkSteps";
 

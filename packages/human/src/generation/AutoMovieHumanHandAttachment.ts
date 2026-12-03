@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineIllinois,
   AutoMovieEngineViewSection,
+  AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -12,7 +13,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieHumanHandParentRead } from "./AutoMovieHumanHandParentRead";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * Parent-owned hand attachments, before either side is lofted.

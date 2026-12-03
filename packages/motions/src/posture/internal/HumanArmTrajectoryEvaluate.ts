@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -29,7 +32,6 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
 import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
 import { prepareNameArmTrajectoryPair } from "./nameArmTrajectoryPair";
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";

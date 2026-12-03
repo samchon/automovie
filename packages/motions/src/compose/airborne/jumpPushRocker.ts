@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
@@ -13,16 +14,16 @@ import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
-import { prepareJumpPushStanding } from "./jumpPush";
+import { prepareWalkLegHeelRise, WALK_LEG_ROCKER } from "../locomotion/walkLeg";
+import {
+  prepareJumpPushStanding,
+  JUMP_PUSH_HEEL,
+  type IJumpPushPhase,
+  type IJumpPushPush,
+} from "./jumpPush";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { JUMP_PUSH_HEEL } from "./jumpPush";
-import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
-import type { IJumpPushPhase } from "./jumpPush";
-import type { IJumpPushPush } from "./jumpPush";
-import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*
  * A jump push's take-off foot rocker (`jumpPush`): a foot entered on its heel

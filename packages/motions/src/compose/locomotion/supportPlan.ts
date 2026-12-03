@@ -14,9 +14,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMoviePose,
+  IAutoMovieSwivelSeed,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import {
+  prepareHumanArmSwing,
+  prepareSwingHumanArmTrajectory,
+} from "../../posture/internal/HumanArmSwing";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
@@ -24,21 +29,22 @@ import { supportBalance } from "./supportBalance";
 import { prepareSupportHeldSocket } from "./supportHeldSocket";
 import { prepareSupportLimbSeed } from "./supportLimbSeed";
 import { supportWindows } from "./supportWindows";
-import { supportTrajectoryCarried } from "./supportTrajectory";
-import { supportTrajectoryBearings } from "./supportTrajectory";
-import { prepareSupportTrajectoryApply } from "./supportTrajectory";
+import {
+  supportTrajectoryCarried,
+  supportTrajectoryBearings,
+  prepareSupportTrajectoryApply,
+  type ISupportTrajectoryTrajectory,
+  type ISupportTrajectoryLeg,
+  type SupportTrajectoryWrite,
+  type ISupportTrajectoryBearings,
+} from "./supportTrajectory";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
-import { prepareSwingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
-import type { ISupportContactPlaced } from "./supportContact";
-import type { SupportContactPlace } from "./supportContact";
-import type { ISupportTrajectoryTrajectory } from "./supportTrajectory";
-import type { ISupportTrajectoryLeg } from "./supportTrajectory";
-import type { SupportTrajectoryWrite } from "./supportTrajectory";
-import type { ISupportTrajectoryBearings } from "./supportTrajectory";
+import type {
+  ISupportContactPlaced,
+  SupportContactPlace,
+} from "./supportContact";
 import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
-import type { IAutoMovieSwivelSeed } from "@automovie/interface";
 import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
-import type { IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
 import type { ISupportInterval } from "./ISupportInterval";
 import type { SupportHelperFollow, SupportHelperRead } from "./SupportHelperFollow";
 

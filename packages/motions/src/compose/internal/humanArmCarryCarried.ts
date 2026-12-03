@@ -21,8 +21,8 @@ import { prepareHumanArmFollowFollower } from "./AutoMovieMotionHumanArmFollow";
 import {
   humanArmPlannedPlanned,
   humanArmPlannedTogether,
+  type IHumanArmPlannedDecision,
 } from "./AutoMovieMotionHumanArmPlanned";
-import type { IHumanArmPlannedDecision } from "./AutoMovieMotionHumanArmPlanned";
 import { prepareHumanArmPlayedWritten } from "./humanArmPlayedWritten";
 import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
 import { prepareHumanArmCarrySpan } from "./motionHumanArmCarrySpan";

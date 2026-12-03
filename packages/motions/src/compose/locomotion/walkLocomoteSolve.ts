@@ -11,11 +11,20 @@ import type {
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { walkSwing } from "./walkSwing";
-import { walkReachPrepareSwing } from "./walkReach";
-import { prepareWalkReachSwingPrepareFlexion } from "./prepareWalkReachSwing";
-import { walkLocomoteGroundScheduled } from "./walkLocomoteGround";
-import type { IWalkLocomoteGroundContext } from "./walkLocomoteGround";
-import type { IWalkLocomoteGroundGround } from "./walkLocomoteGround";
+import {
+  walkReachPrepareSwing,
+  WALK_REACH_FADE,
+  type IWalkReachGround,
+} from "./walkReach";
+import {
+  prepareWalkReachSwingPrepareFlexion,
+  type IPrepareWalkReachSwingReached,
+} from "./prepareWalkReachSwing";
+import {
+  walkLocomoteGroundScheduled,
+  type IWalkLocomoteGroundContext,
+  type IWalkLocomoteGroundGround,
+} from "./walkLocomoteGround";
 import type {
   IWalkLocomoteSwingPlaces,
   IWalkLocomoteSwingsSwing,
@@ -23,12 +32,8 @@ import type {
 import type { IWalkStepFootFlight, IWalkStepFootScheduled } from "./walkStepFoot";
 import type { IWalkStepsPlanResult } from "./walkSteps";
 import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./walkLocomoteLowering";
-import { WALK_REACH_FADE } from "./walkReach";
-import type { IWalkPostureSettled } from "./walkPosture";
-import type { IWalkReachGround } from "./walkReach";
-import type { IWalkPostureReached } from "./walkPosture";
+import type { IWalkPostureSettled, IWalkPostureReached } from "./walkPosture";
 import type { IWalkReachStance } from "./walkReachStance";
-import type { IPrepareWalkReachSwingReached } from "./prepareWalkReachSwing";
 
 /*
  * A stepping gait's legs at a second: the pelvis settled against the stances

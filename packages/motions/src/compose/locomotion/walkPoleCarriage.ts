@@ -21,16 +21,18 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareResolveHumanTrunk } from "../internal/resolveHumanTrunk";
 import { prepareHumanGripFingers } from "../internal/humanGripFingers";
-import { walkPoleFrame } from "./walkPoleFrame";
-import { walkPoleFramePlant } from "./walkPoleFrame";
-import { walkPoleFrameNeutral } from "./walkPoleFrame";
-import { preparePlaceWalkPoleFrame } from "./walkPoleFrame";
-import { walkPoleFrameWrite } from "./walkPoleFrame";
-import type { IWalkPoleFramePole } from "./walkPoleFrame";
-import type { IWalkPoleFramePlant } from "./walkPoleFrame";
-import type { IWalkPoleFrameHand } from "./walkPoleFrame";
+import {
+  walkPoleFrame,
+  walkPoleFramePlant,
+  walkPoleFrameNeutral,
+  preparePlaceWalkPoleFrame,
+  walkPoleFrameWrite,
+  type IWalkPoleFramePole,
+  type IWalkPoleFramePlant,
+  type IWalkPoleFrameHand,
+  type IWalkPoleFrameGoal,
+} from "./walkPoleFrame";
 import { WALK_FOOT_CLEARANCE } from "./walkFoot";
-import type { IWalkPoleFrameGoal } from "./walkPoleFrame";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*

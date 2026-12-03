@@ -27,8 +27,10 @@ import { crutchHeldLeg, prepareCrutchHeldLeg } from "./crutchHeldLeg";
 import { crutchStairsFlight } from "./crutchStairsFlight";
 import { prepareReadCrutchToePositions } from "./readCrutchToePositions";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareSupportContactPoints } from "../../compose/locomotion/supportContact";
-import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
+import {
+  prepareSupportContactPoints,
+  prepareSupportContactOnFloors,
+} from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
 import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";

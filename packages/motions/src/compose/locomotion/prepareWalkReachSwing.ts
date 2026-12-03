@@ -17,12 +17,10 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareWalkLegBehind } from "./walkLeg";
-import { prepareWalkLegAnkleRange } from "./walkLeg";
+import { prepareWalkLegBehind, prepareWalkLegAnkleRange } from "./walkLeg";
 import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanArticulatedFootHeight";
 import type { IWalkReachGround } from "./walkReach";
-import { WALK_FOOT_CLEARANCE } from "./walkFoot";
-import type { IWalkFootEnd } from "./walkFoot";
+import { WALK_FOOT_CLEARANCE, type IWalkFootEnd } from "./walkFoot";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";

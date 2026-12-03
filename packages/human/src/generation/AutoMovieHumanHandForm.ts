@@ -12,9 +12,11 @@ import { AutoMovieHumanHandDigitLaw } from "./AutoMovieHumanHandDigitLaw";
 import { AutoMovieHumanHandStar } from "./AutoMovieHumanHandStar";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanHandWeb } from "./AutoMovieHumanHandWeb";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineEnvelope,
+} from "@automovie/engine";
 /**
  * The hand as one form in its own axes, shared by every person and mapped to
  * each by `AutoMovieHumanHandMap`: the heel and palm skin, the thenar joined

@@ -10,8 +10,7 @@ import type {
 } from "@automovie/interface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareJumpFlightSolve } from "./jumpFlight";
-import type { IJumpFlightFlight } from "./jumpFlight";
+import { prepareJumpFlightSolve, type IJumpFlightFlight } from "./jumpFlight";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpEndpointsEnds } from "./jumpEndpoints";
 import type { IJumpStateState } from "./jumpState";

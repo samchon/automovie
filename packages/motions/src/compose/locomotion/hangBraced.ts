@@ -18,6 +18,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
+  IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -32,7 +33,6 @@ import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
 /*
  * A body braced on a rigid frame by both hands and both feet (a fixed ladder,

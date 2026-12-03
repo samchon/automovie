@@ -15,8 +15,10 @@ import { AutoMovieHumanHandFingers } from "./AutoMovieHumanHandFingers";
 import { AutoMovieHumanHandJoints } from "./AutoMovieHumanHandJoints";
 import { AutoMovieHumanHandMap } from "./AutoMovieHumanHandMap";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 /**
  * The hand's three scales and the wrist's circle, each solved at its measure's
  * site (ANSUR II and ISO 7250-1 definitions): along the hand so the middle

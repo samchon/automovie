@@ -23,18 +23,22 @@ import { CrawlData } from "../../floor/internal/CrawlData";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { prepareSupportTrajectoryFootHeading } from "./supportTrajectory";
-import { prepareSupportTrajectorySwings } from "./supportTrajectory";
-import { prepareSupportTrajectoryHeel } from "./supportTrajectory";
-import { prepareSupportContactPoints } from "./supportContact";
-import { prepareSupportContactSwing } from "./supportContact";
-import type { ISupportTrajectoryCrossing } from "./supportTrajectory";
+import {
+  prepareSupportTrajectoryFootHeading,
+  prepareSupportTrajectorySwings,
+  prepareSupportTrajectoryHeel,
+  type ISupportTrajectoryCrossing,
+  type ISupportTrajectoryTrajectory,
+} from "./supportTrajectory";
+import {
+  prepareSupportContactPoints,
+  prepareSupportContactSwing,
+  type ISupportContactPlaced,
+  type ISupportContactPoint,
+  type SupportContactForm,
+  type SupportContactPlace,
+} from "./supportContact";
 import type { ISupportPlanKey } from "./supportPlan";
-import type { ISupportTrajectoryTrajectory } from "./supportTrajectory";
-import type { ISupportContactPlaced } from "./supportContact";
-import type { ISupportContactPoint } from "./supportContact";
-import type { SupportContactForm } from "./supportContact";
-import type { SupportContactPlace } from "./supportContact";
 import type { SupportFloorLaid } from "./prepareSupportFloor";
 import type { SupportKeySolve } from "./supportKey";
 

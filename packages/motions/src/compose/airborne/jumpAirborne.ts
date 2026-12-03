@@ -19,8 +19,7 @@ import type {
 import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegAnkleRange } from "../locomotion/walkLeg";
-import type { IJumpStateLeg } from "./jumpState";
-import type { IJumpStateState } from "./jumpState";
+import type { IJumpStateLeg, IJumpStateState } from "./jumpState";
 import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
 import { prepareHumanFrameLerp } from "../../posture/internal/humanFramePrepareLerp";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";

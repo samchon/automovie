@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -29,38 +30,44 @@ import { humanBaseStill } from "../internal/humanBaseStill";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
 import { motionClock } from "../internal/motionClock";
-import { prepareClimbStairsCarry } from "./climbStairsCarry";
-import { prepareClimbStairsFeet } from "./climbStairsFeet";
-import type { IClimbStairsFeetFoot } from "./climbStairsFeet";
+import {
+  prepareClimbStairsCarry,
+  climbStairsCarryBoarded,
+} from "./climbStairsCarry";
+import {
+  prepareClimbStairsFeet,
+  type IClimbStairsFeetFoot,
+} from "./climbStairsFeet";
 import { prepareClimbStairsPelvis } from "./climbStairsPelvis";
 import { climbStairsPlants } from "./climbStairsPlants";
 import { prepareClimbStairsProfile } from "./climbStairsProfile";
 import { prepareClimbStairsRail } from "./climbStairsRail";
 import { prepareClimbStairsRocker } from "./climbStairsRocker";
 import { prepareClimbStairsSwing } from "./climbStairsSwing";
-import { prepareClimbStairsToes } from "./climbStairsToes";
+import {
+  prepareClimbStairsToes,
+  preparePlaceClimbStairsToes,
+  type IClimbStairsToesFrame,
+} from "./climbStairsToes";
 import { prepareClimbStairsWeight } from "./climbStairsWeight";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { climbStairsPrintsSchedule } from "./climbStairsPrints";
-import { standFootprints } from "../locomotion/stand";
+import {
+  climbStairsPrintsSchedule,
+  prepareClimbStairsPrints,
+  type IClimbStairsPrintsEntry,
+  type IClimbStairsPrintsMove,
+  type IClimbStairsPrintsPrints,
+  type IClimbStairsPrintsStep,
+} from "./climbStairsPrints";
+import { standFootprints, type IStandFootprints } from "../locomotion/stand";
 import { prepareClimbStairsFlightFlight } from "./climbStairsFlight";
-import { prepareClimbStairsPrints } from "./climbStairsPrints";
-import { preparePlaceClimbStairsToes } from "./climbStairsToes";
-import { climbStairsCarryBoarded } from "./climbStairsCarry";
 import { prepareHumanTrunkPoseIncline } from "../internal/humanTrunkPoseIncline";
 import { prepareHumanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
 import { prepareStandRoot } from "../locomotion/standRoot";
-import type { IClimbStairsPrintsEntry } from "./climbStairsPrints";
-import type { IClimbStairsPrintsMove } from "./climbStairsPrints";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/walkRoot";
-import type { IStandFootprints } from "../locomotion/stand";
-import type { IClimbStairsPrintsPrints } from "./climbStairsPrints";
 import { CLIMB_STAIRS_BOUNDS_EDGE_MARGIN } from "./climbStairsBounds";
-import type { IClimbStairsPrintsStep } from "./climbStairsPrints";
-import type { IClimbStairsToesFrame } from "./climbStairsToes";
 import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 import { WALK_LEAN } from "../locomotion/WALK_LEAN";
 
 /*

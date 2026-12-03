@@ -28,8 +28,10 @@ import type { IHumanArmReachJointsRanges } from "./IHumanArmReachJointsRanges";
 import { prepareReadHumanLimbFreeAngles } from "../../posture/internal/readHumanLimbFreeAngles";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
-import type { IHumanArmReachRequest } from "./IHumanArmReachRequest";
-import type { IHumanArmReachRequestFixed } from "./IHumanArmReachRequest";
+import type {
+  IHumanArmReachRequest,
+  IHumanArmReachRequestFixed,
+} from "./IHumanArmReachRequest";
 import type { IHumanArmReachResult } from "./IHumanArmReachResult";
 
 /*

@@ -31,10 +31,10 @@ import { seatLadderAccessGrips } from "./seatLadderAccessGrips";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
-import { supportContactPlacements } from "../../compose/locomotion/supportContact";
-import type {
-  ISupportContactPlaced,
-  ISupportContactStance,
+import {
+  supportContactPlacements,
+  type ISupportContactPlaced,
+  type ISupportContactStance,
 } from "../../compose/locomotion/supportContact";
 import type { ISupportTrajectoryStaged } from "../../compose/locomotion/supportTrajectory";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";

@@ -15,8 +15,10 @@ import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { kneelKeys } from "./kneelKeys";
-import type { kneelLiftedFoot } from "./kneelLiftedFoot";
-import { prepareKneelLiftedFoot } from "./kneelLiftedFoot";
+import {
+  type kneelLiftedFoot,
+  prepareKneelLiftedFoot,
+} from "./kneelLiftedFoot";
 import type { kneelPhaseTable } from "./kneelPhaseTable";
 import type { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelFoot } from "./prepareKneelFoot";

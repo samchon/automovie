@@ -1,5 +1,7 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieMotionHumanJacobian,
+} from "@automovie/interface";
 import { prepareHumanFitBalanceVelocities } from "./humanFitBalanceVelocities";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import { prepareHumanFitBalanceAt } from "./humanFitBalanceAt";

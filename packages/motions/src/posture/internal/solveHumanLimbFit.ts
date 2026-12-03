@@ -11,7 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmMirror } from "./HumanArmMirror";
-import { HumanLimbFitFrame } from "./HumanLimbFitFrame";
+import {
+  HumanLimbFitFrame,
+  frameHumanLimbPose,
+  frameHumanLimbGoal,
+  frameHumanLimbPoint,
+} from "./HumanLimbFitFrame";
 import { mirrorHumanJoint } from "./mirrorHumanJoint";
 import { mirrorHumanLimb } from "./mirrorHumanLimb";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
@@ -26,9 +31,6 @@ import {
 import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
 import { prepareSolveHumanLimbChain } from "./solveHumanLimbChain";
 import type { IHumanLimbView } from "./IHumanLimbView";
-import { frameHumanLimbPose } from "./HumanLimbFitFrame";
-import { frameHumanLimbGoal } from "./HumanLimbFitFrame";
-import { frameHumanLimbPoint } from "./HumanLimbFitFrame";
 
 /*
  * Solve one limb fit directly, every time, with no memory of earlier fits.

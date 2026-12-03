@@ -8,8 +8,10 @@ import type {
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
-import { prepareFloorEntryDown } from "../../compose/floor/floorEntry";
-import type { IFloorEntryStart } from "../../compose/floor/floorEntry";
+import {
+  prepareFloorEntryDown,
+  type IFloorEntryStart,
+} from "../../compose/floor/floorEntry";
 
 /*
  * The crawl's one primitive over every channel: the way down (`crawlDown`)

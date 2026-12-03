@@ -18,13 +18,17 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
-import { prepareCrabWalkClock } from "./crabWalkClock";
-import { prepareCrabWalkBoundsHeight } from "./crabWalkBounds";
-import { crabWalkBoundsArch } from "./crabWalkBounds";
-import { prepareCrabWalkClockStep } from "./crabWalkClock";
-import { crabWalkClockContacts } from "./crabWalkClock";
+import {
+  prepareCrabWalkClock,
+  prepareCrabWalkClockStep,
+  crabWalkClockContacts,
+  type ICrabWalkClockClock,
+} from "./crabWalkClock";
+import {
+  prepareCrabWalkBoundsHeight,
+  crabWalkBoundsArch,
+} from "./crabWalkBounds";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import type { ICrabWalkClockClock } from "./crabWalkClock";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*

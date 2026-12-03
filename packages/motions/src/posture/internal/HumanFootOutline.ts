@@ -4,6 +4,7 @@ import {
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -14,7 +15,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 
 /*
  * A foot's outline on its sole: the corners of the outline of the foot's

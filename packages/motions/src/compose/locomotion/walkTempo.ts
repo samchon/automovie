@@ -5,8 +5,10 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-import type { IWalkStationPlan } from "./walkStation";
-import type { WalkStationHorizontalPoint } from "./walkStation";
+import type {
+  IWalkStationPlan,
+  WalkStationHorizontalPoint,
+} from "./walkStation";
 
 /*
  * A stepping plan with its steps taken a little unevenly in time, as a person's

@@ -6,8 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import type { ISupportContactPlaced } from "./supportContact";
-import { supportContactWindow } from "./supportContact";
+import {
+  type ISupportContactPlaced,
+  supportContactWindow,
+} from "./supportContact";
 
 /*
  * Windows on the target's actual support frame.

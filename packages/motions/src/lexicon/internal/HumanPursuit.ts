@@ -23,10 +23,12 @@ import { HUMAN_GAIT_ESCORT } from "../../compose/locomotion/HUMAN_GAIT_ESCORT";
 import { HUMAN_GAIT_FOLLOW } from "../../compose/locomotion/HUMAN_GAIT_FOLLOW";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planRun } from "../../compose/locomotion/run";
-import { RUN_NAME } from "../../compose/locomotion/run";
-import { RUN_INTERRUPTS } from "../../compose/locomotion/run";
-import { RUN_YIELDS } from "../../compose/locomotion/run";
+import {
+  planRun,
+  RUN_NAME,
+  RUN_INTERRUPTS,
+  RUN_YIELDS,
+} from "../../compose/locomotion/run";
 
 /*
  * Travel relative to another person, each a row of `approach`: the composition

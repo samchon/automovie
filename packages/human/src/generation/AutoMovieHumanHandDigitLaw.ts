@@ -1,4 +1,8 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import {
+  AutoMovieEngineNaturalSpline,
+  AutoMovieEngineVector3,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -8,8 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * A digit's law in the hand form's axes: the centre line through its anchors,

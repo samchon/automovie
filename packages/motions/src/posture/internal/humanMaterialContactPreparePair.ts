@@ -16,8 +16,8 @@ import {
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 
 /*
  * Bind two body exteriors. Read the nearest actual solids from their

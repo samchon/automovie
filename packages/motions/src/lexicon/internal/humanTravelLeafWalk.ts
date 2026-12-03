@@ -30,9 +30,11 @@ import { prepareWalkPaced } from "../../compose/locomotion/walkPaced";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
-import type { IWalkStationPlan } from "../../compose/locomotion/walkStation";
-import type { WalkStationHorizontalRoot } from "../../compose/locomotion/walkStation";
-import type { WalkStationHorizontalPoint } from "../../compose/locomotion/walkStation";
+import type {
+  IWalkStationPlan,
+  WalkStationHorizontalRoot,
+  WalkStationHorizontalPoint,
+} from "../../compose/locomotion/walkStation";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*

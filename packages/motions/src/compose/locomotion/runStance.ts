@@ -6,14 +6,13 @@ import {
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareWalkLegHeelRise } from "./walkLeg";
+import { prepareWalkLegHeelRise, WALK_LEG_ROCKER } from "./walkLeg";
 import { WALK_FOOT_STANCE_STRIKE } from "./walkFootStance";
-import { WALK_LEG_ROCKER } from "./walkLeg";
 import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
-import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*
  * The stance of a gait with a flight, as the spring-mass model of running has

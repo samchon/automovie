@@ -1,14 +1,15 @@
-import {
-  type IAutoMovieModel,
-  type IAutoMovieTrackPath,
-  type IAutoMovieEnvironmentModule,
-  type IAutoMovieTrackedRide,
+import { AutoMovieEngineMath } from "@automovie/engine";
+import type {
+  IAutoMovieEnvironmentModule,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieTrackPath,
+  IAutoMovieTrackedRide,
 } from "@automovie/interface";
+
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { createTrackedPath } from "./rides/internal/createTrackedPath";
 import { createTrackedRide } from "./rides/internal/createTrackedRide";
-import type { IAutoMovieModelPart } from "@automovie/interface";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieEngineMath } from "@automovie/engine";
 
 /** Public operations for Auto Movie Environment Ride. */
 export namespace AutoMovieArchetypeEnvironmentRide {

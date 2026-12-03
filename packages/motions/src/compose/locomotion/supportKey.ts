@@ -25,15 +25,17 @@ import {
   type ISupportKeyHeelsPlaced,
   prepareSupportKeyHeels,
 } from "./supportKeyHeels";
-import { prepareSupportContactPoints } from "./supportContact";
+import {
+  prepareSupportContactPoints,
+  type ISupportContactForm,
+  type ISupportContactPlaced,
+  type SupportContactForm,
+  type SupportContactPlace,
+} from "./supportContact";
 import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
 import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
-import type { ISupportContactForm } from "./supportContact";
-import type { ISupportContactPlaced } from "./supportContact";
-import type { SupportContactForm } from "./supportContact";
-import type { SupportContactPlace } from "./supportContact";
 import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 import { prepareHumanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";

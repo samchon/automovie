@@ -36,10 +36,14 @@ import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRES
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
 import { prepareHumanGaitSneaking } from "./HumanGaitSneaking";
 import { prepareHumanGaitStyled } from "./HumanGaitStyled";
-import { walkCadenceBeats } from "../../compose/locomotion/walkCadence";
-import { walkCadencePeriod } from "../../compose/locomotion/walkCadence";
-import { walkStationResolve } from "../../compose/locomotion/walkStation";
-import { walkStationRests } from "../../compose/locomotion/walkStation";
+import {
+  walkCadenceBeats,
+  walkCadencePeriod,
+} from "../../compose/locomotion/walkCadence";
+import {
+  walkStationResolve,
+  walkStationRests,
+} from "../../compose/locomotion/walkStation";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 

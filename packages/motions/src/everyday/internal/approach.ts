@@ -6,14 +6,16 @@ import type {
   IAutoMovieMotionHumanApproach,
 } from "@automovie/interface";
 
-import { planWalkApproach } from "../../compose/locomotion/walkApproach";
+import {
+  planWalkApproach,
+  WALK_APPROACH_CLEARANCE,
+  WALK_APPROACH_HORIZON,
+  WALK_APPROACH_REST_STEP,
+  WALK_APPROACH_REST_MOVE,
+  WALK_APPROACH_REST_TURN,
+  WALK_APPROACH_LAG,
+} from "../../compose/locomotion/walkApproach";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
-import { WALK_APPROACH_CLEARANCE } from "../../compose/locomotion/walkApproach";
-import { WALK_APPROACH_HORIZON } from "../../compose/locomotion/walkApproach";
-import { WALK_APPROACH_REST_STEP } from "../../compose/locomotion/walkApproach";
-import { WALK_APPROACH_REST_MOVE } from "../../compose/locomotion/walkApproach";
-import { WALK_APPROACH_REST_TURN } from "../../compose/locomotion/walkApproach";
-import { WALK_APPROACH_LAG } from "../../compose/locomotion/walkApproach";
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 
 /*

@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineEnvelope,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEventJoinRing,
@@ -6,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanEventJoinVector } from "./AutoMovieHumanEventJoinVector";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The parent's ring at an event as the event join reads it: sampled densely by

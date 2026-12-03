@@ -16,29 +16,38 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { WalkPace } from "./WalkPace";
 import { WalkPath } from "./WalkPath";
 import { WalkTurn } from "./WalkTurn";
-import { walkStepsFootprints } from "./walkStepsFootprints";
-import { walkStepsPelvis } from "./walkStepsPelvis";
+import {
+  walkStepsFootprints,
+  type IWalkStepsFootprintsFootprints,
+} from "./walkStepsFootprints";
+import {
+  walkStepsPelvis,
+  type IWalkStepsPelvisPelvis,
+} from "./walkStepsPelvis";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { walkStrideAirborne } from "./walkStride";
-import { walkStrideFlight } from "./walkStride";
-import { walkStridePace } from "./walkStride";
-import { prepareWalkHeadingUncrossed } from "./walkHeading";
-import { prepareWalkHeadingOpening } from "./walkHeading";
-import { prepareWalkHeadingClosing } from "./walkHeading";
-import { walkFootStanceLanding } from "./walkFootStance";
-import { preparePlanRunStance } from "./runStance";
-import { prepareWalkHeadingCapped } from "./walkHeading";
-import { prepareWalkHeadingAbout } from "./walkHeading";
+import {
+  walkStrideAirborne,
+  walkStrideFlight,
+  walkStridePace,
+  type IWalkStrideFlight,
+} from "./walkStride";
+import {
+  prepareWalkHeadingUncrossed,
+  prepareWalkHeadingOpening,
+  prepareWalkHeadingClosing,
+  prepareWalkHeadingCapped,
+  prepareWalkHeadingAbout,
+  WALK_HEADING_CLOSING,
+} from "./walkHeading";
+import {
+  walkFootStanceLanding,
+  WALK_FOOT_STANCE_HEEL_SHARE,
+} from "./walkFootStance";
+import { preparePlanRunStance, type IRunStanceStance } from "./runStance";
 import { walkStepFootWindows } from "./walkStepFoot";
-import type { IWalkStrideFlight } from "./walkStride";
 import { WALK_REACH_TWIST } from "./walkReach";
-import { WALK_HEADING_CLOSING } from "./walkHeading";
 import { WALK_ROOT_LOADING } from "./walkRoot";
-import { WALK_FOOT_STANCE_HEEL_SHARE } from "./walkFootStance";
-import type { IRunStanceStance } from "./runStance";
-import type { IWalkStepsFootprintsFootprints } from "./walkStepsFootprints";
-import type { IWalkStepsPelvisPelvis } from "./walkStepsPelvis";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

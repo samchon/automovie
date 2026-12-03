@@ -14,6 +14,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -22,7 +23,6 @@ import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanP
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*
  * Keep the horizontal heel datum of a foot already on an unnamed floor

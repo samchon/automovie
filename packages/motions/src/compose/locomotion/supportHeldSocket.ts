@@ -6,12 +6,14 @@ import type {
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import type { ISupportContactPlaced } from "./supportContact";
+import type {
+  ISupportContactPlaced,
+  SupportContactForm,
+} from "./supportContact";
 import type { ISupportPlanKey } from "./supportPlan";
 import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import type { SupportContactForm } from "./supportContact";
 
 /*
  * The sole socket each floor foot holds through its window: its ball, the point

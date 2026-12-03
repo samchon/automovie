@@ -6,13 +6,13 @@ import type {
   IAutoMovieMotionHumanClimbStairsFlight,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
 
 import { prepareHumanLegPlacement } from "../internal/prepareHumanLegPlacement";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
 /*
  * The footprints of a stair climb: each foot's settled flat sole on its tread

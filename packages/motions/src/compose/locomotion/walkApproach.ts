@@ -13,8 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
-import { humanGap } from "../../authoring/internal/humanGap";
-import { prepareHumanStandoff } from "../../authoring/internal/humanGap";
+import {
+  humanGap,
+  prepareHumanStandoff,
+} from "../../authoring/internal/humanGap";
 import { prepareHumanTrunkRegion } from "../internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareApproachAbeam } from "./approachAbeam";

@@ -11,19 +11,25 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { prepareWalkReachGround } from "./walkReachGround";
 import { prepareWalkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
-import { planWalkDescent } from "./walkDescent";
-import { prepareWalkLocomoteLowering } from "./walkLocomoteLowering";
-import { prepareWalkLocomoteLoweringPlaced } from "./walkLocomoteLowering";
-import { prepareWalkReachPelvis } from "./walkReach";
+import {
+  planWalkDescent,
+  prepareWalkDescentClaim,
+  WALK_DESCENT_START,
+} from "./walkDescent";
+import {
+  prepareWalkLocomoteLowering,
+  prepareWalkLocomoteLoweringPlaced,
+} from "./walkLocomoteLowering";
+import {
+  prepareWalkReachPelvis,
+  walkReachWeight,
+  type IWalkReachGround,
+  type IWalkReachPelvis,
+  WALK_REACH_CLAIM,
+} from "./walkReach";
 import { prepareRunStanceAirborne } from "./runStance";
-import { walkReachWeight } from "./walkReach";
-import { prepareWalkDescentClaim } from "./walkDescent";
-import type { IWalkReachGround } from "./walkReach";
 import type { IWalkReachStance } from "./walkReachStance";
 import type { IWalkFootEnd } from "./walkFoot";
-import type { IWalkReachPelvis } from "./walkReach";
-import { WALK_DESCENT_START } from "./walkDescent";
-import { WALK_REACH_CLAIM } from "./walkReach";
 import { WALK_LEG_ROCKER } from "./walkLeg";
 import type {
   IWalkLocomoteSwingPlaces,

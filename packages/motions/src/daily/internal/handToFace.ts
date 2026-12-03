@@ -60,8 +60,10 @@ import { handToFacePhone } from "./handToFacePhone";
 import { prepareHandToFaceRegion } from "./handToFaceRegion";
 import { handToFaceRows } from "./handToFaceRows";
 import { handToFaceSheet } from "./handToFaceSheet";
-import { prepareHandToFaceVessel } from "./handToFaceVessel";
-import type { handToFaceVessel } from "./handToFaceVessel";
+import {
+  prepareHandToFaceVessel,
+  type handToFaceVessel,
+} from "./handToFaceVessel";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";

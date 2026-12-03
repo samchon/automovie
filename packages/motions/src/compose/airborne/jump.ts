@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { jumpCapture } from "./jumpCapture";
-import { prepareJumpEndpoints } from "./jumpEndpoints";
-import { prepareJumpLanding } from "./jumpLanding";
+import { jumpCapture, type IJumpCaptureCapture } from "./jumpCapture";
+import { prepareJumpEndpoints, type IJumpEndpointsEnds } from "./jumpEndpoints";
+import { prepareJumpLanding, type IJumpLandingLanding } from "./jumpLanding";
 import { jumpLandingHeading } from "./jumpLandingHeading";
 import { jumpPhases } from "./jumpPhases";
 import { prepareJumpTakeoff } from "./jumpTakeoff";
@@ -24,11 +24,8 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { jumpPathUnwrap } from "./jumpPath";
 import { prepareJumpAirborneKnee } from "./jumpAirborne";
-import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpPushProps } from "./jumpPush";
-import type { IJumpEndpointsEnds } from "./jumpEndpoints";
 import type { IJumpStateState } from "./jumpState";
-import type { IJumpCaptureCapture } from "./jumpCapture";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";

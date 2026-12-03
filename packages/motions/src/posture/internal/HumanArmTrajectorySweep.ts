@@ -22,14 +22,16 @@ import {
 } from "./HumanArmTrajectoryBoxes";
 import { prepareHumanArmTrajectoryDeepestStep } from "./HumanArmTrajectoryDeepestStep";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import { prepareHumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
+import {
+  prepareHumanArmTrajectoryLinks,
+  prepareHumanArmLinkShapes,
+  castHumanArmLink,
+} from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { prepareHumanArmSweepBound } from "./prepareHumanArmSweepBound";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
 import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
-import { prepareHumanArmLinkShapes } from "./HumanArmTrajectoryLinks";
-import { castHumanArmLink } from "./HumanArmTrajectoryLinks";
 import { prepareHumanLinkCertificateCertify } from "./humanLinkCertificateCertify";
 
 /*

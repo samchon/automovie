@@ -12,14 +12,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareJumpAirborneTurning } from "./jumpAirborneTurning";
-import type { IJumpAirborneTurningReaders } from "./jumpAirborneTurning";
-import { prepareJumpFlight } from "./prepareJumpFlight";
+import {
+  prepareJumpAirborneTurning,
+  type IJumpAirborneTurningReaders,
+  type IJumpAirborneTurningTurning,
+} from "./jumpAirborneTurning";
+import {
+  prepareJumpFlight,
+  type IPrepareJumpFlightReader,
+} from "./prepareJumpFlight";
 import type { IJumpAirborneShape } from "./jumpAirborne";
-import type { IJumpAirborneTurningTurning } from "./jumpAirborneTurning";
 import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
 import { humanPosturePreparationArticulated } from "../../posture/internal/humanPosturePreparationArticulated";
-import type { IPrepareJumpFlightReader } from "./prepareJumpFlight";
 
 /*
  * Construct the actual jump phase dispatcher and its free-flight reader. The

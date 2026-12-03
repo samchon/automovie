@@ -12,8 +12,10 @@ import type {
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanHandDigitBones } from "./AutoMovieHumanHandDigitBones";
 import { AutoMovieHumanHandJoints } from "./AutoMovieHumanHandJoints";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 
 /**
  * A finger on its bones, from its knuckle to its tip.

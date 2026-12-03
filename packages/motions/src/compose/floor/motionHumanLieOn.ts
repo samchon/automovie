@@ -29,9 +29,11 @@ import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHum
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareLieOnSurfaceFits } from "./lieOnSurfaceFits";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
-import { prepareLieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
+import {
+  prepareLieOnSurfaceSeatKey,
+  type ILieOnSurfaceSeatKey,
+} from "./lieOnSurfaceSeat";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import type { ILieOnSurfaceSeatKey } from "./lieOnSurfaceSeat";
 import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";

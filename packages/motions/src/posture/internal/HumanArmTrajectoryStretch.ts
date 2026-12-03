@@ -17,8 +17,10 @@ import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
 import { prepareReadHumanArmPaceSlower } from "./readHumanArmPaceSlower";
 import { prepareHumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import {
+  prepareHumanArmTrajectoryContext,
+  windowHumanArmTrajectoryContext,
+} from "./HumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 

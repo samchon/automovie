@@ -17,10 +17,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { planHangBraced } from "../locomotion/hangBraced";
-import type {
-  IHangBracedHold,
-  IHangBracedStance,
+import {
+  planHangBraced,
+  type IHangBracedHold,
+  type IHangBracedStance,
 } from "../locomotion/hangBraced";
 import { planSupport } from "../locomotion/support";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

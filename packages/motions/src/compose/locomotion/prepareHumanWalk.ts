@@ -1,5 +1,5 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import {
+  type AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,

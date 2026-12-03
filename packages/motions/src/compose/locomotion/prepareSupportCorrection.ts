@@ -18,6 +18,8 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieHullEdge,
 } from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
@@ -31,8 +33,6 @@ import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatch
 import { prepareHumanSupportPatchPoint } from "../../posture/internal/humanSupportPatchPoint";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
-import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
-import type { IAutoMovieHullEdge } from "@automovie/interface";
 
 /*
  * Fit the requested mass displacement while preserving a support key's active

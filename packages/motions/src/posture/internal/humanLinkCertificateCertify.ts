@@ -1,5 +1,7 @@
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  type AutoMovieEnginePhysicsGjkTypes,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 
 /*
  * A lower bound on the signed distance from every probe of a segment to a

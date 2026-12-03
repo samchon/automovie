@@ -11,7 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareRangeSteppingFoot } from "../../compose/locomotion/rangeSteppingFoot";
+import {
+  prepareRangeSteppingFoot,
+  prepareRangeSteppingFootPitch,
+} from "../../compose/locomotion/rangeSteppingFoot";
 import { prepareHumanHandFingers } from "../../compose/internal/humanHandFingers";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 
@@ -19,7 +22,6 @@ import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHum
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
-import { prepareRangeSteppingFootPitch } from "../../compose/locomotion/rangeSteppingFoot";
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";

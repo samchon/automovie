@@ -24,10 +24,12 @@ import { AutoMovieHumanArmGirth } from "./AutoMovieHumanArmGirth";
 import { AutoMovieHumanArmGuides } from "./AutoMovieHumanArmGuides";
 import { AutoMovieHumanArmPieces } from "./AutoMovieHumanArmPieces";
 import { AutoMovieHumanArmTube } from "./AutoMovieHumanArmTube";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+  AutoMovieEngineEnvelope,
+} from "@automovie/engine";
 import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The arm's law of one side: its bones, walk and tube from the arm's pieces,

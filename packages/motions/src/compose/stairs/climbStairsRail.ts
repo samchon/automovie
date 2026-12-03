@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanArmAngles,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
@@ -27,14 +28,15 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
-import { prepareClimbStairsRailLine } from "./climbStairsRailLine";
+import {
+  prepareClimbStairsRailLine,
+  type IClimbStairsRailLineLine,
+} from "./climbStairsRailLine";
 import type { HumanArmJointTrajectoryReader } from "../internal/HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryCarrier } from "../internal/IHumanArmJointTrajectoryCarrier";
 import type { IHumanArmJointTrajectoryInput } from "../internal/IHumanArmJointTrajectoryInput";
 import { prepareHumanArmJointTrajectoryCarrier } from "../internal/humanArmJointTrajectoryCarrier";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
-import type { IClimbStairsRailLineLine } from "./climbStairsRailLine";
-import type { IAutoMovieMotionHumanArmAngles } from "@automovie/interface";
 
 /*
  * Carry a stance hand along a fixed rail on the stair's existing clock. The

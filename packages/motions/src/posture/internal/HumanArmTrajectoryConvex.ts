@@ -11,7 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmShapes } from "./HumanArmShapes";
-import { prepareHumanArmTrajectoryJacobians } from "./HumanArmTrajectoryJacobians";
+import {
+  prepareHumanArmTrajectoryJacobians,
+  prepareHumanArmCarriedJacobian,
+} from "./HumanArmTrajectoryJacobians";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { prepareHumanArmTrajectoryRanges } from "./HumanArmTrajectoryRanges";
@@ -30,7 +33,6 @@ import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 import { prepareHumanArmSmoothGradient } from "./HumanArmTrajectorySmooth";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
 import type { IHumanArmTrajectoryJacobiansMotion } from "./IHumanArmTrajectoryJacobiansMotion";
-import { prepareHumanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
 import { prepareHumanArmSweepEnds } from "./HumanArmSweepGradient";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import { prepareHumanArmTrajectoryLimitRows } from "./HumanArmTrajectoryLimits";

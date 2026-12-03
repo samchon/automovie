@@ -14,15 +14,16 @@ import type { WalkPath } from "./WalkPath";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareWalkHeadingAround } from "./walkHeading";
-import { prepareWalkHeadingSeparated } from "./walkHeading";
-import { prepareWalkHeadingLeaned } from "./walkHeading";
-import { WALK_HEADING_ROLL } from "./walkHeading";
-import type { IWalkStepFootStep } from "./walkStepFoot";
-import type { IWalkHeadingSeparated } from "./walkHeading";
+import {
+  prepareWalkHeadingAround,
+  prepareWalkHeadingSeparated,
+  prepareWalkHeadingLeaned,
+  WALK_HEADING_ROLL,
+  type IWalkHeadingSeparated,
+} from "./walkHeading";
 import type { IWalkStrideFlight } from "./walkStride";
 import { WALK_FOOT_STANCE_WALKING_SWING } from "./walkFootStance";
-import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
+import { type IWalkStepFootStep, WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";

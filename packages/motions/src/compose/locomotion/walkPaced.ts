@@ -4,9 +4,11 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 import { prepareWalkClockPosture } from "./walkTempo";
-import type { IWalkStationPlan } from "./walkStation";
-import type { WalkStationHorizontalRoot } from "./walkStation";
-import type { WalkStationHorizontalPoint } from "./walkStation";
+import type {
+  IWalkStationPlan,
+  WalkStationHorizontalRoot,
+  WalkStationHorizontalPoint,
+} from "./walkStation";
 
 /*
  * A stepping plan played on a tabulated clock: at each film second the body is

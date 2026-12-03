@@ -10,9 +10,11 @@ import type {
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { prepareSupportWindowsBearing } from "./supportWindows";
-import type { ISupportContactPlaced } from "./supportContact";
-import { prepareSupportContactOnFloors } from "./supportContact";
-import { prepareSupportContactPoints } from "./supportContact";
+import {
+  type ISupportContactPlaced,
+  prepareSupportContactOnFloors,
+  prepareSupportContactPoints,
+} from "./supportContact";
 
 /*
  * Identify inherited support at entry and record unnamed floor placements.

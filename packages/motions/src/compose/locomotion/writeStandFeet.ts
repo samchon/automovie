@@ -11,8 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanStandFeet } from "./IHumanStandFeet";
-import type { IStandFootPlacement } from "./placeStandFoot";
-import { preparePlaceStandFoot } from "./placeStandFoot";
+import {
+  type IStandFootPlacement,
+  preparePlaceStandFoot,
+} from "./placeStandFoot";
 import { prepareStandingLegs } from "./prepareStandingLegs";
 
 /*

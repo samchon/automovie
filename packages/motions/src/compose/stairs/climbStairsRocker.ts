@@ -6,8 +6,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
-import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
+import { prepareWalkLegHeelRise, WALK_LEG_ROCKER } from "../locomotion/walkLeg";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 import type { IClimbStairsPrintsEntry } from "./climbStairsPrints";

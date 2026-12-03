@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineGravity,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -20,23 +21,26 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionManner } from "../internal/motionManner";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { prepareFitJumpAbsorption } from "./fitJumpAbsorption";
-import { prepareJumpGroundPosture } from "./jumpGroundPosture";
-import { prepareJumpPush } from "./jumpPush";
+import {
+  prepareFitJumpAbsorption,
+  type IFitJumpAbsorptionPath,
+} from "./fitJumpAbsorption";
+import {
+  prepareJumpGroundPosture,
+  prepareJumpGroundPostureTrajectory,
+} from "./jumpGroundPosture";
+import { prepareJumpPush, type IJumpPushProps } from "./jumpPush";
 import { prepareJumpPushPosture } from "./jumpPushPosture";
 import { prepareJumpTouchdownRotation } from "./jumpTouchdownRotation";
-import { prepareJumpPosture } from "./prepareJumpPosture";
+import {
+  prepareJumpPosture,
+  type IPrepareJumpPostureConstruction,
+} from "./prepareJumpPosture";
 import { prepareJumpPath } from "./jumpPath";
-import { prepareJumpJoints } from "./jumpJoints";
+import { prepareJumpJoints, JUMP_JOINTS_LANDING } from "./jumpJoints";
 import { prepareRangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
-import { prepareJumpGroundPostureTrajectory } from "./jumpGroundPosture";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type { IJumpPushProps } from "./jumpPush";
 import type { IJumpAirborneShape } from "./jumpAirborne";
-import { JUMP_JOINTS_LANDING } from "./jumpJoints";
-import type { IFitJumpAbsorptionPath } from "./fitJumpAbsorption";
-import type { IPrepareJumpPostureConstruction } from "./prepareJumpPosture";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpEndpointsEnds } from "./jumpEndpoints";
 import type { IJumpFlightFlight } from "./jumpFlight";

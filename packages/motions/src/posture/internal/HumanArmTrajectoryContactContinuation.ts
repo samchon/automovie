@@ -1,4 +1,8 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
@@ -12,15 +16,16 @@ import { prepareDecodeHumanArm } from "./decodeHumanArm";
 import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import { prepareHumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
+import {
+  prepareHumanArmTrajectoryContactCircle,
+  preparePinnedHumanArmContact,
+} from "./HumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
-import { preparePinnedHumanArmContact } from "./HumanArmTrajectoryContactCircle";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 

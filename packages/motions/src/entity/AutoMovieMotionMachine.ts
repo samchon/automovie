@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineMotionFrame,
+  type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
-import type { IAutoMovieEngineRefusal } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,

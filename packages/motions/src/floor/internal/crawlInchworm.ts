@@ -18,9 +18,11 @@ import { crawlChain, prepareCrawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
 import { crawlInchwormPose } from "./crawlInchwormPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { floorEntryStart } from "../../compose/floor/floorEntry";
+import {
+  floorEntryStart,
+  type IFloorEntryStart,
+} from "../../compose/floor/floorEntry";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import type { IFloorEntryStart } from "../../compose/floor/floorEntry";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 

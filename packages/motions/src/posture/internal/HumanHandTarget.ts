@@ -15,9 +15,11 @@ import { assembleHumanArmTarget } from "../../compose/internal/assembleHumanArmT
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { HumanHand } from "./HumanHand";
 import { prepareAssembleHumanHandTarget } from "./assembleHumanHandTarget";
-import { preparePlaceHumanHandSurface } from "./placeHumanHandSurface";
+import {
+  preparePlaceHumanHandSurface,
+  prepareHumanHandSurface,
+} from "./placeHumanHandSurface";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
-import { prepareHumanHandSurface } from "./placeHumanHandSurface";
 import { prepareHumanFramePoint } from "./humanFramePoint";
 
 /*

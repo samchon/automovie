@@ -16,9 +16,11 @@ import type {
 
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import { prepareAdmitHumanLimbGoal } from "./admitHumanLimbGoal";
+import {
+  prepareAdmitHumanLimbGoal,
+  prepareAdmitHumanLimbReach,
+} from "./admitHumanLimbGoal";
 import { prepareSolveHumanLimbFit } from "./solveHumanLimbFit";
-import { prepareAdmitHumanLimbReach } from "./admitHumanLimbGoal";
 import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import { humanContactFreedomAxis } from "./humanContactFreedomAxis";
 

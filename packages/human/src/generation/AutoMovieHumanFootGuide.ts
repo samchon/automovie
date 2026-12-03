@@ -1,4 +1,7 @@
-import { AutoMovieEngineSeamStation } from "@automovie/engine";
+import {
+  AutoMovieEngineSeamStation,
+  AutoMovieEngineEnvelope,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootFrame,
@@ -10,7 +13,6 @@ import type {
 import { AutoMovieHumanFootFan } from "./AutoMovieHumanFootFan";
 import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootGuideSmoothing } from "./AutoMovieHumanFootGuideSmoothing";
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * One guide curve of the body, built from its landmarks' knots: the shared

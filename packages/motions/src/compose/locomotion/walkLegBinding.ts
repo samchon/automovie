@@ -7,9 +7,9 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMoviePhysicalHullFaces,
 } from "@automovie/interface";
 import { WALK_LEG_CAPSULES_IDENTITY } from "./walkLegCapsules";
-import type { IAutoMoviePhysicalHullFaces } from "@automovie/interface";
 
 /*
  * The relations a probe of two legs' clearance is read through

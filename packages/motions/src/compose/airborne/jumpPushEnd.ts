@@ -10,13 +10,14 @@ import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareJumpPushStanding } from "./jumpPush";
-import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
+import {
+  prepareJumpPushStanding,
+  type IJumpPushProps,
+  JUMP_PUSH_HEEL,
+} from "./jumpPush";
+import { prepareWalkLegHeelRise, WALK_LEG_ROCKER } from "../locomotion/walkLeg";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import type { IJumpPushProps } from "./jumpPush";
-import { JUMP_PUSH_HEEL } from "./jumpPush";
-import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
 import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 

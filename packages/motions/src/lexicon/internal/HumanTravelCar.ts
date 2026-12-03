@@ -37,9 +37,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
-import { planSupport } from "../../compose/locomotion/support";
+import { planSupport, SUPPORT_SECONDS } from "../../compose/locomotion/support";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
-import { SUPPORT_SECONDS } from "../../compose/locomotion/support";
 import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 

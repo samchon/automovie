@@ -10,15 +10,17 @@ import type {
 import type { WalkPace } from "./WalkPace";
 import type { WalkPath } from "./WalkPath";
 import { prepareWalkRoot } from "./walkRoot";
-import { walkStepFootPushed } from "./walkStepFoot";
+import {
+  walkStepFootPushed,
+  prepareWalkStepFootSchedule,
+  walkStepFootRockers,
+  type IWalkStepFootStep,
+  type IWalkStepFootScheduled,
+  WALK_STEP_FOOT_PUSH,
+} from "./walkStepFoot";
 import { walkFootStanceLanding } from "./walkFootStance";
-import { prepareWalkStepFootSchedule } from "./walkStepFoot";
 import { prepareWalkStrideFlying } from "./walkStride";
-import { walkStepFootRockers } from "./walkStepFoot";
 import { prepareHumanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
-import type { IWalkStepFootStep } from "./walkStepFoot";
-import type { IWalkStepFootScheduled } from "./walkStepFoot";
-import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
 import type { IRunStanceStance } from "./runStance";
 
 /*

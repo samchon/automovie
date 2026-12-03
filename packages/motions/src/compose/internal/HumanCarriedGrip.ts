@@ -28,8 +28,10 @@ import { humanCarriedWristCircle } from "./HumanCarriedWristCircle";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
-import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
+import {
+  prepareHumanHandGoal,
+  prepareHumanHandMovingTarget,
+} from "../../posture/internal/HumanHandTarget";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

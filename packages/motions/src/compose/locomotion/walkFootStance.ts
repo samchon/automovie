@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * Prepare a foot in stance on a footprint: heel rocker after its strike, flat,

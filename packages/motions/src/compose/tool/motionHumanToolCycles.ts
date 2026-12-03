@@ -20,6 +20,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRandom,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
 import { prepareHumanBendTrunk } from "../internal/prepareHumanBendTrunk";
@@ -39,8 +40,10 @@ import { HumanToolTurn } from "../../tasks/internal/HumanToolTurn";
 import { HumanToolWork } from "../../tasks/internal/HumanToolWork";
 import { prepareToolPlayback } from "../../tasks/internal/prepareToolPlayback";
 import { useToolClock } from "../../tasks/internal/useToolClock";
-import { prepareUseToolCycle } from "../../tasks/internal/useToolCycle";
-import type { useToolCycle } from "../../tasks/internal/useToolCycle";
+import {
+  prepareUseToolCycle,
+  type useToolCycle,
+} from "../../tasks/internal/useToolCycle";
 import { useToolPose } from "../../tasks/internal/useToolPose";
 import { prepareUseToolTarget } from "../../tasks/internal/useToolTarget";
 import { prepareHumanArmMoveMove } from "../internal/AutoMovieMotionHumanArmMove";
@@ -52,7 +55,6 @@ import { humanHeldHold } from "../internal/humanHeldHold";
 import { prepareHumanHeldPoint } from "../internal/humanHeldPoint";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 import type { IToolWork } from "./IToolWork";
 import { TOOL_AMPLITUDE_NOVICE } from "./TOOL_AMPLITUDE_NOVICE";

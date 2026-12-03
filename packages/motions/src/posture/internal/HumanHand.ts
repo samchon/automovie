@@ -18,9 +18,11 @@ import type {
 import { prepareSolveHumanHandDirection } from "./solveHumanHandDirection";
 import { prepareHumanHandTip } from "./HumanHandShape";
 import { preparePlaceHumanHandSurface } from "./placeHumanHandSurface";
-import { prepareReadHumanHandFrame } from "./readHumanHandFrame";
-import { humanHandFrameBones } from "./readHumanHandFrame";
-import { prepareHumanHandFramePoint } from "./readHumanHandFrame";
+import {
+  prepareReadHumanHandFrame,
+  humanHandFrameBones,
+  prepareHumanHandFramePoint,
+} from "./readHumanHandFrame";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
 import { prepareHumanCollidersReading } from "./HumanColliders";
 import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";

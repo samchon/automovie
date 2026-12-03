@@ -4,6 +4,7 @@ import {
   AutoMovieEngineSolidMeshTessellate,
   AutoMovieEngineSolidMeshWrite,
   AutoMovieEngineSolidVector,
+  AutoMovieEngineLoftStations,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -20,7 +21,6 @@ import type {
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
 import { AutoMovieHumanBodySurfaceRead } from "./AutoMovieHumanBodySurfaceRead";
-import { AutoMovieEngineLoftStations } from "@automovie/engine";
 
 /**
  * The skin of the solids: every chain a merge or diff names, and every face of

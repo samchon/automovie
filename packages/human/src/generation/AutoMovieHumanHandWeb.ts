@@ -7,8 +7,10 @@ import type {
 
 import { AutoMovieHumanHandDigitLaw } from "./AutoMovieHumanHandDigitLaw";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineSolidVector,
+} from "@automovie/engine";
 
 /**
  * The form's web geometry: each digit's root ring from its arcs of its

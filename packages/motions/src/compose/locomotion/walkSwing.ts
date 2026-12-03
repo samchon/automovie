@@ -10,8 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { WALK_TICK } from "./WALK_TICK";
-import { prepareWalkFootSwing } from "./walkFoot";
-import type { IWalkFootEnd } from "./walkFoot";
+import { prepareWalkFootSwing, type IWalkFootEnd } from "./walkFoot";
 import type {
   IWalkLocomoteSwingPlaces,
   IWalkLocomoteSwingsSwing,

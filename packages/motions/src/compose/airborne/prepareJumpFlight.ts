@@ -6,8 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFreeCurve } from "../../posture/internal/prepareHumanFreeCurve";
-import { prepareJumpAirborne } from "./jumpAirborne";
-import type { IJumpAirborneShape } from "./jumpAirborne";
+import { prepareJumpAirborne, type IJumpAirborneShape } from "./jumpAirborne";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
 import { prepareHumanPosturePreparationPlaced } from "../../posture/internal/humanPosturePreparationPlaced";

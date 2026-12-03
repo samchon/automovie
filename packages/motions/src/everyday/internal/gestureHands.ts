@@ -23,9 +23,11 @@ import { prepareHumanArmPlayedWritten } from "../../compose/internal/humanArmPla
 import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { prepareHumanArmTargetSidedTarget } from "../../compose/internal/prepareHumanArmTargetSidedTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
-import { prepareAimHumanHand } from "../../posture/internal/HumanHandShape";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import {
+  humanHandEmblem,
+  prepareAimHumanHand,
+  HumanHandShape,
+} from "../../posture/internal/HumanHandShape";
 
 /*
  * A gesture's hands: each moving hand's request on the stroke's goal and its

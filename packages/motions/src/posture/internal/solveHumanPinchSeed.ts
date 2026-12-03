@@ -26,10 +26,9 @@ import type {
 import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
 import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
 import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
-import { humanHandEmblem } from "./HumanHandShape";
+import { humanHandEmblem, HumanHandShape } from "./HumanHandShape";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { HumanHandShape } from "./HumanHandShape";
 import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";
 import type { IHumanPinchSeed } from "./IHumanPinchSeed";
 import { preparePoseHumanJoints } from "./poseHumanJoints";

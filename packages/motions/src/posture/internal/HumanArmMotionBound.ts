@@ -9,8 +9,10 @@ import type { IHumanArmViolation } from "./IHumanArmViolation";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
-import { prepareHumanArmCoordinateExcess } from "./HumanArmTrajectoryInvalid";
+import {
+  prepareHumanArmTrajectoryInvalid,
+  prepareHumanArmCoordinateExcess,
+} from "./HumanArmTrajectoryInvalid";
 
 /*
  * How far the points an arm's validity reads can move between two of its

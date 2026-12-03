@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionHumanRoot,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
+  IAutoMovieHumanoidSurfaces,
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
@@ -30,7 +31,6 @@ import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
 import { travelHumanRoot } from "../../compose/internal/travelHumanRoot";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

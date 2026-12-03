@@ -8,10 +8,9 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanSampledTracks } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareWalkReachGround } from "./walkReachGround";
-import { prepareWalkReachPelvis } from "./walkReach";
+import { prepareWalkReachPelvis, type IWalkReachGround } from "./walkReach";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import type { IWalkLocomoteGroundContext } from "./walkLocomoteGround";
-import type { IWalkReachGround } from "./walkReach";
 import { WALK_DESCENT_START } from "./walkDescent";
 import { WALK_LEG_ROCKER } from "./walkLeg";
 

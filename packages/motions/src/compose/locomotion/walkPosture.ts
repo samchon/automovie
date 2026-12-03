@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
 import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
@@ -22,12 +23,10 @@ import type {
 } from "./walkLocomoteSwings";
 import type { IWalkStepFootFlight, IWalkStepFootScheduled } from "./walkStepFoot";
 import type { prepareWalkLocomoteSolve } from "./walkLocomoteSolve";
-import { WALK_REACH_SIDES } from "./walkReach";
-import type { IWalkReachGround } from "./walkReach";
+import { WALK_REACH_SIDES, type IWalkReachGround } from "./walkReach";
 import type { IWalkFootEnd } from "./walkFoot";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*

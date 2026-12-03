@@ -15,12 +15,12 @@ import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { supportContactsByIdentity } from "./supportContact";
-import type {
-  ISupportContactPlaced,
-  ISupportContactStance,
+import {
+  supportContactsByIdentity,
+  type ISupportContactPlaced,
+  type ISupportContactStance,
+  type SupportContactPlace,
 } from "./supportContact";
-import type { SupportContactPlace } from "./supportContact";
 import type { SupportWindowsObserve } from "./supportWindows";
 import type { PrepareSupportIntervalMaterial } from "./prepareSupportInterval";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

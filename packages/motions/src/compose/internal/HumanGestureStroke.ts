@@ -47,8 +47,10 @@ import { prepareGestureTransport } from "../../everyday/internal/prepareGestureT
 import { humanTimingSeconds } from "./humanTimingSeconds";
 import { humanTimingTransport } from "./humanTimingTransport";
 import { prepareHumanVariationDuration } from "./humanVariationDuration";
-import { prepareHumanHandDigit } from "../../posture/internal/HumanHandShape";
-import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
+import {
+  prepareHumanHandDigit,
+  humanHandEmblem,
+} from "../../posture/internal/HumanHandShape";
 
 /*
  * A communicative gesture while standing: the hand, head or trunk moves through

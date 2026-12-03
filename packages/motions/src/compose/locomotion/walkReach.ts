@@ -12,10 +12,12 @@ import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareWalkReachSwing } from "./prepareWalkReachSwing";
 import { walkHipTwist } from "./walkHipTwist";
-import type { IWalkReachStance } from "./walkReachStance";
 import { WALK_LEG_ANKLE } from "./walkLeg";
 import { WALK_REACH_SHORT_KNEE } from "./walkReachShort";
-import { WALK_REACH_STANCE_SIDE } from "./walkReachStance";
+import {
+  type IWalkReachStance,
+  WALK_REACH_STANCE_SIDE,
+} from "./walkReachStance";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 

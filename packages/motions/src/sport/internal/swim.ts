@@ -15,14 +15,16 @@ import { motionClock } from "../../compose/internal/motionClock";
 import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
-import { surfaceSwimCycleInstants } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_CYCLE } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_PULL } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_PROPULSIVE } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_COORDINATION } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_ROLL } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_TURN } from "../../compose/swim/surfaceSwimCycle";
-import { SURFACE_SWIM_CYCLE_CLEAR } from "../../compose/swim/surfaceSwimCycle";
+import {
+  surfaceSwimCycleInstants,
+  SURFACE_SWIM_CYCLE_CYCLE,
+  SURFACE_SWIM_CYCLE_PULL,
+  SURFACE_SWIM_CYCLE_PROPULSIVE,
+  SURFACE_SWIM_CYCLE_COORDINATION,
+  SURFACE_SWIM_CYCLE_ROLL,
+  SURFACE_SWIM_CYCLE_TURN,
+  SURFACE_SWIM_CYCLE_CLEAR,
+} from "../../compose/swim/surfaceSwimCycle";
 
 /*
  * Swimming on a declared water plane: treading water and the front crawl. There

@@ -11,13 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareWalkLegLean } from "./prepareWalkLegLean";
-import { prepareWalkLegRise } from "./walkLegRise";
+import {
+  prepareWalkLegLean,
+  prepareWalkLegLeanBounded,
+} from "./prepareWalkLegLean";
+import { prepareWalkLegRise, WALK_LEG_RISE_REACHED } from "./walkLegRise";
 import { prepareWalkRockerReachBoundary } from "./walkRockerReachBoundary";
 import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareWalkLegLeanBounded } from "./prepareWalkLegLean";
-import { WALK_LEG_RISE_REACHED } from "./walkLegRise";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";

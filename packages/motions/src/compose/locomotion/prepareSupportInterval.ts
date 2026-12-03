@@ -16,22 +16,30 @@ import type {
 
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
-import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "./prepareSupportHeldFrames";
-import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
-import { prepareSupportLiftTrajectory } from "./prepareSupportLiftTrajectory";
+import {
+  prepareSupportHeldFrames,
+  PREPARE_SUPPORT_HELD_FRAMES_LIMBS,
+  type PrepareSupportHeldFramesSocket,
+  type IPrepareSupportHeldFramesHeld,
+  type IPrepareSupportHeldFramesHeldFrames,
+} from "./prepareSupportHeldFrames";
+import {
+  prepareSupportHeldLegs,
+  type IPrepareSupportHeldLegsReader,
+} from "./prepareSupportHeldLegs";
+import {
+  prepareSupportLiftTrajectory,
+  type IPrepareSupportLiftTrajectoryTrajectory,
+} from "./prepareSupportLiftTrajectory";
 import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
 import { prepareSupportKeyBlended } from "./supportKey";
-import { prepareSupportContactPoints } from "./supportContact";
-import { supportContactsByIdentity } from "./supportContact";
-import type { ISupportContactPlaced } from "./supportContact";
-import type { SupportContactPlace } from "./supportContact";
+import {
+  prepareSupportContactPoints,
+  supportContactsByIdentity,
+  type ISupportContactPlaced,
+  type SupportContactPlace,
+} from "./supportContact";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
-import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
-import type { IPrepareSupportHeldFramesHeld } from "./prepareSupportHeldFrames";
-import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFrames";
-import type { IPrepareSupportHeldLegsReader } from "./prepareSupportHeldLegs";
-import type { IPrepareSupportLiftTrajectoryTrajectory } from "./prepareSupportLiftTrajectory";
 import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
 import type { ISupportPinFloor } from "./ISupportPinFloor";
 import type { ISupportInterval } from "./ISupportInterval";

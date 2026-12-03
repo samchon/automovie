@@ -13,9 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareWalkFootStance } from "./walkFootStance";
+import {
+  prepareWalkFootStance,
+  walkFootStanceInstants,
+} from "./walkFootStance";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { walkFootStanceInstants } from "./walkFootStance";
 import { WALK_REACH_TWIST } from "./walkReach";
 import { WALK_FOOT_STIFF_PUSH } from "./walkFoot";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

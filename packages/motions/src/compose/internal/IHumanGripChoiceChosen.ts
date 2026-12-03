@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
+  IAutoMovieMotionContactFreedom,
 } from "@automovie/interface";
-import type { IAutoMovieMotionContactFreedom } from "@automovie/interface";
 
 /*
  * The chosen grasp: the wrist, the grip kind, the part's colliders, the

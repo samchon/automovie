@@ -1,5 +1,7 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  type AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,

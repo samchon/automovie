@@ -2,9 +2,7 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareJumpJoints } from "./jumpJoints";
-import type { IJumpPushProps } from "./jumpPush";
-import type { IJumpPushPush } from "./jumpPush";
-import type { IJumpPushPhase } from "./jumpPush";
+import type { IJumpPushProps, IJumpPushPush, IJumpPushPhase } from "./jumpPush";
 
 /*
  * The lowered raw push posture from the same paths used at release.

@@ -11,9 +11,11 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
-import { prepareAdmitHumanLimbGoal } from "./admitHumanLimbGoal";
+import {
+  prepareAdmitHumanLimbGoal,
+  prepareAdmitHumanLimbReach,
+} from "./admitHumanLimbGoal";
 import { prepareSolveHumanLimbFit } from "./solveHumanLimbFit";
-import { prepareAdmitHumanLimbReach } from "./admitHumanLimbGoal";
 
 /*
  * The limb fit an ordered refit applies (`refitHumanPosture`), the paired arms'

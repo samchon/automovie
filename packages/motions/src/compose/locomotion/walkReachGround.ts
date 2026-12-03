@@ -9,14 +9,18 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { walkReachWeight } from "./walkReach";
+import {
+  walkReachWeight,
+  type IWalkReachPelvis,
+  type IWalkReachGround,
+  WALK_REACH_CLAIM,
+} from "./walkReach";
 import { prepareWalkReachShort } from "./walkReachShort";
-import { prepareWalkReachStance } from "./walkReachStance";
-import type { IWalkReachPelvis } from "./walkReach";
+import {
+  prepareWalkReachStance,
+  type IWalkReachStance,
+} from "./walkReachStance";
 import { WALK_LEG_ROCKER } from "./walkLeg";
-import type { IWalkReachGround } from "./walkReach";
-import { WALK_REACH_CLAIM } from "./walkReach";
-import type { IWalkReachStance } from "./walkReachStance";
 
 /*
  * Settle the pelvis against the stances (`walkReach`): lower the root until

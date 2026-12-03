@@ -4,6 +4,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
 import type {
   AutoMovieGripKind,
@@ -34,7 +35,6 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { humanContactFreedom } from "./humanContactFreedom";
 import { prepareHumanGripCandidatesOf } from "./humanGripCandidatesOf";
 import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";

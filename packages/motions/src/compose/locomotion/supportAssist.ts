@@ -26,8 +26,7 @@ import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanP
 import { prepareSupportKeyPreferred } from "./supportKey";
 import { prepareSupportContactOnFloors } from "./supportContact";
 import { prepareMotionMeetingPlace } from "../internal/motionMeetingPlace";
-import { GET_UP_POSES_POSES } from "../floor/getUpPoses";
-import { GET_UP_POSES_SECONDS } from "../floor/getUpPoses";
+import { GET_UP_POSES_POSES, GET_UP_POSES_SECONDS } from "../floor/getUpPoses";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
 import { SUPPORT_ASSIST_ROLES } from "./SUPPORT_ASSIST_ROLES";
 

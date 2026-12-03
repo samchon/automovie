@@ -15,17 +15,23 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareJumpPushArms } from "./jumpPushArms";
+import {
+  prepareJumpPushArms,
+  type IJumpPushArmsArm,
+  type IJumpPushArmsArms,
+} from "./jumpPushArms";
 import { prepareJumpPushEnd } from "./jumpPushEnd";
-import { prepareJumpPushPassing } from "./jumpPushPassing";
-import { prepareJumpPushRocker } from "./jumpPushRocker";
+import {
+  prepareJumpPushPassing,
+  type JumpPushPassingPassing,
+} from "./jumpPushPassing";
+import {
+  prepareJumpPushRocker,
+  type IJumpPushRockerRocker,
+} from "./jumpPushRocker";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareJumpPathLerp } from "./jumpPath";
-import type { IJumpPushArmsArm } from "./jumpPushArms";
-import type { IJumpPushArmsArms } from "./jumpPushArms";
-import type { IJumpPushRockerRocker } from "./jumpPushRocker";
-import type { JumpPushPassingPassing } from "./jumpPushPassing";
 import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
 import { JUMP_PIVOTING } from "./JUMP_PIVOTING";
 import { JUMP_CARRY } from "./JUMP_CARRY";

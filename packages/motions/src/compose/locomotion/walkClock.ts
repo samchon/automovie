@@ -11,22 +11,28 @@ import type {
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { prepareWalkStation } from "./walkStation";
-import { walkTempo } from "./walkTempo";
-import { retimeWalk } from "./walkTempo";
-import { prepareWalkStationPoint } from "./walkStation";
-import { walkStationRests } from "./walkStation";
-import { planWalkSteps } from "./walkSteps";
+import {
+  prepareWalkStation,
+  prepareWalkStationPoint,
+  walkStationRests,
+  type IWalkStationPlan,
+} from "./walkStation";
+import {
+  walkTempo,
+  retimeWalk,
+  walkTempoStrikes,
+  walkTempoEntrainment,
+  type IWalkTempoClock,
+  type IWalkTempoPlan,
+  type IWalkTempoStrike,
+} from "./walkTempo";
+import {
+  planWalkSteps,
+  type IWalkStepsOpening,
+  type IWalkStepsPlanResult,
+} from "./walkSteps";
 import { walkWindowsEvents } from "./walkWindows";
-import { walkTempoStrikes } from "./walkTempo";
 import { walkCadenceStrikes } from "./walkCadence";
-import { walkTempoEntrainment } from "./walkTempo";
-import type { IWalkStationPlan } from "./walkStation";
-import type { IWalkTempoClock } from "./walkTempo";
-import type { IWalkTempoPlan } from "./walkTempo";
-import type { IWalkStepsOpening } from "./walkSteps";
-import type { IWalkTempoStrike } from "./walkTempo";
-import type { IWalkStepsPlanResult } from "./walkSteps";
 
 /*
  * A stepping plan's timing, the last step of `walk.locomote`: the steps taken a

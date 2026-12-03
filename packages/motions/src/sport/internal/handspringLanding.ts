@@ -17,8 +17,7 @@ import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHum
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { JUMP_ABSORB } from "../../compose/airborne/jump";
-import { JUMP_RISE } from "../../compose/airborne/jump";
+import { JUMP_ABSORB, JUMP_RISE } from "../../compose/airborne/jump";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
 /*

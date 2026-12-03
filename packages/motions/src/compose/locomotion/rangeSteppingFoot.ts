@@ -10,8 +10,7 @@ import type {
 import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareWalkLegHeelRise } from "./walkLeg";
-import { WALK_LEG_ROCKER } from "./walkLeg";
+import { prepareWalkLegHeelRise, WALK_LEG_ROCKER } from "./walkLeg";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";

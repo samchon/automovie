@@ -30,8 +30,10 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareNameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import {
+  prepareHumanArmTrajectoryContext,
+  windowHumanArmTrajectoryContext,
+} from "./HumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*

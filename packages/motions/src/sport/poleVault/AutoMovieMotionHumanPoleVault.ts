@@ -22,7 +22,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
+import {
+  walkPoleFrame,
+  walkPoleFramePlant,
+  walkPoleFrameNeutral,
+  preparePlaceWalkPoleFrame,
+  walkPoleFrameWrite,
+  type IWalkPoleFramePole,
+  type IWalkPoleFramePlant,
+} from "../../compose/locomotion/walkPoleFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -40,13 +48,7 @@ import { poleVaultTakeoffFrame } from "./poleVaultTakeoffFrame";
 import { preparePoleVaultPlant } from "./preparePoleVaultPlant";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
-import { walkPoleFrameNeutral } from "../../compose/locomotion/walkPoleFrame";
-import { preparePlaceWalkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
-import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
 import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
-import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
-import type { IWalkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * A pole vault: out of a run, the hand that holds the pole plants its end on

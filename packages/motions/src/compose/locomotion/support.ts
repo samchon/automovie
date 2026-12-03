@@ -15,31 +15,35 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { prepareSupportFloor } from "./prepareSupportFloor";
+import {
+  prepareSupportFloor,
+  type SupportFloorLaid,
+} from "./prepareSupportFloor";
 import { prepareSupportPreferredPosture } from "./supportPreferredPosture";
 import { standQuietKey } from "./standQuietKey";
 import { prepareSupportAssist } from "./supportAssist";
-import { supportPlan } from "./supportPlan";
-import { prepareSupportStep } from "./supportStep";
-import { supportContactPlacements } from "./supportContact";
-import { supportContactsByIdentity } from "./supportContact";
-import { prepareSupportContactOnSurface } from "./supportContact";
-import { prepareSupportTrajectoryLevels } from "./supportTrajectory";
-import { prepareSupportKeySolved } from "./supportKey";
-import type {
-  ISupportTrajectoryStaged,
-  ISupportTrajectoryTrajectory,
+import { supportPlan, type ISupportPlanKey } from "./supportPlan";
+import {
+  prepareSupportStep,
+  type ISupportStepped,
+  type ISupportStepKey,
+  type SupportStepLocated,
+} from "./supportStep";
+import {
+  supportContactPlacements,
+  supportContactsByIdentity,
+  prepareSupportContactOnSurface,
+  type ISupportContactPlaced,
+  type ISupportContactStance,
+  type SupportContactForm,
+  type SupportContactPlace,
+} from "./supportContact";
+import {
+  prepareSupportTrajectoryLevels,
+  type ISupportTrajectoryStaged,
+  type ISupportTrajectoryTrajectory,
 } from "./supportTrajectory";
-import type { ISupportPlanKey } from "./supportPlan";
-import type { ISupportContactPlaced } from "./supportContact";
-import type { ISupportContactStance } from "./supportContact";
-import type { SupportContactForm } from "./supportContact";
-import type { SupportContactPlace } from "./supportContact";
-import type { SupportFloorLaid } from "./prepareSupportFloor";
-import type { SupportKeySolve } from "./supportKey";
-import type { ISupportStepped } from "./supportStep";
-import type { ISupportStepKey } from "./supportStep";
-import type { SupportStepLocated } from "./supportStep";
+import { prepareSupportKeySolved, type SupportKeySolve } from "./supportKey";
 
 /*
  * Seconds a move into a stance takes (provisional).

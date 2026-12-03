@@ -3,21 +3,20 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { prepareJumpGroundPosture } from "./jumpGroundPosture";
-import { prepareJumpState } from "./jumpState";
+import { prepareJumpState, type IJumpStateState } from "./jumpState";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareJumpPath } from "./jumpPath";
 import type { IJumpLandingLanding } from "./jumpLanding";
-import type { IJumpStateState } from "./jumpState";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
-import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*
  * Fit a rotating floor landing's absorption to its planted soles.
