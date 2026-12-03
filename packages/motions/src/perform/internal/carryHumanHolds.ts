@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -9,7 +10,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
@@ -22,6 +22,8 @@ import type {
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { composeHumanSegment } from "./composeHumanSegment";
+import { humanMotionDrives } from "./humanMotionChannels";
 import { preparePosedHumanFrame } from "./readHumanFrame";
 
 /*
@@ -74,6 +76,81 @@ export function carryHumanHolds(
   );
 }
 
+/** Outgoing held poses prepared from the main action or a carried overlay. */
+export namespace carryHumanHolds {
+  /*
+   * Capture each overlay on the carrier that shows its ending. Both hands take
+   * the same outgoing pose. Publish earlier endpoints before reading later ones,
+   * which may already show the earlier holds on their free hands.
+   */
+  export function overlays(
+    person: IAutoMovieMotionHumanSegment.IPerson,
+    segment: IAutoMovieMotionHumanSegment,
+  ): boolean {
+    if (person.overlays.length === 0) return false;
+    const next: number = person.segments[segment.index + 1]?.entryTime ?? Infinity;
+    const sources: ReadonlySet<IAutoMovieMotionHumanSegment> = new Set(
+      person.overlays,
+    );
+    const endings: Map<number, IOverlayHold[]> = new Map();
+    for (const [index, held] of person.holds.entries()) {
+      const { source } = held;
+      if (
+        source === undefined ||
+        source.end <= Math.max(segment.entryTime, source.entryTime) ||
+        source.end > next ||
+        source.end === Infinity ||
+        !sources.has(source)
+      )
+        continue;
+      const hand: IOverlayHold = { index, source };
+      const ending: IOverlayHold[] | undefined = endings.get(source.end);
+      if (ending === undefined) endings.set(source.end, [hand]);
+      else ending.push(hand);
+    }
+    if (endings.size === 0) return false;
+    const { body } = person.performer;
+    const posed: ReturnType<typeof preparePosedHumanFrame> =
+      preparePosedHumanFrame(body);
+    const free: Readonly<Record<AutoMovieHumanSide, boolean>> = {
+      left: !humanMotionDrives(segment.motion, "left"),
+      right: !humanMotionDrives(segment.motion, "right"),
+    };
+    let changed: boolean = false;
+    for (const [time, hands] of [...endings].sort(([a], [b]): number => a - b)) {
+      // Take the displayed left limit, including any fading channels on the
+      // carrier. The exact entry read would also retain outgoing free joints.
+      const before: number = Math.max(
+        segment.entryTime,
+        AutoMovieEngineMath.adjacentFloat64(time, false),
+      );
+      const pose: IAutoMoviePose = posed(segment.composed.read(before).posture);
+      let rides: boolean = false;
+      for (const { index, source } of hands) {
+        const held: IAutoMovieMotionHumanSegment.IHeld = person.holds[index]!;
+        const frame: AutoMovieHumanoidBone =
+          framed(source, held.side, Math.max(source.entryTime, before)) ?? CARRIED;
+        person.holds[index] = {
+          ...held,
+          carry: captured(body, held.side, frame, pose),
+        };
+        rides ||= free[held.side];
+      }
+      if (time < next && rides) {
+        segment.composed = composeHumanSegment(person, segment);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+}
+
+/* A hold supplied by an overlay, by its slot in the person's holds. */
+interface IOverlayHold {
+  index: number;
+  source: IAutoMovieMotionHumanSegment;
+}
+
 /*
  * The bone an action's goal for an arm rides at a film second; none for a goal
  * laid in the world and for an arm with none.
@@ -83,21 +160,14 @@ function framed(
   side: AutoMovieHumanSide,
   time: number,
 ): AutoMovieHumanoidBone | undefined {
-  return segment.motion.tracks
-    .filter(
-      (
-        track: IAutoMovieMotionHumanPreparedTrack,
-      ): track is IAutoMovieMotionHumanPreparedPosture =>
-        track.type === "posture" && track.channels.includes(`${side}Arm`),
-    )
-    .map(
-      (
-        track: IAutoMovieMotionHumanPreparedPosture,
-      ): AutoMovieHumanoidBone | undefined =>
-        track.read(Math.min(segment.motion.end, time - segment.offset))
-          .limbs[`${side}Arm`]?.on,
-    )
-    .at(-1);
+  const arm: AutoMovieHumanLimb = `${side}Arm`;
+  const { tracks, end } = segment.motion;
+  for (let i: number = tracks.length - 1; i >= 0; --i) {
+    const track: IAutoMovieMotionHumanPreparedTrack = tracks[i]!;
+    if (track.type === "posture" && track.channels.includes(arm))
+      return track.read(Math.min(end, time - segment.offset)).limbs[arm]?.on;
+  }
+  return undefined;
 }
 
 /*

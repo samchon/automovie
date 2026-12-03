@@ -143,6 +143,10 @@ function solve(
     segment.motion = { ...motion, tracks };
     segment.composed = composeHumanSegment(person, segment);
   }
+  if (carryHumanHolds.overlays(person, segment)) {
+    segment.anchors = undefined;
+    segment.anchors = anchored(person, segment);
+  }
   person.holds = carryHumanHolds(person, segment);
 
   function prepareWriter(action: IAutoMovieMotionHumanSegment): void {
