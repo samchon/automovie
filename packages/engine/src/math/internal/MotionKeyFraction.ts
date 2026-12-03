@@ -9,6 +9,7 @@ export namespace MotionKeyFraction {
 
   export function make(n: bigint, d: bigint = 1n): MotionKeyFraction.IMotionKeyFraction {
     if (n === 0n) return zero;
+    if (d === 1n) return { numerator: n, denominator: d };
     const divisor: bigint = gcd(n, d);
     const signed: bigint = d < 0n ? -divisor : divisor;
     return { numerator: n / signed, denominator: d / signed };
@@ -26,10 +27,22 @@ export namespace MotionKeyFraction {
     a: MotionKeyFraction.IMotionKeyFraction,
     b: MotionKeyFraction.IMotionKeyFraction,
   ): MotionKeyFraction.IMotionKeyFraction {
-    return make(
-      a.numerator * b.denominator + b.numerator * a.denominator,
-      a.denominator * b.denominator,
-    );
+    if (a.numerator === 0n) return b;
+    if (b.numerator === 0n) return a;
+    if (a.denominator === b.denominator)
+      return make(a.numerator + b.numerator, a.denominator);
+    // CPython v3.13.0 Lib/fractions.py (_add): only the common part of
+    // the original denominators can still divide the combined numerator.
+    const common: bigint = gcd(a.denominator, b.denominator);
+    const left: bigint = a.denominator / common;
+    const right: bigint = b.denominator / common;
+    const numerator: bigint = a.numerator * right + b.numerator * left;
+    if (numerator === 0n) return zero;
+    const reduction: bigint = gcd(numerator, common);
+    return {
+      numerator: numerator / reduction,
+      denominator: left * (b.denominator / reduction),
+    };
   }
 
   export function subtract(
@@ -43,14 +56,33 @@ export namespace MotionKeyFraction {
     a: MotionKeyFraction.IMotionKeyFraction,
     b: MotionKeyFraction.IMotionKeyFraction,
   ): MotionKeyFraction.IMotionKeyFraction {
-    return make(a.numerator * b.numerator, a.denominator * b.denominator);
+    if (a.numerator === 0n || b.numerator === 0n) return zero;
+    if (a === b)
+      return {
+        numerator: a.numerator * a.numerator,
+        denominator: a.denominator * a.denominator,
+      };
+    // CPython v3.13.0 Lib/fractions.py (_mul): cancel across the two
+    // fractions before forming their products.
+    const left: bigint = gcd(a.numerator, b.denominator);
+    const right: bigint = gcd(b.numerator, a.denominator);
+    return {
+      numerator: (a.numerator / left) * (b.numerator / right),
+      denominator: (a.denominator / right) * (b.denominator / left),
+    };
   }
 
   export function divide(
     a: MotionKeyFraction.IMotionKeyFraction,
     b: MotionKeyFraction.IMotionKeyFraction,
   ): MotionKeyFraction.IMotionKeyFraction {
-    return make(a.numerator * b.denominator, a.denominator * b.numerator);
+    if (b.numerator === 0n) return make(a.numerator, 0n);
+    return multiply(
+      a,
+      b.numerator > 0n
+        ? { numerator: b.denominator, denominator: b.numerator }
+        : { numerator: -b.denominator, denominator: -b.numerator },
+    );
   }
 
   export function scale(
@@ -58,15 +90,24 @@ export namespace MotionKeyFraction {
     n: bigint,
     d: bigint = 1n,
   ): MotionKeyFraction.IMotionKeyFraction {
-    return make(a.numerator * n, a.denominator * d);
+    if (a.numerator === 0n || n === 0n) return zero;
+    if (d !== 1n) return multiply(a, make(n, d));
+    if (n === 1n) return a;
+    if (n === -1n) return { numerator: -a.numerator, denominator: a.denominator };
+    const reduction: bigint = gcd(n, a.denominator);
+    return {
+      numerator: a.numerator * (n / reduction),
+      denominator: a.denominator / reduction,
+    };
   }
 
   export function compare(
     a: MotionKeyFraction.IMotionKeyFraction,
     b: MotionKeyFraction.IMotionKeyFraction,
   ): number {
-    const difference: bigint =
-      a.numerator * b.denominator - b.numerator * a.denominator;
+    const difference: bigint = a.denominator === b.denominator
+      ? a.numerator - b.numerator
+      : a.numerator * b.denominator - b.numerator * a.denominator;
     return difference > 0n ? 1 : difference < 0n ? -1 : 0;
   }
 
@@ -149,8 +190,23 @@ export namespace MotionKeyFraction {
   }
 
   function gcd(a: bigint, b: bigint): bigint {
-    while (b !== 0n) [a, b] = [b, a % b];
-    return a < 0n ? -a : a;
+    if (a < 0n) a = -a;
+    if (b < 0n) b = -b;
+    if (a === 0n || a === b) return b;
+    if (b === 0n) return a;
+    if (a === 1n || b === 1n) return 1n;
+    // A binary64 denominator is a power of two. The low bit gives the
+    // highest power of two that divides the other operand.
+    if ((b & (b - 1n)) === 0n) {
+      const lowBit: bigint = a & -a;
+      return lowBit < b ? lowBit : b;
+    }
+    if ((a & (a - 1n)) === 0n) {
+      const lowBit: bigint = b & -b;
+      return lowBit < a ? lowBit : a;
+    }
+    while (b > 1n) [a, b] = [b, a % b];
+    return b === 1n ? 1n : a;
   }
 
   function exponent({ numerator, denominator }: MotionKeyFraction.IMotionKeyFraction): number {

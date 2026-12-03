@@ -139,18 +139,19 @@ export namespace AutoMovieEngineMotionGroundFit {
    * linear time. A read applies the live scale to the centroid in constant
    * time and takes linear time to sample the ground, fit and report residuals.
    *
-   * @param props The support points and the ground.
-   * @returns The reader of the level placement: the placement, plane and
-   *   residuals, or a refusal for no support point.
+   * @param props The support points and the default ground.
+   * @returns The reader of the level placement and optional live ground. It
+   *   returns the placement, plane and residuals, or refuses no support point.
    */
   export function prepareFit(
     props: Omit<IAutoMovieMotionGroundFit.IProps, "placement">,
   ): (
     placement: IAutoMovieMotionGroundFit.IProps["placement"],
+    ground?: IAutoMovieMotionGround,
   ) =>
     | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
     | IAutoMovieMotionGroundFit.IFailure {
-    const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
+    const defaultGround: IAutoMovieMotionGround = props.ground ?? LEVEL;
     const contacts: IAutoMovieVector3[] = props.contacts.map(
       (contact: IAutoMovieVector3): IAutoMovieVector3 => ({ ...contact }),
     );
@@ -170,6 +171,7 @@ export namespace AutoMovieEngineMotionGroundFit {
       centroidZ.divisor !== 1;
     return (
       given: IAutoMovieMotionGroundFit.IProps["placement"],
+      ground: IAutoMovieMotionGround = defaultGround,
     ):
       | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
       | IAutoMovieMotionGroundFit.IFailure => {

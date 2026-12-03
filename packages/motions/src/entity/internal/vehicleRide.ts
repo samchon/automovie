@@ -53,16 +53,15 @@ export namespace vehicleRide {
     trajectory: IAutoMovieMotionTrajectory.IPlan,
     contacts: readonly IAutoMovieVector3[],
   ): Fitted | IAutoMovieMotionVehicleDriveFailure {
+    const fit: ReturnType<typeof AutoMovieEngineMotionGroundFit.prepareFit> =
+      AutoMovieEngineMotionGroundFit.prepareFit({ contacts });
     function at(
       state: IAutoMovieMotionTrajectory.IState,
       t: number,
     ):
       | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
       | IAutoMovieMotionGroundFit.IFailure {
-      return AutoMovieEngineMotionGroundFit.prepareFit({
-        contacts,
-        ground: surface(t),
-      })(state.placement);
+      return fit(state.placement, surface(t));
     }
     const start: number = trajectory.knots[0]!;
     const probe: ReturnType<typeof at> = at(trajectory.at(start), start);
