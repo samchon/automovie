@@ -1,13 +1,15 @@
 import type {
   AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadHumanShare } from "./readHumanShare";
+import { prepareReadHumanTime } from "./readHumanTime";
 
 /*
  * Whether one placed action may be cut into the next: the interrupt row that
@@ -40,8 +42,12 @@ export namespace HumanSegmentCut {
         ? "none declared"
         : rows
             .map(
-              (r: IAutoMovieMotionHumanInterruptRow): string =>
-                `[${r.window.start}, ${r.window.end}] (${r.kind})`,
+              (r: IAutoMovieMotionHumanInterruptRow): string => {
+                const marker: string = r.kind === "phase" && r.marker !== undefined
+                  ? `: ${r.marker}`
+                  : "";
+                return `[${r.window.start}, ${r.window.end}] (${r.kind}${marker})`;
+              },
             )
             .join(", ");
     const next: string[] = Object.keys(previous.motion.interrupts);
@@ -61,7 +67,7 @@ export namespace HumanSegmentCut {
       fix:
         rows.length === 0
           ? `let ${previous.name} end before ${name}, or cut it into an action it declares a window for (${next.join(", ") || "none"})`
-          : `cut ${previous.name} inside one of those windows (a share or an event name of it), or let it end`,
+          : `cut ${previous.name} inside one of those windows (a share or an event name of it), on its marker when the row names one, or let it end`,
     });
   }
 
@@ -87,6 +93,36 @@ export namespace HumanSegmentCut {
     return previous === undefined || before === undefined
       ? undefined
       : find(previous, before, props)?.row;
+  }
+
+  /* The target's entry in local seconds, at its earliest matching phase event. */
+  export function entry(
+    motion: Pick<IAutoMovieMotionHumanPrepared, "events" | "end">,
+    cut: IAutoMovieMotionHumanInterruptRow,
+  ): number {
+    const marker: string | undefined =
+      cut.kind === "phase" ? cut.marker : undefined;
+    if (marker === undefined) return prepareReadHumanTime(motion)(cut.entry);
+    let first: IAutoMovieMotionEvent | undefined;
+    for (const event of motion.events)
+      if (
+        matches(event.name, marker) &&
+        (first === undefined || event.time < first.time)
+      )
+        first = event;
+    if (first === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "cut",
+        axis: "event",
+        value: marker,
+        feasible: {
+          kind: "alternatives",
+          values: motion.events.map(({ name }: IAutoMovieMotionEvent): string => name),
+        },
+        reason: `the target action publishes no phase marker ${marker}`,
+        fix: "use a marker published by both actions",
+      });
+    return first.time;
   }
 
   /*
@@ -145,8 +181,8 @@ function find(
     (before.cut === undefined || Math.abs(before.end - start) > 1e-9)
   )
     return undefined;
-  const share: number =
-    ((into ? start : previous.end) - previous.offset) / previous.motion.end;
+  const time: number = (into ? start : previous.end) - previous.offset;
+  const share: number = time / previous.motion.end;
   // The source's row for this action, then what the entered action accepts
   // from this source, then either side's rule for every action. A row of
   // an action is read under its own name first and its family's after.
@@ -158,14 +194,32 @@ function find(
     previous.motion.interrupts.any ??
     accepts.any ??
     [];
-  const ratio: ReturnType<typeof prepareReadHumanShare> =
-    prepareReadHumanShare(previous.motion);
+  const second: ReturnType<typeof prepareReadHumanTime> =
+    prepareReadHumanTime(previous.motion);
+  const tolerance: number = 1e-9 * previous.motion.end;
   const row: IAutoMovieMotionHumanInterruptRow | undefined = rows.find(
     (r: IAutoMovieMotionHumanInterruptRow): boolean => {
-      const a: number = ratio(r.window.start);
-      const b: number = ratio(r.window.end);
-      return share >= a - 1e-9 && share <= b + 1e-9;
+      const a: number = second(r.window.start);
+      const b: number = second(r.window.end);
+      if (time < a - tolerance || time > b + tolerance) return false;
+      const marker: string | undefined =
+        r.kind === "phase" ? r.marker : undefined;
+      return (
+        marker === undefined ||
+        previous.motion.events.some(
+          (event: IAutoMovieMotionEvent): boolean =>
+            Math.abs(event.time - time) <= tolerance && matches(event.name, marker),
+        )
+      );
     },
   );
   return { share, rows, row };
+}
+
+/* A phase marker is exact or followed only by its published occurrence number. */
+function matches(name: string, marker: string): boolean {
+  return (
+    name === marker ||
+    (name.startsWith(marker) && /^\d+$/.test(name.slice(marker.length)))
+  );
 }

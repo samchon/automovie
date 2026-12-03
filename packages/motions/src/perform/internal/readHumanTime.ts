@@ -6,13 +6,13 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * The share of a motion an instant names: the share itself, or its event's.
+ * Resolve an authored share or named event to seconds from the action start.
  */
-export function prepareReadHumanShare(
-  motion: Pick<IAutoMovieMotionHumanPrepared, "events">,
+export function prepareReadHumanTime(
+  motion: Pick<IAutoMovieMotionHumanPrepared, "events" | "end">,
 ): (instant: number | string) => number {
   return (instant: number | string): number => {
-    if (typeof instant === "number") return instant;
+    if (typeof instant === "number") return instant * motion.end;
     const event: IAutoMovieMotionEvent | undefined = motion.events.find(
       (each: IAutoMovieMotionEvent): boolean => each.name === instant,
     );
@@ -30,6 +30,6 @@ export function prepareReadHumanShare(
         reason: `the action publishes no event named ${instant}`,
         fix: "name one of the action's events, or give the instant as a share from 0 to 1",
       });
-    return event.ratio;
+    return event.time;
   };
 }

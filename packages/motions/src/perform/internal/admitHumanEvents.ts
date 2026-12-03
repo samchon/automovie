@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * Every event falls within its action, at a share of its duration from 0 to 1:
+ * Every event falls within its action, in seconds from its start:
  * the schedule and the readers take it as a second of the action.
  */
 export function admitHumanEvents(
@@ -14,13 +14,13 @@ export function admitHumanEvents(
   motion: IAutoMovieMotionHumanPrepared,
 ): void {
   for (const event of motion.events)
-    if (event.ratio < -1e-9 || event.ratio > 1 + 1e-9)
+    if (!(event.time >= -1e-9 && event.time <= motion.end + 1e-9))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "events",
-        value: event.ratio,
-        feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-        reason: `the ${name}'s event "${event.name}" falls at ${event.ratio} of the action, outside its ${motion.end.toFixed(3)} s`,
-        fix: "place every event within its action, at a share from 0 to 1 of its duration",
+        value: event.time,
+        feasible: { kind: "range", minimum: 0, maximum: motion.end, unit: "s" },
+        reason: `the ${name}'s event "${event.name}" falls at ${event.time} s, outside its ${motion.end.toFixed(3)} s`,
+        fix: "place every event within its action, between zero and its duration in seconds",
       });
 }
