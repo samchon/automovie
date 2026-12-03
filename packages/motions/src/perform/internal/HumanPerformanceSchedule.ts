@@ -7,6 +7,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieComposition,
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
   IAutoMovieMotionEvent,
@@ -36,6 +37,7 @@ import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
 import { HumanScheduleRefusal } from "./HumanScheduleRefusal";
 import { findHumanAnchor } from "./findHumanAnchor";
 import { findHumanLayer } from "./findHumanLayer";
+import { prepareHumanProximityImpact } from "./prepareHumanProximityImpact";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
 /*
@@ -54,6 +56,10 @@ export namespace HumanPerformanceSchedule {
     self: IAutoMovieMotionHumanPerformanceState,
     input: IAutoMovieMotionHumanPerformance.IInput,
   ): IAutoMovieSchedule {
+    const certifiedStops: Map<IAutoMovieIntent, IAutoMovieMotionHumanSegment> =
+      new Map();
+    const additionalDisplay: (subject: string) => boolean =
+      prepareAdditionalDisplay(input);
     const result = AutoMovieEngineSchedule.resolveResult(input.composition, {
       timing: (
         intent: IAutoMovieIntent,
@@ -98,8 +104,22 @@ export namespace HumanPerformanceSchedule {
         intent: IAutoMovieIntent,
         placed: IResolvePlaced,
       ): number | undefined =>
-        HumanPerformanceSchedule.proximity(self, intent, placed),
+        HumanPerformanceSchedule.proximity(
+          self,
+          intent,
+          placed,
+          additionalDisplay,
+          certifiedStops,
+        ),
       state: (entry: IAutoMovieScheduleEntry): void => {
+        const stopped: IAutoMovieMotionHumanSegment | undefined =
+          certifiedStops.get(entry.intent);
+        if (stopped !== undefined) {
+          certifiedStops.delete(entry.intent);
+          // Later candidates read the cut display, including the hold after
+          // its closing second, while the rest of the schedule is placed.
+          stopped.end = entry.end;
+        }
         const overlay: boolean = self.riding[entry.index] === true;
         const recordsLayerEvents: boolean =
           !overlay && (input.layers?.[entry.subject]?.length ?? 0) > 0;
@@ -397,15 +417,16 @@ export namespace HumanPerformanceSchedule {
 
   /*
    * The share of the latest segment's active span at which a proximity cut
-   * happens: the 24 Hz grid is scanned for the first frame within the distance,
-   * and the crossing is found between it and the frame before by the Illinois
-   * false-position search (`bracketedRoot`) to `CUT` seconds. Each reading
-   * demands only the effector's bone of the performer's displayed bones.
+   * happens. Certified pelvis paths use the engine's continuous query.
+   * Other displays use the 24 Hz grid and refine a bracketed
+   * crossing with Illinois false position (`bracketedRoot`) to `CUT` seconds.
    */
   export function proximity(
     self: IAutoMovieMotionHumanPerformanceState,
     intent: IAutoMovieIntent,
     placed: IProximityPlaced,
+    additionalDisplay: (subject: string) => boolean,
+    certifiedStops: Map<IAutoMovieIntent, IAutoMovieMotionHumanSegment>,
   ): number | undefined {
     const until: IAutoMovieIntent.IUntil | undefined = intent.until;
     if (until?.type !== "proximity") return undefined;
@@ -419,8 +440,7 @@ export namespace HumanPerformanceSchedule {
     const segment: IAutoMovieMotionHumanSegment = person.segments.at(-1)!;
     const frame = person.performer.body.surfaces.regions[cut.effector];
 
-    // The effector's bone alone is read at each second: the bone demand
-    // keeps that bone's displayed frame and computes no other bone.
+    // Resolve the effector's bone from each required displayed posture.
     const demanded: readonly AutoMovieHumanoidBone[] = [frame.bone];
     const bones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
       HumanPerformanceRead.prepareBones(self, intent.subject, demanded);
@@ -433,19 +453,42 @@ export namespace HumanPerformanceSchedule {
       );
     const aimCut: ReturnType<typeof segment.context.prepareAim> =
       segment.context.prepareAim(cut.target);
+    function effector(t: number): IAutoMovieVector3 {
+      return place(bones(t)[index]!).point;
+    }
+    function target(t: number): IAutoMovieVector3 {
+      return aimCut(t).point;
+    }
     function gap(t: number): number {
-      const effector: IAutoMovieVector3 = place(bones(t)[index]!).point;
       return (
         AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            effector,
-            aimCut(t).point,
-          ),
+          AutoMovieEngineVector3.subtract(effector(t), target(t)),
         ) - cut.distance
       );
     }
-    const step: number = 1 / 24;
     const end: number = placed.start + placed.duration;
+    const precise: ReturnType<typeof prepareHumanProximityImpact> =
+      prepareHumanProximityImpact(
+        self,
+        person,
+        segment,
+        cut,
+        { start: placed.start, end },
+        additionalDisplay,
+        HumanPerformanceSchedule.CUT,
+      );
+    const impact = precise?.(effector, target);
+    if (impact?.success === true) {
+      // The engine searches [start, end). At the closing time an authored
+      // track can leave the display, so measure that endpoint independently.
+      if (impact.type === "clear" && !(gap(end) <= 0)) return undefined;
+      certifiedStops.set(intent, segment);
+      return impact.type === "clear"
+        ? 1
+        : (impact.time - placed.start) / placed.duration;
+    }
+
+    const step: number = 1 / 24;
     let previous: number = placed.start;
     let clear: number = gap(previous);
     if (clear <= 0) return 0;
@@ -486,6 +529,29 @@ export namespace HumanPerformanceSchedule {
     }
     return undefined;
   }
+}
+
+/* A declared overlay or layer may still be unplaced during a proximity query. */
+function prepareAdditionalDisplay(
+  { composition, layers }: IAutoMovieMotionHumanPerformance.IInput,
+): (subject: string) => boolean {
+  let overlays: ReadonlySet<string> | undefined;
+  function collect(node: IAutoMovieComposition, subjects: Set<string>): void {
+    if (node.type === "at") collect(node.part, subjects);
+    else if (node.type !== "intent") {
+      for (const part of node.parts) collect(part, subjects);
+    } else if (node.intent.parameters?.over === true)
+      subjects.add(node.intent.subject);
+  }
+  return (subject: string): boolean => {
+    if ((layers?.[subject]?.length ?? 0) !== 0) return true;
+    if (overlays === undefined) {
+      const subjects: Set<string> = new Set();
+      collect(composition, subjects);
+      overlays = subjects;
+    }
+    return overlays.has(subject);
+  };
 }
 
 /*
