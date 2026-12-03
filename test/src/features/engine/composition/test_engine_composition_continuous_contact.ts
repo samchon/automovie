@@ -21,6 +21,7 @@ import { nclose } from "../../internal/nclose";
  *    Later missing coverage and later activation leave earlier ties available.
  * 3. Distinct affine roots with the same enclosing seconds remain unordered.
  * 4. Invalid eligibility, path binding and query times give located refusals.
+ * 5. Two subgrid rigid entries require disjoint brackets to order their hits.
  */
 export function test_engine_composition_continuous_contact(): void {
   const full: IAutoMovieMotionInterval = { start: 0, end: 1 };
@@ -215,6 +216,59 @@ export function test_engine_composition_continuous_contact(): void {
     },
     order,
   );
+
+  const rigidPairs = AutoMovieEngineCompositionContact.prepareContinuous({
+    shapes: [sphere(0), sphere(1), sphere(2)],
+    pairs: [
+      { a: 0, b: 1, windows: [full] },
+      { a: 0, b: 2, windows: [full] },
+    ],
+  });
+  if (!rigidPairs.success) throw new Error("Expected two sphere pairs.");
+  const lateral: number = 15 / 16;
+  const centre: number = 13 / 64;
+  const speed: number = 128;
+  const rigid: IAutoMovieResolveContactEvents.IContinuousPath = {
+    type: "rigid",
+    speed: [{ ...full, speed }],
+    at: (t: number): IAutoMovieRigidTransform => ({
+      ...pose(0),
+      position: { x: speed * (t - centre), y: lateral, z: 0 },
+    }),
+  };
+  const firstEntry: number = centre - Math.sqrt(1 - lateral ** 2) / speed;
+  const maximumBracket: number = 1e-7;
+  for (const offset of [2 ** -34, 1 / 64]) {
+    const placed = rigidPairs.value.preparePaths([
+      rigid,
+      affine(0, 0, full),
+      affine(offset, 0, full),
+    ]);
+    if (!placed.success) throw new Error("Expected covered rigid paths.");
+    const result = placed.value.first(full, maximumBracket);
+    if (offset === 1 / 64) {
+      TestValidator.predicate(
+        "disjoint rigid brackets publish the earliest pair alone",
+        result.type === "hits" &&
+          result.hits.length === 1 &&
+          result.hits[0]?.pair === 0 &&
+          nclose(result.time, firstEntry, maximumBracket),
+      );
+    } else {
+      // A fixed x offset delays the entry by exactly offset / speed.
+      TestValidator.predicate(
+        "overlapping rigid brackets remain unordered",
+        result.type === "unresolved" &&
+          result.issues.length === 2 &&
+          result.issues.every(
+            ({ pair, reason, window }, i): boolean =>
+              pair === i && reason === "ordering" &&
+              window.start <= firstEntry + (pair * offset) / speed &&
+              firstEntry + (pair * offset) / speed <= window.end,
+          ),
+      );
+    }
+  }
 
   const duplicate = AutoMovieEngineCompositionContact.prepareContinuous({
     ...props,

@@ -266,10 +266,20 @@ export function prepareSphereImpact(
           },
           first(
             window: IAutoMovieMotionInterval,
+            maximumBracket?: number,
           ): Result | IAutoMovieResolveContactEventsContinuousInvalidTime {
             const { start: from, end: to }: IAutoMovieMotionInterval = window;
             if (!Number.isFinite(from) || !Number.isFinite(to) || to < from)
               return invalidTime(window);
+            if (
+              maximumBracket !== undefined &&
+              !(Number.isFinite(maximumBracket) && maximumBracket > 0)
+            )
+              return {
+                ...invalidTime(maximumBracket),
+                axis: "maximumBracket",
+                fix: "Supply a positive finite width in seconds.",
+              };
             if (from === to) return { success: true, type: "clear" };
             if (from < start) return unresolved(window, "coverage");
             if (from > end) return unresolved(window, "coverage");
@@ -329,16 +339,28 @@ export function prepareSphereImpact(
                 : unresolved({ start: end, end: to }, "coverage");
             }
             const until: number = Math.min(to, end);
-            const result: Result = advanceSpheres(
-              travel,
-              read,
-              hit,
-              initial,
-              radius,
-              radiusSquare,
-              from,
-              until,
-            );
+            const result: Result =
+              maximumBracket === undefined
+                ? advanceSpheres(
+                    travel,
+                    read,
+                    hit,
+                    initial,
+                    radius,
+                    radiusSquare,
+                    from,
+                    until,
+                  )
+                : encloseSpheres(
+                    travel,
+                    read,
+                    hit,
+                    initial,
+                    radius,
+                    radiusSquare,
+                    { start: from, end: until },
+                    maximumBracket,
+                  );
             return result.type === "clear" && until < to
               ? unresolved({ start: until, end: to }, "coverage")
               : result;
@@ -988,3 +1010,148 @@ function advanceSpheres(
     state = following;
   }
 }
+
+interface ISphereProbe {
+  readonly time: number;
+  readonly state: ISphereState;
+  readonly lower: number;
+}
+
+interface ISphereCell {
+  readonly first: ISphereProbe;
+  readonly end: number;
+  readonly last: ISphereProbe | undefined;
+}
+
+/**
+ * Bisect in chronological order at each level, as in Wang et al. (2021),
+ * Algorithm 1. The inclusion test here uses the admitted material travel
+ * instead of triangle-coordinate intervals. A surviving cell is only a
+ * possibility. A sampled contact is required in addition to the enclosure.
+ * https://cims.nyu.edu/gcl/papers/2021-CCD.pdf
+ */
+function encloseSpheres(
+  travel: AutoMovieEngineMotionBound.IPrepared | undefined,
+  read: (t: number) => ISphereState | undefined,
+  hit: (
+    t: number,
+    state: ISphereState,
+    contact: Hit["contact"],
+    bracket: IAutoMovieMotionInterval,
+  ) => Result,
+  initial: ISphereState,
+  radius: Scalar,
+  radiusSquare: Scalar,
+  interval: IAutoMovieMotionInterval,
+  maximumBracket: number,
+): Result {
+  const { start, end }: IAutoMovieMotionInterval = interval;
+  if (start === end) return { success: true, type: "clear" };
+  if (travel === undefined) return unresolved(interval, "resolution");
+  const window = travel.prepareWindow(interval);
+  if (!window.success) return unresolved(interval, "coverage");
+  const bound: AutoMovieEngineMotionBound.IWindow = window.value;
+  if (bound.speed === 0) return { success: true, type: "clear" };
+  const width: Scalar = Exact.from(maximumBracket);
+  let evaluations: number = 1;
+  let atomic: number = Infinity;
+  let witness: ISphereProbe | undefined;
+  let cells: ISphereCell[] = [
+    { first: probe(start, initial), end, last: undefined },
+  ];
+
+  while (cells.length !== 0) {
+    const next: ISphereCell[] = [];
+    for (const cell of cells) {
+      const from: number = cell.first.time;
+      if (witness !== undefined && from >= witness.time) break;
+      if (clear(cell)) continue;
+      const middle: number = from + (cell.end - from) / 2;
+      if (middle <= from || middle >= cell.end) {
+        atomic = Math.min(atomic, from);
+        continue;
+      }
+      const pending: number = Math.min(atomic, next[0]?.first.time ?? from);
+      if (evaluations === ENCLOSURE_READS)
+        return (
+          enclosed(pending) ??
+          unresolved({ start: pending, end: witness?.time ?? end }, "budget")
+        );
+      const state: ISphereState | undefined = read(middle);
+      ++evaluations;
+      if (state === undefined)
+        return unresolved(
+          { start: pending, end: witness?.time ?? end },
+          "resolution",
+        );
+      const sample: ISphereProbe = probe(middle, state);
+      if (state.sign <= 0 && (witness === undefined || middle < witness.time))
+        witness = sample;
+      next.push({ first: cell.first, end: middle, last: sample });
+      if (witness === undefined || middle < witness.time)
+        next.push({ first: sample, end: cell.end, last: cell.last });
+    }
+    const result: Result | undefined = enclosed(
+      next[0]?.first.time ?? Infinity,
+    );
+    if (result !== undefined) return result;
+    cells = next;
+  }
+  return atomic === Infinity
+    ? { success: true, type: "clear" }
+    : unresolved({ start: atomic, end: witness?.time ?? end }, "resolution");
+
+  function probe(time: number, state: ISphereState): ISphereProbe {
+    return {
+      time,
+      state,
+      lower: state.sign > 0 ? gap(state, radius, radiusSquare)[0] : 0,
+    };
+  }
+
+  function clear(cell: ISphereCell): boolean {
+    const left: number = cell.first.lower;
+    const right: number = cell.last?.lower ?? 0;
+    const limit: number = bound.travel(cell.first.time, cell.end)!;
+    if (left > limit || right > limit) return true;
+    // An interior contact would require spending both endpoint gaps, one on
+    // each side of that second. Compare their exact sum to the upper travel.
+    if (
+      left > 0 &&
+      right > 0 &&
+      limit !== Infinity &&
+      Exact.compare(
+        Exact.add(Exact.from(left), Exact.from(right)),
+        Exact.from(limit),
+      ) > 0
+    )
+      return true;
+    // A positive gap exhausted for the first time at the closing endpoint
+    // proves clearance on the open span. `advance` handles a zero-speed tail.
+    return (
+      left > 0 &&
+      left === limit &&
+      (bound.advance(cell.first.time, left) ?? -Infinity) >= cell.end
+    );
+  }
+
+  function enclosed(pending: number): Result | undefined {
+    if (witness === undefined) return undefined;
+    const first: number = Math.min(atomic, pending, witness.time);
+    const span: Scalar = Exact.subtract(
+      Exact.from(witness.time),
+      Exact.from(first),
+    );
+    return Exact.compare(span, width) <= 0
+      ? hit(
+          witness.time,
+          witness.state,
+          witness.state.sign === 0 ? "touch" : "crossing",
+          { start: first, end: witness.time },
+        )
+      : undefined;
+  }
+}
+
+/** Bounds the pose reads of one opt-in rigid enclosure, including the opening. */
+const ENCLOSURE_READS: number = 256;

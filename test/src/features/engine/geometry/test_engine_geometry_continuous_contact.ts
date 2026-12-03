@@ -20,10 +20,14 @@ import { nclose } from "../../internal/nclose";
  *    touch have separate classifications.
  * 4. A rigid path proves clearance when travel suffices. A loose continuous
  *    bound exhausts its declared 64 samples and retains the possible window.
+ * 5. Bounded rigid subdivision encloses a brief passage between observations,
+ *    proves clearance before it and retains the uncovered tail of a query.
+ * 6. A closing touch is still terminal. A later inside sample leaves the result
+ *    unresolved when a loose bound cannot rule out an earlier contact.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Gives the clock, tolerance, geometry and uncertainty cases.
  * @evidence contracts/development/testing.md#behavioral-verification Observes only public prepared, sampled, first and terminal results.
- * @evidence contracts/development/testing.md#independent-expectations The sphere cast reduces to radius-sum separation. On the fast paths, solving (100t-1)^2 + y^2 = 1 gives entry or tangent. The loose rigid bound advances exactly 2^-10 seconds per evaluation.
+ * @evidence contracts/development/testing.md#independent-expectations The sphere cast reduces to radius-sum separation. The affine and rigid passages each have an independent quadratic for entry. The loose default bound advances exactly 2^-10 seconds per evaluation.
  */
 export function test_engine_geometry_continuous_contact(): void {
   const interval = { start: 0, end: 1 };
@@ -129,6 +133,75 @@ export function test_engine_geometry_continuous_contact(): void {
     "strict shortfall proves clearance",
     "clear",
     loose.first({ start: 0, end: 2 ** -11 }).type,
+  );
+
+  const maximumBracket: number = 1e-7;
+  const centre: number = 13 / 64;
+  const lateral: number = 15 / 16;
+  const speed: number = 128;
+  const subgrid = bind(affine(0), {
+    type: "rigid",
+    speed: [{ ...interval, speed }],
+    at: (t: number): IAutoMovieRigidTransform =>
+      pose(speed * (t - centre), lateral),
+  });
+  const expected: number = centre - Math.sqrt(1 - lateral ** 2) / speed;
+  const enclosed = subgrid.first(interval, maximumBracket);
+  const entry = enclosed.type === "hits" ? enclosed.hits[0] : undefined;
+  TestValidator.predicate(
+    "a real subgrid witness encloses the earliest crossing",
+    entry?.contact === "crossing" &&
+      entry.bracket.start <= expected && expected <= entry.bracket.end &&
+      entry.bracket.end - entry.bracket.start <= maximumBracket &&
+      entry.time < interval.end && entry.upper <= 0 &&
+      (subgrid.sample(6 / 30)?.lower ?? 0) > 0 &&
+      (subgrid.sample(7 / 30)?.lower ?? 0) > 0 &&
+      (subgrid.sample(interval.end)?.lower ?? 0) > 0,
+  );
+  TestValidator.equals(
+    "subdivision proves the prefix clear",
+    subgrid.first({ start: 0, end: 1 / 8 }, maximumBracket).type,
+    "clear",
+  );
+  const uncovered = subgrid.first({ start: 3 / 4, end: 5 / 4 }, maximumBracket);
+  TestValidator.predicate(
+    "the first uncovered second remains unresolved",
+    uncovered.type === "unresolved" &&
+      uncovered.issues[0]?.reason === "coverage" &&
+      uncovered.issues[0].window.start === 1,
+  );
+
+  const rigidTerminal = bind(affine(0), {
+    type: "rigid",
+    speed: [{ ...interval, speed: 1 }],
+    at: (t: number): IAutoMovieRigidTransform => pose(2 - t),
+  });
+  const rigidClosing = rigidTerminal.terminal(interval.end);
+  TestValidator.predicate(
+    "the half-open subdivision excludes a terminal-only contact",
+    rigidTerminal.first(interval, maximumBracket).type === "clear" &&
+      rigidClosing.type === "hits" &&
+      rigidClosing.hits[0]?.contact === "terminal-touch",
+  );
+  TestValidator.equals(
+    "the requested bracket width must be finite",
+    rigidTerminal.first(interval, Infinity).type,
+    "times",
+  );
+
+  const obscure = bind(affine(0), {
+    type: "rigid",
+    speed: [{ ...interval, speed: 1 }],
+    at: (t: number): IAutoMovieRigidTransform =>
+      pose(1 + 2 ** -14 - Math.max(0, t - 1 / 4)),
+  });
+  const uncertain = obscure.first(interval, maximumBracket);
+  TestValidator.predicate(
+    "a known inside sample cannot outrank an uncertified prefix",
+    (obscure.sample(1 / 2)?.upper ?? 0) < 0 &&
+      uncertain.type === "unresolved" &&
+      uncertain.issues[0]?.reason === "budget" &&
+      uncertain.issues[0].window.start < 1 / 4,
   );
 }
 

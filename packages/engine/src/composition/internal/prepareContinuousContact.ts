@@ -154,6 +154,7 @@ export function prepareContinuousContact(
           value: {
             first(
               interval: IAutoMovieMotionInterval,
+              maximumBracket?: number,
             ): ReturnType<
               IAutoMovieResolveContactEvents.IContinuousRead["first"]
             > {
@@ -166,6 +167,15 @@ export function prepareContinuousContact(
                   start: interval.start,
                   end: interval.end,
                 });
+              if (
+                maximumBracket !== undefined &&
+                !(Number.isFinite(maximumBracket) && maximumBracket > 0)
+              )
+                return {
+                  ...invalidTime(maximumBracket),
+                  axis: "maximumBracket",
+                  fix: "Supply a positive finite width in seconds.",
+                };
               if (interval.start === interval.end)
                 return { success: true, type: "clear" };
               return readPairs(
@@ -174,6 +184,7 @@ export function prepareContinuousContact(
                 interval.start,
                 interval.end,
                 false,
+                maximumBracket,
               );
             },
             terminal(
@@ -198,6 +209,7 @@ function readPairs(
   start: number,
   end: number,
   terminal: boolean,
+  maximumBracket?: number,
 ):
   | IAutoMovieResolveContactEvents.IContinuousResult
   | IAutoMovieResolveContactEventsContinuousInvalidTime {
@@ -231,7 +243,7 @@ function readPairs(
       | IAutoMovieResolveContactEvents.IContinuousResult
       | IAutoMovieResolveContactEventsContinuousInvalidTime = terminal
       ? impact.terminal(start)
-      : impact.first(window);
+      : impact.first(window, maximumBracket);
     if (result.type === "clear") continue;
     if (result.type === "times") return result;
     finished[slot] = true;

@@ -68,9 +68,19 @@ export namespace IAutoMovieResolveContactEvents {
 
   /** Planning queries over an already bound geometry and path pair. */
   export interface IContinuousRead {
-    /** Find the first contact in a half-open interval of query seconds. */
+    /**
+     * Find the first contact in a half-open interval of query seconds.
+     * An optional positive finite bracket width in seconds enables bounded
+     * subdivision for rigid paths. A rigid hit then requires a touching or
+     * overlapping sample inside the interval and a bracket of at most that
+     * width containing the earliest contact. These samples report `touch`
+     * and `crossing`, respectively. When coverage, resolution, or the work
+     * limit prevents a proof, the result is unresolved. Omission keeps
+     * conservative advancement. Analytic paths use their exact root proof.
+     */
     first(
       interval: IAutoMovieMotionInterval,
+      maximumBracket?: number,
     ): IContinuousResult | IAutoMovieResolveContactEventsContinuousInvalidTime;
 
     /** Check a reserved closing state at one covered second. */
